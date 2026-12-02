@@ -362,17 +362,6 @@
             propertyMap[vertex][distanceProperty]
         }
 
-        /// Gets the predecessor of a vertex.
-        ///
-        /// - Parameters:
-        ///   - vertex: The vertex.
-        ///   - graph: The graph.
-        /// - Returns: The predecessor vertex, if one exists.
-        @inlinable
-        public func predecessor(of vertex: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Vertex? {
-            predecessorEdge(of: vertex).flatMap(graph.source)
-        }
-
         /// Gets the predecessor edge of a vertex.
         ///
         /// - Parameter vertex: The vertex.
@@ -382,54 +371,6 @@
             propertyMap[vertex][predecessorEdgeProperty]
         }
 
-        /// Gets the vertices to a destination.
-        ///
-        /// - Parameters:
-        ///   - destination: The destination vertex.
-        ///   - graph: The graph.
-        /// - Returns: The vertices to the destination.
-        @inlinable
-        public func vertices(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-            [source] + path(to: destination, in: graph).map(\.vertex)
-        }
-
-        /// Gets the edges to a destination.
-        ///
-        /// - Parameters:
-        ///   - destination: The destination vertex.
-        ///   - graph: The graph.
-        /// - Returns: The edges to the destination.
-        @inlinable
-        public func edges(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-            path(to: destination, in: graph).map(\.edge)
-        }
-
-        /// Gets the path to a destination.
-        ///
-        /// - Parameters:
-        ///   - destination: The destination vertex.
-        ///   - graph: The graph.
-        /// - Returns: The path to the destination.
-        @inlinable
-        public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-            var currentVertex = destination
-            var result: [(Vertex, Edge)] = []
-            while let predecessorEdge = predecessorEdge(of: currentVertex) {
-                result.insert((currentVertex, predecessorEdge), at: 0)
-                guard let predecessor = graph.source(of: predecessorEdge) else { break }
-                currentVertex = predecessor
-            }
-            return result
-        }
-
-        /// Checks if there is a path to a vertex.
-        ///
-        /// - Parameter vertex: The vertex.
-        /// - Returns: `true` if there is a path, `false` otherwise.
-        @inlinable
-        public func hasPath(to vertex: Vertex) -> Bool {
-            propertyMap[vertex][distanceProperty] != .infinite
-        }
     }
 
     extension UniformCostSearch: AlgorithmObservationSequence {}

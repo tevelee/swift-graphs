@@ -139,9 +139,9 @@
                     continue
                 }
 
-                // Extract distances and predecessors from property map
+                // Undo the reweighting for each reachable destination.
                 for destination in vertices {
-                    let cost = result.propertyMap[destination][result.distanceProperty]
+                    let cost = result.distance(of: destination)
                     switch cost {
                         case .infinite:
                             continue  // Keep as infinite
@@ -152,7 +152,7 @@
                             allDistances[source]?[destination] = .finite(adjustedDistance)
                     }
 
-                    let predecessor = result.propertyMap[destination][result.predecessorEdgeProperty]
+                    let predecessor = result.predecessorEdge(of: destination)
                     allPredecessors[source]?[destination] = predecessor
                 }
 

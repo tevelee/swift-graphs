@@ -346,40 +346,8 @@
         }
 
         @inlinable
-        public func predecessor(of vertex: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Vertex? {
-            predecessorEdge(of: vertex).flatMap(graph.source)
-        }
-
-        @inlinable
         public func predecessorEdge(of vertex: Vertex) -> Edge? {
             propertyMap[vertex][predecessorEdgeProperty]
-        }
-
-        @inlinable
-        public func vertices(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-            [source] + path(to: destination, in: graph).map(\.vertex)
-        }
-
-        @inlinable
-        public func edges(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-            path(to: destination, in: graph).map(\.edge)
-        }
-
-        @inlinable
-        public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-            var current = destination
-            var result: [(Vertex, Edge)] = []
-            while let predecessorEdge = predecessorEdge(of: current) {
-                result.insert((current, predecessorEdge), at: 0)
-                guard let predecessor = graph.source(of: predecessorEdge) else { break }
-                current = predecessor
-            }
-            return result
-        }
-
-        @inlinable
-        public func hasPath(to vertex: Vertex) -> Bool {
-            propertyMap[vertex][gScoreProperty] != .infinite
         }
 
         /// The distance (g-score) from ``source`` to `vertex`. Alias of ``gScore(of:)`` provided

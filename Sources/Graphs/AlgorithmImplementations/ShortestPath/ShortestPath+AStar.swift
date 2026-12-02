@@ -131,12 +131,7 @@
             while let result = iterator.next() {
                 guard condition(result.currentVertex) else { continue }
                 let destination = result.currentVertex
-                return Path(
-                    source: source,
-                    destination: destination,
-                    vertices: result.vertices(to: destination, in: graph),
-                    edges: result.edges(to: destination, in: graph)
-                )
+                return result.reconstructedPath(to: destination, in: graph)
             }
             return nil
         }
@@ -194,12 +189,7 @@
             var iterator = sequence
             while let result = iterator.next() {
                 guard result.currentVertex == destination else { continue }
-                return Path(
-                    source: source,
-                    destination: destination,
-                    vertices: result.vertices(to: destination, in: graph),
-                    edges: result.edges(to: destination, in: graph)
-                )
+                return result.reconstructedPath(to: destination, in: graph)
             }
             return nil
         }

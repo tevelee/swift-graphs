@@ -26,6 +26,13 @@ public protocol ShortestPathResult<Vertex, Edge, Weight> {
 }
 
 extension ShortestPathResult {
+    /// Whether the destination has a finite distance in this result.
+    @inlinable
+    public func hasPath(to vertex: Vertex) -> Bool {
+        if case .finite = distance(of: vertex) { return true }
+        return false
+    }
+
     /// The predecessor vertex of `vertex` along its shortest path, or `nil` if none.
     @inlinable
     public func predecessor<G: IncidenceGraph>(
@@ -41,13 +48,9 @@ extension ShortestPathResult {
         to destination: Vertex,
         in graph: G
     ) -> [(vertex: Vertex, edge: Edge)] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        var current = destination
         var result: [(Vertex, Edge)] = []
-        while let predecessorEdge = predecessorEdge(of: current) {
-            result.insert((current, predecessorEdge), at: 0)
-            guard let predecessor = graph.source(of: predecessorEdge) else { break }
-            current = predecessor
-        }
+        walkPredecessors(from: destination, in: graph) { result.append(($0, $1)) }
+        result.reverse()
         return result
     }
 
@@ -57,7 +60,11 @@ extension ShortestPathResult {
         to destination: Vertex,
         in graph: G
     ) -> [Vertex] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        [source] + path(to: destination, in: graph).map(\.vertex)
+        var result: [Vertex] = []
+        walkPredecessors(from: destination, in: graph) { vertex, _ in result.append(vertex) }
+        result.append(source)
+        result.reverse()
+        return result
     }
 
     /// All edges on the shortest path from ``source`` to `destination`, in order.
@@ -66,6 +73,41 @@ extension ShortestPathResult {
         to destination: Vertex,
         in graph: G
     ) -> [Edge] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        path(to: destination, in: graph).map(\.edge)
+        var result: [Edge] = []
+        walkPredecessors(from: destination, in: graph) { _, edge in result.append(edge) }
+        result.reverse()
+        return result
+    }
+
+    /// Builds both public path collections in a single walk of the predecessor chain.
+    @inlinable
+    internal func reconstructedPath<G: IncidenceGraph>(
+        to destination: Vertex,
+        in graph: G
+    ) -> Path<Vertex, Edge> where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
+        var vertices: [Vertex] = []
+        var edges: [Edge] = []
+        walkPredecessors(from: destination, in: graph) { vertex, edge in
+            vertices.append(vertex)
+            edges.append(edge)
+        }
+        vertices.append(source)
+        vertices.reverse()
+        edges.reverse()
+        return Path(source: source, destination: destination, vertices: vertices, edges: edges)
+    }
+
+    @inlinable
+    internal func walkPredecessors<G: IncidenceGraph>(
+        from destination: Vertex,
+        in graph: G,
+        visit: (Vertex, Edge) -> Void
+    ) where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
+        var current = destination
+        while let edge = predecessorEdge(of: current) {
+            visit(current, edge)
+            guard let previous = graph.source(of: edge) else { break }
+            current = previous
+        }
     }
 }
