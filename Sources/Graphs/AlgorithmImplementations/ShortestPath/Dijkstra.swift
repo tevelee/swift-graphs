@@ -147,27 +147,13 @@
             )
         }
 
-        public struct Iterator {
+        public struct Iterator: IteratorProtocol {
             @usableFromInline
-            let graph: Graph
-            @usableFromInline
-            let source: Vertex
-            @usableFromInline
-            let edgeWeight: CostDefinition<Graph, Weight>
+            var state: WeightedSearchState<Graph, Weight>
             @usableFromInline
             let observation: AlgorithmObservation<Event>?
-            @usableFromInline
-            var queue = PriorityQueue<PriorityItem>()
-            @usableFromInline
-            var visited: Set<Vertex> = []
 
-            @usableFromInline
-            var propertyMap: DictionaryPropertyMap<Vertex, VertexPropertyValues>
-            @usableFromInline
-            let distanceProperty: any VertexProperty<Cost>.Type = DistanceProperty<Weight>.self
-            @usableFromInline
-            let predecessorEdgeProperty: any VertexProperty<Edge?>.Type = PredecessorEdgeProperty<Edge>.self
-
+            /// Starts a new search with independent queue and distance state.
             @inlinable
             public init(
                 graph: Graph,
@@ -175,68 +161,25 @@
                 edgeWeight: CostDefinition<Graph, Weight>,
                 observation: AlgorithmObservation<Event>? = nil
             ) {
-                self.graph = graph
-                self.source = source
-                self.edgeWeight = edgeWeight
+                self.state = .init(graph: graph, source: source, weight: edgeWeight)
                 self.observation = observation
-                self.propertyMap = graph.makeVertexPropertyMap()
-
-                propertyMap[source][distanceProperty] = .finite(.zero)
-                self.queue.enqueue(PriorityItem(vertex: source, cost: .finite(.zero)))
             }
 
-        }
-
-    }
-
-    extension Dijkstra.Iterator: IteratorProtocol {
-        @inlinable
-        public mutating func next() -> Dijkstra.Result? {
-            // Loop, not recurse: stale priority-queue entries are skipped without growing
-            // the call stack. Adversarial graphs (or even routine ones with many distance
-            // updates) can stack hundreds of duplicates per vertex; recursion here was a
-            // latent stack-overflow risk and an unnecessary function call per duplicate.
-            while let currentVertex = queue.dequeue() {
-                if visited.contains(currentVertex.vertex) { continue }
-
-                let currentDistance = currentVertex.cost
-                propertyMap[currentVertex.vertex][distanceProperty] = currentDistance
-
-                observation?.receive(.vertexExamined(currentVertex.vertex))
-
-                for edge in graph.outgoingEdges(of: currentVertex.vertex) {
-                    observation?.receive(.edgeExamined(edge))
-                    guard let destination = graph.destination(of: edge) else { continue }
-                    let edgeWeight = self.edgeWeight.costToExplore(edge, graph)
-                    let newDistance = currentDistance + edgeWeight
-
-                    if newDistance < propertyMap[destination][distanceProperty] {
-                        guard case .finite(let newCost) = newDistance else {
-                            preconditionFailure("An improved Dijkstra distance must be finite")
-                        }
-                        propertyMap[destination][distanceProperty] = newDistance
-                        propertyMap[destination][predecessorEdgeProperty] = edge
-                        queue.enqueue(Dijkstra.PriorityItem(vertex: destination, cost: newDistance))
-                        observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: newCost)))
-                    } else {
-                        observation?.receive(.edgeNotRelaxed(edge))
-                    }
-                }
-
-                visited.insert(currentVertex.vertex)
-                observation?.receive(.vertexFinished(currentVertex.vertex))
-
-                return Dijkstra.Result(
-                    source: source,
-                    currentVertex: currentVertex.vertex,
-                    distanceProperty: distanceProperty,
-                    predecessorEdgeProperty: predecessorEdgeProperty,
-                    propertyMap: propertyMap
+            @inlinable
+            public mutating func next() -> Result? {
+                guard let vertex = state.next(skippingSettledDestinations: false, observation: observation) else { return nil }
+                return Result(
+                    source: state.source,
+                    currentVertex: vertex,
+                    distanceProperty: DistanceProperty<Weight>.self,
+                    predecessorEdgeProperty: PredecessorEdgeProperty<Edge>.self,
+                    propertyMap: state.properties
                 )
             }
-            return nil
         }
     }
+
+    extension Dijkstra.Event: WeightedSearchEvent {}
 
     extension Dijkstra: Sequence {
         @inlinable

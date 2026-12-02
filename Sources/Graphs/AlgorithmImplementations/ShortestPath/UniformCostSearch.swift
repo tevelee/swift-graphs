@@ -163,34 +163,13 @@
         }
 
         /// An iterator for uniform cost search.
-        public struct Iterator {
+        public struct Iterator: IteratorProtocol {
             @usableFromInline
-            let graph: Graph
-            @usableFromInline
-            let source: Vertex
-            @usableFromInline
-            let edgeWeight: CostDefinition<Graph, Weight>
+            var state: WeightedSearchState<Graph, Weight>
             @usableFromInline
             let observation: AlgorithmObservation<Event>?
-            @usableFromInline
-            var queue = PriorityQueue<PriorityItem>()
-            @usableFromInline
-            var visited: Set<Vertex> = []
 
-            @usableFromInline
-            var propertyMap: DictionaryPropertyMap<Vertex, VertexPropertyValues>
-            @usableFromInline
-            let distanceProperty: any VertexProperty<Cost>.Type = DistanceProperty<Weight>.self
-            @usableFromInline
-            let predecessorEdgeProperty: any VertexProperty<Edge?>.Type = PredecessorEdgeProperty<Edge>.self
-
-            /// Creates a new iterator.
-            ///
-            /// - Parameters:
-            ///   - graph: The graph to search in.
-            ///   - source: The source vertex.
-            ///   - edgeWeight: The cost definition for edge weights.
-            ///   - observation: An optional algorithm observation.
+            /// Starts a new search with independent queue and distance state.
             @inlinable
             public init(
                 graph: Graph,
@@ -198,76 +177,25 @@
                 edgeWeight: CostDefinition<Graph, Weight>,
                 observation: AlgorithmObservation<Event>? = nil
             ) {
-                self.graph = graph
-                self.source = source
-                self.edgeWeight = edgeWeight
+                self.state = .init(graph: graph, source: source, weight: edgeWeight)
                 self.observation = observation
-                self.propertyMap = graph.makeVertexPropertyMap()
-
-                // UCS only initializes the source node, not all nodes
-                propertyMap[source][distanceProperty] = .finite(.zero)
-                self.queue.enqueue(.init(vertex: source, cost: .finite(.zero)))
             }
 
-            /// Gets the next result from the search.
-            ///
-            /// - Returns: The next result, or `nil` if the search is complete.
             @inlinable
             public mutating func next() -> Result? {
-                var currentVertex: Vertex?
-                while let popped = queue.dequeue() {
-                    if visited.contains(popped.vertex) { continue }
-                    let stored = propertyMap[popped.vertex][distanceProperty]
-                    if popped.cost != stored { continue }
-                    currentVertex = popped.vertex
-                    break
-                }
-
-                guard let currentVertex else { return nil }
-
-                observation?.receive(.vertexExamined(currentVertex))
-
-                let currentCost = propertyMap[currentVertex][distanceProperty]
-                for edge in graph.outgoingEdges(of: currentVertex) {
-                    observation?.receive(.edgeExamined(edge))
-
-                    guard let destination = graph.destination(of: edge) else { continue }
-                    if visited.contains(destination) { continue }
-
-                    let weight = edgeWeight.costToExplore(edge, graph)
-                    let newCost = currentCost + weight
-
-                    // UCS: Only add to queue if we haven't seen this vertex before or found a better path
-                    let destinationCost = propertyMap[destination][distanceProperty]
-                    if newCost < destinationCost {
-                        guard case .finite(let relaxedCost) = newCost else {
-                            preconditionFailure("An improved uniform-cost search cost must be finite")
-                        }
-                        propertyMap[destination][distanceProperty] = newCost
-                        propertyMap[destination][predecessorEdgeProperty] = edge
-                        queue.enqueue(.init(vertex: destination, cost: newCost))
-                        observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: relaxedCost)))
-                    } else {
-                        observation?.receive(.edgeNotRelaxed(edge))
-                    }
-                }
-
-                visited.insert(currentVertex)
-                observation?.receive(.vertexFinished(currentVertex))
-
+                guard let vertex = state.next(skippingSettledDestinations: true, observation: observation) else { return nil }
                 return Result(
-                    source: source,
-                    currentVertex: currentVertex,
-                    distanceProperty: distanceProperty,
-                    predecessorEdgeProperty: predecessorEdgeProperty,
-                    propertyMap: propertyMap
+                    source: state.source,
+                    currentVertex: vertex,
+                    distanceProperty: DistanceProperty<Weight>.self,
+                    predecessorEdgeProperty: PredecessorEdgeProperty<Edge>.self,
+                    propertyMap: state.properties
                 )
             }
         }
-
     }
 
-    extension UniformCostSearch.Iterator: IteratorProtocol {}
+    extension UniformCostSearch.Event: WeightedSearchEvent {}
 
     extension UniformCostSearch: Sequence {
         @inlinable

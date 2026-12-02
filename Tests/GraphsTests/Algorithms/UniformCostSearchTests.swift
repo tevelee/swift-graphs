@@ -111,6 +111,29 @@
             #expect(ucsDistances == dijkstraDistances)
         }
 
+        @Test func settledBackEdgePreservesEachAlgorithmsObservation() {
+            var graph = AdjacencyList()
+            let source = graph.addVertex()
+            let next = graph.addVertex()
+            graph.addEdge(from: source, to: next)
+            let back = graph.addEdge(from: next, to: source)!
+            let weight = CostDefinition<AdjacencyList, Double>.uniform(0)
+            var dijkstraRejected: [AdjacencyList.EdgeDescriptor] = []
+            let dijkstra = Dijkstra(on: graph, from: source, edgeWeight: weight)
+                .observing(Dijkstra<AdjacencyList, Double>.EventCases.edgeNotRelaxed) { dijkstraRejected.append($0) }
+            var uniformRejected: [AdjacencyList.EdgeDescriptor] = []
+            var uniformExamined: [AdjacencyList.EdgeDescriptor] = []
+            let uniform = UniformCostSearch(on: graph, from: source, edgeWeight: weight)
+                .observing(UniformCostSearch<AdjacencyList, Double>.EventCases.edgeNotRelaxed) { uniformRejected.append($0) }
+                .observing(.edgeExamined) { uniformExamined.append($0) }
+
+            #expect(dijkstra.map(\.currentVertex) == [source, next])
+            #expect(uniform.map(\.currentVertex) == [source, next])
+            #expect(dijkstraRejected == [back])
+            #expect(uniformExamined.contains(back))
+            #expect(uniformRejected.isEmpty)
+        }
+
         @Test func observationIsLazy() {
             var graph = AdjacencyList()
             let a = graph.addVertex()
