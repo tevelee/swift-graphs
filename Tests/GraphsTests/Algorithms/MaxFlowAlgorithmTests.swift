@@ -6,6 +6,39 @@
 
         // MARK: - Core Behavior
 
+        @Test(arguments: [false, true])
+        func cancellationRespectsOriginalEdgeIdentity(includeOppositeEdges: Bool) {
+            var graph = AdjacencyList()
+            let source = graph.addVertex()
+            let sink = graph.addVertex()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let x = graph.addVertex()
+            let y = graph.addVertex()
+            // The first shortest path uses a→x. Reaching flow two requires undoing it.
+            for (from, to) in [(source, a), (source, b), (a, x), (a, y), (b, x), (x, sink), (y, sink)] {
+                graph.addEdge(from: from, to: to) { $0.weight = 1 }
+            }
+            if includeOppositeEdges {
+                for _ in 0 ..< 2 { graph.addEdge(from: x, to: a) { $0.weight = 0 } }
+            }
+            let capacity = CostDefinition<AdjacencyList, Double>.property(\.weight)
+            for result in [
+                graph.maximumFlow(from: source, to: sink, using: .dinic(capacityCost: capacity)),
+                graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacityCost: capacity)),
+                graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacityCost: capacity)),
+            ] {
+                #expect(result.flowValue == 2)
+                #expect(result.minCutEdges.reduce(0.0) { $0 + graph[$1].weight } == 2)
+                verifyFlowConservation(graph: graph, result: result, source: source, sink: sink)
+                for edge in graph.edges() {
+                    let flow = result.flow(through: edge)
+                    #expect(flow >= 0 && flow <= graph[edge].weight)
+                    #expect(result.residualCapacity(of: edge) == graph[edge].weight - flow)
+                }
+            }
+        }
+
         @Test func simpleFlowNetwork() {
             var graph = AdjacencyList()
 

@@ -168,253 +168,55 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> MaxFlowResult<Vertex, Edge, Flow> {
-            // Initialize flow and residual capacity maps
-            var edgeFlows: [Edge: Flow] = [:]
-            var residualCapacities: [Edge: Flow] = [:]
-
-            // Initialize all flows to zero and residual capacities to edge capacities
-            for edge in graph.edges() {
-                let capacity = capacityCost.costToExplore(edge, graph)
-                edgeFlows[edge] = .zero
-                residualCapacities[edge] = capacity
-            }
-
-            var totalFlow: Flow = .zero
-
-            // Main Dinic's algorithm loop
+            var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
+            var total = Flow.zero
             while true {
-                // Build level graph using BFS
-                guard
-                    let levelGraph = buildLevelGraph(
-                        from: source,
-                        to: sink,
-                        in: graph,
-                        residualCapacities: residualCapacities,
-                        observation: observation
-                    )
-                else {
-                    break  // No more augmenting paths
-                }
-
-                // Find blocking flow in level graph
-                let blockingFlow = findBlockingFlow(
-                    from: source,
-                    to: sink,
-                    in: graph,
-                    levelGraph: levelGraph,
-                    residualCapacities: &residualCapacities,
-                    observation: observation
-                )
-
-                if blockingFlow == .zero {
-                    break  // No more flow can be pushed
-                }
-
-                totalFlow += blockingFlow
-
-                // Update flows along the paths found in blocking flow
-                updateFlows(
-                    in: graph,
-                    edgeFlows: &edgeFlows,
-                    residualCapacities: residualCapacities,
-                    observation: observation
-                )
-            }
-
-            // Find minimum cut
-            let (minCutEdges, sourceSide, sinkSide) = findMinimumCut(
-                from: source,
-                to: sink,
-                in: graph,
-                residualCapacities: residualCapacities
-            )
-
-            return MaxFlowResult(
-                flowValue: totalFlow,
-                edgeFlows: edgeFlows,
-                residualCapacities: residualCapacities,
-                minCutEdges: minCutEdges,
-                sourceSideVertices: sourceSide,
-                sinkSideVertices: sinkSide
-            )
-        }
-
-        @usableFromInline
-        func buildLevelGraph(
-            from source: Vertex,
-            to sink: Vertex,
-            in graph: Graph,
-            residualCapacities: [Edge: Flow],
-            observation: AlgorithmObservation<Event>?
-        ) -> [Vertex: Int]? {
-            observation?.receive(.levelGraphBuildStarted)
-
-            var level: [Vertex: Int] = [:]
-            var queue: [Vertex] = [source]
-            level[source] = 0
-
-            while !queue.isEmpty {
-                let current = queue.removeFirst()
-                let currentLevel = level[current] ?? 0
-
-                if current == sink {
-                    return level
-                }
-
-                for edge in graph.outgoingEdges(of: current) {
-                    guard let destination = graph.destination(of: edge) else { continue }
-                    let residual = residualCapacities[edge] ?? .zero
-
-                    if level[destination] == nil && residual > .zero {
-                        level[destination] = currentLevel + 1
-                        queue.append(destination)
-                        observation?.receive(.levelAssigned(.init(vertex: destination, level: currentLevel + 1)))
+                observation?.receive(.levelGraphBuildStarted)
+                var levels = Array(repeating: -1, count: network.vertices.count)
+                var queue = [network.source]
+                levels[network.source] = 0
+                var head = 0
+                while head < queue.count {
+                    let vertex = queue[head]
+                    if vertex == network.sink { break }
+                    for arc in network.outgoing[vertex] where network.capacity[arc] > .zero {
+                        let next = network.destination[arc]
+                        guard levels[next] == -1 else { continue }
+                        levels[next] = levels[vertex] + 1
+                        queue.append(next)
+                        observation?.receive(.levelAssigned(.init(vertex: network.vertices[next], level: levels[next])))
                     }
+                    head += 1
                 }
-            }
-
-            return nil  // No path to sink
-        }
-
-        @usableFromInline
-        func findBlockingFlow(
-            from source: Vertex,
-            to sink: Vertex,
-            in graph: Graph,
-            levelGraph: [Vertex: Int],
-            residualCapacities: inout [Edge: Flow],
-            observation: AlgorithmObservation<Event>?
-        ) -> Flow {
-            observation?.receive(.blockingFlowSearchStarted)
-
-            var totalFlow: Flow = .zero
-            var current: [Vertex: Int] = [:]
-
-            // Initialize current edge pointer for each vertex
-            for vertex in graph.vertices() {
-                current[vertex] = 0
-            }
-
-            // DFS to find blocking flow. `limit` is the minimum residual seen so far
-            // on the path from source; nil means no upper bound yet (first edge sets it).
-            func dfs(_ vertex: Vertex, _ limit: Flow?) -> Flow {
-                if vertex == sink {
-                    return limit ?? .zero
-                }
-
-                let vertexLevel = levelGraph[vertex] ?? Int.max
-                let outgoingEdges = Array(graph.outgoingEdges(of: vertex))
-
-                for i in (current[vertex] ?? 0) ..< outgoingEdges.count {
-                    let edge = outgoingEdges[i]
-                    guard let destination = graph.destination(of: edge) else { continue }
-
-                    let destinationLevel = levelGraph[destination] ?? Int.max
-                    let residual = residualCapacities[edge] ?? .zero
-
-                    if destinationLevel == vertexLevel + 1 && residual > .zero {
-                        let newLimit: Flow = limit.map { min($0, residual) } ?? residual
-                        let pushedFlow = dfs(destination, newLimit)
-
-                        if pushedFlow > .zero {
-                            residualCapacities[edge] = residual - pushedFlow
-
-                            if let reverseEdge = findReverseEdge(edge, in: graph) {
-                                let reverseResidual = residualCapacities[reverseEdge] ?? .zero
-                                residualCapacities[reverseEdge] = reverseResidual + pushedFlow
+                guard levels[network.sink] >= 0 else { break }
+                observation?.receive(.blockingFlowSearchStarted)
+                if network.source == network.sink { break }
+                var current = Array(repeating: 0, count: levels.count)
+                func pushPath(from vertex: Int, limit: Flow?) -> Flow {
+                    if vertex == network.sink { return limit ?? .zero }
+                    while current[vertex] < network.outgoing[vertex].count {
+                        let arc = network.outgoing[vertex][current[vertex]]
+                        let next = network.destination[arc]
+                        let residual = network.capacity[arc]
+                        if residual > .zero && levels[next] == levels[vertex] + 1 {
+                            let pushed = pushPath(from: next, limit: limit.map { min($0, residual) } ?? residual)
+                            if pushed > .zero {
+                                network.push(pushed, through: arc)
+                                observation?.receive(.flowUpdated(.init(edge: network.originals[arc / 2], flow: pushed)))
+                                return pushed
                             }
-
-                            observation?.receive(.flowUpdated(.init(edge: edge, flow: pushedFlow)))
-                            return pushedFlow
                         }
+                        current[vertex] += 1
                     }
+                    return .zero
                 }
-
-                return .zero
-            }
-
-            while true {
-                let flow = dfs(source, nil)
-                if flow == .zero {
-                    break
-                }
-                totalFlow += flow
-            }
-
-            return totalFlow
-        }
-
-        @usableFromInline
-        func updateFlows(
-            in graph: Graph,
-            edgeFlows: inout [Edge: Flow],
-            residualCapacities: [Edge: Flow],
-            observation: AlgorithmObservation<Event>?
-        ) {
-            // Update flows based on residual capacity changes
-            for edge in graph.edges() {
-                let originalCapacity = capacityCost.costToExplore(edge, graph)
-                let currentResidual = residualCapacities[edge] ?? .zero
-                let flow = originalCapacity - currentResidual
-                edgeFlows[edge] = flow
-            }
-        }
-
-        private func findReverseEdge(_ edge: Edge, in graph: Graph) -> Edge? {
-            guard let source = graph.source(of: edge),
-                let destination = graph.destination(of: edge)
-            else { return nil }
-
-            // Look for the reverse edge
-            for reverseEdge in graph.outgoingEdges(of: destination) where graph.destination(of: reverseEdge) == source {
-                return reverseEdge
-            }
-
-            return nil
-        }
-
-        @usableFromInline
-        func findMinimumCut(
-            from source: Vertex,
-            to sink: Vertex,
-            in graph: Graph,
-            residualCapacities: [Edge: Flow]
-        ) -> ([Edge], Set<Vertex>, Set<Vertex>) {
-            var visited: Set<Vertex> = []
-            var queue: [Vertex] = [source]
-            visited.insert(source)
-
-            // BFS to find reachable vertices from source
-            while !queue.isEmpty {
-                let current = queue.removeFirst()
-
-                for edge in graph.outgoingEdges(of: current) {
-                    guard let destination = graph.destination(of: edge) else { continue }
-                    let residual = residualCapacities[edge] ?? .zero
-
-                    if !visited.contains(destination) && residual > .zero {
-                        visited.insert(destination)
-                        queue.append(destination)
-                    }
+                while true {
+                    let flow = pushPath(from: network.source, limit: nil)
+                    if flow == .zero { break }
+                    total += flow
                 }
             }
-
-            // Find edges that cross the cut
-            var minCutEdges: [Edge] = []
-            for edge in graph.edges() {
-                guard let sourceVertex = graph.source(of: edge),
-                    let destinationVertex = graph.destination(of: edge)
-                else { continue }
-
-                if visited.contains(sourceVertex) && !visited.contains(destinationVertex) {
-                    minCutEdges.append(edge)
-                }
-            }
-
-            let sourceSide = visited
-            let sinkSide = Set(graph.vertices().filter { !visited.contains($0) })
-
-            return (minCutEdges, sourceSide, sinkSide)
+            return network.result(in: graph, total: total)
         }
     }
 #endif
