@@ -472,5 +472,52 @@
             let set: Set = [r1, r2]
             #expect(set.count == 1, "two equal SCC results hash to the same bucket")
         }
+
+        @Test func bothPartitionsMatchMutualReachabilityForEveryThreeVertexDigraph() {
+            let arcs = [(0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)]
+            for mask in 0 ..< (1 << arcs.count) {
+                var graph = AdjacencyList()
+                let vertices = (0 ..< 3).map { _ in graph.addVertex() }
+                var reachable = vertices.indices.map { source in vertices.indices.map { $0 == source } }
+                for (bit, arc) in arcs.enumerated() where mask & (1 << bit) != 0 {
+                    graph.addEdge(from: vertices[arc.0], to: vertices[arc.1])
+                    reachable[arc.0][arc.1] = true
+                }
+                for via in vertices.indices {
+                    for source in vertices.indices where reachable[source][via] {
+                        for target in vertices.indices where reachable[via][target] {
+                            reachable[source][target] = true
+                        }
+                    }
+                }
+                for partition in [graph.stronglyConnectedComponents(using: .kosaraju()), graph.stronglyConnectedComponents(using: .tarjan())] {
+                    #expect(partition.components.flatMap { $0 }.count == vertices.count)
+                    for source in vertices.indices {
+                        for target in vertices.indices {
+                            let expected = reachable[source][target] && reachable[target][source]
+                            #expect(partition.areInSameComponent(vertices[source], vertices[target]) == expected, "arc mask \(mask)")
+                        }
+                    }
+                }
+            }
+        }
+
+        @Test func kosarajuExaminesEachEdgeOncePerPassAcrossOverlappingRoots() {
+            var graph = AdjacencyList()
+            let vertices = (0 ..< 16).map { _ in graph.addVertex() }
+            for index in 1 ..< vertices.count {
+                graph.addEdge(from: vertices[index], to: vertices[index - 1])
+            }
+            var examinations: [AdjacencyList.EdgeDescriptor: Int] = [:]
+            let algorithm = Kosaraju(on: graph)
+            let partition = algorithm.stronglyConnectedComponents(
+                observation: .init { event in
+                    if case .edgeExamined(let edge) = event { examinations[edge, default: 0] += 1 }
+                }
+            )
+            #expect(partition.componentCount == vertices.count)
+            #expect(examinations.count == graph.edgeCount)
+            #expect(examinations.values.allSatisfy { $0 == 2 })
+        }
     }
 #endif

@@ -246,20 +246,7 @@ struct DepthFirstSearchTests {
     ///
     /// Graph: a→b, b→c, b→a, a→c, a→d, d→c — covers all reachable edge classifications.
     ///
-    /// The iterative DFS classifies edges when a vertex is first popped. At that moment
-    /// all WHITE neighbors are pushed simultaneously and emit `treeEdgeTraversed` (including a→c
-    /// and b→c, even though they share a destination). Later, once c is BLACK, d→c fires
-    /// `crossEdgeTraversed` (d.discTime > c.discTime).
-    ///
-    /// Note: `forwardEdgeTraversed` cannot fire in this iterative implementation — the classification
-    /// criterion (sourceDiscTime < destDiscTime ∧ dest.color=BLACK) is structurally unreachable
-    /// from a single source when all neighbors are pushed in one batch on first-visit.
-    ///
-    /// - `vertexDiscovered` / `vertexExamined` / `vertexFinished`: once per vertex (4 vertices).
-    /// - `edgeExamined`: once per directed edge (6 edges).
-    /// - `treeEdgeTraversed`: fires for all edges to WHITE destinations (a→b, a→c, a→d, b→c = 4).
-    /// - `backEdgeTraversed`: fires for b→a (a is GRAY/on the DFS stack when b examines b→a).
-    /// - `crossEdgeTraversed`: fires for d→c (c is BLACK; d.discTime > c.discTime).
+    /// The tree consists of a→b, b→c and a→d. When a resumes, a→c is a forward edge.
     @Test func composedObservationsReceiveAllEvents() {
         var graph = AdjacencyList()
         let a = graph.addVertex { $0.label = "A" }
@@ -269,7 +256,7 @@ struct DepthFirstSearchTests {
         graph.addEdge(from: a, to: b)  // tree edge
         graph.addEdge(from: b, to: c)  // tree edge (c is WHITE when b processes it)
         graph.addEdge(from: b, to: a)  // back edge (a is GRAY when b processes it)
-        graph.addEdge(from: a, to: c)  // tree edge (c is still WHITE when a processes all edges)
+        graph.addEdge(from: a, to: c)  // forward edge (c finished below b)
         graph.addEdge(from: a, to: d)  // tree edge
         graph.addEdge(from: d, to: c)  // cross edge (c is BLACK; d.discTime > c.discTime)
 
@@ -316,16 +303,14 @@ struct DepthFirstSearchTests {
         #expect(examined2 == 4)
         #expect(examEdge1 == 6, "edgeExamined fires for all 6 edges")
         #expect(examEdge2 == 6)
-        // a→b, a→c, a→d are all WHITE when a processes them; b→c is WHITE when b processes it → 4 tree edges
-        #expect(tree1 == 4, "treeEdgeTraversed fires for all WHITE destinations (a→b, a→c, a→d, b→c)")
-        #expect(tree2 == 4)
-        #expect(back1 >= 1, "backEdgeTraversed fires for b→a (a is GRAY/on the DFS stack)")
-        #expect(back2 >= 1)
-        // forwardEdgeTraversed is structurally unreachable in the single-source iterative DFS.
-        #expect(forward1 == 0, "forwardEdgeTraversed cannot fire in this iterative DFS (by design)")
-        #expect(forward2 == 0)
-        #expect(cross1 >= 1, "crossEdgeTraversed fires for d→c (c is BLACK; d.discTime > c.discTime)")
-        #expect(cross2 >= 1)
+        #expect(tree1 == 3)
+        #expect(tree2 == 3)
+        #expect(back1 == 1, "b→a returns to an active ancestor")
+        #expect(back2 == 1)
+        #expect(forward1 == 1, "a→c reaches a finished descendant")
+        #expect(forward2 == 1)
+        #expect(cross1 == 1, "d→c reaches a finished sibling subtree")
+        #expect(cross2 == 1)
         #expect(finished1 == 4, "vertexFinished fires for all 4 vertices")
         #expect(finished2 == 4)
         // Both composed observation groups must see identical event counts.
@@ -496,9 +481,7 @@ struct DepthFirstSearchTests {
 
     /// Parallel edges a → b (two edges) must emit `treeEdgeTraversed` exactly once for `b`.
     ///
-    /// The iterative DFS batches all white-neighbor classification in one pass. Without
-    /// deduplication, both parallel edges would see `b` as white and both would fire
-    /// `treeEdgeTraversed`. Only the first edge to each unique white destination is a tree edge.
+    /// The first accepted edge discovers the child; the next reaches a finished descendant.
     @Test func parallelEdgesFireTreeEdgeOncePerDestination() {
         var graph = AdjacencyList()
         let a = graph.addVertex { $0.label = "A" }
@@ -554,4 +537,32 @@ struct DepthFirstSearchTests {
         #expect(bDiscovered, "b must be visited via the second parallel edge despite e1 being vetoed")
         #expect(treeEdgeCount == 1, "treeEdgeTraversed fires once via the accepted second parallel edge")
     }
+    @Test func pendingSiblingBecomesADescendantWithOnePredecessor() throws {
+        var graph = AdjacencyList()
+        let root = graph.addVertex()
+        let first = graph.addVertex()
+        let sibling = graph.addVertex()
+        graph.addEdge(from: root, to: first)
+        let shortcut = graph.addEdge(from: root, to: sibling)
+        let descendant = graph.addEdge(from: first, to: sibling)
+        var tree: [AdjacencyList.EdgeDescriptor] = []
+        var forward: [AdjacencyList.EdgeDescriptor] = []
+        let snapshots = Array(
+            DepthFirstSearch(on: graph, from: root)
+                .observing(DepthFirstSearch<AdjacencyList>.EventCases.treeEdgeTraversed) { tree.append($0) }
+                .observing(DepthFirstSearch<AdjacencyList>.EventCases.forwardEdgeTraversed) { forward.append($0) }
+        )
+        let firstFinish = try #require(snapshots.first)
+        let lastFinish = try #require(snapshots.last)
+        #expect(tree.count == 2)
+        let expectedForward = try #require(shortcut)
+        #expect(forward == [expectedForward])
+        #expect(lastFinish.predecessorEdge(of: sibling) == descendant)
+        #expect(lastFinish.depth(of: sibling) == 2)
+        #expect(firstFinish.finishTime(of: root) == .undiscovered)
+        #expect(lastFinish.discoveryTime(of: sibling) == .discovered(3))
+        #expect(lastFinish.finishTime(of: sibling) == .finished(4))
+        #expect(lastFinish.finishTime(of: root) == .finished(6))
+    }
+
 }

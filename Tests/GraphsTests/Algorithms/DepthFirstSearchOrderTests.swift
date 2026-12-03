@@ -52,10 +52,12 @@ struct DFSOrderTests {
         graph.addEdge(from: a, to: c)
         graph.addEdge(from: b, to: d)
 
-        let result = graph.search(from: a, using: .dfs(order: .preorder)).prefix(2)
-
-        let collected = Array(result)
+        var discovered: [AdjacencyList.VertexDescriptor] = []
+        let search = DFSOrderedSearch<AdjacencyList>(order: .preorder)
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.vertexDiscovered) { discovered.append($0) }
+        let collected = Array(graph.search(from: a, using: search).prefix(2))
         #expect(collected == [a, b])
+        #expect(discovered == collected)
     }
 
     // MARK: - Multi-Backend Coverage

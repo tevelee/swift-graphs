@@ -1,6 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    import OrderedCollections
-
     /// Tarjan's algorithm for finding strongly connected components.
     ///
     /// Tarjan's algorithm finds strongly connected components in a directed graph
@@ -68,60 +66,27 @@
             }
         }
 
-        /// The color of a vertex in the algorithm.
+        /// A finished DFS vertex stays on the SCC stack until its component is assigned.
         @usableFromInline
-        enum Color: Sendable {
-            /// Undiscovered vertex.
-            case white
-            /// Discovered but not fully processed vertex.
-            case gray
-            /// Fully processed vertex.
-            case black
+        enum Visit {
+            case active(index: Int)
+            case finished(index: Int)
+            case assigned
         }
 
-        /// Property for tracking vertex colors.
-        @usableFromInline
-        enum ColorProperty: VertexProperty {
-            @usableFromInline
-            static var defaultValue: Color { .white }
-        }
-
-        /// Property for tracking vertex indices.
-        @usableFromInline
-        enum IndexProperty: VertexProperty {
-            @usableFromInline
-            static var defaultValue: UInt? { nil }
-        }
-
-        /// Property for tracking vertex low links.
-        @usableFromInline
-        enum LowLinkProperty: VertexProperty {
-            @usableFromInline
-            static var defaultValue: UInt? { nil }
-        }
-
-        /// Property for tracking if vertex is on stack.
-        @usableFromInline
-        enum OnStackProperty: VertexProperty {
-            @usableFromInline
-            static var defaultValue: Bool { false }
-        }
-
-        /// DFS stack frame for iterative depth-first search.
         @usableFromInline
         struct Frame {
-            /// The vertex being processed.
-            @usableFromInline var vertex: Vertex
-            /// Outgoing edges from this vertex.
-            @usableFromInline var edges: [Edge]
-            /// Current index into the edges array.
-            @usableFromInline var edgeIndex: Int
+            @usableFromInline let vertex: Vertex
+            @usableFromInline let index: Int
+            @usableFromInline var lowLink: Int
+            @usableFromInline var edges: Graph.OutgoingEdges.Iterator
 
-            @usableFromInline
-            init(vertex: Vertex, edges: [Edge]) {
+            @inlinable
+            init(vertex: Vertex, index: Int, edges: Graph.OutgoingEdges.Iterator) {
                 self.vertex = vertex
+                self.index = index
+                self.lowLink = index
                 self.edges = edges
-                self.edgeIndex = 0
             }
         }
 
@@ -145,102 +110,67 @@
         public func stronglyConnectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> StronglyConnectedComponentsResult<Vertex> {
-            var propertyMap = graph.makeVertexPropertyMap()
-            let colorProperty = ColorProperty.self
-            let indexProperty = IndexProperty.self
-            let lowLinkProperty = LowLinkProperty.self
-            let onStackProperty = OnStackProperty.self
-
-            var index: UInt = 0
+            let vertices = graph.vertices()
+            var visits: [Vertex: Visit] = [:]
+            visits.reserveCapacity(vertices.underestimatedCount)
             var sccStack: [Vertex] = []
-            var frameStack: [Frame] = []
+            var frames: [Frame] = []
             var components: [[Vertex]] = []
 
-            for startVertex in graph.vertices() where propertyMap[startVertex][colorProperty] == .white {
+            func discover(_ vertex: Vertex) {
+                let index = visits.count
+                visits[vertex] = .active(index: index)
+                sccStack.append(vertex)
+                observation?.receive(.vertexDiscovered(vertex))
+                frames.append(Frame(vertex: vertex, index: index, edges: graph.outgoingEdges(of: vertex).makeIterator()))
+            }
 
-                // Initialize root frame
-                index += 1
-                propertyMap[startVertex][indexProperty] = index
-                propertyMap[startVertex][lowLinkProperty] = index
-                propertyMap[startVertex][colorProperty] = .gray
-                propertyMap[startVertex][onStackProperty] = true
-                sccStack.append(startVertex)
-                observation?.receive(.vertexDiscovered(startVertex))
-                frameStack.append(Frame(vertex: startVertex, edges: Array(graph.outgoingEdges(of: startVertex))))
+            for root in vertices where visits[root] == nil {
+                discover(root)
 
-                while !frameStack.isEmpty {
-                    let frameIndex = frameStack.count - 1
-
-                    if frameStack[frameIndex].edgeIndex < frameStack[frameIndex].edges.count {
-                        let edge = frameStack[frameIndex].edges[frameStack[frameIndex].edgeIndex]
-                        frameStack[frameIndex].edgeIndex += 1
-
+                while let current = frames.indices.last {
+                    if let edge = frames[current].edges.next() {
                         observation?.receive(.edgeExamined(edge))
-
                         guard let destination = graph.destination(of: edge) else { continue }
+                        guard let visit = visits[destination] else {
+                            discover(destination)
+                            continue
+                        }
 
-                        let currentVertex = frameStack[frameIndex].vertex
-                        let destinationColor = propertyMap[destination][colorProperty]
-
-                        switch destinationColor {
-                            case .white:
-                                // Tree edge — push child frame
-                                index += 1
-                                propertyMap[destination][indexProperty] = index
-                                propertyMap[destination][lowLinkProperty] = index
-                                propertyMap[destination][colorProperty] = .gray
-                                propertyMap[destination][onStackProperty] = true
-                                sccStack.append(destination)
-                                observation?.receive(.vertexDiscovered(destination))
-                                frameStack.append(Frame(vertex: destination, edges: Array(graph.outgoingEdges(of: destination))))
-
-                            case .gray:
-                                // Back edge
+                        let destinationIndex: Int
+                        switch visit {
+                            case .active(let index):
                                 observation?.receive(.backEdgeEncountered(edge))
-                                if propertyMap[destination][onStackProperty] == true {
-                                    let vertexLowLink = propertyMap[currentVertex][lowLinkProperty] ?? 0
-                                    let destinationIndex = propertyMap[destination][indexProperty] ?? 0
-                                    propertyMap[currentVertex][lowLinkProperty] = min(vertexLowLink, destinationIndex)
-                                }
-
-                            case .black:
-                                // Cross edge
+                                destinationIndex = index
+                            case .finished(let index):
                                 observation?.receive(.crossEdgeEncountered(edge))
+                                destinationIndex = index
+                            case .assigned:
+                                observation?.receive(.crossEdgeEncountered(edge))
+                                continue
                         }
+                        frames[current].lowLink = min(frames[current].lowLink, destinationIndex)
+                        continue
+                    }
+
+                    let frame = frames.removeLast()
+                    observation?.receive(.vertexFinished(frame.vertex))
+                    if frame.index == frame.lowLink {
+                        var component: [Vertex] = []
+                        var member: Vertex
+                        repeat {
+                            member = sccStack.removeLast()
+                            visits[member] = .assigned
+                            component.append(member)
+                        } while member != frame.vertex
+                        observation?.receive(.componentStarted(frame.vertex))
+                        observation?.receive(.componentFinished(component))
+                        components.append(component)
                     } else {
-                        // Frame done — finalize and pop
-                        let frame = frameStack.removeLast()
-                        let vertex = frame.vertex
-
-                        propertyMap[vertex][colorProperty] = .black
-                        observation?.receive(.vertexFinished(vertex))
-
-                        // If vertex is a root node, pop the SCC stack and create a component
-                        let vertexIndex = propertyMap[vertex][indexProperty] ?? 0
-                        let vertexLowLink = propertyMap[vertex][lowLinkProperty] ?? 0
-
-                        if vertexIndex == vertexLowLink {
-                            var component: [Vertex] = []
-                            var w: Vertex
-                            repeat {
-                                w = sccStack.removeLast()
-                                propertyMap[w][onStackProperty] = false
-                                component.append(w)
-                            } while w != vertex
-
-                            observation?.receive(.componentStarted(vertex))
-                            observation?.receive(.componentFinished(component))
-                            components.append(component)
-                        }
-
-                        // Update parent's low-link
-                        if !frameStack.isEmpty {
-                            let parentFrameIndex = frameStack.count - 1
-                            let parentVertex = frameStack[parentFrameIndex].vertex
-                            let parentLowLink = propertyMap[parentVertex][lowLinkProperty] ?? 0
-                            let childLowLink = propertyMap[vertex][lowLinkProperty] ?? 0
-                            propertyMap[parentVertex][lowLinkProperty] = min(parentLowLink, childLowLink)
-                        }
+                        visits[frame.vertex] = .finished(index: frame.index)
+                    }
+                    if let parent = frames.indices.last {
+                        frames[parent].lowLink = min(frames[parent].lowLink, frame.lowLink)
                     }
                 }
             }

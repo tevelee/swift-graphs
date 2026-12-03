@@ -71,7 +71,7 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
                 if !buffer.elements.isEmpty {
                     return buffer.elements.removeFirst()
                 }
-                while iterator.next() != nil {
+                while iterator.advance() != nil {
                     if !buffer.elements.isEmpty {
                         return buffer.elements.removeFirst()
                     }

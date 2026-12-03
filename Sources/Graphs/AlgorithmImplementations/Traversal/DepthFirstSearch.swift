@@ -27,10 +27,15 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     public enum Event {
         case vertexDiscovered(Vertex)
         case vertexExamined(Vertex)
+        /// An outgoing incidence examined in adjacency order when its vertex is expanded.
         case edgeExamined(Edge)
+        /// The accepted edge that discovers a child in this DFS tree.
         case treeEdgeTraversed(Edge)
+        /// An edge to a vertex on the active DFS stack, including a self-loop.
         case backEdgeTraversed(Edge)
+        /// A non-tree edge to a finished descendant of the current vertex.
         case forwardEdgeTraversed(Edge)
+        /// An edge to a finished vertex outside the current vertex’s descendants.
         case crossEdgeTraversed(Edge)
         case vertexFinished(Vertex)
     }
@@ -107,22 +112,34 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             self.depthProperty = depthProperty
             self.propertyMap = propertyMap
         }
+
+        @inlinable
+        init(source: Vertex, currentVertex: Vertex, propertyMap: DictionaryPropertyMap<Vertex, VertexPropertyValues>) {
+            self.init(
+                source: source,
+                currentVertex: currentVertex,
+                discoveryTimeProperty: DiscoveryTimeProperty.self,
+                finishTimeProperty: FinishTimeProperty.self,
+                predecessorEdgeProperty: PredecessorEdgeProperty<Edge>.self,
+                depthProperty: DepthProperty.self,
+                propertyMap: propertyMap
+            )
+        }
     }
 
-    private enum ColorProperty: VertexProperty {
-        static var defaultValue: Color { .white }
+    @usableFromInline
+    enum DiscoveryTimeProperty: VertexProperty {
+        @usableFromInline static var defaultValue: Time { .undiscovered }
     }
 
-    private enum DiscoveryTimeProperty: VertexProperty {
-        static var defaultValue: Time { .undiscovered }
+    @usableFromInline
+    enum FinishTimeProperty: VertexProperty {
+        @usableFromInline static var defaultValue: Time { .undiscovered }
     }
 
-    private enum FinishTimeProperty: VertexProperty {
-        static var defaultValue: Time { .undiscovered }
-    }
-
-    private enum DepthProperty: VertexProperty {
-        static var defaultValue: UInt? { nil }
+    @usableFromInline
+    enum DepthProperty: VertexProperty {
+        @usableFromInline static var defaultValue: UInt? { nil }
     }
 
     /// A frame in the DFS stack.
@@ -132,10 +149,17 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         let vertex: Vertex
         /// Whether this is the first visit to the vertex.
         @usableFromInline
-        let isFirstVisit: Bool
+        var isFirstVisit: Bool
         /// The depth of the vertex in the DFS tree.
         @usableFromInline
         let depth: UInt
+
+        @usableFromInline
+        var discoveryTime: UInt = 0
+        @usableFromInline
+        var edges: Graph.OutgoingEdges.Iterator?
+        @usableFromInline
+        var examinedEdges: IndexingIterator<[Edge]>?
 
         @inlinable
         public init(vertex: Vertex, isFirstVisit: Bool, depth: UInt) {
@@ -209,46 +233,116 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         return Iterator(graph: graph, source: source, observation: combined, shouldTraverse: shouldTraverse)
     }
 
+    /// One pass over a sequence of roots. A parent resumes its outgoing edges
+    /// after a child finishes, so only ancestors are active at edge classification.
+    @usableFromInline
+    struct Forest {
+        @usableFromInline
+        enum Visit {
+            case active
+            case finished(discoveryTime: UInt)
+        }
+
+        @usableFromInline
+        enum Step {
+            case discovered(Vertex, via: Edge?, depth: UInt)
+            case finished(Vertex)
+        }
+
+        @usableFromInline let graph: Graph
+        @usableFromInline let observation: AlgorithmObservation<Event>?
+        @usableFromInline var visits: [Vertex: Visit] = [:]
+        @usableFromInline var stack: [DFSFrame] = []
+        @usableFromInline var pendingRoot: Vertex?
+        @usableFromInline var time: UInt = 0
+
+        @inlinable
+        init(graph: Graph, observation: AlgorithmObservation<Event>?) {
+            self.graph = graph
+            self.observation = observation
+        }
+
+        /// Starts an unvisited root after the previous tree has finished.
+        @inlinable
+        mutating func startTree(at root: Vertex) -> Bool {
+            guard visits[root] == nil else { return false }
+            pendingRoot = root
+            return true
+        }
+
+        @inlinable
+        mutating func discover(_ vertex: Vertex, via edge: Edge?) -> Step {
+            time += 1
+            let depth = UInt(stack.count)
+            var frame = DFSFrame(vertex: vertex, isFirstVisit: true, depth: depth)
+            frame.discoveryTime = time
+            stack.append(frame)
+            visits[vertex] = .active
+            observation?.receive(.vertexDiscovered(vertex))
+            observation?.receive(.vertexExamined(vertex))
+            return .discovered(vertex, via: edge, depth: depth)
+        }
+
+        @inlinable
+        mutating func advance(allowing: (Vertex, Vertex, Edge) -> Bool) -> Step? {
+            if let root = pendingRoot {
+                pendingRoot = nil
+                return discover(root, via: nil)
+            }
+
+            while let index = stack.indices.last {
+                let vertex = stack[index].vertex
+                if stack[index].isFirstVisit {
+                    stack[index].isFirstVisit = false
+                    let outgoing = graph.outgoingEdges(of: vertex)
+                    if let observation {
+                        // Edge examination is published in adjacency batches. Classification
+                        // waits until a parent resumes, when the child's true color is known.
+                        var examined: [Edge] = []
+                        examined.reserveCapacity(outgoing.underestimatedCount)
+                        for edge in outgoing {
+                            observation.receive(.edgeExamined(edge))
+                            examined.append(edge)
+                        }
+                        stack[index].examinedEdges = examined.makeIterator()
+                    } else {
+                        stack[index].edges = outgoing.makeIterator()
+                    }
+                }
+
+                let nextEdge = observation == nil ? stack[index].edges?.next() : stack[index].examinedEdges?.next()
+                guard let edge = nextEdge else {
+                    time += 1
+                    visits[vertex] = .finished(discoveryTime: stack.removeLast().discoveryTime)
+                    observation?.receive(.vertexFinished(vertex))
+                    return .finished(vertex)
+                }
+                guard let destination = graph.destination(of: edge) else { continue }
+                switch visits[destination] {
+                    case nil:
+                        guard allowing(vertex, destination, edge) else { continue }
+                        observation?.receive(.treeEdgeTraversed(edge))
+                        return discover(destination, via: edge)
+                    case .active:
+                        observation?.receive(.backEdgeTraversed(edge))
+                    case .finished(let discoveryTime):
+                        if let observation {
+                            observation.receive(stack[index].discoveryTime < discoveryTime ? .forwardEdgeTraversed(edge) : .crossEdgeTraversed(edge))
+                        }
+                }
+            }
+            return nil
+        }
+    }
+
     /// An iterator for depth-first search.
     public struct Iterator {
-        /// The graph to search in.
-        @usableFromInline
-        let graph: Graph
-        /// The source vertex.
-        @usableFromInline
-        let source: Vertex
-        /// An optional observation.
-        @usableFromInline
-        let observation: AlgorithmObservation<Event>?
-        @usableFromInline
-        let shouldTraverse: ((TraversalCandidate) -> Bool)?
-        // The DFS stack
-        @usableFromInline
-        var stack: [DFSFrame] = []
-        /// The current time counter.
-        @usableFromInline
-        var time: UInt = 0
+        @usableFromInline let source: Vertex
+        @usableFromInline let shouldTraverse: ((TraversalCandidate) -> Bool)?
+        @usableFromInline var forest: Forest
+        @usableFromInline var propertyMap: DictionaryPropertyMap<Vertex, VertexPropertyValues>
 
-        @usableFromInline
-        var propertyMap: DictionaryPropertyMap<Vertex, VertexPropertyValues>
-        @usableFromInline
-        let colorProperty: any VertexProperty<Color>.Type = ColorProperty.self
-        @usableFromInline
-        let discoveryTimeProperty: any VertexProperty<Time>.Type = DiscoveryTimeProperty.self
-        @usableFromInline
-        let finishTimeProperty: any VertexProperty<Time>.Type = FinishTimeProperty.self
-        @usableFromInline
-        let predecessorEdgeProperty: any VertexProperty<Edge?>.Type = PredecessorEdgeProperty<Edge>.self
-        @usableFromInline
-        let depthProperty: any VertexProperty<UInt?>.Type = DepthProperty.self
-
-        /// Creates a new iterator.
-        ///
-        /// - Parameters:
-        ///   - graph: The graph to search in.
-        ///   - source: The source vertex.
-        ///   - observation: An optional observation.
-        ///   - shouldTraverse: An optional policy for candidate tree edges.
+        /// Creates an iterator that starts its first visit when advanced.
         @inlinable
         public init(
             graph: Graph,
@@ -256,112 +350,52 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             observation: AlgorithmObservation<Event>? = nil,
             shouldTraverse: ((TraversalCandidate) -> Bool)? = nil
         ) {
-            self.graph = graph
             self.source = source
-            self.observation = observation
             self.shouldTraverse = shouldTraverse
             self.propertyMap = graph.makeVertexPropertyMap()
-
-            self.stack.push(DFSFrame(vertex: source, isFirstVisit: true, depth: 0))
+            self.forest = Forest(graph: graph, observation: observation)
+            _ = forest.startTree(at: source)
         }
 
-        /// Gets the next result from the search.
-        ///
-        /// - Returns: The next result, or `nil` if the search is complete.
+        @inlinable
+        mutating func advance() -> Forest.Step? {
+            let step: Forest.Step?
+            if let shouldTraverse {
+                // Capture only the result metadata for the policy, never the active cursor stack.
+                let source = self.source
+                let map = propertyMap
+                step = forest.advance { from, to, edge in
+                    let context = Result(source: source, currentVertex: from, propertyMap: map)
+                    return shouldTraverse(.init(from: from, to: to, via: edge, context: context))
+                }
+            } else {
+                step = forest.advance { _, _, _ in true }
+            }
+            switch step {
+                case .discovered(let vertex, let edge, let depth):
+                    var values = VertexPropertyValues()
+                    values[DiscoveryTimeProperty.self] = .discovered(forest.time)
+                    values[DepthProperty.self] = depth
+                    if let edge {
+                        values[PredecessorEdgeProperty<Edge>.self] = edge
+                    }
+                    propertyMap[vertex] = values
+                case .finished(let vertex):
+                    propertyMap[vertex][FinishTimeProperty.self] = .finished(forest.time)
+                case nil:
+                    break
+            }
+            return step
+        }
+
+        /// Returns a snapshot when the next vertex finishes.
         @inlinable
         public mutating func next() -> Result? {
-            while !stack.isEmpty {
-                guard let frame = stack.pop() else { break }
-                let vertex = frame.vertex
-
-                guard frame.isFirstVisit else {
-                    time += 1
-                    propertyMap[vertex][colorProperty] = .black
-                    propertyMap[vertex][finishTimeProperty] = .finished(time)
-                    observation?.receive(.vertexFinished(vertex))
-
-                    return Result(
-                        source: source,
-                        currentVertex: vertex,
-                        discoveryTimeProperty: discoveryTimeProperty,
-                        finishTimeProperty: finishTimeProperty,
-                        predecessorEdgeProperty: predecessorEdgeProperty,
-                        depthProperty: depthProperty,
-                        propertyMap: propertyMap
-                    )
-                }
-                // Guard against duplicate stack entries that can arise from parallel edges:
-                // if the vertex was already discovered via a sibling parallel edge, skip it.
-                guard propertyMap[vertex][colorProperty] == .white else { continue }
-
-                time += 1
-                propertyMap[vertex][colorProperty] = .gray
-                propertyMap[vertex][discoveryTimeProperty] = .discovered(time)
-                propertyMap[vertex][depthProperty] = frame.depth
-
-                observation?.receive(.vertexDiscovered(vertex))
-                observation?.receive(.vertexExamined(vertex))
-
-                stack.push(DFSFrame(vertex: vertex, isFirstVisit: false, depth: frame.depth))
-
-                var whiteNeighbors: [Vertex] = []
-                // Tracks white destinations already claimed in this batch so that
-                // parallel edges to the same vertex don't fire treeEdge multiple times.
-                var pendingWhite: Set<Vertex> = []
-                for edge in graph.outgoingEdges(of: vertex) {
-                    observation?.receive(.edgeExamined(edge))
-
-                    guard let destination = graph.destination(of: edge) else { continue }
-
-                    let destinationColor = propertyMap[destination][colorProperty]
-
-                    switch destinationColor {
-                        case .white:
-                            // Only build the (expensive) Result context if a traversal
-                            // policy is attached. The Result captures
-                            // the existential property map, costing a retain on every
-                            // edge — was happening for *all* edges of *every* vertex.
-                            if let shouldTraverse {
-                                let context = Result(
-                                    source: source,
-                                    currentVertex: vertex,
-                                    discoveryTimeProperty: discoveryTimeProperty,
-                                    finishTimeProperty: finishTimeProperty,
-                                    predecessorEdgeProperty: predecessorEdgeProperty,
-                                    depthProperty: depthProperty,
-                                    propertyMap: propertyMap
-                                )
-                                if !shouldTraverse(.init(from: vertex, to: destination, via: edge, context: context)) { continue }
-                            }
-                            // Skip parallel edges to a destination already claimed this batch.
-                            // Checked after the veto so a vetoed first parallel edge doesn't
-                            // block subsequent parallel edges from being presented to shouldTraverse.
-                            guard pendingWhite.insert(destination).inserted else { continue }
-                            propertyMap[destination][predecessorEdgeProperty] = edge
-                            observation?.receive(.treeEdgeTraversed(edge))
-                            whiteNeighbors.append(destination)
-                        case .gray:
-                            observation?.receive(.backEdgeTraversed(edge))
-                        case .black:
-                            let sourceDiscoveryTime = propertyMap[vertex][discoveryTimeProperty]
-                            let destinationDiscoveryTime = propertyMap[destination][discoveryTimeProperty]
-
-                            if case .discovered(let sourceTime) = sourceDiscoveryTime,
-                                case .discovered(let destTime) = destinationDiscoveryTime,
-                                sourceTime < destTime
-                            {
-                                observation?.receive(.forwardEdgeTraversed(edge))
-                            } else {
-                                observation?.receive(.crossEdgeTraversed(edge))
-                            }
-                    }
-                }
-
-                for neighbor in whiteNeighbors.reversed() {
-                    stack.push(DFSFrame(vertex: neighbor, isFirstVisit: true, depth: frame.depth + 1))
+            while let step = advance() {
+                if case .finished(let vertex) = step {
+                    return Result(source: source, currentVertex: vertex, propertyMap: propertyMap)
                 }
             }
-
             return nil
         }
     }

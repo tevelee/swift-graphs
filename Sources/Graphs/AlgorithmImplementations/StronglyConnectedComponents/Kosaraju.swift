@@ -55,23 +55,6 @@
             }
         }
 
-        /// The color of a vertex in the algorithm.
-        @usableFromInline
-        enum Color: Sendable {
-            /// Undiscovered vertex.
-            case white
-            /// Discovered but not fully processed vertex.
-            case gray
-            /// Fully processed vertex.
-            case black
-        }
-
-        @usableFromInline
-        enum ColorProperty: VertexProperty {
-            @usableFromInline
-            static var defaultValue: Color { .white }
-        }
-
         /// The graph to find strongly connected components in.
         @usableFromInline
         let graph: Graph
@@ -92,95 +75,43 @@
         public func stronglyConnectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> StronglyConnectedComponentsResult<Vertex> {
-            var propertyMap = graph.makeVertexPropertyMap()
-            let colorProperty = ColorProperty.self
+            func passObservation<Pass: IncidenceGraph>(for _: Pass.Type) -> AlgorithmObservation<DepthFirstSearch<Pass>.Event>?
+            where Pass.VertexDescriptor == Vertex, Pass.EdgeDescriptor == Edge {
+                observation.map { downstream in
+                    .init { event in
+                        switch event {
+                            case .vertexDiscovered(let vertex): downstream.receive(.vertexDiscovered(vertex))
+                            case .edgeExamined(let edge): downstream.receive(.edgeExamined(edge))
+                            case .vertexFinished(let vertex): downstream.receive(.vertexFinished(vertex))
+                            default: break
+                        }
+                    }
+                }
+            }
 
-            // Step 1: Perform DFS on the original graph to get finish times
             var finishOrder: [Vertex] = []
-
-            /// First DFS pass to get finish times using the existing DFS algorithm.
-            ///
-            /// - Parameter vertex: The vertex to start DFS from.
-            func dfs1(_ vertex: Vertex) {
-                // Use the existing DFS algorithm but manage shared state manually
-                let dfs = DepthFirstSearch(on: graph, from: vertex)
-                let finishTimeObservation = AlgorithmObservation<DepthFirstSearch<Graph>.Event> { event in
-                    switch event {
-                        case .vertexDiscovered(let v):
-                            if propertyMap[v][colorProperty] == .white {
-                                propertyMap[v][colorProperty] = .gray
-                                observation?.receive(.vertexDiscovered(v))
-                            }
-                        case .edgeExamined(let edge):
-                            observation?.receive(.edgeExamined(edge))
-                        case .vertexFinished(let v):
-                            propertyMap[v][colorProperty] = .black
-                            observation?.receive(.vertexFinished(v))
-                            finishOrder.append(v)
-                        default:
-                            break
-                    }
+            finishOrder.reserveCapacity(graph.vertexCount)
+            var firstPass = DepthFirstSearch<Graph>.Forest(graph: graph, observation: passObservation(for: Graph.self))
+            for root in graph.vertices() where firstPass.startTree(at: root) {
+                while let step = firstPass.advance(allowing: { _, _, _ in true }) {
+                    if case .finished(let vertex) = step { finishOrder.append(vertex) }
                 }
-
-                var iterator = dfs.makeIterator(observation: finishTimeObservation)
-                while iterator.next() != nil {}
             }
 
-            // First pass: DFS on original graph
-            for vertex in graph.vertices() where propertyMap[vertex][colorProperty] == .white {
-                dfs1(vertex)
-            }
-
-            // Step 2: Reset colors and perform DFS on the transpose graph
-            for vertex in graph.vertices() {
-                propertyMap[vertex][colorProperty] = .white
-            }
-
+            let transpose = graph.transpose()
+            var secondPass = DepthFirstSearch<ReversedGraphView<Graph>>.Forest(
+                graph: transpose,
+                observation: passObservation(for: ReversedGraphView<Graph>.self)
+            )
             var components: [[Vertex]] = []
-
-            /// Second DFS pass on the transpose graph using the existing DFS algorithm.
-            ///
-            /// - Parameters:
-            ///   - vertex: The vertex to start DFS from.
-            ///   - component: The current component being built.
-            func dfs2(_ vertex: Vertex, component: inout [Vertex]) {
-                // Use the existing DFS algorithm on the transpose graph
-                let transposeGraph = graph.transpose()
-                var localComponent: [Vertex] = []
-
-                let dfs = DepthFirstSearch(on: transposeGraph, from: vertex)
-                let componentObservation = AlgorithmObservation<DepthFirstSearch<ReversedGraphView<Graph>>.Event> { event in
-                    switch event {
-                        case .vertexDiscovered(let v):
-                            if propertyMap[v][colorProperty] == .white {
-                                propertyMap[v][colorProperty] = .gray
-                                observation?.receive(.vertexDiscovered(v))
-                                localComponent.append(v)
-                            }
-                        case .edgeExamined(let edge):
-                            observation?.receive(.edgeExamined(edge))
-                        case .vertexFinished(let v):
-                            propertyMap[v][colorProperty] = .black
-                            observation?.receive(.vertexFinished(v))
-                        default:
-                            break
-                    }
-                }
-
-                var iterator = dfs.makeIterator(observation: componentObservation)
-                while iterator.next() != nil {}
-
-                // Append the collected vertices to the component
-                component.append(contentsOf: localComponent)
-            }
-
-            // Second pass: DFS on transpose graph in reverse finish order
-            for vertex in finishOrder.reversed() where propertyMap[vertex][colorProperty] == .white {
+            for root in finishOrder.reversed() where secondPass.startTree(at: root) {
+                observation?.receive(.componentStarted(root))
                 var component: [Vertex] = []
-                observation?.receive(.componentStarted(vertex))
-                dfs2(vertex, component: &component)
-                observation?.receive(.componentFinished(component))
+                while let step = secondPass.advance(allowing: { _, _, _ in true }) {
+                    if case .discovered(let vertex, _, _) = step { component.append(vertex) }
+                }
                 components.append(component)
+                observation?.receive(.componentFinished(component))
             }
 
             return StronglyConnectedComponentsResult(components: components)
