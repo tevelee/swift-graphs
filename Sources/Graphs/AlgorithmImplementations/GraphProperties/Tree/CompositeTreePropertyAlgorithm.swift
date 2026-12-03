@@ -93,11 +93,6 @@ public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListG
             return true
         }
 
-        // Handle single vertex graphs (they are trees)
-        guard graph.vertexCount > 1 else {
-            return true
-        }
-
         // A tree must have exactly V-1 edges
         let expectedEdges = graph.vertexCount - 1
         let actualEdges = graph.edgeCount
@@ -112,7 +107,7 @@ public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListG
 
         // Check if graph is connected
         observation?.receive(.connectivityCheckStarted)
-        let isConnected = checkConnectivity(graph)
+        let isConnected = graph.isConnected(using: connectedAlgorithm)
         observation?.receive(.connectivityDetermined(isConnected))
 
         if !isConnected {
@@ -121,54 +116,10 @@ public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListG
 
         // Check if graph is acyclic
         observation?.receive(.acyclicityCheckStarted)
-        let isCyclic = checkAcyclicity(graph)
-        observation?.receive(.acyclicityDetermined(isCyclic))
+        let isCyclic = graph.isCyclic(using: cyclicAlgorithm)
+        observation?.receive(.acyclicityDetermined(!isCyclic))
 
         // A tree is connected and acyclic
         return !isCyclic
-    }
-
-    @usableFromInline
-    func checkConnectivity(_ graph: Graph) -> Bool {
-        // Use DFS to check connectivity
-        var visitedVertices = Set<Graph.VertexDescriptor>()
-
-        guard let firstVertex = graph.vertices().first(where: { _ in true }) else {
-            return true
-        }
-
-        var iterator = DepthFirstSearch(on: graph, from: firstVertex)
-            .makeIterator(
-                observation: .init { event in
-                    if case .vertexDiscovered(let vertex) = event { visitedVertices.insert(vertex) }
-                }
-            )
-        while iterator.next() != nil {}
-
-        return visitedVertices.count == graph.vertexCount
-    }
-
-    @usableFromInline
-    func checkAcyclicity(_ graph: Graph) -> Bool {
-        // Use DFS to check for cycles
-        var hasCycle = false
-
-        var visitedVertices = Set<Graph.VertexDescriptor>()
-
-        for vertex in graph.vertices() where !hasCycle && !visitedVertices.contains(vertex) {
-            var iterator = DepthFirstSearch(on: graph, from: vertex)
-                .makeIterator(
-                    observation: .init { event in
-                        switch event {
-                            case .vertexDiscovered(let vertex): visitedVertices.insert(vertex)
-                            case .backEdgeTraversed: hasCycle = true
-                            default: break
-                        }
-                    }
-                )
-            while iterator.next() != nil {}
-        }
-
-        return hasCycle
     }
 }

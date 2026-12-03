@@ -88,11 +88,6 @@ public struct DFSTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph &
             return true
         }
 
-        // Handle single vertex graphs (they are trees)
-        guard graph.vertexCount > 1 else {
-            return true
-        }
-
         // A tree must have exactly V-1 edges
         let expectedEdges = graph.vertexCount - 1
         let actualEdges = graph.edgeCount
@@ -106,19 +101,21 @@ public struct DFSTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph &
         }
 
         // Single DFS pass to check both connectivity and acyclicity
-        var visitedVertices = Set<Graph.VertexDescriptor>()
+        let firstIncidence = graph.unusedUndirectedEdgeFilter()
         var hasCycle = false
         var verticesVisited = 0
 
         let treeObservation = AlgorithmObservation<DepthFirstSearch<Graph>.Event> { event in
             switch event {
                 case .vertexDiscovered(let vertex):
-                    visitedVertices.insert(vertex)
                     verticesVisited += 1
                     observation?.receive(.vertexDiscovered(vertex))
                 case .edgeExamined(let edge):
                     observation?.receive(.edgeExamined(edge))
+                case .treeEdgeTraversed(let edge):
+                    _ = firstIncidence?(edge)
                 case .backEdgeTraversed(let edge):
+                    guard firstIncidence?(edge) != false else { return }
                     hasCycle = true
                     observation?.receive(.backEdgeTraversed(edge))
                 default:

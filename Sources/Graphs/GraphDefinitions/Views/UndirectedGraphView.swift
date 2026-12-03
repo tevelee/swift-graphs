@@ -1,9 +1,8 @@
-import OrderedCollections
-
 /// A view of a bidirectional graph that treats it as undirected.
 ///
 /// This view provides an undirected perspective of a bidirectional graph by
-/// treating each pair of directed edges (u,v) and (v,u) as a single undirected edge.
+/// allowing each stored edge to be traversed in either direction. Parallel and reciprocal
+/// stored edges remain distinct, and a loop contributes two incidences.
 /// This is useful for algorithms that work on undirected graphs.
 public struct UndirectedGraphView<
     Base: BidirectionalGraph
@@ -93,21 +92,29 @@ extension UndirectedGraphView: IncidenceGraph {
         @usableFromInline
         let vertex: Base.VertexDescriptor
 
+        @usableFromInline
+        let incoming: Bool
+
         @inlinable
         public init(base: Base, vertex: Base.VertexDescriptor) {
+            self.init(base: base, vertex: vertex, incoming: false)
+        }
+
+        @inlinable
+        init(base: Base, vertex: Base.VertexDescriptor, incoming: Bool) {
             self.base = base
             self.vertex = vertex
+            self.incoming = incoming
         }
 
         @inlinable
         public func makeIterator() -> Iterator {
-            Iterator(base: base, vertex: vertex, outIt: base.outgoingEdges(of: vertex).makeIterator(), inIt: base.incomingEdges(of: vertex).makeIterator())
+            Iterator(outIt: base.outgoingEdges(of: vertex).makeIterator(), inIt: base.incomingEdges(of: vertex).makeIterator(), incoming: incoming)
         }
+
         public struct Iterator: IteratorProtocol {
             @usableFromInline
-            let base: Base
-            @usableFromInline
-            let vertex: Base.VertexDescriptor
+            let incoming: Bool
             @usableFromInline
             var outIt: Base.OutgoingEdges.Iterator
             @usableFromInline
@@ -115,14 +122,20 @@ extension UndirectedGraphView: IncidenceGraph {
 
             @inlinable
             public init(base: Base, vertex: Base.VertexDescriptor, outIt: Base.OutgoingEdges.Iterator, inIt: Base.IncomingEdges.Iterator) {
-                self.base = base
-                self.vertex = vertex
+                self.init(outIt: outIt, inIt: inIt, incoming: false)
+            }
+
+            @inlinable
+            init(outIt: Base.OutgoingEdges.Iterator, inIt: Base.IncomingEdges.Iterator, incoming: Bool) {
                 self.outIt = outIt
                 self.inIt = inIt
+                self.incoming = incoming
             }
+
+            @inlinable
             public mutating func next() -> EdgeDescriptor? {
-                if let e = outIt.next() { return EdgeDescriptor(base: e, flipped: false) }
-                if let e = inIt.next() { return EdgeDescriptor(base: e, flipped: true) }
+                if let edge = outIt.next() { return EdgeDescriptor(base: edge, flipped: incoming) }
+                if let edge = inIt.next() { return EdgeDescriptor(base: edge, flipped: !incoming) }
                 return nil
             }
         }
@@ -152,7 +165,9 @@ extension UndirectedGraphView: IncidenceGraph {
 extension UndirectedGraphView: BidirectionalGraph {
     public typealias IncomingEdges = OutgoingEdges
     @inlinable
-    public func incomingEdges(of vertex: VertexDescriptor) -> IncomingEdges { outgoingEdges(of: vertex) }
+    public func incomingEdges(of vertex: VertexDescriptor) -> IncomingEdges {
+        .init(base: base, vertex: vertex, incoming: true)
+    }
     @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { outDegree(of: vertex) }
 }
@@ -180,5 +195,33 @@ extension UndirectedGraphView {
     @inlinable
     public func directed() -> Base {
         base
+    }
+}
+
+// An undirected edge has one stored identity and two oriented incidences.
+protocol UndirectedIncidences: Graph {
+    func makeUnusedEdgeFilter() -> (EdgeDescriptor) -> Bool
+}
+
+extension UndirectedGraphView: UndirectedIncidences {
+    func makeUnusedEdgeFilter() -> (EdgeDescriptor) -> Bool {
+        var used: Set<Base.EdgeDescriptor> = []
+        return { used.insert($0.base).inserted }
+    }
+}
+
+extension ReversedGraphView: UndirectedIncidences where Base: UndirectedIncidences {
+    func makeUnusedEdgeFilter() -> (EdgeDescriptor) -> Bool { base.makeUnusedEdgeFilter() }
+}
+
+extension Graph {
+    /// Returns a predicate that accepts each underlying undirected edge once per run.
+    @usableFromInline
+    func unusedUndirectedEdgeFilter() -> ((EdgeDescriptor) -> Bool)? {
+        // Open the existential without requiring parameterized existential runtime support.
+        func filter<View: UndirectedIncidences>(_ view: View) -> ((EdgeDescriptor) -> Bool)? {
+            view.makeUnusedEdgeFilter() as? (EdgeDescriptor) -> Bool
+        }
+        return (self as? any UndirectedIncidences).flatMap { filter($0) }
     }
 }

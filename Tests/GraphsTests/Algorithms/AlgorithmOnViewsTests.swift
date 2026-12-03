@@ -236,10 +236,45 @@ struct AlgorithmOnViewsTests {
         #expect(u.source(of: flipped) == b, "flipped edge source is the destination of the base edge")
         #expect(u.destination(of: flipped) == a, "flipped edge destination is the source of the base edge")
 
-        // incomingEdges delegates to outgoingEdges in UndirectedGraphView
+        // Incoming and outgoing incidences point in opposite directions.
         let incoming = Array(u.incomingEdges(of: b))
         #expect(incoming.count == outgoingFromB.count, "incomingEdges mirrors outgoingEdges in undirected view")
         #expect(u.inDegree(of: b) == u.outDegree(of: b), "inDegree == outDegree in undirected view")
+    }
+
+    @Test func undirectedIncidencesPreserveOrientationAndMultiplicity() {
+        var graph = AdjacencyList()
+        let a = graph.addVertex()
+        let b = graph.addVertex()
+        let ba = graph.addEdge(from: b, to: a)!
+        let ab = graph.addEdge(from: a, to: b)!
+        let parallel = graph.addEdge(from: b, to: a)!
+        let loop = graph.addEdge(from: a, to: a)!
+        let view = graph.undirected()
+        let incoming = Array(view.incomingEdges(of: a))
+        let outgoing = Array(view.outgoingEdges(of: a))
+        #expect(incoming.map(\.base) == [ab, loop, ba, parallel, loop])
+        #expect(outgoing.map(\.base) == incoming.map(\.base))
+        #expect(incoming.allSatisfy { view.destination(of: $0) == a })
+        #expect(outgoing.allSatisfy { view.source(of: $0) == a })
+        #expect(Array(view.predecessors(of: a)) == [b, a, b, b, a])
+        #expect(Array(view.edges()).count == 4)
+
+        var single = AdjacencyList()
+        let sink = single.addVertex()
+        let source = single.addVertex()
+        single.addEdge(from: source, to: sink)
+        let reversed = single.undirected().transpose()
+        #expect(reversed.traverse(from: sink, using: .bfs()).vertices == [sink, source])
+        #expect(!reversed.isCyclic())
+        #expect(reversed.isTree())
+        single.addEdge(from: source, to: sink)
+        #expect(single.undirected().isCyclic())
+        var loopGraph = AdjacencyList()
+        let x = loopGraph.addVertex()
+        loopGraph.addEdge(from: x, to: x)
+        #expect(loopGraph.undirected().isCyclic())
+        #expect(!loopGraph.undirected().isTree())
     }
 
     /// `UndirectedGraphView` makes a directed graph bidirectional from the algorithm perspective.

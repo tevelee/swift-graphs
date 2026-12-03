@@ -17,34 +17,27 @@ public struct DFSCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        // Handle empty graphs and single vertex graphs
-        guard graph.vertexCount > 1 else {
-            return false
-        }
-
+        let firstIncidence = graph.unusedUndirectedEdgeFilter()
         var hasCycle = false
-        // Run DFS from each unvisited vertex using the existing DFS implementation
-        // We need to track visited vertices to handle disconnected graphs
-        var visitedVertices = Set<Graph.VertexDescriptor>()
-
-        for vertex in graph.vertices() where !hasCycle && !visitedVertices.contains(vertex) {
-            let trackingObservation = AlgorithmObservation<Event> { event in
-                switch event {
-                    case .vertexDiscovered(let v):
-                        visitedVertices.insert(v)
-                    case .backEdgeTraversed:
-                        hasCycle = true
-                    default:
-                        break
-                }
-                observation?.receive(event)
+        let tracking = AlgorithmObservation<Event> { event in
+            switch event {
+                case .treeEdgeTraversed(let edge):
+                    _ = firstIncidence?(edge)
+                case .backEdgeTraversed(let edge):
+                    guard firstIncidence?(edge) != false else { return }
+                    hasCycle = true
+                default:
+                    break
             }
-
-            var iterator = DepthFirstSearch(on: graph, from: vertex)
-                .makeIterator(observation: trackingObservation)
-            while iterator.next() != nil {}
+            observation?.receive(event)
         }
-
+        var forest = DepthFirstSearch<Graph>.Forest(graph: graph, observation: tracking)
+        for root in graph.vertices() {
+            if forest.startTree(at: root) {
+                while forest.advance(allowing: { _, _, _ in true }) != nil {}
+            }
+            if hasCycle { break }
+        }
         return hasCycle
     }
 }

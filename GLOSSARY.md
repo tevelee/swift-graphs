@@ -9,3 +9,7 @@
 **Residual network**. For a given flow, each original edge contributes a forward arc with its remaining capacity and a backward arc with the amount of flow that can be cancelled.
 
 **Backward residual arc**. Traversing this arc reduces flow on its paired original edge. An original edge in the opposite direction has its own independent capacity and residual arcs.
+
+## Graph views
+
+**Oriented incidence**. One occurrence of a stored edge at a vertex. In the undirected view, outgoing incidences point away from the queried vertex and incoming incidences point toward it. The two orientations share a base edge descriptor. Parallel edges have distinct base descriptors.
