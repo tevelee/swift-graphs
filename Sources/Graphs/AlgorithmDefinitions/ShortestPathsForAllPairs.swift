@@ -23,7 +23,7 @@ public protocol ShortestPathsForAllPairsAlgorithm<Graph, Weight>: AlgorithmObser
 public struct AllPairsShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArithmetic & Comparable> {
     /// The distances between all pairs of vertices.
     public let distances: [Vertex: [Vertex: Cost<Weight>]]
-    /// The predecessors for reconstructing paths.
+    /// The incoming edge for each reached, non-source vertex, grouped by source.
     public let predecessors: [Vertex: [Vertex: Edge?]]
 
     /// Creates a new all-pairs shortest paths result.
@@ -42,7 +42,7 @@ public struct AllPairsShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArit
     /// - Parameters:
     ///   - source: The source vertex.
     ///   - destination: The destination vertex.
-    /// - Returns: The distance between the vertices, or `nil` if no path exists.
+    /// - Returns: The stored distance, including `.infinite` for an unreachable pair, or `nil` for a missing entry.
     @inlinable
     public func distance(from source: Vertex, to destination: Vertex) -> Cost<Weight>? {
         distances[source]?[destination]
@@ -72,39 +72,63 @@ public struct AllPairsShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArit
     /// - Returns: The shortest path, or `nil` if no path exists.
     @inlinable
     public func path(from source: Vertex, to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
-        guard predecessors[source]?[destination] != nil else {
-            return nil
-        }
+        guard hasPath(from: source, to: destination) else { return nil }
 
-        // Reconstruct path by following predecessors
         var current = destination
-        var vertices: [Vertex] = [destination]
+        var vertices = [destination]
         var edges: [Edge] = []
-
-        while let edge = predecessors[source]?[current] {
-            guard let edge = edge else { break }
-            edges.insert(edge, at: 0)
-            guard let predecessor = graph.source(of: edge) else { break }
-            if predecessor == source { break }
-            vertices.insert(predecessor, at: 0)
-            current = predecessor
+        let row = predecessors[source]
+        while current != source {
+            // A simple predecessor chain can use each entry at most once.
+            guard let row, edges.count < row.count,
+                let edge = row[current, default: nil], graph.destination(of: edge) == current,
+                let previous = graph.source(of: edge)
+            else { return nil }
+            edges.append(edge)
+            vertices.append(previous)
+            current = previous
         }
-
-        vertices.insert(source, at: 0)
-
-        return Path(
-            source: source,
-            destination: destination,
-            vertices: vertices,
-            edges: edges
-        )
+        vertices.reverse()
+        edges.reverse()
+        return Path(source: source, destination: destination, vertices: vertices, edges: edges)
     }
 }
 
 extension AllPairsShortestPaths: Sendable where Vertex: Sendable, Edge: Sendable, Weight: Sendable {}
 
 extension AllPairsShortestPaths {
+    /// One source's distances and the edges that realize them.
+    @usableFromInline
+    internal struct Row {
+        @usableFromInline var distances: [Vertex: Cost<Weight>]
+        @usableFromInline var predecessors: [Vertex: Edge?] = [:]
 
+        @inlinable
+        init(source: Vertex, unreachable: [Vertex: Cost<Weight>]) {
+            distances = unreachable
+            distances[source] = .finite(.zero)
+        }
+
+        @inlinable
+        mutating func improve(to destination: Vertex, distance: Cost<Weight>, via edge: @autoclosure () -> Edge?) -> Bool {
+            guard distance < (distances[destination] ?? .infinite) else { return false }
+            distances[destination] = distance
+            predecessors[destination] = edge()
+            return true
+        }
+    }
+
+    @inlinable
+    internal init(vertices: [Vertex], rowAt: (Int, Vertex) -> Row) {
+        var distances = [Vertex: [Vertex: Cost<Weight>]](minimumCapacity: vertices.count)
+        var predecessors = [Vertex: [Vertex: Edge?]](minimumCapacity: vertices.count)
+        for (index, source) in vertices.enumerated() {
+            let row = rowAt(index, source)
+            distances[source] = row.distances
+            predecessors[source] = row.predecessors
+        }
+        self.init(distances: distances, predecessors: predecessors)
+    }
 }
 
 extension IncidenceGraph where Self: VertexListGraph {

@@ -312,6 +312,59 @@
             #endif
         }
 
+        @Test(arguments: [false, true])
+        func distancesAndPredecessorsAgreeWithParallelEdges(cheapestFirst: Bool) throws {
+            var graph = AdjacencyList()
+            let source = graph.addVertex()
+            let middle = graph.addVertex()
+            let sink = graph.addVertex()
+            let isolated = graph.addVertex()
+            var cheap: AdjacencyList.EdgeDescriptor?
+            for weight in cheapestFirst ? [2.0, 8.0] : [8.0, 2.0] {
+                let edge = graph.addEdge(from: source, to: middle) { $0.weight = weight }
+                if weight == 2 { cheap = edge }
+            }
+            graph.addEdge(from: source, to: source) { $0.weight = 7 }
+            let last = graph.addEdge(from: middle, to: sink) { $0.weight = -1 }
+            let first = try #require(cheap)
+            let floyd = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
+            let johnson = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .property(\.weight)))
+
+            for result in [floyd, johnson] {
+                #expect(result.distance(from: source, to: middle) == 2.0)
+                #expect(result.distance(from: source, to: sink) == 1.0)
+                let route = try #require(result.path(from: source, to: sink, in: graph))
+                #expect(route.vertices == [source, middle, sink])
+                #expect(route.edges == [first, last])
+                for vertex in graph.vertices() {
+                    let identity = try #require(result.path(from: vertex, to: vertex, in: graph))
+                    #expect(result.hasPath(from: vertex, to: vertex))
+                    #expect(result.distance(from: vertex, to: vertex) == 0.0)
+                    #expect(identity.vertices == [vertex])
+                    #expect(identity.edges.isEmpty)
+                }
+                #expect(!result.hasPath(from: source, to: isolated))
+                #expect(result.distance(from: source, to: isolated) == .infinite)
+                #expect(result.path(from: source, to: isolated, in: graph) == nil)
+            }
+        }
+
+        @Test func manuallyConstructedRowsHandleEmptyAndInconsistentPredecessors() {
+            var graph = AdjacencyList()
+            let source = graph.addVertex()
+            let target = graph.addVertex()
+            let loop = graph.addEdge(from: target, to: target)
+            typealias Result = AllPairsShortestPaths<AdjacencyList.VertexDescriptor, AdjacencyList.EdgeDescriptor, Int>
+            let distances = [source: [source: Cost.finite(0), target: .finite(1)]]
+            let sparse = Result(distances: distances, predecessors: [:])
+            let explicit = Result(distances: distances, predecessors: [source: [source: nil, target: loop]])
+
+            for result in [sparse, explicit] {
+                #expect(result.path(from: source, to: source, in: graph)?.vertices == [source])
+                #expect(result.path(from: source, to: target, in: graph) == nil)
+            }
+        }
+
         // MARK: - Observation Support
 
         /// Floyd-Warshall's `intermediateVertexCompleted` fires once per intermediate vertex (one per

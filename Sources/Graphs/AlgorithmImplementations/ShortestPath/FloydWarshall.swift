@@ -2,8 +2,8 @@
     /// Floyd-Warshall algorithm for computing shortest paths between all pairs of vertices.
     ///
     /// The Floyd-Warshall algorithm is a dynamic programming algorithm that finds shortest paths
-    /// between all pairs of vertices in a weighted graph. It can handle negative edge weights
-    /// but cannot detect negative cycles.
+    /// between all pairs of vertices in a weighted graph. Negative edge weights are supported
+    /// when the graph has no negative-weight cycle.
     ///
     /// - Complexity: O(V³) where V is the number of vertices
     public struct FloydWarshall<
@@ -108,60 +108,38 @@
             let vertices = Array(graph.vertices())
             let vertexCount = vertices.count
 
-            var distances: [Vertex: [Vertex: Cost<Weight>]] = [:]
-            var predecessors: [Vertex: [Vertex: Edge?]] = [:]
+            let unreachable = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, Cost<Weight>.infinite) })
+            var rows = vertices.map { AllPairsShortestPaths<Vertex, Edge, Weight>.Row(source: $0, unreachable: unreachable) }
 
-            for source in vertices {
-                distances[source] = [:]
-                predecessors[source] = [:]
-                for destination in vertices {
-                    distances[source]?[destination] = source == destination ? .finite(.zero) : .infinite
-                    predecessors[source]?[destination] = nil
-                }
-            }
-
-            for source in vertices {
+            for (index, source) in vertices.enumerated() {
                 observation?.receive(.vertexExamined(source))
                 for edge in graph.outgoingEdges(of: source) {
                     guard let destination = graph.destination(of: edge) else { continue }
                     observation?.receive(.edgeExamined(edge))
-                    let weight = edgeWeight.costToExplore(edge, graph)
-                    distances[source]?[destination] = .finite(weight)
-                    predecessors[source]?[destination] = edge
-                    observation?.receive(.distanceUpdated(.init(source: source, destination: destination, distance: .finite(weight))))
+                    let distance = Cost.finite(edgeWeight.costToExplore(edge, graph))
+                    if rows[index].improve(to: destination, distance: distance, via: edge) {
+                        observation?.receive(.distanceUpdated(.init(source: source, destination: destination, distance: distance)))
+                    }
                 }
             }
 
-            for intermediateIndex in 0 ..< vertexCount {
-                let intermediateVertex = vertices[intermediateIndex]
-                observation?.receive(.vertexExamined(intermediateVertex))
-
+            for (intermediateIndex, intermediate) in vertices.enumerated() {
+                observation?.receive(.vertexExamined(intermediate))
+                let through = rows[intermediateIndex]
                 for sourceIndex in 0 ..< vertexCount {
-                    let sourceVertex = vertices[sourceIndex]
-                    for destinationIndex in 0 ..< vertexCount {
-                        let destinationVertex = vertices[destinationIndex]
-
-                        let currentDistance = distances[sourceVertex]?[destinationVertex] ?? .infinite
-                        let sourceToIntermediate = distances[sourceVertex]?[intermediateVertex] ?? .infinite
-                        let intermediateToDestination = distances[intermediateVertex]?[destinationVertex] ?? .infinite
-                        let newDistance = sourceToIntermediate + intermediateToDestination
-
-                        if newDistance < currentDistance {
-                            distances[sourceVertex]?[destinationVertex] = newDistance
-                            let intermediatePredecessor = predecessors[intermediateVertex]?[destinationVertex]
-                            predecessors[sourceVertex]?[destinationVertex] = intermediatePredecessor
-                            observation?.receive(.distanceUpdated(.init(source: sourceVertex, destination: destinationVertex, distance: newDistance)))
+                    guard case .finite(let prefix)? = rows[sourceIndex].distances[intermediate] else { continue }
+                    for destination in vertices {
+                        guard case .finite(let suffix)? = through.distances[destination] else { continue }
+                        let distance = Cost.finite(prefix + suffix)
+                        if rows[sourceIndex].improve(to: destination, distance: distance, via: through.predecessors[destination, default: nil]) {
+                            observation?.receive(.distanceUpdated(.init(source: vertices[sourceIndex], destination: destination, distance: distance)))
                         }
                     }
                 }
-
                 observation?.receive(.intermediateVertexCompleted(intermediateIndex))
             }
 
-            return AllPairsShortestPaths(
-                distances: distances,
-                predecessors: predecessors
-            )
+            return AllPairsShortestPaths(vertices: vertices) { index, _ in rows[index] }
         }
     }
 

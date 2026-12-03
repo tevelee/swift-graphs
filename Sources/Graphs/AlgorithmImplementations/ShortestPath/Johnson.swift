@@ -108,61 +108,22 @@
             }
 
             let vertices = Array(graph.vertices())
-            var allDistances: [Vertex: [Vertex: Cost<Weight>]] = [:]
-            var allPredecessors: [Vertex: [Vertex: Edge?]] = [:]
+            let unreachable = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, Cost<Weight>.infinite) })
+            let weight = createReweightedCostDefinition(reweightingValues: reweightingValues)
 
-            for source in vertices {
-                allDistances[source] = [:]
-                allPredecessors[source] = [:]
-                for destination in vertices {
-                    allDistances[source]?[destination] = source == destination ? .finite(.zero) : .infinite
-                    allPredecessors[source]?[destination] = nil
-                }
-            }
-            for source in vertices {
+            return AllPairsShortestPaths(vertices: vertices) { _, source in
+                var row = AllPairsShortestPaths<Vertex, Edge, Weight>.Row(source: source, unreachable: unreachable)
+                let sourcePotential = reweightingValues[source] ?? .zero
                 observation?.receive(.dijkstraStarted(source))
-
-                let dijkstra = Dijkstra(
-                    on: graph,
-                    from: source,
-                    edgeWeight: createReweightedCostDefinition(reweightingValues: reweightingValues)
-                )
-
-                // Process all vertices and get the final result
-                var lastResult: Dijkstra<Graph, Weight>.Result?
-                for result in dijkstra {
-                    lastResult = result
+                for result in Dijkstra(on: graph, from: source, edgeWeight: weight) {
+                    let destination = result.currentVertex
+                    guard destination != source, case .finite(let distance) = result.distance(of: destination) else { continue }
+                    let adjusted = distance - sourcePotential + (reweightingValues[destination] ?? .zero)
+                    _ = row.improve(to: destination, distance: .finite(adjusted), via: result.predecessorEdge(of: destination))
                 }
-
-                guard let result = lastResult else {
-                    observation?.receive(.dijkstraCompleted(source))
-                    continue
-                }
-
-                // Undo the reweighting for each reachable destination.
-                for destination in vertices {
-                    let cost = result.distance(of: destination)
-                    switch cost {
-                        case .infinite:
-                            continue  // Keep as infinite
-                        case .finite(let distance):
-                            let sourceReweighting = reweightingValues[source] ?? .zero
-                            let destinationReweighting = reweightingValues[destination] ?? .zero
-                            let adjustedDistance = distance - sourceReweighting + destinationReweighting
-                            allDistances[source]?[destination] = .finite(adjustedDistance)
-                    }
-
-                    let predecessor = result.predecessorEdge(of: destination)
-                    allPredecessors[source]?[destination] = predecessor
-                }
-
                 observation?.receive(.dijkstraCompleted(source))
+                return row
             }
-
-            return AllPairsShortestPaths(
-                distances: allDistances,
-                predecessors: allPredecessors
-            )
         }
 
         /// Computes reweighting values for the graph.
