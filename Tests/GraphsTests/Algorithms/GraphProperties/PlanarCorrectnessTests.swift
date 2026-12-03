@@ -94,28 +94,61 @@ struct PlanarCorrectnessTests {
 
     @Test func petersenIsNonPlanar() {
         #expect(!petersen().isPlanar(using: .leftRight()))
-        #expect(!petersen().isPlanar(using: .leftRight()))
+        #expect(!petersen().isPlanar(using: .eulerFormula()))
     }
 
     @Test func subdividedK5IsNonPlanar() {
         #expect(!subdividedK5().isPlanar(using: .leftRight()))
-        #expect(!subdividedK5().isPlanar(using: .leftRight()))
+        #expect(!subdividedK5().isPlanar(using: .eulerFormula()))
     }
 
     @Test func k33WithPendantIsNonPlanar() {
         #expect(!k33WithPendant().isPlanar(using: .leftRight()))
-        #expect(!k33WithPendant().isPlanar(using: .leftRight()))
+        #expect(!k33WithPendant().isPlanar(using: .eulerFormula()))
     }
 
     // MARK: - Planar cases
 
     @Test func octahedronIsPlanar() {
         #expect(octahedron().isPlanar(using: .leftRight()))
-        #expect(octahedron().isPlanar(using: .leftRight()))
+        #expect(octahedron().isPlanar(using: .eulerFormula()))
     }
 
     @Test func grid4x4IsPlanar() {
         #expect(grid4x4().isPlanar(using: .leftRight()))
-        #expect(grid4x4().isPlanar(using: .leftRight()))
+        #expect(grid4x4().isPlanar(using: .eulerFormula()))
+    }
+
+    @Test func densityPrecheckAndExactDecisionOnMultigraphs() {
+        var graph = AdjacencyList()
+        let vertices = (0 ..< 6).map { _ in graph.addVertex() }
+        for i in vertices.indices {
+            let from = vertices[i]
+            let to = vertices[(i + 1) % vertices.count]
+            graph.addEdge(from: from, to: from)
+            graph.addEdge(from: from, to: to)
+            graph.addEdge(from: to, to: from)
+            graph.addEdge(from: from, to: to)
+        }
+        #expect(graph.satisfiesPlanarEdgeBound())
+        #expect(graph.isPlanar(using: .eulerFormula()))
+        #expect(petersen().satisfiesPlanarEdgeBound())
+        #expect(octahedron().satisfiesPlanarEdgeBound(assumingSimpleGraph: true))
+        var complete = AdjacencyList()
+        let five = (0 ..< 5).map { _ in complete.addVertex() }
+        for i in five.indices {
+            for j in (i + 1) ..< five.count { complete.addEdge(from: five[i], to: five[j]) }
+        }
+        #expect(!complete.satisfiesPlanarEdgeBound(assumingSimpleGraph: true))
+
+        for i in vertices.indices {
+            for j in (i + 1) ..< vertices.count { graph.addEdge(from: vertices[i], to: vertices[j]) }
+        }
+        typealias Algorithm = EulerFormulaPlanarPropertyAlgorithm<AdjacencyList>
+        var distinctEdges: Int?
+        let observed = Algorithm().observing(Algorithm.EventCases.eulerBoundViolated) { distinctEdges = $0.edges }
+        #expect(!graph.satisfiesPlanarEdgeBound())
+        #expect(!graph.isPlanar(using: observed))
+        #expect(distinctEdges == 15)
     }
 }

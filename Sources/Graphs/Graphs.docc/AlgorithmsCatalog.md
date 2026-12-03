@@ -1305,13 +1305,17 @@ let planar2 = graph.isPlanar(using: .leftRight())
 let planar3 = graph.isPlanar(using: .boyerMyrvold())
 let planar4 = graph.isPlanar(using: .hopcroftTarjan())
 let planar5 = graph.isPlanar(using: .eulerFormula())
+let fitsDensityBound = graph.satisfiesPlanarEdgeBound()
+// When storage guarantees one edge per unordered vertex pair and excludes loops,
+// the density check can use the vertex and edge counts alone.
+let fitsSimpleBound = simpleGraph.satisfiesPlanarEdgeBound(assumingSimpleGraph: true)
 ```
 
 **Characteristics:**
 - **Time Complexity:** O(V) for Left-Right, Boyer-Myrvold, Hopcroft-Tarjan (linear)
 - **Space Complexity:** O(V)
-- **Algorithms:** Left-Right (default), Boyer-Myrvold, Hopcroft-Tarjan, Euler-formula bound
-- **Optimal:** Exact (Euler-formula is a fast necessary-condition pre-check)
+- **Algorithms:** Left-Right (default), Boyer-Myrvold, Hopcroft-Tarjan, Euler-formula bound with Left-Right fallback
+- **Optimal:** Exact for all planarity selectors. Use `satisfiesPlanarEdgeBound()` when only the necessary density condition is needed.
 
 **Use when:**
 - Circuit board / VLSI layout feasibility

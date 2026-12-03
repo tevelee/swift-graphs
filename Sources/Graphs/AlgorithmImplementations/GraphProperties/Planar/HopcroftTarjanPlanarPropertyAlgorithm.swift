@@ -76,6 +76,7 @@ public struct HopcroftTarjanPlanarPropertyAlgorithm<Graph: IncidenceGraph & Vert
     ///   - graph: The graph to check
     ///   - observation: An optional observation of algorithm progress.
     /// - Returns: `true` if the graph is planar, `false` otherwise
+    @inlinable
     public func isPlanar(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
