@@ -4,8 +4,9 @@
     /// This algorithm extends Dijkstra's algorithm to track all predecessors that lead to the
     /// optimal cost for each vertex, then backtracks to enumerate all paths with the minimum cost.
     ///
-    /// - Complexity: O((V + E) log V) for the Dijkstra phase, plus O(P * L) for path enumeration
-    ///   where P is the number of paths and L is the average path length.
+    /// Weights must be nonnegative. Only vertex-simple paths are returned, including when optimal edges form zero-weight cycles.
+    /// The search costs O((V + E) log E). Enumeration explores simple predecessor branches and
+    /// materializes each complete path in time proportional to its length.
     public struct BacktrackingDijkstra<
         Graph: IncidenceGraph,
         Weight: Numeric & Comparable
@@ -91,7 +92,7 @@
         public struct Result {
             /// The source vertex.
             public let source: Vertex
-            /// The destination vertex.
+            /// The first minimum-cost matching destination, or the requested destination for a point-to-point query.
             public let destination: Vertex
             /// All paths with the minimum cost.
             public let paths: [Path<Vertex, Edge>]
@@ -140,49 +141,7 @@
             until condition: @escaping (Vertex) -> Bool,
             observation: AlgorithmObservation<Event>? = nil
         ) -> Result {
-            // First, run a standard Dijkstra to find if any vertex satisfying the condition exists and get optimal cost
-            let dijkstra = Dijkstra(
-                on: graph,
-                from: source,
-                edgeWeight: edgeWeight
-            )
-
-            guard let dijkstraResult = dijkstra.first(where: { condition($0.currentVertex) }) else {
-                return Result(source: source, destination: source, paths: [], optimalCost: nil)
-            }
-
-            let optimalCost = dijkstraResult.currentDistance()
-            let destination = dijkstraResult.currentVertex
-
-            // Now run modified Dijkstra to collect all shortest predecessors
-            let (costs, predecessors) = computeAllShortestPredecessors(
-                from: source,
-                until: condition,
-                observation: observation
-            )
-
-            // Verify we found at least one vertex satisfying the condition
-            guard let destinationCost = costs[destination], destinationCost == optimalCost else {
-                // Shouldn't happen, but handle gracefully
-                let path = Path<Vertex, Edge>(
-                    source: source,
-                    destination: destination,
-                    vertices: dijkstraResult.vertices(to: destination, in: graph),
-                    edges: dijkstraResult.edges(to: destination, in: graph)
-                )
-                return Result(source: source, destination: destination, paths: [path], optimalCost: optimalCost)
-            }
-
-            // Backtrack to enumerate all paths
-            let paths = enumerateAllPaths(
-                from: source,
-                to: destination,
-                costs: costs,
-                predecessors: predecessors,
-                observation: observation
-            )
-
-            return Result(source: source, destination: destination, paths: paths, optimalCost: optimalCost)
+            search(from: source, destination: nil, matching: condition, observation: observation)
         }
 
         /// Finds all shortest paths from source to destination.
@@ -198,48 +157,7 @@
             to destination: Vertex,
             observation: AlgorithmObservation<Event>? = nil
         ) -> Result {
-            // First, run a standard Dijkstra to find if a path exists and get optimal cost
-            let dijkstra = Dijkstra(
-                on: graph,
-                from: source,
-                edgeWeight: edgeWeight
-            )
-
-            guard let dijkstraResult = dijkstra.first(where: { $0.currentVertex == destination }) else {
-                return Result(source: source, destination: destination, paths: [], optimalCost: nil)
-            }
-
-            let optimalCost = dijkstraResult.currentDistance()
-
-            // Now run modified Dijkstra to collect all shortest predecessors
-            let (costs, predecessors) = computeAllShortestPredecessors(
-                from: source,
-                destination: destination,
-                observation: observation
-            )
-
-            // Verify we found the destination
-            guard let destinationCost = costs[destination], destinationCost == optimalCost else {
-                // Shouldn't happen, but handle gracefully
-                let path = Path<Vertex, Edge>(
-                    source: source,
-                    destination: destination,
-                    vertices: dijkstraResult.vertices(to: destination, in: graph),
-                    edges: dijkstraResult.edges(to: destination, in: graph)
-                )
-                return Result(source: source, destination: destination, paths: [path], optimalCost: optimalCost)
-            }
-
-            // Backtrack to enumerate all paths
-            let paths = enumerateAllPaths(
-                from: source,
-                to: destination,
-                costs: costs,
-                predecessors: predecessors,
-                observation: observation
-            )
-
-            return Result(source: source, destination: destination, paths: paths, optimalCost: optimalCost)
+            search(from: source, destination: destination, matching: { $0 == destination }, observation: observation)
         }
 
         /// Priority queue item for Dijkstra's algorithm.
@@ -254,200 +172,94 @@
             }
         }
 
-        /// Runs modified Dijkstra to compute all shortest predecessors for each vertex until a condition is met.
-        @usableFromInline
-        func computeAllShortestPredecessors(
+        /// Keeps every optimal predecessor through the entire minimum-cost level. A zero-weight
+        /// edge can contribute another path after its destination has already been settled.
+        @inlinable
+        func search(
             from source: Vertex,
-            until condition: @escaping (Vertex) -> Bool,
+            destination: Vertex?,
+            matching condition: (Vertex) -> Bool,
             observation: AlgorithmObservation<Event>?
-        ) -> (costs: [Vertex: Weight], predecessors: [Vertex: [Edge]]) {
+        ) -> Result {
             var queue = PriorityQueue<PriorityItem>()
-            queue.enqueue(PriorityItem(vertex: source, cost: .finite(.zero)))
-
+            queue.enqueue(.init(vertex: source, cost: .finite(.zero)))
             var costs: [Vertex: Weight] = [source: .zero]
-            var predecessors: [Vertex: [Edge]] = [:]
-            var visited: Set<Vertex> = []
+            var predecessors: [Vertex: [(vertex: Vertex, edge: Edge)]] = [:]
+            var destinations: [Vertex] = []
+            var optimalCost: Weight?
 
-            while let currentItem = queue.dequeue() {
-                let currentVertex = currentItem.vertex
-
-                // Skip if already visited
-                if visited.contains(currentVertex) {
-                    continue
-                }
-
-                visited.insert(currentVertex)
-                observation?.receive(.vertexExamined(currentVertex))
-
-                // Early termination if we've reached a vertex satisfying the condition
-                if condition(currentVertex) {
-                    break
-                }
-
-                guard let currentCost = costs[currentVertex] else { continue }
-
-                // Explore neighbors
-                for edge in graph.outgoingEdges(of: currentVertex) {
-                    guard let neighbor = graph.destination(of: edge) else { continue }
-
-                    observation?.receive(.edgeExamined(edge))
-
-                    let edgeCost = edgeWeight.costToExplore(edge, graph)
-                    let newCost = currentCost + edgeCost
-
-                    if let existingCost = costs[neighbor] {
-                        if newCost < existingCost {
-                            // Found a strictly better path - replace predecessors
-                            costs[neighbor] = newCost
-                            predecessors[neighbor] = [edge]
-                            queue.enqueue(PriorityItem(vertex: neighbor, cost: .finite(newCost)))
-                            observation?.receive(.edgeFoundOnShortestPath(edge))
-                        } else if newCost == existingCost {
-                            // Found another equally optimal path - add to predecessors
-                            predecessors[neighbor, default: []].append(edge)
-                            observation?.receive(.edgeFoundOnShortestPath(edge))
-                        }
-                        // If newCost > existingCost, ignore (not on a shortest path)
-                    } else {
-                        // First time reaching this vertex
-                        costs[neighbor] = newCost
-                        predecessors[neighbor] = [edge]
-                        queue.enqueue(PriorityItem(vertex: neighbor, cost: .finite(newCost)))
-                        observation?.receive(.edgeFoundOnShortestPath(edge))
-                    }
-                }
-
-                observation?.receive(.vertexFinished(currentVertex))
-            }
-
-            return (costs, predecessors)
-        }
-
-        /// Runs modified Dijkstra to compute all shortest predecessors for each vertex.
-        @usableFromInline
-        func computeAllShortestPredecessors(
-            from source: Vertex,
-            destination: Vertex,
-            observation: AlgorithmObservation<Event>?
-        ) -> (costs: [Vertex: Weight], predecessors: [Vertex: [Edge]]) {
-            var queue = PriorityQueue<PriorityItem>()
-            queue.enqueue(PriorityItem(vertex: source, cost: .finite(.zero)))
-
-            var costs: [Vertex: Weight] = [source: .zero]
-            var predecessors: [Vertex: [Edge]] = [:]
-            var visited: Set<Vertex> = []
-
-            while let currentItem = queue.dequeue() {
-                let currentVertex = currentItem.vertex
-
-                // Skip if already visited
-                if visited.contains(currentVertex) {
-                    continue
-                }
-
-                visited.insert(currentVertex)
-                observation?.receive(.vertexExamined(currentVertex))
-
-                // Early termination if we've reached the destination
-                if currentVertex == destination {
-                    break
-                }
-
-                guard let currentCost = costs[currentVertex] else { continue }
-
-                // Explore neighbors
-                for edge in graph.outgoingEdges(of: currentVertex) {
-                    guard let neighbor = graph.destination(of: edge) else { continue }
-
-                    observation?.receive(.edgeExamined(edge))
-
-                    let edgeCost = edgeWeight.costToExplore(edge, graph)
-                    let newCost = currentCost + edgeCost
-
-                    if let existingCost = costs[neighbor] {
-                        if newCost < existingCost {
-                            // Found a strictly better path - replace predecessors
-                            costs[neighbor] = newCost
-                            predecessors[neighbor] = [edge]
-                            queue.enqueue(PriorityItem(vertex: neighbor, cost: .finite(newCost)))
-                            observation?.receive(.edgeFoundOnShortestPath(edge))
-                        } else if newCost == existingCost {
-                            // Found another equally optimal path - add to predecessors
-                            predecessors[neighbor, default: []].append(edge)
-                            observation?.receive(.edgeFoundOnShortestPath(edge))
-                        }
-                        // If newCost > existingCost, ignore (not on a shortest path)
-                    } else {
-                        // First time reaching this vertex
-                        costs[neighbor] = newCost
-                        predecessors[neighbor] = [edge]
-                        queue.enqueue(PriorityItem(vertex: neighbor, cost: .finite(newCost)))
-                        observation?.receive(.edgeFoundOnShortestPath(edge))
-                    }
-                }
-
-                observation?.receive(.vertexFinished(currentVertex))
-            }
-
-            return (costs, predecessors)
-        }
-
-        /// Enumerates all paths from source to destination using backtracking.
-        @usableFromInline
-        func enumerateAllPaths(
-            from source: Vertex,
-            to destination: Vertex,
-            costs: [Vertex: Weight],
-            predecessors: [Vertex: [Edge]],
-            observation: AlgorithmObservation<Event>?
-        ) -> [Path<Vertex, Edge>] {
-            var result: [Path<Vertex, Edge>] = []
-            var stack: [([Vertex], [Edge])] = [([destination], [])]
-
-            while let (currentPath, currentEdges) = stack.popLast() {
-                guard let currentVertex = currentPath.first else { continue }
-
-                if currentVertex == source {
-                    // Found a complete path - reverse it since we built it backwards
-                    let vertices = currentPath.reversed()
-                    let edges = currentEdges.reversed()
-                    let path = Path(
-                        source: source,
-                        destination: destination,
-                        vertices: Array(vertices),
-                        edges: Array(edges)
-                    )
-                    result.append(path)
-                    observation?.receive(.pathFound(.init(vertices: Array(vertices), edges: Array(edges))))
-                } else {
-                    // Continue backtracking
-                    guard let incomingEdges = predecessors[currentVertex],
-                        let currentCost = costs[currentVertex]
-                    else {
+            while let item = queue.dequeue() {
+                if let optimalCost, item.cost > .finite(optimalCost) { break }
+                let vertex = item.vertex
+                guard case .finite(let cost) = item.cost, costs[vertex] == cost else { continue }
+                observation?.receive(.vertexExamined(vertex))
+                if condition(vertex) {
+                    optimalCost = cost
+                    destinations.append(vertex)
+                    if destination != nil {
+                        observation?.receive(.vertexFinished(vertex))
                         continue
                     }
-
-                    for edge in incomingEdges {
-                        guard let predecessor = graph.source(of: edge),
-                            let predecessorCost = costs[predecessor]
-                        else {
+                }
+                for edge in graph.outgoingEdges(of: vertex) {
+                    guard let next = graph.destination(of: edge) else { continue }
+                    observation?.receive(.edgeExamined(edge))
+                    let newCost = cost + edgeWeight.costToExplore(edge, graph)
+                    if let optimalCost, newCost > optimalCost { continue }
+                    if let previous = costs[next] {
+                        if newCost > previous { continue }
+                        if newCost == previous {
+                            predecessors[next, default: []].append((vertex, edge))
+                            observation?.receive(.edgeFoundOnShortestPath(edge))
                             continue
                         }
-
-                        // Verify this edge is on a shortest path
-                        let edgeCost = edgeWeight.costToExplore(edge, graph)
-                        if predecessorCost + edgeCost == currentCost {
-                            var newPath = currentPath
-                            newPath.insert(predecessor, at: 0)
-                            var newEdges = currentEdges
-                            newEdges.insert(edge, at: 0)
-                            stack.append((newPath, newEdges))
-                        }
                     }
+                    costs[next] = newCost
+                    predecessors[next] = [(vertex, edge)]
+                    queue.enqueue(.init(vertex: next, cost: .finite(newCost)))
+                    observation?.receive(.edgeFoundOnShortestPath(edge))
                 }
+                observation?.receive(.vertexFinished(vertex))
             }
 
-            return result
+            var paths: [Path<Vertex, Edge>] = []
+            for target in destinations {
+                enumeratePaths(from: source, to: target, predecessors: predecessors) { path in
+                    paths.append(path)
+                    observation?.receive(.pathFound(.init(vertices: path.vertices, edges: path.edges)))
+                }
+            }
+            return Result(source: source, destination: destinations.first ?? destination ?? source, paths: paths, optimalCost: optimalCost)
+        }
+
+        /// Walks the predecessor branches with one mutable path. Keeping membership on the
+        /// current branch permits distinct paths through a zero-weight cycle without revisiting a vertex.
+        @inlinable
+        func enumeratePaths(
+            from source: Vertex,
+            to target: Vertex,
+            predecessors: [Vertex: [(vertex: Vertex, edge: Edge)]],
+            emit: (Path<Vertex, Edge>) -> Void
+        ) {
+            var arrivals: [(vertex: Vertex, edge: Edge)] = []
+            var active: Set<Vertex> = [target]
+            var stack = [(vertex: target, incoming: (predecessors[target] ?? []).makeIterator())]
+            while !stack.isEmpty {
+                let index = stack.count - 1
+                let vertex = stack[index].vertex
+                if vertex == source {
+                    emit(Path(from: source, following: arrivals.reversed()))
+                } else if let predecessor = stack[index].incoming.next() {
+                    if active.insert(predecessor.vertex).inserted {
+                        arrivals.append((vertex, predecessor.edge))
+                        stack.append((predecessor.vertex, (predecessors[predecessor.vertex] ?? []).makeIterator()))
+                    }
+                    continue
+                }
+                stack.removeLast()
+                active.remove(vertex)
+                _ = arrivals.popLast()
+            }
         }
     }
 

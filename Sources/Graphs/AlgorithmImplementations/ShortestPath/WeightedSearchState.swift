@@ -25,13 +25,13 @@
         @usableFromInline var properties: DictionaryPropertyMap<G.VertexDescriptor, VertexPropertyValues>
 
         @inlinable
-        init(graph: G, source: G.VertexDescriptor, weight: CostDefinition<G, Weight>) {
+        init(graph: G, source: G.VertexDescriptor, weight: CostDefinition<G, Weight>, initialDistance: Weight = .zero) {
             self.graph = graph
             self.source = source
             self.weight = weight
             properties = graph.makeVertexPropertyMap()
-            properties[source][DistanceProperty<Weight>.self] = .finite(.zero)
-            queue.enqueue(.init(vertex: source, cost: .finite(.zero)))
+            properties[source][DistanceProperty<Weight>.self] = .finite(initialDistance)
+            queue.enqueue(.init(vertex: source, cost: .finite(initialDistance)))
         }
 
         @inlinable

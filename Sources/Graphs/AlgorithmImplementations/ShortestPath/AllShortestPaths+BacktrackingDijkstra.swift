@@ -3,8 +3,7 @@
         /// Creates a backtracking Dijkstra algorithm for finding all shortest paths until a condition is met.
         ///
         /// This algorithm finds all paths from source to vertices that satisfy a condition and share the optimal (minimum) cost.
-        /// It first runs Dijkstra to find the optimal cost, then tracks all predecessors that maintain
-        /// that optimal cost, and finally backtracks to enumerate all such paths.
+        /// One Dijkstra search records every optimal predecessor, then enumerates the vertex-simple paths.
         ///
         /// - Parameter weight: The cost definition for edge weights
         /// - Returns: A backtracking Dijkstra algorithm instance
@@ -25,8 +24,7 @@
         /// Creates a backtracking Dijkstra algorithm for finding all shortest paths.
         ///
         /// This algorithm finds all paths between two vertices that share the optimal (minimum) cost.
-        /// It first runs Dijkstra to find the optimal cost, then tracks all predecessors that maintain
-        /// that optimal cost, and finally backtracks to enumerate all such paths.
+        /// One Dijkstra search records every optimal predecessor, then enumerates the vertex-simple paths.
         ///
         /// - Parameter weight: The cost definition for edge weights
         /// - Returns: A backtracking Dijkstra algorithm instance
@@ -64,6 +62,18 @@
         @inlinable
         public init(weight: CostDefinition<Graph, Weight>) {
             self.weight = weight
+        }
+
+        /// Finds every minimum-cost simple path to the specified destination.
+        @inlinable
+        public func allShortestPaths(
+            from source: Graph.VertexDescriptor,
+            to destination: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>? = nil
+        ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
+            BacktrackingDijkstra(on: graph, edgeWeight: weight)
+                .findAllShortestPaths(from: source, to: destination, observation: observation).paths
         }
 
         /// Finds all shortest paths from source until a condition is met using backtracking Dijkstra.

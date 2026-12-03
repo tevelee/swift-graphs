@@ -134,6 +134,55 @@
             #expect(pathVertexSets.contains(expectedPath2))
         }
 
+        @Test func equalCostLevelIncludesEverySimpleRouteAndMatchingDestination() {
+            var graph = AdjacencyList()
+            let source = graph.addVertex()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let farther = graph.addVertex()
+            let sa = graph.addEdge(from: source, to: a) { $0.weight = 1 }!
+            let sb1 = graph.addEdge(from: source, to: b) { $0.weight = 1 }!
+            let sb2 = graph.addEdge(from: source, to: b) { $0.weight = 1 }!
+            let ab = graph.addEdge(from: a, to: b) { $0.weight = 0 }!
+            let ba = graph.addEdge(from: b, to: a) { $0.weight = 0 }!
+            graph.addEdge(from: b, to: b) { $0.weight = 0 }
+            graph.addEdge(from: b, to: farther) { $0.weight = 1 }
+
+            let paths = graph.allShortestPaths(from: source, until: { $0 != source }, weight: .property(\.weight))
+            #expect(paths.count == 6)
+            #expect(Set(paths.map(\.edges)) == Set([[sa], [sb1], [sb2], [sa, ab], [sb1, ba], [sb2, ba]]))
+            for path in paths {
+                #expect(path.vertices == [source] + path.edges.compactMap(graph.destination))
+                #expect(Array(path.vertices.dropLast()) == path.edges.compactMap(graph.source))
+                #expect(path.vertices.last == path.destination)
+            }
+            let toA = graph.allShortestPaths(from: source, to: a, weight: .property(\.weight))
+            #expect(Set(toA.map(\.edges)) == Set([[sa], [sb1, ba], [sb2, ba]]))
+        }
+
+        @Test func eachChainEdgeIsWeightedOnceAndReportedInOrder() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let c = graph.addVertex()
+            let ab = graph.addEdge(from: a, to: b)!
+            let bc = graph.addEdge(from: b, to: c)!
+            var reads = 0
+            let weight = CostDefinition<AdjacencyList, UInt> { _, _ in
+                reads += 1
+                return 1
+            }
+            let algorithm = BacktrackingDijkstraAllShortestPathsAlgorithm(weight: weight)
+                .observing(BacktrackingDijkstra<AdjacencyList, UInt>.EventCases.pathFound) { path in
+                    #expect(path.vertices == [a, b, c])
+                    #expect(path.edges == [ab, bc])
+                }
+            let paths = graph.allShortestPaths(from: a, to: c, using: algorithm)
+            #expect(paths.map(\.vertices) == [[a, b, c]])
+            #expect(paths.map(\.edges) == [[ab, bc]])
+            #expect(reads == 2)
+        }
+
         @Test func threeEqualPaths() {
             let graph = createThreeEqualPathsGraph()
 

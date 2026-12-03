@@ -3,7 +3,8 @@
     ///
     /// Yen's algorithm finds the K shortest paths between a source and destination vertex
     /// by iteratively finding the shortest path and then finding alternative paths
-    /// by removing edges from previous paths.
+    /// by excluding edges from previous paths. Weights must be nonnegative. Every returned
+    /// path is vertex-simple, and parallel edges can distinguish paths with the same vertices.
     ///
     /// - Complexity: O(K * V * (E + V log V)) where K is the number of paths, V is the number of vertices, and E is the number of edges
     public struct Yen<
@@ -115,332 +116,63 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> [Path<Vertex, Edge>] {
-            // Handle edge cases
-            if source == destination {
-                return []
+            guard k > 0, source != destination,
+                let first = graph.shortestPath(from: source, to: destination, using: .dijkstra(weight: edgeWeight))
+            else { return [] }
+            observation?.receive(.pathFound(first))
+            if k == 1 { return [first] }
+
+            var result = [first]
+            var candidates = PriorityQueue<PriorityItem>()
+            var seen: Set<[Edge]> = [first.edges]
+            let spurWeight = CostDefinition<FilteredGraphView<Graph>, Weight> { edge, view in
+                edgeWeight.costToExplore(edge, view.base)
             }
 
-            var result: [Path<Vertex, Edge>] = []
-            var candidates: [PriorityItem] = []
+            while result.count < k {
+                let previous = result[result.count - 1]
+                var matchingPrefix = result
+                var rootVertices: Set<Vertex> = []
+                var rootCost = Weight.zero
 
-            // Step 1: Find the shortest path using Dijkstra
-            guard let shortestPath = graph.shortestPath(from: source, to: destination, using: .dijkstra(weight: edgeWeight)) else {
-                return []
-            }
-
-            result.append(shortestPath)
-            observation?.receive(.pathFound(shortestPath))
-
-            // Step 2: Find k-1 additional paths using Yen's algorithm
-            for i in 1 ..< k {
-                let previousPath = result[i - 1]
-
-                // For each vertex in the previous path (except the last one)
-                for j in 0 ..< (previousPath.vertices.count - 1) {
-                    let spurNode = previousPath.vertices[j]
-                    let rootPath = Array(previousPath.vertices[0 ... j])
-
-                    // Create a temporary graph with removed edges
-                    var tempGraph = createTemporaryGraph(from: graph)
-
-                    // Remove edges used in previous paths that share the same root path
-                    removeEdgesForRootPath(
-                        in: &tempGraph,
-                        previousPaths: result,
-                        rootPath: rootPath,
-                        spurNode: spurNode
+                for index in previous.edges.indices {
+                    let spur = previous.vertices[index]
+                    // Only paths sharing the exact root edges can forbid their next edge.
+                    // Parallel edges can produce distinct paths with identical vertex lists.
+                    let removed = Set(matchingPrefix.map { $0.edges[index] })
+                    let view = graph.filtered(
+                        includeVertex: { [rootVertices] in !rootVertices.contains($0) },
+                        includeEdge: { !removed.contains($0) }
                     )
-
-                    // Find spur path from spurNode to destination
-                    if let spurPath = findShortestPathInTemporaryGraph(from: spurNode, to: destination, in: tempGraph),
-                        let totalPath = createTotalPath(
-                            rootPath: rootPath,
-                            spurPath: spurPath
-                        )
-                    {
-                        // Check if this path is already in results or candidates
-                        if !isPathAlreadyFound(totalPath, in: result, candidates: candidates) {
-                            let cost = calculatePathCost(totalPath, in: graph)
-                            candidates.append(PriorityItem(path: totalPath, cost: cost))
-                            observation?.receive(.candidateAdded(.init(path: totalPath, cost: cost)))
+                    // Seed the spur with its prefix cost so floating-point weights accumulate
+                    // in the same order as the edges of the complete path.
+                    let iterator = Dijkstra<FilteredGraphView<Graph>, Weight>.Iterator(
+                        graph: view,
+                        source: spur,
+                        edgeWeight: spurWeight,
+                        initialDistance: rootCost
+                    )
+                    if let match = IteratorSequence(iterator).first(where: { $0.currentVertex == destination }) {
+                        let path = Path(from: source, following: match.path(to: destination, in: graph), after: (previous, index))
+                        if seen.insert(path.edges).inserted {
+                            let cost = match.distance(of: destination)
+                            candidates.enqueue(.init(path: path, cost: cost))
+                            observation?.receive(.candidateAdded(.init(path: path, cost: cost)))
                         }
                     }
+
+                    let rootEdge = previous.edges[index]
+                    rootVertices.insert(spur)
+                    rootCost += edgeWeight.costToExplore(rootEdge, graph)
+                    matchingPrefix.removeAll { $0.edges[index] != rootEdge || $0.edges.count == index + 1 }
                 }
 
-                // Select the shortest candidate path
-                guard let nextPath = selectShortestCandidate(&candidates) else {
-                    break
-                }
-
-                result.append(nextPath)
-                let cost = calculatePathCost(nextPath, in: graph)
-                observation?.receive(.pathSelected(.init(path: nextPath, cost: cost)))
+                guard let next = candidates.dequeue() else { break }
+                result.append(next.path)
+                observation?.receive(.pathSelected(.init(path: next.path, cost: next.cost)))
             }
-
             return result
         }
-
-        // MARK: - Temporary Graph Management
-
-        /// Creates a temporary graph for edge removal.
-        ///
-        /// - Parameter graph: The original graph.
-        /// - Returns: A temporary graph.
-        @usableFromInline
-        func createTemporaryGraph(from graph: Graph) -> TemporaryGraph<Graph> {
-            TemporaryGraph(originalGraph: graph)
-        }
-
-        /// Removes edges for a root path.
-        ///
-        /// - Parameters:
-        ///   - tempGraph: The temporary graph to modify.
-        ///   - previousPaths: The previous paths.
-        ///   - rootPath: The root path.
-        ///   - spurNode: The spur node.
-        @usableFromInline
-        func removeEdgesForRootPath(
-            in tempGraph: inout TemporaryGraph<Graph>,
-            previousPaths: [Path<Vertex, Edge>],
-            rootPath: [Vertex],
-            spurNode: Vertex
-        ) {
-            for path in previousPaths where path.vertices.count > rootPath.count && Array(path.vertices[0 ..< rootPath.count]) == rootPath {
-
-                // Find the edge from spurNode to the next vertex in the path
-                if rootPath.count < path.vertices.count {
-                    let nextVertex = path.vertices[rootPath.count]
-
-                    // Find and remove the edge from spurNode to nextVertex
-                    for edge in tempGraph.originalGraph.outgoingEdges(of: spurNode) {
-                        if let destination = tempGraph.originalGraph.destination(of: edge),
-                            destination == nextVertex
-                        {
-                            tempGraph.removeEdge(edge)
-                            break
-                        }
-                    }
-                }
-            }
-        }
-
-        /// Finds the shortest path in a temporary graph.
-        ///
-        /// - Parameters:
-        ///   - source: The source vertex.
-        ///   - destination: The destination vertex.
-        ///   - tempGraph: The temporary graph.
-        /// - Returns: The shortest path, if one exists.
-        @usableFromInline
-        func findShortestPathInTemporaryGraph(
-            from source: Vertex,
-            to destination: Vertex,
-            in tempGraph: TemporaryGraph<Graph>
-        ) -> Path<Vertex, Edge>? {
-            var distances: [Vertex: Cost<Weight>] = [:]
-            var predecessors: [Vertex: Edge?] = [:]
-            var visited: Set<Vertex> = []
-
-            var queue: [(Vertex, Cost<Weight>)] = [(source, .finite(.zero))]
-            distances[source] = .finite(.zero)
-            predecessors[source] = nil
-
-            while !queue.isEmpty {
-                queue.sort { $0.1 < $1.1 }
-                let (current, currentCost) = queue.removeFirst()
-
-                if visited.contains(current) { continue }
-                if current == destination { break }
-
-                visited.insert(current)
-
-                for edge in tempGraph.outgoingEdges(of: current) {
-                    guard let next = tempGraph.destination(of: edge) else { continue }
-                    if visited.contains(next) { continue }
-
-                    let weight = edgeWeight.costToExplore(edge, tempGraph.originalGraph)
-                    let newCost = currentCost + weight
-
-                    let currentBestCost = distances[next]
-                    if currentBestCost == nil || newCost < (currentBestCost ?? .infinite) {
-                        distances[next] = newCost
-                        predecessors[next] = edge
-                        queue.append((next, newCost))
-                    }
-                }
-            }
-
-            // Reconstruct path
-            return reconstructPath(from: source, to: destination, predecessors: predecessors, in: tempGraph.originalGraph)
-        }
-
-        /// Reconstructs a path from predecessors.
-        ///
-        /// - Parameters:
-        ///   - source: The source vertex.
-        ///   - destination: The destination vertex.
-        ///   - predecessors: The predecessors dictionary.
-        ///   - graph: The graph.
-        /// - Returns: The reconstructed path, if one exists.
-        @usableFromInline
-        func reconstructPath(
-            from source: Vertex,
-            to destination: Vertex,
-            predecessors: [Vertex: Edge?],
-            in graph: Graph
-        ) -> Path<Vertex, Edge>? {
-            var current = destination
-            var vertices: [Vertex] = [destination]
-            var edges: [Edge] = []
-
-            while let optionalEdge = predecessors[current], let edge = optionalEdge {
-                edges.insert(edge, at: 0)
-                guard let predecessor = graph.source(of: edge) else { break }
-                if predecessor == source { break }
-                vertices.insert(predecessor, at: 0)
-                current = predecessor
-            }
-
-            vertices.insert(source, at: 0)
-
-            return Path(
-                source: source,
-                destination: destination,
-                vertices: vertices,
-                edges: edges
-            )
-        }
-
-        // MARK: - Path Management
-
-        /// Creates a total path from a root path and spur path.
-        ///
-        /// - Parameters:
-        ///   - rootPath: The root path.
-        ///   - spurPath: The spur path.
-        /// - Returns: The total path, if valid.
-        @usableFromInline
-        func createTotalPath(
-            rootPath: [Vertex],
-            spurPath: Path<Vertex, Edge>
-        ) -> Path<Vertex, Edge>? {
-            // Ensure the spur path starts from the last vertex of the root path
-            guard let rootLast = rootPath.last,
-                let spurFirst = spurPath.vertices.first,
-                rootLast == spurFirst
-            else {
-                return nil
-            }
-
-            let totalVertices = rootPath + spurPath.vertices.dropFirst()
-            let totalEdges = spurPath.edges
-
-            guard let firstVertex = rootPath.first else {
-                return nil
-            }
-
-            return Path(
-                source: firstVertex,
-                destination: spurPath.destination,
-                vertices: totalVertices,
-                edges: totalEdges
-            )
-        }
-
-        /// Checks if a path is already found.
-        ///
-        /// - Parameters:
-        ///   - path: The path to check.
-        ///   - results: The results array.
-        ///   - candidates: The candidates array.
-        /// - Returns: `true` if the path is already found, `false` otherwise.
-        @usableFromInline
-        func isPathAlreadyFound(
-            _ path: Path<Vertex, Edge>,
-            in results: [Path<Vertex, Edge>],
-            candidates: [PriorityItem]
-        ) -> Bool {
-            // Validate path first - must have at least one edge
-            guard !path.edges.isEmpty else { return true }
-
-            // Check if path is already in results
-            if results.contains(where: { $0.vertices == path.vertices && $0.edges == path.edges }) {
-                return true
-            }
-
-            // Check if path is already in candidates
-            if candidates.contains(where: { $0.path.vertices == path.vertices && $0.path.edges == path.edges }) {
-                return true
-            }
-
-            return false
-        }
-
-        /// Calculates the cost of a path.
-        ///
-        /// - Parameters:
-        ///   - path: The path to calculate the cost for.
-        ///   - graph: The graph.
-        /// - Returns: The cost of the path.
-        @usableFromInline
-        func calculatePathCost(_ path: Path<Vertex, Edge>, in graph: Graph) -> Cost<Weight> {
-            var totalCost: Weight = .zero
-            for edge in path.edges {
-                let weight = edgeWeight.costToExplore(edge, graph)
-                totalCost += weight
-            }
-            return .finite(totalCost)
-        }
-
-        /// Selects the shortest candidate path.
-        ///
-        /// - Parameter candidates: The candidates array to modify.
-        /// - Returns: The shortest candidate path, if one exists.
-        @usableFromInline
-        func selectShortestCandidate(_ candidates: inout [PriorityItem]) -> Path<Vertex, Edge>? {
-            guard let shortest = candidates.min(by: { $0.cost < $1.cost }) else {
-                return nil
-            }
-
-            candidates.removeAll { $0.path.vertices == shortest.path.vertices && $0.path.edges == shortest.path.edges }
-            return shortest.path
-        }
-
-        /// Gets edges to remove for a root path.
-        ///
-        /// - Parameters:
-        ///   - graph: The graph.
-        ///   - previousPaths: The previous paths.
-        ///   - rootPath: The root path.
-        ///   - spurNode: The spur node.
-        /// - Returns: The edges to remove.
-        @usableFromInline
-        func getEdgesToRemove(
-            from graph: Graph,
-            previousPaths: [Path<Vertex, Edge>],
-            rootPath: [Vertex],
-            spurNode: Vertex
-        ) -> [Edge] {
-            var edgesToRemove: [Edge] = []
-
-            for path in previousPaths where path.vertices.count > rootPath.count && Array(path.vertices[0 ..< rootPath.count]) == rootPath {
-                if rootPath.count < path.vertices.count {
-                    let nextVertex = path.vertices[rootPath.count]
-                    // Find the edge from spurNode to nextVertex
-                    for edge in graph.outgoingEdges(of: spurNode) {
-                        if let destination = graph.destination(of: edge),
-                            destination == nextVertex
-                        {
-                            edgesToRemove.append(edge)
-                            break
-                        }
-                    }
-                }
-            }
-
-            return edgesToRemove
-        }
-
     }
 
     extension Yen: KShortestPathsAlgorithm, AlgorithmObserving {}
@@ -459,100 +191,4 @@
         }
     }
 
-    // MARK: - Temporary Graph for Edge Removal
-
-    /// A temporary graph that allows edge removal for Yen's algorithm.
-    @usableFromInline
-    struct TemporaryGraph<BaseGraph: IncidenceGraph>: IncidenceGraph where BaseGraph.EdgeDescriptor: Hashable {
-        @usableFromInline
-        typealias VertexDescriptor = BaseGraph.VertexDescriptor
-        @usableFromInline
-        typealias EdgeDescriptor = BaseGraph.EdgeDescriptor
-        @usableFromInline
-        typealias OutgoingEdges = FilteredEdges<BaseGraph.OutgoingEdges>
-
-        @usableFromInline
-        let originalGraph: BaseGraph
-        @usableFromInline
-        var removedEdges: Set<EdgeDescriptor> = []
-
-        @inlinable
-        init(originalGraph: BaseGraph) {
-            self.originalGraph = originalGraph
-        }
-
-        @inlinable
-        mutating func removeEdge(_ edge: EdgeDescriptor) {
-            removedEdges.insert(edge)
-        }
-
-        @inlinable
-        func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
-            FilteredEdges(
-                base: originalGraph.outgoingEdges(of: vertex),
-                removedEdges: removedEdges
-            )
-        }
-
-        @inlinable
-        func source(of edge: EdgeDescriptor) -> VertexDescriptor? {
-            originalGraph.source(of: edge)
-        }
-
-        @inlinable
-        func destination(of edge: EdgeDescriptor) -> VertexDescriptor? {
-            originalGraph.destination(of: edge)
-        }
-
-        @inlinable
-        func outDegree(of vertex: VertexDescriptor) -> Int {
-            originalGraph.outgoingEdges(of: vertex).filter { !removedEdges.contains($0) }.count
-        }
-    }
-
-    @usableFromInline
-    struct FilteredEdges<BaseEdges: Sequence>: Sequence where BaseEdges.Element: Hashable {
-        @usableFromInline
-        let base: BaseEdges
-        @usableFromInline
-        let removedEdges: Set<BaseEdges.Element>
-
-        @inlinable
-        init(base: BaseEdges, removedEdges: Set<BaseEdges.Element>) {
-            self.base = base
-            self.removedEdges = removedEdges
-        }
-
-        @inlinable
-        func makeIterator() -> FilteredIterator<BaseEdges.Iterator> {
-            FilteredIterator(
-                base: base.makeIterator(),
-                removedEdges: removedEdges
-            )
-        }
-    }
-
-    @usableFromInline
-    struct FilteredIterator<BaseIterator: IteratorProtocol>: IteratorProtocol where BaseIterator.Element: Hashable {
-        @usableFromInline
-        var base: BaseIterator
-        @usableFromInline
-        let removedEdges: Set<BaseIterator.Element>
-
-        @inlinable
-        init(base: BaseIterator, removedEdges: Set<BaseIterator.Element>) {
-            self.base = base
-            self.removedEdges = removedEdges
-        }
-
-        @inlinable
-        mutating func next() -> BaseIterator.Element? {
-            while let element = base.next() {
-                if !removedEdges.contains(element) {
-                    return element
-                }
-            }
-            return nil
-        }
-    }
 #endif

@@ -161,7 +161,19 @@
                 edgeWeight: CostDefinition<Graph, Weight>,
                 observation: AlgorithmObservation<Event>? = nil
             ) {
-                self.state = .init(graph: graph, source: source, weight: edgeWeight)
+                self.init(graph: graph, source: source, edgeWeight: edgeWeight, initialDistance: .zero, observation: observation)
+            }
+
+            /// Continues a weighted path from a spur with the prefix cost already accumulated.
+            @inlinable
+            init(
+                graph: Graph,
+                source: Vertex,
+                edgeWeight: CostDefinition<Graph, Weight>,
+                initialDistance: Weight,
+                observation: AlgorithmObservation<Event>? = nil
+            ) {
+                self.state = .init(graph: graph, source: source, weight: edgeWeight, initialDistance: initialDistance)
                 self.observation = observation
             }
 

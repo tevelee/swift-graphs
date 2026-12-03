@@ -65,6 +65,59 @@
             }
         }
 
+        @Test func yenRanksLooplessPathsByTheirCompleteEdgeSequence() {
+            var graph = AdjacencyList()
+            let s = graph.addVertex()
+            let r = graph.addVertex()
+            let a = graph.addVertex()
+            let t = graph.addVertex()
+            let sr1 = graph.addEdge(from: s, to: r) { $0.weight = 5 }!
+            let sr2 = graph.addEdge(from: s, to: r) { $0.weight = 6 }!
+            let rt = graph.addEdge(from: r, to: t) { $0.weight = 1 }!
+            let sa = graph.addEdge(from: s, to: a) { $0.weight = 2 }!
+            let at = graph.addEdge(from: a, to: t) { $0.weight = 6 }!
+            let ra = graph.addEdge(from: r, to: a) { $0.weight = 2 }!
+            graph.addEdge(from: r, to: s) { $0.weight = 0 }
+            graph.addEdge(from: a, to: a) { $0.weight = 0 }
+
+            let algorithm = Yen<AdjacencyList, Double>(edgeWeight: .property(\.weight))
+                .observing(Yen<AdjacencyList, Double>.EventCases.candidateAdded) { candidate in
+                    #expect(candidate.cost == .finite(candidate.path.edges.reduce(0.0) { $0 + graph[$1].weight }))
+                }
+            let paths = graph.kShortestPaths(from: s, to: t, k: 10, using: algorithm)
+            #expect(paths.map(\.edges) == [[sr1, rt], [sr2, rt], [sa, at], [sr1, ra, at], [sr2, ra, at]])
+            for path in paths {
+                #expect(path.vertices == [s] + path.edges.compactMap(graph.destination))
+                #expect(Array(path.vertices.dropLast()) == path.edges.compactMap(graph.source))
+                #expect(Set(path.vertices).count == path.vertices.count)
+            }
+            #expect(graph.kShortestPaths(from: s, to: t, k: 0, using: algorithm).isEmpty)
+            #expect(graph.kShortestPaths(from: s, to: t, k: -1, using: algorithm).isEmpty)
+        }
+
+        @Test func yenAccumulatesFloatingPointSpurCostsFromTheRoot() {
+            var graph = AdjacencyList()
+            let source = graph.addVertex()
+            let spur = graph.addVertex()
+            let via = graph.addVertex()
+            let target = graph.addVertex()
+            let prefix = Double(1 << 53)
+            graph.addEdge(from: source, to: spur) { $0.weight = prefix }
+            graph.addEdge(from: spur, to: target) { $0.weight = 0 }
+            graph.addEdge(from: spur, to: via) { $0.weight = 1 }
+            graph.addEdge(from: via, to: target) { $0.weight = 1 }
+
+            var candidateCosts: [Cost<Double>] = []
+            let algorithm = Yen<AdjacencyList, Double>(edgeWeight: .property(\.weight))
+                .observing(Yen<AdjacencyList, Double>.EventCases.candidateAdded) { candidate in
+                    candidateCosts.append(candidate.cost)
+                }
+            let paths = graph.kShortestPaths(from: source, to: target, k: 2, using: algorithm)
+            #expect(paths.count == 2)
+            #expect(paths.map { $0.edges.reduce(0.0) { $0 + graph[$1].weight } } == [prefix, prefix])
+            #expect(candidateCosts == [.finite(prefix)])
+        }
+
         @Test func yenWithSingleAvailablePath() throws {
             var graph = AdjacencyList()
 
