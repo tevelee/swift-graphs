@@ -133,7 +133,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ConnectedComponentsResult<Graph.VertexDescriptor> {
-            connectedComponents(observation: observation)
+            UnionFindConnectedComponentsAlgorithm<Graph>()
+                .connectedComponents(in: graph, observation: observation)
         }
     }
 #endif

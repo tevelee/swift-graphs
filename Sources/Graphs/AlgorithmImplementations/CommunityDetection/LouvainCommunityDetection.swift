@@ -172,7 +172,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CommunityDetectionResult<Graph.VertexDescriptor> {
-            detectCommunities(observation: observation)
+            LouvainCommunityDetectionAlgorithm<Graph>(resolution: resolution)
+                .detectCommunities(in: graph, observation: observation)
         }
     }
 #endif

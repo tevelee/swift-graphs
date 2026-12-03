@@ -446,7 +446,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Vertex, Edge>? {
-            shortestPath(from: source, to: destination, observation: observation).path
+            BidirectionalDijkstraShortestPath(weight: edgeWeight)
+                .shortestPath(from: source, to: destination, in: graph, observation: observation)
         }
     }
 

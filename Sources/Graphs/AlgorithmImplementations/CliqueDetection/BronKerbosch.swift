@@ -180,7 +180,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CliqueDetectionResult<Graph.VertexDescriptor> {
-            findCliques(observation: observation)
+            BronKerboschCliqueDetectionAlgorithm<Graph>()
+                .findCliques(in: graph, observation: observation)
         }
     }
 #endif

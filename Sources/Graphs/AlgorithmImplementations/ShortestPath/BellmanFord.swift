@@ -231,7 +231,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Vertex, Edge>? {
-            shortestPath(from: source, to: destination, observation: observation)
+            BellmanFordShortestPath(weight: edgeWeight)
+                .shortestPath(from: source, to: destination, in: graph, observation: observation)
         }
     }
 
