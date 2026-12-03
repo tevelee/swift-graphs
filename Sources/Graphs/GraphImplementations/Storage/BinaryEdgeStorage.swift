@@ -94,31 +94,41 @@
             }
         }
 
+        /// Inserts a child edge and reports the previous right edge when replaced.
+        @inlinable
+        public mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge> {
+            var removed: [(edge: Edge, source: Vertex, destination: Vertex)] = []
+            if leftEdgeMap[source] != nil, let old = rightEdgeMap[source], let endpoints = edgesStore[old] {
+                removed.append((old, endpoints.source, endpoints.destination))
+            }
+            return EdgeInsertion(edge: addEdge(from: source, to: destination), removedEdges: removed)
+        }
+
         #if swift(>=6.2)
             @inlinable
             public mutating func remove(edge: consuming Edge) {
-                guard let endpoints = edgesStore.removeValue(forKey: edge) else { return }
-                let parent = endpoints.source
-                if leftEdgeMap[parent] == edge {
-                    leftEdgeMap.removeValue(forKey: parent)
-                }
-                if rightEdgeMap[parent] == edge {
-                    rightEdgeMap.removeValue(forKey: parent)
-                }
+                _ = removeEdgeWithEndpoints(edge)
             }
         #else
             @inlinable
             public mutating func remove(edge: Edge) {
-                guard let endpoints = edgesStore.removeValue(forKey: edge) else { return }
-                let parent = endpoints.source
-                if leftEdgeMap[parent] == edge {
-                    leftEdgeMap.removeValue(forKey: parent)
-                }
-                if rightEdgeMap[parent] == edge {
-                    rightEdgeMap.removeValue(forKey: parent)
-                }
+                _ = removeEdgeWithEndpoints(edge)
             }
         #endif
+
+        /// Removes a child edge and returns its former endpoints.
+        @inlinable
+        public mutating func removeEdgeWithEndpoints(_ edge: Edge) -> (source: Vertex, destination: Vertex)? {
+            guard let endpoints = edgesStore.removeValue(forKey: edge) else { return nil }
+            let parent = endpoints.source
+            if leftEdgeMap[parent] == edge {
+                leftEdgeMap.removeValue(forKey: parent)
+            }
+            if rightEdgeMap[parent] == edge {
+                rightEdgeMap.removeValue(forKey: parent)
+            }
+            return endpoints
+        }
     }
 
     extension BinaryEdgeStore: BinaryEdgeStorage {

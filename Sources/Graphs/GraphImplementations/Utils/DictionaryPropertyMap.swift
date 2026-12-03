@@ -18,6 +18,13 @@ public struct DictionaryPropertyMap<Key: Hashable, Value> {
 }
 
 extension DictionaryPropertyMap: MutablePropertyMap {
+    /// Removes the stored value so subsequent reads return this map's default.
+    @inlinable
+    public mutating func removeValue(forKey key: Key, defaultValue: @autoclosure () -> Value) {
+        guard !values.isEmpty else { return }
+        values.removeValue(forKey: key)
+    }
+
     // Swift 5.9–6.1 crash in the SIL DiagnoseStaticExclusivity pass when _read/_modify
     // coroutines appear in @inlinable code (stack: DiagnoseStaticExclusivity::run()).
     // Fixed in Swift 6.2+. Plain get/set is the fallback.

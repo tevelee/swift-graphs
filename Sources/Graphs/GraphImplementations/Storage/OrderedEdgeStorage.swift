@@ -98,12 +98,24 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
         return edge
     }
 
+    /// Inserts an edge without evicting any existing edges.
+    @inlinable
+    public mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge> {
+        EdgeInsertion(edge: addEdge(from: source, to: destination))
+    }
+
     /// Removes an edge from storage.
     ///
     /// - Parameter edge: The edge to remove
     @inlinable
     public mutating func remove(edge: Edge) {
-        _edges[edge] = nil
+        _ = removeEdgeWithEndpoints(edge)
+    }
+
+    /// Removes an edge and retrieves its former endpoints in one dictionary lookup.
+    @inlinable
+    public mutating func removeEdgeWithEndpoints(_ edge: Edge) -> (source: Vertex, destination: Vertex)? {
+        _edges.removeValue(forKey: edge)
     }
 
     /// Creates a new empty ordered edge storage.

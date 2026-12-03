@@ -232,29 +232,25 @@
             @inlinable
             public mutating func remove(vertex: consuming VertexDescriptor) {
                 // Remove all edges connected to this vertex
-                for edge in outgoingEdges(of: vertex) {
-                    remove(edge: edge)
-                }
-                for edge in incomingEdges(of: vertex) {
-                    remove(edge: edge)
-                }
+                let incident = OrderedSet(outgoingEdges(of: vertex)).union(incomingEdges(of: vertex))
+                for edge in incident { remove(edge: edge) }
+                edgeStorage.removeIsolatedVertex(vertex)
 
                 vertexPartitions.removeValue(forKey: vertex)
                 vertexStorage.remove(vertex: vertex)
+                vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())
             }
         #else
             @inlinable
             public mutating func remove(vertex: VertexDescriptor) {
                 // Remove all edges connected to this vertex
-                for edge in outgoingEdges(of: vertex) {
-                    remove(edge: edge)
-                }
-                for edge in incomingEdges(of: vertex) {
-                    remove(edge: edge)
-                }
+                let incident = OrderedSet(outgoingEdges(of: vertex)).union(incomingEdges(of: vertex))
+                for edge in incident { remove(edge: edge) }
+                edgeStorage.removeIsolatedVertex(vertex)
 
                 vertexPartitions.removeValue(forKey: vertex)
                 vertexStorage.remove(vertex: vertex)
+                vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())
             }
         #endif
 
@@ -271,18 +267,24 @@
                 return nil
             }
 
-            return edgeStorage.addEdge(from: source, to: destination)
+            let insertion = edgeStorage.addEdgeWithChanges(from: source, to: destination)
+            for removed in insertion.removedEdges {
+                edgePropertyStorage.removeValue(forKey: removed.edge, defaultValue: .init())
+            }
+            return insertion.edge
         }
 
         #if swift(>=6.2)
             @inlinable
             public mutating func remove(edge: consuming EdgeDescriptor) {
                 edgeStorage.remove(edge: edge)
+                edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init())
             }
         #else
             @inlinable
             public mutating func remove(edge: EdgeDescriptor) {
                 edgeStorage.remove(edge: edge)
+                edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init())
             }
         #endif
     }

@@ -24,17 +24,41 @@ where
     public typealias Vertex = Base.Vertex
     public typealias Edge = Base.Edge
 
-    public var base: Base
+    @usableFromInline
+    var _base: Base
+
+    /// The wrapped storage. Explicit edits rebuild the incidence caches.
+    ///
+    /// Mutating through this wrapper's edge operations updates caches incrementally.
+    /// - Complexity: Reading is O(1); replacement or mutation rebuilds caches in O(E).
+    public var base: Base {
+        get { _base }
+        set {
+            _base = newValue
+            rebuildCaches()
+        }
+        _modify {
+            defer { rebuildCaches() }
+            yield &_base
+        }
+    }
 
     /// Creates a new cached edge storage wrapper.
     ///
     /// - Parameter base: The underlying edge storage to wrap
     @inlinable
     public init(base: Base) {
-        self.base = base
+        self._base = base
+        rebuildCaches()
+    }
+
+    @inlinable
+    mutating func rebuildCaches() {
+        _outgoingEdges.removeAll(keepingCapacity: true)
+        _incomingEdges.removeAll(keepingCapacity: true)
         // Hydrate caches for pre-populated storages
-        for edge in base.edges() {
-            if let (source, destination) = base.endpoints(of: edge) {
+        for edge in _base.edges() {
+            if let (source, destination) = _base.endpoints(of: edge) {
                 _outgoingEdges[source, default: []].updateOrAppend(edge)
                 _incomingEdges[destination, default: []].updateOrAppend(edge)
             }
@@ -90,10 +114,19 @@ where
     /// - Returns: The newly created edge
     @inlinable
     public mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge {
-        let edge = base.addEdge(from: source, to: destination)
-        _outgoingEdges[source, default: []].updateOrAppend(edge)
-        _incomingEdges[destination, default: []].updateOrAppend(edge)
-        return edge
+        addEdgeWithChanges(from: source, to: destination).edge
+    }
+
+    /// Inserts an edge while updating cached incidence for all insertion changes.
+    @inlinable
+    public mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge> {
+        let insertion = _base.addEdgeWithChanges(from: source, to: destination)
+        for removed in insertion.removedEdges {
+            removeCachedEdge(removed.edge, from: removed.source, to: removed.destination)
+        }
+        _outgoingEdges[source, default: []].updateOrAppend(insertion.edge)
+        _incomingEdges[destination, default: []].updateOrAppend(insertion.edge)
+        return insertion
     }
 
     /// Removes an edge from storage.
@@ -101,11 +134,34 @@ where
     /// - Parameter edge: The edge to remove
     @inlinable
     public mutating func remove(edge: Edge) {
-        if let (source, destination) = endpoints(of: edge) {
-            _outgoingEdges[source]?.remove(edge)
-            _incomingEdges[destination]?.remove(edge)
-        }
-        base.remove(edge: edge)
+        _ = removeEdgeWithEndpoints(edge)
+    }
+
+    /// Removes an edge while updating cached incidence from its former endpoints.
+    @inlinable
+    public mutating func removeEdgeWithEndpoints(_ edge: Edge) -> (source: Vertex, destination: Vertex)? {
+        guard let previous = _base.removeEdgeWithEndpoints(edge) else { return nil }
+        removeCachedEdge(edge, from: previous.source, to: previous.destination)
+        return previous
+    }
+
+    @inlinable
+    mutating func removeCachedEdge(_ edge: Edge, from source: Vertex, to destination: Vertex) {
+        // Live removed edges have both buckets. Defaulted subscripts preserve the
+        // in-place OrderedSet mutation path instead of optional writeback copies.
+        _outgoingEdges[source, default: []].remove(edge)
+        _incomingEdges[destination, default: []].remove(edge)
+    }
+
+    /// Releases incidence buckets when an isolated vertex is retired.
+    ///
+    /// Edge removal keeps empty buckets for allocation-efficient reuse. Standalone
+    /// storage callers can retire a vertex explicitly once its incident edges are gone.
+    @inlinable
+    public mutating func removeIsolatedVertex(_ vertex: Vertex) {
+        _base.removeIsolatedVertex(vertex)
+        _outgoingEdges.removeValue(forKey: vertex)
+        _incomingEdges.removeValue(forKey: vertex)
     }
 
     /// Returns the endpoints of an edge.
@@ -114,20 +170,30 @@ where
     /// - Returns: A tuple containing the source and destination vertices, or `nil` if the edge doesn't exist
     @inlinable
     public func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)? {
-        base.endpoints(of: edge)
+        _base.endpoints(of: edge)
     }
 
     /// Returns all edges in storage.
     @inlinable
     public func edges() -> Base.Edges {
-        base.edges()
+        _base.edges()
     }
 
     /// The number of edges in storage.
     @inlinable
     public var edgeCount: Int {
-        base.edgeCount
+        _base.edgeCount
     }
 }
 
 extension CacheInOutEdges: Sendable where Base: Sendable, Base.Vertex: Sendable, Base.Edge: Sendable {}
+
+extension CacheInOutEdges: BinaryEdgeStorage where Base: BinaryEdgeStorage {
+    /// Returns the wrapped binary storage's left child edge.
+    @inlinable
+    public func leftEdge(of vertex: Vertex) -> Edge? { _base.leftEdge(of: vertex) }
+
+    /// Returns the wrapped binary storage's right child edge.
+    @inlinable
+    public func rightEdge(of vertex: Vertex) -> Edge? { _base.rightEdge(of: vertex) }
+}

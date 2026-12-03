@@ -98,10 +98,23 @@
             return Edge(id: newIndex)
         }
 
+        /// Inserts an edge without evicting any live edges.
+        @inlinable
+        public mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge> {
+            EdgeInsertion(edge: addEdge(from: source, to: destination))
+        }
+
         @inlinable
         public mutating func remove(edge: Edge) {
-            guard endpoints(of: edge) != nil else { return }
+            _ = removeEdgeWithEndpoints(edge)
+        }
+
+        /// Removes a live edge and returns its former endpoints.
+        @inlinable
+        public mutating func removeEdgeWithEndpoints(_ edge: Edge) -> (source: Vertex, destination: Vertex)? {
+            guard let previous = endpoints(of: edge) else { return nil }
             tombstones.insert(edge.id)
+            return previous
         }
     }
 

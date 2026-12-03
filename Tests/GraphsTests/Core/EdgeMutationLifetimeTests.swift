@@ -1,0 +1,366 @@
+import OrderedCollections
+import Testing
+
+@testable import Graphs
+
+struct EdgeMutationLifetimeTests {
+    @Test func propertyMapRemovalOnlyEvaluatesFallbackWhenNeeded() {
+        var fallbackEvaluations = 0
+        func fallback() -> String {
+            fallbackEvaluations += 1
+            return "fallback"
+        }
+        var removable = DictionaryPropertyMap<Int, String>(defaultValue: "default")
+        removable[0] = "stored"
+        removable.removeValue(forKey: 0, defaultValue: fallback())
+        removable.removeValue(forKey: 1, defaultValue: fallback())
+        #expect(removable[0] == "default")
+        #expect(fallbackEvaluations == 0)
+
+        var legacy = LegacyPropertyMap<Int, String>(defaultValue: "default")
+        legacy[0] = "stored"
+        legacy.removeValue(forKey: 0, defaultValue: fallback())
+        #expect(legacy[0] == "fallback")
+        #expect(fallbackEvaluations == 1)
+    }
+
+    @Test func nestedCachesRemoveAnEdgeAndReturnItsFormerEndpoints() {
+        var storage = OrderedEdgeStorage<Int>().cacheInOutEdges().cacheInOutEdges()
+        let edge = storage.addEdge(from: 1, to: 2)
+        let remaining = storage.addEdge(from: 1, to: 3)
+        let removed = storage.removeEdgeWithEndpoints(edge)
+
+        #expect(removed?.source == 1)
+        #expect(removed?.destination == 2)
+        #expect(storage.removeEdgeWithEndpoints(edge) == nil)
+        #expect(storage.edgeCount == 1)
+        #expect(Array(storage.outgoingEdges(of: 1)) == [remaining])
+        #expect(storage.incomingEdges(of: 2).isEmpty)
+        #expect(Array(storage.base.outgoingEdges(of: 1)) == [remaining])
+        #expect(storage.base.incomingEdges(of: 2).isEmpty)
+    }
+
+    @Test func vertexRetirementReleasesItsCachedDescriptor() {
+        var graph = StorageBackedAdjacencyList(
+            vertexStorage: ReferenceVertexStorage(),
+            edgeStorage: OrderedEdgeStorage<ReferenceVertex>().cacheInOutEdges(),
+            vertexPropertyStorage: DictionaryPropertyMap<ReferenceVertex, VertexPropertyValues>(defaultValue: .init()),
+            edgePropertyStorage: DictionaryPropertyMap<OrderedEdgeStorage<ReferenceVertex>.Edge, EdgePropertyValues>(defaultValue: .init())
+        )
+        let source = graph.addVertex()
+        weak var retired: ReferenceVertex?
+        do {
+            let destination = graph.addVertex()
+            retired = destination
+            graph.addEdge(from: source, to: destination)
+            graph.remove(vertex: destination)
+        }
+
+        #expect(retired == nil)
+        #expect(graph.edgeCount == 0)
+        #expect(graph.outDegree(of: source) == 0)
+    }
+
+    @Test func removingGraphElementsReleasesTheirPropertyValues() {
+        var graph = AdjacencyList()
+        let a = graph.addVertex()
+        let b = graph.addVertex()
+        let edge = graph.addEdge(from: a, to: b)!
+        weak var vertexValue: LifetimeValue?
+        weak var edgeValue: LifetimeValue?
+        do {
+            let vertexToken = LifetimeValue()
+            let edgeToken = LifetimeValue()
+            vertexValue = vertexToken
+            edgeValue = edgeToken
+            graph[b][LifetimeProperty.self] = vertexToken
+            graph[edge][LifetimeProperty.self] = edgeToken
+        }
+
+        #expect(vertexValue != nil)
+        #expect(edgeValue != nil)
+        graph.remove(vertex: b)
+        #expect(vertexValue == nil)
+        #expect(edgeValue == nil)
+    }
+
+    @Test func removingVerticesClearsIncidentPropertiesAndPreservesCopies() {
+        var graph = AdjacencyList()
+        let a = graph.addVertex { $0.label = "a" }
+        let b = graph.addVertex { $0.label = "b" }
+        let incoming = graph.addEdge(from: a, to: b) { $0.label = "incoming" }!
+        let loop = graph.addEdge(from: b, to: b) { $0.label = "loop" }!
+        let original = graph
+
+        graph.remove(vertex: b)
+
+        #expect(graph.edgeCount == 0)
+        #expect(graph.outDegree(of: a) == 0)
+        #expect(graph.inDegree(of: b) == 0)
+        #expect(graph[b].label.isEmpty)
+        #expect(graph[incoming].label.isEmpty)
+        #expect(graph[loop].label.isEmpty)
+        #expect(original.edgeCount == 2)
+        #expect(original[b].label == "b")
+        #expect(original[incoming].label == "incoming")
+        #expect(original[loop].label == "loop")
+    }
+
+    @Test func explicitCachedBaseEditsKeepIncidenceConsistent() {
+        var storage = OrderedEdgeStorage<Int>().cacheInOutEdges()
+        let first = storage.addEdge(from: 1, to: 2)
+        let copy = storage
+        let second = storage.base.addEdge(from: 1, to: 3)
+
+        #expect(Array(storage.outgoingEdges(of: 1)) == [first, second])
+        #expect(Array(storage.incomingEdges(of: 3)) == [second])
+        #expect(Array(copy.outgoingEdges(of: 1)) == [first])
+        #expect(copy.incomingEdges(of: 3).isEmpty)
+
+        storage.base.remove(edge: first)
+        #expect(Array(storage.outgoingEdges(of: 1)) == [second])
+        #expect(storage.incomingEdges(of: 2).isEmpty)
+
+        var replacement = OrderedEdgeStorage<Int>()
+        let replacementEdge = replacement.addEdge(from: 4, to: 5)
+        storage.base = replacement
+        #expect(storage.outgoingEdges(of: 1).isEmpty)
+        #expect(Array(storage.outgoingEdges(of: 4)) == [replacementEdge])
+        #expect(Array(storage.incomingEdges(of: 5)) == [replacementEdge])
+    }
+
+    @Test func cachedMutationPreservesSurvivorOrderDuringChurn() {
+        var storage = OrderedEdgeStorage<Int>().cacheInOutEdges()
+        let first = storage.addEdge(from: 1, to: 2)
+        let second = storage.addEdge(from: 1, to: 3)
+        let third = storage.addEdge(from: 1, to: 4)
+        storage.remove(edge: second)
+        let fourth = storage.addEdge(from: 1, to: 5)
+
+        #expect(Array(storage.edges()) == [first, third, fourth])
+        #expect(Array(storage.outgoingEdges(of: 1)) == [first, third, fourth])
+        #expect(storage.incomingEdges(of: 3).isEmpty)
+        for _ in 0 ..< 100 {
+            let temporary = storage.addEdge(from: 1, to: 6)
+            storage.remove(edge: temporary)
+        }
+        #expect(Array(storage.outgoingEdges(of: 1)) == [first, third, fourth])
+        #expect(storage.incomingEdges(of: 6).isEmpty)
+    }
+
+    @Test func legacyStorageAndPropertyMapConformersKeepWorking() {
+        var graph = StorageBackedAdjacencyList(
+            vertexStorage: OrderedVertexStorage(),
+            edgeStorage: ReplacingLegacyStorage<OrderedVertexStorage.Vertex>().cacheInOutEdges(),
+            vertexPropertyStorage: LegacyPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>(defaultValue: .init()),
+            edgePropertyStorage: LegacyPropertyMap<Int, EdgePropertyValues>(defaultValue: .init())
+        )
+        let a = graph.addVertex { $0.label = "a" }
+        let b = graph.addVertex()
+        let c = graph.addVertex()
+        let old = graph.addEdge(from: a, to: b) { $0.label = "old" }!
+        let replacement = graph.addEdge(from: a, to: c)!
+
+        #expect(graph[replacement].label.isEmpty)
+        #expect(graph[old].label.isEmpty)
+        #expect(graph.incomingEdges(of: b).isEmpty)
+        #expect(Array(graph.incomingEdges(of: c)) == [replacement])
+
+        graph.remove(vertex: a)
+        #expect(graph[a].label.isEmpty)
+        #expect(graph.edgeCount == 0)
+    }
+
+    @Test func customStorageCanReportIncrementalChangesWithoutScanningEdges() {
+        let counter = EdgeReadCounter()
+        var storage = IncrementalReplacementStorage<Int>(counter: counter).cacheInOutEdges()
+        counter.reads = 0
+        for destination in 1 ... 100 {
+            let edge = storage.addEdge(from: 0, to: destination)
+            #expect(Array(storage.outgoingEdges(of: 0)) == [edge])
+            #expect(Array(storage.incomingEdges(of: destination)) == [edge])
+            #expect(storage.incomingEdges(of: destination - 1).isEmpty)
+        }
+        #expect(counter.reads == 0, "an incremental custom adapter must not fall back to whole-storage scans")
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+        @Test func reusedCOOAndCSRDescriptorsStartWithFreshProperties() {
+            func check<Store: EdgeStorage>(_ storage: Store) where Store.Vertex == OrderedVertexStorage.Vertex {
+                var graph = StorageBackedAdjacencyList(edgeStorage: storage)
+                let a = graph.addVertex()
+                let b = graph.addVertex()
+                let c = graph.addVertex()
+                let old = graph.addEdge(from: a, to: b) { $0.label = "old" }!
+                graph.remove(edge: old)
+                let replacement = graph.addEdge(from: a, to: c)!
+
+                #expect(replacement == old, "the fixture must exercise descriptor reuse")
+                #expect(graph[replacement].label.isEmpty)
+                #expect(graph.inDegree(of: b) == 0)
+                #expect(graph.inDegree(of: c) == 1)
+            }
+            check(COOEdgeStorage())
+            check(COOEdgeStorage().cacheInOutEdges())
+            check(CSREdgeStorage())
+            check(CSREdgeStorage().cacheInOutEdges())
+        }
+
+        @Test func binaryReplacementRemovesOldIncidenceAndProperties() {
+            func check<Store: EdgeStorage>(_ storage: Store) where Store.Vertex == OrderedVertexStorage.Vertex {
+                var graph = StorageBackedAdjacencyList(edgeStorage: storage)
+                let parent = graph.addVertex()
+                let left = graph.addVertex()
+                let right = graph.addVertex()
+                let replacement = graph.addVertex()
+                let leftEdge = graph.addEdge(from: parent, to: left)!
+                let oldRight = graph.addEdge(from: parent, to: right) { $0.label = "old" }!
+                let copy = graph
+                let newRight = graph.addEdge(from: parent, to: replacement)!
+
+                #expect(graph.edgeCount == 2)
+                #expect(Array(graph.outgoingEdges(of: parent)) == [leftEdge, newRight])
+                #expect(graph.inDegree(of: right) == 0)
+                #expect(graph.inDegree(of: replacement) == 1)
+                #expect(graph[oldRight].label.isEmpty)
+                #expect(copy.inDegree(of: right) == 1)
+                #expect(copy[oldRight].label == "old")
+
+                graph.remove(vertex: parent)
+                #expect(graph.edgeCount == 0)
+                #expect(graph.inDegree(of: left) == 0)
+                #expect(graph.inDegree(of: replacement) == 0)
+            }
+            check(BinaryEdgeStore())
+            check(BinaryEdgeStore().cacheInOutEdges())
+        }
+
+        @Test func descriptorReuseRestoresConfiguredPropertyMapDefaults() {
+            var defaults = EdgePropertyValues()
+            defaults.label = "default"
+            var graph = StorageBackedAdjacencyList(
+                vertexStorage: OrderedVertexStorage(),
+                edgeStorage: COOEdgeStorage<OrderedVertexStorage.Vertex>(),
+                vertexPropertyStorage: DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>(defaultValue: .init()),
+                edgePropertyStorage: DictionaryPropertyMap<COOEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>(defaultValue: defaults)
+            )
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let edge = graph.addEdge(from: a, to: b) { $0.label = "custom" }!
+            graph.remove(edge: edge)
+            let replacement = graph.addEdge(from: b, to: a)!
+
+            #expect(graph[replacement].label == "default")
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
+        @Test func bipartiteVertexRemovalClearsTopologyAndPropertyLifetimes() {
+            var graph = BipartiteAdjacencyList()
+            let left = graph.addVertex(to: .left)
+            graph[left].label = "left"
+            let right = graph.addVertex(to: .right)
+            let edge = graph.addEdge(from: left, to: right) { $0.label = "edge" }!
+            let original = graph
+
+            graph.remove(vertex: left)
+
+            #expect(graph.edgeCount == 0)
+            #expect(graph.inDegree(of: right) == 0)
+            #expect(graph.partition(of: left) == nil)
+            #expect(graph[left].label.isEmpty)
+            #expect(graph[edge].label.isEmpty)
+            #expect(original[left].label == "left")
+            #expect(original[edge].label == "edge")
+        }
+    #endif
+}
+
+private final class LifetimeValue: Sendable {}
+
+private enum LifetimeProperty: VertexProperty, EdgeProperty {
+    static let defaultValue: LifetimeValue? = nil
+}
+
+private final class ReferenceVertex: Hashable {
+    static func == (lhs: ReferenceVertex, rhs: ReferenceVertex) -> Bool { lhs === rhs }
+    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+}
+
+private struct ReferenceVertexStorage: VertexStorage {
+    var stored: Set<ReferenceVertex> = []
+    var vertexCount: Int { stored.count }
+
+    mutating func addVertex() -> ReferenceVertex {
+        let vertex = ReferenceVertex()
+        stored.insert(vertex)
+        return vertex
+    }
+
+    mutating func remove(vertex: ReferenceVertex) { stored.remove(vertex) }
+    func contains(_ vertex: ReferenceVertex) -> Bool { stored.contains(vertex) }
+    func vertices() -> Set<ReferenceVertex> { stored }
+}
+
+private struct LegacyPropertyMap<Key: Hashable, Value>: MutablePropertyMap {
+    var values: [Key: Value] = [:]
+    let defaultValue: Value
+
+    subscript(key: Key) -> Value {
+        get { values[key] ?? defaultValue }
+        set { values[key] = newValue }
+    }
+}
+
+private struct ReplacingLegacyStorage<Vertex: Hashable>: EdgeStorage {
+    var endpoints: (source: Vertex, destination: Vertex)?
+
+    var edgeCount: Int { endpoints == nil ? 0 : 1 }
+
+    mutating func addEdge(from source: Vertex, to destination: Vertex) -> Int {
+        endpoints = (source, destination)
+        return 0
+    }
+
+    mutating func remove(edge: Int) {
+        if edge == 0 { endpoints = nil }
+    }
+
+    func endpoints(of edge: Int) -> (source: Vertex, destination: Vertex)? { edge == 0 ? endpoints : nil }
+    func edges() -> OrderedSet<Int> { endpoints == nil ? [] : [0] }
+    func outgoingEdges(of vertex: Vertex) -> OrderedSet<Int> { endpoints?.source == vertex ? [0] : [] }
+    func incomingEdges(of vertex: Vertex) -> OrderedSet<Int> { endpoints?.destination == vertex ? [0] : [] }
+    func outDegree(of vertex: Vertex) -> Int { outgoingEdges(of: vertex).count }
+    func inDegree(of vertex: Vertex) -> Int { incomingEdges(of: vertex).count }
+}
+
+private final class EdgeReadCounter {
+    var reads = 0
+}
+
+private struct IncrementalReplacementStorage<Vertex: Hashable>: EdgeStorage {
+    var base = ReplacingLegacyStorage<Vertex>()
+    let counter: EdgeReadCounter
+
+    var edgeCount: Int { base.edgeCount }
+
+    mutating func addEdge(from source: Vertex, to destination: Vertex) -> Int {
+        base.addEdge(from: source, to: destination)
+    }
+
+    mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Int> {
+        let removed = base.endpoints.map { [(edge: 0, source: $0.source, destination: $0.destination)] } ?? []
+        return EdgeInsertion(edge: addEdge(from: source, to: destination), removedEdges: removed)
+    }
+
+    mutating func remove(edge: Int) { base.remove(edge: edge) }
+    func endpoints(of edge: Int) -> (source: Vertex, destination: Vertex)? { base.endpoints(of: edge) }
+    func edges() -> OrderedSet<Int> {
+        counter.reads += 1
+        return base.edges()
+    }
+    func outgoingEdges(of vertex: Vertex) -> OrderedSet<Int> { base.outgoingEdges(of: vertex) }
+    func incomingEdges(of vertex: Vertex) -> OrderedSet<Int> { base.incomingEdges(of: vertex) }
+    func outDegree(of vertex: Vertex) -> Int { base.outDegree(of: vertex) }
+    func inDegree(of vertex: Vertex) -> Int { base.inDegree(of: vertex) }
+}

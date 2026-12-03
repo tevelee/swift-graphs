@@ -13,3 +13,7 @@
 ## Graph views
 
 **Oriented incidence**. One occurrence of a stored edge at a vertex. In the undirected view, outgoing incidences point away from the queried vertex and incoming incidences point toward it. The two orientations share a base edge descriptor. Parallel edges have distinct base descriptors.
+
+## Graph mutation
+
+**Edge lifetime**. The interval from inserting a stored edge to removing or replacing it. A storage backend can reuse a retired descriptor for a later edge. Incidences and properties belong to the edge that was live when they were written.

@@ -133,11 +133,23 @@
             return Edge(id: edgeId)
         }
 
+        /// Inserts an edge without evicting any live edges.
+        @inlinable
+        public mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge> {
+            EdgeInsertion(edge: addEdge(from: source, to: destination))
+        }
+
         @inlinable
         public mutating func remove(edge: Edge) {
+            _ = removeEdgeWithEndpoints(edge)
+        }
+
+        /// Removes a live edge and returns its former endpoints.
+        @inlinable
+        public mutating func removeEdgeWithEndpoints(_ edge: Edge) -> (source: Vertex, destination: Vertex)? {
             let edgeId = edge.id
-            guard edgeId >= 0 && edgeId < edgeSources.count else { return }
-            if !alive.contains(edgeId) { return }
+            guard edgeId >= 0 && edgeId < edgeSources.count else { return nil }
+            guard alive.contains(edgeId) else { return nil }
             let source = edgeSources[edgeId]
             let destination = edgeDestinations[edgeId]
 
@@ -157,6 +169,7 @@
             incomingBuckets[destination]?.remove(edgeId)
             alive.remove(edgeId)
             freeList.append(edgeId)
+            return (source, destination)
         }
     }
 

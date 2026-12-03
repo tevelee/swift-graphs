@@ -175,32 +175,42 @@ extension StorageBackedAdjacencyList: MutableGraph {
     @inlinable
     public mutating func addEdge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
         guard vertexStorage.contains(source), vertexStorage.contains(destination) else { return nil }
-        return edgeStorage.addEdge(from: source, to: destination)
+        let insertion = edgeStorage.addEdgeWithChanges(from: source, to: destination)
+        for removed in insertion.removedEdges {
+            edgePropertyStorage.removeValue(forKey: removed.edge, defaultValue: .init())
+        }
+        return insertion.edge
     }
 
     #if swift(>=6.2)
         @inlinable
         public mutating func remove(edge: consuming EdgeDescriptor) {
             edgeStorage.remove(edge: edge)
+            edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init())
         }
 
         @inlinable
         public mutating func remove(vertex: consuming VertexDescriptor) {
-            for edge in outgoingEdges(of: vertex) { remove(edge: edge) }
-            for edge in incomingEdges(of: vertex) { remove(edge: edge) }
+            let incident = OrderedSet(outgoingEdges(of: vertex)).union(incomingEdges(of: vertex))
+            for edge in incident { remove(edge: edge) }
+            edgeStorage.removeIsolatedVertex(vertex)
             vertexStorage.remove(vertex: vertex)
+            vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())
         }
     #else
         @inlinable
         public mutating func remove(edge: EdgeDescriptor) {
             edgeStorage.remove(edge: edge)
+            edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init())
         }
 
         @inlinable
         public mutating func remove(vertex: VertexDescriptor) {
-            for edge in outgoingEdges(of: vertex) { remove(edge: edge) }
-            for edge in incomingEdges(of: vertex) { remove(edge: edge) }
+            let incident = OrderedSet(outgoingEdges(of: vertex)).union(incomingEdges(of: vertex))
+            for edge in incident { remove(edge: edge) }
+            edgeStorage.removeIsolatedVertex(vertex)
             vertexStorage.remove(vertex: vertex)
+            vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())
         }
     #endif
 }

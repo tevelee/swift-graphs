@@ -26,4 +26,19 @@ public protocol MutablePropertyMap<Key, Value>: PropertyMap {
     /// - Parameter key: The key to look up or set
     /// - Returns: The value associated with the key
     subscript(key: Key) -> Value { get set }
+
+    /// Removes a stored value, restoring the map's default for the key.
+    ///
+    /// Maps without removable entries evaluate `defaultValue` as a fallback. Maps
+    /// with their own removal operation can avoid constructing that fallback.
+    /// The default preserves compatibility with maps that only implement a subscript.
+    mutating func removeValue(forKey key: Key, defaultValue: @autoclosure () -> Value)
+}
+
+extension MutablePropertyMap {
+    /// Restores the supplied fallback value for maps without removable entries.
+    @inlinable
+    public mutating func removeValue(forKey key: Key, defaultValue: @autoclosure () -> Value) {
+        self[key] = defaultValue()
+    }
 }
