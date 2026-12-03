@@ -68,6 +68,78 @@
             return graph
         }
 
+        /// Enumerate the six bijections independently of the search and check its actual witness.
+        @Test func directedThreeVertexGraphsAgreeWithPermutationOracle() {
+            let arcs = [(0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)]
+            let permutations = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+            func relabeled(_ mask: Int, by permutation: [Int]) -> Int {
+                var result = 0
+                for (i, arc) in arcs.enumerated() where mask & (1 << i) != 0 {
+                    let mappedArc = (permutation[arc.0], permutation[arc.1])
+                    let bit = arcs.firstIndex { $0 == mappedArc }!
+                    result |= 1 << bit
+                }
+                return result
+            }
+
+            let graphs = (0 ..< 64).map { mask in
+                var graph = AdjacencyList()
+                let vertices = (0 ..< 3).map { _ in graph.addVertex() }
+                for (i, arc) in arcs.enumerated() where mask & (1 << i) != 0 {
+                    graph.addEdge(from: vertices[arc.0], to: vertices[arc.1])
+                }
+                return (graph, vertices)
+            }
+            for (i, (left, vertices)) in graphs.enumerated() {
+                let orbit = Set(permutations.map { relabeled(i, by: $0) })
+                for (j, (right, targets)) in graphs.enumerated() {
+                    let witnesses = [
+                        left.findIsomorphism(to: right),
+                        left.findIsomorphism(to: right, using: .weisfeilerLehman()),
+                        left.findIsomorphism(to: right, using: .enhancedWeisfeilerLehman()),
+                    ]
+                    for mapping in witnesses {
+                        #expect((mapping != nil) == orbit.contains(j))
+                        guard let mapping else { continue }
+                        let permutation = vertices.compactMap { mapping[$0] }.compactMap { targets.firstIndex(of: $0) }
+                        #expect(permutations.contains(permutation))
+                        if permutations.contains(permutation) {
+                            #expect(relabeled(i, by: permutation) == j)
+                        }
+                    }
+                }
+            }
+        }
+
+        @Test func directedLoopsAndParallelEdgesPreserveMultiplicity() {
+            func make(_ arcs: [(Int, Int)]) -> AdjacencyList {
+                var graph = AdjacencyList()
+                let vertices = (0 ..< 4).map { _ in graph.addVertex() }
+                for (from, to) in arcs { graph.addEdge(from: vertices[from], to: vertices[to]) }
+                return graph
+            }
+
+            // The vertices have identical in- and out-degrees and one loop each in both graphs.
+            let loops = (0 ..< 4).map { ($0, $0) }
+            let doubledCycle = loops + (0 ..< 4).flatMap { [($0, ($0 + 1) % 4), ($0, ($0 + 1) % 4)] }
+            let bidirectedCycle = loops + (0 ..< 4).flatMap { [($0, ($0 + 1) % 4), ($0, ($0 + 3) % 4)] }
+            let graph = make(doubledCycle)
+            let permutation = [3, 0, 2, 1]
+            let copy = make(doubledCycle.reversed().map { (permutation[$0.0], permutation[$0.1]) })
+            let other = make(bidirectedCycle)
+            for (candidate, expected) in [(copy, true), (other, false)] {
+                #expect(graph.isIsomorphic(to: candidate) == expected)
+                #expect(graph.isIsomorphic(to: candidate, using: .weisfeilerLehman()) == expected)
+                #expect(graph.isIsomorphic(to: candidate, using: .enhancedWeisfeilerLehman()) == expected)
+            }
+            // Loops and a directed four-cycle have identical degree sequences.
+            #expect(!make(loops).isIsomorphic(to: make((0 ..< 4).map { ($0, ($0 + 1) % 4) })))
+            let fan = make([(0, 1), (0, 2)])
+            let inward = make([(1, 0), (2, 0)])
+            #expect(!fan.isIsomorphic(to: inward))
+            #expect(fan.undirected().isIsomorphic(to: inward.undirected()))
+        }
+
         // MARK: - Core Behavior (VF2)
 
         @Test func vf2DetectsIsomorphicGraphs() {
