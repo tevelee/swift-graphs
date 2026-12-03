@@ -119,7 +119,7 @@ struct IterativelyDeepeningDFSTests {
         _ = graph.traverse(from: root, using: algorithm)
 
         #expect(discoveredVertices.count == 3)
-        #expect(examinedEdges.count == 6)  // IDDFS examines edges multiple times at different depths
+        #expect(examinedEdges.count == 4)  // The depth-1 pass reaches every leaf without a cutoff.
     }
 
     @Test func iterativelyDeepeningDFSSearch_ExploresInDepthOrder() {
@@ -259,6 +259,65 @@ struct IterativelyDeepeningDFSTests {
             vertexCount += 1
         }
         #expect(vertexCount <= 51)
+    }
+
+    @Test func shorterRouteReopensVertexWithinSameDepthLimit() throws {
+        var graph = AdjacencyList()
+        let root = graph.addVertex()
+        let branch = graph.addVertex()
+        let shared = graph.addVertex()
+        let leaf = graph.addVertex()
+        graph.addEdge(from: root, to: branch)
+        graph.addEdge(from: root, to: shared)
+        graph.addEdge(from: branch, to: shared)
+        graph.addEdge(from: shared, to: leaf)
+        graph.addEdge(from: shared, to: root)
+
+        let limited = graph.traverse(from: root, using: .depthLimitedDFS(maxDepth: 2))
+        let eager = graph.traverse(from: root, using: .iterativelyDeepeningDFS())
+        let lazy = graph.search(from: root, using: .iterativelyDeepeningDFS(maxDepth: 2))
+        #expect(limited.vertices == [root, branch, shared, leaf])
+        #expect(eager.vertices == limited.vertices)
+        let result = try #require(lazy.first { $0.currentVertex == leaf })
+        #expect(result.depth() == 2)
+        #expect(result.vertices(to: leaf, in: graph) == [root, shared, leaf])
+
+        let veto = IterativelyDeepeningDFSSearch<AdjacencyList>(maxDepth: 2)
+            .allowingTraversal { $0.from != root || $0.to != shared }
+        #expect(!graph.search(from: root, using: veto).contains { $0.currentVertex == leaf })
+    }
+
+    @Test func exhaustedSingletonRequiresOnePass() {
+        var graph = AdjacencyList()
+        let root = graph.addVertex()
+        var discoveries = 0
+        let search = graph.search(from: root, using: .iterativelyDeepeningDFS())
+            .observing(DepthFirstSearch<AdjacencyList>.EventCases.vertexDiscovered) { _ in discoveries += 1 }
+        #expect(search.map(\.currentVertex) == [root])
+        #expect(discoveries == 1)
+    }
+
+    @Test func breakingLazySearchStopsBeforeTheNextDepth() {
+        var expanded: [Int] = []
+        let graph = LazyIncidenceGraph(neighbors: { (vertex: Int) -> [Int] in
+            expanded.append(vertex)
+            return [vertex + 1]
+        })
+        let prefix = graph.search(from: 0, using: .iterativelyDeepeningDFS()).prefix(2)
+        #expect(prefix.map(\.currentVertex) == [0, 1])
+        #expect(expanded == [0, 0, 1])
+    }
+
+    @Test func explicitDepthLimitBeyondOneThousandIsHonored() {
+        let deepest = 1002
+        let graph = LazyIncidenceGraph(neighbors: { (vertex: Int) in
+            vertex < deepest ? [vertex + 1] : []
+        })
+        var last: Int?
+        for result in graph.search(from: 0, using: .iterativelyDeepeningDFS(maxDepth: UInt(deepest))) {
+            last = result.currentVertex
+        }
+        #expect(last == deepest)
     }
 
     // MARK: - Multi-Backend Coverage

@@ -249,6 +249,19 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             case finished(Vertex)
         }
 
+        /// A bounded pass can reopen a finished vertex when a shorter route leaves
+        /// more depth for its descendants. Unbounded forests need no depth table.
+        @usableFromInline
+        struct DepthBound {
+            @usableFromInline let limit: UInt
+            @usableFromInline var depths: [Vertex: UInt] = [:]
+            @usableFromInline var encounteredCutoff = false
+
+            @inlinable
+            init(_ limit: UInt) { self.limit = limit }
+        }
+
+        @usableFromInline var depthBound: DepthBound?
         @usableFromInline let graph: Graph
         @usableFromInline let observation: AlgorithmObservation<Event>?
         @usableFromInline var visits: [Vertex: Visit] = [:]
@@ -278,6 +291,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             frame.discoveryTime = time
             stack.append(frame)
             visits[vertex] = .active
+            depthBound?.depths[vertex] = depth
             observation?.receive(.vertexDiscovered(vertex))
             observation?.receive(.vertexExamined(vertex))
             return .discovered(vertex, via: edge, depth: depth)
@@ -320,12 +334,21 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                 guard let destination = graph.destination(of: edge) else { continue }
                 switch visits[destination] {
                     case nil:
+                        if let limit = depthBound?.limit, UInt(stack.count) > limit {
+                            depthBound?.encounteredCutoff = true
+                            continue
+                        }
                         guard allowing(vertex, destination, edge) else { continue }
                         observation?.receive(.treeEdgeTraversed(edge))
                         return discover(destination, via: edge)
                     case .active:
                         observation?.receive(.backEdgeTraversed(edge))
                     case .finished(let discoveryTime):
+                        if let previousDepth = depthBound?.depths[destination], UInt(stack.count) < previousDepth {
+                            guard allowing(vertex, destination, edge) else { continue }
+                            observation?.receive(.treeEdgeTraversed(edge))
+                            return discover(destination, via: edge)
+                        }
                         if let observation {
                             observation.receive(stack[index].discoveryTime < discoveryTime ? .forwardEdgeTraversed(edge) : .crossEdgeTraversed(edge))
                         }
@@ -341,6 +364,8 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         @usableFromInline let shouldTraverse: ((TraversalCandidate) -> Bool)?
         @usableFromInline var forest: Forest
         @usableFromInline var propertyMap: DictionaryPropertyMap<Vertex, VertexPropertyValues>
+
+        @usableFromInline var recordsResults = true
 
         /// Creates an iterator that starts its first visit when advanced.
         @inlinable
@@ -358,6 +383,20 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         }
 
         @inlinable
+        init(
+            graph: Graph,
+            source: Vertex,
+            observation: AlgorithmObservation<Event>?,
+            shouldTraverse: ((TraversalCandidate) -> Bool)?,
+            depthLimit: UInt,
+            recordsResults: Bool
+        ) {
+            self.init(graph: graph, source: source, observation: observation, shouldTraverse: shouldTraverse)
+            forest.depthBound = .init(depthLimit)
+            self.recordsResults = recordsResults || shouldTraverse != nil
+        }
+
+        @inlinable
         mutating func advance() -> Forest.Step? {
             let step: Forest.Step?
             if let shouldTraverse {
@@ -371,6 +410,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             } else {
                 step = forest.advance { _, _, _ in true }
             }
+            guard recordsResults else { return step }
             switch step {
                 case .discovered(let vertex, let edge, let depth):
                     var values = VertexPropertyValues()

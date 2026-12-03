@@ -13,7 +13,9 @@ extension TraversalAlgorithm {
 ///
 /// This algorithm performs a depth-first search but limits the maximum depth
 /// of exploration. This is useful for avoiding infinite loops in infinite
-/// graphs or for implementing iterative deepening search.
+/// graphs or for implementing iterative deepening search. A shorter route to
+/// a previously finished vertex can leave enough depth to explore more of its
+/// descendants. The result lists each visited vertex once.
 ///
 /// - Complexity: O(b^d) where b is the branching factor and d is the max depth
 public struct DepthLimitedDFSTraversal<Graph: IncidenceGraph>: TraversalAlgorithm where Graph.VertexDescriptor: Hashable {
@@ -62,21 +64,24 @@ public struct DepthLimitedDFSTraversal<Graph: IncidenceGraph>: TraversalAlgorith
     ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
         var vertices: [Graph.VertexDescriptor] = []
         var edges: [Graph.EdgeDescriptor] = []
+        var discovered: Set<Graph.VertexDescriptor> = []
         let collector = AlgorithmObservation<Event> { event in
             switch event {
-                case .vertexDiscovered(let vertex): vertices.append(vertex)
+                case .vertexDiscovered(let vertex):
+                    if discovered.insert(vertex).inserted { vertices.append(vertex) }
                 case .treeEdgeTraversed(let edge): edges.append(edge)
                 default: break
             }
         }
-        let callerPolicy = shouldTraverse
-        let policy: (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool = { candidate in
-            let withinDepth = (candidate.context.depth(of: candidate.from) ?? 0) < maxDepth
-            return withinDepth && (callerPolicy?(candidate) ?? true)
-        }
-        var iterator = DepthFirstSearch(on: graph, from: source, shouldTraverse: policy)
-            .makeIterator(observation: collector.followed(by: observation))
-        while iterator.next() != nil {}
+        var iterator = DepthFirstSearch<Graph>.Iterator(
+            graph: graph,
+            source: source,
+            observation: collector.followed(by: observation),
+            shouldTraverse: shouldTraverse,
+            depthLimit: maxDepth,
+            recordsResults: false
+        )
+        while iterator.advance() != nil {}
         return TraversalResult(vertices: vertices, edges: edges)
     }
 }

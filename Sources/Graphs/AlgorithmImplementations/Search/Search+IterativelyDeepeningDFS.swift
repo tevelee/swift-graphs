@@ -11,8 +11,10 @@ extension SearchAlgorithm {
 
 /// An iteratively deepening DFS search algorithm implementation for the SearchAlgorithm protocol.
 ///
-/// This struct wraps the core iteratively deepening DFS algorithm to provide a
-/// SearchAlgorithm interface, making it easy to use IDDFS as a general search algorithm.
+/// Each pass increases the depth limit by one if the preceding pass reached a
+/// vertex with an unexplored continuation at its limit. A finished vertex can
+/// be expanded again through a shorter route within the same pass. Search yields
+/// each vertex once; observations include the work of every pass.
 ///
 /// - Complexity: O(b^d) where b is the branching factor and d is the depth
 public struct IterativelyDeepeningDFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
@@ -131,25 +133,8 @@ extension IterativelyDeepeningDFSSearchIterator: AlgorithmObservationSequence {
 public struct IterativelyDeepeningDFSIterator<Graph: IncidenceGraph>: IteratorProtocol where Graph.VertexDescriptor: Hashable {
     public typealias Element = DepthFirstSearch<Graph>.Result
 
-    @usableFromInline
-    let graph: Graph
-    @usableFromInline
-    let source: Graph.VertexDescriptor
-    @usableFromInline
-    let observation: AlgorithmObservation<DepthFirstSearch<Graph>.Event>?
-    @usableFromInline
-    let shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
-    @usableFromInline
-    let maxDepth: UInt?
-
-    @usableFromInline
-    var currentDepth: UInt = 0
-    @usableFromInline
-    var currentIterator: DepthFirstSearch<Graph>.Iterator?
-    @usableFromInline
-    var visitedVertices = Set<Graph.VertexDescriptor>()
-    @usableFromInline
-    var isComplete = false
+    @usableFromInline var passes: IterativeDeepeningPasses<Graph>
+    @usableFromInline var visitedVertices = Set<Graph.VertexDescriptor>()
 
     @inlinable
     public init(
@@ -159,65 +144,64 @@ public struct IterativelyDeepeningDFSIterator<Graph: IncidenceGraph>: IteratorPr
         shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?,
         maxDepth: UInt?
     ) {
-        self.graph = graph
-        self.source = source
-        self.observation = observation
-        self.shouldTraverse = shouldTraverse
-        self.maxDepth = maxDepth
+        passes = .init(
+            graph: graph,
+            source: source,
+            observation: observation,
+            shouldTraverse: shouldTraverse,
+            maxDepth: maxDepth,
+            recordsResults: true
+        )
     }
 
     @inlinable
     public mutating func next() -> Element? {
-        while !isComplete {
-            // If we don't have a current iterator, create one for the current depth
-            if currentIterator == nil {
-                // Check if we've exceeded the maximum depth
-                if let maxDepth = maxDepth, currentDepth > maxDepth {
-                    isComplete = true
-                    return nil
-                }
-
-                // Create a policy that respects the depth limit.
-                let currentDepthLimit = self.currentDepth
-                let callerPolicy = shouldTraverse
-                let depthPolicy: (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool = { candidate in
-                    let currentDepth = candidate.context.depth(of: candidate.from) ?? 0
-                    return currentDepth < currentDepthLimit && (callerPolicy?(candidate) ?? true)
-                }
-
-                currentIterator = DepthFirstSearch(
-                    on: graph,
-                    from: source,
-                    shouldTraverse: depthPolicy
-                ).makeIterator(
-                    observation: observation
-                )
+        while let step = passes.advance() {
+            if case .finished(let vertex) = step, visitedVertices.insert(vertex).inserted {
+                return .init(source: passes.current.source, currentVertex: vertex, propertyMap: passes.current.propertyMap)
             }
-
-            // Try to get the next result from the current iterator
-            if let result = currentIterator?.next() {
-                // Only return vertices that haven't been visited yet
-                if !visitedVertices.contains(result.currentVertex) {
-                    visitedVertices.insert(result.currentVertex)
-                    return result
-                }
-                // Skip already visited vertices and continue the loop
-                continue
-            }
-
-            // Current depth is exhausted, move to next depth
-            // Add a reasonable maximum depth to prevent infinite loops
-            if currentDepth > 1000 {
-                isComplete = true
-                return nil
-            }
-
-            // Move to next depth
-            currentIterator = nil
-            currentDepth += 1
         }
-
         return nil
+    }
+}
+
+@usableFromInline
+struct IterativeDeepeningPasses<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
+    @usableFromInline typealias DFS = DepthFirstSearch<Graph>
+
+    @usableFromInline var current: DFS.Iterator
+    @usableFromInline var depth: UInt = 0
+    @usableFromInline let maxDepth: UInt?
+
+    @inlinable
+    init(
+        graph: Graph,
+        source: Graph.VertexDescriptor,
+        observation: AlgorithmObservation<DFS.Event>?,
+        shouldTraverse: ((DFS.TraversalCandidate) -> Bool)?,
+        maxDepth: UInt?,
+        recordsResults: Bool
+    ) {
+        self.maxDepth = maxDepth
+        current = .init(graph: graph, source: source, observation: observation, shouldTraverse: shouldTraverse, depthLimit: 0, recordsResults: recordsResults)
+    }
+
+    @inlinable
+    mutating func advance() -> DFS.Forest.Step? {
+        while true {
+            if let step = current.advance() { return step }
+            guard current.forest.depthBound?.encounteredCutoff == true, depth < (maxDepth ?? .max) else { return nil }
+
+            depth += 1
+            current = .init(
+                graph: current.forest.graph,
+                source: current.source,
+                observation: current.forest.observation,
+                shouldTraverse: current.shouldTraverse,
+                depthLimit: depth,
+                recordsResults: current.recordsResults
+            )
+        }
     }
 }
 

@@ -62,64 +62,30 @@ public struct IterativelyDeepeningDFSTraversal<Graph: IncidenceGraph>: Traversal
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
-        var allVertices: [Graph.VertexDescriptor] = []
-        var allEdges: [Graph.EdgeDescriptor] = []
-        var visitedVertices = Set<Graph.VertexDescriptor>()
-        var observedVertices = Set<Graph.VertexDescriptor>()
-
-        // Perform IDDFS by increasing depth limit
-        var depth = 0
-        while true {
-            // Check if we've exceeded the maximum depth
-            if let maxDepth = maxDepth, depth > maxDepth {
-                break
+        var vertices: [Graph.VertexDescriptor] = []
+        var edges: [Graph.EdgeDescriptor] = []
+        var discovered: Set<Graph.VertexDescriptor> = []
+        let collector = AlgorithmObservation<Event> { event in
+            switch event {
+                case .vertexDiscovered(let vertex):
+                    guard discovered.insert(vertex).inserted else { return }
+                    vertices.append(vertex)
+                case .treeEdgeTraversed(let edge):
+                    edges.append(edge)
+                default: break
             }
-
-            var depthVertices: [Graph.VertexDescriptor] = []
-            var depthEdges: [Graph.EdgeDescriptor] = []
-
-            let depthObservation = AlgorithmObservation<Event> { event in
-                switch event {
-                    case .vertexDiscovered(let vertex):
-                        if !visitedVertices.contains(vertex) {
-                            depthVertices.append(vertex)
-                        }
-                        if observedVertices.insert(vertex).inserted {
-                            observation?.receive(event)
-                        }
-                    case .treeEdgeTraversed(let edge):
-                        depthEdges.append(edge)
-                        observation?.receive(event)
-                    default:
-                        observation?.receive(event)
-                }
-            }
-            let callerPolicy = shouldTraverse
-            let depthPolicy: (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool = { candidate in
-                let currentDepth = candidate.context.depth(of: candidate.from) ?? 0
-                return currentDepth < depth && (callerPolicy?(candidate) ?? true)
-            }
-
-            // Perform DFS with current depth limit
-            var iterator = DepthFirstSearch(on: graph, from: source, shouldTraverse: depthPolicy)
-                .makeIterator(observation: depthObservation)
-            while iterator.next() != nil {}
-
-            // Add newly discovered vertices to the result
-            for vertex in depthVertices where visitedVertices.insert(vertex).inserted {
-                allVertices.append(vertex)
-            }
-            allEdges.append(contentsOf: depthEdges)
-
-            // If we didn't discover any new vertices at this depth, we've explored everything
-            if depthVertices.isEmpty {
-                break
-            }
-
-            depth += 1
+            observation?.receive(event)
         }
-
-        return TraversalResult(vertices: allVertices, edges: allEdges)
+        var passes = IterativeDeepeningPasses(
+            graph: graph,
+            source: source,
+            observation: collector,
+            shouldTraverse: shouldTraverse,
+            maxDepth: maxDepth,
+            recordsResults: false
+        )
+        while passes.advance() != nil {}
+        return TraversalResult(vertices: vertices, edges: edges)
     }
 
 }
