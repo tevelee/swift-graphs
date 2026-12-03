@@ -82,6 +82,51 @@
             #expect(mst.totalWeight == 3.0)
         }
 
+        @Test func graphWideForestsCoverEveryVertexAndAnExplicitRootSelectsItsComponent() {
+            var graph = AdjacencyList()
+            let isolated = graph.addVertex()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let c = graph.addVertex()
+            let d = graph.addVertex()
+            // Single stored edges facing the roots exercise both orientations through the view.
+            graph.addEdge(from: b, to: a)
+            graph.addEdge(from: d, to: c)
+            let view = graph.undirected()
+            let prim = view.minimumSpanningTree(using: .prim(weight: .uniform(1)))
+            let kruskal = view.minimumSpanningTree(using: .kruskal(weight: .uniform(1)))
+            let boruvka = view.minimumSpanningTree(using: .boruvka(weight: .uniform(1)))
+
+            for forest in [prim, kruskal, boruvka] {
+                #expect(forest.vertices == Set([isolated, a, b, c, d]))
+                #expect(forest.totalWeight == 2)
+                #expect(forest.edgeCount == 2)
+                let endpoints = forest.edges.map { Set([view.source(of: $0), view.destination(of: $0)].compactMap { $0 }) }
+                #expect(Set(endpoints) == Set([Set([a, b]), Set([c, d])]))
+            }
+            let rooted = view.minimumSpanningTree(using: .prim(weight: .uniform(1), startVertex: c))
+            #expect(rooted.vertices == Set([c, d]))
+            #expect(rooted.edgeCount == 1)
+            let singleton = view.minimumSpanningTree(using: .prim(weight: .uniform(1), startVertex: isolated))
+            #expect(singleton.vertices == Set([isolated]))
+            #expect(singleton.edgeCount == 0)
+        }
+
+        @Test func edgeListStrategiesEvaluateEachWeightOnce() {
+            let graph = createTestGraph()
+            var reads = 0
+            let weight = CostDefinition<AdjacencyList, Double> { edge, graph in
+                reads += 1
+                return graph[edge].weight
+            }
+            let kruskal = graph.minimumSpanningTree(using: .kruskal(weight: weight))
+            #expect(reads == graph.edgeCount)
+            reads = 0
+            let boruvka = graph.minimumSpanningTree(using: .boruvka(weight: weight))
+            #expect(reads == graph.edgeCount)
+            #expect(boruvka.totalWeight == kruskal.totalWeight)
+        }
+
         // MARK: - Core Behavior (Prim)
 
         @Test func primBuildsMinimumTree() {

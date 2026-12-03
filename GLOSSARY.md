@@ -17,3 +17,7 @@
 ## Graph mutation
 
 **Edge lifetime**. The interval from inserting a stored edge to removing or replacing it. A storage backend can reuse a retired descriptor for a later edge. Incidences and properties belong to the edge that was live when they were written.
+
+## Spanning trees
+
+**Minimum spanning forest**. A minimum-weight spanning tree for each connected component of an undirected graph. Isolated vertices belong to the forest as trees with no edges. An explicit Prim start vertex selects the tree in that vertex's component.

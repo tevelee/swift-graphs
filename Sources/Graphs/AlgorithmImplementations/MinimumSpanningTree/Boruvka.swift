@@ -19,24 +19,6 @@
         /// The event type published by Boruvka's algorithm.
         public typealias Event = MinimumSpanningTreeEvent<Vertex, Edge, Weight>
 
-        /// The result of Borůvka's algorithm.
-        @usableFromInline
-        struct Result {
-            @usableFromInline
-            let edges: [Edge]
-            @usableFromInline
-            let totalWeight: Weight
-            @usableFromInline
-            let vertices: Set<Vertex>
-
-            @usableFromInline
-            init(edges: [Edge], totalWeight: Weight, vertices: Set<Vertex>) {
-                self.edges = edges
-                self.totalWeight = totalWeight
-                self.vertices = vertices
-            }
-        }
-
         /// The edge weight definition.
         @usableFromInline
         let edgeWeight: CostDefinition<Graph, Weight>
@@ -62,141 +44,54 @@
             on graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
-            // Union-Find data structure
-            var parent: [Vertex: Vertex] = [:]
-            var rank: [Vertex: Int] = [:]
-
-            // Initialize all vertices as separate components
-            for vertex in graph.vertices() {
-                parent[vertex] = vertex
-                rank[vertex] = 0
-            }
-
-            // Find root with path compression
-            func find(_ vertex: Vertex) -> Vertex {
-                guard let currentParent = parent[vertex] else {
-                    // Initialize if not found
-                    parent[vertex] = vertex
-                    return vertex
-                }
-
-                if currentParent != vertex {
-                    parent[vertex] = find(currentParent)
-                }
-                return parent[vertex] ?? vertex
-            }
-
-            // Union by rank
-            func union(_ x: Vertex, _ y: Vertex) {
-                let rootX = find(x)
-                let rootY = find(y)
-
-                if rootX == rootY { return }
-
-                let rankX = rank[rootX] ?? 0
-                let rankY = rank[rootY] ?? 0
-
-                if rankX < rankY {
-                    parent[rootX] = rootY
-                } else if rankX > rankY {
-                    parent[rootY] = rootX
-                } else {
-                    parent[rootY] = rootX
-                    rank[rootX] = rankX + 1
-                }
-            }
+            var components = SpanningForestComponents(graph.vertices())
 
             var mstEdges: [Edge] = []
             var totalWeight = Weight.zero
-            var mstVertices: Set<Vertex> = []
 
-            // Get all edges
-            let allEdges = Array(graph.edges())
-
-            // Report every edge before the merge phases begin.
-            for edge in allEdges {
-                observation?.receive(.edgeExamined(edge))
-            }
-
+            let allEdges = components.weightedEdges(in: graph, weight: edgeWeight) { observation?.receive(.edgeExamined($0)) }
             var iteration = 0
-            // Repeat until we have one component or no more edges
-            while mstEdges.count < graph.vertexCount - 1 && !allEdges.isEmpty {
-                // Find minimum weight edge for each component
-                var componentMinEdges: [Vertex: (Edge, Weight)] = [:]
 
-                for edge in allEdges {
-                    guard let source = graph.source(of: edge),
-                        let destination = graph.destination(of: edge)
-                    else { continue }
-
-                    let sourceRoot = find(source)
-                    let destRoot = find(destination)
-
-                    // Skip if both vertices are in the same component
-                    if sourceRoot == destRoot { continue }
-
-                    let edgeWeight = edgeWeight.costToExplore(edge, graph)
-
-                    // Update minimum edge for source component
-                    if let existing = componentMinEdges[sourceRoot] {
-                        if edgeWeight < existing.1 {
-                            componentMinEdges[sourceRoot] = (edge, edgeWeight)
-                        }
-                    } else {
-                        componentMinEdges[sourceRoot] = (edge, edgeWeight)
+            while components.count > 1 && !allEdges.isEmpty {
+                var cheapest = [Int?](repeating: nil, count: components.vertices.count)
+                for (index, item) in allEdges.enumerated() {
+                    let source = components.root(of: item.source)
+                    let destination = components.root(of: item.destination)
+                    guard source != destination else { continue }
+                    if cheapest[source].map({ item.weight < allEdges[$0].weight }) ?? true {
+                        cheapest[source] = index
                     }
-
-                    // Update minimum edge for destination component
-                    if let existing = componentMinEdges[destRoot] {
-                        if edgeWeight < existing.1 {
-                            componentMinEdges[destRoot] = (edge, edgeWeight)
-                        }
-                    } else {
-                        componentMinEdges[destRoot] = (edge, edgeWeight)
+                    if cheapest[destination].map({ item.weight < allEdges[$0].weight }) ?? true {
+                        cheapest[destination] = index
                     }
                 }
 
-                // Add minimum edges to MST
-                var addedAnyEdge = false
-                for (_, (edge, edgeWeight)) in componentMinEdges {
-                    guard let source = graph.source(of: edge),
-                        let destination = graph.destination(of: edge)
-                    else { continue }
-
-                    let sourceRoot = find(source)
-                    let destRoot = find(destination)
-
-                    // Skip if both vertices are now in the same component
-                    if sourceRoot == destRoot {
-                        observation?.receive(.edgeSkipped(edge, reason: "Vertices already in same component"))
+                let previousCount = components.count
+                for case let index? in cheapest {
+                    let item = allEdges[index]
+                    let source = components.root(of: item.source)
+                    let destination = components.root(of: item.destination)
+                    guard source != destination else {
+                        observation?.receive(.edgeSkipped(item.edge, reason: "Vertices already in same component"))
                         continue
                     }
-
-                    // Add edge to MST
-                    mstEdges.append(edge)
-                    totalWeight += edgeWeight
-                    mstVertices.insert(source)
-                    mstVertices.insert(destination)
-                    union(source, destination)
-                    observation?.receive(.edgeAdded(edge, weight: edgeWeight))
-                    observation?.receive(.verticesJoined(source, destination))
-                    addedAnyEdge = true
+                    components.join(source, destination)
+                    mstEdges.append(item.edge)
+                    totalWeight += item.weight
+                    observation?.receive(.edgeAdded(item.edge, weight: item.weight))
+                    observation?.receive(.verticesJoined(components.vertices[item.source], components.vertices[item.destination]))
                 }
-
                 observation?.receive(.componentMergeFinished(iteration))
                 iteration += 1
-
-                // If no edges were added, break to avoid infinite loop
-                if !addedAnyEdge { break }
+                if components.count == previousCount { break }
             }
 
-            let result = MinimumSpanningTree(
+            return MinimumSpanningTree(
                 edges: mstEdges,
                 totalWeight: totalWeight,
-                vertices: mstVertices
+                vertices: Set(components.vertices)
             )
 
-            return result
         }
     }
 

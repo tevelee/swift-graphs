@@ -1,4 +1,8 @@
-/// A protocol for minimum spanning tree algorithms.
+/// A protocol for minimum spanning tree algorithms on undirected graphs.
+///
+/// On disconnected inputs the built-in graph-wide strategies span each component, including
+/// isolated vertices. An explicit Prim start vertex selects just its component. Supply an
+/// undirected view when a stored edge represents travel in both directions.
 public protocol MinimumSpanningTreeAlgorithm<Graph, Weight>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: IncidenceGraph where Graph.VertexDescriptor: Hashable
@@ -25,7 +29,7 @@ public struct MinimumSpanningTree<Vertex: Hashable, Edge, Weight: AdditiveArithm
     public let edges: [Edge]
     /// The total weight of the minimum spanning tree.
     public let totalWeight: Weight
-    /// The vertices in the minimum spanning tree.
+    /// All covered vertices, including singleton trees with no selected edge.
     public let vertices: Set<Vertex>
 
     /// Creates a new minimum spanning tree result.

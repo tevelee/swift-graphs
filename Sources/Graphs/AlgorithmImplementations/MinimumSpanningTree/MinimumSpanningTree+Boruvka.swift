@@ -18,12 +18,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
-            let result = minimumSpanningTree(on: graph, observation: observation)
-            return MinimumSpanningTree(
-                edges: result.edges,
-                totalWeight: result.totalWeight,
-                vertices: result.vertices
-            )
+            minimumSpanningTree(on: graph, observation: observation)
         }
     }
 #endif

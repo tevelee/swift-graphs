@@ -4,7 +4,7 @@
         ///
         /// - Parameters:
         ///   - weight: The cost definition for edge weights
-        ///   - startVertex: The starting vertex (optional, will use first vertex if nil)
+        ///   - startVertex: An explicit root limits coverage to its component. Omit it to span every component.
         /// - Returns: A new Prim MST algorithm
         @inlinable
         public static func prim<Graph: IncidenceGraph & VertexListGraph, Weight>(
@@ -21,12 +21,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
-            let result = minimumSpanningTree(on: graph, observation: observation)
-            return MinimumSpanningTree(
-                edges: result.edges,
-                totalWeight: result.totalWeight,
-                vertices: result.vertices
-            )
+            minimumSpanningTree(on: graph, observation: observation)
         }
     }
 #endif

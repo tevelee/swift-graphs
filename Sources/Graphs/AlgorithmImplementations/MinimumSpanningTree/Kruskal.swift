@@ -19,24 +19,6 @@
         /// The event type published by Kruskal's algorithm.
         public typealias Event = MinimumSpanningTreeEvent<Vertex, Edge, Weight>
 
-        /// The result of Kruskal's algorithm.
-        @usableFromInline
-        struct Result {
-            @usableFromInline
-            let edges: [Edge]
-            @usableFromInline
-            let totalWeight: Weight
-            @usableFromInline
-            let vertices: Set<Vertex>
-
-            @usableFromInline
-            init(edges: [Edge], totalWeight: Weight, vertices: Set<Vertex>) {
-                self.edges = edges
-                self.totalWeight = totalWeight
-                self.vertices = vertices
-            }
-        }
-
         /// The edge weight definition.
         @usableFromInline
         let edgeWeight: CostDefinition<Graph, Weight>
@@ -62,87 +44,32 @@
             on graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
-            var parent: [Vertex: Vertex] = [:]
-            var rank: [Vertex: Int] = [:]
+            var components = SpanningForestComponents(graph.vertices())
 
-            for vertex in graph.vertices() {
-                parent[vertex] = vertex
-                rank[vertex] = 0
-            }
-
-            func find(_ vertex: Vertex) -> Vertex {
-                guard let currentParent = parent[vertex] else {
-                    // Initialize if not found
-                    parent[vertex] = vertex
-                    return vertex
-                }
-
-                if currentParent != vertex {
-                    parent[vertex] = find(currentParent)
-                }
-                return parent[vertex] ?? vertex
-            }
-
-            func union(_ firstVertex: Vertex, _ secondVertex: Vertex) {
-                let firstRoot = find(firstVertex)
-                let secondRoot = find(secondVertex)
-
-                if firstRoot == secondRoot { return }
-
-                let firstRank = rank[firstRoot] ?? 0
-                let secondRank = rank[secondRoot] ?? 0
-
-                if firstRank < secondRank {
-                    parent[firstRoot] = secondRoot
-                } else if firstRank > secondRank {
-                    parent[secondRoot] = firstRoot
-                } else {
-                    parent[secondRoot] = firstRoot
-                    rank[firstRoot] = firstRank + 1
-                }
-            }
-
-            let sortedEdges = graph.edges().sorted { firstEdge, secondEdge in
-                let firstWeight = edgeWeight.costToExplore(firstEdge, graph)
-                let secondWeight = edgeWeight.costToExplore(secondEdge, graph)
-                return firstWeight < secondWeight
-            }
-
+            var sortedEdges = components.weightedEdges(in: graph, weight: edgeWeight)
+            sortedEdges.sort { $0.weight < $1.weight }
             var mstEdges: [Edge] = []
             var totalWeight = Weight.zero
-            var mstVertices: Set<Vertex> = []
 
-            for edge in sortedEdges {
-                observation?.receive(.edgeExamined(edge))
-                guard let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                else { continue }
-
-                let sourceRoot = find(source)
-                let destinationRoot = find(destination)
-
-                if sourceRoot != destinationRoot {
-                    mstEdges.append(edge)
-                    let currentEdgeWeight = edgeWeight.costToExplore(edge, graph)
-                    totalWeight += currentEdgeWeight
-                    mstVertices.insert(source)
-                    mstVertices.insert(destination)
-                    union(source, destination)
-                    observation?.receive(.edgeAdded(edge, weight: currentEdgeWeight))
-                    observation?.receive(.verticesJoined(source, destination))
+            for item in sortedEdges {
+                observation?.receive(.edgeExamined(item.edge))
+                let source = components.root(of: item.source)
+                let destination = components.root(of: item.destination)
+                if source != destination {
+                    components.join(source, destination)
+                    mstEdges.append(item.edge)
+                    totalWeight += item.weight
+                    observation?.receive(.edgeAdded(item.edge, weight: item.weight))
+                    observation?.receive(.verticesJoined(components.vertices[item.source], components.vertices[item.destination]))
                 } else {
-                    observation?.receive(.edgeSkipped(edge, reason: "Would create cycle"))
+                    observation?.receive(.edgeSkipped(item.edge, reason: "Would create cycle"))
                 }
-            }
-
-            for vertex in graph.vertices() {
-                mstVertices.insert(vertex)
             }
 
             return MinimumSpanningTree(
                 edges: mstEdges,
                 totalWeight: totalWeight,
-                vertices: mstVertices
+                vertices: Set(components.vertices)
             )
         }
     }

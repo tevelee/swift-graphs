@@ -20,24 +20,6 @@
         /// The event type published by Prim's algorithm.
         public typealias Event = MinimumSpanningTreeEvent<Vertex, Edge, Weight>
 
-        /// The result of Prim's algorithm.
-        @usableFromInline
-        struct Result {
-            @usableFromInline
-            let edges: [Edge]
-            @usableFromInline
-            let totalWeight: Weight
-            @usableFromInline
-            let vertices: Set<Vertex>
-
-            @usableFromInline
-            init(edges: [Edge], totalWeight: Weight, vertices: Set<Vertex>) {
-                self.edges = edges
-                self.totalWeight = totalWeight
-                self.vertices = vertices
-            }
-        }
-
         /// A priority queue item for Prim's algorithm.
         @usableFromInline
         struct PriorityItem {
@@ -46,15 +28,12 @@
             @usableFromInline
             let edge: Edge
             @usableFromInline
-            let source: Vertex
-            @usableFromInline
             let destination: Vertex
 
             @usableFromInline
-            init(weight: Weight, edge: Edge, source: Vertex, destination: Vertex) {
+            init(weight: Weight, edge: Edge, destination: Vertex) {
                 self.weight = weight
                 self.edge = edge
-                self.source = source
                 self.destination = destination
             }
         }
@@ -70,7 +49,7 @@
         ///
         /// - Parameters:
         ///   - edgeWeight: The cost definition for edge weights
-        ///   - startVertex: The starting vertex (optional, will use first vertex if nil)
+        ///   - startVertex: An explicit root limits coverage to its component. Omit it to span every component.
         @inlinable
         public init(
             edgeWeight: CostDefinition<Graph, Weight>,
@@ -96,64 +75,40 @@
             var mstEdges: [Edge] = []
             var totalWeight = Weight.zero
 
-            guard let startVertex = startVertex ?? Array(graph.vertices()).first else {
-                // Return empty result for empty graph
-                return MinimumSpanningTree(edges: [], totalWeight: Weight.zero, vertices: [])
-            }
-            inMST.insert(startVertex)
-            observation?.receive(.vertexExamined(startVertex))
+            let vertexCount = graph.vertexCount
 
-            for edge in graph.outgoingEdges(of: startVertex) {
-                if let destination = graph.destination(of: edge) {
+            var roots = startVertex == nil ? graph.vertices().makeIterator() : nil
+            var explicitRoot = startVertex
+            if startVertex == nil { inMST.reserveCapacity(vertexCount) }
+            while inMST.count < vertexCount {
+                let vertex: Vertex
+                if let item = priorityQueue.dequeue() {
+                    observation?.receive(.edgeExamined(item.edge))
+                    guard inMST.insert(item.destination).inserted else {
+                        observation?.receive(.edgeSkipped(item.edge, reason: "Destination already in MST"))
+                        continue
+                    }
+                    vertex = item.destination
+                    mstEdges.append(item.edge)
+                    totalWeight += item.weight
+                    observation?.receive(.edgeAdded(item.edge, weight: item.weight))
+                } else {
+                    guard let root = explicitRoot ?? roots?.next() else { break }
+                    explicitRoot = nil
+                    guard inMST.insert(root).inserted else { continue }
+                    vertex = root
+                }
+                observation?.receive(.vertexExamined(vertex))
+                for edge in graph.outgoingEdges(of: vertex) {
+                    guard let destination = graph.destination(of: edge), !inMST.contains(destination) else { continue }
                     observation?.receive(.edgeExamined(edge))
-                    let currentEdgeWeight = edgeWeight.costToExplore(edge, graph)
                     priorityQueue.enqueue(
                         PriorityItem(
-                            weight: currentEdgeWeight,
+                            weight: edgeWeight.costToExplore(edge, graph),
                             edge: edge,
-                            source: startVertex,
                             destination: destination
                         )
                     )
-                }
-            }
-
-            while !priorityQueue.isEmpty && inMST.count < graph.vertexCount {
-                guard let currentItem = priorityQueue.dequeue() else { break }
-
-                observation?.receive(.edgeExamined(currentItem.edge))
-
-                if inMST.contains(currentItem.destination) {
-                    observation?.receive(.edgeSkipped(currentItem.edge, reason: "Destination already in MST"))
-                    continue
-                }
-
-                // Early termination: if we have n-1 edges, we can stop
-                if mstEdges.count == graph.vertexCount - 1 {
-                    break
-                }
-
-                mstEdges.append(currentItem.edge)
-                totalWeight += currentItem.weight
-                inMST.insert(currentItem.destination)
-                observation?.receive(.edgeAdded(currentItem.edge, weight: currentItem.weight))
-                observation?.receive(.vertexExamined(currentItem.destination))
-
-                for newEdge in graph.outgoingEdges(of: currentItem.destination) {
-                    if let newDestination = graph.destination(of: newEdge),
-                        !inMST.contains(newDestination)
-                    {
-                        observation?.receive(.edgeExamined(newEdge))
-                        let newEdgeWeight = edgeWeight.costToExplore(newEdge, graph)
-                        priorityQueue.enqueue(
-                            PriorityItem(
-                                weight: newEdgeWeight,
-                                edge: newEdge,
-                                source: currentItem.destination,
-                                destination: newDestination
-                            )
-                        )
-                    }
                 }
             }
 
