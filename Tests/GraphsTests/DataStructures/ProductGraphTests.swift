@@ -449,6 +449,52 @@ struct ProductGraphTests {
         #expect(iteratedEdgeCount == product.edgeCount)
     }
 
+    @Test func productEdgeIteratorsRepeatTheOrderedIncidencesIndependently() {
+        var g = AdjacencyList()
+        _ = g.addVertex()  // The first product vertex has no outgoing edges.
+        let v = g.addVertex()
+        let w = g.addVertex()
+        g.addEdge(from: v, to: v)
+        g.addEdge(from: v, to: w)
+        g.addEdge(from: v, to: w)
+
+        func check<P: VertexListGraph & IncidenceGraph & EdgeListGraph>(_ product: P) where P.EdgeDescriptor: Equatable {
+            let expected = product.vertices().flatMap { product.outgoingEdges(of: $0) }
+            let edges = product.edges()
+            var first = edges.makeIterator()
+            let head = first.next()
+            #expect(head == expected.first)
+            let second = Array(edges)
+            #expect(second == expected)
+            var remaining: [P.EdgeDescriptor] = []
+            while let edge = first.next() { remaining.append(edge) }
+            #expect(remaining.elementsEqual(expected.dropFirst()))
+            let afterEnd = first.next()
+            #expect(afterEnd == nil)
+        }
+
+        check(g.cartesianProduct(with: g))
+        check(g.tensorProduct(with: g))
+        check(g.strongProduct(with: g))
+        check(g.lexicographicProduct(with: g))
+    }
+
+    @Test func explicitProductIteratorsRespectCallerSuppliedVertexOrderAndRepetitions() {
+        let (g, a, b) = makeP2()
+        let pairs = [Pair(b, a), Pair(a, b), Pair(b, a)]
+        let product = g.cartesianProduct(with: g)
+        let expected = pairs.flatMap { product.outgoingEdges(of: $0) }
+        typealias Edges = CartesianProductGraph<AdjacencyList, AdjacencyList>.Edges
+        #expect(Array(Edges(allVertices: pairs, left: g, right: g)) == expected)
+        let iterator = Edges.Iterator(allVertices: pairs, left: g, right: g)
+        #expect(Array(IteratorSequence(iterator)) == expected)
+
+        // The supplied H vertices also determine the destinations of G-moves.
+        typealias LexicographicEdges = LexicographicProductGraph<AdjacencyList, AdjacencyList>.Edges
+        let lexIterator = LexicographicEdges.Iterator(allVertices: [Pair(a, b)], hAllVertices: [b, a, b], left: g, right: g)
+        #expect(IteratorSequence(lexIterator).map(\.destination) == [Pair(b, b), Pair(b, a), Pair(b, b)])
+    }
+
     // MARK: - Integration
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING

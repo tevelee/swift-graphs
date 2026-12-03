@@ -27,9 +27,13 @@ where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     ///   - right: The second factor graph (H)
     @inlinable
     public init(left: G, right: H) {
+        self.init(left: left, right: right, rightVertices: Array(right.vertices()))
+    }
+
+    @inlinable init(left: G, right: H, rightVertices: [H.VertexDescriptor]) {
         self.left = left
         self.right = right
-        self.rightVertices = Array(right.vertices())
+        self.rightVertices = rightVertices
     }
 }
 
@@ -38,42 +42,30 @@ where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
 extension LexicographicProductGraph: VertexListGraph where G: VertexListGraph {
     /// A sequence of all vertices in the lexicographic product graph.
     public struct Vertices: Sequence {
-        @usableFromInline let leftVertices: [G.VertexDescriptor]
-        @usableFromInline let rightVertices: [H.VertexDescriptor]
+        @usableFromInline let pairs: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>
 
         @inlinable
         public init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
-            self.leftVertices = leftVertices
-            self.rightVertices = rightVertices
+            pairs = .factors(leftVertices, rightVertices)
         }
 
         /// Creates an iterator over all product vertices.
-        @inlinable public func makeIterator() -> Iterator { Iterator(leftVertices: leftVertices, rightVertices: rightVertices) }
+        @inlinable public func makeIterator() -> Iterator { Iterator(cursor: pairs.makeIterator()) }
 
-        /// An iterator that yields all pairs (u, v) with u ∈ G and v ∈ H.
+        /// An iterator that yields every vertex pair in factor order.
         public struct Iterator: IteratorProtocol {
-            @usableFromInline let leftVertices: [G.VertexDescriptor]
-            @usableFromInline let rightVertices: [H.VertexDescriptor]
-            @usableFromInline var leftIndex: Int = 0
-            @usableFromInline var rightIndex: Int = 0
+            @usableFromInline var cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator
+
+            @inlinable init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator) {
+                self.cursor = cursor
+            }
 
             @inlinable
             public init(leftVertices: [G.VertexDescriptor], rightVertices: [H.VertexDescriptor]) {
-                self.leftVertices = leftVertices
-                self.rightVertices = rightVertices
+                cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
             }
 
-            @inlinable
-            public mutating func next() -> Pair<G.VertexDescriptor, H.VertexDescriptor>? {
-                guard leftIndex < leftVertices.count, rightIndex < rightVertices.count else { return nil }
-                let result = Pair(leftVertices[leftIndex], rightVertices[rightIndex])
-                rightIndex += 1
-                if rightIndex >= rightVertices.count {
-                    rightIndex = 0
-                    leftIndex += 1
-                }
-                return result
-            }
+            @inlinable public mutating func next() -> VertexDescriptor? { cursor.next() }
         }
     }
 
@@ -352,11 +344,15 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
 extension LexicographicProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListGraph, H: EdgeListGraph {
     /// A sequence of all edges in the lexicographic product graph.
     public struct Edges: Sequence {
-        @usableFromInline let allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>]
-        @usableFromInline let hAllVertices: [H.VertexDescriptor]
-        @usableFromInline let left: G
-        @usableFromInline let right: H
+        @usableFromInline let product: LexicographicProductGraph<G, H>
+        @usableFromInline let pairs: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>
 
+        @inlinable init(product: LexicographicProductGraph<G, H>, pairs: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>) {
+            self.product = product
+            self.pairs = pairs
+        }
+
+        /// Enumerates outgoing edges from the supplied vertex pairs, in order.
         @inlinable
         public init(
             allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>],
@@ -364,26 +360,26 @@ extension LexicographicProductGraph: EdgeListGraph where G: EdgeListGraph & Vert
             left: G,
             right: H
         ) {
-            self.allVertices = allVertices
-            self.hAllVertices = hAllVertices
-            self.left = left
-            self.right = right
+            self.init(product: .init(left: left, right: right, rightVertices: hAllVertices), pairs: .explicit(allVertices))
         }
 
-        /// Creates an iterator over all edges in the lexicographic product.
+        /// Creates an independent iterator over the product edges.
         @inlinable public func makeIterator() -> Iterator {
-            Iterator(allVertices: allVertices, hAllVertices: hAllVertices, left: left, right: right)
+            Iterator(cursor: ProductEdgeIterator(product: product, vertices: pairs.makeIterator()))
         }
 
         /// An iterator that walks each product vertex and yields its outgoing edges.
         public struct Iterator: IteratorProtocol {
-            @usableFromInline let allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>]
-            @usableFromInline let hAllVertices: [H.VertexDescriptor]
-            @usableFromInline let left: G
-            @usableFromInline let right: H
-            @usableFromInline var vIndex: Int = 0
-            @usableFromInline var edgeIter: LexicographicProductGraph<G, H>.OutgoingEdges.Iterator?
+            @usableFromInline typealias Cursor = ProductEdgeIterator<
+                LexicographicProductGraph<G, H>, ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator
+            >
+            @usableFromInline var cursor: Cursor
 
+            @inlinable init(cursor: Cursor) {
+                self.cursor = cursor
+            }
+
+            /// Iterates outgoing edges from the supplied vertex pairs, in order.
             @inlinable
             public init(
                 allVertices: [Pair<G.VertexDescriptor, H.VertexDescriptor>],
@@ -391,45 +387,17 @@ extension LexicographicProductGraph: EdgeListGraph where G: EdgeListGraph & Vert
                 left: G,
                 right: H
             ) {
-                self.allVertices = allVertices
-                self.hAllVertices = hAllVertices
-                self.left = left
-                self.right = right
+                self = Edges(allVertices: allVertices, hAllVertices: hAllVertices, left: left, right: right).makeIterator()
             }
 
-            @inlinable
-            public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                while true {
-                    if var iter = edgeIter, let edge = iter.next() {
-                        edgeIter = iter
-                        return edge
-                    }
-                    guard vIndex < allVertices.count else { return nil }
-                    let v = allVertices[vIndex]
-                    vIndex += 1
-                    let outgoing = LexicographicProductGraph<G, H>.OutgoingEdges(
-                        vertex: v,
-                        leftOutgoing: left.outgoingEdges(of: v.first),
-                        rightOutgoing: right.outgoingEdges(of: v.second),
-                        hAllVertices: hAllVertices,
-                        left: left,
-                        right: right
-                    )
-                    edgeIter = outgoing.makeIterator()
-                }
-            }
+            @inlinable public mutating func next() -> EdgeDescriptor? { cursor.next() }
         }
     }
 
-    /// Returns a sequence of all edges in the lexicographic product.
+    /// Returns the product edges in vertex order, storing only the factor vertex lists.
     @inlinable
     public func edges() -> Edges {
-        Edges(
-            allVertices: Array(vertices()),
-            hAllVertices: rightVertices,
-            left: left,
-            right: right
-        )
+        Edges(product: self, pairs: vertices().pairs)
     }
 
     /// The total number of edges equals |E(G)| × |V(H)|² + |V(G)| × |E(H)|.

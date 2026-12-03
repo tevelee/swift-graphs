@@ -1,0 +1,61 @@
+/// The default traversal walks a grid of factor vertices. The public edge sequence
+/// initializers also accept an explicit sequence of pairs, including repeats.
+@usableFromInline
+enum ProductVertexPairs<Left: Hashable, Right: Hashable>: Sequence {
+    case factors([Left], [Right])
+    case explicit([Pair<Left, Right>])
+
+    @inlinable func makeIterator() -> Iterator { Iterator(pairs: self) }
+
+    @usableFromInline
+    struct Iterator: IteratorProtocol {
+        @usableFromInline let pairs: ProductVertexPairs
+        @usableFromInline var leftIndex = 0
+        @usableFromInline var rightIndex = 0
+
+        @inlinable init(pairs: ProductVertexPairs) {
+            self.pairs = pairs
+        }
+
+        @inlinable mutating func next() -> Pair<Left, Right>? {
+            switch pairs {
+                case .factors(let left, let right):
+                    guard leftIndex < left.count, rightIndex < right.count else { return nil }
+                    let vertex = Pair(left[leftIndex], right[rightIndex])
+                    rightIndex += 1
+                    if rightIndex == right.count {
+                        rightIndex = 0
+                        leftIndex += 1
+                    }
+                    return vertex
+                case .explicit(let vertices):
+                    guard leftIndex < vertices.count else { return nil }
+                    let vertex = vertices[leftIndex]
+                    leftIndex += 1
+                    return vertex
+            }
+        }
+    }
+}
+
+/// Drains the current product vertex's outgoing edges before advancing to the next pair.
+@usableFromInline
+struct ProductEdgeIterator<Product: IncidenceGraph, Vertices: IteratorProtocol>: IteratorProtocol
+where Vertices.Element == Product.VertexDescriptor {
+    @usableFromInline let product: Product
+    @usableFromInline var vertices: Vertices
+    @usableFromInline var outgoing: Product.OutgoingEdges.Iterator?
+
+    @inlinable init(product: Product, vertices: Vertices) {
+        self.product = product
+        self.vertices = vertices
+    }
+
+    @inlinable mutating func next() -> Product.EdgeDescriptor? {
+        while true {
+            if let edge = outgoing?.next() { return edge }
+            guard let vertex = vertices.next() else { return nil }
+            outgoing = product.outgoingEdges(of: vertex).makeIterator()
+        }
+    }
+}
