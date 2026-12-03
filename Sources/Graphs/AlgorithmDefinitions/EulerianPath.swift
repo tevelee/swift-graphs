@@ -21,54 +21,6 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
         algorithm.eulerianCycle(in: self, observation: nil)
     }
 
-    /// Checks if the graph has an Eulerian path.
-    ///
-    /// - Returns: `true` if the graph has an Eulerian path, `false` otherwise.
-    @inlinable
-    public func hasEulerianPath() -> Bool {
-        // A graph has an Eulerian path if and only if:
-        // 1. It's connected
-        // 2. It has exactly 0 or 2 vertices of odd degree
-        let vertices = Array(vertices())
-
-        // Empty graph has no Eulerian path
-        if vertices.isEmpty {
-            return false
-        }
-
-        var oddDegreeCount = 0
-
-        for vertex in vertices {
-            let degree = degree(of: vertex)
-            if degree % 2 == 1 {
-                oddDegreeCount += 1
-            }
-        }
-
-        return oddDegreeCount == 0 || oddDegreeCount == 2
-    }
-
-    /// Checks if the graph has an Eulerian cycle.
-    ///
-    /// - Returns: `true` if the graph has an Eulerian cycle, `false` otherwise.
-    @inlinable
-    public func hasEulerianCycle() -> Bool {
-        // A graph has an Eulerian cycle if and only if:
-        // 1. It's connected
-        // 2. All vertices have even degree
-        let vertices = Array(vertices())
-
-        // Empty graph has no Eulerian cycle
-        if vertices.isEmpty {
-            return false
-        }
-
-        for vertex in vertices where degree(of: vertex) % 2 == 1 {
-            return false
-        }
-
-        return true
-    }
 }
 
 // MARK: - Default Implementations

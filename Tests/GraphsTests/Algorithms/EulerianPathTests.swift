@@ -147,6 +147,145 @@
             #expect(path == nil)
         }
 
+        @Test func sinkFirstAndIsolatesDoNotChangeTheTrail() throws {
+            var graph = AdjacencyList()
+            _ = graph.addVertex()
+            let sink = graph.addVertex()
+            let source = graph.addVertex()
+            let inserted = graph.addEdge(from: source, to: sink)
+            let edge = try #require(inserted)
+
+            #expect(graph.hasEulerianPath())
+            var discoveries: [AdjacencyList.VertexDescriptor] = []
+            let algorithm = TraversalBasedConnectedPropertyAlgorithm<AdjacencyList, BFSTraversal<AdjacencyList>>.bfs()
+                .observing { if case .vertexDiscovered(let vertex) = $0 { discoveries.append(vertex) } }
+            #expect(graph.hasEulerianPath(using: algorithm))
+            #expect(discoveries == [source, sink])
+            #expect(!graph.hasEulerianCycle())
+            let path = try #require(graph.eulerianPath())
+            #expect(path.vertices == [source, sink])
+            #expect(path.edges == [edge])
+            #expect(graph.eulerianCycle() == nil)
+        }
+
+        @Test func disconnectedBalancedRegionsCannotProducePartialTrails() {
+            var graph = AdjacencyList()
+            let v = (0 ..< 4).map { _ in graph.addVertex() }
+            for (a, b) in [(0, 1), (1, 0), (2, 3), (3, 2)] {
+                graph.addEdge(from: v[a], to: v[b])
+            }
+            #expect(!graph.hasEulerianPath())
+            #expect(!graph.hasEulerianCycle(using: .bfs()))
+            #expect(graph.eulerianPath() == nil)
+            #expect(graph.eulerianCycle() == nil)
+        }
+
+        @Test func parallelEdgesAndLoopsKeepTheirIdentityInBothDirections() throws {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            graph.addEdge(from: a, to: b)
+            graph.addEdge(from: b, to: a)
+            graph.addEdge(from: b, to: b)
+            let path = try #require(graph.eulerianPath())
+            #expect(path.source == a && path.destination == b)
+            #expect(path.edges.count == graph.edgeCount)
+            #expect(Set(path.edges) == Set(graph.edges()))
+            for (i, edge) in path.edges.enumerated() {
+                #expect(graph.source(of: edge) == path.vertices[i])
+                #expect(graph.destination(of: edge) == path.vertices[i + 1])
+            }
+
+            let view = graph.undirected()
+            #expect(view.hasEulerianPath(using: .dfs()))
+            #expect(!view.hasEulerianCycle())
+            let undirectedPath = try #require(view.eulerianPath())
+            #expect(undirectedPath.edges.count == graph.edgeCount)
+            #expect(Set(undirectedPath.edges.map(\.base)) == Set(graph.edges()))
+            for (i, edge) in undirectedPath.edges.enumerated() {
+                #expect(view.source(of: edge) == undirectedPath.vertices[i])
+                #expect(view.destination(of: edge) == undirectedPath.vertices[i + 1])
+            }
+        }
+
+        @Test func transposeOfUndirectedCycleConsumesEachStoredEdgeOnce() throws {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            graph.addEdge(from: a, to: b)
+            graph.addEdge(from: a, to: a)
+            let view = graph.undirected().transpose()
+            let cycle = try #require(view.eulerianCycle())
+            #expect(cycle.source == cycle.destination)
+            #expect(cycle.edges.count == graph.edgeCount)
+            #expect(Set(cycle.edges.map(\.base)) == Set(graph.edges()))
+            for (i, edge) in cycle.edges.enumerated() {
+                #expect(view.source(of: edge) == cycle.vertices[i])
+                #expect(view.destination(of: edge) == cycle.vertices[i + 1])
+            }
+        }
+
+        @Test func nonemptyEdgelessGraphHasTrivialTrailAtFirstVertex() throws {
+            var graph = AdjacencyList()
+            let first = graph.addVertex()
+            _ = graph.addVertex()
+            #expect(graph.hasEulerianPath(using: .dfs()))
+            #expect(graph.hasEulerianCycle())
+            let cycle = try #require(graph.eulerianCycle())
+            #expect(cycle.vertices == [first])
+            #expect(cycle.edges.isEmpty)
+        }
+
+        @Test func directedBalanceRejectsTwoParallelOutgoingEdges() {
+            var graph = AdjacencyList()
+            let source = graph.addVertex()
+            let sink = graph.addVertex()
+            graph.addEdge(from: source, to: sink)
+            graph.addEdge(from: source, to: sink)
+            #expect(!graph.hasEulerianPath())
+            #expect(!graph.hasEulerianCycle())
+            #expect(graph.eulerianPath() == nil)
+            let undirected = graph.undirected()
+            #expect(undirected.hasEulerianCycle())
+            #expect(undirected.eulerianCycle()?.edges.count == 2)
+        }
+
+        @Test func threeVertexDirectedGraphsMatchEdgeWalks() {
+            let arcs = [(0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)]
+            for mask in 0 ..< (1 << arcs.count) {
+                var graph = AdjacencyList()
+                let vertices = (0 ..< 3).map { _ in graph.addVertex() }
+                for (i, arc) in arcs.enumerated() where mask & (1 << i) != 0 {
+                    graph.addEdge(from: vertices[arc.0], to: vertices[arc.1])
+                }
+
+                func coversAllEdges(from start: Int, at current: Int, remaining: Int, closed: Bool) -> Bool {
+                    if remaining == 0 { return !closed || start == current }
+                    return arcs.enumerated().contains { index, arc in
+                        arc.0 == current && remaining & (1 << index) != 0
+                            && coversAllEdges(from: start, at: arc.1, remaining: remaining ^ (1 << index), closed: closed)
+                    }
+                }
+
+                for closed in [false, true] {
+                    let expected = vertices.indices.contains { coversAllEdges(from: $0, at: $0, remaining: mask, closed: closed) }
+                    let actual = closed ? graph.eulerianCycle() : graph.eulerianPath()
+                    #expect((closed ? graph.hasEulerianCycle() : graph.hasEulerianPath()) == expected)
+                    #expect((actual != nil) == expected)
+                    if let actual {
+                        #expect(actual.edges.count == graph.edgeCount)
+                        #expect(Set(actual.edges) == Set(graph.edges()))
+                        for (i, edge) in actual.edges.enumerated() {
+                            #expect(graph.source(of: edge) == actual.vertices[i])
+                            #expect(graph.destination(of: edge) == actual.vertices[i + 1])
+                        }
+                    }
+                }
+            }
+        }
+
         // MARK: - Observation Support
 
         /// Two observations must each receive the same edge-added events —

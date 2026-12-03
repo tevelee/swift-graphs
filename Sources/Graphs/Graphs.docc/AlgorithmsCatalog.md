@@ -919,7 +919,7 @@ let bipartite = graph.isBipartite()
 
 ## Eulerian Paths and Cycles
 
-Visit every edge exactly once.
+An Eulerian trail visits every stored edge exactly once. On a directed graph, degree balance determines the start of an open trail. On an undirected view, either endpoint of odd degree can be the start. All vertices incident to an edge must belong to one connected region. Isolated vertices can be skipped. A nonempty edgeless graph has a zero-edge trail at its first vertex, and an empty graph has no trail.
 
 ### Hierholzer's Algorithm
 

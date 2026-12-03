@@ -81,6 +81,31 @@ struct EulerianPropertyTests {
 
     // MARK: - Core Behavior (Eulerian Path)
 
+    /// A client conformer implementing the original whole-graph connectivity requirement.
+    struct WholeGraphConnectivity: ConnectedPropertyAlgorithm {
+        typealias Graph = AdjacencyList
+        typealias Event = Bool
+
+        func isConnected(in graph: Graph, observation: AlgorithmObservation<Event>?) -> Bool {
+            let connected = graph.isConnected(using: .bfs())
+            observation?.receive(connected)
+            return connected
+        }
+    }
+
+    @Test func customConnectivityRefinesWholeGraphResultForIsolatedVertices() {
+        var graph = AdjacencyList()
+        _ = graph.addVertex()
+        let sink = graph.addVertex()
+        let start = graph.addVertex()
+        graph.addEdge(from: start, to: sink)
+
+        var wholeGraphResults: [Bool] = []
+        let strategy = WholeGraphConnectivity().observing { wholeGraphResults.append($0) }
+        #expect(graph.hasEulerianPath(using: strategy))
+        #expect(wholeGraphResults == [false])
+    }
+
     @Test func eulerianPathWithDFS() {
         let graph = createEulerianPathGraph()
         #expect(graph.hasEulerianPath(using: .dfs()))
@@ -180,12 +205,8 @@ struct EulerianPropertyTests {
         graph.addEdge(from: a, to: b) { $0.label = "AB" }
         graph.addEdge(from: a, to: a) { $0.label = "AA" }  // Self loop
 
-        // Self loops affect degree count, so this might not be Eulerian
-        let hasPath = graph.hasEulerianPath(using: .dfs())
-        let hasCycle = graph.hasEulerianCycle(using: .dfs())
-
-        // The result depends on the specific degree counts
-        #expect(hasPath == false || hasCycle == false)  // At least one should be false
+        #expect(graph.hasEulerianPath(using: .dfs()))
+        #expect(!graph.hasEulerianCycle(using: .dfs()))
     }
 
     @Test func graphWithMultipleEdges() {
@@ -206,16 +227,7 @@ struct EulerianPropertyTests {
     }
 }
 
-// MARK: - Degree-Based Eulerian Properties (EulerianPath.swift free functions)
-
-/// Tests for `hasEulerianPath()` and `hasEulerianCycle()` — the no-argument, degree-counting
-/// free functions defined in `EulerianPath.swift`. These are distinct from the algorithm-based
-/// `hasEulerianPath(using:)` methods tested above.
-///
-/// Degree semantics for directed graphs (AdjacencyList):
-///   - `degree(of: v)` = inDegree(v) + outDegree(v)
-///   - Eulerian path:  exactly 0 or 2 vertices of odd degree
-///   - Eulerian cycle: all vertices have even degree
+/// Exercises the default predicates independently of the configurable traversal adapters.
 struct EulerianDegreePropertyTests {
 
     @Test func emptyGraph_noEulerianPathOrCycle() {
@@ -227,9 +239,8 @@ struct EulerianDegreePropertyTests {
     @Test func singleVertex_hasEulerianPathAndCycle() {
         var graph = AdjacencyList()
         _ = graph.addVertex()
-        // degree 0 (even) → oddDegreeCount = 0 → both path and cycle
-        #expect(graph.hasEulerianPath(), "isolated vertex satisfies Eulerian path (0 odd-degree vertices)")
-        #expect(graph.hasEulerianCycle(), "isolated vertex satisfies Eulerian cycle (0 odd-degree vertices)")
+        #expect(graph.hasEulerianPath(), "an isolated vertex admits a trivial path")
+        #expect(graph.hasEulerianCycle(), "an isolated vertex admits a trivial cycle")
     }
 
     @Test func directedCycle_hasEulerianPathAndCycle() {
@@ -240,9 +251,8 @@ struct EulerianDegreePropertyTests {
         graph.addEdge(from: a, to: b)
         graph.addEdge(from: b, to: c)
         graph.addEdge(from: c, to: a)
-        // Each vertex: inDegree=1, outDegree=1 → degree=2 (even). All even → cycle exists.
-        #expect(graph.hasEulerianPath(), "3-cycle: all degrees even → Eulerian path exists")
-        #expect(graph.hasEulerianCycle(), "3-cycle: all degrees even → Eulerian cycle exists")
+        #expect(graph.hasEulerianPath(), "the balanced directed cycle admits a path")
+        #expect(graph.hasEulerianCycle(), "the balanced directed cycle admits a cycle")
     }
 
     @Test func directedChain_hasEulerianPathButNotCycle() {
@@ -252,9 +262,8 @@ struct EulerianDegreePropertyTests {
         let c = graph.addVertex()
         graph.addEdge(from: a, to: b)
         graph.addEdge(from: b, to: c)
-        // degree(a)=1 (odd), degree(b)=2 (even), degree(c)=1 (odd) → 2 odd-degree vertices
-        #expect(graph.hasEulerianPath(), "chain a→b→c has exactly 2 odd-degree vertices → Eulerian path")
-        #expect(!graph.hasEulerianCycle(), "chain a→b→c has odd-degree vertices → no Eulerian cycle")
+        #expect(graph.hasEulerianPath(), "the chain admits a directed path")
+        #expect(!graph.hasEulerianCycle(), "the chain has distinct start and end vertices")
     }
 
     @Test func twoDisconnectedEdges_noEulerianPathOrCycle() {
@@ -265,8 +274,7 @@ struct EulerianDegreePropertyTests {
         let d = graph.addVertex()
         graph.addEdge(from: a, to: b)
         graph.addEdge(from: c, to: d)
-        // degree(a)=1, degree(b)=1, degree(c)=1, degree(d)=1 → 4 odd-degree vertices
-        #expect(!graph.hasEulerianPath(), "two isolated edges: 4 odd-degree vertices → no Eulerian path")
-        #expect(!graph.hasEulerianCycle(), "two isolated edges: 4 odd-degree vertices → no Eulerian cycle")
+        #expect(!graph.hasEulerianPath(), "two disconnected edges cannot form a path")
+        #expect(!graph.hasEulerianCycle(), "two disconnected edges cannot form a cycle")
     }
 }

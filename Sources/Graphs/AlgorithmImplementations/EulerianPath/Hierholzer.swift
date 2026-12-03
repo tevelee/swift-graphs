@@ -6,7 +6,7 @@
     /// from a vertex and following edges until no more edges are available, then
     /// backtracking to find unused edges.
     ///
-    /// - Complexity: O(E) where E is the number of edges
+    /// - Complexity: O(V + E) time and space for adjacency-list graphs
     public struct Hierholzer<Graph: BidirectionalGraph & VertexListGraph>
     where Graph.VertexDescriptor: Hashable {
 
@@ -82,37 +82,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            guard graph.hasEulerianPath() else { return nil }
-
-            let vertices = Array(graph.vertices())
-
-            // Handle empty graph
-            if vertices.isEmpty {
-                return nil
-            }
-
-            // Handle single vertex with no edges
-            if vertices.count == 1 {
-                let vertex = vertices[0]
-                if graph.degree(of: vertex) == 0 {
-                    return Path(source: vertex, destination: vertex, vertices: [vertex], edges: [])
-                }
-            }
-
-            // Find starting vertex (odd degree vertex if exists, otherwise any vertex)
-            var startVertex: Graph.VertexDescriptor?
-
-            for vertex in vertices where graph.degree(of: vertex) % 2 == 1 {
-                startVertex = vertex
-                break
-            }
-
-            // If no odd degree vertex, start from any vertex
-            startVertex = startVertex ?? vertices.first
-
-            guard let start = startVertex else { return nil }
-
-            return findEulerianPath(from: start, in: graph, observation: observation)
+            trail(in: graph, closed: false, observation: observation)
         }
 
         /// Finds an Eulerian cycle in the graph.
@@ -126,86 +96,61 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            guard graph.hasEulerianCycle() else { return nil }
-
-            let vertices = Array(graph.vertices())
-
-            // Handle empty graph
-            if vertices.isEmpty {
-                return nil
-            }
-
-            // Handle single vertex with no edges
-            if vertices.count == 1 {
-                let vertex = vertices[0]
-                if graph.degree(of: vertex) == 0 {
-                    let result = Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>(source: vertex, destination: vertex, vertices: [vertex], edges: [])
-                    return result
-                }
-            }
-
-            guard let startVertex = vertices.first else { return nil }
-
-            return findEulerianPath(from: startVertex, in: graph, observation: observation)
+            trail(in: graph, closed: true, observation: observation)
         }
 
-        /// Finds an Eulerian path starting from a specific vertex.
-        ///
-        /// - Parameters:
-        ///   - start: The starting vertex.
-        ///   - graph: The graph to find the path in.
-        ///   - observation: An optional observation of algorithm progress.
-        /// - Returns: An Eulerian path, if one exists.
-        @usableFromInline
-        func findEulerianPath(
-            from start: Graph.VertexDescriptor,
+        @inlinable
+        func trail(
             in graph: Graph,
+            closed: Bool,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            // Each stack entry records the vertex and the edge used to arrive there.
-            // Tracking the incoming edge avoids the post-hoc graph search that breaks
-            // for multigraphs (multiple edges between the same pair of vertices).
-            var pathPairs: [(vertex: Graph.VertexDescriptor, incomingEdge: Graph.EdgeDescriptor?)] = []
-
-            var adjacency: [Graph.VertexDescriptor: [Graph.EdgeDescriptor]] = [:]
-            for vertex in graph.vertices() {
-                observation?.receive(.vertexExamined(vertex))
-                adjacency[vertex] = Array(graph.outgoingEdges(of: vertex))
+            guard let endpoints = graph.eulerianEndpoints(closed: closed) else { return nil }
+            let start = endpoints.start
+            guard endpoints.edgeCount > 0 else {
+                return Path(source: start, destination: start, vertices: [start], edges: [])
             }
 
-            var stack: [(vertex: Graph.VertexDescriptor, incomingEdge: Graph.EdgeDescriptor?)] = [(start, nil)]
+            // Advance each incidence iterator in place to preserve the graph's edge order.
+            var cursors: [Graph.VertexDescriptor: Graph.OutgoingEdges.Iterator] = [:]
+            cursors.reserveCapacity(endpoints.incidentVertexCount)
+            if let observation {
+                for vertex in graph.vertices() { observation.receive(.vertexExamined(vertex)) }
+            }
+
+            let accept = graph.unusedUndirectedEdgeFilter()
+            var stack: [(vertex: Graph.VertexDescriptor, incoming: Graph.EdgeDescriptor?)] = [(start, nil)]
+            var vertices: [Graph.VertexDescriptor] = []
+            var edges: [Graph.EdgeDescriptor] = []
+            stack.reserveCapacity(endpoints.edgeCount + 1)
+            vertices.reserveCapacity(endpoints.edgeCount + 1)
+            edges.reserveCapacity(endpoints.edgeCount)
             observation?.receive(.vertexExamined(start))
 
-            while !stack.isEmpty {
-                let current = stack.last!.vertex
-
-                if let nextEdge = adjacency[current]?.first {
-                    observation?.receive(.edgeExamined(nextEdge))
-                    adjacency[current]?.removeFirst()
-
-                    guard let nextVertex = graph.destination(of: nextEdge) else { continue }
-
-                    stack.append((nextVertex, nextEdge))
-                    observation?.receive(.vertexExamined(nextVertex))
+            while let current = stack.last {
+                if let edge = cursors[current.vertex, default: graph.outgoingEdges(of: current.vertex).makeIterator()].next() {
+                    guard accept?(edge) != false else { continue }
+                    observation?.receive(.edgeExamined(edge))
+                    guard let next = graph.destination(of: edge) else { return nil }
+                    stack.append((next, edge))
+                    observation?.receive(.vertexExamined(next))
                 } else {
-                    let popped = stack.removeLast()
-                    pathPairs.append(popped)
-                    observation?.receive(.vertexAddedToPath(popped.vertex))
-                    observation?.receive(.vertexBacktracked(popped.vertex))
+                    stack.removeLast()
+                    vertices.append(current.vertex)
+                    if let edge = current.incoming { edges.append(edge) }
+                    observation?.receive(.vertexAddedToPath(current.vertex))
+                    observation?.receive(.vertexBacktracked(current.vertex))
                 }
             }
 
-            pathPairs.reverse()
-
-            let path = pathPairs.map(\.vertex)
-            // The start vertex has no incoming edge; all subsequent entries do.
-            let edges: [Graph.EdgeDescriptor] = pathPairs.dropFirst().compactMap(\.incomingEdge)
-            for edge in edges {
-                observation?.receive(.edgeAddedToPath(edge))
+            // Complete coverage proves connectivity without a separate traversal.
+            guard edges.count == endpoints.edgeCount, vertices.first == endpoints.end else { return nil }
+            vertices.reverse()
+            edges.reverse()
+            if let observation {
+                for edge in edges { observation.receive(.edgeAddedToPath(edge)) }
             }
-
-            guard let first = path.first, let last = path.last else { return nil }
-            return Path(source: first, destination: last, vertices: path, edges: edges)
+            return Path(source: start, destination: endpoints.end, vertices: vertices, edges: edges)
         }
     }
 

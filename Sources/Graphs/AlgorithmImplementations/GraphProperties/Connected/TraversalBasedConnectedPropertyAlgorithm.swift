@@ -48,15 +48,19 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
             return true
         }
 
-        // Perform the traversal using the provided algorithm
-        let result = using.traverse(from: firstVertex, in: graph, observation: observation)
+        return areIncidentVerticesConnected(in: graph, from: firstVertex, count: graph.vertexCount, observation: observation)
+    }
 
-        // Count unique vertices visited
-        let uniqueVertices = Set(result.vertices)
-        let verticesVisited = uniqueVertices.count
-        let totalVertices = graph.vertexCount
-
-        // Graph is connected if we visited all vertices
-        return verticesVisited == totalVertices
+    /// Traverses from the supplied start and checks how many distinct vertices were reachable.
+    @inlinable
+    public func areIncidentVerticesConnected(
+        in graph: Graph,
+        from start: Graph.VertexDescriptor,
+        count: Int,
+        observation: AlgorithmObservation<Event>?
+    ) -> Bool {
+        guard count > 1 else { return true }
+        let result = using.traverse(from: start, in: graph, observation: observation)
+        return Set(result.vertices).count == count
     }
 }

@@ -42,6 +42,15 @@ public protocol ConnectedPropertyAlgorithm<Graph>: AlgorithmObserving {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool
+    /// Checks connectivity among the vertices incident to edges, following edges from an admissible Eulerian start.
+    /// The count excludes isolated vertices. A count of zero denotes an edgeless graph.
+    func areIncidentVerticesConnected(
+        in graph: Graph,
+        from start: Graph.VertexDescriptor,
+        count: Int,
+        observation: AlgorithmObservation<Event>?
+    ) -> Bool
+
 }
 
 extension ObservedAlgorithm: ConnectedPropertyAlgorithm
@@ -52,9 +61,29 @@ where Base: ConnectedPropertyAlgorithm {
     public func isConnected(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> Bool {
         base.isConnected(in: graph, observation: self.observation.followed(by: observation))
     }
+    /// Forwards the rooted connectivity check and combines its observations.
+    public func areIncidentVerticesConnected(
+        in graph: Base.Graph,
+        from start: Base.Graph.VertexDescriptor,
+        count: Int,
+        observation: AlgorithmObservation<Base.Event>?
+    ) -> Bool {
+        base.areIncidentVerticesConnected(in: graph, from: start, count: count, observation: self.observation.followed(by: observation))
+    }
+
 }
 
 extension ConnectedPropertyAlgorithm {
+    /// Whole-graph connectivity suffices. If that check fails, test the incident vertices from the specified start.
+    public func areIncidentVerticesConnected(
+        in graph: Graph,
+        from start: Graph.VertexDescriptor,
+        count: Int,
+        observation: AlgorithmObservation<Event>?
+    ) -> Bool {
+        isConnected(in: graph, observation: observation) || graph.reachesIncidentVertices(from: start, count: count)
+    }
+
     /// Checks connectivity without observing algorithm events.
     @inlinable
     public func isConnected(in graph: Graph) -> Bool {

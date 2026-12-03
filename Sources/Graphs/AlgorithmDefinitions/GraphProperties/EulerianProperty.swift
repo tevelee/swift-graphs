@@ -1,86 +1,108 @@
-extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
-    /// Checks if the directed graph has an Eulerian path using connectivity + degree conditions.
-    ///
-    /// A directed graph has an Eulerian path if and only if:
-    /// 1. It's connected (weakly)
-    /// 2. At most one vertex has `outDegree - inDegree == 1` (the start vertex)
-    /// 3. At most one vertex has `inDegree - outDegree == 1` (the end vertex)
-    /// 4. All other vertices have equal in-degree and out-degree
-    ///
-    /// - Parameter connectivityAlgorithm: The connectivity algorithm to use
-    /// - Returns: `true` if the graph has an Eulerian path, `false` otherwise
+@usableFromInline
+typealias EulerianEndpoints<Vertex> = (start: Vertex, end: Vertex, incidentVertexCount: Int, edgeCount: Int)
+
+extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    @usableFromInline
+    var usesUndirectedEulerianDegrees: Bool { Self.self is any UndirectedIncidences.Type }
+
+    /// Finds admissible endpoints from directed degree balance or undirected degree parity.
+    /// Isolated vertices only supply the start of a zero-edge trail.
     @inlinable
-    public func hasEulerianPath(
-        using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>
-    ) -> Bool {
-        // First check connectivity
-        guard isConnected(using: connectivityAlgorithm) else { return false }
+    func eulerianEndpoints(closed: Bool) -> EulerianEndpoints<VertexDescriptor>? {
+        let undirected = usesUndirectedEulerianDegrees
+        var first: VertexDescriptor?
+        var firstIncident: VertexDescriptor?
+        var start: VertexDescriptor?
+        var end: VertexDescriptor?
+        var incidentVertices = 0
+        var outgoingIncidences = 0
 
-        let vertices = Array(vertices())
-        if vertices.isEmpty { return false }
+        for vertex in vertices() {
+            if first == nil { first = vertex }
+            let outgoing = outDegree(of: vertex)
+            let incoming = undirected ? outgoing : inDegree(of: vertex)
+            guard outgoing > 0 || incoming > 0 else { continue }
+            if firstIncident == nil { firstIncident = vertex }
+            incidentVertices += 1
+            outgoingIncidences += outgoing
 
-        var startVertices = 0  // outDegree - inDegree == 1
-        var endVertices = 0  // inDegree - outDegree == 1
-
-        for vertex in vertices {
-            let diff = outDegree(of: vertex) - inDegree(of: vertex)
-            if diff == 1 {
-                startVertices += 1
-            } else if diff == -1 {
-                endVertices += 1
-            } else if diff != 0 {
-                return false  // |diff| > 1: no Eulerian path possible
+            if undirected {
+                guard !outgoing.isMultiple(of: 2) else { continue }
+                guard !closed, end == nil else { return nil }
+                if start == nil { start = vertex } else { end = vertex }
+            } else {
+                switch outgoing - incoming {
+                    case 0: continue
+                    case 1 where !closed && start == nil: start = vertex
+                    case -1 where !closed && end == nil: end = vertex
+                    default: return nil
+                }
             }
         }
 
-        // Either all balanced (Eulerian cycle, which is also a path), or exactly one start/end
-        return (startVertices == 0 && endVertices == 0) || (startVertices == 1 && endVertices == 1)
+        guard (start == nil) == (end == nil), let origin = start ?? firstIncident ?? first else { return nil }
+        return (
+            start: origin,
+            end: end ?? origin,
+            incidentVertexCount: incidentVertices,
+            edgeCount: undirected ? outgoingIncidences / 2 : outgoingIncidences
+        )
     }
 
-    /// Checks if the directed graph has an Eulerian cycle using connectivity + degree conditions.
-    ///
-    /// A directed graph has an Eulerian cycle if and only if:
-    /// 1. It's connected (weakly)
-    /// 2. Every vertex has equal in-degree and out-degree
-    ///
-    /// - Parameter connectivityAlgorithm: The connectivity algorithm to use
-    /// - Returns: `true` if the graph has an Eulerian cycle, `false` otherwise
+    /// Whether a trail can use every edge exactly once. Isolated vertices may be skipped.
     @inlinable
-    public func hasEulerianCycle(
-        using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>
-    ) -> Bool {
-        // First check connectivity
-        guard isConnected(using: connectivityAlgorithm) else { return false }
+    public func hasEulerianPath() -> Bool {
+        guard let endpoints = eulerianEndpoints(closed: false) else { return false }
+        return reachesIncidentVertices(from: endpoints.start, count: endpoints.incidentVertexCount)
+    }
 
-        let vertices = Array(vertices())
-        if vertices.isEmpty { return false }
+    /// Whether a closed trail can use every edge exactly once. A nonempty edgeless graph has a trivial cycle.
+    @inlinable
+    public func hasEulerianCycle() -> Bool {
+        guard let endpoints = eulerianEndpoints(closed: true) else { return false }
+        return reachesIncidentVertices(from: endpoints.start, count: endpoints.incidentVertexCount)
+    }
 
-        for vertex in vertices where inDegree(of: vertex) != outDegree(of: vertex) {
-            return false
-        }
+    /// Checks trail eligibility with the supplied connectivity algorithm, rooted at the admissible start.
+    @inlinable
+    public func hasEulerianPath(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool {
+        guard let endpoints = eulerianEndpoints(closed: false) else { return false }
+        return connectivityAlgorithm.areIncidentVerticesConnected(
+            in: self,
+            from: endpoints.start,
+            count: endpoints.incidentVertexCount,
+            observation: nil
+        )
+    }
 
-        return true
+    /// Checks closed-trail eligibility among the vertices incident to an edge.
+    @inlinable
+    public func hasEulerianCycle(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool {
+        guard let endpoints = eulerianEndpoints(closed: true) else { return false }
+        return connectivityAlgorithm.areIncidentVerticesConnected(
+            in: self,
+            from: endpoints.start,
+            count: endpoints.incidentVertexCount,
+            observation: nil
+        )
     }
 }
 
-// MARK: - Default Implementations
-
-extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
-    /// Checks if the graph has an Eulerian path using DFS-based connectivity algorithm as the default.
-    /// This is the most commonly used and efficient algorithm for Eulerian path checking.
-    ///
-    /// - Returns: `true` if the graph has an Eulerian path, `false` otherwise
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    // With admissible Eulerian degrees, weak connectivity is equivalent to reaching
+    // every non-isolated vertex by following edges from the selected start.
     @inlinable
-    public func hasEulerianPath() -> Bool {
-        hasEulerianPath(using: .dfs())
-    }
-
-    /// Checks if the graph has an Eulerian cycle using DFS-based connectivity algorithm as the default.
-    /// This is the most commonly used and efficient algorithm for Eulerian cycle checking.
-    ///
-    /// - Returns: `true` if the graph has an Eulerian cycle, `false` otherwise
-    @inlinable
-    public func hasEulerianCycle() -> Bool {
-        hasEulerianCycle(using: .dfs())
+    func reachesIncidentVertices(from start: VertexDescriptor, count: Int) -> Bool {
+        guard count > 1 else { return true }
+        var reached: Set<VertexDescriptor> = [start]
+        var pending = [start]
+        while let vertex = pending.popLast() {
+            for edge in outgoingEdges(of: vertex) {
+                guard let next = destination(of: edge), reached.insert(next).inserted else { continue }
+                if reached.count == count { return true }
+                pending.append(next)
+            }
+        }
+        return false
     }
 }
