@@ -39,16 +39,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Xcode 15.2 / Swift 5.9 — validates Package.swift (build only)
-          - os: macos-14
-            xcode: "15.2"
-            swift: "5.9"
-            build_only: true
-          # Xcode 15.4 / Swift 5.10 — validates Package.swift (build only)
-          - os: macos-14
-            xcode: "15.4"
-            swift: "5.10"
-            build_only: true
+          # Hosted macOS images start at Xcode 16. The Linux matrix builds Swift 5.9 and 5.10.
           # Xcode 16.2 / Swift 6.0 — validates Package@swift-6.0.swift
           - os: macos-15
             xcode: "16.2"
@@ -76,14 +67,10 @@ jobs:
       - uses: ./.github/actions/swift-build-env
         with:
           xcode-version: ${{ matrix.xcode }}
-      - name: Build
-        if: matrix.build_only
-        run: swift build ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
       - name: Test
-        if: ${{ !matrix.build_only }}
         run: swift test ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }} --xunit-output /tmp/test-results-${{ matrix.swift }}.xml
       - name: Upload test results
-        if: failure() && !matrix.build_only
+        if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: test-results-macos-swift-${{ matrix.swift }}${{ matrix.traits && format('-{0}', matrix.traits) || '' }}
