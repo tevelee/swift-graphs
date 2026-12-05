@@ -18,6 +18,21 @@ private struct UnweightedDistancesTests {
 
         #expect(graph.unweightedDistances(from: start) == [start: 0, left: 1, right: 1, finish: 2])
         #expect(graph.unweightedDistances(from: isolated) == [isolated: 0])
+        #expect(graph.unweightedDistance(from: start, to: finish) == 2)
+        #expect(graph.unweightedDistance(from: isolated, to: finish) == nil)
+    }
+
+    @Test func pointQueryStopsAsSoonAsItDiscoversTheDestination() {
+        var expanded: [Int] = []
+        let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
+            expanded.append(vertex)
+            return vertex == 0 ? [1, 2] : [3]
+        }
+
+        #expect(graph.unweightedDistance(from: 0, to: 0) == 0)
+        #expect(expanded.isEmpty)
+        #expect(graph.unweightedDistance(from: 0, to: 2) == 1)
+        #expect(expanded == [0])
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
@@ -31,6 +46,8 @@ private struct UnweightedDistancesTests {
             #expect(distances[start] == 0)
             #expect(distances[.init(x: 1, y: 0)] == 2)
             #expect(distances[.init(x: 3, y: 1)] == nil)
+            #expect(track.unweightedDistance(from: start, to: .init(x: 1, y: 0), storingIn: empty) == 2)
+            #expect(track.unweightedDistance(from: start, to: .init(x: 3, y: 1), storingIn: empty) == nil)
             #expect(empty[start] == nil)
         }
     #endif
