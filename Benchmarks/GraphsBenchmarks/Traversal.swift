@@ -79,20 +79,20 @@ func registerTraversalBenchmarks() {
         }
     }
 
-    // MARK: Visitor overhead — verifying "nil visitor is zero cost"
+    // MARK: Discovery observation
 
     Benchmark("Traversal/BFS/with-visitor-10k") { benchmark in
         let (graph, vertices) = makeSparseGraph(n: 10_000, avgDegree: 8)
         let source = vertices[0]
         var observed = 0
-        let visitor = BreadthFirstSearch<BenchGraph>.Visitor(
-            discoverVertex: { _ in observed &+= 1 }
-        )
+        let traversal = BreadthFirstSearch(on: graph, from: source)
+            .observing(BreadthFirstSearch<BenchGraph>.EventCases.vertexDiscovered) { _ in
+                observed += 1
+            }
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var count = 0
-            var iterator = BreadthFirstSearch(on: graph, from: source).makeIterator(visitor: visitor)
-            while iterator.next() != nil {
+            for _ in traversal {
                 count += 1
             }
             blackHole(count)
