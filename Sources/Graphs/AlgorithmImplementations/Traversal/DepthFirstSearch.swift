@@ -114,7 +114,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         }
 
         @inlinable
-        init(source: Vertex, currentVertex: Vertex, propertyMap: DictionaryPropertyMap<Vertex, VertexPropertyValues>) {
+        init(source: Vertex, currentVertex: Vertex, propertyMap: SearchVertexProperties<Vertex>) {
             self.init(
                 source: source,
                 currentVertex: currentVertex,
@@ -363,7 +363,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         @usableFromInline let source: Vertex
         @usableFromInline let shouldTraverse: ((TraversalCandidate) -> Bool)?
         @usableFromInline var forest: Forest
-        @usableFromInline var propertyMap: DictionaryPropertyMap<Vertex, VertexPropertyValues>
+        @usableFromInline var propertyMap: SearchVertexProperties<Vertex>
 
         @usableFromInline var recordsResults = true
 
@@ -377,7 +377,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         ) {
             self.source = source
             self.shouldTraverse = shouldTraverse
-            self.propertyMap = graph.makeVertexPropertyMap()
+            self.propertyMap = .init()
             self.forest = Forest(graph: graph, observation: observation)
             _ = forest.startTree(at: source)
         }

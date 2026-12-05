@@ -67,6 +67,8 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
                 from: source,
                 shouldTraverse: shouldTraverse
             ).makeIterator(observation: order.makeObservation(graph, buffer).followed(by: observation))
+            // The order observes vertices directly. Only traversal policies consult visit snapshots.
+            iterator.recordsResults = shouldTraverse != nil
             return AnyIterator {
                 if !buffer.elements.isEmpty {
                     return buffer.elements.removeFirst()
