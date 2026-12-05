@@ -22,7 +22,7 @@ jobs:
     name: Build DocC
     runs-on: macos-15
     outputs:
-      artifact_name: ${{ steps.archive.outputs.name }}
+      artifact_name: github-pages-${{ github.run_attempt }}
     env:
       GENERATING_DOCS: "1"
     steps:
@@ -43,27 +43,16 @@ jobs:
             generate-documentation \
             --target Graphs \
             --output-path docs \
+            --disable-indexing \
             --transform-for-static-hosting \
             --hosting-base-path swift-graphs \
             --warnings-as-errors
 
-      - name: Package documentation for Pages
-        id: archive
-        if: github.event_name == 'push'
-        working-directory: docs
-        shell: bash
-        run: |
-          # DocC creates a directory per symbol. Each file path already contains its parent directories.
-          find . -type f -print0 | gtar -cf "$RUNNER_TEMP/artifact.tar" --hard-dereference --null -T -
-          echo "name=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'push'
         with:
-          name: ${{ steps.archive.outputs.name }}
-          path: ${{ runner.temp }}/artifact.tar
-          retention-days: 1
-          if-no-files-found: error
+          name: github-pages-${{ github.run_attempt }}
+          path: docs
 
   deploy:
     name: Deploy to GitHub Pages
