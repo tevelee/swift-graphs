@@ -412,5 +412,16 @@ struct BreadthFirstSearchTests {
         #expect(first.propertyMap[middle][first.predecessorEdgeProperty] == firstEdge)
         #expect(first.propertyMap[end][first.distanceProperty] == .unreachable)
         #expect(last.hasPath(to: end))
+
+        let restored = type(of: first).init(
+            source: start,
+            currentVertex: middle,
+            distanceProperty: first.distanceProperty,
+            predecessorEdgeProperty: first.predecessorEdgeProperty,
+            propertyMap: first.propertyMap
+        )
+        #expect(restored.depth() == 1)
+        #expect(restored.predecessorEdge(of: middle) == firstEdge)
+        #expect(!restored.hasPath(to: end))
     }
 }

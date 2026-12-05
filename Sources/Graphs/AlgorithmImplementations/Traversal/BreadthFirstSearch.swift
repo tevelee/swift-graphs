@@ -1,4 +1,5 @@
 import DequeModule
+import HashTreeCollections
 
 /// Breadth-First Search algorithm for traversing graphs.
 ///
@@ -55,6 +56,36 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         case black  // Fully processed
     }
 
+    @usableFromInline
+    struct Discovery {
+        @usableFromInline let depth: UInt
+        @usableFromInline let predecessor: Edge?
+        @usableFromInline var color: Color = .gray
+
+        @inlinable init(depth: UInt, predecessor: Edge?) {
+            self.depth = depth
+            self.predecessor = predecessor
+        }
+    }
+
+    /// Retained visits share the unchanged branches of the discovery table.
+    @usableFromInline
+    struct Discoveries: PropertyMap {
+        @usableFromInline var vertices: TreeDictionary<Vertex, Discovery> = [:]
+
+        @inlinable init() {}
+
+        @inlinable subscript(vertex: Vertex) -> VertexPropertyValues {
+            var properties = VertexPropertyValues()
+            if let discovery = vertices[vertex] {
+                properties[DistanceProperty.self] = .reachable(depth: discovery.depth)
+                properties[PredecessorEdgeProperty<Edge>.self] = discovery.predecessor
+                properties[ColorProperty.self] = discovery.color
+            }
+            return properties
+        }
+    }
+
     /// The result of a breadth-first search iteration.
     public struct Result {
         /// The vertex type of the graph.
@@ -70,7 +101,26 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         /// The predecessor edge property type.
         public let predecessorEdgeProperty: any VertexProperty<Edge?>.Type
         /// The property map containing distances and predecessors.
-        public let propertyMap: any PropertyMap<Vertex, VertexPropertyValues>
+        public var propertyMap: any PropertyMap<Vertex, VertexPropertyValues> {
+            switch storage {
+                case .discoveries(let discoveries): discoveries
+                case .properties(let properties): properties
+            }
+        }
+
+        @usableFromInline enum Storage {
+            case discoveries(Discoveries)
+            case properties(any PropertyMap<Vertex, VertexPropertyValues>)
+        }
+        @usableFromInline let storage: Storage
+
+        @inlinable init(source: Vertex, currentVertex: Vertex, discoveries: Discoveries) {
+            self.source = source
+            self.currentVertex = currentVertex
+            self.distanceProperty = DistanceProperty.self
+            self.predecessorEdgeProperty = PredecessorEdgeProperty<Edge>.self
+            self.storage = .discoveries(discoveries)
+        }
 
         /// Creates a new result.
         @inlinable
@@ -85,7 +135,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             self.currentVertex = currentVertex
             self.distanceProperty = distanceProperty
             self.predecessorEdgeProperty = predecessorEdgeProperty
-            self.propertyMap = propertyMap
+            self.storage = .properties(propertyMap)
         }
     }
 
@@ -181,14 +231,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         @usableFromInline
         var queue: Deque<Vertex> = []
 
-        @usableFromInline
-        var propertyMap: DictionaryPropertyMap<Vertex, VertexPropertyValues>
-        @usableFromInline
-        let colorProperty: any VertexProperty<Color>.Type = ColorProperty.self
-        @usableFromInline
-        let distanceProperty: any VertexProperty<Distance>.Type = DistanceProperty.self
-        @usableFromInline
-        let predecessorEdgeProperty: any VertexProperty<Edge?>.Type = PredecessorEdgeProperty<Edge>.self
+        @usableFromInline var discoveries = Discoveries()
 
         /// Creates a new iterator.
         ///
@@ -208,10 +251,8 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             self.source = source
             self.observation = observation
             self.shouldTraverse = shouldTraverse
-            self.propertyMap = graph.makeVertexPropertyMap()
 
-            propertyMap[source][colorProperty] = .gray
-            propertyMap[source][distanceProperty] = .reachable(depth: 0)
+            discoveries.vertices[source] = Discovery(depth: 0, predecessor: nil)
             self.queue.enqueue(source)
             observation?.receive(.vertexDiscovered(source))
         }
@@ -227,12 +268,13 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
             observation?.receive(.vertexExamined(current))
 
+            let nextDepth = discoveries.vertices[current]!.depth + 1
             for edge in graph.outgoingEdges(of: current) {
                 observation?.receive(.edgeExamined(edge))
 
                 guard let destination = graph.destination(of: edge) else { continue }
 
-                let destinationColor = propertyMap[destination][colorProperty]
+                let destinationColor: Color = discoveries.vertices[destination]?.color ?? .white
 
                 switch destinationColor {
                     case .white:
@@ -241,15 +283,11 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                             let context = Result(
                                 source: source,
                                 currentVertex: current,
-                                distanceProperty: distanceProperty,
-                                predecessorEdgeProperty: predecessorEdgeProperty,
-                                propertyMap: propertyMap
+                                discoveries: discoveries
                             )
                             guard shouldTraverse(.init(from: current, to: destination, via: edge, context: context)) else { continue }
                         }
-                        propertyMap[destination][colorProperty] = .gray
-                        propertyMap[destination][distanceProperty] = propertyMap[current][distanceProperty] + 1
-                        propertyMap[destination][predecessorEdgeProperty] = edge
+                        discoveries.vertices[destination] = Discovery(depth: nextDepth, predecessor: edge)
                         observation?.receive(.vertexDiscovered(destination))
                         queue.enqueue(destination)
                         observation?.receive(.treeEdgeTraversed(edge))
@@ -264,15 +302,13 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                 }
             }
 
-            propertyMap[current][colorProperty] = .black
+            discoveries.vertices[current]?.color = .black
             observation?.receive(.vertexFinished(current))
 
             return Result(
                 source: source,
                 currentVertex: current,
-                distanceProperty: distanceProperty,
-                predecessorEdgeProperty: predecessorEdgeProperty,
-                propertyMap: propertyMap
+                discoveries: discoveries
             )
         }
     }
@@ -356,7 +392,10 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The depth of the vertex.
     @inlinable
     public func depth(of vertex: Vertex) -> BreadthFirstSearch.Distance {
-        propertyMap[vertex][distanceProperty]
+        switch storage {
+            case .discoveries(let discoveries): discoveries.vertices[vertex].map { .reachable(depth: $0.depth) } ?? .unreachable
+            case .properties(let properties): properties[vertex][distanceProperty]
+        }
     }
 
     /// Gets the predecessor of a vertex.
@@ -376,7 +415,10 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The predecessor edge, if one exists.
     @inlinable
     public func predecessorEdge(of vertex: Vertex) -> Edge? {
-        propertyMap[vertex][predecessorEdgeProperty]
+        switch storage {
+            case .discoveries(let discoveries): discoveries.vertices[vertex]?.predecessor
+            case .properties(let properties): properties[vertex][predecessorEdgeProperty]
+        }
     }
 
     /// Checks if there is a path to a vertex.
@@ -385,7 +427,7 @@ extension BreadthFirstSearch.Result {
     /// - Returns: `true` if there is a path, `false` otherwise.
     @inlinable
     public func hasPath(to vertex: Vertex) -> Bool {
-        propertyMap[vertex][distanceProperty] != .unreachable
+        depth(of: vertex) != .unreachable
     }
 
     /// Gets the vertices to a destination.
