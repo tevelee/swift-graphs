@@ -3,10 +3,9 @@
 /// Conforming types must provide a default value that is used when a property has not been explicitly set.
 /// Use ``VertexProperty`` for vertex properties and ``EdgeProperty`` for edge properties.
 public protocol GraphProperty<Value> {
-    // Swift 5.9–6.1 enforce `Value: Sendable` too strictly: `DistanceProperty<Weight>` and
-    // `PredecessorEdgeProperty<Edge>` fail to compile because the algorithm generic params
-    // (Weight, Edge) lack a Sendable constraint. 6.2+ relaxed this. Restoring the constraint
-    // on 6.2+ lets PropertyValues use typed `any Sendable` storage.
+    // On 6.2+ the heterogeneous bag uses this requirement to store values as any Sendable.
+    // Generic traversal keys can still admit non-Sendable specializations on these compilers.
+    // Earlier toolchains use Any storage to support actor-local edge and weight types.
     #if compiler(>=6.2)
         associatedtype Value: Sendable
     #else
