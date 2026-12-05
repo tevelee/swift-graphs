@@ -1,4 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import DequeModule
     import OrderedCollections
 
     /// Closeness centrality algorithm implementation.
@@ -91,11 +92,10 @@
 
                 // BFS to compute distances from this vertex
                 var distances: [Graph.VertexDescriptor: Int] = [:]
-                var queue: [Graph.VertexDescriptor] = [vertex]
+                var queue: Deque<Graph.VertexDescriptor> = [vertex]
                 distances[vertex] = 0
 
-                while !queue.isEmpty {
-                    let v = queue.removeFirst()
+                while let v = queue.popFirst() {
 
                     for edge in graph.outgoingEdges(of: v) {
                         guard let w = graph.destination(of: edge) else { continue }

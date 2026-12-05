@@ -23,6 +23,25 @@ func registerSearchSnapshotBenchmarks() {
     }
 
     for count in [4_000, 16_000] {
+        var star = AdjacencyList()
+        let center = star.addVertex()
+        for _ in 1..<count {
+            let leaf = star.addVertex()
+            star.addEdge(from: center, to: leaf)
+        }
+        let graph = star
+        Benchmark("Frontier/Bipartite/star-\(count)", configuration: configuration) { _ in
+            blackHole(graph.isBipartite(using: .bfs()))
+        }
+        Benchmark("Frontier/Bipartition/star-\(count)", configuration: configuration) { _ in
+            blackHole(graph.bipartition())
+        }
+        Benchmark("Frontier/DFSPreorder/star-\(count)", configuration: configuration) { _ in
+            for vertex in graph.search(from: center, using: .dfs(order: .preorder)) { blackHole(vertex) }
+        }
+    }
+
+    for count in [4_000, 16_000] {
         let corridor = GridGraph(width: count, height: 1, allowedDirections: [.right])
         let end = GridGraph.Vertex(x: count - 1, y: 0)
         Benchmark("Reconstruction/BFS/corridor-\(count)", configuration: configuration) { benchmark in

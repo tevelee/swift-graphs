@@ -1,4 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import DequeModule
     import OrderedCollections
 
     /// Hopcroft-Karp algorithm for finding maximum matching in bipartite graphs.
@@ -200,15 +201,14 @@
             visited: inout Set<Vertex>,
             observation: AlgorithmObservation<Event>?
         ) -> [Edge]? {
-            var queue: [Vertex] = [start]
+            var queue: Deque<Vertex> = [start]
             var parent: [Vertex: Vertex] = [:]
             var parentEdge: [Vertex: Edge] = [:]
             var found = false
 
             visited.insert(start)
 
-            while !queue.isEmpty && !found {
-                let current = queue.removeFirst()
+            while !found, let current = queue.popFirst() {
                 observation?.receive(.vertexExamined(current))
 
                 // If this is an unmatched right vertex, we found an augmenting path

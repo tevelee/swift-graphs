@@ -1,3 +1,5 @@
+import DequeModule
+
 /// BFS-based algorithm for checking if a graph is bipartite.
 public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
     public typealias Vertex = Graph.VertexDescriptor
@@ -90,12 +92,11 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         // Process each connected component
         for vertex in graph.vertices() where color[vertex] == nil && isBipartite {
             // Start BFS from this unvisited vertex
-            var queue: [Graph.VertexDescriptor] = [vertex]
+            var queue: Deque<Graph.VertexDescriptor> = [vertex]
             color[vertex] = 1  // Assign first color
             observation?.receive(.colorAssigned(.init(vertex: vertex, color: 1)))
 
-            while !queue.isEmpty && isBipartite {
-                let currentVertex = queue.removeFirst()
+            while isBipartite, let currentVertex = queue.popFirst() {
                 guard let currentColor = color[currentVertex] else { continue }
                 let nextColor = currentColor == 1 ? 2 : 1
 

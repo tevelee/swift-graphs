@@ -1,4 +1,5 @@
 import Algorithms
+import DequeModule
 
 /// A protocol for bipartite graphs that can be partitioned into two disjoint sets.
 ///
@@ -96,12 +97,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         // Try to color each connected component
         for vertex in vertices() where color[vertex] == nil {
             // Start BFS from this vertex
-            var queue: [VertexDescriptor] = [vertex]
+            var queue: Deque<VertexDescriptor> = [vertex]
             color[vertex] = .left
             leftVertices.append(vertex)
 
-            while !queue.isEmpty {
-                let current = queue.removeFirst()
+            while let current = queue.popFirst() {
                 let currentColor = color[current]!
                 let nextColor = currentColor.opposite
 

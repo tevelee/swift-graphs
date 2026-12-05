@@ -1,4 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import DequeModule
     import OrderedCollections
 
     /// Betweenness centrality algorithm implementation.
@@ -128,13 +129,12 @@
                 var distances: [Graph.VertexDescriptor: Int] = [:]
                 var pathCounts: [Graph.VertexDescriptor: Int] = [:]
                 var predecessors: [Graph.VertexDescriptor: [Graph.VertexDescriptor]] = [:]
-                var queue: [Graph.VertexDescriptor] = [source]
+                var queue: Deque<Graph.VertexDescriptor> = [source]
 
                 distances[source] = 0
                 pathCounts[source] = 1
 
-                while !queue.isEmpty {
-                    let v = queue.removeFirst()
+                while let v = queue.popFirst() {
 
                     for edge in graph.outgoingEdges(of: v) {
                         guard let w = graph.destination(of: edge) else { continue }
