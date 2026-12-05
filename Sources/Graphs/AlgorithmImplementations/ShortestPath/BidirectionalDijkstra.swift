@@ -402,38 +402,35 @@
             forwardPredecessors: [Vertex: Edge?],
             backwardPredecessors: [Vertex: Edge?]
         ) -> Path<Vertex, Edge> {
-            var forwardVertices: [Vertex] = [meetingVertex]
-            var forwardEdges: [Edge] = []
+            var vertices: [Vertex] = [meetingVertex]
+            var edges: [Edge] = []
 
             var currentVertex = meetingVertex
             while let optionalEdge = forwardPredecessors[currentVertex], let edge = optionalEdge {
-                forwardEdges.insert(edge, at: 0)
+                edges.append(edge)
                 guard let predecessor = graph.source(of: edge) else { break }
                 if predecessor == source { break }
-                forwardVertices.insert(predecessor, at: 0)
+                vertices.append(predecessor)
                 currentVertex = predecessor
             }
 
-            var backwardVertices: [Vertex] = []
-            var backwardEdges: [Edge] = []
+            vertices.reverse()
+            edges.reverse()
 
             currentVertex = meetingVertex
             while let optionalEdge = backwardPredecessors[currentVertex], let edge = optionalEdge {
-                backwardEdges.append(edge)
+                edges.append(edge)
                 guard let successor = graph.destination(of: edge) else { break }
                 if successor == destination { break }
-                backwardVertices.append(successor)
+                vertices.append(successor)
                 currentVertex = successor
             }
-
-            let allVertices = forwardVertices + backwardVertices
-            let allEdges = forwardEdges + backwardEdges
 
             return Path(
                 source: source,
                 destination: destination,
-                vertices: allVertices,
-                edges: allEdges
+                vertices: vertices,
+                edges: edges
             )
         }
     }

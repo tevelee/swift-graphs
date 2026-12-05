@@ -463,10 +463,11 @@ extension BreadthFirstSearch.Result {
         var current = destination
         var result: [(Vertex, Edge)] = []
         while let predecessorEdge = predecessorEdge(of: current) {
-            result.insert((current, predecessorEdge), at: 0)
+            result.append((current, predecessorEdge))
             guard let predecessor = graph.source(of: predecessorEdge) else { break }
             current = predecessor
         }
+        result.reverse()
         return result
     }
 }

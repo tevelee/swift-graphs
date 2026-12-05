@@ -202,18 +202,19 @@
 
             while let edge = result.predecessors[currentVertex] {
                 guard let validEdge = edge else { break }
-                pathEdges.insert(validEdge, at: 0)
+                pathEdges.append(validEdge)
                 guard let predecessor = graph.source(of: validEdge) else { break }
-                pathVertices.insert(predecessor, at: 0)
+                pathVertices.append(predecessor)
                 currentVertex = predecessor
                 if predecessor == source { break }
             }
 
-            // Only add source if it's not already the first vertex
-            if pathVertices.first != source {
-                pathVertices.insert(source, at: 0)
+            if pathVertices.last != source {
+                pathVertices.append(source)
             }
 
+            pathVertices.reverse()
+            pathEdges.reverse()
             return Path(
                 source: source,
                 destination: destination,
