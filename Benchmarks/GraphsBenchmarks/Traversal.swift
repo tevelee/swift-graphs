@@ -5,6 +5,26 @@ import Graphs
 func registerTraversalBenchmarks() {
     // MARK: BFS
 
+    for length in [1_000, 8_000] {
+        Benchmark("Traversal/BFS/corridor-\(length)/depth") { benchmark in
+            var graph = AdjacencyList()
+            let source = graph.addVertex()
+            var previous = source
+            for _ in 1..<length {
+                let next = graph.addVertex()
+                graph.addEdge(from: previous, to: next)
+                previous = next
+            }
+
+            benchmark.startMeasurement()
+            for _ in benchmark.scaledIterations {
+                for visit in graph.search(from: source, using: .bfs()) {
+                    blackHole(visit.depth())
+                }
+            }
+        }
+    }
+
     Benchmark("Traversal/BFS/sparse-10k-d8") { benchmark in
         let (graph, vertices) = makeSparseGraph(n: 10_000, avgDegree: 8)
         let source = vertices[0]

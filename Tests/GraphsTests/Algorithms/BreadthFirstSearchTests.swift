@@ -392,3 +392,25 @@ struct BreadthFirstSearchTests {
         #expect(Set(result.vertices) == Set([a, b, c]))
     }
 }
+
+@Suite private struct BreadthFirstSearchSnapshotTests {
+    @Test func retainedVisitsKeepTheirDiscoveryState() throws {
+        var graph = AdjacencyList()
+        let start = graph.addVertex()
+        let middle = graph.addVertex()
+        let end = graph.addVertex()
+        let firstEdge = graph.addEdge(from: start, to: middle)
+        graph.addEdge(from: middle, to: end)
+
+        let visits = Array(graph.search(from: start, using: .bfs()))
+        let first = try #require(visits.first)
+        let last = try #require(visits.last)
+        #expect(visits.map { $0.depth() } == [0, 1, 2])
+        #expect(first.hasPath(to: middle))
+        #expect(!first.hasPath(to: end))
+        #expect(first.propertyMap[middle][first.distanceProperty] == .reachable(depth: 1))
+        #expect(first.propertyMap[middle][first.predecessorEdgeProperty] == firstEdge)
+        #expect(first.propertyMap[end][first.distanceProperty] == .unreachable)
+        #expect(last.hasPath(to: end))
+    }
+}

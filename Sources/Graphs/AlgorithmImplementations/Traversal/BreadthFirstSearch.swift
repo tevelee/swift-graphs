@@ -237,17 +237,15 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                 switch destinationColor {
                     case .white:
                         // Tree edge - first time discovering this vertex
-                        let context = Result(
-                            source: source,
-                            currentVertex: current,
-                            distanceProperty: distanceProperty,
-                            predecessorEdgeProperty: predecessorEdgeProperty,
-                            propertyMap: propertyMap
-                        )
-                        if let shouldTraverse,
-                            !shouldTraverse(.init(from: current, to: destination, via: edge, context: context))
-                        {
-                            continue
+                        if let shouldTraverse {
+                            let context = Result(
+                                source: source,
+                                currentVertex: current,
+                                distanceProperty: distanceProperty,
+                                predecessorEdgeProperty: predecessorEdgeProperty,
+                                propertyMap: propertyMap
+                            )
+                            guard shouldTraverse(.init(from: current, to: destination, via: edge, context: context)) else { continue }
                         }
                         propertyMap[destination][colorProperty] = .gray
                         propertyMap[destination][distanceProperty] = propertyMap[current][distanceProperty] + 1
