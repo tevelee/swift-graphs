@@ -22,11 +22,7 @@
 
         @Test func allZeroWeightsShareOneBucket() {
             let graph = LazyIncidenceGraph { (vertex: Int) in [1 - vertex] }
-            let distances = graph.shortestDistances(
-                from: 0,
-                maximumEdgeWeight: 0,
-                storingIn: DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
-            ) { _ in 0 }
+            let distances = graph.shortestDistances(from: 0, maximumEdgeWeight: 0) { _ in 0 }
             #expect(distances[0] == 0)
             #expect(distances[1] == 0)
         }

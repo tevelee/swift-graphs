@@ -1,11 +1,28 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension IncidenceGraph where VertexDescriptor: Hashable {
+        /// Returns the minimum cost to each reachable vertex for integer edge weights in the given bound.
+        @inlinable
+        public func shortestDistances(
+            from source: VertexDescriptor,
+            maximumEdgeWeight: Int,
+            weight: (EdgeDescriptor) -> Int
+        ) -> [VertexDescriptor: Int] {
+            shortestDistances(
+                from: source,
+                maximumEdgeWeight: maximumEdgeWeight,
+                storingIn: SparseDistances<VertexDescriptor>(),
+                weight: weight
+            ).values
+        }
+    }
+
     extension IncidenceGraph {
         /// Minimum distances for edges with integer weights in `0...maximumEdgeWeight`.
         ///
         /// Dial's algorithm groups the frontier by distance in a circular array of buckets.
         /// Use a small upper bound and a map initially containing nil at every vertex.
         /// Distances must fit in an Int. Unreachable vertices keep their initial nil value.
-        /// - Complexity: O(E + V × W) time and O(E + V + W) space for maximum weight W.
+        /// - Complexity: O(E + V × (W + 1)) time and O(E + V + W) space for maximum weight W.
         @inlinable
         public func shortestDistances<Map: MutablePropertyMap>(
             from source: VertexDescriptor,
