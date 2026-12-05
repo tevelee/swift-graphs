@@ -22,15 +22,14 @@
         @usableFromInline let weight: CostDefinition<G, Weight>
         @usableFromInline var queue = PriorityQueue<Dijkstra<G, Weight>.PriorityItem>()
         @usableFromInline var settled = Set<G.VertexDescriptor>()
-        @usableFromInline var properties: DictionaryPropertyMap<G.VertexDescriptor, VertexPropertyValues>
+        @usableFromInline var labels = WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
 
         @inlinable
         init(graph: G, source: G.VertexDescriptor, weight: CostDefinition<G, Weight>, initialDistance: Weight = .zero) {
             self.graph = graph
             self.source = source
             self.weight = weight
-            properties = graph.makeVertexPropertyMap()
-            properties[source][DistanceProperty<Weight>.self] = .finite(initialDistance)
+            labels.record(initialDistance, at: source)
             queue.enqueue(.init(vertex: source, cost: .finite(initialDistance)))
         }
 
@@ -42,7 +41,7 @@
         where Event.Vertex == G.VertexDescriptor, Event.Edge == G.EdgeDescriptor, Event.Weight == Weight {
             while let item = queue.dequeue() {
                 guard !settled.contains(item.vertex) else { continue }
-                if skippingSettledDestinations && item.cost != properties[item.vertex][DistanceProperty<Weight>.self] { continue }
+                if skippingSettledDestinations && item.cost != labels.distance(to: item.vertex) { continue }
 
                 observation?.receive(.vertexExamined(item.vertex))
                 for edge in graph.outgoingEdges(of: item.vertex) {
@@ -51,9 +50,8 @@
                     if skippingSettledDestinations && settled.contains(next) { continue }
 
                     let cost = item.cost + weight.costToExplore(edge, graph)
-                    if cost < properties[next][DistanceProperty<Weight>.self], case .finite(let value) = cost {
-                        properties[next][DistanceProperty<Weight>.self] = cost
-                        properties[next][PredecessorEdgeProperty<G.EdgeDescriptor>.self] = edge
+                    if cost < labels.distance(to: next), case .finite(let value) = cost {
+                        labels.record(value, at: next, via: edge)
                         queue.enqueue(.init(vertex: next, cost: cost))
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value)))
                     } else {

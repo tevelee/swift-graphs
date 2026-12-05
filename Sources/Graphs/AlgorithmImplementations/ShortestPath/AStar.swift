@@ -86,7 +86,18 @@
             public let gScoreProperty: any VertexProperty<GScore>.Type
             public let predecessorEdgeProperty: any VertexProperty<Edge?>.Type
             @usableFromInline
-            let propertyMap: any PropertyMap<Vertex, VertexPropertyValues>
+            let snapshot: WeightedSearchSnapshot<Vertex, Edge, Weight>
+
+            @inlinable var propertyMap: any PropertyMap<Vertex, VertexPropertyValues> { snapshot.propertyMap }
+
+            @inlinable
+            init(source: Vertex, currentVertex: Vertex, labels: WeightedSearchLabels<Vertex, Edge, Weight>) {
+                self.source = source
+                self.currentVertex = currentVertex
+                self.gScoreProperty = DistanceProperty<Weight>.self
+                self.predecessorEdgeProperty = PredecessorEdgeProperty<Edge>.self
+                self.snapshot = .labels(labels)
+            }
 
             @inlinable
             public init(
@@ -100,7 +111,7 @@
                 self.currentVertex = currentVertex
                 self.gScoreProperty = gScoreProperty
                 self.predecessorEdgeProperty = predecessorEdgeProperty
-                self.propertyMap = propertyMap
+                self.snapshot = .properties(propertyMap)
             }
         }
 
@@ -188,11 +199,7 @@
             var visited: Set<Vertex> = []
 
             @usableFromInline
-            var propertyMap: DictionaryPropertyMap<Vertex, VertexPropertyValues>
-            @usableFromInline
-            let gScoreProperty: any VertexProperty<GScore>.Type = DistanceProperty<Weight>.self
-            @usableFromInline
-            let predecessorEdgeProperty: any VertexProperty<Edge?>.Type = PredecessorEdgeProperty<Edge>.self
+            var labels = WeightedSearchLabels<Vertex, Edge, Weight>()
 
             @inlinable
             public init(
@@ -209,10 +216,9 @@
                 self.heuristic = heuristic
                 self.calculateTotalCost = calculateTotalCost
                 self.observation = observation
-                self.propertyMap = graph.makeVertexPropertyMap()
 
                 let gScore: GScore = .finite(.zero)
-                propertyMap[source][gScoreProperty] = gScore
+                labels.record(.zero, at: source)
                 let hScore: HScore = heuristic.estimatedCost(source, graph)
                 let fScore: FScore = calculateTotalCost(gScore, hScore)
                 self.queue.enqueue(.init(vertex: source, totalCost: fScore))
@@ -224,7 +230,7 @@
                 var current: Vertex?
                 while let popped = queue.dequeue() {
                     if visited.contains(popped.vertex) { continue }
-                    let storedG = propertyMap[popped.vertex][gScoreProperty]
+                    let storedG = labels.distance(to: popped.vertex)
                     // Recompute f from current best g to ensure consistency
                     let currentF = calculateTotalCost(storedG, heuristic.estimatedCost(popped.vertex, graph))
                     if popped.totalCost != currentF { continue }
@@ -236,7 +242,7 @@
 
                 observation?.receive(.vertexExamined(current))
 
-                let currentG = propertyMap[current][gScoreProperty]
+                let currentG = labels.distance(to: current)
                 for edge in graph.outgoingEdges(of: current) {
                     observation?.receive(.edgeExamined(edge))
 
@@ -245,13 +251,12 @@
                     let weight = edgeWeight.costToExplore(edge, graph)
                     let tentativeG = currentG + weight
 
-                    let neighborG = propertyMap[neighbor][gScoreProperty]
+                    let neighborG = labels.distance(to: neighbor)
                     if tentativeG < neighborG {
                         guard case .finite(let newCost) = tentativeG else {
                             preconditionFailure("An improved A* score must be finite")
                         }
-                        propertyMap[neighbor][gScoreProperty] = tentativeG
-                        propertyMap[neighbor][predecessorEdgeProperty] = edge
+                        labels.record(newCost, at: neighbor, via: edge)
                         let fScore = calculateTotalCost(tentativeG, heuristic.estimatedCost(neighbor, graph))
                         queue.enqueue(.init(vertex: neighbor, totalCost: fScore))
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: newCost)))
@@ -263,13 +268,7 @@
                 visited.insert(current)
                 observation?.receive(.vertexFinished(current))
 
-                return Result(
-                    source: source,
-                    currentVertex: current,
-                    gScoreProperty: gScoreProperty,
-                    predecessorEdgeProperty: predecessorEdgeProperty,
-                    propertyMap: propertyMap
-                )
+                return Result(source: source, currentVertex: current, labels: labels)
             }
         }
     }
@@ -342,12 +341,12 @@
 
         @inlinable
         public func gScore(of vertex: Vertex) -> GScore {
-            propertyMap[vertex][gScoreProperty]
+            snapshot.distance(to: vertex, property: gScoreProperty)
         }
 
         @inlinable
         public func predecessorEdge(of vertex: Vertex) -> Edge? {
-            propertyMap[vertex][predecessorEdgeProperty]
+            snapshot.predecessor(of: vertex, property: predecessorEdgeProperty)
         }
 
         /// The distance (g-score) from ``source`` to `vertex`. Alias of ``gScore(of:)`` provided

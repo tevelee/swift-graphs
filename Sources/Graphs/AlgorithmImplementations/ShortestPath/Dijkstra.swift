@@ -88,7 +88,18 @@
             /// The predecessor edge property type for storing path information.
             public let predecessorEdgeProperty: any VertexProperty<Edge?>.Type
             @usableFromInline
-            let propertyMap: any PropertyMap<Vertex, VertexPropertyValues>
+            let snapshot: WeightedSearchSnapshot<Vertex, Edge, Weight>
+
+            @inlinable var propertyMap: any PropertyMap<Vertex, VertexPropertyValues> { snapshot.propertyMap }
+
+            @inlinable
+            init(source: Vertex, currentVertex: Vertex, labels: WeightedSearchLabels<Vertex, Edge, Weight>) {
+                self.source = source
+                self.currentVertex = currentVertex
+                self.distanceProperty = DistanceProperty<Weight>.self
+                self.predecessorEdgeProperty = PredecessorEdgeProperty<Edge>.self
+                self.snapshot = .labels(labels)
+            }
 
             /// Creates a new result.
             @inlinable
@@ -103,7 +114,7 @@
                 self.currentVertex = currentVertex
                 self.distanceProperty = distanceProperty
                 self.predecessorEdgeProperty = predecessorEdgeProperty
-                self.propertyMap = propertyMap
+                self.snapshot = .properties(propertyMap)
             }
         }
 
@@ -180,13 +191,7 @@
             @inlinable
             public mutating func next() -> Result? {
                 guard let vertex = state.next(skippingSettledDestinations: false, observation: observation) else { return nil }
-                return Result(
-                    source: state.source,
-                    currentVertex: vertex,
-                    distanceProperty: DistanceProperty<Weight>.self,
-                    predecessorEdgeProperty: PredecessorEdgeProperty<Edge>.self,
-                    propertyMap: state.properties
-                )
+                return Result(source: state.source, currentVertex: vertex, labels: state.labels)
             }
         }
     }
@@ -259,12 +264,12 @@
 
         @inlinable
         public func distance(of vertex: Vertex) -> Cost<Weight> {
-            propertyMap[vertex][distanceProperty]
+            snapshot.distance(to: vertex, property: distanceProperty)
         }
 
         @inlinable
         public func predecessorEdge(of vertex: Vertex) -> Edge? {
-            propertyMap[vertex][predecessorEdgeProperty]
+            snapshot.predecessor(of: vertex, property: predecessorEdgeProperty)
         }
 
     }

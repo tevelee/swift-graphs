@@ -16,8 +16,10 @@
             func check<S: Sequence>(_ visits: S) throws
             where S.Element: ShortestPathResult<AdjacencyList.VertexDescriptor, AdjacencyList.EdgeDescriptor, Double> {
                 var iterator = visits.makeIterator()
-                let first = try #require(iterator.next())
-                let second = try #require(iterator.next())
+                let initialVisit = iterator.next()
+                let improvedVisit = iterator.next()
+                let first = try #require(initialVisit)
+                let second = try #require(improvedVisit)
                 #expect(first.distance(of: end) == .finite(9))
                 #expect(first.predecessorEdge(of: end) == direct)
                 #expect(second.distance(of: end) == .finite(3))
@@ -27,6 +29,57 @@
             try check(Dijkstra(on: graph, from: start, edgeWeight: weight))
             try check(UniformCostSearch(on: graph, from: start, edgeWeight: weight))
             try check(AStar(on: graph, from: start, edgeWeight: weight, heuristic: .uniform(0.0), calculateTotalCost: +))
+        }
+
+        @Test func callerSuppliedPropertyKeysAreUsedByEveryResult() throws {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let addedEdge = graph.addEdge(from: a, to: b)
+            let edge = try #require(addedEdge)
+            var properties = graph.makeVertexPropertyMap()
+            properties[b][CustomDistance.self] = .finite(7)
+            properties[b][CustomPredecessor.self] = edge
+
+            func check<R: ShortestPathResult>(_ result: R)
+            where R.Vertex == AdjacencyList.VertexDescriptor, R.Edge == AdjacencyList.EdgeDescriptor, R.Weight == Double {
+                #expect(result.distance(of: b) == .finite(7))
+                #expect(result.predecessorEdge(of: b) == edge)
+            }
+            check(
+                Dijkstra<AdjacencyList, Double>.Result(
+                    source: a,
+                    currentVertex: b,
+                    distanceProperty: CustomDistance.self,
+                    predecessorEdgeProperty: CustomPredecessor.self,
+                    propertyMap: properties
+                )
+            )
+            check(
+                UniformCostSearch<AdjacencyList, Double>.Result(
+                    source: a,
+                    currentVertex: b,
+                    distanceProperty: CustomDistance.self,
+                    predecessorEdgeProperty: CustomPredecessor.self,
+                    propertyMap: properties
+                )
+            )
+            check(
+                AStar<AdjacencyList, Double, Double, Double>.Result(
+                    source: a,
+                    currentVertex: b,
+                    gScoreProperty: CustomDistance.self,
+                    predecessorEdgeProperty: CustomPredecessor.self,
+                    propertyMap: properties
+                )
+            )
+        }
+
+        private enum CustomDistance: VertexProperty {
+            static let defaultValue: Cost<Double> = .infinite
+        }
+        private enum CustomPredecessor: VertexProperty {
+            static let defaultValue: AdjacencyList.EdgeDescriptor? = nil
         }
     }
 #endif
