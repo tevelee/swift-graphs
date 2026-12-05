@@ -44,7 +44,7 @@
             on graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
-            var components = SpanningForestComponents(graph.vertices())
+            var components = DisjointSets(graph.vertices())
 
             var mstEdges: [Edge] = []
             var totalWeight = Weight.zero
@@ -52,7 +52,7 @@
             let allEdges = components.weightedEdges(in: graph, weight: edgeWeight) { observation?.receive(.edgeExamined($0)) }
             var iteration = 0
 
-            while components.count > 1 && !allEdges.isEmpty {
+            while components.componentCount > 1 && !allEdges.isEmpty {
                 var cheapest = [Int?](repeating: nil, count: components.vertices.count)
                 for (index, item) in allEdges.enumerated() {
                     let source = components.root(of: item.source)
@@ -66,7 +66,7 @@
                     }
                 }
 
-                let previousCount = components.count
+                let previousCount = components.componentCount
                 for case let index? in cheapest {
                     let item = allEdges[index]
                     let source = components.root(of: item.source)
@@ -75,7 +75,7 @@
                         observation?.receive(.edgeSkipped(item.edge, reason: "Vertices already in same component"))
                         continue
                     }
-                    components.join(source, destination)
+                    components.joinRoots(source, destination)
                     mstEdges.append(item.edge)
                     totalWeight += item.weight
                     observation?.receive(.edgeAdded(item.edge, weight: item.weight))
@@ -83,7 +83,7 @@
                 }
                 observation?.receive(.componentMergeFinished(iteration))
                 iteration += 1
-                if components.count == previousCount { break }
+                if components.componentCount == previousCount { break }
             }
 
             return MinimumSpanningTree(

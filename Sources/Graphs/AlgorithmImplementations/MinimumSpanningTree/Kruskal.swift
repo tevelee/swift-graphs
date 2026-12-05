@@ -44,7 +44,7 @@
             on graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
-            var components = SpanningForestComponents(graph.vertices())
+            var components = DisjointSets(graph.vertices())
 
             var sortedEdges = components.weightedEdges(in: graph, weight: edgeWeight)
             sortedEdges.sort { $0.weight < $1.weight }
@@ -56,7 +56,7 @@
                 let source = components.root(of: item.source)
                 let destination = components.root(of: item.destination)
                 if source != destination {
-                    components.join(source, destination)
+                    components.joinRoots(source, destination)
                     mstEdges.append(item.edge)
                     totalWeight += item.weight
                     observation?.receive(.edgeAdded(item.edge, weight: item.weight))

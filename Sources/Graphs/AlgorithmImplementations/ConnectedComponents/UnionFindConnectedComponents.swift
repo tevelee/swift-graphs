@@ -60,43 +60,7 @@
         public func connectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> ConnectedComponentsResult<Vertex> {
-            var parent: [Vertex: Vertex] = [:]
-            var rank: [Vertex: Int] = [:]
-
-            // Initialize Union-Find data structure
-            for vertex in graph.vertices() {
-                parent[vertex] = vertex
-                rank[vertex] = 0
-            }
-
-            // Find function with path compression
-            func find(_ vertex: Vertex) -> Vertex {
-                guard var currentParent = parent[vertex] else { return vertex }
-                if currentParent != vertex {
-                    currentParent = find(currentParent)
-                    parent[vertex] = currentParent
-                }
-                return currentParent
-            }
-
-            // Union function with union by rank
-            func union(_ x: Vertex, _ y: Vertex) {
-                let rootX = find(x)
-                let rootY = find(y)
-
-                if rootX == rootY { return }
-
-                guard let rankX = rank[rootX], let rankY = rank[rootY] else { return }
-
-                if rankX < rankY {
-                    parent[rootX] = rootY
-                } else if rankX > rankY {
-                    parent[rootY] = rootX
-                } else {
-                    parent[rootY] = rootX
-                    rank[rootX] = rankX + 1
-                }
-            }
+            var sets = DisjointSets(graph.vertices())
 
             // Process all edges to build connected components
             for vertex in graph.vertices() {
@@ -106,19 +70,11 @@
                     observation?.receive(.edgeExamined(edge))
 
                     guard let destination = graph.destination(of: edge) else { continue }
-                    union(vertex, destination)
+                    sets.union(vertex, destination)
                 }
             }
 
-            // Group vertices by their root parent
-            var components: [Vertex: [Vertex]] = [:]
-            for vertex in graph.vertices() {
-                let root = find(vertex)
-                components[root, default: []].append(vertex)
-            }
-
-            // Convert to array of arrays and publish completion events.
-            let result = Array(components.values)
+            let result = sets.groupedVertices()
             for component in result {
                 observation?.receive(.componentFinished(component))
             }
