@@ -441,6 +441,8 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     }
 }
 
+extension DepthFirstSearch.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
 extension DepthFirstSearch.Event: VertexDiscoveredEvent, VertexExaminedEvent, EdgeExaminedEvent {
     @inlinable
     public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
