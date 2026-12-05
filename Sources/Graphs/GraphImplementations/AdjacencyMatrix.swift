@@ -35,7 +35,7 @@ public struct AdjacencyMatrix {
 
 extension AdjacencyMatrix: Graph {
     /// A vertex in the adjacency matrix graph.
-    public struct Vertex: Identifiable, Hashable {
+    public struct Vertex: Identifiable, Hashable, Sendable {
         private let _id: Int
         public var id: some Hashable { _id }
         @usableFromInline
@@ -43,7 +43,7 @@ extension AdjacencyMatrix: Graph {
     }
 
     /// An edge in the adjacency matrix graph.
-    public struct Edge: Identifiable, Hashable {
+    public struct Edge: Identifiable, Hashable, Sendable {
         private let _id: Int
         public var id: some Hashable { _id }
         @usableFromInline

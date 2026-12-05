@@ -38,6 +38,9 @@ where
     }
 }
 
+extension ComplementGraphView: Sendable where Base: Sendable {}
+extension ComplementGraphView.EdgeDescriptor: Sendable where Base.VertexDescriptor: Sendable {}
+
 extension ComplementGraphView: VertexListGraph {
     public typealias Vertices = Base.Vertices
 
