@@ -11,8 +11,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -23,6 +21,8 @@ jobs:
   build:
     name: Build DocC
     runs-on: macos-15
+    outputs:
+      artifact_name: ${{ steps.archive.outputs.name }}
     env:
       GENERATING_DOCS: "1"
     steps:
@@ -39,50 +39,46 @@ jobs:
         # plugin does not accept --enable-all-traits on the command line.
         run: |
           swift package \
-            --allow-writing-to-directory .build/docs \
+            --allow-writing-to-directory docs \
             generate-documentation \
             --target Graphs \
-            --output-path .build/docs \
+            --output-path docs \
             --transform-for-static-hosting \
             --hosting-base-path swift-graphs \
             --warnings-as-errors
 
-  # Deploy to GitHub Pages on every push to main.
+      - name: Package documentation for Pages
+        id: archive
+        if: github.event_name == 'push'
+        working-directory: docs
+        shell: bash
+        run: |
+          # DocC creates a directory per symbol. Each file path already contains its parent directories.
+          find . -type f -print0 | gtar -cf "$RUNNER_TEMP/artifact.tar" --hard-dereference --null -T -
+          echo "name=github-pages-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: ${{ steps.archive.outputs.name }}
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
+
   deploy:
     name: Deploy to GitHub Pages
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push'
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}documentation/graphs
-    env:
-      GENERATING_DOCS: "1"
+      url: ${{ steps.deployment.outputs.page_url }}documentation/graphs/
     steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/swift-build-env
-        with:
-          xcode-version: "26.0"
-
-      - name: Resolve swift-docc-plugin
-        run: swift package resolve
-
-      - name: Build documentation
-        run: |
-          swift package \
-            --allow-writing-to-directory ./docs \
-            generate-documentation \
-            --target Graphs \
-            --output-path ./docs \
-            --transform-for-static-hosting \
-            --hosting-base-path swift-graphs
-
-      - uses: actions/configure-pages@v6
-
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: docs
-
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
