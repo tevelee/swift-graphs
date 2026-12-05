@@ -1,0 +1,46 @@
+import Benchmark
+import Graphs
+
+func registerSearchSnapshotBenchmarks() {
+    let source = GridGraph.Vertex(x: 0, y: 0)
+    let weight = CostDefinition<GridGraph, UInt>.uniform(1)
+    let configuration = Benchmark.Configuration(metrics: [.wallClock], warmupIterations: 1, maxDuration: .seconds(1), maxIterations: 15)
+
+    for count in [1_000, 4_000] {
+        let corridor = GridGraph(width: count, height: 1, allowedDirections: [.right])
+        let dijkstra = Dijkstra(on: corridor, from: source, edgeWeight: weight)
+        let aStar = AStar(on: corridor, from: source, edgeWeight: weight, heuristic: .uniform(UInt.zero), calculateTotalCost: +)
+        let uniform = UniformCostSearch(on: corridor, from: source, edgeWeight: weight)
+        let dfs = DepthFirstSearch(on: corridor, from: source)
+
+        Benchmark("Snapshots/Dijkstra/previous-\(count)", configuration: configuration) { _ in keepPreviousVisit(dijkstra) }
+        Benchmark("Snapshots/AStar/previous-\(count)", configuration: configuration) { _ in keepPreviousVisit(aStar) }
+        Benchmark("Snapshots/UniformCost/previous-\(count)", configuration: configuration) { _ in keepPreviousVisit(uniform) }
+        Benchmark("Snapshots/DFS/previous-\(count)", configuration: configuration) { _ in keepPreviousVisit(dfs) }
+        Benchmark("Snapshots/Dijkstra/stream-\(count)", configuration: configuration) { _ in
+            for visit in dijkstra { blackHole(visit.currentDistance()) }
+        }
+    }
+
+    for count in [4_000, 16_000] {
+        let corridor = GridGraph(width: count, height: 1, allowedDirections: [.right])
+        let end = GridGraph.Vertex(x: count - 1, y: 0)
+        Benchmark("Reconstruction/BFS/corridor-\(count)", configuration: configuration) { benchmark in
+            let visit = BreadthFirstSearch(on: corridor, from: source).first { $0.currentVertex == end }!
+            benchmark.startMeasurement()
+            blackHole(visit.path(to: end, in: corridor))
+            benchmark.stopMeasurement()
+        }
+    }
+}
+
+/// Models a consumer comparing successive visits. Only two snapshots coexist.
+private func keepPreviousVisit<S: Sequence>(_ visits: S) {
+    var iterator = visits.makeIterator()
+    var previous: S.Element?
+    while let next = withExtendedLifetime(previous, { iterator.next() }) {
+        blackHole(previous)
+        previous = next
+    }
+    blackHole(previous)
+}
