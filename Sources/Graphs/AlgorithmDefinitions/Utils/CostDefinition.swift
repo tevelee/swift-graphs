@@ -39,6 +39,14 @@ extension CostDefinition {
     }
 }
 
+extension CostDefinition where Graph.EdgeDescriptor: Hashable {
+    /// Reads costs from a dictionary, using `fallback` for edges without an entry.
+    @inlinable
+    public static func map(_ costs: [Graph.EdgeDescriptor: Cost], default fallback: Cost) -> Self {
+        .map(DictionaryPropertyMap(costs, defaultValue: fallback))
+    }
+}
+
 extension CostDefinition where Cost == UInt {
     /// A cost definition that returns a unit cost (1) for all edges.
     @inlinable

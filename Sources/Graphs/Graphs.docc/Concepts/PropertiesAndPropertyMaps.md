@@ -75,6 +75,21 @@ For another storage layout, implement the read/write subscript of ``MutablePrope
 For hashable vertices, omit `storingIn:` to get a dictionary. Passing an initial
 map by value also returns a populated map of its concrete type.
 
+For edge costs supplied by the caller, a native dictionary can specify just the
+exceptions to a common cost. Here the express link costs 9 and each local link
+costs 1. The same `CostDefinition` factories work for weights, capacities, and
+unit costs in algorithms that accept those inputs.
+
+```swift
+let transit = InlineGraph(edges: [(0, 2), (0, 1), (1, 2)])
+let tariffs = [SimpleEdge(source: 0, destination: 2): 9]
+let prices = transit.shortestDistances(from: 0, using: .dijkstra(weight: .map(tariffs, default: 1)))
+precondition(prices[2] == 2)
+```
+
+Outside a cost definition, wrap existing entries with
+`DictionaryPropertyMap(tariffs, defaultValue: 1)` to use them with any property-map consumer.
+
 For sparse storage with hashable keys, ``DictionaryPropertyMap`` stores an entry
 for each key you write and returns its configured default for missing keys.
 With the GridGraph trait, `grid.vertexMap(repeating:)` allocates one value per cell.

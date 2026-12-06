@@ -5,7 +5,7 @@
 /// vertex and edge properties in graphs.
 public struct DictionaryPropertyMap<Key: Hashable, Value> {
     @usableFromInline
-    var values: [Key: Value] = [:]
+    var values: [Key: Value]
     public let defaultValue: Value
 
     /// Creates a new dictionary property map.
@@ -13,6 +13,13 @@ public struct DictionaryPropertyMap<Key: Hashable, Value> {
     /// - Parameter defaultValue: The value to return for keys that haven't been set
     @inlinable
     public init(defaultValue: Value) {
+        self.init([:], defaultValue: defaultValue)
+    }
+
+    /// Creates a map containing the supplied entries, returning `defaultValue` for missing keys.
+    @inlinable
+    public init(_ values: [Key: Value], defaultValue: Value) {
+        self.values = values
         self.defaultValue = defaultValue
     }
 

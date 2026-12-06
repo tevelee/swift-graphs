@@ -2,6 +2,16 @@ import Graphs
 import Testing
 
 struct DictionaryPropertyMapTests {
+    @Test func existingEntriesKeepStoredNilDistinctFromAMissingKey() {
+        let labels: [String: String?] = ["sensor": nil]
+        var map = DictionaryPropertyMap(labels, defaultValue: "unknown")
+        #expect(map["sensor"] == nil)
+        #expect(map["other"] == "unknown")
+        map["sensor"] = "online"
+        #expect(map["sensor"] == "online")
+        #expect(labels.values.first == .some(nil))
+    }
+
     @Test func removingEntriesRestoresTheConfiguredDefault() {
         var labels = DictionaryPropertyMap<String, String>(defaultValue: "unknown")
         labels["sensor"] = "online"

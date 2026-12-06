@@ -27,6 +27,16 @@
             #expect(legs[2] == 1)
         }
 
+        @Test func dictionaryCostsUseAnExplicitFallback() {
+            let direct = SimpleEdge(source: 0, destination: 2)
+            let tariffs = [direct: 9]
+            let routes = InlineGraph(edges: [(0, 2), (0, 1), (1, 2)])
+            let fares = routes.shortestDistances(from: 0, using: .dijkstra(weight: .map(tariffs, default: 1)))
+            #expect(fares[2] == 2)
+            let metered = routes.shortestDistances(from: 0, using: .dijkstra(weight: .map(tariffs, default: 10)))
+            #expect(metered[2] == 9)
+        }
+
         @Test func dijkstraReadsCostsFromAnExternalMap() {
             let routes = InlineGraph(edges: [(0, 2), (0, 1), (1, 2)])
             let path = routes.shortestPath(from: 0, to: 2, using: .dijkstra(weight: .map(Fares())))
