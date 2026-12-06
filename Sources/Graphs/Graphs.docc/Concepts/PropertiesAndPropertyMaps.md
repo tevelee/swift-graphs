@@ -179,6 +179,17 @@ let paths = DictionaryPropertyMap(defaultValue: 0).tabulating(downstreamFirst) {
 Choose the order and storage independently. For a grid, `grid.vertexMap(repeating:)` stores
 the same recurrence in a dense array. Tabulation follows the order supplied by the caller.
 
+Use `tabulate(_:_:)` to update an existing map in place. For example, a scheduler
+can pass just the affected jobs in dependency order. Each lookup sees the latest
+finish time, including those of jobs outside the update. If evaluation throws,
+earlier updates remain available.
+
+```swift
+finishTimes.tabulate(affectedJobsInOrder) { job, finishOf in
+    duration[job] + (dependencies[job].map(finishOf).max() ?? 0)
+}
+```
+
 ## Custom Properties
 
 Extend property types with your own data using the type-safe property system:

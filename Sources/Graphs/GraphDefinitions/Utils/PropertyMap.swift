@@ -46,9 +46,22 @@ extension MutablePropertyMap {
         _ keys: some Sequence<Key>,
         _ evaluate: (Key, (Key) -> Value) throws -> Value
     ) rethrows -> Self {
-        try keys.reduce(into: self) { table, key in
-            let value = try evaluate(key) { table[$0] }
-            table[key] = value
+        var table = self
+        try table.tabulate(keys, evaluate)
+        return table
+    }
+
+    /// Updates the supplied keys in order, reading seed values and prior writes from this map.
+    ///
+    /// If evaluation throws, completed writes remain in the map and the failing step is skipped.
+    @inlinable
+    public mutating func tabulate(
+        _ keys: some Sequence<Key>,
+        _ evaluate: (Key, (Key) -> Value) throws -> Value
+    ) rethrows {
+        for key in keys {
+            let value = try evaluate(key) { self[$0] }
+            self[key] = value
         }
     }
 
