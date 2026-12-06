@@ -516,6 +516,23 @@ let assignedShift = partners[worker]
 let assignedWorker = partners[shift]
 ```
 
+### Ranking articles for a particular audience
+
+A read-only map supplies readership weights for random jumps and dead ends. The
+weights must be finite and nonnegative, with a positive total on a nonempty graph.
+A writable map receives the raw probabilities. Both maps are independently optional.
+
+```swift
+let articles = InlineGraph(edges: [("Hardware", "Index"), ("Billing", "Index")])
+let readership = DictionaryPropertyMap(["Hardware": 4.0, "Billing": 1.0], defaultValue: 0)
+var scores = DictionaryPropertyMap<String, Double>(defaultValue: 0)
+let status = try articles.centrality(storingIn: &scores, using: .pageRank(personalization: readership))
+let billingRank = scores["Billing"]
+
+let uniform = articles.centrality(using: .pageRank())
+let personalized = try articles.centrality(using: .pageRank(personalization: readership))
+```
+
 ### Predecessor Map (Path Reconstruction)
 
 ```swift

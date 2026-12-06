@@ -1,5 +1,15 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    import OrderedCollections
+    /// The number of completed iterations and whether the scores met the convergence tolerance.
+    public struct PageRankConvergence: Equatable, Sendable {
+        public let iterations: Int
+        public let converged: Bool
+
+        @inlinable
+        public init(iterations: Int, converged: Bool) {
+            self.iterations = iterations
+            self.converged = converged
+        }
+    }
 
     /// PageRank centrality algorithm implementation.
     ///
@@ -12,7 +22,7 @@
     /// (dangling nodes) redistribute their rank uniformly to all vertices.
     ///
     /// - Complexity: O(k × (V + E)) where k is the number of iterations until convergence
-    public struct PageRankCentralityAlgorithm<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph>: CentralityAlgorithm
+    public struct PageRankCentralityAlgorithm<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm
     where Graph.VertexDescriptor: Hashable {
         public typealias Event = PageRankCentrality<Graph>.Event
 
@@ -52,13 +62,17 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            let pagerank = PageRankCentrality(on: graph, dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance)
-            return pagerank.compute(observation: observation)
+            computation(on: graph).compute(observation: observation)
+        }
+
+        @inlinable
+        func computation(on graph: Graph) -> PageRankCentrality<Graph> {
+            PageRankCentrality(on: graph, dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance)
         }
     }
 
     /// PageRank computation implementation.
-    public struct PageRankCentrality<Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph> where Graph.VertexDescriptor: Hashable {
+    public struct PageRankCentrality<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
         /// A completed PageRank iteration.
         public struct IterationSnapshot {
             /// The zero-based iteration index.
@@ -132,89 +146,77 @@
         public func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
+            var scores = DictionaryPropertyMap<Graph.VertexDescriptor, Double>(defaultValue: 0)
+            _ = compute(storingIn: &scores, observation: observation)
+            return CentralityResult(values: scores.values)
+        }
+
+        /// Writes raw PageRank probabilities for the graph’s vertices using uniform random jumps.
+        @inlinable
+        public func compute(
+            storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
+            observation: AlgorithmObservation<Event>? = nil
+        ) -> PageRankConvergence {
             let vertices = Array(graph.vertices())
+            let weight = vertices.isEmpty ? 0 : 1 / Double(vertices.count)
+            return compute(
+                vertices: vertices,
+                distribution: Array(repeating: weight, count: vertices.count),
+                storingIn: &scores,
+                observation: observation
+            )
+        }
 
-            // Handle empty graph
-            guard !vertices.isEmpty else {
-                return CentralityResult(values: [:])
+        @usableFromInline
+        func compute(
+            vertices: [Graph.VertexDescriptor],
+            distribution: [Double],
+            storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
+            observation: AlgorithmObservation<Event>?
+        ) -> PageRankConvergence {
+            var rank = distribution
+            defer {
+                for (vertex, value) in zip(vertices, rank) { scores[vertex] = value }
             }
+            guard vertices.count > 1 else { return .init(iterations: 0, converged: true) }
+            guard maxIterations > 0 else { return .init(iterations: 0, converged: false) }
 
-            // Handle single vertex graph
-            guard vertices.count > 1 else {
-                return CentralityResult(values: [vertices[0]: 1.0])
-            }
-
-            let n = Double(vertices.count)
-            var rank = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 1.0 / n) })
-            var newRank: [Graph.VertexDescriptor: Double] = [:]
-
-            // Precompute out-degrees for performance
-            var outDegrees: [Graph.VertexDescriptor: Int] = [:]
-            var danglingNodes: Set<Graph.VertexDescriptor> = []
+            // Index links once. Each parallel link carries its own share of the source's rank.
+            let index = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
+            var offsets = [0]
+            var destinations: [Int] = []
             for vertex in vertices {
-                let outDegree = graph.outDegree(of: vertex)
-                outDegrees[vertex] = outDegree
-                if outDegree == 0 {
-                    danglingNodes.insert(vertex)
+                for neighbor in graph.successors(of: vertex) {
+                    if let i = index[neighbor] { destinations.append(i) }
                 }
+                offsets.append(destinations.count)
             }
 
+            var next = Array(repeating: 0.0, count: rank.count)
             for iteration in 0 ..< maxIterations {
                 observation?.receive(.iterationStarted(iteration))
-
-                // Initialize new rank with damping factor (random jump probability)
-                let randomJump = (1.0 - dampingFactor) / n
-                for vertex in vertices {
-                    newRank[vertex] = randomJump
+                var dangling = 0.0
+                for i in rank.indices where offsets[i] == offsets[i + 1] { dangling += rank[i] }
+                let restart = 1 - dampingFactor + dampingFactor * dangling
+                for i in rank.indices { next[i] = restart * distribution[i] }
+                for i in rank.indices {
+                    let links = offsets[i] ..< offsets[i + 1]
+                    guard !links.isEmpty else { continue }
+                    let share = dampingFactor * rank[i] / Double(links.count)
+                    for link in links { next[destinations[link]] += share }
                 }
-
-                // Distribute rank from each vertex to its neighbors
-                for vertex in vertices {
-                    let outDegree = outDegrees[vertex] ?? 0
-                    guard outDegree > 0 else { continue }
-
-                    guard let vertexRank = rank[vertex] else { continue }
-                    let contribution = dampingFactor * vertexRank / Double(outDegree)
-
-                    for edge in graph.outgoingEdges(of: vertex) {
-                        if let neighbor = graph.destination(of: edge) {
-                            newRank[neighbor, default: 0.0] += contribution
-                        }
-                    }
+                var change = 0.0
+                for i in rank.indices { change = max(change, abs(next[i] - rank[i])) }
+                swap(&rank, &next)
+                let converged = change < tolerance
+                if let observation {
+                    let snapshot = IterationSnapshot(iteration: iteration, values: Dictionary(uniqueKeysWithValues: zip(vertices, rank)))
+                    observation.receive(.iterationFinished(snapshot))
+                    if converged { observation.receive(.converged(snapshot)) }
                 }
-
-                // Handle dangling nodes: redistribute their rank uniformly
-                if !danglingNodes.isEmpty {
-                    let danglingRank = danglingNodes.reduce(0.0) { $0 + (rank[$1] ?? 0.0) }
-                    let danglingContribution = dampingFactor * danglingRank / n
-                    for vertex in vertices {
-                        newRank[vertex, default: 0.0] += danglingContribution
-                    }
-                }
-
-                let snapshot = IterationSnapshot(iteration: iteration, values: newRank)
-                observation?.receive(.iterationFinished(snapshot))
-
-                // Check for convergence
-                var maxDiff = 0.0
-                for vertex in vertices {
-                    let newValue = newRank[vertex] ?? 0.0
-                    let oldValue = rank[vertex] ?? 0.0
-                    let diff = abs(newValue - oldValue)
-                    maxDiff = max(maxDiff, diff)
-                }
-
-                if maxDiff < tolerance {
-                    observation?.receive(.converged(snapshot))
-                    return CentralityResult(values: newRank)
-                }
-
-                rank = newRank
-                newRank = [:]
+                if converged { return .init(iterations: iteration + 1, converged: true) }
             }
-
-            return CentralityResult(values: rank)
+            return .init(iterations: maxIterations, converged: false)
         }
     }
-
 #endif
