@@ -143,6 +143,22 @@ properties[1].label = "Vertex 1"
 - Default implementation
 - Used internally by all standard graph types
 
+### Tabulating values in dependency order
+
+On an acyclic network, the number of paths from a vertex to an outlet is the sum of the
+counts at its successors. DFS postorder visits those successors first. Each lookup in
+the recurrence reads an earlier result or a seed value from the map.
+
+```swift
+let downstreamFirst = network.search(from: start, using: .dfs(order: .postorder))
+let paths = DictionaryPropertyMap(defaultValue: 0).tabulating(downstreamFirst) { vertex, pathsFrom in
+    vertex == outlet ? 1 : network.successors(of: vertex).reduce(0) { $0 + pathsFrom($1) }
+}
+```
+
+Choose the order and storage independently. For a grid, `grid.vertexMap(repeating:)` stores
+the same recurrence in a dense array. Tabulation follows the order supplied by the caller.
+
 ## Custom Properties
 
 Extend property types with your own data using the type-safe property system:

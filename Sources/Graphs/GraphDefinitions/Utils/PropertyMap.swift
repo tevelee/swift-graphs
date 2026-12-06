@@ -36,6 +36,22 @@ public protocol MutablePropertyMap<Key, Value>: PropertyMap {
 }
 
 extension MutablePropertyMap {
+    /// Builds a table by evaluating keys in the supplied dependency order.
+    ///
+    /// Each step reads seed values and results from earlier steps, then replaces the value for
+    /// its key. Supply a dependency-first order for an acyclic recurrence, such as DFS postorder
+    /// when a vertex depends on its successors. The map determines storage and lookup cost.
+    @inlinable
+    public func tabulating(
+        _ keys: some Sequence<Key>,
+        _ evaluate: (Key, (Key) -> Value) throws -> Value
+    ) rethrows -> Self {
+        try keys.reduce(into: self) { table, key in
+            let value = try evaluate(key) { table[$0] }
+            table[key] = value
+        }
+    }
+
     /// Restores the supplied fallback value for maps without removable entries.
     @inlinable
     public mutating func removeValue(forKey key: Key, defaultValue: @autoclosure () -> Value) {
