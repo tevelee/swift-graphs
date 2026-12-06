@@ -88,6 +88,30 @@ for origin in ["depot", "terminal"] {
 }
 ```
 
+### Writing a field of an existing collection
+
+When the application already owns records, project a writable field of those
+records as the algorithm's map. Here `Stop.index` selects the station record
+and `Station.hops` receives the result.
+
+```swift
+struct Station {
+    var name: String
+    var hops: Int?
+}
+
+var stations = ["Depot", "Junction", "Terminal", "Isolated"].map { Station(name: $0) }
+stations.withPropertyMap(for: \.hops, index: \Stop.index) { hops in
+    routes.unweightedDistances(from: start, storingIn: &hops)
+}
+precondition(stations[end.index].hops == 1 && stations[isolated.index].hops == nil)
+```
+
+Omit `index:` when descriptors already are collection indices. The adapter works
+with any `MutableCollection`, including slices with nonzero start indices. Pass
+`\.self` as the field to use a collection of values directly. Writes made before
+an error are visible in the collection when the closure throws.
+
 ### Tabulating values in dependency order
 
 On an acyclic network, the number of paths from a vertex to an outlet is the sum of the
