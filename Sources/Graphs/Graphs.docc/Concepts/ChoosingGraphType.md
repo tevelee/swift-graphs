@@ -530,22 +530,25 @@ let graph = StorageBackedAdjacencyList(
 var graph = AdjacencyMatrix(reservingCapacity: 1000)
 ```
 
-### For `LazyIncidenceGraph`
+### Reusing computed edges
+
+A memoized view computes each outgoing edge list on its first lookup. Reuse the view across
+searches to share those lists. Call `invalidate()` if the underlying topology changes.
 
 ```swift
-// Cache computed edges if they're expensive
-class CachedLazyIncidenceGraph {
-    var cache: [Vertex: [Vertex]] = [:]
-    
-    func neighbors(of v: Vertex) -> [Vertex] {
-        if let cached = cache[v] {
-            return cached
-        }
-        let computed = expensiveComputation(v)
-        cache[v] = computed
-        return computed
-    }
-}
+let network = LazyIncidenceGraph(neighbors: neighbors)
+let cached = network.memoized()
+```
+
+For repeated queries over a finite region, take a snapshot. It visits each reachable
+vertex once and owns its adjacency lists and endpoints. Original descriptors still work,
+including on filtered and reversed views. A vertex-list graph also supports `snapshot()`
+to include every component. Edge weights held in a separate property map can still be
+looked up with the captured descriptors.
+
+```swift
+let region = network.snapshot(reachableFrom: [start])
+let distances = region.unweightedDistances(from: start)
 ```
 
 ## Next Steps

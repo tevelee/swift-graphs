@@ -1,0 +1,68 @@
+import OrderedCollections
+
+/// A stored copy of a finite graph's outgoing incidences, using the original vertex and edge descriptors.
+/// Subsequent queries read only the snapshot. Properties stored separately on the base graph stay on the base.
+public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGraph, VertexListGraph, EdgeListGraph {
+    @usableFromInline let outgoing: OrderedDictionary<Vertex, [Edge]>
+    @usableFromInline let endpoints: [Edge: (source: Vertex, destination: Vertex)]
+    public let edgeCount: Int
+
+    @inlinable
+    init(of graph: some IncidenceGraph<Vertex, Edge>, reachableFrom roots: some Sequence<Vertex>) {
+        var outgoing: OrderedDictionary<Vertex, [Edge]> = [:]
+        var endpoints: [Edge: (source: Vertex, destination: Vertex)] = [:]
+        var edgeCount = 0
+
+        for root in roots { outgoing[root] = [] }
+        // The ordered keys double as the queue of discovered vertices.
+        var next = 0
+        while next < outgoing.count {
+            let vertex = outgoing.keys[next]
+            next += 1
+            var edges: [Edge] = []
+            for edge in graph.outgoingEdges(of: vertex) {
+                guard let destination = graph.destination(of: edge) else { continue }
+                if outgoing[destination] == nil { outgoing[destination] = [] }
+                edges.append(edge)
+                endpoints[edge] = (vertex, destination)
+            }
+            outgoing[vertex] = edges
+            edgeCount += edges.count
+        }
+        self.outgoing = outgoing
+        self.endpoints = endpoints
+        self.edgeCount = edgeCount
+    }
+
+    @inlinable public func vertices() -> OrderedSet<Vertex> { outgoing.keys }
+    @inlinable public var vertexCount: Int { outgoing.count }
+    @inlinable public func outgoingEdges(of vertex: Vertex) -> [Edge] { outgoing[vertex] ?? [] }
+    @inlinable public func outDegree(of vertex: Vertex) -> Int { outgoing[vertex]?.count ?? 0 }
+    @inlinable public func source(of edge: Edge) -> Vertex? { endpoints[edge]?.source }
+    @inlinable public func destination(of edge: Edge) -> Vertex? { endpoints[edge]?.destination }
+
+    /// Enumerates outgoing incidences in vertex order, including repeated edges.
+    @inlinable public func edges() -> some Sequence<Edge> { outgoing.values.joined() }
+}
+
+extension IncidenceSnapshot: Sendable where Vertex: Sendable, Edge: Sendable {}
+
+extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+    /// Captures the finite subgraph reachable from the roots, including isolated roots.
+    ///
+    /// Reads each discovered vertex's outgoing sequence once in breadth-first order. Each
+    /// sequence keeps its iteration order and multiplicity. Edges without a destination are skipped.
+    /// Expected time and space are O(V + E) for the reachable vertices and incidences.
+    @inlinable
+    public func snapshot(reachableFrom roots: some Sequence<VertexDescriptor>) -> IncidenceSnapshot<VertexDescriptor, EdgeDescriptor> {
+        IncidenceSnapshot(of: self, reachableFrom: roots)
+    }
+}
+
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+    /// Captures every component in vertex iteration order, including isolated vertices.
+    @inlinable
+    public func snapshot() -> IncidenceSnapshot<VertexDescriptor, EdgeDescriptor> {
+        snapshot(reachableFrom: vertices())
+    }
+}
