@@ -42,6 +42,57 @@ extension LazyIncidenceGraph: IncidenceGraph {
 }
 
 extension LazyIncidenceGraph {
+    /// Returns a view that enumerates the supplied vertices and computes outgoing edges on demand.
+    ///
+    /// Supply every vertex exactly once, including isolated vertices and both endpoints of
+    /// every edge. The collection defines the iteration order. Creating the view and listing
+    /// or counting its vertices never calls the edge provider.
+    @inlinable
+    public func withVertices<Vertices: Collection<Vertex>>(_ vertices: Vertices) -> WithVertices<Vertices> {
+        WithVertices(base: self, vertices: vertices)
+    }
+
+    /// A lazy incidence graph with a caller-supplied collection of all its vertices.
+    public struct WithVertices<Vertices: Collection<Vertex>>: IncidenceGraph, VertexListGraph {
+        /// The graph that provides outgoing edges.
+        public let base: LazyIncidenceGraph
+
+        @usableFromInline
+        let vertexList: Vertices
+
+        @usableFromInline
+        init(base: LazyIncidenceGraph, vertices: Vertices) {
+            self.base = base
+            self.vertexList = vertices
+        }
+
+        /// Returns the supplied collection in its original order.
+        @inlinable
+        public func vertices() -> Vertices { vertexList }
+
+        /// The number of vertices in the supplied collection.
+        @inlinable
+        public var vertexCount: Int { vertexList.count }
+
+        /// Computes the outgoing edges of the given vertex.
+        @inlinable
+        public func outgoingEdges(of vertex: Vertex) -> Edges { base.outgoingEdges(of: vertex) }
+
+        /// Returns the source of the given edge.
+        @inlinable
+        public func source(of edge: Edge) -> Vertex? { base.source(of: edge) }
+
+        /// Returns the destination of the given edge.
+        @inlinable
+        public func destination(of edge: Edge) -> Vertex? { base.destination(of: edge) }
+
+        /// Computes the number of outgoing edges of the given vertex.
+        @inlinable
+        public func outDegree(of vertex: Vertex) -> Int { base.outDegree(of: vertex) }
+    }
+}
+
+extension LazyIncidenceGraph {
     @inlinable
     public init<Neighbors: Collection<Vertex>>(neighbors: @escaping (VertexDescriptor) -> Neighbors)
     where Edges == LazyMapCollection<Neighbors, SimpleEdge<Vertex>> {

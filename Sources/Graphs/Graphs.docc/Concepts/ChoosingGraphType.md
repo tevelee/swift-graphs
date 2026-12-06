@@ -311,6 +311,18 @@ let lazyGraph = LazyIncidenceGraph { vertex in
 }
 ```
 
+When you know every vertex, use `withVertices(_:)` to run algorithms that need a
+vertex list. Include each vertex once, even if it has no edges. In this example,
+topological sort includes the independent lint task and places compilation before linking.
+
+```swift
+let tasks = LazyIncidenceGraph(neighbors: { (task: String) in
+    task == "compile" ? ["link"] : []
+}).withVertices(["link", "lint", "compile"])
+
+let buildOrder = tasks.topologicalSort().sortedVertices  // Requires the Connectivity trait.
+```
+
 **Characteristics:**
 - **Space complexity:** O(1) for structure
 - Edges computed when needed
@@ -325,7 +337,7 @@ let lazyGraph = LazyIncidenceGraph { vertex in
 **Disadvantages:**
 - ❌ Recomputation if not cached
 - ❌ Harder to reason about
-- ❌ No edge/vertex enumeration
+- ❌ Vertex enumeration requires a supplied collection, and the graph has no global edge list
 
 **Use when:**
 - Graph too large for memory
