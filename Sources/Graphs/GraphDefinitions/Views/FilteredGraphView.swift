@@ -115,14 +115,29 @@ extension FilteredGraphView: IncidenceGraph {
             self.vertexOk = vertexOk
             self.edgeOk = edgeOk
         }
+        @inlinable
         public func makeIterator() -> Iterator {
-            Iterator(baseIterator: base.outgoingEdges(of: vertex).makeIterator(), base: base, edgeOk: edgeOk, vertexOk: vertexOk)
+            Iterator(self)
         }
         public struct Iterator: IteratorProtocol {
+            @usableFromInline
             var baseIterator: Base.OutgoingEdges.Iterator
+            @usableFromInline
             let base: Base
+            @usableFromInline
             let edgeOk: (Base.EdgeDescriptor) -> Bool
+            @usableFromInline
             let vertexOk: (Base.VertexDescriptor) -> Bool
+
+            @inlinable
+            internal init(_ edges: OutgoingEdges) {
+                baseIterator = edges.base.outgoingEdges(of: edges.vertex).makeIterator()
+                base = edges.base
+                edgeOk = edges.edgeOk
+                vertexOk = edges.vertexOk
+            }
+
+            @inlinable
             public mutating func next() -> Base.EdgeDescriptor? {
                 while let e = baseIterator.next() {
                     guard edgeOk(e), let d = base.destination(of: e), vertexOk(d) else { continue }
