@@ -14,12 +14,40 @@ public protocol ColoringAlgorithm<Graph, Color>: AlgorithmObserving {
     ///   - observation: An optional algorithm observation.
     /// - Returns: The graph coloring result.
     func color(graph: Graph, observation: AlgorithmObservation<Event>?) -> GraphColoring<Graph.VertexDescriptor, Color>
+
+    /// Writes each vertex’s color to the supplied map.
+    func color(
+        graph: Graph,
+        storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
+        observation: AlgorithmObservation<Event>?
+    ) -> ColoringSummary
+}
+
+/// The number of colors assigned and whether every edge joins distinct colors.
+public struct ColoringSummary: Sendable {
+    public let colorCount: Int
+    public let isProper: Bool
+
+    @inlinable
+    public init(colorCount: Int, isProper: Bool) {
+        self.colorCount = colorCount
+        self.isProper = isProper
+    }
 }
 
 extension ObservedAlgorithm: ColoringAlgorithm where Base: ColoringAlgorithm {
     @inlinable
     public func color(graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> GraphColoring<Base.Graph.VertexDescriptor, Base.Color> {
         base.color(graph: graph, observation: self.observation.followed(by: observation))
+    }
+
+    @inlinable
+    public func color(
+        graph: Base.Graph,
+        storingIn colors: inout some MutablePropertyMap<Base.Graph.VertexDescriptor, Base.Color?>,
+        observation: AlgorithmObservation<Base.Event>?
+    ) -> ColoringSummary {
+        base.color(graph: graph, storingIn: &colors, observation: self.observation.followed(by: observation))
     }
 }
 
@@ -83,6 +111,15 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         using algorithm: some ColoringAlgorithm<Self, Color>
     ) -> GraphColoring<VertexDescriptor, Color> {
         algorithm.color(graph: self, observation: nil)
+    }
+
+    /// Colors this graph with the selected algorithm and replaces colors for its vertices.
+    @inlinable
+    public func colorGraph<Color>(
+        storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>,
+        using algorithm: some ColoringAlgorithm<Self, Color>
+    ) -> ColoringSummary {
+        algorithm.color(graph: self, storingIn: &colors, observation: nil)
     }
 }
 
@@ -150,5 +187,17 @@ extension ColoringAlgorithm {
     @inlinable
     public func color(graph: Graph) -> GraphColoring<Graph.VertexDescriptor, Color> {
         color(graph: graph, observation: nil)
+    }
+
+    /// Copies the assignments of a result-producing algorithm to a caller-owned map.
+    @inlinable
+    public func color(
+        graph: Graph,
+        storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
+        observation: AlgorithmObservation<Event>?
+    ) -> ColoringSummary {
+        let result = color(graph: graph, observation: observation)
+        for vertex in graph.vertices() { colors[vertex] = result.color(for: vertex) }
+        return ColoringSummary(colorCount: result.colorCount, isProper: result.isProper)
     }
 }

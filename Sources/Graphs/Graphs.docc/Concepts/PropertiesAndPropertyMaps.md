@@ -487,28 +487,20 @@ let total = pipes.maximumFlow(
 let backupLoad = loads[backupPipe]
 ```
 
-### Color Map (Graph Coloring)
+### Assigning colors to existing records
+
+An exam scheduler can expose its optional slot field as a color map. Every edge makes
+its endpoints conflict. A self-loop makes `plan.isProper` false.
 
 ```swift
-// Store vertex colors
-var colors: [VertexID: Int] = [:]
-
-for vertex in graph.vertices() {
-    // Find unused color
-    var usedColors: Set<Int> = []
-    for neighbor in graph.successors(of: vertex) {
-        if let color = colors[neighbor] {
-            usedColors.insert(color)
-        }
-    }
-    
-    // Assign first unused color
-    var color = 0
-    while usedColors.contains(color) {
-        color += 1
-    }
-    colors[vertex] = color
+struct Exam { var slot: Int? }
+let conflicts = InlineGraph(edges: [("Math", "Physics"), ("Physics", "Chemistry")])
+var exams: [String: Exam] = [:]
+let makeExam: (String) -> Exam = { _ in Exam() }
+let plan = exams.withPropertyMap(for: \.slot, default: makeExam) { slots in
+    conflicts.colorGraph(storingIn: &slots)
 }
+let mathSlot = exams["Math"]?.slot
 ```
 
 ### Predecessor Map (Path Reconstruction)

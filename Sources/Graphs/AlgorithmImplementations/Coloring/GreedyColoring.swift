@@ -72,86 +72,26 @@
             graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> GraphColoring<Graph.VertexDescriptor, Color> {
-            var vertexColors: [Graph.VertexDescriptor: Color] = [:]
-            var usedColors: Set<Color> = []
-
-            // Get all vertices
-            let vertices = Array(graph.vertices())
-
-            // If no vertices, return empty coloring
-            guard !vertices.isEmpty else {
-                return GraphColoring<Graph.VertexDescriptor, Color>(vertexColors: [:], isProper: true)
-            }
-
-            // Color the first vertex with color 0
-            let firstColor = Color(integerValue: 0)
-            vertexColors[vertices[0]] = firstColor
-            usedColors.insert(firstColor)
-            observation?.receive(.vertexExamined(vertices[0]))
-            observation?.receive(.colorAssigned(vertex: vertices[0], color: firstColor))
-
-            // Color remaining vertices
-            for i in 1 ..< vertices.count {
-                let vertex = vertices[i]
-                observation?.receive(.vertexExamined(vertex))
-
-                let neighbors = Set(graph.successors(of: vertex))
-
-                // Examine edges to neighbors
-                for edge in graph.outgoingEdges(of: vertex) {
-                    observation?.receive(.edgeExamined(edge))
-                }
-
-                // Find the smallest available color
-                var colorIndex = 0
-                var assignedColor: Color?
-
-                while assignedColor == nil {
-                    let candidateColor = Color(integerValue: colorIndex)
-
-                    // Check if this color is used by any neighbor
-                    let isColorUsedByNeighbor = neighbors.contains { neighbor in
-                        if let neighborColor = vertexColors[neighbor] {
-                            return neighborColor == candidateColor
-                        }
-                        return false
-                    }
-
-                    if !isColorUsedByNeighbor {
-                        assignedColor = candidateColor
-                    } else {
-                        colorIndex += 1
-                    }
-                }
-
-                vertexColors[vertex] = assignedColor!
-                usedColors.insert(assignedColor!)
-                observation?.receive(.colorAssigned(vertex: vertex, color: assignedColor!))
-            }
-
-            // Check if the coloring is proper
-            let isProper = checkProperColoring(in: graph, vertexColors: vertexColors)
-
-            return GraphColoring(vertexColors: vertexColors, isProper: isProper)
+            var colors = SparsePropertyMap<Graph.VertexDescriptor, Color>()
+            let summary = color(graph: graph, storingIn: &colors, observation: observation)
+            return GraphColoring(vertexColors: colors.values, isProper: summary.isProper)
         }
 
-        @usableFromInline
-        func checkProperColoring(
-            in graph: Graph,
-            vertexColors: [Graph.VertexDescriptor: Color]
-        ) -> Bool {
-            for vertex in graph.vertices() {
-                guard let vertexColor = vertexColors[vertex] else { continue }
-
-                for neighbor in graph.successors(of: vertex) {
-                    if let neighborColor = vertexColors[neighbor],
-                        vertexColor == neighborColor
-                    {
-                        return false
-                    }
-                }
-            }
-            return true
+        /// Assigns the first available color in vertex order, treating every edge as a conflict.
+        @inlinable
+        public func color(
+            graph: Graph,
+            storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
+            observation: AlgorithmObservation<Event>? = nil
+        ) -> ColoringSummary {
+            let incoming = graph.predecessorIndex()
+            return graph.greedyColor(
+                storingIn: &colors,
+                predecessors: { incoming[$0] ?? [] },
+                examine: { observation?.receive(.vertexExamined($0)) },
+                examineEdge: { observation?.receive(.edgeExamined($0)) },
+                assigned: { observation?.receive(.colorAssigned(vertex: $0, color: $1)) }
+            )
         }
     }
 #endif
