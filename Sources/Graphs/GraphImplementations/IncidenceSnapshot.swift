@@ -3,6 +3,9 @@ import OrderedCollections
 /// A stored copy of a finite graph's outgoing incidences, using the original vertex and edge descriptors.
 /// Subsequent queries read only the snapshot. Properties stored separately on the base graph stay on the base.
 public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGraph, VertexListGraph, EdgeListGraph {
+    public typealias VertexDescriptor = Vertex
+    public typealias EdgeDescriptor = Edge
+
     @usableFromInline let outgoing: OrderedDictionary<Vertex, [Edge]>
     @usableFromInline let endpoints: [Edge: (source: Vertex, destination: Vertex)]
     public let edgeCount: Int
@@ -42,7 +45,7 @@ public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGrap
     @inlinable public func destination(of edge: Edge) -> Vertex? { endpoints[edge]?.destination }
 
     /// Enumerates outgoing incidences in vertex order, including repeated edges.
-    @inlinable public func edges() -> some Sequence<Edge> { outgoing.values.joined() }
+    @inlinable public func edges() -> FlattenSequence<OrderedDictionary<Vertex, [Edge]>.Values> { outgoing.values.joined() }
 }
 
 extension IncidenceSnapshot: Sendable where Vertex: Sendable, Edge: Sendable {}
