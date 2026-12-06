@@ -78,3 +78,20 @@ extension Graph where EdgeDescriptor: Hashable {
         .init(defaultValue: .init())
     }
 }
+
+/// Dictionary storage that exposes the native optional lookup, including removal by assigning nil.
+@usableFromInline
+struct SparsePropertyMap<Key: Hashable, Element>: MutablePropertyMap {
+    @usableFromInline var values: [Key: Element]
+
+    @inlinable init(_ values: [Key: Element] = [:]) {
+        self.values = values
+    }
+
+    @inlinable subscript(key: Key) -> Element? {
+        get { values[key] }
+        set { values[key] = newValue }
+    }
+}
+
+extension SparsePropertyMap: Sendable where Key: Sendable, Element: Sendable {}

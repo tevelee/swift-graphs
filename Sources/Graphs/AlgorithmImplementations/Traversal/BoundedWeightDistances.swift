@@ -10,7 +10,7 @@
             shortestDistances(
                 from: source,
                 maximumEdgeWeight: maximumEdgeWeight,
-                storingIn: SparseDistances<VertexDescriptor, Int>(),
+                storingIn: SparsePropertyMap<VertexDescriptor, Int>(),
                 weight: weight
             ).values
         }

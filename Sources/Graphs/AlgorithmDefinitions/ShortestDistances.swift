@@ -87,7 +87,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         from source: VertexDescriptor,
         using algorithm: some ShortestDistancesAlgorithm<Self, Distance>
     ) -> [VertexDescriptor: Distance] {
-        shortestDistances(from: source, storingIn: SparseDistances<VertexDescriptor, Distance>(), using: algorithm).values
+        shortestDistances(from: source, storingIn: SparsePropertyMap<VertexDescriptor, Distance>(), using: algorithm).values
     }
 }
 
@@ -113,16 +113,5 @@ extension ObservedAlgorithm: ShortestDistancesAlgorithm where Base: ShortestDist
         observation: AlgorithmObservation<Base.Event>?
     ) {
         base.shortestDistances(from: source, in: graph, storingIn: &distances, observation: self.observation.followed(by: observation))
-    }
-}
-
-@usableFromInline
-struct SparseDistances<Vertex: Hashable, Distance>: MutablePropertyMap {
-    @usableFromInline var values: [Vertex: Distance] = [:]
-    @inlinable init() {}
-
-    @inlinable subscript(vertex: Vertex) -> Distance? {
-        get { values[vertex] }
-        set { values[vertex] = newValue }
     }
 }

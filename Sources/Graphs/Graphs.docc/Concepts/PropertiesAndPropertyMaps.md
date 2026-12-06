@@ -90,6 +90,22 @@ precondition(prices[2] == 2)
 Outside a cost definition, wrap existing entries with
 `DictionaryPropertyMap(tariffs, defaultValue: 1)` to use them with any property-map consumer.
 
+To compare scenarios on the same graph, override individual entries of a base
+map. Each lookup checks the overrides first. This example discounts one link
+and uses the original rates for the rest.
+
+```swift
+let standard = DictionaryPropertyMap(tariffs, defaultValue: 1)
+let express = SimpleEdge(source: 0, destination: 2)
+let discounted = standard.overriding([express: 1])
+let salePrices = transit.shortestDistances(from: 0, using: .dijkstra(weight: .map(discounted)))
+precondition(salePrices[2] == 1 && standard[express] == 9)
+```
+
+You can also pass your own `PropertyMap<Key, Value?>` as the overrides, including for
+non-hashable keys. An absent override reads the base value. When the base value
+is itself optional, `.some(nil)` explicitly overrides it with `nil`.
+
 For sparse storage with hashable keys, ``DictionaryPropertyMap`` stores an entry
 for each key you write and returns its configured default for missing keys.
 With the GridGraph trait, `grid.vertexMap(repeating:)` allocates one value per cell.

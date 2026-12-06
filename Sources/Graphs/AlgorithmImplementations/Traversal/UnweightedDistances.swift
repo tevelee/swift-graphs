@@ -5,7 +5,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Both endpoints must be vertices of the graph. A vertex is zero edges from itself.
     @inlinable
     public func unweightedDistance(from source: VertexDescriptor, to destination: VertexDescriptor) -> Int? {
-        unweightedDistance(from: source, to: destination, storingIn: SparseDistances<VertexDescriptor, Int>())
+        unweightedDistance(from: source, to: destination, storingIn: SparsePropertyMap<VertexDescriptor, Int>())
     }
 
     /// Returns the edge count when the supplied breadth-first search yields the destination.
@@ -19,7 +19,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     ) -> Int? where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
         if source == destination { return 0 }
         if let bfs = algorithm as? BFSSearch<Self>, case .endpoints(let allows) = bfs.policy {
-            var distances = SparseDistances<VertexDescriptor, Int>()
+            var distances = SparsePropertyMap<VertexDescriptor, Int>()
             recordDistances(
                 from: source,
                 storingIn: &distances,
@@ -40,7 +40,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// - Complexity: O(V + E) time and O(V) space over the reachable vertices and edges.
     @inlinable
     public func unweightedDistances(from source: VertexDescriptor) -> [VertexDescriptor: Int] {
-        unweightedDistances(from: source, storingIn: SparseDistances<VertexDescriptor, Int>()).values
+        unweightedDistances(from: source, storingIn: SparsePropertyMap<VertexDescriptor, Int>()).values
     }
 
     /// Returns the minimum number of outgoing edges from any source to each reachable vertex.
@@ -48,7 +48,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Each distinct source has distance zero. An empty source sequence produces an empty dictionary.
     @inlinable
     public func unweightedDistances(fromAnyOf sources: some Sequence<VertexDescriptor>) -> [VertexDescriptor: Int] {
-        unweightedDistances(fromAnyOf: sources, storingIn: SparseDistances<VertexDescriptor, Int>()).values
+        unweightedDistances(fromAnyOf: sources, storingIn: SparsePropertyMap<VertexDescriptor, Int>()).values
     }
 
     /// Returns the edge count to each vertex reached by the supplied breadth-first search.
@@ -58,7 +58,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         from source: VertexDescriptor,
         using algorithm: Algorithm
     ) -> [VertexDescriptor: Int] where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
-        unweightedDistances(from: source, storingIn: SparseDistances<VertexDescriptor, Int>(), using: algorithm).values
+        unweightedDistances(from: source, storingIn: SparsePropertyMap<VertexDescriptor, Int>(), using: algorithm).values
     }
 
     /// Records the depth of each vertex reached by the supplied breadth-first search.
