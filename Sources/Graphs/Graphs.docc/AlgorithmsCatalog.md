@@ -244,6 +244,18 @@ let ch2 = graph.contractionHierarchy(
 
 ## Graph Traversal
 
+### Walks with one successor per vertex
+
+Use ``Orbit`` when a deterministic walk eventually revisits a vertex. It records the
+initial path and one lap. Later steps can be looked up without repeating the traversal.
+
+```swift
+let next = [1, 2, 3, 1]
+let route = Orbit(from: 0) { next[$0] }
+// Visited vertices: [0, 1, 2, 3]. The cycle starts at step 1 and has period 3.
+let destination = route[1_000_000_000]  // 1
+```
+
 Systematically visit vertices in a specific order.
 
 ### Depth-First Search (DFS)
