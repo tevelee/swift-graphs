@@ -21,9 +21,10 @@ The breadth-first search stops when it discovers the goal. It returns zero when 
 When a step depends only on its endpoints, pass the rule directly to BFS. On a grid, the vertex map records both which cells have been reached and how far away they are.
 
 ```swift
-let distances = grid.shortestDistances(
+var distances = grid.vertexMap(repeating: Int?.none)
+grid.shortestDistances(
     from: summit,
-    storingIn: grid.vertexMap(repeating: nil),
+    storingIn: &distances,
     using: .bfs().allowingTraversal { from, to in elevation(from) - elevation(to) <= 1 }
 )
 ```
@@ -40,7 +41,7 @@ let minutes = routes.shortestDistances(from: depot, using: .dial(maximumEdgeWeig
 let sameMinutes = routes.shortestDistances(from: depot, using: .dijkstra(weight: travelTime))
 ```
 
-Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The dictionary includes the source at zero. Supply a vertex map initially containing `nil` with `storingIn:` to choose the result storage. Custom distance strategies conform to ``ShortestDistancesAlgorithm``. A custom breadth-first search can also supply ``BreadthFirstVisit`` results to `unweightedDistances(from:using:)`.
+Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The dictionary includes the source at zero. Pass an initially nil vertex map with `storingIn: &distances` to read results from `distances` after the call. Custom distance strategies conform to ``ShortestDistancesAlgorithm``. A custom breadth-first search can also supply ``BreadthFirstVisit`` results to `unweightedDistances(from:using:)`.
 
 ### Dijkstra's Algorithm
 

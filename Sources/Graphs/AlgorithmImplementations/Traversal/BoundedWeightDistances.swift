@@ -30,11 +30,24 @@
             storingIn emptyMap: Map,
             weight: (EdgeDescriptor) -> Int
         ) -> Map where Map.Key == VertexDescriptor, Map.Value == Int? {
+            var distances = emptyMap
+            shortestDistances(from: source, maximumEdgeWeight: maximumEdgeWeight, storingIn: &distances, weight: weight)
+            return distances
+        }
+
+        /// Writes minimum costs for bounded integer weights into a map initially containing nil at every vertex.
+        @inlinable
+        public func shortestDistances<Map: MutablePropertyMap>(
+            from source: VertexDescriptor,
+            maximumEdgeWeight: Int,
+            storingIn distances: inout Map,
+            weight: (EdgeDescriptor) -> Int
+        ) where Map.Key == VertexDescriptor, Map.Value == Int? {
             DialShortestDistances<Self>.run(
                 from: source,
                 in: self,
                 maximumEdgeWeight: maximumEdgeWeight,
-                storingIn: emptyMap,
+                storingIn: &distances,
                 weight: weight,
                 observation: nil
             )
@@ -82,11 +95,23 @@
             storingIn emptyMap: Map,
             observation: AlgorithmObservation<Event>?
         ) -> Map {
+            var distances = emptyMap
+            shortestDistances(from: source, in: graph, storingIn: &distances, observation: observation)
+            return distances
+        }
+
+        @inlinable
+        public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Int?>>(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            storingIn distances: inout Map,
+            observation: AlgorithmObservation<Event>?
+        ) {
             Self.run(
                 from: source,
                 in: graph,
                 maximumEdgeWeight: maximumEdgeWeight,
-                storingIn: emptyMap,
+                storingIn: &distances,
                 weight: { weight.costToExplore($0, graph) },
                 observation: observation
             )
@@ -98,14 +123,13 @@
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             maximumEdgeWeight: Int,
-            storingIn emptyMap: Map,
+            storingIn distances: inout Map,
             weight: (Graph.EdgeDescriptor) -> Int,
             observation: AlgorithmObservation<Event>?
-        ) -> Map {
+        ) {
             precondition(maximumEdgeWeight >= 0 && maximumEdgeWeight < Int.max)
             let bucketCount = maximumEdgeWeight + 1
             var buckets = Array(repeating: [Graph.VertexDescriptor](), count: bucketCount)
-            var distances = emptyMap
             distances[source] = 0
             buckets[0].append(source)
             var pending = 1
@@ -132,7 +156,6 @@
                     pending += 1
                 }
             }
-            return distances
         }
     }
 

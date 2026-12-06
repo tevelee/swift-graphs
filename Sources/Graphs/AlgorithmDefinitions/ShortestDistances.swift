@@ -14,6 +14,15 @@ public protocol ShortestDistancesAlgorithm<Graph, Distance>: AlgorithmObserving 
         storingIn emptyMap: Map,
         observation: AlgorithmObservation<Event>?
     ) -> Map
+
+    /// Writes minimum costs into the caller's map, which must initially read nil for every vertex.
+    /// The default assigns the result of the map-returning method to the supplied variable.
+    func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
+        from source: Graph.VertexDescriptor,
+        in graph: Graph,
+        storingIn distances: inout Map,
+        observation: AlgorithmObservation<Event>?
+    )
 }
 
 extension ShortestDistancesAlgorithm {
@@ -26,6 +35,26 @@ extension ShortestDistancesAlgorithm {
     ) -> Map {
         shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: nil)
     }
+
+    @inlinable
+    public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
+        from source: Graph.VertexDescriptor,
+        in graph: Graph,
+        storingIn distances: inout Map,
+        observation: AlgorithmObservation<Event>?
+    ) {
+        distances = shortestDistances(from: source, in: graph, storingIn: distances, observation: observation)
+    }
+
+    /// Writes minimum costs into a map initially containing nil at every vertex.
+    @inlinable
+    public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
+        from source: Graph.VertexDescriptor,
+        in graph: Graph,
+        storingIn distances: inout Map
+    ) {
+        shortestDistances(from: source, in: graph, storingIn: &distances, observation: nil)
+    }
 }
 
 extension IncidenceGraph {
@@ -37,6 +66,17 @@ extension IncidenceGraph {
         using algorithm: some ShortestDistancesAlgorithm<Self, Distance>
     ) -> Map {
         algorithm.shortestDistances(from: source, in: self, storingIn: emptyMap, observation: nil)
+    }
+
+    /// Writes minimum costs into the supplied map. Initially every vertex must map to nil.
+    /// After the call, unreachable vertices still map to nil.
+    @inlinable
+    public func shortestDistances<Distance, Map: MutablePropertyMap<VertexDescriptor, Distance?>>(
+        from source: VertexDescriptor,
+        storingIn distances: inout Map,
+        using algorithm: some ShortestDistancesAlgorithm<Self, Distance>
+    ) {
+        algorithm.shortestDistances(from: source, in: self, storingIn: &distances, observation: nil)
     }
 }
 
@@ -63,6 +103,16 @@ extension ObservedAlgorithm: ShortestDistancesAlgorithm where Base: ShortestDist
         observation: AlgorithmObservation<Base.Event>?
     ) -> Map {
         base.shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: self.observation.followed(by: observation))
+    }
+
+    @inlinable
+    public func shortestDistances<Map: MutablePropertyMap<Base.Graph.VertexDescriptor, Base.Distance?>>(
+        from source: Base.Graph.VertexDescriptor,
+        in graph: Base.Graph,
+        storingIn distances: inout Map,
+        observation: AlgorithmObservation<Base.Event>?
+    ) {
+        base.shortestDistances(from: source, in: graph, storingIn: &distances, observation: self.observation.followed(by: observation))
     }
 }
 

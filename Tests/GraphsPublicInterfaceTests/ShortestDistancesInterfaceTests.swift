@@ -35,6 +35,47 @@ struct ShortestDistancesInterfaceTests {
         #expect(graph.unweightedDistance(from: 4, to: 6, using: OneHopSearch()) == nil)
     }
 
+    @Test func pointQueryRecordsOnlyVerticesDiscoveredBeforeItStops() {
+        let routes = InlineGraph(edges: [(0, 1), (1, 2)])
+        var distances = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+        #expect(routes.unweightedDistance(from: 0, to: 1, storingIn: &distances) == 1)
+        #expect([0, 1, 2].map { distances[$0] } == [0, 1, nil])
+
+        var sameVertex = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+        #expect(routes.unweightedDistance(from: 2, to: 2, storingIn: &sameVertex) == 0)
+        #expect(sameVertex[2] == 0)
+    }
+
+    @Test func aMapReturningClientStrategyWorksWithAnInoutMap() {
+        struct OneHopDistances: ShortestDistancesAlgorithm {
+            typealias Graph = InlineGraph<Int, SimpleEdge<Int>>
+            typealias Distance = Int
+            typealias Event = Int
+
+            func shortestDistances<Map: MutablePropertyMap<Int, Int?>>(
+                from source: Int,
+                in graph: Graph,
+                storingIn emptyMap: Map,
+                observation: AlgorithmObservation<Int>?
+            ) -> Map {
+                var distances = emptyMap
+                distances[source] = 0
+                for vertex in graph.successors(of: source) {
+                    distances[vertex] = 1
+                    observation?.receive(vertex)
+                }
+                return distances
+            }
+        }
+
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        var distances = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+        var reached: [Int] = []
+        graph.shortestDistances(from: 0, storingIn: &distances, using: OneHopDistances().observing { reached.append($0) })
+        #expect([0, 1, 2].map { distances[$0] } == [0, 1, nil])
+        #expect(reached == [1])
+    }
+
     @Test func aPointQueryConsumesOnlyTheRequiredBreadthFirstVisits() {
         let graph = LazyIncidenceGraph { (vertex: Int) in [vertex + 1] }
         var seen: [Int] = []
@@ -130,9 +171,10 @@ struct ShortestDistancesInterfaceTests {
                 return neighbors[station.index].map(Station.init(index:))
             }
             var settled: [Int] = []
-            let distances = graph.shortestDistances(
+            var distances = StationMap()
+            graph.shortestDistances(
                 from: Station(index: 0),
-                storingIn: StationMap(),
+                storingIn: &distances,
                 using: .dijkstra(
                     weight: .init { edge, _ in
                         switch (edge.source.index, edge.destination.index) {
@@ -153,9 +195,10 @@ struct ShortestDistancesInterfaceTests {
             let graph = LazyIncidenceGraph { (station: Station) in
                 station.index < 2 ? [Station(index: station.index + 1)] : []
             }
-            let distances = graph.shortestDistances(
+            var distances = StationMap()
+            graph.shortestDistances(
                 from: Station(index: 0),
-                storingIn: StationMap(),
+                storingIn: &distances,
                 using: .dial(maximumEdgeWeight: 1, weight: .uniform(1))
             )
             #expect(distances.entries == [0, 1, 2, nil])

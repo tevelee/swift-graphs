@@ -112,6 +112,17 @@
             observation: AlgorithmObservation<Event>?
         ) -> Map {
             var distances = emptyMap
+            shortestDistances(from: source, in: graph, storingIn: &distances, observation: observation)
+            return distances
+        }
+
+        @inlinable
+        public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Weight?>>(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            storingIn distances: inout Map,
+            observation: AlgorithmObservation<Event>?
+        ) {
             var frontier = PriorityQueue<DistanceEntry>()
             distances[source] = .zero
             frontier.enqueue(.init(vertex: source, distance: .zero))
@@ -136,7 +147,6 @@
                 }
                 observation?.receive(.vertexFinished(entry.vertex))
             }
-            return distances
         }
 
         @usableFromInline

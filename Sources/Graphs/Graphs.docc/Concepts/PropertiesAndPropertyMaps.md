@@ -20,8 +20,8 @@ its keys. For example, a transit network can use each stop's array index.
 
 The following program counts hops from stop 0. Stop 2 has a direct connection,
 and stop 3 is isolated. The search uses the supplied map to track discovery, so
-`Stop` needs only its index. Start with `nil` for every stop. The result has the
-same concrete type as the map you supplied.
+`Stop` needs only its index. Start with `nil` for every stop. Pass the map with
+`&`, then read the distances from that same variable.
 
 ```swift
 import Graphs
@@ -50,9 +50,9 @@ let routes = LazyIncidenceGraph { (stop: Stop) in
 let start = Stop(index: 0)
 let end = Stop(index: 2)
 let isolated = Stop(index: 3)
-let empty = StopDistances(count: connections.count)
+var hops = StopDistances(count: connections.count)
 
-let hops: StopDistances = routes.unweightedDistances(from: start, storingIn: empty)
+routes.unweightedDistances(from: start, storingIn: &hops)
 precondition(hops[start] == 0 && hops[end] == 1 && hops[isolated] == nil)
 ```
 
@@ -67,11 +67,15 @@ struct Fares: PropertyMap {
     }
 }
 
-let fares = routes.shortestDistances(
-    from: start, storingIn: empty, using: .dijkstra(weight: .map(Fares()))
+var fares = StopDistances(count: connections.count)
+routes.shortestDistances(
+    from: start, storingIn: &fares, using: .dijkstra(weight: .map(Fares()))
 )
 precondition(fares[end] == 2 && fares[isolated] == nil)
 ```
+
+For hashable vertices, omit `storingIn:` to get a dictionary. Passing an initial
+map by value also returns a populated map of its concrete type.
 
 For sparse storage with hashable keys, ``DictionaryPropertyMap`` stores an entry
 for each key you write and returns its configured default for missing keys.
