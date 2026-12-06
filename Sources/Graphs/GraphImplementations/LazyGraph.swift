@@ -54,6 +54,9 @@ extension LazyIncidenceGraph {
 
     /// A lazy incidence graph with a caller-supplied collection of all its vertices.
     public struct WithVertices<Vertices: Collection<Vertex>>: IncidenceGraph, VertexListGraph {
+        public typealias VertexDescriptor = Vertex
+        public typealias EdgeDescriptor = Edge
+
         /// The graph that provides outgoing edges.
         public let base: LazyIncidenceGraph
 
