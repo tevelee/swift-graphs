@@ -69,6 +69,7 @@ Benchmarks are grouped by algorithm family. Names follow
 |-------------------------|-------------------------------------|-----------------------------------------|
 | `ShortestPath.swift`    | Single-source / single-pair         | Dijkstra, BidirectionalDijkstra, BellmanFord, SPFA |
 | `AllPairs.swift`        | All-pairs shortest paths            | FloydWarshall, Johnson                  |
+| `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP     |
 | `MST.swift`             | Minimum spanning tree               | Kruskal, Prim, Borůvka                  |

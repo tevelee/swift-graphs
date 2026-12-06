@@ -58,6 +58,36 @@
             capacity[arc ^ 1] += amount
         }
 
+        /// Follows parent arcs from the sink and returns the path in augmentation order.
+        @inlinable
+        func augmentingPath(parents: [Int]) -> (arcs: [Int], bottleneck: Flow)? {
+            guard parents[sink] >= 0 else { return nil }
+            var arcs: [Int] = []
+            var bottleneck = capacity[parents[sink]]
+            var vertex = sink
+            while vertex != source {
+                let arc = parents[vertex]
+                arcs.append(arc)
+                bottleneck = min(bottleneck, capacity[arc])
+                vertex = destination[arc ^ 1]
+            }
+            arcs.reverse()
+            return (arcs, bottleneck)
+        }
+
+        @inlinable
+        func forwardEdge(of arc: Int) -> Edge? {
+            arc.isMultiple(of: 2) ? originals[arc / 2] : nil
+        }
+
+        @inlinable
+        mutating func augment(_ path: [Int], by amount: Flow, updated: (_ original: Edge, _ flow: Flow, _ isForward: Bool) -> Void) {
+            for arc in path {
+                push(amount, through: arc)
+                updated(originals[arc / 2], capacity[arc | 1], arc.isMultiple(of: 2))
+            }
+        }
+
         /// Breadth-first augmenting paths for the two path-at-a-time algorithms.
         @inlinable
         mutating func maximumFlow(
@@ -91,22 +121,10 @@
                         levelEnd = queue.count
                     }
                 }
-                guard parent[sink] >= 0 else { return total }
-                var amount = capacity[parent[sink]]
-                var path: [Int] = []
-                var vertex = sink
-                while vertex != source {
-                    let arc = parent[vertex]
-                    path.append(arc)
-                    amount = min(amount, capacity[arc])
-                    vertex = destination[arc ^ 1]
-                }
-                pathFound?(path.reversed().map { originals[$0 / 2] }, amount)
-                for arc in path.reversed() {
-                    push(amount, through: arc)
-                    updated(originals[arc / 2], capacity[arc | 1])
-                }
-                total += amount
+                guard let path = augmentingPath(parents: parent) else { return total }
+                pathFound?(path.arcs.map { originals[$0 / 2] }, path.bottleneck)
+                augment(path.arcs, by: path.bottleneck) { edge, flow, _ in updated(edge, flow) }
+                total += path.bottleneck
             }
         }
 

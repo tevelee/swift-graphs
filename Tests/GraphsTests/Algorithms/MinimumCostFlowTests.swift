@@ -427,6 +427,65 @@
 
         // MARK: - Observation
 
+        @Test func repeatedIncidencesReportTheCombinedFlowOfTheirDescriptor() {
+            let graph = LazyIncidenceGraph(neighbors: { (vertex: Int) in vertex == 0 ? [1, 1] : [] })
+                .snapshot(reachableFrom: [0])
+            typealias Algorithm = SuccessiveShortestPaths<IncidenceSnapshot<Int, SimpleEdge<Int>>, Int>
+            var flows: [Int] = []
+            let algorithm = Algorithm(capacity: .uniform(1), unitCost: .uniform(3))
+                .observing(Algorithm.EventCases.flowUpdated) { flows.append($0.flow) }
+            let result = graph.minimumCostFlow(from: 0, to: 1, demand: nil, using: algorithm)
+
+            #expect(result.flowValue == 2)
+            #expect(result.totalCost == 6)
+            #expect(result.flow(through: SimpleEdge(source: 0, destination: 1)) == 2)
+            #expect(flows == [1, 2])
+        }
+
+        @Test func reroutesAnEarlierAssignmentThroughABackwardArc() {
+            var graph = AdjacencyList()
+            let source = graph.addVertex()
+            let sink = graph.addVertex()
+            let alice = graph.addVertex()
+            let bob = graph.addVertex()
+            let firstJob = graph.addVertex()
+            let secondJob = graph.addVertex()
+
+            @discardableResult
+            func connect(_ from: G.VertexDescriptor, _ to: G.VertexDescriptor, cost: Double = 0) -> G.EdgeDescriptor {
+                let edge = graph.addEdge(from: from, to: to)!
+                graph[edge].weight = 1
+                graph[edge].unitCost = cost
+                return edge
+            }
+            connect(source, alice)
+            let toBob = connect(source, bob)
+            let firstAssignment = connect(alice, firstJob, cost: 1)
+            let aliceToSecond = connect(alice, secondJob, cost: 2)
+            let bobToFirst = connect(bob, firstJob, cost: 2)
+            let opposite = connect(firstJob, alice, cost: 10)
+            connect(bob, secondJob, cost: 100)
+            connect(firstJob, sink)
+            let fromSecond = connect(secondJob, sink)
+
+            typealias Algorithm = SuccessiveShortestPaths<G, Double>
+            var paths: [[G.EdgeDescriptor?]] = []
+            var assignmentFlows: [Double] = []
+            let algorithm = Algorithm(capacity: .property(\.weight), unitCost: .property(\.unitCost))
+                .observing(Algorithm.EventCases.pathAugmentationStarted) { paths.append($0.edges) }
+                .observing(Algorithm.EventCases.flowUpdated) {
+                    if $0.edge == firstAssignment { assignmentFlows.append($0.flow) }
+                }
+            let result = graph.minimumCostFlow(from: source, to: sink, demand: 2, using: algorithm)
+
+            #expect(result.isFeasible)
+            #expect(result.totalCost == 4)
+            #expect(result.flow(through: firstAssignment) == 0)
+            #expect(result.flow(through: opposite) == 0)
+            #expect(assignmentFlows == [1, 0])
+            #expect(paths.last == [toBob, bobToFirst, nil, aliceToSecond, fromSecond])
+        }
+
         @Test func observationReceivesAllEvents() {
             // s→a→t, one augmenting path, demand satisfied in one iteration.
             var graph = AdjacencyList()
