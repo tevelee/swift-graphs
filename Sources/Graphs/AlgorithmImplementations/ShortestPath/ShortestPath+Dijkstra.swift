@@ -27,19 +27,27 @@
 
     /// A Dijkstra shortest path algorithm implementation.
     ///
-    /// This struct wraps the core Dijkstra algorithm to provide both ``ShortestPathAlgorithm``
-    /// and ``ShortestPathUntilAlgorithm`` interfaces, supporting point-to-point and condition-based search.
+    /// Distance queries use the supplied vertex map to record each improvement. Graphs with
+    /// hashable vertices also support path reconstruction and condition-based search.
     ///
     /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
     public struct DijkstraShortestPathAlgorithm<
         Graph: IncidenceGraph,
         Weight: AdditiveArithmetic & Comparable
-    >: ShortestPathUntilAlgorithm
-    where
-        Graph.VertexDescriptor: Hashable
-    {
-        /// The event type emitted by the core algorithm.
-        public typealias Event = Dijkstra<Graph, Weight>.Event
+    > {
+        /// An event emitted while Dijkstra's algorithm runs.
+        public enum Event {
+            /// A vertex was removed from the priority queue for examination.
+            case vertexExamined(Graph.VertexDescriptor)
+            /// An outgoing edge was examined.
+            case edgeExamined(Graph.EdgeDescriptor)
+            /// An edge improved its destination's distance.
+            case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, Weight>)
+            /// An edge did not improve its destination's distance.
+            case edgeNotRelaxed(Graph.EdgeDescriptor)
+            /// A vertex and all of its outgoing edges were finished.
+            case vertexFinished(Graph.VertexDescriptor)
+        }
 
         /// The cost definition for edge weights.
         public let weight: CostDefinition<Graph, Weight>
@@ -51,7 +59,9 @@
         public init(weight: CostDefinition<Graph, Weight>) {
             self.weight = weight
         }
+    }
 
+    extension DijkstraShortestPathAlgorithm: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Finds the shortest path from source until a condition is met using Dijkstra's algorithm.
         ///
         /// - Parameters:
@@ -92,6 +102,8 @@
     extension DijkstraShortestPathAlgorithm: ShortestDistancesAlgorithm {
         public typealias Distance = Weight
 
+        /// Uses the supplied map for tentative and final distances. Each reachable edge must
+        /// have nonnegative cost. Initially every vertex must map to nil.
         @inlinable
         public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Weight?>>(
             from source: Graph.VertexDescriptor,
@@ -100,11 +112,68 @@
             observation: AlgorithmObservation<Event>?
         ) -> Map {
             var distances = emptyMap
-            var iterator = Dijkstra(on: graph, from: source, edgeWeight: weight).makeIterator(observation: observation)
-            while let visit = iterator.next() {
-                distances[visit.currentVertex] = visit.currentDistance()
+            var frontier = PriorityQueue<DistanceEntry>()
+            distances[source] = .zero
+            frontier.enqueue(.init(vertex: source, distance: .zero))
+
+            while let entry = frontier.dequeue() {
+                // A cheaper route can reach the same vertex while this entry is queued.
+                guard distances[entry.vertex] == entry.distance else { continue }
+                observation?.receive(.vertexExamined(entry.vertex))
+                for edge in graph.outgoingEdges(of: entry.vertex) {
+                    observation?.receive(.edgeExamined(edge))
+                    guard let next = graph.destination(of: edge) else { continue }
+                    let cost = weight.costToExplore(edge, graph)
+                    precondition(cost >= .zero, "Dijkstra requires nonnegative edge weights")
+                    let candidate = entry.distance + cost
+                    if let known = distances[next], known <= candidate {
+                        observation?.receive(.edgeNotRelaxed(edge))
+                        continue
+                    }
+                    distances[next] = candidate
+                    frontier.enqueue(.init(vertex: next, distance: candidate))
+                    observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: candidate)))
+                }
+                observation?.receive(.vertexFinished(entry.vertex))
             }
             return distances
+        }
+
+        @usableFromInline
+        struct DistanceEntry: Comparable {
+            @usableFromInline let vertex: Graph.VertexDescriptor
+            @usableFromInline let distance: Weight
+
+            @inlinable init(vertex: Graph.VertexDescriptor, distance: Weight) {
+                self.vertex = vertex
+                self.distance = distance
+            }
+
+            @inlinable static func < (lhs: Self, rhs: Self) -> Bool { lhs.distance < rhs.distance }
+            @inlinable static func == (lhs: Self, rhs: Self) -> Bool { lhs.distance == rhs.distance }
+        }
+    }
+
+    extension DijkstraShortestPathAlgorithm.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+        /// Returns an examined vertex carried by the event.
+        @inlinable
+        public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
+            guard case .vertexExamined(let vertex) = event else { return nil }
+            return vertex
+        }
+
+        /// Returns an examined edge carried by the event.
+        @inlinable
+        public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+            guard case .edgeExamined(let edge) = event else { return nil }
+            return edge
+        }
+
+        /// Returns a successful edge relaxation carried by the event.
+        @inlinable
+        public static func relaxation(from event: Self) -> EdgeRelaxation<Graph.EdgeDescriptor, Weight>? {
+            guard case .edgeRelaxed(let relaxation) = event else { return nil }
+            return relaxation
         }
     }
 #endif
