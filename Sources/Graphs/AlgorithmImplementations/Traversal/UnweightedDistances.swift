@@ -43,6 +43,14 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         unweightedDistances(from: source, storingIn: SparseDistances<VertexDescriptor, Int>()).values
     }
 
+    /// Returns the minimum number of outgoing edges from any source to each reachable vertex.
+    ///
+    /// Each distinct source has distance zero. An empty source sequence produces an empty dictionary.
+    @inlinable
+    public func unweightedDistances(fromAnyOf sources: some Sequence<VertexDescriptor>) -> [VertexDescriptor: Int] {
+        unweightedDistances(fromAnyOf: sources, storingIn: SparseDistances<VertexDescriptor, Int>()).values
+    }
+
     /// Returns the edge count to each vertex reached by the supplied breadth-first search.
     /// A traversal policy restricts which edges the search can follow.
     @inlinable
@@ -135,6 +143,38 @@ extension IncidenceGraph {
         recordDistances(from: source, storingIn: &distances)
     }
 
+    /// Returns the supplied map populated with minimum hop counts from the nearest source.
+    ///
+    /// Supply a map containing nil for every vertex. Unreachable vertices keep that value.
+    @inlinable
+    public func unweightedDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        storingIn emptyMap: Map
+    ) -> Map {
+        var distances = emptyMap
+        unweightedDistances(fromAnyOf: sources, storingIn: &distances)
+        return distances
+    }
+
+    /// Writes minimum hop counts from any of the sources into the caller's initially nil map.
+    ///
+    /// Seeds every distinct source at depth zero before following outgoing edges. Each reachable
+    /// vertex is expanded once. An empty source sequence leaves the map untouched.
+    /// - Complexity: O(S + V + E) time for S source entries and V vertices and E edges reached,
+    ///   assuming constant-time map and graph access, with O(V) additional queue space.
+    @inlinable
+    public func unweightedDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        storingIn distances: inout Map
+    ) {
+        var frontier = Deque<(VertexDescriptor, Int)>()
+        for source in sources where distances[source] == nil {
+            distances[source] = 0
+            frontier.append((source, 0))
+        }
+        recordDistances(expanding: &frontier, storingIn: &distances)
+    }
+
     @inlinable
     internal func recordDistances<Map: MutablePropertyMap>(
         from source: VertexDescriptor,
@@ -144,6 +184,16 @@ extension IncidenceGraph {
     ) where Map.Key == VertexDescriptor, Map.Value == Int? {
         distances[source] = 0
         var frontier: Deque = [(source, 0)]
+        recordDistances(expanding: &frontier, storingIn: &distances, allowingStep: allowingStep, until: reachedDestination)
+    }
+
+    @inlinable
+    internal func recordDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
+        expanding frontier: inout Deque<(VertexDescriptor, Int)>,
+        storingIn distances: inout Map,
+        allowingStep: (VertexDescriptor, VertexDescriptor) -> Bool = { _, _ in true },
+        until reachedDestination: (VertexDescriptor) -> Bool = { _ in false }
+    ) {
         while let (vertex, depth) = frontier.popFirst() {
             for edge in outgoingEdges(of: vertex) {
                 guard let next = destination(of: edge), distances[next] == nil, allowingStep(vertex, next) else { continue }

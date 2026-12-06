@@ -107,6 +107,16 @@ for origin in ["depot", "terminal"] {
 }
 ```
 
+To find the minimum hop count from any of several origins in one traversal,
+supply them together. Each origin starts at distance zero. As with a single
+origin, you can pass your own initially nil map by value or by `inout`.
+
+```swift
+distances.removeAll(keepingCapacity: true)
+network.unweightedDistances(fromAnyOf: ["depot", "terminal"], storingIn: &distances)
+precondition(distances["terminal"] == 0 && distances["junction"] == 1)
+```
+
 ### Writing a field of an existing collection
 
 When the application already owns records, project a writable field of those

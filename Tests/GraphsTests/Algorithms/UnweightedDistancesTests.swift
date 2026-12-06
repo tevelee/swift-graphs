@@ -24,6 +24,42 @@ private struct UnweightedDistancesTests {
         #expect(graph.unweightedDistance(from: isolated, to: finish) == nil)
     }
 
+    @Test func multipleSourcesUseOneFrontierAndTheCallersMapForDiscovery() {
+        struct Site { let id: Int }
+        struct Hops: MutablePropertyMap {
+            var values: [Int?] = Array(repeating: nil, count: 6)
+            subscript(site: Site) -> Int? {
+                get { values[site.id] }
+                set { values[site.id] = newValue }
+            }
+        }
+        let links = [[1], [2], [3], [4], [1], []]
+        var expanded: [Int] = []
+        let routes = LazyIncidenceGraph { (site: Site) in
+            expanded.append(site.id)
+            return links[site.id].map(Site.init(id:))
+        }
+        var distances = Hops()
+        routes.unweightedDistances(fromAnyOf: [], storingIn: &distances)
+        #expect(expanded.isEmpty)
+        #expect(distances.values.allSatisfy { $0 == nil })
+
+        let depots = [0, 3, 0].lazy.map(Site.init(id:))
+        routes.unweightedDistances(fromAnyOf: depots, storingIn: &distances)
+        #expect(distances.values == [0, 1, 2, 0, 1, nil])
+        #expect(expanded.sorted() == [0, 1, 2, 3, 4])
+    }
+
+    @Test func multipleSourcesReturnDefaultAndCallerSelectedStorage() {
+        let routes = InlineGraph(edges: [(0, 1), (1, 2), (3, 2)])
+        #expect(routes.unweightedDistances(fromAnyOf: []).isEmpty)
+        #expect(routes.unweightedDistances(fromAnyOf: [3, 0]) == [3: 0, 0: 0, 2: 1, 1: 1])
+        let empty = IndexedPropertyMap(count: 4, repeating: Int?.none)
+        let distances = routes.unweightedDistances(fromAnyOf: [1, 3], storingIn: empty)
+        #expect([0, 1, 2, 3].map { distances[$0] } == [nil, 0, 1, 0])
+        #expect(empty[1] == nil)
+    }
+
     @Test func pointQueryStopsAsSoonAsItDiscoversTheDestination() {
         var expanded: [Int] = []
         let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
