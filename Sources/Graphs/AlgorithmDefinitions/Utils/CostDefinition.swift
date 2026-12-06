@@ -17,6 +17,12 @@ public struct CostDefinition<Graph: Graphs.Graph, Cost> {
 }
 
 extension CostDefinition {
+    /// Reads each edge's cost from the supplied property map.
+    @inlinable
+    public static func map(_ costs: some PropertyMap<Graph.EdgeDescriptor, Cost>) -> Self {
+        .init { edge, _ in costs[edge] }
+    }
+
     /// Creates a cost definition that returns a uniform cost for all edges.
     ///
     /// - Parameter value: The uniform cost value
