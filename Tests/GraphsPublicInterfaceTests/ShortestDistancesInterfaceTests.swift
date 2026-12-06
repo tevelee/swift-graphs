@@ -113,11 +113,40 @@ struct ShortestDistancesInterfaceTests {
 
         private struct StationMap: MutablePropertyMap {
             var entries = [Int?](repeating: nil, count: 4)
+            var writes: [Int?] = []
 
             subscript(station: Station) -> Int? {
                 get { entries[station.index] }
-                set { entries[station.index] = newValue }
+                set {
+                    entries[station.index] = newValue
+                    writes.append(newValue)
+                }
             }
+        }
+
+        @Test func dijkstraRelaxesIntoTheSuppliedMapAndSkipsStaleEntries() {
+            let graph = LazyIncidenceGraph { (station: Station) in
+                let neighbors = [[1, 2], [1], [1], []]
+                return neighbors[station.index].map(Station.init(index:))
+            }
+            var settled: [Int] = []
+            let distances = graph.shortestDistances(
+                from: Station(index: 0),
+                storingIn: StationMap(),
+                using: .dijkstra(
+                    weight: .init { edge, _ in
+                        switch (edge.source.index, edge.destination.index) {
+                            case (0, 1): 8
+                            case (0, 2): 2
+                            case (1, 1): 0
+                            default: 1
+                        }
+                    }
+                ).observing(.vertexExamined) { settled.append($0.index) }
+            )
+            #expect(distances.entries == [0, 3, 2, nil])
+            #expect(distances.writes == [0, 8, 2, 3])
+            #expect(settled == [0, 2, 1])
         }
 
         @Test func dialUsesTheSuppliedStorageWithNonHashableVertices() {

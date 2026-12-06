@@ -20,18 +20,7 @@
         public typealias Relaxation = EdgeRelaxation<Edge, Weight>
 
         /// An event emitted while Dijkstra's algorithm runs.
-        public enum Event {
-            /// A vertex was removed from the priority queue for examination.
-            case vertexExamined(Vertex)
-            /// An outgoing edge was examined.
-            case edgeExamined(Edge)
-            /// An edge improved its destination's distance.
-            case edgeRelaxed(Relaxation)
-            /// An edge did not improve its destination's distance.
-            case edgeNotRelaxed(Edge)
-            /// A vertex and all of its outgoing edges were finished.
-            case vertexFinished(Vertex)
-        }
+        public typealias Event = DijkstraShortestPathAlgorithm<Graph, Weight>.Event
 
         /// Selectors for Dijkstra events.
         public enum EventCases {
@@ -195,7 +184,7 @@
         }
     }
 
-    extension Dijkstra.Event: WeightedSearchEvent {}
+    extension DijkstraShortestPathAlgorithm.Event: WeightedSearchEvent {}
 
     extension Dijkstra: Sequence {
         @inlinable
@@ -274,29 +263,6 @@
     }
 
     extension Dijkstra: AlgorithmObservationSequence {}
-
-    extension Dijkstra.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
-        /// Returns an examined vertex carried by the event.
-        @inlinable
-        public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
-            guard case .vertexExamined(let vertex) = event else { return nil }
-            return vertex
-        }
-
-        /// Returns an examined edge carried by the event.
-        @inlinable
-        public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
-            guard case .edgeExamined(let edge) = event else { return nil }
-            return edge
-        }
-
-        /// Returns a successful edge relaxation carried by the event.
-        @inlinable
-        public static func relaxation(from event: Self) -> Dijkstra.Relaxation? {
-            guard case .edgeRelaxed(let relaxation) = event else { return nil }
-            return relaxation
-        }
-    }
 
     extension Dijkstra.Result: ShortestPathResult {}
 #endif

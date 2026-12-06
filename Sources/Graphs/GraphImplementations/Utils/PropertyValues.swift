@@ -28,6 +28,11 @@ public struct VertexPropertyValues: VertexProperties {
         }
     #endif
 
+    @usableFromInline
+    func storedValue<P: VertexProperty>(for property: P.Type) -> P.Value? {
+        storage.storedValue(for: property)
+    }
+
     /// Creates a new empty vertex property values container.
     @inlinable
     public init() {}
@@ -63,6 +68,11 @@ public struct EdgePropertyValues: EdgeProperties {
         }
     #endif
 
+    @usableFromInline
+    func storedValue<P: EdgeProperty>(for property: P.Type) -> P.Value? {
+        storage.storedValue(for: property)
+    }
+
     /// Creates a new empty edge property values container.
     @inlinable
     public init() {}
@@ -75,8 +85,7 @@ public struct EdgePropertyValues: EdgeProperties {
         subscript<P: GraphProperty>(property: P.Type) -> P.Value {
             set { storage[ObjectIdentifier(property)] = newValue }
             _read {
-                let key = ObjectIdentifier(property)
-                if let value = storage[key] as? P.Value {
+                if let value = storedValue(for: property) {
                     yield value
                 } else {
                     yield P.defaultValue
@@ -84,7 +93,7 @@ public struct EdgePropertyValues: EdgeProperties {
             }
             _modify {
                 let key = ObjectIdentifier(property)
-                var value = (storage[key] as? P.Value) ?? P.defaultValue
+                var value = storedValue(for: property) ?? P.defaultValue
                 defer { storage[key] = value }
                 yield &value
             }
@@ -98,8 +107,7 @@ public struct EdgePropertyValues: EdgeProperties {
 
         subscript<P: GraphProperty>(property: P.Type) -> P.Value {
             get {
-                let key = ObjectIdentifier(property)
-                return (storage[key] as? P.Value) ?? P.defaultValue
+                storedValue(for: property) ?? P.defaultValue
             }
             set {
                 storage[ObjectIdentifier(property)] = newValue
@@ -107,3 +115,10 @@ public struct EdgePropertyValues: EdgeProperties {
         }
     }
 #endif
+
+extension PropertyValues {
+    func storedValue<P: GraphProperty>(for property: P.Type) -> P.Value? {
+        guard let value = storage[ObjectIdentifier(property)] else { return nil }
+        return value as? P.Value
+    }
+}

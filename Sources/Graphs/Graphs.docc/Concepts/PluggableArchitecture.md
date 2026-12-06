@@ -212,48 +212,13 @@ Properties separate **structure** (graph topology) from **data** (vertex/edge at
 
 ### Property Maps
 
-The `PropertyMap` protocol defines how properties are stored:
+``PropertyMap`` requires a readable subscript. ``MutablePropertyMap`` adds a setter
+and provides a default removal operation. Each implementation chooses its key
+requirements. ``DictionaryPropertyMap`` uses hashable keys and supplies the
+default storage for ``AdjacencyList``. Grid vertex maps use row-major array storage.
 
-```swift
-protocol PropertyMap {
-    associatedtype Key: Hashable
-    associatedtype Value
-    
-    subscript(key: Key) -> Value { get }
-}
-
-protocol MutablePropertyMap: PropertyMap {
-    subscript(key: Key) -> Value { get set }
-}
-```
-
-### Built-In Property Map Implementations
-
-#### `DictionaryPropertyMap`
-
-Hash-based storage (default):
-
-```swift
-struct DictionaryPropertyMap<Key: Hashable, Value>: MutablePropertyMap {
-    private var storage: [Key: Value] = [:]
-    private let defaultValue: Value
-    
-    subscript(key: Key) -> Value {
-        get { storage[key] ?? defaultValue }
-        set { storage[key] = newValue }
-    }
-}
-```
-
-**Characteristics:**
-- O(1) average access
-- Sparse - only stores non-default values
-- **Default and only built-in implementation**
-
-**Used everywhere:**
-```swift
-var graph = AdjacencyList()  // Uses DictionaryPropertyMap internally
-```
+See <doc:PropertiesAndPropertyMaps> for a runnable example of an array-backed
+map with non-hashable vertices and an external edge-cost map.
 
 ### Computed Properties via Graph Wrappers
 

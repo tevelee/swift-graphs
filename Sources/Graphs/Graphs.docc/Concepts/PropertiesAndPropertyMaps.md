@@ -12,142 +12,70 @@ On Swift 6.2 and later, `GraphProperty.Value` requires `Sendable`, and the defau
 
 Swift 6.3.3 accepts `PredecessorEdgeProperty<MyClass>` as a key even when `MyClass` has mutable state and lacks a `Sendable` conformance. A copy of the bag still holds the same object. Keep a graph with such a payload on its owning actor. A traversal can return a `TraversalResult` across isolation when its vertex and edge descriptors are sendable. On older compilers, the property bags use `Any` storage and have no `Sendable` conformance.
 
-## Why Separate Structure from Data?
+## Using your own property map
 
-### The Problem
+A ``PropertyMap`` reads a value by key. A ``MutablePropertyMap`` also writes values
+and provides a default implementation of removal. The map chooses how to address
+its keys. For example, a transit network can use each stop's array index.
 
-Traditional approaches mix structure and data:
+The following program counts hops from stop 0. Stop 2 has a direct connection,
+and stop 3 is isolated. The search uses the supplied map to track discovery, so
+`Stop` needs only its index. Start with `nil` for every stop. The result has the
+same concrete type as the map you supplied.
 
 ```swift
-// ❌ Tightly coupled
-struct Vertex {
-    var neighbors: [Vertex]  // Structure
-    var label: String        // Data
-    var weight: Double       // Data
-    var customData: MyType   // Data
+import Graphs
+
+struct Stop {
+    let index: Int
 }
+
+struct StopDistances: MutablePropertyMap {
+    private var distances: [Int?]
+
+    init(count: Int) {
+        distances = Array(repeating: nil, count: count)
+    }
+
+    subscript(stop: Stop) -> Int? {
+        get { distances[stop.index] }
+        set { distances[stop.index] = newValue }
+    }
+}
+
+let connections = [[1, 2], [2], [], []]
+let routes = LazyIncidenceGraph { (stop: Stop) in
+    connections[stop.index].map(Stop.init(index:))
+}
+let start = Stop(index: 0)
+let end = Stop(index: 2)
+let isolated = Stop(index: 3)
+let empty = StopDistances(count: connections.count)
+
+let hops: StopDistances = routes.unweightedDistances(from: start, storingIn: empty)
+precondition(hops[start] == 0 && hops[end] == 1 && hops[isolated] == nil)
 ```
 
-**Problems:**
-- Can't change data without affecting structure
-- All vertices must have same properties
-- Hard to add temporary data for algorithms
-- Memory wasted on unused properties
-
-### The Solution
-
-Swift Graphs uses **external properties**:
+With the Pathfinding trait enabled, Dijkstra can read edge weights from another
+map and use the same vertex map type for tentative distances. Here the direct
+connection costs 10 and the two-hop route costs 2.
 
 ```swift
-// ✅ Separated concerns
-struct Graph {
-    // Structure only
-    var vertices: Set<VertexID>
-    var edges: [(VertexID, VertexID)]
+struct Fares: PropertyMap {
+    subscript(edge: SimpleEdge<Stop>) -> Int {
+        edge.source.index == 0 && edge.destination.index == 2 ? 10 : 1
+    }
 }
 
-// Data separate
-var properties: PropertyMap<VertexID, Properties>
-properties[vertex].label = "Node A"
-```
-
-**Benefits:**
-- Structure independent of data
-- Different property sets for different uses
-- Add temporary properties without modifying graph
-- Memory efficient (store only what you need)
-
-## Built-In Properties
-
-Swift Graphs provides common properties out of the box:
-
-### Vertex Properties
-
-```swift
-struct VertexPropertyValues {
-    var label: String = ""        // Human-readable name
-    var x: Double = 0.0           // Spatial coordinate
-    var y: Double = 0.0           // Spatial coordinate
-    var z: Double = 0.0           // 3D coordinate
-    var color: Int = 0            // Color assignment
-}
-```
-
-**Usage:**
-
-```swift
-let vertex = graph.addVertex { properties in
-    properties.label = "City A"
-    properties.x = 37.7749
-    properties.y = -122.4194
-}
-
-// Access properties
-print(graph[vertex].label)  // "City A"
-```
-
-### Edge Properties
-
-```swift
-struct EdgePropertyValues {
-    var weight: Double = 0.0      // Cost, distance, time
-    var capacity: Double = 0.0    // Max flow capacity
-    var label: String = ""        // Description
-}
-```
-
-**Usage:**
-
-```swift
-graph.addEdge(from: a, to: b) { properties in
-    properties.weight = 5.0
-    properties.label = "Highway 101"
-}
-
-// Access properties
-let edge = graph.edges().first!
-print(graph[edge].weight)  // 5.0
-```
-
-## Property Maps
-
-The `PropertyMap` protocol defines how properties are stored:
-
-### The Protocol
-
-```swift
-protocol PropertyMap {
-    associatedtype Key: Hashable
-    associatedtype Value
-    
-    subscript(key: Key) -> Value { get }
-}
-
-protocol MutablePropertyMap: PropertyMap {
-    subscript(key: Key) -> Value { get set }
-}
-```
-
-### Built-In Implementation
-
-#### `DictionaryPropertyMap`
-
-Hash-based storage:
-
-```swift
-var properties = DictionaryPropertyMap<Int, VertexPropertyValues>(
-    defaultValue: VertexPropertyValues()
+let fares = routes.shortestDistances(
+    from: start, storingIn: empty, using: .dijkstra(weight: .map(Fares()))
 )
-
-properties[0].label = "Vertex 0"
-properties[1].label = "Vertex 1"
+precondition(fares[end] == 2 && fares[isolated] == nil)
 ```
 
-**Characteristics:**
-- O(1) average access
-- Sparse storage (only non-default values)
-- Default implementation
-- Used internally by all standard graph types
+For sparse storage with hashable keys, ``DictionaryPropertyMap`` stores an entry
+for each key you write and returns its configured default for missing keys.
+With the GridGraph trait, `grid.vertexMap(repeating:)` allocates one value per cell.
 
 ### Tabulating values in dependency order
 
@@ -228,41 +156,13 @@ extension EdgePropertyValues {
 graph[edge].trafficLevel = 0.8
 ```
 
-### Alternative: Custom Property Struct (Advanced)
+### Storing application records
 
-Define your own property type:
-
-```swift
-struct CityProperties {
-    var name: String = ""
-    var population: Int = 0
-    var latitude: Double = 0.0
-    var longitude: Double = 0.0
-    var isCapital: Bool = false
-}
-
-// Use with custom graph
-typealias CityGraph = StorageBackedAdjacencyList<
-    OrderedVertexStorage,
-    CacheInOutEdges<OrderedEdgeStorage<Int>>,
-    DictionaryPropertyMap<Int, CityProperties>,  // Custom!
-    DictionaryPropertyMap<Int, EdgePropertyValues>
->
-
-var cities = CityGraph(
-    vertexStorage: OrderedVertexStorage(),
-    edgeStorage: OrderedEdgeStorage<Int>().cacheInOutEdges(),
-    vertexPropertyStorage: .init(defaultValue: CityProperties()),
-    edgePropertyStorage: .init(defaultValue: EdgePropertyValues())
-)
-
-// Use with full type safety
-let sf = cities.addVertex { $0.population = 883305 }
-print(cities[sf].population)  // Fully typed!
-```
-
-**Pros:** Complete type safety, best performance  
-**Cons:** More setup, less flexible
+An external map can hold a whole application record as its value, such as a
+`DictionaryPropertyMap<AdjacencyList.VertexDescriptor, City?>` with a default of
+`nil`. To store properties inside ``StorageBackedAdjacencyList``, use vertex and
+edge maps whose values are ``VertexPropertyValues`` and ``EdgePropertyValues``
+respectively. Define keys for the fields you want to access through the graph.
 
 ## Computed Properties
 
@@ -424,28 +324,6 @@ class LazyPropertyMap<Key: Hashable, Value> {
 
 Algorithms often use properties:
 
-### Distance Map (Dijkstra)
-
-```swift
-// Store distances externally
-var distances: [VertexID: Double] = [:]
-
-for vertex in graph.vertices() {
-    distances[vertex] = .infinity
-}
-distances[source] = 0
-
-// Update during algorithm
-for edge in graph.outgoingEdges(of: current) {
-    let neighbor = graph.destination(of: edge)!
-    let newDist = distances[current]! + graph[edge].weight
-    
-    if newDist < distances[neighbor]! {
-        distances[neighbor] = newDist
-    }
-}
-```
-
 ### Color Map (Graph Coloring)
 
 ```swift
@@ -501,7 +379,7 @@ func reconstructPath(to vertex: VertexID) -> [VertexID] {
 ### Memory Usage
 
 ```swift
-// DictionaryPropertyMap: Only stores non-default values
+// DictionaryPropertyMap stores explicitly written entries.
 var properties = DictionaryPropertyMap<Int, Properties>(defaultValue: .init())
 // Memory: O(# of modified vertices) - sparse storage
 ```
