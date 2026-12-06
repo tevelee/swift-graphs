@@ -529,6 +529,8 @@ extension BreadthFirstSearch.Distance: ExpressibleByNilLiteral {
 
 extension BreadthFirstSearch: AlgorithmObservationSequence {}
 
+extension BreadthFirstSearch.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
+
 extension BreadthFirstSearch.Event: VertexDiscoveredEvent, VertexExaminedEvent, EdgeExaminedEvent {
     /// Returns a discovered vertex carried by the event.
     @inlinable

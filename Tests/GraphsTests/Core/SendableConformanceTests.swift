@@ -1,14 +1,13 @@
+import Graphs
 import Testing
 
-@testable import Graphs
-
-/// Compile-time and runtime checks that graph types and storage backends conform to `Sendable`
-/// and therefore can safely cross actor / `Task` boundaries.
-///
-/// Every test passes a value into a `Task.detached` closure — the compiler enforces `Sendable`
-/// at the call-site, making a build failure the canonical RED signal. Runtime assertions
-/// confirm the value was received intact.
 struct SendableConformanceTests {
+    private func detachedCount<Value: Sendable>(
+        _ value: Value,
+        _ count: @escaping @Sendable (Value) -> Int
+    ) async -> Int {
+        await Task.detached { count(value) }.value
+    }
 
     // MARK: - Storage backends (no trait guard, always compiled)
 
@@ -16,21 +15,21 @@ struct SendableConformanceTests {
         var store = OrderedVertexStorage()
         _ = store.addVertex()
         _ = store.addVertex()
-        let count = await Task.detached { store.vertexCount }.value
+        let count = await detachedCount(store) { $0.vertexCount }
         #expect(count == 2)
     }
 
     @Test func orderedEdgeStorageIsSendable() async {
         var store = OrderedEdgeStorage<Int>()
         _ = store.addEdge(from: 1, to: 2)
-        let count = await Task.detached { store.edgeCount }.value
+        let count = await detachedCount(store) { $0.edgeCount }
         #expect(count == 1)
     }
 
     @Test func cacheInOutEdgesIsSendable() async {
         var store = CacheInOutEdges(base: OrderedEdgeStorage<Int>())
         _ = store.addEdge(from: 1, to: 2)
-        let count = await Task.detached { store.edgeCount }.value
+        let count = await detachedCount(store) { $0.edgeCount }
         #expect(count == 1)
     }
 
@@ -38,14 +37,14 @@ struct SendableConformanceTests {
         @Test func csrEdgeStorageIsSendable() async {
             var store = CSREdgeStorage<Int>()
             _ = store.addEdge(from: 1, to: 2)
-            let count = await Task.detached { store.edgeCount }.value
+            let count = await detachedCount(store) { $0.edgeCount }
             #expect(count == 1)
         }
 
         @Test func cooEdgeStorageIsSendable() async {
             var store = COOEdgeStorage<Int>()
             _ = store.addEdge(from: 1, to: 2)
-            let count = await Task.detached { store.edgeCount }.value
+            let count = await detachedCount(store) { $0.edgeCount }
             #expect(count == 1)
         }
     #endif
@@ -55,19 +54,22 @@ struct SendableConformanceTests {
     @Test func inlineGraphIsSendable() async {
         var graph = InlineGraph<String, SimpleEdge<String>>()
         graph.addEdge(from: "A", to: "B")
-        let count = await Task.detached { graph.edgeCount }.value
+        let count = await detachedCount(graph) { $0.edgeCount }
         #expect(count == 1)
     }
 
-    // MARK: - Default AdjacencyList (no trait gate, always compiled)
-
-    @Test func defaultAdjacencyListIsSendable() async {
+    @Test func defaultAdjacencyListCrossesTaskBoundary() async {
         var graph = AdjacencyList()
         let a = graph.addVertex()
         let b = graph.addVertex()
         graph.addEdge(from: a, to: b)
-        let count = await Task.detached { graph.edgeCount }.value
-        #expect(count == 1, "default AdjacencyList must cross Task boundaries safely")
+        #if compiler(>=6.2)
+            let count = await detachedCount(graph) { $0.edgeCount }
+        #else
+            // Older property bags support transferring this locally created graph to one task.
+            let count = await Task.detached { graph.edgeCount }.value
+        #endif
+        #expect(count == 1)
     }
 
     // MARK: - GridGraph (trait-gated)
@@ -75,7 +77,7 @@ struct SendableConformanceTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
         @Test func gridGraphIsSendable() async {
             let grid = GridGraph(width: 3, height: 3, allowedDirections: .orthogonal)
-            let count = await Task.detached { grid.vertexCount }.value
+            let count = await detachedCount(grid) { $0.vertexCount }
             #expect(count == 9)
         }
     #endif
@@ -85,18 +87,8 @@ struct SendableConformanceTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
         @Test func completeGraphIsSendable() async {
             let graph = CompleteGraph(vertices: [1, 2, 3])
-            let count = await Task.detached { graph.vertexCount }.value
+            let count = await detachedCount(graph) { $0.vertexCount }
             #expect(count == 3)
         }
     #endif
 }
-
-// Static assertion: if this function compiles the default AdjacencyList() satisfies Sendable.
-// It is never called at runtime.
-#if compiler(>=6.2)
-    @inline(never)
-    private func _assertDefaultAdjacencyListIsSendable() {
-        func require<T: Sendable>(_: T.Type) {}
-        require(type(of: AdjacencyList()))
-    }
-#endif

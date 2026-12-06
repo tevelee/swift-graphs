@@ -43,6 +43,9 @@ where
     }
 }
 
+extension UndirectedGraphView: Sendable where Base: Sendable {}
+extension UndirectedGraphView.EdgeDescriptor: Sendable where Base.EdgeDescriptor: Sendable {}
+
 extension UndirectedGraphView: VertexListGraph where Base: VertexListGraph {
     public typealias Vertices = Base.Vertices
     @inlinable

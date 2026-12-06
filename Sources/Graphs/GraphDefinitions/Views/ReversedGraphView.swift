@@ -17,6 +17,8 @@ public struct ReversedGraphView<Base: IncidenceGraph>: Graph {
     }
 }
 
+extension ReversedGraphView: Sendable where Base: Sendable {}
+
 extension ReversedGraphView: VertexListGraph where Base: VertexListGraph {
     public typealias Vertices = Base.Vertices
     @inlinable

@@ -119,5 +119,6 @@
     }
 
     extension COOEdgeStorage: Sendable where Vertex: Sendable {}
+    extension COOEdgeStorage.Edge: Sendable {}
 
 #endif
