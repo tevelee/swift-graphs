@@ -131,6 +131,38 @@ with any `MutableCollection`, including slices with nonzero start indices. Pass
 `\.self` as the field to use a collection of values directly. Writes made before
 an error are visible in the collection when the closure throws.
 
+### Passing results to another algorithm
+
+A custom algorithm can accept a `PropertyMap` when it needs keyed reads. If
+callers also use native dictionaries, a lookup closure accepts either storage
+type. Given nonnegative edge costs and distances to a goal, this function
+returns every outgoing edge whose cost equals the decrease in distance.
+
+```swift
+func cheapestSteps<G: IncidenceGraph, Cost: Comparable & AdditiveArithmetic>(
+    from vertex: G.VertexDescriptor, in graph: G,
+    distanceToGoal: (G.VertexDescriptor) -> Cost?,
+    cost: (G.EdgeDescriptor) -> Cost
+) -> [G.EdgeDescriptor] {
+    guard let remaining = distanceToGoal(vertex) else { return [] }
+    return graph.outgoingEdges(of: vertex).filter { edge in
+        guard let next = graph.destination(of: edge),
+              let afterStep = distanceToGoal(next), afterStep <= remaining else { return false }
+        return remaining - afterStep == cost(edge)
+    }
+}
+
+// Each connection in this network is two-way.
+let neighbors = [[1, 2, 4], [0, 3], [0, 3], [1, 2], [0]]
+let lanes = LazyIncidenceGraph { (vertex: Int) in neighbors[vertex] }
+let toGoal = lanes.unweightedDistances(from: 3, storingIn: .indexed(count: neighbors.count, repeating: nil))
+let choices = cheapestSteps(from: 0, in: lanes, distanceToGoal: { toGoal[$0] }, cost: { _ in 1 })
+precondition(choices.map(\.destination).sorted() == [1, 2])
+```
+
+Omitting `storingIn:` in this example produces a dictionary. The same
+`cheapestSteps` call then reads its distances directly.
+
 ### Tabulating values in dependency order
 
 On an acyclic network, the number of paths from a vertex to an outlet is the sum of the
