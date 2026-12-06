@@ -276,6 +276,26 @@ let route = Orbit(from: 0) { next[$0] }
 let destination = route[1_000_000_000]  // 1
 ```
 
+The default strategy, `.firstVisit()`, hashes each vertex and evaluates its successor once.
+Choose `.floyd()` for an `Equatable` vertex. It evaluates some successors several times and
+uses constant working storage beyond the returned array. Both strategies support O(1) lookup by step.
+
+A custom comparison can identify a state by the fields that determine its next step.
+Here the machine transitions depend only on the current phase.
+
+```swift
+struct MachineState {
+    var phase: Int
+}
+let cycle = Orbit(from: MachineState(phase: 0), using: .floyd(by: { $0.phase == $1.phase })) { state in
+    MachineState(phase: (state.phase + 1) % 3)
+}
+```
+
+All built-in strategies publish ``OrbitEvent`` values. Attach `.observing(.vertexDiscovered)`
+to receive each recorded vertex in walk order. To supply another implementation, conform
+to ``OrbitAlgorithm`` and return an orbit with `Orbit(vertices:cycleStart:)`.
+
 Systematically visit vertices in a specific order.
 
 ### Depth-First Search (DFS)
