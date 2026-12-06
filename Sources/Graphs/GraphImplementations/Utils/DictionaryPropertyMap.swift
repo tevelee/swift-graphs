@@ -15,6 +15,14 @@ public struct DictionaryPropertyMap<Key: Hashable, Value> {
     public init(defaultValue: Value) {
         self.defaultValue = defaultValue
     }
+
+    /// Removes every stored entry so all keys read as `defaultValue` again.
+    ///
+    /// Pass `true` to retain the dictionary's capacity for subsequent writes.
+    @inlinable
+    public mutating func removeAll(keepingCapacity keepCapacity: Bool = false) {
+        values.removeAll(keepingCapacity: keepCapacity)
+    }
 }
 
 extension DictionaryPropertyMap: MutablePropertyMap {

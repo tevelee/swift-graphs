@@ -75,6 +75,19 @@ For sparse storage with hashable keys, ``DictionaryPropertyMap`` stores an entry
 for each key you write and returns its configured default for missing keys.
 With the GridGraph trait, `grid.vertexMap(repeating:)` allocates one value per cell.
 
+To reuse a sparse distance map across independent searches, restore its `nil`
+default before each new search. Keeping capacity lets later searches reuse storage.
+
+```swift
+let network = InlineGraph(edges: [("depot", "junction"), ("terminal", "junction")])
+var distances = DictionaryPropertyMap<String, Int?>(defaultValue: nil)
+for origin in ["depot", "terminal"] {
+    distances.removeAll(keepingCapacity: true)
+    network.unweightedDistances(from: origin, storingIn: &distances)
+    precondition(distances["junction"] == 1)
+}
+```
+
 ### Tabulating values in dependency order
 
 On an acyclic network, the number of paths from a vertex to an outlet is the sum of the
