@@ -4,7 +4,8 @@
     /// Bron-Kerbosch algorithm for finding all maximal cliques.
     ///
     /// This algorithm finds all maximal cliques using the Bron-Kerbosch algorithm
-    /// with pivoting for improved performance.
+    /// with pivoting for improved performance. Supply symmetric adjacency for an undirected graph.
+    /// Self-loops and parallel edges do not affect clique membership.
     ///
     /// - Complexity: O(3^(n/3)) in worst case, but typically much faster in practice
     public struct BronKerboschCliqueDetection<Graph: IncidenceGraph & VertexListGraph>
@@ -81,90 +82,55 @@
         public func findCliques(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CliqueDetectionResult<Vertex> {
+            let vertices = OrderedSet(graph.vertices())
+            let neighbors = vertices.map { vertex in
+                Set(
+                    graph.successors(of: vertex).compactMap { next in
+                        next == vertex ? nil : vertices.firstIndex(of: next)
+                    }
+                )
+            }
             var cliques: [[Vertex]] = []
+            var clique: [Vertex] = []
 
-            // Build adjacency map for quick neighbor lookup
-            var neighbors: [Vertex: Set<Vertex>] = [:]
-            for vertex in graph.vertices() {
-                var adjacent = Set(graph.successors(of: vertex))
-                adjacent.remove(vertex)  // A clique is defined by edges between distinct vertices.
-                neighbors[vertex] = adjacent
+            func explore(candidates: Set<Int>, excluded: Set<Int>) {
+                if candidates.isEmpty && excluded.isEmpty {
+                    if !clique.isEmpty {
+                        observation?.receive(.cliqueFound(clique))
+                        cliques.append(clique)
+                    }
+                    return
+                }
+
+                observation?.receive(.cliqueExplorationStarted(clique))
+                let pivot = Self.choosePivot(from: candidates.union(excluded), in: candidates, neighbors: neighbors)
+                observation?.receive(.pivotChosen(vertices[pivot]))
+
+                var remaining = candidates
+                var explored = excluded
+                for index in candidates.subtracting(neighbors[pivot]) {
+                    clique.append(vertices[index])
+                    explore(candidates: remaining.intersection(neighbors[index]), excluded: explored.intersection(neighbors[index]))
+                    clique.removeLast()
+                    remaining.remove(index)
+                    explored.insert(index)
+                    observation?.receive(.cliqueBacktracked(clique))
+                }
             }
 
-            bronKerboschWithPivot(
-                r: [],
-                p: Set(neighbors.keys),
-                x: [],
-                neighbors: neighbors,
-                cliques: &cliques,
-                observation: observation
-            )
-
+            explore(candidates: Set(vertices.indices), excluded: [])
             return CliqueDetectionResult(cliques: cliques)
         }
 
         @usableFromInline
-        func bronKerboschWithPivot(
-            r: Set<Vertex>,
-            p: Set<Vertex>,
-            x: Set<Vertex>,
-            neighbors: [Vertex: Set<Vertex>],
-            cliques: inout [[Vertex]],
-            observation: AlgorithmObservation<Event>?
-        ) {
-            if p.isEmpty && x.isEmpty {
-                // Found a maximal clique (but only if it's not empty)
-                if !r.isEmpty {
-                    let clique = Array(r)
-                    observation?.receive(.cliqueFound(clique))
-                    cliques.append(clique)
-                }
-                return
-            }
-
-            observation?.receive(.cliqueExplorationStarted(Array(r)))
-
-            // Choose pivot from P ∪ X with maximum neighbors in P
-            let pivot = choosePivot(from: p.union(x), in: p, neighbors: neighbors)
-            observation?.receive(.pivotChosen(pivot))
-
-            let pivotNeighbors = neighbors[pivot] ?? []
-            let candidates = p.subtracting(pivotNeighbors)
-
-            var currentP = p
-            var currentX = x
-
-            for vertex in candidates {
-                let vertexNeighbors = neighbors[vertex] ?? []
-
-                bronKerboschWithPivot(
-                    r: r.union([vertex]),
-                    p: currentP.intersection(vertexNeighbors),
-                    x: currentX.intersection(vertexNeighbors),
-                    neighbors: neighbors,
-                    cliques: &cliques,
-                    observation: observation
-                )
-
-                currentP.remove(vertex)
-                currentX.insert(vertex)
-                observation?.receive(.cliqueBacktracked(Array(r)))
-            }
-        }
-
-        @usableFromInline
-        func choosePivot(
-            from candidates: Set<Vertex>,
-            in p: Set<Vertex>,
-            neighbors: [Vertex: Set<Vertex>]
-        ) -> Vertex {
-            let scored = candidates.lazy.map { vertex in
-                let adjacent = neighbors[vertex] ?? []
-                let (smaller, larger) = adjacent.count < p.count ? (adjacent, p) : (p, adjacent)
-                let degree = smaller.lazy.filter(larger.contains).count
+        static func choosePivot(from choices: Set<Int>, in candidates: Set<Int>, neighbors: [Set<Int>]) -> Int {
+            let scored = choices.lazy.map { vertex in
+                let adjacent = neighbors[vertex]
+                let (smaller, larger) = adjacent.count < candidates.count ? (adjacent, candidates) : (candidates, adjacent)
+                let degree = smaller.reduce(0) { count, neighbor in count + (larger.contains(neighbor) ? 1 : 0) }
                 return (vertex: vertex, degree: degree)
             }
-            // The caller handles the empty candidate set as a maximal clique.
+            // The caller handles the empty union before choosing a pivot.
             return scored.max { $0.degree < $1.degree }!.vertex
         }
     }
