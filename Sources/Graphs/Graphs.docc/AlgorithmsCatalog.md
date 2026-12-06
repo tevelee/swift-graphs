@@ -8,7 +8,15 @@ Swift Graphs provides a rich collection of graph algorithms organized by problem
 
 ## Shortest Path Algorithms
 
-Find the shortest path between vertices in weighted graphs.
+### Unweighted Distance
+
+When each edge counts as one step, ask for the minimum number of steps between two vertices.
+
+```swift
+let steps = graph.unweightedDistance(from: start, to: goal)
+```
+
+The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `unweightedDistances(from:)` when you need distances to every reachable vertex.
 
 ### Dijkstra's Algorithm
 
