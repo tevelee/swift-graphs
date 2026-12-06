@@ -268,7 +268,8 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
             observation?.receive(.vertexExamined(current))
 
-            let nextDepth = discoveries.vertices[current]!.depth + 1
+            var currentDiscovery = discoveries.vertices[current]!
+            let nextDepth = currentDiscovery.depth + 1
             for edge in graph.outgoingEdges(of: current) {
                 observation?.receive(.edgeExamined(edge))
 
@@ -302,7 +303,8 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                 }
             }
 
-            discoveries.vertices[current]?.color = .black
+            currentDiscovery.color = .black
+            discoveries.vertices[current] = currentDiscovery
             observation?.receive(.vertexFinished(current))
 
             return Result(
