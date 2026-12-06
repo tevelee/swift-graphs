@@ -141,6 +141,21 @@ with any `MutableCollection`, including slices with nonzero start indices. Pass
 `\.self` as the field to use a collection of values directly. Writes made before
 an error are visible in the collection when the closure throws.
 
+For records keyed by application ID, supply a factory for missing records.
+Reading a missing key uses a temporary default. Writing that key inserts a record.
+
+```swift
+var catalog = ["junction": Station(name: "Main junction")]
+catalog.withPropertyMap(for: \.hops, default: { Station(name: $0) }) { hops in
+    network.unweightedDistances(from: "depot", storingIn: &hops)
+}
+precondition(catalog["depot"]?.hops == 0 && catalog["junction"]?.name == "Main junction")
+```
+
+If your records already live in a `MutablePropertyMap`, use
+`records.withPropertyMap(for: \.hops) { ... }`. The underlying map supplies the
+records and defines how to address them.
+
 ### Passing results to another algorithm
 
 A custom algorithm can accept a `PropertyMap` when it needs keyed reads. If
