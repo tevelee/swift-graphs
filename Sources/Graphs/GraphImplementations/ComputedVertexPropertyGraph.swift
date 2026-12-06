@@ -1,6 +1,8 @@
 extension Graph {
     /// Creates a computed vertex property graph that dynamically calculates vertex properties.
     ///
+    /// Other vertex property keys read through to the base graph.
+    ///
     /// - Parameters:
     ///   - property: The type of property to compute
     ///   - compute: A closure that computes the property value for each vertex
@@ -19,19 +21,20 @@ extension Graph {
 /// ComputedVertexPropertyGraph wraps a base graph and provides computed vertex properties
 /// that are calculated dynamically when accessed. This is useful for properties that
 /// are expensive to store but can be computed efficiently on demand.
-public struct ComputedVertexPropertyGraph<Base: Graph, Property: VertexProperty> where Base.VertexDescriptor: Hashable {
+public struct ComputedVertexPropertyGraph<Base: Graph, Property: VertexProperty> {
     public var base: Base
     public let compute: (Base.VertexDescriptor, Base) -> Property.Value
-
-    public typealias UnderlyingPropertyMap = DictionaryPropertyMap<Base.VertexDescriptor, VertexPropertyValues>
-    @usableFromInline
-    var vertexPropertyStorage = UnderlyingPropertyMap(defaultValue: VertexPropertyValues())
 
     @inlinable
     public init(base: Base, compute: @escaping (Base.VertexDescriptor, Base) -> Property.Value) {
         self.base = base
         self.compute = compute
     }
+}
+
+extension ComputedVertexPropertyGraph where Base.VertexDescriptor: Hashable {
+    /// The dictionary map type for stored vertex properties.
+    public typealias UnderlyingPropertyMap = DictionaryPropertyMap<Base.VertexDescriptor, VertexPropertyValues>
 }
 
 extension ComputedVertexPropertyGraph: Graph where Base: Graph {
@@ -142,9 +145,17 @@ extension ComputedVertexPropertyGraph: VertexPropertyGraph {
     public typealias VertexProperties = ComputedVertexProperties<VertexPropertyValues, Property>
     @inlinable
     public subscript(vertex: VertexDescriptor) -> VertexProperties {
-        .init(base: vertexPropertyStorage[vertex]) {
-            compute(vertex, base)
-        }
+        let properties = (base as? any VertexPropertyGraph)?.vertexProperties(for: vertex)
+        return .init(inheriting: properties) { compute(vertex, base) }
+    }
+}
+
+extension VertexPropertyGraph {
+    // Erase the descriptor for runtimes predating constrained existential casts.
+    @inlinable
+    func vertexProperties(for descriptor: Any) -> (any Graphs.VertexProperties)? {
+        guard let vertex = descriptor as? VertexDescriptor else { return nil }
+        return self[vertex]
     }
 }
 
@@ -184,6 +195,8 @@ public struct ComputedVertexProperties<Base: VertexProperties, Property: VertexP
     public var base: Base
     public let compute: () -> Property.Value
 
+    @usableFromInline var inherited: (any VertexProperties)?
+
     @inlinable
     public init(base: Base, compute: @escaping () -> Property.Value) {
         self.base = base
@@ -196,10 +209,25 @@ public struct ComputedVertexProperties<Base: VertexProperties, Property: VertexP
             if property == Property.self, let value = compute() as? P.Value {
                 return value
             }
+            if let inherited, let overrides = base as? VertexPropertyValues {
+                return overrides.storedValue(for: property) ?? inherited[property]
+            }
             return base[property]
         }
         set {
             base[property] = newValue
+        }
+    }
+}
+
+extension ComputedVertexProperties where Base == VertexPropertyValues {
+    @inlinable
+    init(inheriting properties: (any VertexProperties)?, compute: @escaping () -> Property.Value) {
+        if let stored = properties as? Base {
+            self.init(base: stored, compute: compute)
+        } else {
+            self.init(base: Base(), compute: compute)
+            inherited = properties
         }
     }
 }

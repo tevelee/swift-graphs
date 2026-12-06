@@ -1,6 +1,8 @@
 extension Graph {
     /// Creates a computed edge property graph that dynamically calculates edge properties.
     ///
+    /// Other edge property keys read through to the base graph.
+    ///
     /// - Parameters:
     ///   - property: The type of property to compute
     ///   - compute: A closure that computes the property value for each edge
@@ -19,19 +21,20 @@ extension Graph {
 /// ComputedEdgePropertyGraph wraps a base graph and provides computed edge properties
 /// that are calculated dynamically when accessed. This is useful for properties that
 /// are expensive to store but can be computed efficiently on demand.
-public struct ComputedEdgePropertyGraph<Base: Graph, Property: EdgeProperty> where Base.EdgeDescriptor: Hashable {
+public struct ComputedEdgePropertyGraph<Base: Graph, Property: EdgeProperty> {
     public var base: Base
     public let compute: (Base.EdgeDescriptor, Base) -> Property.Value
-
-    public typealias UnderlyingPropertyMap = DictionaryPropertyMap<Base.EdgeDescriptor, EdgePropertyValues>
-    @usableFromInline
-    var edgePropertyStorage = UnderlyingPropertyMap(defaultValue: EdgePropertyValues())
 
     @inlinable
     public init(base: Base, compute: @escaping (Base.EdgeDescriptor, Base) -> Property.Value) {
         self.base = base
         self.compute = compute
     }
+}
+
+extension ComputedEdgePropertyGraph where Base.EdgeDescriptor: Hashable {
+    /// The dictionary map type for stored edge properties.
+    public typealias UnderlyingPropertyMap = DictionaryPropertyMap<Base.EdgeDescriptor, EdgePropertyValues>
 }
 
 extension ComputedEdgePropertyGraph: Graph where Base: Graph {
@@ -142,9 +145,17 @@ extension ComputedEdgePropertyGraph: EdgePropertyGraph {
     public typealias EdgeProperties = ComputedEdgeProperties<EdgePropertyValues, Property>
     @inlinable
     public subscript(edge: EdgeDescriptor) -> EdgeProperties {
-        .init(base: edgePropertyStorage[edge]) {
-            compute(edge, base)
-        }
+        let properties = (base as? any EdgePropertyGraph)?.edgeProperties(for: edge)
+        return .init(inheriting: properties) { compute(edge, base) }
+    }
+}
+
+extension EdgePropertyGraph {
+    // Erase the descriptor for runtimes predating constrained existential casts.
+    @inlinable
+    func edgeProperties(for descriptor: Any) -> (any Graphs.EdgeProperties)? {
+        guard let edge = descriptor as? EdgeDescriptor else { return nil }
+        return self[edge]
     }
 }
 
@@ -184,6 +195,8 @@ public struct ComputedEdgeProperties<Base: EdgeProperties, Property: EdgePropert
     public var base: Base
     public let compute: () -> Property.Value
 
+    @usableFromInline var inherited: (any EdgeProperties)?
+
     @inlinable
     public init(base: Base, compute: @escaping () -> Property.Value) {
         self.base = base
@@ -196,10 +209,25 @@ public struct ComputedEdgeProperties<Base: EdgeProperties, Property: EdgePropert
             if property == Property.self, let value = compute() as? P.Value {
                 return value
             }
+            if let inherited, let overrides = base as? EdgePropertyValues {
+                return overrides.storedValue(for: property) ?? inherited[property]
+            }
             return base[property]
         }
         set {
             base[property] = newValue
+        }
+    }
+}
+
+extension ComputedEdgeProperties where Base == EdgePropertyValues {
+    @inlinable
+    init(inheriting properties: (any EdgeProperties)?, compute: @escaping () -> Property.Value) {
+        if let stored = properties as? Base {
+            self.init(base: stored, compute: compute)
+        } else {
+            self.init(base: Base(), compute: compute)
+            inherited = properties
         }
     }
 }
