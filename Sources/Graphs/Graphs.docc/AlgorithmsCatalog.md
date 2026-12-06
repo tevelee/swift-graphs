@@ -16,7 +16,19 @@ When each edge counts as one step, ask for the minimum number of steps between t
 let steps = graph.unweightedDistance(from: start, to: goal)
 ```
 
-The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `unweightedDistances(from:)` when you need distances to every reachable vertex. Both queries accept a configured breadth-first search through `using:`. A point query with a supplied strategy stops when that search yields the goal.
+The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `unweightedDistances(from:)` when you need distances to every reachable vertex. Both queries accept a configured breadth-first search through `using:`. An endpoint-only BFS stops at discovery. A query with an observer or a custom search strategy runs until the search yields the goal.
+
+When a step depends only on its endpoints, pass the rule directly to BFS. On a grid, the vertex map records both which cells have been reached and how far away they are.
+
+```swift
+let distances = grid.shortestDistances(
+    from: summit,
+    storingIn: grid.vertexMap(repeating: nil),
+    using: .bfs().allowingTraversal { from, to in elevation(from) - elevation(to) <= 1 }
+)
+```
+
+The one-argument form of `allowingTraversal` also provides the edge and the current search snapshot. Both forms evaluate chained rules in order and stop at the first rejection.
 
 ### Distances from one source
 
