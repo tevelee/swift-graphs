@@ -112,76 +112,32 @@
             var distances: [Vertex: Cost<Weight>] = [:]
             var predecessors: [Vertex: Edge?] = [:]
 
-            // Initialize distances
             for vertex in graph.vertices() {
                 observation?.receive(.vertexExamined(vertex))
                 distances[vertex] = .infinite
-                predecessors[vertex] = nil
             }
             distances[source] = .finite(.zero)
 
-            let vertices = Array(graph.vertices())
-            for iteration in 0 ..< vertices.count - 1 {
-                var wasRelaxed = false
-
-                for edge in graph.edges() {
-                    guard let sourceVertex = graph.source(of: edge),
-                        let destinationVertex = graph.destination(of: edge)
-                    else {
-                        continue
-                    }
-
+            let edges = graph.edges().compactMap { edge -> (Vertex, Edge, Vertex)? in
+                guard let from = graph.source(of: edge), let to = graph.destination(of: edge) else { return nil }
+                return (from, edge, to)
+            }
+            let cycle = graph.relaxDistances(
+                &distances,
+                along: edges,
+                weight: { edge in
                     observation?.receive(.edgeExamined(edge))
-
-                    guard let sourceCost = distances[sourceVertex] else { continue }
-                    let weight = edgeWeight.costToExplore(edge, graph)
-                    let newCost = sourceCost + weight
-
-                    guard let destinationCost = distances[destinationVertex] else { continue }
-                    if newCost < destinationCost {
-                        guard case .finite(let relaxedCost) = newCost else {
-                            preconditionFailure("An improved Bellman-Ford cost must be finite")
-                        }
-                        distances[destinationVertex] = newCost
-                        predecessors[destinationVertex] = edge
-                        wasRelaxed = true
-                        observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: relaxedCost)))
-                    } else {
-                        observation?.receive(.edgeNotRelaxed(edge))
-                    }
-                }
-
-                observation?.receive(.relaxationIterationCompleted(iteration))
-                if !wasRelaxed { break }
-            }
-
-            var hasNegativeCycle = false
-            for edge in graph.edges() {
-                guard let sourceVertex = graph.source(of: edge),
-                    let destinationVertex = graph.destination(of: edge)
-                else {
-                    continue
-                }
-
-                observation?.receive(.edgeExamined(edge))
-
-                guard let sourceCost = distances[sourceVertex] else { continue }
-                let weight = edgeWeight.costToExplore(edge, graph)
-                let newCost = sourceCost + weight
-
-                guard let destinationCost = distances[destinationVertex] else { continue }
-                if newCost < destinationCost {
-                    hasNegativeCycle = true
-                    observation?.receive(.negativeCycleDetected(edge))
-                    break
-                }
-            }
-
-            return Result(
-                distances: distances,
-                predecessors: predecessors,
-                hasNegativeCycle: hasNegativeCycle
+                    return edgeWeight.costToExplore(edge, graph)
+                },
+                relaxed: { edge, destination, cost in
+                    predecessors[destination] = edge
+                    observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
+                },
+                unchanged: { observation?.receive(.edgeNotRelaxed($0)) },
+                passCompleted: { observation?.receive(.relaxationIterationCompleted($0)) }
             )
+            if let cycle { observation?.receive(.negativeCycleDetected(cycle)) }
+            return Result(distances: distances, predecessors: predecessors, hasNegativeCycle: cycle != nil)
         }
 
         @inlinable

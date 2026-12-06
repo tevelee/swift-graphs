@@ -1,5 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    import Collections
     import DequeModule
 
     /// Successive Shortest Paths algorithm for computing minimum cost flow.
@@ -154,30 +153,6 @@
             self.unitCost = unitCost
         }
 
-        // MARK: - Internal residual graph
-
-        @usableFromInline
-        struct ResidualEdge {
-            @usableFromInline var residualCapacity: Value
-            @usableFromInline let cost: Value
-            @usableFromInline let to: Vertex
-            /// Index of the paired reverse edge in the residual edge array.
-            @usableFromInline let reverseIndex: Int
-            /// The original graph edge, or `nil` for backward (residual) edges.
-            @usableFromInline let originalEdge: Edge?
-
-            @usableFromInline
-            init(to: Vertex, residualCapacity: Value, cost: Value, reverseIndex: Int, originalEdge: Edge?) {
-                self.to = to
-                self.residualCapacity = residualCapacity
-                self.cost = cost
-                self.reverseIndex = reverseIndex
-                self.originalEdge = originalEdge
-            }
-        }
-
-        // MARK: - Main entry point
-
         /// Computes the minimum cost flow using Successive Shortest Paths.
         ///
         /// - Parameters:
@@ -200,162 +175,76 @@
                 return MinCostFlowResult(flowValue: .zero, totalCost: .zero, edgeFlows: [:], isFeasible: feasible)
             }
 
-            // Build residual graph: each original edge becomes a forward + backward edge pair.
-            // Forward edge index 2i, backward edge index 2i+1 (reverseIndex toggles via XOR or stored).
-            var residualEdges: [ResidualEdge] = []
-            var adjacency: [Vertex: [Int]] = [:]
-            var edgeFlows: [Edge: Value] = [:]
-
-            for edge in graph.edges() {
-                guard let src = graph.source(of: edge),
-                    let dst = graph.destination(of: edge)
-                else { continue }
-
-                let cap = capacityCost.costToExplore(edge, graph)
+            var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
+            let costs = network.originals.flatMap { edge in
                 let cost = unitCost.costToExplore(edge, graph)
-
-                let forwardIdx = residualEdges.count
-                let backwardIdx = forwardIdx + 1
-
-                residualEdges.append(ResidualEdge(to: dst, residualCapacity: cap, cost: cost, reverseIndex: backwardIdx, originalEdge: edge))
-                // Backward edge has zero initial capacity and negated cost.
-                residualEdges.append(ResidualEdge(to: src, residualCapacity: .zero, cost: .zero - cost, reverseIndex: forwardIdx, originalEdge: nil))
-
-                adjacency[src, default: []].append(forwardIdx)
-                adjacency[dst, default: []].append(backwardIdx)
-                edgeFlows[edge] = .zero
+                return [cost, -cost]
             }
+            var edgeFlows: [Edge: Value] = [:]
+            for edge in network.originals { edgeFlows[edge] = .zero }
+            var totalFlow = Value.zero
+            var totalCost = Value.zero
 
-            for vertex in graph.vertices() {
-                if adjacency[vertex] == nil { adjacency[vertex] = [] }
-            }
-
-            var totalFlow: Value = .zero
-            var totalCost: Value = .zero
-
-            while true {
-                if let demand, totalFlow >= demand { break }
-
+            while demand.map({ totalFlow < $0 }) ?? true {
                 observation?.receive(.pathSearchStarted(.init(source: source, sink: sink)))
+                guard let path = network.cheapestAugmentingPath(costs: costs) else { break }
+                let amount = demand.map { min(path.bottleneck, $0 - totalFlow) } ?? path.bottleneck
 
-                guard
-                    let (parentEdge, pathCost) = spfa(
-                        source: source,
-                        sink: sink,
-                        residualEdges: residualEdges,
-                        adjacency: adjacency
+                observation?.receive(
+                    .pathAugmentationStarted(
+                        .init(
+                            edges: path.arcs.map(network.forwardEdge),
+                            flow: amount
+                        )
                     )
-                else { break }
-
-                // Reconstruct path (residual edge indices, source→sink order).
-                var pathIndices: [Int] = []
-                var v = sink
-                while v != source {
-                    guard let edgeIdx = parentEdge[v] else { break }
-                    pathIndices.append(edgeIdx)
-                    // Source of this edge = reverse edge's destination.
-                    v = residualEdges[residualEdges[edgeIdx].reverseIndex].to
+                )
+                network.augment(path.arcs, by: amount) { edge, _, isForward in
+                    edgeFlows[edge, default: .zero] += isForward ? amount : -amount
+                    observation?.receive(.flowUpdated(.init(edge: edge, flow: edgeFlows[edge]!)))
                 }
-                pathIndices.reverse()
-                guard !pathIndices.isEmpty else { break }
-
-                // Find bottleneck capacity along the path.
-                var bottleneck = residualEdges[pathIndices[0]].residualCapacity
-                for edgeIdx in pathIndices.dropFirst() {
-                    let cap = residualEdges[edgeIdx].residualCapacity
-                    if cap < bottleneck { bottleneck = cap }
-                }
-                guard bottleneck > .zero else { break }
-
-                // Clamp to remaining demand if one was specified.
-                let flowToSend: Value
-                if let demand {
-                    let remaining = demand - totalFlow
-                    flowToSend = bottleneck < remaining ? bottleneck : remaining
-                } else {
-                    flowToSend = bottleneck
-                }
-
-                observation?.receive(.pathAugmentationStarted(.init(edges: pathIndices.map { residualEdges[$0].originalEdge }, flow: flowToSend)))
-
-                // Augment: update residual capacities and track original-edge flows.
-                for edgeIdx in pathIndices {
-                    residualEdges[edgeIdx].residualCapacity -= flowToSend
-                    residualEdges[residualEdges[edgeIdx].reverseIndex].residualCapacity += flowToSend
-
-                    if let original = residualEdges[edgeIdx].originalEdge {
-                        edgeFlows[original] = (edgeFlows[original] ?? .zero) + flowToSend
-                        observation?.receive(.flowUpdated(.init(edge: original, flow: edgeFlows[original]!)))
-                    } else {
-                        // Backward edge: the paired forward edge's original edge loses flow.
-                        let fwdIdx = residualEdges[edgeIdx].reverseIndex
-                        if let original = residualEdges[fwdIdx].originalEdge {
-                            edgeFlows[original] = (edgeFlows[original] ?? .zero) - flowToSend
-                            observation?.receive(.flowUpdated(.init(edge: original, flow: edgeFlows[original]!)))
-                        }
-                    }
-                }
-
-                totalFlow += flowToSend
-                // pathCost is the per-unit cost of this augmenting path.
-                totalCost += flowToSend * pathCost
+                totalFlow += amount
+                totalCost += amount * path.unitCost
                 observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow, totalCost: totalCost)))
             }
-
-            let isFeasible = demand.map { totalFlow >= $0 } ?? true
 
             return MinCostFlowResult(
                 flowValue: totalFlow,
                 totalCost: totalCost,
                 edgeFlows: edgeFlows,
-                isFeasible: isFeasible
+                isFeasible: demand.map { totalFlow >= $0 } ?? true
             )
         }
+    }
 
-        // MARK: - SPFA
+    extension ResidualNetwork {
+        /// Queue-based Bellman–Ford allows negative costs on backward residual arcs.
+        @inlinable
+        func cheapestAugmentingPath(costs: [Flow]) -> (arcs: [Int], bottleneck: Flow, unitCost: Flow)? {
+            var distances = [Flow?](repeating: nil, count: vertices.count)
+            var parents = Array(repeating: -1, count: vertices.count)
+            var queued = Array(repeating: false, count: vertices.count)
+            var queue: Deque<Int> = [source]
+            distances[source] = .zero
+            queued[source] = true
 
-        /// Finds the minimum cost path from source to sink in the residual graph.
-        ///
-        /// Uses SPFA (Bellman-Ford with a queue) to handle negative-cost backward edges.
-        /// Returns the parent-edge map and the sink's minimum cost distance, or `nil` if
-        /// the sink is unreachable.
-        @usableFromInline
-        func spfa(
-            source: Vertex,
-            sink: Vertex,
-            residualEdges: [ResidualEdge],
-            adjacency: [Vertex: [Int]]
-        ) -> ([Vertex: Int], Value)? {
-            var dist: [Vertex: Value] = [source: .zero]
-            var inQueue: Set<Vertex> = [source]
-            var parentEdge: [Vertex: Int] = [:]
-            var queue: Deque<Vertex> = [source]
-
-            while !queue.isEmpty {
-                let u = queue.removeFirst()
-                inQueue.remove(u)
-
-                guard let du = dist[u] else { continue }
-
-                for edgeIdx in adjacency[u, default: []] {
-                    let edge = residualEdges[edgeIdx]
-                    guard edge.residualCapacity > .zero else { continue }
-
-                    let newDist = du + edge.cost
-                    if dist[edge.to] == nil || newDist < dist[edge.to]! {
-                        dist[edge.to] = newDist
-                        parentEdge[edge.to] = edgeIdx
-                        if !inQueue.contains(edge.to) {
-                            inQueue.insert(edge.to)
-                            queue.append(edge.to)
-                        }
+            while let vertex = queue.popFirst() {
+                queued[vertex] = false
+                let distance = distances[vertex]!
+                for arc in outgoing[vertex] where capacity[arc] > .zero {
+                    let next = destination[arc]
+                    let candidate = distance + costs[arc]
+                    if let previous = distances[next], !(candidate < previous) { continue }
+                    distances[next] = candidate
+                    parents[next] = arc
+                    if !queued[next] {
+                        queued[next] = true
+                        queue.append(next)
                     }
                 }
             }
 
-            guard let sinkDist = dist[sink] else { return nil }
-            return (parentEdge, sinkDist)
+            guard let cost = distances[sink], let path = augmentingPath(parents: parents) else { return nil }
+            return (path.arcs, path.bottleneck, cost)
         }
     }
-
 #endif
