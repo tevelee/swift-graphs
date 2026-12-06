@@ -13,6 +13,20 @@
             #expect(result.cliqueCount == 0)
             #expect(result.maximalCliqueSize == 0)
             #expect(result.cliques.isEmpty)
+            #expect(result.maximumCliques.isEmpty)
+        }
+
+        @Test func maximumCliquesKeepsEveryTieInResultOrder() {
+            let result = CliqueDetectionResult(cliques: [[1], [4, 5], [2, 3], [6]])
+            #expect(result.maximumCliques == [[4, 5], [2, 3]])
+        }
+
+        @Test func selfLoopsDoNotChangeMaximalCliques() {
+            let graph = InlineGraph(vertices: [1, 2, 3]) { vertex in
+                vertex == 3 ? [3] : [1, 2]
+            }
+            let result = graph.findCliques()
+            #expect(Set(result.cliques.map { Set($0) }) == [Set([1, 2]), Set([3])])
         }
 
         @Test func singleVertex() {

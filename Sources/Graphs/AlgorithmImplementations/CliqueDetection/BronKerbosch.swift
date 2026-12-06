@@ -86,14 +86,14 @@
             // Build adjacency map for quick neighbor lookup
             var neighbors: [Vertex: Set<Vertex>] = [:]
             for vertex in graph.vertices() {
-                neighbors[vertex] = Set(graph.successors(of: vertex))
+                var adjacent = Set(graph.successors(of: vertex))
+                adjacent.remove(vertex)  // A clique is defined by edges between distinct vertices.
+                neighbors[vertex] = adjacent
             }
-
-            let allVertices = Set(graph.vertices())
 
             bronKerboschWithPivot(
                 r: [],
-                p: allVertices,
+                p: Set(neighbors.keys),
                 x: [],
                 neighbors: neighbors,
                 cliques: &cliques,
@@ -158,19 +158,14 @@
             in p: Set<Vertex>,
             neighbors: [Vertex: Set<Vertex>]
         ) -> Vertex {
-            // Choose vertex with maximum degree in P
-            if let maxVertex = candidates.max(by: { v1, v2 in
-                let count1 = (neighbors[v1] ?? []).intersection(p).count
-                let count2 = (neighbors[v2] ?? []).intersection(p).count
-                return count1 < count2
-            }) {
-                return maxVertex
+            let scored = candidates.lazy.map { vertex in
+                let adjacent = neighbors[vertex] ?? []
+                let (smaller, larger) = adjacent.count < p.count ? (adjacent, p) : (p, adjacent)
+                let degree = smaller.lazy.filter(larger.contains).count
+                return (vertex: vertex, degree: degree)
             }
-            // Fallback: if candidates is empty, return first vertex from P
-            guard let fallback = p.first else {
-                preconditionFailure("choosePivot called with empty candidates and empty P - this should not happen")
-            }
-            return fallback
+            // The caller handles the empty candidate set as a maximal clique.
+            return scored.max { $0.degree < $1.degree }!.vertex
         }
     }
 
