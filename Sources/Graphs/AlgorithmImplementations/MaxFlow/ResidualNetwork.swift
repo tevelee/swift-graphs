@@ -129,6 +129,13 @@
         }
 
         @inlinable
+        func writeFlows(to flows: inout some MutablePropertyMap<Edge, Flow>) {
+            for (index, edge) in originals.enumerated() {
+                flows[edge] = capacity[2 * index + 1]
+            }
+        }
+
+        @inlinable
         func result<G: VertexListGraph>(in graph: G, total: Flow) -> MaxFlowResult<Vertex, Edge, Flow>
         where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             var reachable = Array(repeating: false, count: vertices.count)

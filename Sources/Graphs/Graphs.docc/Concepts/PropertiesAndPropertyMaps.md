@@ -475,6 +475,18 @@ let zoneCount = floor.labelWeaklyConnectedComponents(storingIn: &zones) // 4
 let sameZone = zones[.init(x: 0, y: 0)] == zones[.init(x: 0, y: 2)] // true
 ```
 
+### Reading the final flow through a pipe
+
+A capacity map supplies the input. A separate writable edge map receives each pipe’s
+final flow, including zero on unused pipes. Parallel pipes keep their own edge descriptors.
+
+```swift
+let total = pipes.maximumFlow(
+    from: pump, to: tank, capacity: .map(capacities), storingEdgeFlowsIn: &loads
+)
+let backupLoad = loads[backupPipe]
+```
+
 ### Color Map (Graph Coloring)
 
 ```swift

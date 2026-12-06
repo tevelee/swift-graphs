@@ -1,0 +1,44 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import Graphs
+    import Testing
+
+    struct EdgeFlowMapTests {
+        @Test func writesFlowsForOutgoingOnlyNetworks() {
+            let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+            var flows = DictionaryPropertyMap<SimpleEdge<Int>, Double>(defaultValue: -1)
+            let total = graph.maximumFlow(from: 0, to: 2, capacity: .uniform(0.5), storingEdgeFlowsIn: &flows)
+            #expect(total == 0.5 && graph.edges().allSatisfy { flows[$0] == 0.5 })
+            #expect(flows[SimpleEdge(source: 1, destination: 0)] == -1)
+        }
+
+        @Test func writesFlowsByOriginalEdgeAcrossStrategies() throws {
+            var graph = AdjacencyList()
+            let source = graph.addVertex()
+            let joint = graph.addVertex()
+            let sink = graph.addVertex()
+            func pipe(from start: AdjacencyList.VertexDescriptor, to end: AdjacencyList.VertexDescriptor) throws -> AdjacencyList.EdgeDescriptor {
+                let edge = graph.addEdge(from: start, to: end)
+                return try #require(edge)
+            }
+            let first = try pipe(from: source, to: joint)
+            let second = try pipe(from: source, to: joint)
+            let outlet = try pipe(from: joint, to: sink)
+            let opposite = try pipe(from: sink, to: joint)
+            let capacities = DictionaryPropertyMap([first: 2, second: 3, outlet: 5, opposite: 8], defaultValue: 0)
+            var loads = DictionaryPropertyMap<AdjacencyList.EdgeDescriptor, Int>(defaultValue: -1)
+            let total = graph.maximumFlow(from: source, to: sink, capacity: .map(capacities), storingEdgeFlowsIn: &loads)
+            #expect(total == 5)
+            #expect(loads[first] == 2 && loads[second] == 3 && loads[outlet] == 5 && loads[opposite] == 0)
+
+            func check(_ algorithm: some MaxFlowAlgorithm<AdjacencyList, Int>) {
+                loads[opposite] = 9
+                let full = graph.maximumFlow(from: source, to: sink, using: algorithm)
+                let value = graph.maximumFlow(from: source, to: sink, storingEdgeFlowsIn: &loads, using: algorithm)
+                #expect(value == full.flowValue)
+                #expect(graph.edges().allSatisfy { loads[$0] == full.flow(through: $0) })
+            }
+            check(.dinic(capacityCost: .map(capacities)))
+            check(.fordFulkerson(capacityCost: .map(capacities)))
+        }
+    }
+#endif

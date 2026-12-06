@@ -21,6 +21,15 @@ public protocol MaxFlowAlgorithm<Graph, Flow>: AlgorithmObserving {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> MaxFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Flow>
+
+    /// Writes each original edge’s final flow and returns the total flow.
+    func maximumFlow(
+        from source: Graph.VertexDescriptor,
+        to sink: Graph.VertexDescriptor,
+        in graph: Graph,
+        storingEdgeFlowsIn flows: inout some MutablePropertyMap<Graph.EdgeDescriptor, Flow>,
+        observation: AlgorithmObservation<Event>?
+    ) -> Flow
 }
 
 /// Result of a maximum flow computation.
@@ -112,6 +121,17 @@ extension ObservedAlgorithm: MaxFlowAlgorithm where Base: MaxFlowAlgorithm {
     ) -> MaxFlowResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Flow> {
         base.maximumFlow(from: source, to: sink, in: graph, observation: self.observation.followed(by: observation))
     }
+
+    @inlinable
+    public func maximumFlow(
+        from source: Base.Graph.VertexDescriptor,
+        to sink: Base.Graph.VertexDescriptor,
+        in graph: Base.Graph,
+        storingEdgeFlowsIn flows: inout some MutablePropertyMap<Base.Graph.EdgeDescriptor, Base.Flow>,
+        observation: AlgorithmObservation<Base.Event>?
+    ) -> Base.Flow {
+        base.maximumFlow(from: source, to: sink, in: graph, storingEdgeFlowsIn: &flows, observation: self.observation.followed(by: observation))
+    }
 }
 
 extension IncidenceGraph {
@@ -130,12 +150,23 @@ extension IncidenceGraph {
     ) -> MaxFlowResult<VertexDescriptor, EdgeDescriptor, Flow> {
         algorithm.maximumFlow(from: source, to: sink, in: self, observation: nil)
     }
+
+    /// Writes the final flow for every edge, including zero on unused edges.
+    @inlinable
+    public func maximumFlow<Flow>(
+        from source: VertexDescriptor,
+        to sink: VertexDescriptor,
+        storingEdgeFlowsIn flows: inout some MutablePropertyMap<EdgeDescriptor, Flow>,
+        using algorithm: some MaxFlowAlgorithm<Self, Flow>
+    ) -> Flow {
+        algorithm.maximumFlow(from: source, to: sink, in: self, storingEdgeFlowsIn: &flows, observation: nil)
+    }
 }
 
 // MARK: - Default Implementations
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    extension BidirectionalGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+    extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
         /// Finds the maximum flow using Edmonds-Karp algorithm as the default.
         /// This is a well-known and efficient algorithm for maximum flow problems.
         ///
@@ -152,6 +183,17 @@ extension IncidenceGraph {
         ) -> MaxFlowResult<VertexDescriptor, EdgeDescriptor, Flow> {
             maximumFlow(from: source, to: sink, using: .edmondsKarp(capacityCost: capacity))
         }
+
+        /// Computes maximum flow with Edmonds-Karp and writes it into the supplied edge map.
+        @inlinable
+        public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
+            from source: VertexDescriptor,
+            to sink: VertexDescriptor,
+            capacity: CostDefinition<Self, Flow>,
+            storingEdgeFlowsIn flows: inout some MutablePropertyMap<EdgeDescriptor, Flow>
+        ) -> Flow {
+            maximumFlow(from: source, to: sink, storingEdgeFlowsIn: &flows, using: .edmondsKarp(capacityCost: capacity))
+        }
     }
 #endif
 
@@ -164,5 +206,19 @@ extension MaxFlowAlgorithm {
         in graph: Graph
     ) -> MaxFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Flow> {
         maximumFlow(from: source, to: sink, in: graph, observation: nil)
+    }
+
+    /// Adapts a result-producing algorithm to caller-owned storage.
+    @inlinable
+    public func maximumFlow(
+        from source: Graph.VertexDescriptor,
+        to sink: Graph.VertexDescriptor,
+        in graph: Graph,
+        storingEdgeFlowsIn flows: inout some MutablePropertyMap<Graph.EdgeDescriptor, Flow>,
+        observation: AlgorithmObservation<Event>?
+    ) -> Flow {
+        let result = maximumFlow(from: source, to: sink, in: graph, observation: observation)
+        for edge in graph.edges() { flows[edge] = result.flow(through: edge) }
+        return result.flowValue
     }
 }

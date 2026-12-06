@@ -9,7 +9,7 @@
             capacityCost: CostDefinition<Graph, Flow>
         ) -> FordFulkerson<Graph, Flow>
         where
-            Graph: IncidenceGraph & BidirectionalGraph & EdgeListGraph & VertexListGraph,
+            Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
             Flow: AdditiveArithmetic & Comparable,
             Graph.VertexDescriptor: Hashable,
             Graph.EdgeDescriptor: Hashable,

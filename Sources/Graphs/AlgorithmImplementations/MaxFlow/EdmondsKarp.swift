@@ -6,7 +6,7 @@
     ///
     /// - Complexity: O(V * E^2) where V is the number of vertices and E is the number of edges
     public struct EdmondsKarp<
-        Graph: IncidenceGraph & BidirectionalGraph & EdgeListGraph & VertexListGraph,
+        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
         Flow: AdditiveArithmetic & Comparable
     >
     where
@@ -173,6 +173,31 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> MaxFlowResult<Vertex, Edge, Flow> {
+            let (network, total) = solve(from: source, to: sink, in: graph, observation: observation)
+            return network.result(in: graph, total: total)
+        }
+
+        /// Writes the final edge flows without constructing a minimum cut.
+        @inlinable
+        public func maximumFlow(
+            from source: Vertex,
+            to sink: Vertex,
+            in graph: Graph,
+            storingEdgeFlowsIn flows: inout some MutablePropertyMap<Edge, Flow>,
+            observation: AlgorithmObservation<Event>? = nil
+        ) -> Flow {
+            let (network, total) = solve(from: source, to: sink, in: graph, observation: observation)
+            network.writeFlows(to: &flows)
+            return total
+        }
+
+        @inlinable
+        func solve(
+            from source: Vertex,
+            to sink: Vertex,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> (ResidualNetwork<Vertex, Edge, Flow>, Flow) {
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
             let total = network.maximumFlow(
                 searchStarted: { observation?.receive(.pathSearchStarted(.init(source: source, sink: sink))) },
@@ -185,7 +210,7 @@
                 },
                 updated: { edge, flow in observation?.receive(.flowUpdated(.init(edge: edge, flow: flow))) }
             )
-            return network.result(in: graph, total: total)
+            return (network, total)
         }
     }
 

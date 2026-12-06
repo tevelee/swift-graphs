@@ -6,7 +6,7 @@
     ///
     /// - Complexity: O(V^2 * E) where V is the number of vertices and E is the number of edges
     public struct Dinic<
-        Graph: IncidenceGraph & BidirectionalGraph & EdgeListGraph & VertexListGraph,
+        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
         Flow: AdditiveArithmetic & Comparable
     >
     where
@@ -168,6 +168,31 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> MaxFlowResult<Vertex, Edge, Flow> {
+            let (network, total) = solve(from: source, to: sink, in: graph, observation: observation)
+            return network.result(in: graph, total: total)
+        }
+
+        /// Writes the final edge flows without constructing a minimum cut.
+        @inlinable
+        public func maximumFlow(
+            from source: Vertex,
+            to sink: Vertex,
+            in graph: Graph,
+            storingEdgeFlowsIn flows: inout some MutablePropertyMap<Edge, Flow>,
+            observation: AlgorithmObservation<Event>? = nil
+        ) -> Flow {
+            let (network, total) = solve(from: source, to: sink, in: graph, observation: observation)
+            network.writeFlows(to: &flows)
+            return total
+        }
+
+        @inlinable
+        func solve(
+            from source: Vertex,
+            to sink: Vertex,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> (ResidualNetwork<Vertex, Edge, Flow>, Flow) {
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
             var total = Flow.zero
             while true {
@@ -216,7 +241,7 @@
                     total += flow
                 }
             }
-            return network.result(in: graph, total: total)
+            return (network, total)
         }
     }
 #endif
