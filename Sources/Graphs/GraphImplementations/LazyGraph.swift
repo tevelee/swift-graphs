@@ -92,9 +92,10 @@ extension LazyIncidenceGraph {
         return graph
     }
 
-    /// Materializes the lazy graph into a concrete AdjacencyList using DFS traversal.
+    /// Materializes the reachable graph into an adjacency list using breadth-first traversal.
     ///
-    /// This is a convenience method that uses DFS traversal by default.
+    /// The new list assigns its own vertex and edge descriptors. Use `snapshot(reachableFrom:)`
+    /// to keep the original descriptors when both descriptor types are hashable.
     ///
     /// - Parameter source: The starting vertex for traversal to discover the graph structure
     /// - Returns: An AdjacencyList containing all discovered vertices and edges
