@@ -9,4 +9,16 @@ private struct ReachableVerticesTests {
         #expect(graph.reachableVertices(fromAnyOf: [2, 0, 2, 4]) == [0, 1, 2, 3, 4])
         #expect(graph.reachableVertices(fromAnyOf: [Int]()).isEmpty)
     }
+
+    @Test func depthLimitsApplyIndependentlyToEachDistinctSource() {
+        let graph = LazyIncidenceGraph { (vertex: Int) in [vertex + 1] }
+        var examined: [Int] = []
+        let reached = graph.reachableVertices(
+            fromAnyOf: [0, 1, 0],
+            using: .depthLimitedDFS(maxDepth: 1).observing(.vertexDiscovered) { examined.append($0) }
+        )
+        #expect(reached == [0, 1, 2])
+        #expect(examined == [0, 1, 1, 2])
+        #expect(graph.reachableVertices(from: 0, using: .bfs().allowingTraversal { $0.to <= 2 }) == [0, 1, 2])
+    }
 }

@@ -54,3 +54,29 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         }
     }
 }
+
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Returns the vertices visited by the supplied traversal, including any traversal policy it applies.
+    @inlinable
+    public func reachableVertices(
+        from source: VertexDescriptor,
+        using algorithm: some TraversalAlgorithm<Self>
+    ) -> Set<VertexDescriptor> {
+        Set(traverse(from: source, using: algorithm).vertices)
+    }
+
+    /// Unions the results of one traversal per distinct source, in source order.
+    /// Each traversal starts afresh so that depth limits and source-dependent policies apply independently.
+    @inlinable
+    public func reachableVertices(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        using algorithm: some TraversalAlgorithm<Self>
+    ) -> Set<VertexDescriptor> {
+        var started = Set<VertexDescriptor>()
+        var reached = Set<VertexDescriptor>()
+        for source in sources where started.insert(source).inserted {
+            reached.formUnion(traverse(from: source, using: algorithm).vertices)
+        }
+        return reached
+    }
+}

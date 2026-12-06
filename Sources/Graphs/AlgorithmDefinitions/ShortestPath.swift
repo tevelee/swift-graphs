@@ -32,11 +32,11 @@ extension IncidenceGraph where VertexDescriptor: Equatable {
         ///   - weight: The cost definition for edge weights
         /// - Returns: The shortest path, or `nil` if no path exists
         @inlinable
-        public func shortestPath<Weight: Numeric & Comparable>(
+        public func shortestPath<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
-        ) -> Path<VertexDescriptor, EdgeDescriptor>? where Weight.Magnitude == Weight {
+        ) -> Path<VertexDescriptor, EdgeDescriptor>? {
             shortestPath(from: source, to: destination, using: .dijkstra(weight: weight))
         }
     }

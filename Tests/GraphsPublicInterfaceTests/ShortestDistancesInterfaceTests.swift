@@ -1,0 +1,135 @@
+import Graphs
+import Testing
+
+struct ShortestDistancesInterfaceTests {
+    /// A client search with its own visit type that explores only direct neighbors.
+    private struct OneHopSearch<G: IncidenceGraph>: SearchAlgorithm where G.VertexDescriptor: Hashable {
+        typealias Graph = G
+        typealias Event = G.VertexDescriptor
+
+        struct Visit: BreadthFirstVisit {
+            let currentVertex: G.VertexDescriptor
+            let edgeCount: UInt
+            func depth() -> UInt { edgeCount }
+        }
+
+        func search(from source: G.VertexDescriptor, in graph: G, observation: AlgorithmObservation<Event>?) -> [Visit] {
+            var visits = [Visit(currentVertex: source, edgeCount: 0)]
+            var reached: Set<G.VertexDescriptor> = [source]
+            observation?.receive(source)
+            for vertex in graph.successors(of: source) where reached.insert(vertex).inserted {
+                visits.append(.init(currentVertex: vertex, edgeCount: 1))
+                observation?.receive(vertex)
+            }
+            return visits
+        }
+    }
+
+    @Test func unweightedDistancesAcceptAClientSearchWithItsOwnVisitType() {
+        let graph = LazyIncidenceGraph { (vertex: Int) in [vertex, vertex + 1] }
+        var seen: [Int] = []
+        let distances = graph.unweightedDistances(from: 4, using: OneHopSearch().observing { seen.append($0) })
+        #expect(distances == [4: 0, 5: 1])
+        #expect(seen == [4, 5])
+        #expect(graph.unweightedDistance(from: 4, to: 5, using: OneHopSearch()) == 1)
+        #expect(graph.unweightedDistance(from: 4, to: 6, using: OneHopSearch()) == nil)
+    }
+
+    @Test func aPointQueryConsumesOnlyTheRequiredBreadthFirstVisits() {
+        let graph = LazyIncidenceGraph { (vertex: Int) in [vertex + 1] }
+        var seen: [Int] = []
+        let distance = graph.unweightedDistance(from: 0, to: 2, using: .bfs().observing(.vertexExamined) { seen.append($0) })
+        #expect(distance == 2)
+        #expect(seen == [0, 1, 2])
+    }
+
+    @Test func breadthFirstDistancesReuseTheTraversalPolicyAndForwardObservations() {
+        let edges = [0: [1, 2], 1: [2], 2: [0]]
+        let graph = LazyIncidenceGraph { (vertex: Int) in edges[vertex, default: []] }
+        var seen: [Int] = []
+        let distances = graph.shortestDistances(
+            from: 0,
+            using: .bfs().allowingTraversal { $0.from != 0 || $0.to != 2 }
+                .observing(.vertexExamined) { seen.append($0) }
+        )
+        #expect(distances == [0: 0, 1: 1, 2: 2])
+        #expect(seen == [0, 1, 2])
+        #expect(graph.shortestDistances(from: 0, using: .bfs()) == [0: 0, 1: 1, 2: 1])
+    }
+
+    @Test func concreteStrategiesCanStillUseTheirExistingFactories() {
+        typealias Routes = InlineGraph<String, SimpleEdge<String>>
+        let graph = Routes(edges: [("A", "B")])
+        let breadthFirst: BFSSearch<Routes> = .bfs()
+        #expect(graph.unweightedDistance(from: "A", to: "B", using: breadthFirst) == 1)
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            let dijkstra: DijkstraShortestPathAlgorithm<Routes, Double> = .dijkstra(weight: .uniform(0.5))
+            #expect(graph.shortestDistances(from: "A", using: dijkstra) == ["A": 0, "B": 0.5])
+        #endif
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func theSameIntegerCostAndCallerWorkWithBucketsAndAPriorityQueue() {
+            typealias Routes = InlineGraph<String, SimpleEdge<String>>
+            let graph = Routes(edges: [("A", "A"), ("A", "B"), ("A", "C"), ("B", "D"), ("C", "B")])
+            func distances<G: IncidenceGraph>(in graph: G, using strategy: some ShortestDistancesAlgorithm<G, Int>) -> [String: Int]
+            where G.VertexDescriptor == String {
+                graph.shortestDistances(from: "A", using: strategy)
+            }
+            let weight = CostDefinition<Routes, Int> { edge, _ in
+                edge.source == "A" && edge.destination == "B" ? 4 : 1
+            }
+            let expected = ["A": 0, "C": 1, "B": 2, "D": 3]
+            var settled: [String] = []
+            var improvements: [Int] = []
+            let dialDistances = distances(
+                in: graph,
+                using: .dial(maximumEdgeWeight: 4, weight: weight)
+                    .observing(.vertexExamined) { settled.append($0) }
+                    .observing(.edgeRelaxed) { improvements.append($0.newCost) }
+            )
+            #expect(dialDistances == expected)
+            #expect(settled == ["A", "C", "B", "D"])
+            #expect(improvements == [4, 1, 2, 3])
+            #expect(distances(in: graph, using: .dijkstra(weight: weight)) == expected)
+        }
+
+        @Test func dijkstraAcceptsNonnegativeAdditiveDomainCosts() {
+            struct Minutes: Comparable, AdditiveArithmetic {
+                let value: Int
+                static let zero = Self(value: 0)
+                static func < (lhs: Self, rhs: Self) -> Bool { lhs.value < rhs.value }
+                static func + (lhs: Self, rhs: Self) -> Self { Self(value: lhs.value + rhs.value) }
+                static func - (lhs: Self, rhs: Self) -> Self { Self(value: lhs.value - rhs.value) }
+            }
+            let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+            let times = graph.shortestDistances(from: 0, using: .dijkstra(weight: .uniform(Minutes(value: 3))))
+            #expect(times == [0: .zero, 1: Minutes(value: 3), 2: Minutes(value: 6)])
+        }
+
+        private struct Station {
+            let index: Int
+        }
+
+        private struct StationMap: MutablePropertyMap {
+            var entries = [Int?](repeating: nil, count: 4)
+
+            subscript(station: Station) -> Int? {
+                get { entries[station.index] }
+                set { entries[station.index] = newValue }
+            }
+        }
+
+        @Test func dialUsesTheSuppliedStorageWithNonHashableVertices() {
+            let graph = LazyIncidenceGraph { (station: Station) in
+                station.index < 2 ? [Station(index: station.index + 1)] : []
+            }
+            let distances = graph.shortestDistances(
+                from: Station(index: 0),
+                storingIn: StationMap(),
+                using: .dial(maximumEdgeWeight: 1, weight: .uniform(1))
+            )
+            #expect(distances.entries == [0, 1, 2, nil])
+        }
+    #endif
+}

@@ -80,3 +80,13 @@ extension SearchAlgorithm {
         search(from: source, in: graph, observation: nil)
     }
 }
+
+/// A visit that reports the minimum number of allowed edges from the search source.
+public protocol BreadthFirstVisit<Vertex> {
+    /// The vertex descriptor type.
+    associatedtype Vertex
+    /// The vertex reached by this visit.
+    var currentVertex: Vertex { get }
+    /// The minimum edge count to the current vertex.
+    func depth() -> UInt
+}

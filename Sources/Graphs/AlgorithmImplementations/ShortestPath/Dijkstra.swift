@@ -7,11 +7,10 @@
     /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
     public struct Dijkstra<
         Graph: IncidenceGraph,
-        Weight: Numeric & Comparable
+        Weight: AdditiveArithmetic & Comparable
     >
     where
-        Graph.VertexDescriptor: Hashable,
-        Weight.Magnitude == Weight
+        Graph.VertexDescriptor: Hashable
     {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor

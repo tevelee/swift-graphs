@@ -16,7 +16,19 @@ When each edge counts as one step, ask for the minimum number of steps between t
 let steps = graph.unweightedDistance(from: start, to: goal)
 ```
 
-The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `unweightedDistances(from:)` when you need distances to every reachable vertex.
+The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `unweightedDistances(from:)` when you need distances to every reachable vertex. Both queries accept a configured breadth-first search through `using:`. A point query with a supplied strategy stops when that search yields the goal.
+
+### Distances from one source
+
+Use `shortestDistances(from:using:)` to compute costs to all reachable vertices. BFS counts edges. Dial accepts integer weights in a small range, and Dijkstra accepts nonnegative costs that support addition and comparison.
+
+```swift
+let stops = routes.shortestDistances(from: depot, using: .bfs())
+let minutes = routes.shortestDistances(from: depot, using: .dial(maximumEdgeWeight: 15, weight: travelTime))
+let sameMinutes = routes.shortestDistances(from: depot, using: .dijkstra(weight: travelTime))
+```
+
+Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The dictionary includes the source at zero. Supply a vertex map initially containing `nil` with `storingIn:` to choose the result storage. Custom distance strategies conform to ``ShortestDistancesAlgorithm``. A custom breadth-first search can also supply ``BreadthFirstVisit`` results to `unweightedDistances(from:using:)`.
 
 ### Dijkstra's Algorithm
 
@@ -243,6 +255,14 @@ let ch2 = graph.contractionHierarchy(
 - Navigation, logistics, large-scale pathfinding
 
 ## Graph Traversal
+
+### Reachable vertices
+
+`reachableVertices(fromAnyOf:)` expands each reachable vertex once across all sources. To apply a traversal policy, pass a ``TraversalAlgorithm``. A depth limit applies independently at each distinct source.
+
+```swift
+let nearby = routes.reachableVertices(fromAnyOf: depots, using: .depthLimitedDFS(maxDepth: 2))
+```
 
 ### Walks with one successor per vertex
 

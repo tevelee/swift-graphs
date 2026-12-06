@@ -15,8 +15,8 @@
 
     /// The queue and relaxation state for a single lazy, nonnegative-weight search.
     @usableFromInline
-    struct WeightedSearchState<G: IncidenceGraph, Weight: Numeric & Comparable>
-    where G.VertexDescriptor: Hashable, Weight.Magnitude == Weight {
+    struct WeightedSearchState<G: IncidenceGraph, Weight: AdditiveArithmetic & Comparable>
+    where G.VertexDescriptor: Hashable {
         @usableFromInline let graph: G
         @usableFromInline let source: G.VertexDescriptor
         @usableFromInline let weight: CostDefinition<G, Weight>

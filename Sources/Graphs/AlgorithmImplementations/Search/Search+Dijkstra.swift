@@ -20,11 +20,10 @@
     /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
     public struct DijkstraSearch<
         Graph: IncidenceGraph,
-        Weight: Numeric & Comparable
+        Weight: AdditiveArithmetic & Comparable
     >: SearchAlgorithm
     where
-        Graph.VertexDescriptor: Hashable,
-        Weight.Magnitude == Weight
+        Graph.VertexDescriptor: Hashable
     {
         public typealias Event = Dijkstra<Graph, Weight>.Event
 

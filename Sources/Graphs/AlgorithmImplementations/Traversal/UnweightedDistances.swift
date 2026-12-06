@@ -5,7 +5,22 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Both endpoints must be vertices of the graph. A vertex is zero edges from itself.
     @inlinable
     public func unweightedDistance(from source: VertexDescriptor, to destination: VertexDescriptor) -> Int? {
-        unweightedDistance(from: source, to: destination, storingIn: SparseDistances<VertexDescriptor>())
+        unweightedDistance(from: source, to: destination, storingIn: SparseDistances<VertexDescriptor, Int>())
+    }
+
+    /// Returns the edge count when the supplied breadth-first search yields the destination.
+    /// A traversal policy may make the destination unreachable. A vertex is zero edges from itself.
+    @inlinable
+    public func unweightedDistance<Algorithm: SearchAlgorithm<Self>>(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor,
+        using algorithm: Algorithm
+    ) -> Int? where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
+        if source == destination { return 0 }
+        for visit in search(from: source, using: algorithm) where visit.currentVertex == destination {
+            return Int(visit.depth())
+        }
+        return nil
     }
 
     /// Returns the minimum number of edges from the source to each reachable vertex.
@@ -14,7 +29,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// - Complexity: O(V + E) time and O(V) space over the reachable vertices and edges.
     @inlinable
     public func unweightedDistances(from source: VertexDescriptor) -> [VertexDescriptor: Int] {
-        unweightedDistances(from: source, storingIn: SparseDistances<VertexDescriptor>()).values
+        unweightedDistances(from: source, storingIn: SparseDistances<VertexDescriptor, Int>()).values
     }
 
     /// Returns the edge count to each vertex reached by the supplied breadth-first search.
@@ -23,8 +38,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     public func unweightedDistances<Algorithm: SearchAlgorithm<Self>>(
         from source: VertexDescriptor,
         using algorithm: Algorithm
-    ) -> [VertexDescriptor: Int] where Algorithm.SearchSequence.Element == BreadthFirstSearch<Self>.Result {
-        unweightedDistances(from: source, storingIn: SparseDistances<VertexDescriptor>(), using: algorithm).values
+    ) -> [VertexDescriptor: Int] where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
+        unweightedDistances(from: source, storingIn: SparseDistances<VertexDescriptor, Int>(), using: algorithm).values
     }
 
     /// Records the depth of each vertex reached by the supplied breadth-first search.
@@ -34,12 +49,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         from source: VertexDescriptor,
         storingIn emptyMap: Map,
         using algorithm: Algorithm
-    ) -> Map where Algorithm.SearchSequence.Element == BreadthFirstSearch<Self>.Result {
-        var distances = emptyMap
-        for visit in search(from: source, using: algorithm) {
-            distances[visit.currentVertex] = Int(visit.depth())
-        }
-        return distances
+    ) -> Map where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
+        search(from: source, using: algorithm).unweightedDistances(storingIn: emptyMap)
     }
 }
 
@@ -89,13 +100,40 @@ extension IncidenceGraph {
     }
 }
 
-@usableFromInline
-struct SparseDistances<Vertex: Hashable>: MutablePropertyMap {
-    @usableFromInline var values: [Vertex: Int] = [:]
-    @inlinable init() {}
+extension BreadthFirstSearch.Result: BreadthFirstVisit {}
 
-    @inlinable subscript(vertex: Vertex) -> Int? {
-        get { values[vertex] }
-        set { values[vertex] = newValue }
+extension Sequence {
+    @inlinable
+    func unweightedDistances<Map: MutablePropertyMap>(storingIn emptyMap: Map) -> Map
+    where Element: BreadthFirstVisit<Map.Key>, Map.Value == Int? {
+        reduce(into: emptyMap) { distances, visit in
+            distances[visit.currentVertex] = Int(visit.depth())
+        }
+    }
+}
+
+extension ShortestDistancesAlgorithm {
+    /// Counts edges using breadth-first search, optionally restricted by a traversal policy.
+    @_disfavoredOverload
+    @inlinable
+    public static func bfs<Graph>() -> Self where Self == BFSSearch<Graph> {
+        .init()
+    }
+}
+
+extension BFSSearch: ShortestDistancesAlgorithm {
+    public typealias Distance = Int
+
+    @inlinable
+    public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Int?>>(
+        from source: Graph.VertexDescriptor,
+        in graph: Graph,
+        storingIn emptyMap: Map,
+        observation: AlgorithmObservation<Event>?
+    ) -> Map {
+        if shouldTraverse == nil && observation == nil {
+            return graph.unweightedDistances(from: source, storingIn: emptyMap)
+        }
+        return search(from: source, in: graph, observation: observation).unweightedDistances(storingIn: emptyMap)
     }
 }
