@@ -12,11 +12,18 @@ public protocol MatchingAlgorithm<Graph>: AlgorithmObserving {
     ///   - observation: An optional algorithm observation
     /// - Returns: The maximum matching result
     func maximumMatching(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor>
+
+    /// Writes each pair in both directions and returns the number of pairs.
+    func maximumMatching(
+        in graph: Graph,
+        storingPartnersIn partners: inout some MutablePropertyMap<Graph.VertexDescriptor, Graph.VertexDescriptor?>,
+        observation: AlgorithmObservation<Event>?
+    ) -> Int
 }
 
 /// Result of a maximum matching computation.
 public struct MatchingResult<Vertex: Hashable, Edge> {
-    /// The maximum matching size (number of matched vertices).
+    /// The maximum matching size (number of matched pairs).
     public let matchingSize: Int
 
     /// The edges in the maximum matching.
@@ -124,6 +131,15 @@ extension ObservedAlgorithm: MatchingAlgorithm where Base: MatchingAlgorithm {
     ) -> MatchingResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor> {
         base.maximumMatching(in: graph, observation: self.observation.followed(by: observation))
     }
+
+    @inlinable
+    public func maximumMatching(
+        in graph: Base.Graph,
+        storingPartnersIn partners: inout some MutablePropertyMap<Base.Graph.VertexDescriptor, Base.Graph.VertexDescriptor?>,
+        observation: AlgorithmObservation<Base.Event>?
+    ) -> Int {
+        base.maximumMatching(in: graph, storingPartnersIn: &partners, observation: self.observation.followed(by: observation))
+    }
 }
 
 extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
@@ -135,6 +151,15 @@ extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
     @inlinable
     public func maximumMatching(using algorithm: some MatchingAlgorithm<Self>) -> MatchingResult<VertexDescriptor, EdgeDescriptor> {
         algorithm.maximumMatching(in: self, observation: nil)
+    }
+
+    /// Finds a maximum matching and replaces the partner of every graph vertex.
+    @inlinable
+    public func maximumMatching(
+        storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>,
+        using algorithm: some MatchingAlgorithm<Self>
+    ) -> Int {
+        algorithm.maximumMatching(in: self, storingPartnersIn: &partners, observation: nil)
     }
 }
 
@@ -150,6 +175,15 @@ extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
         public func maximumMatching() -> MatchingResult<VertexDescriptor, EdgeDescriptor> {
             maximumMatching(using: .hopcroftKarp())
         }
+
+        /// Writes partners in both directions using Hopcroft-Karp, with nil for unmatched vertices.
+        /// Returns the number of matched pairs.
+        @inlinable
+        public func maximumMatching(
+            storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>
+        ) -> Int {
+            maximumMatching(storingPartnersIn: &partners, using: .hopcroftKarp())
+        }
     }
 #endif
 
@@ -158,5 +192,23 @@ extension MatchingAlgorithm {
     @inlinable
     public func maximumMatching(in graph: Graph) -> MatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
         maximumMatching(in: graph, observation: nil)
+    }
+
+    /// Adapts the matching edges from a result-producing algorithm to a partner map.
+    @inlinable
+    public func maximumMatching(
+        in graph: Graph,
+        storingPartnersIn partners: inout some MutablePropertyMap<Graph.VertexDescriptor, Graph.VertexDescriptor?>,
+        observation: AlgorithmObservation<Event>?
+    ) -> Int {
+        let result = maximumMatching(in: graph, observation: observation)
+        for vertex in graph.vertices() { partners[vertex] = nil }
+        for edge in result.matchingEdges {
+            if let source = graph.source(of: edge), let destination = graph.destination(of: edge) {
+                partners[source] = destination
+                partners[destination] = source
+            }
+        }
+        return result.matchingSize
     }
 }

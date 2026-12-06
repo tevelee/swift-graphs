@@ -1,7 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    import DequeModule
-    import OrderedCollections
-
     /// Hopcroft-Karp algorithm for finding maximum matching in bipartite graphs.
     ///
     /// This algorithm finds the maximum matching by repeatedly finding augmenting paths
@@ -107,178 +104,165 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> MatchingResult<Vertex, Edge> {
-            // Initialize matching
-            var matching: [Vertex: Vertex] = [:]
-            var matchingEdges: [Edge] = []
-
-            // Get partitions
-            let leftVertices = Array(graph.leftPartition())
-            let rightVertices = Array(graph.rightPartition())
-
-            var iteration = 0
-
-            // Main algorithm loop
-            while true {
-                iteration += 1
-                observation?.receive(.iterationStarted(iteration))
-
-                // Find all augmenting paths in this iteration
-                let augmentingPaths = findAugmentingPaths(
-                    in: graph,
-                    leftVertices: leftVertices,
-                    rightVertices: rightVertices,
-                    matching: matching,
-                    observation: observation
-                )
-
-                // If no augmenting paths found, we have maximum matching
-                if augmentingPaths.isEmpty {
-                    break
-                }
-
-                // Augment the matching with all found paths
-                for path in augmentingPaths {
-                    observation?.receive(.matchingAugmentationStarted(path))
-                    augmentMatching(path, in: graph, matching: &matching, matchingEdges: &matchingEdges, observation: observation)
-                }
-            }
-
-            // Build result
-            let matchedVertices = Set(matching.keys).union(Set(matching.values))
-            let allVertices = Set(leftVertices).union(Set(rightVertices))
-            let unmatchedVertices = allVertices.subtracting(matchedVertices)
-
-            let matchedLeftVertices = Set(leftVertices).intersection(matchedVertices)
-            let matchedRightVertices = Set(rightVertices).intersection(matchedVertices)
-            let unmatchedLeftVertices = Set(leftVertices).subtracting(matchedVertices)
-            let unmatchedRightVertices = Set(rightVertices).subtracting(matchedVertices)
-
+            var partners = SparsePropertyMap<Vertex, Vertex>()
+            let (size, edges) = solve(in: graph, partners: &partners, observation: observation)
+            let matched = Set(partners.values.keys)
+            let left = Set(graph.leftPartition())
+            let right = Set(graph.rightPartition())
             return MatchingResult(
-                matchingSize: matchingEdges.count,
-                matchingEdges: matchingEdges,
-                matchedVertices: matchedVertices,
-                unmatchedVertices: unmatchedVertices,
-                matchedLeftVertices: matchedLeftVertices,
-                matchedRightVertices: matchedRightVertices,
-                unmatchedLeftVertices: unmatchedLeftVertices,
-                unmatchedRightVertices: unmatchedRightVertices,
-                partnerMap: matching
+                matchingSize: size,
+                matchingEdges: edges.compactMap { $0 },
+                matchedVertices: matched,
+                unmatchedVertices: left.union(right).subtracting(matched),
+                matchedLeftVertices: left.intersection(matched),
+                matchedRightVertices: right.intersection(matched),
+                unmatchedLeftVertices: left.subtracting(matched),
+                unmatchedRightVertices: right.subtracting(matched),
+                partnerMap: partners.values
             )
         }
 
-        @usableFromInline
-        func findAugmentingPaths(
+        /// Finds the maximum matching using the supplied map for partner lookups.
+        @inlinable
+        public func maximumMatching(
             in graph: Graph,
-            leftVertices: [Vertex],
-            rightVertices: [Vertex],
-            matching: [Vertex: Vertex],
-            observation: AlgorithmObservation<Event>?
-        ) -> [[Edge]] {
-            var augmentingPaths: [[Edge]] = []
-            var visited: Set<Vertex> = []
-
-            // Find augmenting paths starting from unmatched left vertices
-            for leftVertex in leftVertices where !matching.keys.contains(leftVertex) && !visited.contains(leftVertex) {
-                if let path = findAugmentingPath(
-                    from: leftVertex,
-                    in: graph,
-                    matching: matching,
-                    visited: &visited,
-                    observation: observation
-                ) {
-                    augmentingPaths.append(path)
-                }
-            }
-
-            return augmentingPaths
+            storingPartnersIn partners: inout some MutablePropertyMap<Vertex, Vertex?>,
+            observation: AlgorithmObservation<Event>? = nil
+        ) -> Int {
+            solve(in: graph, partners: &partners, observation: observation).size
         }
 
         @usableFromInline
-        func findAugmentingPath(
-            from start: Vertex,
+        func solve(
             in graph: Graph,
-            matching: [Vertex: Vertex],
-            visited: inout Set<Vertex>,
+            partners: inout some MutablePropertyMap<Vertex, Vertex?>,
             observation: AlgorithmObservation<Event>?
-        ) -> [Edge]? {
-            var queue: Deque<Vertex> = [start]
-            var parent: [Vertex: Vertex] = [:]
-            var parentEdge: [Vertex: Edge] = [:]
-            var found = false
-
-            visited.insert(start)
-
-            while !found, let current = queue.popFirst() {
-                observation?.receive(.vertexExamined(current))
-
-                // If this is an unmatched right vertex, we found an augmenting path
-                if let partition = graph.partition(of: current), partition == .right && !matching.values.contains(current) {
-                    found = true
-                    // Reconstruct path
-                    var path: [Edge] = []
-                    var vertex = current
-
-                    while let parentVertex = parent[vertex], let edge = parentEdge[vertex] {
-                        path.append(edge)
-                        vertex = parentVertex
-                    }
-
-                    path.reverse()
-                    observation?.receive(.augmentingPathFound(path))
-                    return path
-                }
-
-                // Explore neighbors
-                for edge in graph.outgoingEdges(of: current) {
-                    guard let destination = graph.destination(of: edge) else { continue }
-                    observation?.receive(.edgeExamined(edge))
-
-                    if !visited.contains(destination) {
-                        visited.insert(destination)
-                        parent[destination] = current
-                        parentEdge[destination] = edge
-                        queue.append(destination)
-                    }
+        ) -> (size: Int, edges: [Edge?]) {
+            for vertex in graph.vertices() { partners[vertex] = nil }
+            var search = Search(graph: graph)
+            var size = 0
+            var iteration = 0
+            while true {
+                iteration += 1
+                observation?.receive(.iterationStarted(iteration))
+                guard search.buildLayers(partners: partners, observation: observation) else { break }
+                for root in search.left.indices where search.depth[root] == 0 {
+                    if search.augment(from: root, partners: &partners, observation: observation) { size += 1 }
                 }
             }
-
-            return nil
+            return (size, search.matchedEdges)
         }
 
-        @usableFromInline
-        func augmentMatching(
-            _ path: [Edge],
-            in graph: Graph,
-            matching: inout [Vertex: Vertex],
-            matchingEdges: inout [Edge],
-            observation: AlgorithmObservation<Event>?
-        ) {
-            // Remove existing matching edges that are in the path
-            for edge in path {
-                if let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                {
-                    matching.removeValue(forKey: source)
-                    matching.removeValue(forKey: destination)
+        private struct Search {
+            struct Candidate {
+                let edge: Edge
+                let right: Vertex
+                let reversed: Bool
 
-                    // Remove from matching edges
-                    matchingEdges.removeAll { existingEdge in
-                        (graph.source(of: existingEdge) == source && graph.destination(of: existingEdge) == destination)
-                            || (graph.source(of: existingEdge) == destination && graph.destination(of: existingEdge) == source)
-                    }
+                func update(with left: Vertex) -> MatchingUpdate {
+                    reversed ? MatchingUpdate(source: right, destination: left) : MatchingUpdate(source: left, destination: right)
                 }
             }
 
-            // Add new matching edges (alternating pattern)
-            for (index, edge) in path.enumerated() where index % 2 == 0 {
-                if let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                {
-                    matching[source] = destination
-                    matching[destination] = source
-                    matchingEdges.append(edge)
-                    observation?.receive(.matchingUpdated(.init(source: source, destination: destination)))
+            let left: [Vertex]
+            let index: [Vertex: Int]
+            let candidates: [[Candidate]]
+            var matchedEdges: [Edge?]
+            var depth: [Int]
+            var cursor: [Int]
+            var shortest = Int.max
+
+            init(graph: Graph) {
+                let left = Array(graph.leftPartition())
+                self.left = left
+                let index = Dictionary(uniqueKeysWithValues: left.enumerated().map { ($1, $0) })
+                self.index = index
+                var candidates = Array(repeating: [Candidate](), count: left.count)
+                // Orient eligibility left-to-right while retaining each original edge descriptor.
+                for vertex in graph.vertices() {
+                    for edge in graph.outgoingEdges(of: vertex) {
+                        guard let other = graph.destination(of: edge) else { continue }
+                        if let i = index[vertex] {
+                            candidates[i].append(Candidate(edge: edge, right: other, reversed: false))
+                        } else if let i = index[other] {
+                            candidates[i].append(Candidate(edge: edge, right: vertex, reversed: true))
+                        }
+                    }
                 }
+                self.candidates = candidates
+                matchedEdges = Array(repeating: nil, count: left.count)
+                depth = []
+                cursor = []
+            }
+
+            mutating func buildLayers(partners: some PropertyMap<Vertex, Vertex?>, observation: AlgorithmObservation<Event>?) -> Bool {
+                depth = Array(repeating: .max, count: left.count)
+                cursor = Array(repeating: 0, count: left.count)
+                shortest = .max
+                var queue: [Int] = []
+                for i in left.indices where partners[left[i]] == nil {
+                    depth[i] = 0
+                    queue.append(i)
+                }
+                var head = 0
+                while head < queue.count {
+                    let i = queue[head]
+                    head += 1
+                    if depth[i] >= shortest { break }
+                    observation?.receive(.vertexExamined(left[i]))
+                    for candidate in candidates[i] {
+                        observation?.receive(.edgeExamined(candidate.edge))
+                        if let partner = partners[candidate.right], let next = index[partner] {
+                            if depth[next] == .max {
+                                depth[next] = depth[i] + 1
+                                queue.append(next)
+                            }
+                        } else {
+                            shortest = depth[i] + 1
+                        }
+                    }
+                }
+                return shortest != .max
+            }
+
+            mutating func augment(
+                from root: Int,
+                partners: inout some MutablePropertyMap<Vertex, Vertex?>,
+                observation: AlgorithmObservation<Event>?
+            ) -> Bool {
+                var path = [root]
+                while let i = path.last {
+                    guard cursor[i] < candidates[i].count else {
+                        depth[i] = .max
+                        path.removeLast()
+                        continue
+                    }
+                    let candidate = candidates[i][cursor[i]]
+                    cursor[i] += 1
+                    if let partner = partners[candidate.right], let next = index[partner] {
+                        if depth[next] == depth[i] + 1 { path.append(next) }
+                    } else if depth[i] + 1 == shortest {
+                        if let observation {
+                            var edges: [Edge] = []
+                            for step in path {
+                                if let old = matchedEdges[step] { edges.append(old) }
+                                edges.append(candidates[step][cursor[step] - 1].edge)
+                            }
+                            observation.receive(.augmentingPathFound(edges))
+                            observation.receive(.matchingAugmentationStarted(edges))
+                        }
+                        for step in path {
+                            let selected = candidates[step][cursor[step] - 1]
+                            partners[left[step]] = selected.right
+                            partners[selected.right] = left[step]
+                            matchedEdges[step] = selected.edge
+                            depth[step] = .max
+                            observation?.receive(.matchingUpdated(selected.update(with: left[step])))
+                        }
+                        return true
+                    }
+                }
+                return false
             }
         }
     }

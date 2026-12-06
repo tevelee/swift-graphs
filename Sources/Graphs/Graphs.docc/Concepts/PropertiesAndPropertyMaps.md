@@ -503,6 +503,19 @@ let plan = exams.withPropertyMap(for: \.slot, default: makeExam) { slots in
 let mathSlot = exams["Math"]?.slot
 ```
 
+### Looking up both partners in a matching
+
+For a bipartite graph of workers and shifts, the same map answers both assignment
+queries. Unmatched workers and shifts read as `nil`.
+
+```swift
+typealias Participant = BipartiteAdjacencyList.VertexDescriptor
+var partners = DictionaryPropertyMap<Participant, Participant?>(defaultValue: nil)
+let filled = eligibility.maximumMatching(storingPartnersIn: &partners)
+let assignedShift = partners[worker]
+let assignedWorker = partners[shift]
+```
+
 ### Predecessor Map (Path Reconstruction)
 
 ```swift

@@ -11,6 +11,20 @@
 
     struct MatchingAlgorithmTests {
 
+        @Test func reversedEligibilityEdgesPreserveTheirDescriptorsAndEventEndpoints() throws {
+            var graph = BipartiteAdjacencyList()
+            let left = graph.addVertex(to: .left)
+            let right = graph.addVertex(to: .right)
+            let edge = graph.addEdge(from: right, to: left)
+            let expected = try #require(edge)
+            typealias Solver = HopcroftKarp<DefaultBipartiteGraph>
+            var updates: [Solver.MatchingUpdate] = []
+            let result = graph.maximumMatching(using: Solver().observing(Solver.EventCases.matchingUpdated) { updates.append($0) })
+            #expect(result.matchingEdges == [expected])
+            #expect(result.partner(of: left) == right && result.partner(of: right) == left)
+            #expect(updates.count == 1 && updates.first?.source == right && updates.first?.destination == left)
+        }
+
         @Test
         func hopcroftKarpSimpleMatching() {
             var graph = BipartiteAdjacencyList()
@@ -92,7 +106,7 @@
             #expect(result.unmatchedVertices.count == 4)
         }
 
-        @Test(.disabled("indeterministic"))
+        @Test
         func hopcroftKarpComplexMatching() {
             var graph = BipartiteAdjacencyList()
 
