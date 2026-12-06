@@ -63,9 +63,9 @@ var buildSystem = AdjacencyList()  // File depends on ~10 files
 **Best for:** Graphs where vertices/edges ARE the data
 
 ```swift
-// Simple graph with default edges
-let graph: InlineGraph<String, SimpleEdge<String>> = InlineGraph()
-graph.addEdge(from: "A", to: "B")
+// Use the original names as vertex descriptors, including isolated stations.
+let departures = ["A": ["B", "C"], "B": ["C"]]
+let network = InlineGraph(vertices: ["A", "B", "C", "D"]) { departures[$0, default: []] }
 
 // Custom edge types with embedded data
 struct WeightedEdge: EdgeProtocol {

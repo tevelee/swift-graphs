@@ -154,6 +154,26 @@ extension InlineGraph where Edge == SimpleEdge<Vertex> {
         self.init(edges: edges.map { SimpleEdge(source: $0.source, destination: $0.destination) })
     }
 
+    /// Builds a directed graph from vertices and their outgoing neighbors.
+    ///
+    /// Each distinct input vertex is queried once in its original order, including isolated vertices.
+    /// Neighbors appearing only as destinations are appended as sinks. Parallel edges and neighbor order are preserved.
+    @inlinable
+    public init<Vertices: Sequence, Neighbors: Sequence>(
+        vertices: Vertices,
+        neighbors: (Vertices.Element) throws -> Neighbors
+    ) rethrows where Vertices.Element == Vertex, Neighbors.Element == Vertex {
+        self.init()
+        for vertex in vertices { addVertex(vertex) }
+        for source in adjacency.keys {
+            let edges = try neighbors(source).map { destination in
+                addVertex(destination)
+                return SimpleEdge(source: source, destination: destination)
+            }
+            adjacency[source] = edges
+        }
+    }
+
     /// Adds an edge from source to destination (convenience for SimpleEdge).
     ///
     /// This method automatically creates a SimpleEdge and adds it to the graph.
