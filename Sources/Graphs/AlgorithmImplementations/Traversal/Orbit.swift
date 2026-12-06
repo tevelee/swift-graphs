@@ -1,3 +1,5 @@
+import OrderedCollections
+
 /// The walk from a starting vertex in a deterministic graph, up to its first repeat.
 ///
 /// Each vertex must have one stable successor, and the walk must eventually repeat.
@@ -16,18 +18,15 @@ public struct Orbit<Vertex: Hashable> {
     /// lookup, expected construction time and storage are linear in the number of vertices visited.
     @inlinable
     public init(from start: Vertex, successor: (Vertex) throws -> Vertex) rethrows {
-        var firstVisit: [Vertex: Int] = [:]
-        var vertices: [Vertex] = []
+        var visited = OrderedSet<Vertex>()
         var vertex = start
-        while true {
-            if let step = firstVisit.updateValue(vertices.count, forKey: vertex) {
-                self.vertices = vertices
-                cycleStart = step
-                return
-            }
-            vertices.append(vertex)
+        var visit = visited.append(vertex)
+        while visit.inserted {
             vertex = try successor(vertex)
+            visit = visited.append(vertex)
         }
+        vertices = visited.elements
+        cycleStart = visit.index
     }
 
     /// Returns the vertex after a nonnegative number of steps in O(1) time.
