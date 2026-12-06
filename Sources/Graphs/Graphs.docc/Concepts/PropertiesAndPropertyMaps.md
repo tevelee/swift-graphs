@@ -61,6 +61,10 @@ routes.shortestDistances(
 precondition(fares[end] == 2 && fares[isolated] == nil)
 ```
 
+When an edge descriptor already carries the cost, pass its field directly with
+`.dijkstra(weight: .edge(\.minutes))`. The same factory accepts a closure that
+computes a cost from the descriptor.
+
 Use ``IndexedPropertyMap`` when you can assign each key a stable slot in
 `0..<count`. This works for vertex descriptors, edge descriptors, and application
 types. For integer slots, `IndexedPropertyMap(count: count, repeating: value)`

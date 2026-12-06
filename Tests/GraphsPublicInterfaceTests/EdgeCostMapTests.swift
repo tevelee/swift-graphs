@@ -9,6 +9,24 @@
             }
         }
 
+        private struct Shipment: EdgeProtocol {
+            let source: Int
+            let destination: Int
+            let minutes: Int
+        }
+
+        @Test func edgeValuesSupplyWeightsByKeyPathOrClosure() {
+            let routes = InlineGraph(edges: [
+                Shipment(source: 0, destination: 2, minutes: 8),
+                Shipment(source: 0, destination: 1, minutes: 2),
+                Shipment(source: 1, destination: 2, minutes: 3),
+            ])
+            let elapsed = routes.shortestDistances(from: 0, using: .dijkstra(weight: .edge(\.minutes)))
+            let legs = routes.shortestDistances(from: 0, using: .dijkstra(weight: .edge { _ in 1 }))
+            #expect(elapsed[2] == 5)
+            #expect(legs[2] == 1)
+        }
+
         @Test func dijkstraReadsCostsFromAnExternalMap() {
             let routes = InlineGraph(edges: [(0, 2), (0, 1), (1, 2)])
             let path = routes.shortestPath(from: 0, to: 2, using: .dijkstra(weight: .map(Fares())))

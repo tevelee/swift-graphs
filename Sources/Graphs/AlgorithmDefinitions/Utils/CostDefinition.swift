@@ -17,10 +17,16 @@ public struct CostDefinition<Graph: Graphs.Graph, Cost> {
 }
 
 extension CostDefinition {
+    /// Reads the cost directly from an edge descriptor, using a closure or key path.
+    @inlinable
+    public static func edge(_ cost: @escaping (Graph.EdgeDescriptor) -> Cost) -> Self {
+        .init { edge, _ in cost(edge) }
+    }
+
     /// Reads each edge's cost from the supplied property map.
     @inlinable
     public static func map(_ costs: some PropertyMap<Graph.EdgeDescriptor, Cost>) -> Self {
-        .init { edge, _ in costs[edge] }
+        .edge { costs[$0] }
     }
 
     /// Creates a cost definition that returns a uniform cost for all edges.
