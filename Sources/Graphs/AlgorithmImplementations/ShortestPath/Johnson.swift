@@ -100,14 +100,12 @@
         /// - Returns: The shortest paths between all pairs of vertices.
         @inlinable
         public func shortestPathsForAllPairs(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
-            let reweightingValues = computeReweightingValues(in: graph)
-
-            guard !reweightingValues.isEmpty else {
+            let vertices = Array(graph.vertices())
+            guard let reweightingValues = computeReweightingValues(for: vertices, in: graph) else {
                 observation?.receive(.negativeCycleDetected)
                 return AllPairsShortestPaths(distances: [:], predecessors: [:])
             }
 
-            let vertices = Array(graph.vertices())
             let unreachable = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, Cost<Weight>.infinite) })
             let weight = createReweightedCostDefinition(reweightingValues: reweightingValues)
 
@@ -126,72 +124,20 @@
             }
         }
 
-        /// Computes reweighting values for the graph.
-        ///
-        /// - Parameter graph: The graph to compute reweighting values for.
-        /// - Returns: A dictionary mapping vertices to their reweighting values.
-        @usableFromInline
-        func computeReweightingValues(in graph: Graph) -> [Vertex: Weight] {
-            let vertices = Array(graph.vertices())
-            var distances: [Vertex: Cost<Weight>] = [:]
-
-            for vertex in vertices {
-                distances[vertex] = .infinite
+        /// A zero-cost edge from an implicit super-source makes every vertex reachable.
+        /// An empty potential map is valid. Only a negative cycle prevents reweighting.
+        @inlinable
+        func computeReweightingValues(for vertices: [Vertex], in graph: Graph) -> [Vertex: Weight]? {
+            var potentials = Dictionary(uniqueKeysWithValues: vertices.map { ($0, Cost<Weight>.finite(.zero)) })
+            let edges = vertices.flatMap { source in
+                graph.outgoingEdges(of: source).compactMap { edge in graph.destination(of: edge).map { (source, edge, $0) } }
             }
-
-            for iteration in 0 ..< vertices.count {
-                var wasRelaxed = false
-
-                if iteration == 0 {
-                    for vertex in vertices {
-                        if (distances[vertex] ?? .infinite) > .finite(.zero) {
-                            distances[vertex] = .finite(.zero)
-                            wasRelaxed = true
-                        }
-                    }
-                }
-
-                for source in vertices {
-                    for edge in graph.outgoingEdges(of: source) {
-                        guard let destination = graph.destination(of: edge) else { continue }
-
-                        let sourceCost = distances[source] ?? .infinite
-                        let weight = edgeWeight.costToExplore(edge, graph)
-                        let newCost = sourceCost + weight
-
-                        let destinationCost = distances[destination] ?? .infinite
-                        if newCost < destinationCost {
-                            distances[destination] = newCost
-                            wasRelaxed = true
-                        }
-                    }
-                }
-
-                if !wasRelaxed { break }
+            let cycle = graph.relaxDistances(&potentials, along: edges, weight: { edgeWeight.costToExplore($0, graph) })
+            guard cycle == nil else { return nil }
+            return potentials.compactMapValues {
+                guard case .finite(let weight) = $0 else { return nil }
+                return weight
             }
-
-            for source in vertices {
-                for edge in graph.outgoingEdges(of: source) {
-                    guard let destination = graph.destination(of: edge) else { continue }
-
-                    let sourceCost = distances[source] ?? .infinite
-                    let weight = edgeWeight.costToExplore(edge, graph)
-                    let newCost = sourceCost + weight
-
-                    let destinationCost = distances[destination] ?? .infinite
-                    if newCost < destinationCost {
-                        return [:]
-                    }
-                }
-            }
-
-            return Dictionary(
-                uniqueKeysWithValues:
-                    vertices.compactMap { vertex in
-                        guard case .finite(let weight) = distances[vertex] else { return nil }
-                        return (vertex, weight)
-                    }
-            )
         }
 
         /// Creates a reweighted cost definition.

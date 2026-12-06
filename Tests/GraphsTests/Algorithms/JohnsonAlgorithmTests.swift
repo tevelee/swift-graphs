@@ -147,6 +147,36 @@
             #endif
         }
 
+        @Test func emptyGraphCompletesWithoutReportingANegativeCycle() {
+            let graph = AdjacencyList()
+            var events = 0
+            let algorithm = Johnson<AdjacencyList, Double>(edgeWeight: .property(\.weight))
+                .observing { _ in events += 1 }
+            let result = graph.shortestPathsForAllPairs(using: algorithm)
+
+            #expect(result.distances.isEmpty)
+            #expect(events == 0)
+        }
+
+        @Test func disconnectedNegativeCycleIsOnlyReachableFromJohnsonsSuperSource() {
+            var graph = AdjacencyList()
+            let isolated = graph.addVertex()
+            let vertex = graph.addVertex()
+            graph.addEdge(from: vertex, to: vertex) { $0.weight = -1 }
+
+            let singleSource = BellmanFord(on: graph, edgeWeight: .property(\.weight)).shortestPathsFromSource(isolated)
+            #expect(!singleSource.hasNegativeCycle)
+            #expect(singleSource.distances[vertex] == .infinite)
+
+            var cycles = 0
+            let algorithm = Johnson<AdjacencyList, Double>(edgeWeight: .property(\.weight))
+                .observing { if case .negativeCycleDetected = $0 { cycles += 1 } }
+            let result = graph.shortestPathsForAllPairs(using: algorithm)
+
+            #expect(result.distances.isEmpty)
+            #expect(cycles == 1)
+        }
+
         @Test func johnsonDetectsNegativeCycle() {
             var graph = AdjacencyList()
 
