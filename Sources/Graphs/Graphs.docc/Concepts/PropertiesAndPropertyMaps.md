@@ -30,19 +30,6 @@ struct Stop {
     let index: Int
 }
 
-struct StopDistances: MutablePropertyMap {
-    private var distances: [Int?]
-
-    init(count: Int) {
-        distances = Array(repeating: nil, count: count)
-    }
-
-    subscript(stop: Stop) -> Int? {
-        get { distances[stop.index] }
-        set { distances[stop.index] = newValue }
-    }
-}
-
 let connections = [[1, 2], [2], [], []]
 let routes = LazyIncidenceGraph { (stop: Stop) in
     connections[stop.index].map(Stop.init(index:))
@@ -50,7 +37,7 @@ let routes = LazyIncidenceGraph { (stop: Stop) in
 let start = Stop(index: 0)
 let end = Stop(index: 2)
 let isolated = Stop(index: 3)
-var hops = StopDistances(count: connections.count)
+var hops = IndexedPropertyMap(count: connections.count, repeating: Int?.none, index: \Stop.index)
 
 routes.unweightedDistances(from: start, storingIn: &hops)
 precondition(hops[start] == 0 && hops[end] == 1 && hops[isolated] == nil)
@@ -67,12 +54,19 @@ struct Fares: PropertyMap {
     }
 }
 
-var fares = StopDistances(count: connections.count)
+var fares = IndexedPropertyMap(count: connections.count, repeating: Int?.none, index: \Stop.index)
 routes.shortestDistances(
     from: start, storingIn: &fares, using: .dijkstra(weight: .map(Fares()))
 )
 precondition(fares[end] == 2 && fares[isolated] == nil)
 ```
+
+Use ``IndexedPropertyMap`` when you can assign each key a stable slot in
+`0..<count`. This works for vertex descriptors, edge descriptors, and application
+types. For integer slots, `IndexedPropertyMap(count: count, repeating: value)`
+uses the key itself. To supply fresh storage inline, pass
+`storingIn: .indexed(count: connections.count, repeating: nil, index: \Stop.index)`.
+For another storage layout, implement the read/write subscript of ``MutablePropertyMap``.
 
 For hashable vertices, omit `storingIn:` to get a dictionary. Passing an initial
 map by value also returns a populated map of its concrete type.
