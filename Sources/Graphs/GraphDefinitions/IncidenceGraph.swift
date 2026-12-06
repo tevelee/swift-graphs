@@ -57,3 +57,17 @@ extension IncidenceGraph {
         outDegree(of: vertex) == 0
     }
 }
+
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Indexes incoming neighbors for algorithms that also accept outgoing-only graphs.
+    @inlinable
+    func predecessorIndex() -> [VertexDescriptor: [VertexDescriptor]] {
+        var incoming: [VertexDescriptor: [VertexDescriptor]] = [:]
+        for vertex in vertices() {
+            for neighbor in successors(of: vertex) {
+                incoming[neighbor, default: []].append(vertex)
+            }
+        }
+        return incoming
+    }
+}

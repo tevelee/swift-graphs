@@ -460,7 +460,20 @@ class LazyPropertyMap<Key: Hashable, Value> {
 
 ## Property Maps for Algorithms
 
-Algorithms often use properties:
+Algorithms can write directly into application-owned storage. Pass a mutable map with
+`&`, then read the result through the same map or its backing records.
+
+### Labeling weakly connected components
+
+On a warehouse floor, a one-way connection still places its endpoints in the same
+region. Every vertex receives a label, including isolated vertices.
+
+```swift
+let floor = GridGraph(width: 4, height: 3, allowedDirections: [.down])
+var zones = floor.vertexMap(repeating: Int?.none)
+let zoneCount = floor.labelWeaklyConnectedComponents(storingIn: &zones) // 4
+let sameZone = zones[.init(x: 0, y: 0)] == zones[.init(x: 0, y: 2)] // true
+```
 
 ### Color Map (Graph Coloring)
 
