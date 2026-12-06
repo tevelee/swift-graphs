@@ -9,6 +9,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     }
 
     /// Returns the edge count when the supplied breadth-first search yields the destination.
+    /// An endpoint-only BFS stops at discovery. Observed searches run until they yield the destination.
     /// A traversal policy may make the destination unreachable. A vertex is zero edges from itself.
     @inlinable
     public func unweightedDistance<Algorithm: SearchAlgorithm<Self>>(
@@ -17,6 +18,15 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         using algorithm: Algorithm
     ) -> Int? where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
         if source == destination { return 0 }
+        if let bfs = algorithm as? BFSSearch<Self>, case .endpoints(let allows) = bfs.policy {
+            let distances = distances(
+                from: source,
+                storingIn: SparseDistances<VertexDescriptor, Int>(),
+                allowingStep: allows,
+                until: { $0 == destination }
+            )
+            return distances[destination]
+        }
         for visit in search(from: source, using: algorithm) where visit.currentVertex == destination {
             return Int(visit.depth())
         }
@@ -50,7 +60,10 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         storingIn emptyMap: Map,
         using algorithm: Algorithm
     ) -> Map where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
-        search(from: source, using: algorithm).unweightedDistances(storingIn: emptyMap)
+        if let bfs = algorithm as? BFSSearch<Self> {
+            return bfs.shortestDistances(from: source, in: self, storingIn: emptyMap)
+        }
+        return search(from: source, using: algorithm).unweightedDistances(storingIn: emptyMap)
     }
 }
 
@@ -76,21 +89,22 @@ extension IncidenceGraph {
         from source: VertexDescriptor,
         storingIn emptyMap: Map
     ) -> Map where Map.Key == VertexDescriptor, Map.Value == Int? {
-        distances(from: source, storingIn: emptyMap, until: { _ in false })
+        distances(from: source, storingIn: emptyMap)
     }
 
     @inlinable
     internal func distances<Map: MutablePropertyMap>(
         from source: VertexDescriptor,
         storingIn emptyMap: Map,
-        until reachedDestination: (VertexDescriptor) -> Bool
+        allowingStep: (VertexDescriptor, VertexDescriptor) -> Bool = { _, _ in true },
+        until reachedDestination: (VertexDescriptor) -> Bool = { _ in false }
     ) -> Map where Map.Key == VertexDescriptor, Map.Value == Int? {
         var distances = emptyMap
         distances[source] = 0
         var frontier: Deque = [(source, 0)]
         while let (vertex, depth) = frontier.popFirst() {
             for edge in outgoingEdges(of: vertex) {
-                guard let next = destination(of: edge), distances[next] == nil else { continue }
+                guard let next = destination(of: edge), distances[next] == nil, allowingStep(vertex, next) else { continue }
                 distances[next] = depth + 1
                 if reachedDestination(next) { return distances }
                 frontier.append((next, depth + 1))
@@ -131,8 +145,12 @@ extension BFSSearch: ShortestDistancesAlgorithm {
         storingIn emptyMap: Map,
         observation: AlgorithmObservation<Event>?
     ) -> Map {
-        if shouldTraverse == nil && observation == nil {
-            return graph.unweightedDistances(from: source, storingIn: emptyMap)
+        if observation == nil {
+            switch policy {
+                case nil: return graph.unweightedDistances(from: source, storingIn: emptyMap)
+                case .endpoints(let allows): return graph.distances(from: source, storingIn: emptyMap, allowingStep: allows)
+                case .contextual: break
+            }
         }
         return search(from: source, in: graph, observation: observation).unweightedDistances(storingIn: emptyMap)
     }

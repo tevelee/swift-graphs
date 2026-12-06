@@ -51,6 +51,22 @@ func registerTraversalBenchmarks() {
         }
     }
 
+    let grid = GridGraph(width: 128, height: 32)
+    let origin = GridGraph.Vertex(x: 0, y: 0)
+    // Only the first row can cross the middle column from the left.
+    let canCross: @Sendable (GridGraph.Vertex, GridGraph.Vertex) -> Bool = { from, to in
+        from.x != 63 || to.x != 64 || from.y == 0
+    }
+    let endpointPolicy = BFSSearch<GridGraph>().allowingTraversal(canCross)
+    let contextualPolicy = BFSSearch<GridGraph>().allowingTraversal { canCross($0.from, $0.to) }
+    for (name, policy) in [("endpoints", endpointPolicy), ("context", contextualPolicy)] {
+        Benchmark("Traversal/BFS/grid-distances/\(name)") { benchmark in
+            for _ in benchmark.scaledIterations {
+                blackHole(grid.unweightedDistances(from: origin, storingIn: grid.vertexMap(repeating: nil), using: policy))
+            }
+        }
+    }
+
     // MARK: DFS
 
     Benchmark("Traversal/DFS/sparse-10k-d8") { benchmark in

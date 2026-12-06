@@ -55,6 +55,72 @@ private struct UnweightedDistancesTests {
         #expect(empty[0] == nil)
     }
 
+    @Test func endpointPoliciesReconsiderRejectedVerticesAndSkipDiscoveredOnes() {
+        let edges = [0: [0, 1, 2, 3], 1: [2], 2: [0]]
+        let graph = LazyIncidenceGraph { (vertex: Int) in edges[vertex, default: []] }
+        var permittedSources: [Int] = []
+        let distances = graph.unweightedDistances(
+            from: 0,
+            using: .bfs()
+                .allowingTraversal { _, to in to != 3 }
+                .allowingTraversal { from, to in
+                    permittedSources.append(from)
+                    return from != 0 || to != 2
+                }
+        )
+
+        #expect(distances == [0: 0, 1: 1, 2: 2])
+        #expect(permittedSources == [0, 0, 1])
+    }
+
+    @Test func endpointDistanceStopsAtDiscoveryUnlessObserved() {
+        var expanded: [Int] = []
+        let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
+            expanded.append(vertex)
+            return vertex == 0 ? [1, 2] : []
+        }
+        let allows: (Int, Int) -> Bool = { _, to in to != 1 }
+
+        #expect(graph.unweightedDistance(from: 0, to: 2, using: .bfs().allowingTraversal(allows)) == 1)
+        #expect(expanded == [0])
+
+        var examined: [Int] = []
+        let distances = graph.shortestDistances(
+            from: 0,
+            using: .bfs().allowingTraversal(allows).observing(.vertexExamined) { examined.append($0) }
+        )
+        #expect(distances == [0: 0, 2: 1])
+        #expect(examined == [0, 2])
+    }
+
+    @Test func mixedPoliciesKeepTheirOrderAndSearchContext() {
+        let graph = LazyIncidenceGraph { (vertex: Int) in vertex < 3 ? [vertex + 1, 5] : [] }
+        var depths: [UInt] = []
+        var destinations: [Int] = []
+        var finished: [Int] = []
+        let distances = graph.unweightedDistances(
+            from: 0,
+            using: .bfs()
+                .allowingTraversal { _, to in to != 5 }
+                .allowingTraversal { step in
+                    depths.append(step.context.depth())
+                    return step.context.depth() < 2
+                }
+                .allowingTraversal { _, to in
+                    destinations.append(to)
+                    return true
+                }
+                .observing { event in
+                    if case .vertexFinished(let vertex) = event { finished.append(vertex) }
+                }
+        )
+
+        #expect(distances == [0: 0, 1: 1, 2: 2])
+        #expect(depths == [0, 1, 2])
+        #expect(destinations == [1, 2])
+        #expect(finished == [0, 1, 2])
+    }
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
         @Test func gridDistancesUseTheGivenMapAndRespectFilteredEdges() {
             let grid = GridGraph(width: 4, height: 2)

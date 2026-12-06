@@ -18,28 +18,51 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
     public typealias Event = BreadthFirstSearch<Graph>.Event
 
     @usableFromInline
-    let shouldTraverse: ((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
+    enum TraversalPolicy {
+        case endpoints((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)
+        case contextual((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)
+
+        @inlinable var allowsCandidate: (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool {
+            switch self {
+                case .endpoints(let allows): return { allows($0.from, $0.to) }
+                case .contextual(let allows): return allows
+            }
+        }
+    }
+
+    @usableFromInline let policy: TraversalPolicy?
 
     /// Creates a new BFS search algorithm.
     @inlinable
     public init() {
-        self.shouldTraverse = nil
+        self.policy = nil
     }
 
+    @inlinable init(policy: TraversalPolicy) {
+        self.policy = policy
+    }
+
+    /// Allows steps according to their source and destination, in that order.
+    /// Distance queries can evaluate endpoint policies directly in the distance map.
     @inlinable
-    init(shouldTraverse: ((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)?) {
-        self.shouldTraverse = shouldTraverse
+    public func allowingTraversal(
+        _ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool
+    ) -> Self {
+        switch policy {
+            case nil: return .init(policy: .endpoints(predicate))
+            case .endpoints(let earlier): return .init(policy: .endpoints { earlier($0, $1) && predicate($0, $1) })
+            case .contextual: return allowingTraversal { predicate($0.from, $0.to) }
+        }
     }
 
-    /// Adds a policy that decides whether candidate tree edges may be traversed.
+    /// Allows candidate tree edges using the edge descriptor and the current search snapshot.
+    /// Chained policies are evaluated in declaration order until one rejects the step.
     @inlinable
     public func allowingTraversal(
         _ predicate: @escaping (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
-        let earlier = shouldTraverse
-        return .init { candidate in
-            (earlier?(candidate) ?? true) && predicate(candidate)
-        }
+        guard let earlier = policy?.allowsCandidate else { return .init(policy: .contextual(predicate)) }
+        return .init(policy: .contextual { earlier($0) && predicate($0) })
     }
 
     /// Performs a breadth-first search from the source vertex.
@@ -59,7 +82,7 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
             on: graph,
             from: source,
             observation: observation,
-            shouldTraverse: shouldTraverse
+            shouldTraverse: policy?.allowsCandidate
         )
     }
 }
