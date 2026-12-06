@@ -16,7 +16,9 @@ private struct UnweightedDistancesTests {
         graph.addEdge(from: right, to: start)
         graph.addEdge(from: right, to: finish)
 
-        #expect(graph.unweightedDistances(from: start) == [start: 0, left: 1, right: 1, finish: 2])
+        let expected = [start: 0, left: 1, right: 1, finish: 2]
+        #expect(graph.unweightedDistances(from: start) == expected)
+        #expect(graph.unweightedDistances(from: start, using: .bfs()) == expected)
         #expect(graph.unweightedDistances(from: isolated) == [isolated: 0])
         #expect(graph.unweightedDistance(from: start, to: finish) == 2)
         #expect(graph.unweightedDistance(from: isolated, to: finish) == nil)
@@ -33,6 +35,24 @@ private struct UnweightedDistancesTests {
         #expect(expanded.isEmpty)
         #expect(graph.unweightedDistance(from: 0, to: 2) == 1)
         #expect(expanded == [0])
+    }
+
+    @Test func configuredSearchRecordsDepthsAlongAllowedEdges() {
+        let edges = [0: [1, 2, 3], 1: [2], 2: [0]]
+        let graph = LazyIncidenceGraph { (vertex: Int) in edges[vertex, default: []] }
+        let empty = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+        var examined: [Int] = []
+        let distances = graph.unweightedDistances(
+            from: 0,
+            storingIn: empty,
+            using: .bfs()
+                .allowingTraversal { $0.from != 0 || $0.to == 1 }
+                .observing(.vertexExamined) { examined.append($0) }
+        )
+
+        #expect([0, 1, 2, 3].map { distances[$0] } == [0, 1, 2, nil])
+        #expect(examined == [0, 1, 2])
+        #expect(empty[0] == nil)
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH

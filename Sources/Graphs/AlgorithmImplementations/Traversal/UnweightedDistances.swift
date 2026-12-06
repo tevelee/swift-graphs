@@ -16,6 +16,31 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     public func unweightedDistances(from source: VertexDescriptor) -> [VertexDescriptor: Int] {
         unweightedDistances(from: source, storingIn: SparseDistances<VertexDescriptor>()).values
     }
+
+    /// Returns the edge count to each vertex reached by the supplied breadth-first search.
+    /// A traversal policy restricts which edges the search can follow.
+    @inlinable
+    public func unweightedDistances<Algorithm: SearchAlgorithm<Self>>(
+        from source: VertexDescriptor,
+        using algorithm: Algorithm
+    ) -> [VertexDescriptor: Int] where Algorithm.SearchSequence.Element == BreadthFirstSearch<Self>.Result {
+        unweightedDistances(from: source, storingIn: SparseDistances<VertexDescriptor>(), using: algorithm).values
+    }
+
+    /// Records the depth of each vertex reached by the supplied breadth-first search.
+    /// Supply a map containing nil for every vertex. Unreached vertices keep that value.
+    @inlinable
+    public func unweightedDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>, Algorithm: SearchAlgorithm<Self>>(
+        from source: VertexDescriptor,
+        storingIn emptyMap: Map,
+        using algorithm: Algorithm
+    ) -> Map where Algorithm.SearchSequence.Element == BreadthFirstSearch<Self>.Result {
+        var distances = emptyMap
+        for visit in search(from: source, using: algorithm) {
+            distances[visit.currentVertex] = Int(visit.depth())
+        }
+        return distances
+    }
 }
 
 extension IncidenceGraph {
@@ -32,7 +57,9 @@ extension IncidenceGraph {
     }
 
     /// Records minimum edge counts in a vertex property map, such as a grid's vertex map.
-    /// Supply a map containing nil for every vertex. Unreachable vertices keep that value.
+    /// Breadth-first search uses this map to track visited vertices, so the vertex descriptor
+    /// can be non-hashable. Supply a map containing nil for every vertex.
+    /// Unreachable vertices keep that value.
     @inlinable
     public func unweightedDistances<Map: MutablePropertyMap>(
         from source: VertexDescriptor,
