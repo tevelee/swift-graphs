@@ -231,3 +231,12 @@ extension UndirectedGraphView: EdgePropertyGraph where Base: EdgePropertyGraph {
 }
 
 extension UndirectedGraphView: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
+
+extension UndirectedGraphView {
+    /// Adapts a base-graph cost for use on this view.
+    /// Both orientations use the underlying edge and its original endpoints.
+    @inlinable
+    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
+        .init { edge, view in cost.costToExplore(edge.base, view.base) }
+    }
+}
