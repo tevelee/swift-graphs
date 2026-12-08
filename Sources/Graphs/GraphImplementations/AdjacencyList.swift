@@ -102,7 +102,7 @@ extension StorageBackedAdjacencyList: Graph {
     public typealias EdgeDescriptor = EdgeStore.Edge
 }
 extension StorageBackedAdjacencyList: IncidenceGraph {
-    public typealias OutgoingEdges = EdgeStore.Edges
+    public typealias OutgoingEdges = EdgeStore.OutgoingEdges
 
     @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
@@ -125,7 +125,7 @@ extension StorageBackedAdjacencyList: IncidenceGraph {
     }
 }
 extension StorageBackedAdjacencyList: BidirectionalGraph {
-    public typealias IncomingEdges = EdgeStore.Edges
+    public typealias IncomingEdges = EdgeStore.IncomingEdges
 
     @inlinable
     public func incomingEdges(of vertex: VertexDescriptor) -> IncomingEdges {
