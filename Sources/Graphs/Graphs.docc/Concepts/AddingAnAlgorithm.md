@@ -12,7 +12,7 @@ Adding a new algorithm is a four-step recipe.
 
 ## Step 1 — Define the algorithm struct
 
-Pick the right algorithm-family protocol (``ShortestPathAlgorithm``, ``TraversalAlgorithm``, ``MaxFlowAlgorithm``, ``MinimumSpanningTreeAlgorithm``, etc.) and constrain ``Graph`` on the protocols you actually need (``IncidenceGraph``, ``VertexListGraph``, ``EdgeListGraph``, ``PropertyGraph``, …):
+Pick the protocol for the operation, such as ``ShortestPathAlgorithm`` or ``TraversalAlgorithm``. Constrain `Graph` to the capabilities the algorithm uses, such as ``IncidenceGraph`` for outgoing edges or ``VertexListGraph`` for enumerating all vertices. Put requirements like `Hashable` on the strategy, overload, or storage type that needs them.
 
 ```swift
 public struct MyShortestPath<
@@ -50,31 +50,26 @@ extension MyShortestPath {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-        // …relaxation loop here…
         observation?.receive(.vertexExamined(source))
+        fatalError("Implement shortest-path search here")
     }
 }
 ```
 
 If your result reuses standard sentinels (a per-vertex distance, a predecessor edge per vertex), prefer the shared ``DistanceProperty`` and ``PredecessorEdgeProperty`` rather than declaring private property enums per algorithm.
 
-If your result conforms to the same query surface as the other shortest-path Result types, add a one-line conformance so users can swap algorithms without touching call sites:
-
-```swift
-extension MyShortestPath.Result: ShortestPathResult {}
-```
+If your strategy returns a single-source result with distances and predecessor edges, conform that result to ``ShortestPathResult`` to share path reconstruction.
 
 ## Step 3 — Add a static factory on the algorithm protocol
 
 This is what makes the call site read naturally. Add a constrained extension on the algorithm protocol so the algorithm shows up as a `.myShortestPath(...)` member:
 
 ```swift
-extension ShortestPathAlgorithm
-where Self == MyShortestPath<some IncidenceGraph, some Numeric & Comparable> {
-    public static func myShortestPath<G, W>(
+extension ShortestPathAlgorithm {
+    public static func myShortestPath<G: IncidenceGraph, W: Numeric & Comparable>(
         weight: CostDefinition<G, W>
-    ) -> MyShortestPath<G, W> {
-        MyShortestPath(weight: weight)
+    ) -> Self where Self == MyShortestPath<G, W>, G.VertexDescriptor: Hashable, W.Magnitude == W {
+        .init(weight: weight)
     }
 }
 ```
@@ -87,7 +82,7 @@ The algorithm now works with every graph type that satisfies its constraints:
 let path = graph.shortestPath(
     from: a,
     to: b,
-    using: .myShortestPath(weight: .property(\.weight))
+    using: .myShortestPath(weight: .uniform(1))
 )
 ```
 

@@ -1,23 +1,172 @@
 # Swift Graphs
 
-## Traversal
+Swift Graphs describes graphs by what a caller can ask of them. The same algorithm can follow roads stored in a graph or legal moves generated from a game position.
 
-**DFS forest**. The depth-first trees discovered in one pass over an ordered sequence of roots. All roots share discovery state, and each non-root vertex has one parent edge.
+## Language
 
-## Flow networks
+### Graph structure and identity
 
-**Residual network**. For a given flow, each original edge contributes a forward arc with its remaining capacity and a backward arc with the amount of flow that can be cancelled.
+**Vertex**. An element of a graph that can be an endpoint of an **edge**. A vertex with no incident edges is isolated and still belongs to the graph.
+_Avoid_ “node” for a graph vertex.
 
-**Backward residual arc**. Traversing this arc reduces flow on its paired original edge. An original edge in the opposite direction has its own independent capacity and residual arcs.
+**Edge**. A connection with a source and a destination. The endpoints can be the same **vertex**, in which case the edge is a loop.
+_Avoid_ “link” for a graph edge.
 
-## Graph views
+**Descriptor**. A value that identifies a particular **vertex** or **edge** in the graph being queried. A coordinate can be a vertex descriptor, and a **graph view** can give an edge a different descriptor from its base graph.
+_Avoid_ “index” when the descriptor has no positional meaning.
 
-**Oriented incidence**. One occurrence of a stored edge at a vertex. In the undirected view, outgoing incidences point away from the queried vertex and incoming incidences point toward it. The two orientations share a base edge descriptor. Parallel edges have distinct base descriptors.
+**Parallel edges**. Distinct **edges** with the same source and destination. Two roads from A to B have separate **descriptors** and can carry different tolls.
 
-## Graph mutation
+**Reciprocal edges**. Two directed **edges** with opposite endpoints, one from A to B and one from B to A. Each has its own identity and can carry its own properties.
 
-**Edge lifetime**. The interval from inserting a stored edge to removing or replacing it. A storage backend can reuse a retired descriptor for a later edge. Incidences and properties belong to the edge that was live when they were written.
+**Edge lifetime**. The interval from inserting a stored **edge** to removing or replacing it. A later edge can reuse its **descriptor** with fresh properties and incidences.
 
-## Spanning trees
+**Incidence**. The relationship between an **edge** and one of its endpoints. Outgoing incidence at a **vertex** identifies edges with that source, and incoming incidence identifies edges with that destination.
 
-**Minimum spanning forest**. A minimum-weight spanning tree for each connected component of an undirected graph. Isolated vertices belong to the forest as trees with no edges. An explicit Prim start vertex selects the tree in that vertex's component.
+**Incidence graph**. A graph that exposes outgoing **incidences** at a given **vertex** and the endpoints of each edge. A caller can follow connections from a known vertex using this capability.
+
+**Vertex list graph**. A graph that can enumerate every **vertex**, including isolated ones. For a graph that also exposes **incidence**, exploration can start a new traversal in each component.
+
+**Bidirectional graph**. A graph that exposes both incoming and outgoing **incidences** at each **vertex**. A one-way road from A to B appears among A's outgoing edges and B's incoming edges.
+
+**Adjacency**. The relationship between neighboring **vertices** that share an **edge**. When direction matters, a successor is reached by an outgoing edge and a predecessor by an incoming edge.
+
+**Degree**. The number of **incidences** at a **vertex**. For a directed graph, in-degree counts incoming incidences and out-degree counts outgoing ones, so parallel edges can give a vertex a higher degree than its number of neighbors.
+
+### Graph views and snapshots
+
+**Graph view**. A graph whose vertices, edges, or properties are derived from one or more base graphs. A reversed view exchanges the source and destination of each **edge**.
+
+**Undirected view**. A **graph view** in which each base **edge** can be followed in either direction. A loop contributes two incidences at its **vertex** but appears once in the edge list.
+
+**Oriented incidence**. One occurrence of a base **edge** at a **vertex** in an **undirected view**. Outgoing occurrences point away from the queried vertex and incoming occurrences point toward it, with both orientations identifying the same base edge.
+
+**Lazy incidence graph**. A graph that supplies outgoing **edges** when a **vertex** is queried. Enumerating its vertices is a separate capability that requires a supplied vertex collection.
+
+**Incidence snapshot**. A fixed record of the outgoing **incidences** of a finite graph or of the part reachable from chosen roots. It retains the original **descriptors** and includes isolated roots, while separately stored properties stay with the base graph.
+
+**Graph product**. A graph whose **vertices** are pairs, one from each factor graph. In a Cartesian product a step follows an **edge** in one factor while the other coordinate stays fixed.
+
+### Properties and costs
+
+**Property map**. An association that supplies a value for a key, commonly the **descriptor** of a vertex or edge. A map can read a toll from an existing road record, and a mutable map can let an algorithm write distances into caller-owned storage.
+
+**Caller-owned property map**. A **property map** supplied by the caller as input, output, or both. An algorithm can read tolls from an application's road records or write scores into an existing field.
+
+**Property map override**. A replacement value for a selected key in a **property map**. An absent override falls back to the base map, and an explicit nil overrides the base when nil is a valid value.
+
+**Property key**. A typed identifier for a vertex or edge property with a defined default value. The **descriptor** selects the graph element, and the property key selects the value on that element.
+
+**Computed property**. A vertex or edge property derived when read. A **graph view** can supply a computed toll while continuing to expose the road's stored length.
+
+**Cost definition**. The rule that assigns a weight to an **edge** for a particular calculation. On the same roads, weighting by toll finds the cheapest **path** and weighting by travel time finds the fastest.
+
+**Heuristic**. An estimate of the remaining cost from a **vertex** to the destination. For a route weighted by road length, straight-line distance gives a lower bound on the length still to travel.
+
+### Traversal and search
+
+**Algorithm strategy**. A caller-selectable way to perform a graph operation. For example, a shortest-distance query can use breadth-first search for unit costs or Dijkstra for nonnegative weights.
+
+**Traversal**. An exploration that returns the visited **vertices** and **edges** together in traversal order. The chosen strategy determines which visits belong to the result.
+
+**Search**. An exploration that yields visits as the caller advances it. The caller can stop after a matching **vertex** and leave the rest of the graph unexplored.
+
+**Traversal policy**. A rule for accepting a candidate edge during exploration. Rejecting a step from A to B leaves B eligible for discovery along another **edge**.
+
+**Algorithm observation**. A way for a caller to receive events synchronously during an algorithm run, such as the discovery of a **vertex**. A **traversal policy** supplies any decision about whether to follow an edge.
+
+**Reachable set**. The **vertices** accessible from a source by following allowed outgoing **edges**, including the source itself. With several sources, the result is the union of their reachable sets.
+
+**Tree edge**. An **edge** used to reach a child **vertex** from its parent in a search tree. In a **DFS forest**, the edge that first discovers a non-root vertex is its tree edge.
+
+**Traversal depth**. The number of **edges** from the root to a **vertex** in the current search tree. A depth-first search can reach a vertex by a longer route even when a shorter **path** exists.
+
+**DFS forest**. The depth-first trees discovered in one pass over an ordered sequence of roots. Discovery is shared across roots, so a previously reached **vertex** cannot start another tree and each non-root vertex has one parent **edge**.
+
+**Orbit**. The sequence obtained by following one stable successor from a starting **vertex** until a vertex repeats. The cycle start counts the steps before the first lap, and the period counts the steps in one lap.
+
+### Paths and distances
+
+**Path**. An ordered sequence of **vertices** and the **edges** taken between them, including the source and destination vertices. Two paths can visit the same vertices and still differ in their choice of **parallel edges**.
+
+**Simple path**. A **path** that visits each of its **vertices** at most once. A limit on path length counts edges, so a simple path of length two visits three vertices.
+
+**Predecessor edge**. The particular **edge** by which a **path** reaches a **vertex**. Following predecessor edges back to the source reconstructs the route even when **parallel edges** connect the same vertices.
+
+**Unweighted distance**. The minimum number of allowed **edges** from a source to a destination. With several sources it is the minimum from any source, so each source is at distance zero.
+
+**Shortest distance**. The minimum total weight from a source to a reachable destination under the chosen **cost definition**. Two different **paths** can realize the same shortest distance.
+
+**Shortest path**. A **path** of minimum total weight under a given **cost definition**. Unit weights make the minimum cost equal to the **unweighted distance**.
+
+**All shortest paths**. Every **path** tied for minimum cost for the specified endpoints. Three equally cheap routes all qualify.
+
+**K shortest paths**. Up to *k* distinct **paths** between two vertices, ordered by increasing cost with ties allowed. If only one route has minimum cost, the second result can be more expensive.
+
+**All-pairs shortest paths**. Shortest-distance and path information for every ordered pair of **vertices**. In a directed graph, A can have a finite **shortest distance** to B while B cannot reach A.
+
+**Negative cycle**. A directed cycle whose **edge** weights sum to a negative value. Any route through the cycle can lower its cost by repeating it, so there is no finite minimum for a destination reachable by that route.
+
+### Connectivity, ordering, and spanning trees
+
+**Weakly connected component**. A maximal set of **vertices** connected when **edge** direction is ignored. A lone edge from A to B puts both vertices in the same weakly connected component.
+
+**Strongly connected component**. A maximal set of **vertices** in which each can reach every other by following directed **edges**. With only A → B, A and B belong to separate strongly connected components.
+
+**Articulation point**. A **vertex** whose removal, together with its incident **edges**, increases the number of connected components in an undirected graph. In A–B–C, B is the articulation point.
+
+**Bridge**. An **edge** whose removal increases the number of connected components in an undirected graph. Either of two **parallel edges** can be removed while the other still connects their endpoints.
+
+**Topological order**. An ordering of all **vertices** in a directed graph in which every **edge** goes from an earlier vertex to a later one. Such an order exists exactly when the graph has no directed cycle.
+
+**Minimum spanning tree**. A set of **edges** of minimum total weight that connects every **vertex** of a connected undirected graph without a cycle. Giving Prim an explicit start vertex selects the tree for that vertex's component.
+
+**Minimum spanning forest**. One **minimum spanning tree** per connected component of an undirected graph. An isolated **vertex** contributes a tree with no edges.
+
+### Flow networks and matching
+
+**Capacity**. The maximum amount of flow an original directed **edge** can carry. Its remaining forward capacity is its capacity minus its current flow.
+
+**Unit cost**. In a flow network, the cost of sending one unit of flow along an **edge**. Sending three units along an edge with a unit cost of two contributes six to the total cost.
+
+**Flow demand**. The amount of flow requested from source to sink in a minimum-cost flow problem. The demand is feasible when the network can carry that amount within its **capacities**.
+
+**Minimum-cost flow**. A flow that meets a **flow demand** at the lowest total cost, using the **unit cost** of each edge and respecting its **capacity**. With no demand specified, the objective is to send as much flow as possible at the lowest cost for that amount.
+
+**Residual network**. The graph of adjustments available to a given flow. Each original **edge** contributes a forward arc with its remaining **capacity** and a **backward residual arc** with the amount of flow that can be cancelled.
+
+**Backward residual arc**. A direction in the **residual network** along which flow on one particular original **edge** can be reduced. An original edge in the opposite direction has its own **capacity** and residual arcs.
+
+**Source-to-sink minimum cut**. A division of the **vertices** into a source side and a sink side that minimizes the total **capacity** of original edges directed from the source side to the sink side. A maximum-flow result can identify the source side by reachability along positive-capacity arcs in the final **residual network**.
+
+**Global minimum cut**. A division of an undirected graph into two nonempty sets of **vertices** that minimizes the total weight of the **edges** between them. The two sides are chosen from the whole graph without fixing source or sink vertices.
+
+**Bipartition**. A division of the **vertices** into left and right sets such that every **edge** joins vertices in opposite sets. Left and right name the sets independently of edge direction.
+
+**Matching**. A set of **edges** with no shared **vertex**. A maximum matching contains as many pairs as possible, and either vertex in a pair has the other as its partner.
+
+**Augmenting path**. In a **residual network**, a source-to-sink **path** whose arcs all have positive residual capacity. For a **matching**, it joins two unmatched vertices and alternates between unmatched and matched edges, so exchanging them adds one pair.
+
+### Graph properties and analysis
+
+**Eulerian path**. A **path** that uses every **edge** exactly once and may revisit vertices. In an **undirected view**, the two **oriented incidences** count as one edge for this purpose.
+
+**Hamiltonian path**. A **simple path** that visits every **vertex** exactly once. A Hamiltonian cycle also returns to its starting vertex.
+
+**Graph isomorphism**. A one-to-one pairing of all **vertices** of two graphs that preserves the number and direction of **edges** between every pair. The pairing can match vertices with different **descriptors**.
+
+**Proper coloring**. An assignment of colors to **vertices** with a different color at each end of every **edge**. A loop makes a proper coloring impossible because both endpoints are the same vertex.
+
+**Maximal clique**. A set of pairwise adjacent **vertices** to which no other vertex can be added while preserving pairwise **adjacency**. A graph can have maximal cliques of different sizes.
+
+**Maximum clique**. A clique with the largest number of **vertices** in the graph. Every **maximal clique** tied at that size is a maximum clique.
+
+**PageRank personalization**. The relative weights for restarting a walk at each **vertex**, including when the walk reaches a vertex with no outgoing **edges**. A caller can supply these weights in one **property map** and receive the resulting scores in another.
+
+### Planarity
+
+**Planar embedding**. A description of how a graph can lie in the plane without crossings, given by a rotation system that lists the neighbors of each **vertex** in clockwise cyclic order. Swift Graphs uses the simple undirected form of the graph, dropping loops and counting each neighboring vertex once.
+
+**Planar drawing**. A placement of **vertices** at integer grid coordinates that allows **edges** to be drawn as straight segments without crossings. The coordinates give one geometric realization of a **planar embedding**.
+
+**Kuratowski subgraph**. A subgraph that certifies nonplanarity by having the shape of the complete graph on five vertices (K₅) or the complete bipartite graph with three vertices per side (K₃,₃), with edges possibly subdivided by intermediate **vertices**.

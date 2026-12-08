@@ -52,39 +52,9 @@ swift test --enable-all-traits
 
 ## Adding a new algorithm
 
-The library follows a consistent four-step pattern for every algorithm:
+Keep the graph-facing operation and its strategy protocol in `Sources/Graphs/AlgorithmDefinitions/`. Add a strategy beside existing implementations of that operation in `Sources/Graphs/AlgorithmImplementations/`. See the [algorithm implementation guide](Sources/Graphs/Graphs.docc/Concepts/AddingAnAlgorithm.md).
 
-**1. Define the algorithm struct** conforming to the appropriate protocol (in `Sources/Graphs/AlgorithmImplementations/<Category>/`):
-```swift
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-
-public struct MyAlgorithm<G: IncidenceGraph, W: Numeric & Comparable>: ShortestPathAlgorithm
-where G.VertexDescriptor: Hashable, W.Magnitude == W {
-    public typealias Graph = G
-    public typealias Weight = W
-    public typealias Visitor = MyAlgorithmVisitor<G>
-    let weight: CostDefinition<G, W>
-}
-
-#endif
-```
-
-**2. Implement** the required protocol methods — core algorithm logic.
-
-**3. Add a static factory method** so call sites are ergonomic:
-```swift
-extension ShortestPathAlgorithm
-where Self == MyAlgorithm<some IncidenceGraph, some Numeric & Comparable> {
-    public static func myAlgorithm<G, W>(weight: CostDefinition<G, W>) -> MyAlgorithm<G, W> { ... }
-}
-```
-
-**4. Use it** — it works automatically with all compatible graphs:
-```swift
-graph.shortestPath(from: a, to: b, using: .myAlgorithm(weight: .property(\.weight)))
-```
-
-**Trait guard requirement:** files in `AlgorithmImplementations/` and `GraphImplementations/` should be wrapped in `#if !GRAPHS_USES_TRAITS || GRAPHS_<CATEGORY>` so they can be opted out in `Package@swift-6.2.swift`. Choose the most appropriate existing trait or propose a new one.
+For a trait-gated feature, choose a trait in [Package@swift-6.2.swift](Package@swift-6.2.swift) and use the same `#if !GRAPHS_USES_TRAITS || GRAPHS_<CATEGORY>` condition on its implementation, factories, convenience overloads, and tests. The first clause keeps the feature available on toolchains that use the earlier manifests. Verify the default and all-traits builds when changing guards.
 
 ---
 
@@ -92,16 +62,17 @@ graph.shortestPath(from: a, to: b, using: .myAlgorithm(weight: .property(\.weigh
 
 Tests live in `Tests/GraphsTests/`, organised by category (`Core/`, `Algorithms/`, `Serialization/`, etc.). The library uses **Swift Testing** (`@Test`, `#expect`).
 
+In [GraphsPublicInterfaceTests](Tests/GraphsPublicInterfaceTests), exercise new or changed public APIs through plain `import Graphs`. Use the same call syntax as a library client to check API visibility and type inference.
+
 **Rules:**
 - Write the failing test *before* any implementation (TDD).
 - Every new public function, algorithm, or graph type needs at least one test.
 - Cover edge cases: empty graphs, single-vertex graphs, disconnected components.
-- Trait-gated tests must be wrapped in the same `#if` guard as their source file.
 
 **Running specific tests:**
 ```bash
-swift test --filter GraphsTests.DijkstraTests
-swift test --filter "GraphsTests.DijkstraTests/findsShortestPath"
+swift test --filter DijkstraTests
+swift test --filter findsShortestPathAndFinalCosts
 ```
 
 ---
@@ -128,26 +99,15 @@ If `swift-format` is not installed: `brew install swift-format`.
 
 Every public declaration must have a `///` doc comment — this is enforced by `.swift-format`. Doc comments should describe *what* the type/function does and any important complexity or constraints.
 
-When adding a new algorithm, also update the relevant DocC article in `Sources/Graphs/Graphs.docc/` if one exists for the algorithm family.
+Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API.
+
+Define new domain terms in the [glossary](GLOSSARY.md) when they clarify how callers talk about the library.
 
 ---
 
 ## Benchmarks
 
-Performance-sensitive changes should include benchmark results. The benchmark suite lives in `Benchmarks/` as a separate Swift package using [ordo-one/benchmark](https://github.com/ordo-one/package-benchmark).
-
-**Run all benchmarks (macOS only, requires jemalloc):**
-```bash
-brew install jemalloc
-swift package --package-path Benchmarks benchmark
-```
-
-**Filter by name:**
-```bash
-swift package --package-path Benchmarks benchmark --filter Dijkstra
-```
-
-CI will automatically compare benchmark results between the PR head and the `main` branch and post a summary comment.
+Include benchmark results for performance-sensitive changes. The [benchmark guide](Benchmarks/README.md) covers running the standalone package and comparing baselines.
 
 ---
 
