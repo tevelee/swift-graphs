@@ -208,6 +208,22 @@ public struct ObservedAlgorithm<Base: AlgorithmObserving>: AlgorithmObserving {
         self.base = base
         self.observation = observation
     }
+
+    /// Calls an operation on the wrapped algorithm with its attached and invocation observations.
+    /// Each event reaches attached handlers in order and then the invocation handler.
+    @inlinable
+    public func withObservation<Result>(
+        _ later: AlgorithmObservation<Event>?,
+        _ run: (Base, AlgorithmObservation<Event>) throws -> Result
+    ) rethrows -> Result {
+        try run(base, observation.followed(by: later))
+    }
+
+    /// Configures the wrapped algorithm and carries its observation into the returned value.
+    @inlinable
+    public func configuring(_ update: (Base) -> Base) -> Self {
+        .init(base: update(base), observation: observation)
+    }
 }
 
 /// A lazy algorithm sequence that accepts an observation when iteration starts.
@@ -226,7 +242,7 @@ extension ObservedAlgorithm: AlgorithmObservationSequence where Base: AlgorithmO
     /// Creates an iterator with all attached observations composed in lexical order.
     @inlinable
     public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
-        base.makeIterator(observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.makeIterator(observation: combined) }
     }
 
     /// Creates an observed iterator.

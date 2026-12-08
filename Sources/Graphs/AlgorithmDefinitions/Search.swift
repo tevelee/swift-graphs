@@ -66,7 +66,7 @@ extension ObservedAlgorithm: SearchAlgorithm where Base: SearchAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Base.SearchSequence {
-        base.search(from: source, in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.search(from: source, in: graph, observation: combined) }
     }
 }
 
