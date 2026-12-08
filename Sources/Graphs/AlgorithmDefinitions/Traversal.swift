@@ -1,4 +1,4 @@
-extension Graph where Self: IncidenceGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph {
     /// Performs a graph traversal using the specified algorithm.
     ///
     /// - Parameters:

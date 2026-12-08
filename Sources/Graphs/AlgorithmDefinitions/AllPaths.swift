@@ -20,7 +20,7 @@ public protocol AllPathsAlgorithm<Graph> {
     ) -> PathSequence
 }
 
-extension IncidenceGraph where VertexDescriptor: Equatable {
+extension IncidenceGraph {
     /// Finds all paths between two vertices using the specified algorithm.
     ///
     /// - Parameters:

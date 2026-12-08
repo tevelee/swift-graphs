@@ -86,6 +86,18 @@ let path = graph.shortestPath(
 )
 ```
 
+A graph can also invoke a client strategy with a vertex descriptor that has no equality or hashing conformance. For example, a one-hop traversal can collect outgoing edges and their destinations directly. Both calls below return the same stops.
+
+```swift
+struct Stop { let id: Int }
+let stops = LazyIncidenceGraph { (stop: Stop) in stop.id == 0 ? [Stop(id: 1)] : [] }
+let start = Stop(id: 0)
+let direct = FirstHop().traverse(from: start, in: stops)
+let forwarded = stops.traverse(from: start, using: FirstHop())
+```
+
+The explicit traversal and path overloads use the supplied strategy’s constraints. The default depth-first traversal needs hashable vertices to track visits.
+
 Add tests under `Tests/GraphsTests/Algorithms/` using Swift Testing (`@Test` / `#expect`), and your algorithm is done.
 
 ## Topics
