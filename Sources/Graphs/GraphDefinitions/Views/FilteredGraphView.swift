@@ -87,7 +87,7 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
         }
     }
     @inlinable
-    public func edges() -> Edges { .init(baseEdges: base.edges(), predicate: includeEdge) }
+    public func edges() -> Edges { .init(baseEdges: base.edges(), predicate: { visibleEndpoints(of: $0) != nil }) }
     @inlinable
     public var edgeCount: Int { edges().reduce(0) { acc, _ in acc + 1 } }
 }
@@ -153,19 +153,37 @@ extension FilteredGraphView: IncidenceGraph {
         return .init(base: base, vertex: vertex, vertexOk: includeVertex, edgeOk: includeEdge)
     }
     @inlinable
-    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? {
-        guard includeEdge(edge), let s = base.source(of: edge), includeVertex(s) else { return nil }
-        return s
+    func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
+        guard includeEdge(edge), let source = base.source(of: edge), includeVertex(source),
+            let destination = base.destination(of: edge), includeVertex(destination)
+        else { return nil }
+        return (source, destination)
     }
+
     @inlinable
-    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? {
-        guard includeEdge(edge), let d = base.destination(of: edge), includeVertex(d) else { return nil }
-        return d
-    }
+    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { visibleEndpoints(of: edge)?.source }
+
+    @inlinable
+    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { visibleEndpoints(of: edge)?.destination }
+
     @inlinable
     public func outDegree(of vertex: VertexDescriptor) -> Int {
         outgoingEdges(of: vertex).count
     }
+}
+
+extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
+    @inlinable
+    public func incomingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor> {
+        let visible = includeVertex(vertex)
+        return base.incomingEdges(of: vertex).lazy.filter { edge in
+            guard visible, includeEdge(edge), let source = base.source(of: edge) else { return false }
+            return includeVertex(source)
+        }
+    }
+
+    @inlinable
+    public func inDegree(of vertex: VertexDescriptor) -> Int { incomingEdges(of: vertex).count }
 }
 
 // MARK: - Convenience Methods for Creating FilteredGraphView
@@ -236,3 +254,15 @@ extension Sequence {
         return result
     }
 }
+
+extension FilteredGraphView: VertexPropertyGraph where Base: VertexPropertyGraph {
+    @inlinable
+    public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
+}
+
+extension FilteredGraphView: EdgePropertyGraph where Base: EdgePropertyGraph {
+    @inlinable
+    public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
+}
+
+extension FilteredGraphView: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}

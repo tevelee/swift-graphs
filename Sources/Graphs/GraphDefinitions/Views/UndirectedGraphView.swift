@@ -201,20 +201,9 @@ extension UndirectedGraphView {
     }
 }
 
-// An undirected edge has one stored identity and two oriented incidences.
-protocol UndirectedIncidences: Graph {
-    func makeUnusedEdgeFilter() -> (EdgeDescriptor) -> Bool
-}
-
-extension UndirectedGraphView: UndirectedIncidences {
-    func makeUnusedEdgeFilter() -> (EdgeDescriptor) -> Bool {
-        var used: Set<Base.EdgeDescriptor> = []
-        return { used.insert($0.base).inserted }
-    }
-}
-
-extension ReversedGraphView: UndirectedIncidences where Base: UndirectedIncidences {
-    func makeUnusedEdgeFilter() -> (EdgeDescriptor) -> Bool { base.makeUnusedEdgeFilter() }
+extension UndirectedGraphView: UndirectedIncidenceGraph {
+    @inlinable
+    public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeDescriptor { edge.base }
 }
 
 extension Graph {
@@ -222,9 +211,23 @@ extension Graph {
     @usableFromInline
     func unusedUndirectedEdgeFilter() -> ((EdgeDescriptor) -> Bool)? {
         // Open the existential without requiring parameterized existential runtime support.
-        func filter<View: UndirectedIncidences>(_ view: View) -> ((EdgeDescriptor) -> Bool)? {
-            view.makeUnusedEdgeFilter() as? (EdgeDescriptor) -> Bool
+        func filter<View: UndirectedIncidenceGraph>(_ view: View) -> ((EdgeDescriptor) -> Bool)? {
+            var used: Set<View.EdgeIdentity> = []
+            let accept: (View.EdgeDescriptor) -> Bool = { used.insert(view.edgeIdentity(of: $0)).inserted }
+            return accept as? (EdgeDescriptor) -> Bool
         }
-        return (self as? any UndirectedIncidences).flatMap { filter($0) }
+        return (self as? any UndirectedIncidenceGraph).flatMap { filter($0) }
     }
 }
+
+extension UndirectedGraphView: VertexPropertyGraph where Base: VertexPropertyGraph {
+    @inlinable
+    public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
+}
+
+extension UndirectedGraphView: EdgePropertyGraph where Base: EdgePropertyGraph {
+    @inlinable
+    public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge.base] }
+}
+
+extension UndirectedGraphView: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}

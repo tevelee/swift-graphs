@@ -102,3 +102,20 @@ extension ReversedGraphView {
         base
     }
 }
+
+extension ReversedGraphView: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph & BidirectionalGraph {
+    @inlinable
+    public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+}
+
+extension ReversedGraphView: VertexPropertyGraph where Base: VertexPropertyGraph {
+    @inlinable
+    public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
+}
+
+extension ReversedGraphView: EdgePropertyGraph where Base: EdgePropertyGraph {
+    @inlinable
+    public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
+}
+
+extension ReversedGraphView: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}

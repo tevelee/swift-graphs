@@ -165,3 +165,10 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         MemoizedGraph(self)
     }
 }
+
+extension MemoizedGraph: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
+    @inlinable
+    public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+}
+
+extension MemoizedGraph: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}

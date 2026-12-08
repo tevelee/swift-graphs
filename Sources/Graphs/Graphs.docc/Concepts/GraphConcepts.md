@@ -81,10 +81,15 @@ var ugraph = AdjacencyList()
 let a = ugraph.addVertex { $0.label = "A" }
 let b = ugraph.addVertex { $0.label = "B" }
 
-// Simulate undirected by adding edges in both directions
 ugraph.addEdge(from: a, to: b)
-ugraph.addEdge(from: b, to: a)
+let trail = ugraph.undirected()
+let cached = trail.memoized()
+assert(!cached.isCyclic())
 ```
+
+A graph conforming to ``UndirectedIncidenceGraph`` gives both oriented incidences of an edge the same identity. Memoization, reversal and computed properties preserve that identity. Filter the directed base before calling `undirected()` to select the same roads in both directions. An edge predicate on an already oriented view can select a single direction.
+
+Filtered, reversed and undirected views expose the base properties of retained vertices and edges. A filter over a bidirectional graph also exposes incoming incidences, so you can reverse the filtered result.
 
 ## Graph Terminology
 
