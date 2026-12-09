@@ -37,6 +37,11 @@ enum GraphGen {
     ///
     /// The highest edge endpoint sets the vertex count, plus up to two isolated vertices.
     /// Deleting an edge or shrinking an endpoint therefore also shrinks the vertex count.
+    ///
+    /// A uniformly drawn span folds every endpoint into its first `span` vertices. PropertyBased
+    /// has no size ramp, and without the span a one-vertex graph with a self-loop appeared in
+    /// about one input in two thousand: too rare for the default run to reach the bug that
+    /// `bipartiteCheckMatchesExhaustiveTwoColoring` in GapProperties.swift replays.
     static func graph(
         edges: ClosedRange<Int> = 0 ... 14,
         weights: ClosedRange<Int> = 0 ... 9,
@@ -45,13 +50,16 @@ enum GraphGen {
     ) -> Generator<GraphSpec, some SendableSequenceType> {
         let last = maximumVertices - 1
         return zip(
+            Gen.int(in: 1 ... maximumVertices),
             Gen.int(in: 0 ... 2),
             zip(Gen.int(in: 0 ... last), Gen.int(in: 0 ... last), Gen.int(in: weights)).array(of: edges)
         )
-        .map { isolated, raw in
+        .map { span, isolated, raw in
             var seen = Set<[Int]>()
             var arcs: [Arc] = []
-            for (source, target, weight) in raw {
+            for (rawSource, rawTarget, weight) in raw {
+                let source = rawSource % span
+                let target = rawTarget % span
                 if !loops && source == target { continue }
                 if !parallel && !seen.insert([source, target]).inserted { continue }
                 arcs.append(Arc(source: source, target: target, weight: weight))
