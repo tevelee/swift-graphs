@@ -1,0 +1,69 @@
+name: Algorithm verification
+
+on:
+  pull_request:
+    paths:
+      - "Sources/**"
+      - "Package*.swift"
+      - "Verification/**"
+      - ".github/workflows/verification.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Sources/**"
+      - "Package*.swift"
+      - "Verification/**"
+      - ".github/workflows/verification.yml"
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verification-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore discovered examples
+        id: corpus
+        uses: actions/cache/restore@v6
+        with:
+          path: Verification/results/*.json
+          key: graph-counterexamples-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            graph-counterexamples-v1-
+      - name: Test the probe and reference checks
+        run: swift test --package-path Verification
+      - name: Replay and generate
+        working-directory: Verification
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_dispatch ]; then
+            ./run --examples 500
+          else
+            ./run --examples 50 --seed 72601
+          fi
+      - name: Preserve examples for subsequent runs
+        if: ${{ !cancelled() && hashFiles('Verification/results/*.json') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: Verification/results/*.json
+          key: ${{ steps.corpus.outputs.cache-primary-key }}
+      - name: Upload the report and counterexamples
+        if: ${{ !cancelled() && hashFiles('Verification/results/summary.md') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: graph-verification
+          path: |
+            Verification/results/
+            Verification/Corpus/
+          retention-days: 30

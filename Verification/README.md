@@ -56,10 +56,12 @@ Informed search cases store the heuristic table in the replay record. The genera
 
 These are bounded checks of the listed operations. Exact algorithms must attain the optimum. Heuristics are checked against the guarantees they actually make. The generator and checker for each family can be extended independently. To add a strategy, register its public probe call and operation name and reuse the family contract.
 
-## Discovery and replay
+## Continuous discovery
+
+[Algorithm verification](../.github/workflows/verification.yml) replays and runs a fixed seed on pull requests and pushes to main. Nightly and manual runs draw a fresh seed and a larger budget. GitHub runs scheduled workflows from the default branch.
 
 Discovery first tries simpler weights, capacities, parameters and ranks while preserving the failure. It then applies the graph reductions described above. The saved JSON includes the operation, reduced graph, seed, observed output and violated contract. A crashed or timed-out probe is isolated from other families and its concrete input is saved. The job fails on either a new finding or a previously saved case that still fails. During discovery, new violated contracts are reported throughout the budget. The last quarter also revisits a known failing contract so a different graph can expose the same symptom.
 
-Local discoveries go in `results/`. A reviewed case can be copied into `Corpus/` for permanent replay.
+Local discoveries go in `results/`. CI caches the replayable case files and uploads the current report and both corpora as the `graph-verification` artifact even when verification finds failures. The Actions job summary includes the examples and per-operation outcomes. If the report exceeds the job summary size budget, the summary points to the full artifact. A reviewed case can be copied into `Corpus/` for permanent replay independent of cache or artifact retention. Passing corpus cases remain regression tests after a fix.
 
 Run the verifier’s tests with `swift test --package-path Verification` from the repository root. The regular library suite still runs with `swift test` and `swift test --enable-all-traits`.
