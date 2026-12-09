@@ -22,9 +22,15 @@ func reduce(_ op: String, _ original: Input, _ failure: Observation, evaluate: E
     }
     let family = String(op.prefix { $0 != "/" })
     var required = Set(issue.pair ?? [])
+    required.formUnion(original.sources ?? [])
+    required.formUnion(original.goals ?? [])
     if !allPairs.contains(op) {
         if let s = original.source { required.insert(s) }
-        if ["path", "paths", "flow"].contains(family), let t = original.target { required.insert(t) }
+        if (["path", "paths", "flow"].contains(family) && !multiGoal.contains(op)) || op == "search/astar" || op == "distance/bfsFiltered",
+            let t = original.target
+        {
+            required.insert(t)
+        }
     }
     func valid(_ vs: [Int]) -> Bool {
         required.isSubset(of: vs) && (!allPairs.contains(op) || !vs.isEmpty) && (op != "generation/wattsStrogatz" || vs.count >= 3)
@@ -42,7 +48,7 @@ func reduce(_ op: String, _ original: Input, _ failure: Observation, evaluate: E
             return e
         }
         func endpoint(_ old: Int?) -> Int? { old.flatMap { vs.firstIndex(of: $0) ?? (vs.isEmpty ? nil : 0) } }
-        let input = Input(
+        var input = Input(
             count: vs.count,
             edges: edges,
             order: vs.map { ranks.firstIndex(of: original.order[$0])! },
@@ -50,6 +56,10 @@ func reduce(_ op: String, _ original: Input, _ failure: Observation, evaluate: E
             target: endpoint(original.target),
             parameter: original.parameter
         )
+        input.sources = original.sources?.compactMap { vs.firstIndex(of: $0) }
+        input.goals = original.goals?.compactMap { vs.firstIndex(of: $0) }
+        input.heuristic = original.heuristic.map { h in vs.map { h[$0] } }
+        input.grid = original.grid.map { grid in GridLayout(width: grid.width, cells: vs.map { grid.cells[$0] }) }
         result.probes += 1
         let observation = try evaluate(op, input)
         guard let diff = observation.issue else { return false }

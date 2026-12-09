@@ -7,12 +7,23 @@ extension Fixture {
         let source = vertices[s]
         let target = vertices[t]
         switch (family, strategy) {
+            case ("path", "gridAStar"), ("path", "gridDijkstra"):
+                return try gridPath(from: s, to: t, usingAStar: strategy == "gridAStar")
             case ("path", "dijkstra"):
                 return graph.shortestPath(from: source, to: target, using: .dijkstra(weight: weight)).map(route)
             case ("path", "bidirectional"):
                 return graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: weight)).map(route)
             case ("path", "astar"):
                 return graph.shortestPath(from: source, to: target, using: .aStar(weight: weight, heuristic: .uniform(0))).map(route)
+            case ("path", "astarConsistent"), ("path", "astarAdmissible"):
+                return graph.shortestPath(from: source, to: target, using: .aStar(weight: weight, heuristic: try estimate())).map(route)
+            case ("path", "dijkstraUntilAny"), ("path", "astarUntilAny"):
+                guard let goalIDs = input.goals else { throw ProbeError.invalidInput }
+                let goals = Set(goalIDs.map { vertices[$0] })
+                if strategy == "dijkstraUntilAny" {
+                    return graph.shortestPath(from: source, until: goals.contains, using: .dijkstra(weight: weight)).map(route)
+                }
+                return graph.shortestPath(from: source, until: goals.contains, using: .aStar(weight: weight, heuristic: try estimate())).map(route)
             case ("path", "hierarchy"):
                 let ch = graph.contractionHierarchy(weight: weight, vertexRank: { input.order[vertex($0)] })
                 return vertices.map { a in
@@ -75,12 +86,6 @@ extension Fixture {
                 return graph.allShortestPaths(from: source, to: target, weight: weight).map(route)
             case ("paths", "yen"):
                 return graph.kShortestPaths(from: source, to: target, k: input.parameter, using: .yen(weight: weight)).map(route)
-            case ("search", "bfs"):
-                return graph.search(from: source, using: .bfs()).map { vertex($0.currentVertex) }
-            case ("search", "dfs"):
-                return graph.search(from: source, using: .dfs()).map { vertex($0.currentVertex) }
-            case ("search", "depthLimited"):
-                return graph.reachableVertices(from: source, using: .depthLimitedDFS(maxDepth: UInt(input.parameter))).map(vertex)
             case ("orbit", "firstVisit"), ("orbit", "floyd"):
                 let next = { (v: Int) in input.edges.first { $0.source == v }?.target ?? v }
                 let orbit = strategy == "floyd" ? Orbit(from: s, using: .floyd(), successor: next) : Orbit(from: s, using: .firstVisit(), successor: next)
@@ -91,6 +96,46 @@ extension Fixture {
 }
 
 extension Fixture {
+    private func gridPath(from source: Int, to target: Int, usingAStar: Bool) throws -> Route? {
+        guard let layout = input.grid, layout.width > 0, layout.cells.count == input.count, let last = layout.cells.max() else {
+            throw ProbeError.invalidInput
+        }
+        let grid = GridGraph(width: layout.width, height: last / layout.width + 1)
+        let cells = layout.cells.map { GridGraph.Vertex(x: $0 % layout.width, y: $0 / layout.width) }
+        let ids = Dictionary(uniqueKeysWithValues: zip(cells, cells.indices))
+        let passages = Dictionary(
+            uniqueKeysWithValues: input.edges.enumerated().map { id, e in
+                (GridGraph.Edge(source: cells[e.source], destination: cells[e.target]), id)
+            }
+        )
+        let map = grid.filtered(includeVertex: { ids[$0] != nil }, includeEdge: { passages[$0] != nil })
+        let weight = CostDefinition<FilteredGraphView<GridGraph>, Double> { e, _ in Double(input.edges[passages[e]!].weight) }
+        let goal = cells[target]
+        let path: Path<GridGraph.Vertex, GridGraph.Edge>?
+        if usingAStar {
+            path = map.shortestPath(
+                from: cells[source],
+                to: goal,
+                using: .aStar(
+                    weight: weight,
+                    heuristic: .init { cell, _ in
+                        Double(abs(cell.x - goal.x) + abs(cell.y - goal.y))
+                    }
+                )
+            )
+        } else {
+            path = map.shortestPath(from: cells[source], to: goal, using: .dijkstra(weight: weight))
+        }
+        return path.map {
+            Route(
+                source: ids[$0.source] ?? -1,
+                destination: ids[$0.destination] ?? -1,
+                vertices: $0.vertices.map { ids[$0] ?? -1 },
+                edges: $0.edges.map { passages[$0] ?? -1 }
+            )
+        }
+    }
+
     private func storedDistances<G: IncidenceGraph & MutableGraph>(in empty: G, from source: Int) throws -> [Double?]
     where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
         var backend = empty

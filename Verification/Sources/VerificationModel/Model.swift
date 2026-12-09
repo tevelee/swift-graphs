@@ -19,6 +19,10 @@ package struct Input: Codable, Hashable, Sendable {
     package var source: Int?
     package var target: Int?
     package var parameter: Int
+    package var sources: [Int]?
+    package var goals: [Int]?
+    package var heuristic: [Int]?
+    package var grid: GridLayout?
 
     package init(count: Int, edges: [Arc], order: [Int], source: Int?, target: Int?, parameter: Int) {
         self.count = count
@@ -27,6 +31,47 @@ package struct Input: Codable, Hashable, Sendable {
         self.source = source
         self.target = target
         self.parameter = parameter
+    }
+}
+
+extension Input {
+    package var isWellFormed: Bool {
+        guard (0 ... 8).contains(count), edges.count <= 64, (0 ... 32).contains(parameter) else { return false }
+        let vertices = 0 ..< count
+        guard order.sorted() == Array(vertices),
+            [source, target].compactMap({ $0 }).allSatisfy(vertices.contains),
+            (sources ?? []).allSatisfy(vertices.contains), (goals ?? []).allSatisfy(vertices.contains),
+            edges.allSatisfy({ vertices.contains($0.source) && vertices.contains($0.target) })
+        else { return false }
+        if let heuristic, heuristic.count != count { return false }
+        guard let grid else { return true }
+        guard (1 ... 8).contains(grid.width), grid.cells.count == count, Set(grid.cells).count == count,
+            grid.cells.allSatisfy({ (0 ..< 64).contains($0) }), Set(edges.map { [$0.source, $0.target] }).count == edges.count
+        else { return false }
+        return edges.allSatisfy { edge in
+            let a = grid.cells[edge.source]
+            let b = grid.cells[edge.target]
+            return edge.weight >= 1 && abs(a % grid.width - b % grid.width) + abs(a / grid.width - b / grid.width) == 1
+        }
+    }
+}
+
+package struct GridLayout: Codable, Hashable, Sendable {
+    package let width: Int
+    package let cells: [Int]
+    package init(width: Int, cells: [Int]) {
+        self.width = width
+        self.cells = cells
+    }
+}
+
+package struct TraversalTrace: Codable {
+    package let vertices: [Int]
+    package let edges: [Int]
+
+    package init(vertices: [Int], edges: [Int]) {
+        self.vertices = vertices
+        self.edges = edges
     }
 }
 

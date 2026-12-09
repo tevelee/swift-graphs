@@ -10,7 +10,11 @@ func response(to data: Data) throws -> Data {
     let fixture = try Fixture(input)
     let output: any Encodable
     switch parts[0] {
-        case "path", "distance", "paths", "search", "orbit":
+        case "search", "traversal":
+            output = try fixture.searchResult(parts[0], parts[1])
+        case "distance" where ["multiSourceHops", "bfsFiltered"].contains(parts[1]):
+            output = try fixture.searchResult(parts[0], parts[1])
+        case "path", "distance", "paths", "orbit":
             output = try fixture.pathResult(parts[0], parts[1])
         case "components", "topology", "properties", "articulation", "forest", "cut", "flow", "matching":
             output = try fixture.networkResult(parts[0], parts[1])

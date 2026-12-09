@@ -171,6 +171,7 @@ private func simplifyValues(_ op: String, _ input: Input, _ original: Observatio
     guard let issue = original.issue, !issue.process else { return result }
     func attempt(_ candidate: Input) throws {
         guard candidate != result.input && result.probes < 96 else { return }
+        if informed.contains(op) || gridPaths.contains(op), (try? candidate.validate(for: op)) == nil { return }
         if ["distance/johnson", "distance/bellmanFord", "distance/spfa", "distance/floydWarshall", "flow/minCost"].contains(op),
             candidate.vertices.contains(where: { candidate.distances(from: $0, arcs: candidate.edges).negativeCycle })
         {
@@ -191,6 +192,18 @@ private func simplifyValues(_ op: String, _ input: Input, _ original: Observatio
     candidate = result.input
     candidate.order = Array(input.vertices)
     try attempt(candidate)
+    for key in [\Input.sources, \Input.goals] {
+        for i in (result.input[keyPath: key] ?? []).indices.reversed() {
+            candidate = result.input
+            candidate[keyPath: key]?.remove(at: i)
+            try attempt(candidate)
+        }
+    }
+    for i in (input.heuristic ?? []).indices {
+        candidate = result.input
+        candidate.heuristic?[i] = 0
+        try attempt(candidate)
+    }
     for i in input.edges.indices {
         for key in [\Arc.weight, \Arc.capacity] {
             let value = result.input.edges[i][keyPath: key]

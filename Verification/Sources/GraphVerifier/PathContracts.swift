@@ -21,7 +21,7 @@ func routeCost(_ g: Input, _ path: Route, from a: Int, to b: Int) throws -> Doub
     return g.cost(path.edges)
 }
 
-private func shortest(_ g: Input, _ entry: DistanceAndPath, from a: Int, to b: Int, optimum: Double?, reportsDistance: Bool) throws {
+func shortest(_ g: Input, _ entry: DistanceAndPath, from a: Int, to b: Int, optimum: Double?, reportsDistance: Bool) throws {
     do {
         if reportsDistance {
             try require(entry.distance == optimum, "incorrect distance", optimum, entry.distance, pair: [a, b])
@@ -65,19 +65,27 @@ func checkPaths(_ g: Input, _ family: String, _ strategy: String, _ output: JSON
         return
     }
 
-    if family == "search" || strategy == "hops" {
+    if strategy == "hops" {
         let levels = g.levels(from: a)
-        if family == "search" {
-            let visits = try output.decode([Int].self)
-            let reachable = levels.filter { strategy != "depthLimited" || $0.value <= g.parameter }.keys.sorted()
-            try require(Set(visits) == Set(reachable), "incorrect reachable set", reachable, visits)
-            if strategy != "depthLimited" { try require(Set(visits).count == visits.count, "duplicate visit", "one visit per vertex", visits) }
-            if strategy == "bfs" {
-                let order = visits.compactMap { levels[$0] }
-                try require(order == order.sorted(), "BFS visited a later level first", order.sorted(), order)
-            }
-        } else {
-            try distanceVector(g, output, a, g.vertices.map { levels[$0].map(Double.init) })
+        try distanceVector(g, output, a, g.vertices.map { levels[$0].map(Double.init) })
+        return
+    }
+    if multiGoal.contains("\(family)/\(strategy)") {
+        guard let goals = g.goals else { throw Usage("missing goals") }
+        let costs = g.distances(from: a, arcs: g.edges).cost
+        let best = goals.compactMap { costs[$0] }.min()
+        let path = try output.decode(Route?.self)
+        try require((best != nil) == (path != nil), "wrong goal reachability", best != nil, path != nil, ["goals": json(goals)])
+        if let path {
+            let winners = Set(goals.filter { costs[$0] == best }).sorted()
+            try require(
+                winners.contains(path.destination),
+                "did not reach a cheapest goal",
+                winners,
+                path.destination,
+                ["minimum goal cost": json(best), "goals": json(goals)]
+            )
+            try shortest(g, DistanceAndPath(distance: nil, path: path), from: a, to: path.destination, optimum: best, reportsDistance: false)
         }
         return
     }

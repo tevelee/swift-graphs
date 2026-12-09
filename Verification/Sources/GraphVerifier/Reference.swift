@@ -44,6 +44,12 @@ extension Input {
         return other
     }
 
+    func distancesToGoals(_ goals: [Int]) -> [Double?] {
+        let reversed = edges.map { Arc(source: $0.target, target: $0.source, weight: $0.weight, capacity: $0.capacity) }
+        let rows = Set(goals).map { distances(from: $0, arcs: reversed).cost }
+        return vertices.map { v in rows.compactMap { $0[v] }.min() }
+    }
+
     /// The table after k rounds contains shortest walks of at most k edges.
     /// A strict improvement on round |V| witnesses a reachable negative cycle.
     func distances(from source: Int, arcs: [Arc]) -> (cost: [Double?], negativeCycle: Bool) {

@@ -18,11 +18,7 @@ struct Fixture {
     let edgeIDs: [Edge: Int]
 
     init(_ input: Input) throws {
-        guard (0 ... 8).contains(input.count), input.edges.count <= 64, (0 ... 32).contains(input.parameter),
-            Set(input.order) == Set(0 ..< input.count), input.order.count == input.count,
-            [input.source, input.target].compactMap({ $0 }).allSatisfy((0 ..< input.count).contains),
-            input.edges.allSatisfy({ (0 ..< input.count).contains($0.source) && (0 ..< input.count).contains($0.target) })
-        else { throw ProbeError.invalidInput }
+        guard input.isWellFormed else { throw ProbeError.invalidInput }
         self.input = input
         var graph = AdjacencyList()
         let vertices = (0 ..< input.count).map { _ in graph.addVertex() }

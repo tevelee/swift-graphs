@@ -123,7 +123,9 @@ func violation(_ op: String, _ g: Input, _ output: JSON) -> Issue? {
     do {
         guard parts.count == 2, families[parts[0]]?.contains(parts[1]) == true else { throw Usage("unknown operation \(op)") }
         switch parts[0] {
-            case "distance", "path", "search", "paths": try checkPaths(g, parts[0], parts[1], output)
+            case "search", "traversal": try checkSearch(g, parts[0], parts[1], output)
+            case "distance" where ["multiSourceHops", "bfsFiltered"].contains(parts[1]): try checkSearch(g, parts[0], parts[1], output)
+            case "distance", "path", "paths": try checkPaths(g, parts[0], parts[1], output)
             case "components", "topology", "properties", "articulation", "forest", "cut", "flow", "matching":
                 try checkNetworks(g, parts[0], parts[1], output)
             default: try checkAnalysis(g, parts[0], parts[1], output)

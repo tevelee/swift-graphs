@@ -37,11 +37,15 @@ struct Finding: Codable {
     var query: String {
         let family = operation.prefix { $0 != "/" }
         let endpoints: String
-        if let pair {
+        if let goals = input.goals, let source = input.source {
+            endpoints = "from \(source) to any of \(goals)" + (pair?.last.map { ", returned goal \($0)" } ?? "")
+        } else if let sources = input.sources {
+            endpoints = "from sources \(sources)"
+        } else if let pair {
             endpoints = pair.map(String.init).joined(separator: " → ") + (allPairs.contains(operation) ? " (all-pairs result)" : "")
         } else if allPairs.contains(operation) {
             endpoints = "all ordered pairs"
-        } else if ["flow", "paths", "path"].contains(family), let s = input.source, let t = input.target {
+        } else if ["flow", "paths", "path"].contains(family) || operation == "distance/bfsFiltered", let s = input.source, let t = input.target {
             endpoints = "\(s) → \(t)"
         } else if let s = input.source {
             endpoints = "from \(s)"
@@ -50,7 +54,10 @@ struct Finding: Codable {
         }
         switch operation {
             case "paths/yen": return "\(endpoints), k = \(input.parameter)"
-            case "search/depthLimited": return "\(endpoints), maximum depth \(input.parameter)"
+            case "search/depthLimited", "search/iterativelyDeepening", "traversal/multiSourceDepthLimited":
+                return "\(endpoints), maximum depth \(input.parameter)"
+            case "search/bfsFiltered", "search/dfsFiltered": return "\(endpoints), edge weight ≤ \(input.parameter)"
+            case "distance/bfsFiltered": return "\(endpoints), destination rank ≤ \(input.parameter)"
             case "flow/minCost": return endpoints + (input.parameter == 4 ? ", maximum flow" : ", demand \(input.parameter)")
             default: return endpoints
         }
@@ -64,6 +71,8 @@ struct Row: Codable {
 }
 
 private func peerOperations(_ op: String, _ pair: [Int]?) -> [String] {
+    if multiGoal.contains(op) { return op == "path/astarUntilAny" ? ["path/dijkstraUntilAny"] : [] }
+    if op == "search/astar" { return ["search/dijkstra", "search/uniformCost"] }
     let groups = [
         ["color/greedy", "color/dsatur", "color/welshPowell"], ["components/dfs", "components/unionFind", "components/weakLabels"],
         ["components/kosaraju", "components/tarjan"], ["topology/dfs", "topology/kahn"], ["forest/prim", "forest/kruskal", "forest/boruvka"],
@@ -71,6 +80,7 @@ private func peerOperations(_ op: String, _ pair: [Int]?) -> [String] {
         ["isomorphism/vf2", "isomorphism/weisfeilerLehman", "isomorphism/enhanced"],
         ["distance/weighted", "distance/csr", "distance/coo", "distance/dial"], ["distance/bellmanFord", "distance/spfa"],
         ["distance/floydWarshall", "distance/johnson"], ["distance/negativeCycleSPFA", "distance/negativeCycleBellmanFord"],
+        ["search/dijkstra", "search/uniformCost"],
     ]
     let peers = op.hasPrefix("path/") && pair?.count == 2 ? ["path/dijkstra", "path/astar", "path/bidirectional"] : groups.first { $0.contains(op) } ?? []
     return Array(peers.filter { $0 != op }.prefix(2))
@@ -86,6 +96,8 @@ private func locate(_ path: String, _ anchor: String, _ note: String, root: URL)
 private func implementation(_ op: String, _ issue: Issue, root: URL) -> Location? {
     let spec: (String, String, String)
     switch (op, issue.rule) {
+        case ("path/astarAdmissible", "path costs differ"), ("path/astarUntilAny", "path costs differ"):
+            spec = ("ShortestPath/AStar", "labels.record(newCost, at: neighbor", "Inspect whether the improved estimate reopens a previously expanded vertex.")
         case ("color/dsatur", "improper coloring"):
             spec = ("Coloring/DSaturColoring", "let neighbors = adjacency[nextVertex]", "Inspect the conflicting endpoints during color selection.")
         case ("color/welshPowell", "improper coloring"):
@@ -132,7 +144,7 @@ struct Report {
             return reduced
         }
         var comparisonInput = g
-        if op.hasPrefix("path/"), let pair = issue.pair, pair.count == 2 {
+        if op.hasPrefix("path/"), !multiGoal.contains(op), let pair = issue.pair, pair.count == 2 {
             comparisonInput.source = pair[0]
             comparisonInput.target = pair[1]
         }
@@ -148,7 +160,7 @@ struct Report {
         }
         let parts = op.components(separatedBy: "/")
         let anchor = "(\"\(parts[0])\", \"\(parts[1])\")"
-        let probe = ["Paths", "Networks", "Analysis"].compactMap {
+        let probe = ["Paths", "Search", "Networks", "Analysis"].compactMap {
             locate("Verification/Sources/GraphProbe/\($0).swift", anchor, "Swift probe call", root: root)
         }.first
         findings.append(
@@ -239,6 +251,9 @@ struct Report {
                 "", "| Expected | Actual |", "|---|---|", "| `\(f.expected.text)` | `\(f.actual.text)` |", "",
             ]
             if f.operation == "path/hierarchy" { lines.append("- Contraction ranks by vertex · `\(g.order)`") }
+            if let h = g.heuristic { lines.append("- Heuristic estimates by vertex · `\(h)`") }
+            if let grid = g.grid { lines.append("- Grid width \(grid.width), row-major cell IDs by vertex · `\(grid.cells)`") }
+            if f.operation == "traversal/bestFirst" || f.operation == "distance/bfsFiltered" { lines.append("- Ranks by vertex · `\(g.order)`") }
             for (key, value) in f.witness.sorted(by: { $0.key < $1.key }) { lines.append("- \(key) · `\(value.text)`") }
             for peer in f.comparisons { lines.append("- Same query with `\(peer.operation)` · \(peer.outcome)") }
             if let checker = f.checker { lines.append("- Failing check · " + sourceLink(checker)) }
