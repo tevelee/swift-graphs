@@ -4,6 +4,15 @@ import Testing
 
 struct BipartitePropertyTests {
 
+    @Test func singletonLoopConflictsWithBothBipartiteTraversals() {
+        var graph = AdjacencyList()
+        let vertex = graph.addVertex()
+        graph.addEdge(from: vertex, to: vertex)
+        let view = graph.undirected()
+        #expect(!view.isBipartite(using: .dfs()))
+        #expect(!view.isBipartite(using: .bfs()))
+    }
+
     // MARK: - Test Graphs
 
     func createBipartiteGraph() -> AdjacencyList {

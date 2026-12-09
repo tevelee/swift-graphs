@@ -74,15 +74,6 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        // Handle empty graphs and single vertex graphs
-        guard graph.vertexCount > 0 else {
-            return true  // Empty graph is considered bipartite
-        }
-
-        guard graph.vertexCount > 1 else {
-            return true  // Single vertex graph is bipartite
-        }
-
         // Color map: 0 = uncolored, 1 = color A, 2 = color B
         var color = [Graph.VertexDescriptor: Int]()
         var isBipartite = true
