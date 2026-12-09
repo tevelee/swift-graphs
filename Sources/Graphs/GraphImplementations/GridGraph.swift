@@ -73,6 +73,26 @@
         }
     }
 
+    extension GridGraph {
+        /// Builds a filtered grid from rows of cells, with zero-based x (column) and y (row) coordinates.
+        /// Missing cells in a short row are excluded. Rows are stored for indexed access, and the
+        /// predicate is evaluated when the view is queried. Movement defaults to the four orthogonal directions.
+        @inlinable
+        public static func cells<Rows: Sequence>(
+            in rows: Rows,
+            allowedDirections: OrderedSet<GridDirection> = .orthogonal,
+            where includeCell: @escaping (Rows.Element.Element) -> Bool
+        ) -> FilteredGraphView<GridGraph> where Rows.Element: Sequence {
+            let cells = rows.map { Array($0) }
+            let width = cells.lazy.map(\.count).max() ?? 0
+            return GridGraph(width: width, height: cells.count, allowedDirections: allowedDirections).filterVertices { vertex in
+                guard cells.indices.contains(vertex.y) else { return false }
+                let row = cells[vertex.y]
+                return row.indices.contains(vertex.x) && includeCell(row[vertex.x])
+            }
+        }
+    }
+
     extension GridGraph: VertexListGraph {
         /// A collection of vertices in the grid graph.
         public struct Vertices: Sequence {
@@ -110,7 +130,7 @@
 
                 @inlinable
                 public mutating func next() -> GridGraph.Vertex? {
-                    guard currentY < height else { return nil }
+                    guard width > 0, currentY < height else { return nil }
                     let vertex = GridGraph.Vertex(x: currentX, y: currentY)
                     currentX += 1
                     if currentX >= width {
@@ -349,7 +369,7 @@
                                 edgeIterator = nil
                             }
                         }
-                        guard currentY < height else { return nil }
+                        guard width > 0, currentY < height else { return nil }
                         let vertex = GridGraph.Vertex(x: currentX, y: currentY)
                         edgeIterator = GridGraph.OutgoingEdges(vertex: vertex, width: width, height: height, directions: directions).makeIterator()
                         currentX += 1
