@@ -4,6 +4,17 @@
 
     struct VertexOrderingTests {
 
+        @Test func smallestLastRemovesNewlyIsolatedVertex() {
+            var graph = AdjacencyList()
+            let v = (0 ..< 5).map { _ in graph.addVertex() }
+            graph.addEdge(from: v[0], to: v[3])
+            graph.addEdge(from: v[1], to: v[3])
+            graph.addEdge(from: v[2], to: v[4])
+            let removed = Array(graph.undirected().orderVertices().orderedVertices.reversed())
+            // The documented vertex-order tie break removes 0 and 1 first, isolating 3.
+            #expect(Array(removed.prefix(3)) == [v[0], v[1], v[3]])
+        }
+
         // MARK: - Core Behavior (Smallest Last)
 
         @Test func smallestLastOrderingSimpleGraph() {
@@ -29,20 +40,8 @@
 
             // Verify all vertices are included
             #expect(ordering.orderedVertices.count == 4)
-            #expect(ordering.orderedVertices == [b, a, d, c])
-
-            // Verify deterministic ordering: vertices with degree 1 should come first
-            // A has degree 2, B has degree 2, C has degree 1, D has degree 1
-            // So C and D should be first (in some order), then A and B
-            let cPosition = ordering.position(of: c)!
-            let dPosition = ordering.position(of: d)!
-            let aPosition = ordering.position(of: a)!
-            let bPosition = ordering.position(of: b)!
-
-            // The algorithm removes vertices with smallest degree first, so they appear last in the final ordering
-            // This means degree-1 vertices should appear later in the ordering
-            #expect(cPosition > aPosition || cPosition > bPosition)
-            #expect(dPosition > aPosition || dPosition > bPosition)
+            // Removing C makes B a leaf. B then wins the tie with D in vertex order.
+            #expect(ordering.orderedVertices == [d, a, b, c])
         }
 
         @Test func smallestLastOrderingCompleteGraph() {
@@ -90,7 +89,7 @@
 
             // Verify all vertices are included
             #expect(ordering.orderedVertices.count == 4)
-            #expect(ordering.orderedVertices == [c, b, d, a])
+            #expect(ordering.orderedVertices == [d, c, b, a])
         }
 
         @Test func smallestLastOrderingStarGraph() {
@@ -121,7 +120,7 @@
 
             // Verify all vertices are included
             #expect(ordering.orderedVertices.count == 5)
-            #expect(ordering.orderedVertices == [c, e, d, b, a])
+            #expect(ordering.orderedVertices == [e, c, d, b, a])
         }
 
         // MARK: - Core Behavior (Reverse Cuthill-McKee)
@@ -405,7 +404,7 @@
 
             // Verify all vertices are included
             #expect(ordering.orderedVertices.count == 5)
-            #expect(ordering.orderedVertices == [e, d, b, c, a])
+            #expect(ordering.orderedVertices == [e, d, c, b, a])
         }
 
         @Test func complexGraphReverseCuthillMcKee() {
@@ -523,7 +522,7 @@
             #expect(rcmOrdering.orderedVertices.count == 4)
 
             // Both should include the same set of vertices
-            #expect(smallestLastOrdering.orderedVertices == [b, a, d, c])
+            #expect(smallestLastOrdering.orderedVertices == [d, a, b, c])
             #expect(rcmOrdering.orderedVertices == [c, b, d, a])
 
             // The orderings may be different, but both should be valid
