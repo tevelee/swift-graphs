@@ -4,6 +4,20 @@
 
     struct CommunityDetectionTests {
 
+        @Test func modularityOfSingleEdgePartition() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            let result = graph.undirected().detectCommunities()
+            #expect(result.areInSameCommunity(a, b))
+            #expect(result.modularity == 0)
+
+            let lowerResolution = graph.undirected().detectCommunities(using: .louvain(resolution: 0.5))
+            #expect(lowerResolution.areInSameCommunity(a, b))
+            #expect(lowerResolution.modularity == 0.5)
+        }
+
         // MARK: - Core Behavior
 
         @Test func emptyGraph() {

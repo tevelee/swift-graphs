@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "operation": "communities/louvain",
+  "input": {
+    "count": 2,
+    "edges": [
+      {
+        "source": 0,
+        "target": 1,
+        "weight": 0,
+        "capacity": 1
+      }
+    ],
+    "order": [
+      0,
+      1
+    ],
+    "source": null,
+    "target": null,
+    "parameter": 0
+  },
+  "seed": 72601,
+  "failure": "reported modularity differs from the partition",
+  "output": {
+    "modularity": 1,
+    "groups": [
+      [
+        1,
+        0
+      ]
+    ]
+  }
+}
