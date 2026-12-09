@@ -1,0 +1,82 @@
+import Foundation
+import Testing
+import VerificationModel
+
+@testable import GraphVerifier
+
+private func emptyGraph(_ count: Int) -> Input {
+    Input(count: count, edges: [], order: Array(0 ..< count), source: nil, target: nil, parameter: 0)
+}
+
+@Test func probeRecoversAfterTimeoutExitAndMalformedReply() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let script = dir.appendingPathComponent("worker")
+    try """
+    #!/bin/sh
+    while IFS= read -r line; do
+      case "$line" in
+        *'"count":3'*) exec /bin/sleep 10 ;;
+        *'"count":4'*) echo 'intentional probe exit' >&2; exit 7 ;;
+        *'"count":5'*) echo invalid ;;
+        *) echo false ;;
+      esac
+    done
+    """.write(to: script, atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
+    let probe = Probe(binary: script, timeout: .milliseconds(500))
+    for (count, symptom) in [(3, "timed out"), (4, "closed"), (5, "invalid JSON")] {
+        let failure = try #require(try probe.evaluate("properties/cyclic", emptyGraph(count)).issue)
+        #expect(failure.process && failure.actual.text.contains(symptom))
+        if count == 4 { #expect(failure.witness["probe stderr (last 4 KiB)"]?.text.contains("intentional probe exit") == true) }
+        let recovered = try probe.evaluate("properties/cyclic", emptyGraph(2))
+        #expect(recovered.issue == nil && recovered.output == .bool(false))
+    }
+}
+
+@Test func reportEmbedsReplayAndRecomputesEvidence() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+    let record = try JSONDecoder().decode(
+        Record.self,
+        from: Data(contentsOf: root.appendingPathComponent("Verification/Corpus/color-dsatur-33511812f7b15dd5.json"))
+    )
+    func observed(_ op: String, _ input: Input) -> Observation {
+        let result = json(Coloring(colors: Array(repeating: 0, count: input.count), count: input.count == 0 ? 0 : 1, proper: input.edges.isEmpty))
+        return Observation(output: result, issue: violation(op, input, result))
+    }
+    var report = Report(root: root)
+    for origin in ["saved", "generated"] {
+        _ = try report.record(record.operation, record.input, observed(record.operation, record.input), origin: origin, seed: 42, evaluate: observed)
+    }
+    let row = Row(operation: record.operation, replays: 1, generated: 1, failed: true)
+    try report.write(dir, seed: 42, rows: [row], environment: [:])
+    let markdown = try String(contentsOf: dir.appendingPathComponent("summary.md"), encoding: .utf8)
+    let replay = try #require(markdown.components(separatedBy: "Verification/run --replay - <<'JSON'\n").last?.components(separatedBy: "\nJSON\n").first)
+    let embedded = try JSONDecoder().decode(Record.self, from: Data(replay.utf8))
+    #expect(embedded.operation == record.operation && embedded.input == record.input)
+    struct Details: Decodable { let findings: [Finding] }
+    let data = try Data(contentsOf: dir.appendingPathComponent("report/findings.json"))
+    let findings = try JSONDecoder().decode(Details.self, from: data).findings
+    let finding = try #require(findings.first)
+    #expect(findings.count == 1 && finding.origins.map(\.origin) == ["saved", "generated"])
+    #expect(finding.output == observed(record.operation, record.input).output && finding.expected != finding.actual)
+    #expect(finding.witness["edge ID"] == .integer(0) && finding.checker != nil && finding.probe != nil)
+    #expect(finding.comparisons.count == 2)
+}
+
+@Test func flowCheckerHandlesIntermediateCapacitiesBeyondInt() {
+    var g = emptyGraph(3)
+    g.source = 0
+    g.target = 2
+    g.edges = [
+        Arc(source: 0, target: 1, weight: .min, capacity: .max),
+        Arc(source: 0, target: 1, weight: .min, capacity: .max),
+        Arc(source: 1, target: 2, weight: 0, capacity: 1),
+    ]
+    let output = json(Flow(value: 1, flows: [1, 0, 1], cost: nil, feasible: nil))
+    #expect(violation("flow/dinic", g, output) == nil)
+}
