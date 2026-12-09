@@ -347,6 +347,20 @@ let name = graph[vertex].label
 let distance = graph[edge].weight
 ```
 
+### Bipartite graphs and matching
+
+When an existing graph represents eligibility between two sets, `bipartiteView()` validates the partition in either edge direction. Matching returns the original descriptors, so callers can use them with the original graph and its property maps.
+
+```swift
+let eligibility = InlineGraph(edges: [("Ana", "Morning"), ("Bo", "Morning"), ("Bo", "Evening")])
+if let assignments = eligibility.bipartiteView() {
+    let shifts = assignments.maximumMatching() // Requires the Optimization trait.
+    print(shifts.partner(of: "Ana")) // Optional("Morning")
+}
+```
+
+Each weak component starts with its first vertex on the left. A self-loop or odd cycle makes the view initializer return `nil`. Rebuild the view after changing topology through a shared reference.
+
 ## When to Use Which Protocol?
 
 Different algorithms require different protocols:
