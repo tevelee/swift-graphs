@@ -115,15 +115,14 @@
             let graph = createLinearGraph()
 
             let a = graph.findVertex(labeled: "A")!
+            let b = graph.findVertex(labeled: "B")!
             let c = graph.findVertex(labeled: "C")!
 
             let bidirectionalDijkstra = BidirectionalDijkstra(on: graph, edgeWeight: .property(\.weight))
             let result = bidirectionalDijkstra.shortestPath(from: a, to: c)
 
             #expect(result.path != nil)
-            // BidirectionalDijkstra.reconstructPath puts only the meeting vertex in `vertices`
-            // (source and destination are stored in path.source / path.destination, not vertices)
-            #expect(result.path?.vertices.count == 1)
+            #expect(result.path?.vertices == [a, b, c])
             #expect(result.path?.edges.count == 2)
         }
 
