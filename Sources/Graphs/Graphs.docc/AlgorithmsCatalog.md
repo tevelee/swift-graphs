@@ -83,10 +83,12 @@ let path = graph.shortestPath(
 ```
 
 **Characteristics:**
-- **Time Complexity:** O((V + E) log V) - often much better with good heuristic
-- **Space Complexity:** O(V)
+- **Time complexity with a consistent heuristic** is O((V + E) log(E + 2)). Each vertex is expanded at most once.
+- **Space complexity with a consistent heuristic** is O(V + E), including queued entries for earlier cost estimates.
 - **Requirements:** Non-negative weights, admissible heuristic
 - **Optimal:** Yes, with admissible heuristic
+
+An admissible heuristic can be inconsistent across an edge. In that case A* reopens a previously expanded vertex when it finds a cheaper route, and the same vertex can appear again in the search sequence.
 
 **Built-in heuristics:**
 - `.euclidean` - Straight-line distance
