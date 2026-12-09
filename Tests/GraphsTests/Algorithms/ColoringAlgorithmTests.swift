@@ -4,6 +4,17 @@
 
     struct ColoringAlgorithmTests {
 
+        @Test func oneWayEdgeRequiresDistinctEndpointColors() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            for coloring in [graph.colorGraph(using: .dsatur()), graph.colorGraph(using: .welshPowell())] {
+                #expect(coloring.isProper)
+                #expect(coloring.color(for: a) != coloring.color(for: b))
+            }
+        }
+
         // MARK: - Test Graphs
 
         func createTestGraph() -> AdjacencyList {

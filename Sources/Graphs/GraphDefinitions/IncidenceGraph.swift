@@ -59,6 +59,20 @@ extension IncidenceGraph {
 }
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Indexes incident neighbors in both directions, retaining parallel edges and loop incidences.
+    @inlinable
+    func incidentNeighbors() -> [VertexDescriptor: [VertexDescriptor]] {
+        var neighbors: [VertexDescriptor: [VertexDescriptor]] = [:]
+        let isUndirected = self is any UndirectedIncidenceGraph
+        for vertex in vertices() {
+            for other in successors(of: vertex) {
+                neighbors[vertex, default: []].append(other)
+                if !isUndirected { neighbors[other, default: []].append(vertex) }
+            }
+        }
+        return neighbors
+    }
+
     /// Indexes incoming neighbors for algorithms that also accept outgoing-only graphs.
     @inlinable
     func predecessorIndex() -> [VertexDescriptor: [VertexDescriptor]] {
