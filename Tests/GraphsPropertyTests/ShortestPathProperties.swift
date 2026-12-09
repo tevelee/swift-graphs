@@ -1,0 +1,205 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import Graphs
+    import PropertyBased
+    import Testing
+
+    /// Shortest-path strategies checked against a Bellman–Ford pass over the generated edge list,
+    /// against each other, and under transformations that must not change the answer.
+    struct ShortestPathProperties {
+
+        @Test func dijkstraDistancesMatchReference() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex) { spec, pick in
+                let s = pick % spec.vertexCount
+                let built = Built(spec)
+                let result = built.graph.shortestDistances(from: built.vertices[s], using: .dijkstra(weight: built.weight))
+                let actual = built.vertices.map { result[$0] }
+                let expected = spec.distances(from: s).map { $0.map(Double.init) }
+                #expect(actual == expected)
+            }
+        }
+
+        @Test func singleSourceStrategiesReturnShortestRoutes() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex) { spec, pick in
+                let s = pick % spec.vertexCount
+                let built = Built(spec)
+                let source = built.vertices[s]
+                let expected = spec.distances(from: s)
+                let results = [
+                    ("Bellman–Ford", built.graph.shortestPaths(from: source, using: .bellmanFord(weight: built.weight))),
+                    ("SPFA", built.graph.shortestPaths(from: source, using: .spfa(weight: built.weight))),
+                ]
+                for (name, result) in results {
+                    let distances = built.vertices.map { result.distance(to: $0)?.finiteValue }
+                    let reference = expected.map { $0.map(Double.init) }
+                    #expect(distances == reference, "\(name) distances")
+                    #expect(!result.hasNegativeCycle, "\(name) negative cycle")
+                    for v in spec.vertices {
+                        let path = result.path(from: source, to: built.vertices[v], in: built.graph)
+                        let reachable = expected[v] != nil
+                        #expect((path != nil) == reachable, "\(name) path to \(v)")
+                        if let path {
+                            let problem = built.walkProblem(path, from: s, to: v)
+                            #expect(problem == nil, "\(name) path to \(v)")
+                            #expect(built.cost(path) == expected[v], "\(name) path cost to \(v)")
+                        }
+                    }
+                }
+            }
+        }
+
+        @Test func pointToPointStrategiesReturnShortestRoutes() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex, GraphGen.vertex) { spec, a, b in
+                let s = a % spec.vertexCount
+                let t = b % spec.vertexCount
+                let built = Built(spec)
+                let source = built.vertices[s]
+                let target = built.vertices[t]
+                let expected = spec.distances(from: s)[t]
+                let paths = [
+                    ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: built.weight))),
+                    ("A*", built.graph.shortestPath(from: source, to: target, using: .aStar(weight: built.weight, heuristic: .uniform(0)))),
+                    ("bidirectional Dijkstra", built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: built.weight))),
+                    ("Bellman–Ford", built.graph.shortestPath(from: source, to: target, using: .bellmanFord(weight: built.weight))),
+                ]
+                for (name, path) in paths {
+                    #expect((path != nil) == (expected != nil), "\(name) existence")
+                    if let path {
+                        let problem = built.walkProblem(path, from: s, to: t)
+                        #expect(problem == nil, "\(name) walk")
+                        #expect(built.cost(path) == expected, "\(name) cost")
+                    }
+                }
+            }
+        }
+
+        @Test func allPairsStrategiesMatchReference() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
+                let built = Built(spec)
+                let expected = spec.vertices.map { spec.distances(from: $0).map { $0.map(Double.init) } }
+                let floyd = built.graph.shortestPathsForAllPairs(using: .floydWarshall(weight: built.weight))
+                let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: built.weight))
+                for (name, result) in [("Floyd–Warshall", floyd), ("Johnson", johnson)] {
+                    let actual = built.vertices.map { a in built.vertices.map { b in result.distance(from: a, to: b)?.finiteValue } }
+                    #expect(actual == expected, "\(name) distances")
+                    for a in spec.vertices {
+                        for b in spec.vertices {
+                            let path = result.path(from: built.vertices[a], to: built.vertices[b], in: built.graph)
+                            #expect((path != nil) == (expected[a][b] != nil), "\(name) path \(a)→\(b) existence")
+                            if let path {
+                                let problem = built.walkProblem(path, from: a, to: b)
+                                #expect(problem == nil, "\(name) path \(a)→\(b)")
+                                #expect(Double(built.cost(path)) == expected[a][b], "\(name) path \(a)→\(b) cost")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        @Test func contractionHierarchyMatchesReference() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.keys) { spec, keys in
+                let rank = permutation(keys, count: spec.vertexCount)
+                let built = Built(spec)
+                let ids = built.vertexIDs
+                let hierarchy = built.graph.contractionHierarchy(weight: built.weight, vertexRank: { rank[ids[$0]!] })
+                for a in spec.vertices {
+                    let expected = spec.distances(from: a)
+                    for b in spec.vertices {
+                        let distance = hierarchy.shortestDistance(from: built.vertices[a], to: built.vertices[b])
+                        #expect(distance == expected[b].map(Double.init), "distance \(a)→\(b)")
+                        let path = hierarchy.shortestPath(from: built.vertices[a], to: built.vertices[b])
+                        #expect((path != nil) == (expected[b] != nil), "path \(a)→\(b) existence")
+                        if let path {
+                            let problem = built.walkProblem(path, from: a, to: b)
+                            #expect(problem == nil, "path \(a)→\(b)")
+                            #expect(built.cost(path) == expected[b], "path \(a)→\(b) cost")
+                        }
+                    }
+                }
+            }
+        }
+
+        @Test func unweightedDistancesCountEdgesOnShortestRoutes() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex) { spec, pick in
+                let s = pick % spec.vertexCount
+                let built = Built(spec)
+                let result = built.graph.unweightedDistances(from: built.vertices[s])
+                let actual = built.vertices.map { result[$0] }
+                #expect(actual == spec.hops(from: s))
+            }
+        }
+
+        @Test func yenReturnsDistinctLooplessRoutesInCostOrder() async {
+            let routeCount = Gen.int(in: 1 ... 5)
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex, GraphGen.vertex, routeCount) { spec, a, b, k in
+                let s = a % spec.vertexCount
+                let t = b % spec.vertexCount
+                guard s != t else { return }
+                let built = Built(spec)
+                let paths = built.graph.kShortestPaths(from: built.vertices[s], to: built.vertices[t], k: k, using: .yen(weight: built.weight))
+                let costs = paths.map(built.cost)
+                let routes = paths.map { $0.edges.map(built.id) }
+                let expected = spec.distances(from: s)[t]
+                #expect(paths.count <= k)
+                #expect(paths.isEmpty == (expected == nil), "routes exist exactly when the target is reachable")
+                #expect(costs.first == expected, "the first route is a shortest route")
+                #expect(costs == costs.sorted(), "routes in nondecreasing cost order")
+                #expect(Set(routes).count == routes.count, "routes are distinct")
+                for path in paths {
+                    let problem = built.walkProblem(path, from: s, to: t)
+                    #expect(problem == nil)
+                    let vertexIDs = path.vertices.map(built.id)
+                    #expect(Set(vertexIDs).count == vertexIDs.count, "route \(vertexIDs) repeats a vertex")
+                }
+            }
+        }
+
+        // MARK: Metamorphic relations
+
+        /// Vertex insertion order and edge insertion order are storage details. Distances must not depend on them.
+        @Test func distancesIgnoreInsertionOrder() async {
+            let edgeShuffle = Gen.int(in: 0 ... 999).array(of: 14)
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex, GraphGen.keys, edgeShuffle) { spec, pick, vertexKeys, edgeKeys in
+                let s = pick % spec.vertexCount
+                let edgeOrder = spec.arcs.indices.sorted { (edgeKeys[$0], $0) < (edgeKeys[$1], $1) }
+                let built = Built(spec, insertion: permutation(vertexKeys, count: spec.vertexCount), edgeOrder: edgeOrder)
+                let result = built.graph.shortestDistances(from: built.vertices[s], using: .dijkstra(weight: built.weight))
+                let actual = built.vertices.map { result[$0] }
+                #expect(actual == spec.distances(from: s).map { $0.map(Double.init) })
+            }
+        }
+
+        /// The distance from `s` to `v` equals the distance from `v` to `s` in the reversed view.
+        @Test func reversedViewSwapsDistanceDirection() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex) { spec, pick in
+                let s = pick % spec.vertexCount
+                let built = Built(spec)
+                let forward = built.graph.shortestDistances(from: built.vertices[s], using: .dijkstra(weight: built.weight))
+                let view = built.graph.reversed()
+                let backward = built.vertices.map { v in
+                    view.shortestDistances(from: v, using: .dijkstra(weight: view.costFromBase(built.weight)))[built.vertices[s]]
+                }
+                #expect(built.vertices.map { forward[$0] } == backward)
+            }
+        }
+
+        /// Adding an edge can only shorten distances, and only to targets reachable through it.
+        @Test func addingAnEdgeNeverLengthensDistances() async {
+            let weight = Gen.int(in: 0 ... 9)
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex, GraphGen.vertex, GraphGen.vertex, weight) { spec, pick, a, b, w in
+                let s = pick % spec.vertexCount
+                var extended = spec
+                extended.arcs.append(Arc(source: a % spec.vertexCount, target: b % spec.vertexCount, weight: w))
+                let before = Built(spec)
+                let after = Built(extended)
+                let old = before.graph.shortestDistances(from: before.vertices[s], using: .dijkstra(weight: before.weight))
+                let new = after.graph.shortestDistances(from: after.vertices[s], using: .dijkstra(weight: after.weight))
+                for v in spec.vertices {
+                    let previous = old[before.vertices[v]] ?? .infinity
+                    let current = new[after.vertices[v]] ?? .infinity
+                    #expect(current <= previous, "distance to \(v) grew from \(previous) to \(current)")
+                }
+            }
+        }
+    }
+#endif

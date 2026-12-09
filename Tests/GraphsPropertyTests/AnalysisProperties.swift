@@ -1,0 +1,113 @@
+import Graphs
+import PropertyBased
+import Testing
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    /// Coloring and centrality results checked against their defining conditions.
+    struct AnalysisProperties {
+
+        @Test func coloringStrategiesProduceProperColorings() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(loops: false)) { spec in
+                let built = Built(spec)
+                let colorings = [
+                    ("greedy", built.graph.colorGraph(using: .greedy())),
+                    ("DSatur", built.graph.colorGraph(using: .dsatur())),
+                    ("Welsh–Powell", built.graph.colorGraph(using: .welshPowell())),
+                ]
+                for (name, coloring) in colorings {
+                    let colors = built.vertices.map(coloring.color(for:))
+                    #expect(!colors.contains(nil), "\(name) colors every vertex")
+                    let conflicts = spec.arcs.filter { colors[$0.source] == colors[$0.target] }
+                    #expect(conflicts.isEmpty, "\(name) gives these edges same-colored endpoints: \(conflicts)")
+                    #expect(coloring.isProper, "\(name) reports a proper coloring")
+                    #expect(coloring.colorCount == Set(colors).count, "\(name) color count")
+                }
+            }
+        }
+
+        @Test func degreeCentralityCountsOutgoingEdges() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
+                let built = Built(spec)
+                let result = built.graph.centrality(using: .degree(normalized: false))
+                let actual = built.vertices.map { result.values[$0] }
+                let expected = spec.vertices.map { v in Double(spec.arcs.filter { $0.source == v }.count) }
+                #expect(actual == expected)
+            }
+        }
+
+        @Test func pageRankIsAProbabilityDistribution() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
+                let built = Built(spec)
+                let result = built.graph.centrality(using: .pageRank(maxIterations: 500, tolerance: 1e-12))
+                let scores = built.vertices.compactMap { result.values[$0] }
+                let total = scores.reduce(0, +)
+                #expect(scores.count == spec.vertexCount, "every vertex has a score")
+                #expect(scores.allSatisfy { $0 >= 0 }, "scores \(scores)")
+                #expect(abs(total - 1) < 1e-6, "scores sum to \(total)")
+            }
+        }
+    }
+#endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    /// Isomorphism, clique and Eulerian results checked against relabeling and exhaustive enumeration.
+    struct AdvancedProperties {
+
+        /// Renaming vertices yields an isomorphic graph. Each strategy must find a bijection that preserves every arc and its multiplicity.
+        @Test func isomorphismFindsAMappingForAnyRelabeling() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.keys) { spec, keys in
+                let renamed = spec.relabeled(permutation(keys, count: spec.vertexCount))
+                let a = Built(spec)
+                let b = Built(renamed)
+                let mappings = [
+                    ("VF2", a.graph.findIsomorphism(to: b.graph, using: .vf2())),
+                    ("Weisfeiler–Lehman", a.graph.findIsomorphism(to: b.graph, using: .weisfeilerLehman())),
+                    ("enhanced Weisfeiler–Lehman", a.graph.findIsomorphism(to: b.graph, using: .enhancedWeisfeilerLehman())),
+                ]
+                for (name, mapping) in mappings {
+                    #expect(mapping != nil, "\(name) finds a mapping")
+                    guard let mapping else { continue }
+                    let image = a.vertices.map { mapping[$0].map(b.id) ?? -1 }
+                    #expect(image.sorted() == Array(spec.vertices), "\(name) mapping \(image) is a bijection")
+                    if image.sorted() == Array(spec.vertices) {
+                        #expect(spec.arcCodes(under: image) == renamed.arcCodes(), "\(name) mapping \(image) preserves arcs")
+                    }
+                }
+            }
+        }
+
+        @Test func bronKerboschListsEveryMaximalClique() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
+                let built = Built(spec)
+                let undirected = built.graph.undirected()
+                let cliques = undirected.findCliques().cliques.map { Set($0.map(built.id)) }
+                #expect(cliques.count == Set(cliques).count, "no clique is listed twice")
+                #expect(Set(cliques) == spec.maximalCliques)
+            }
+        }
+
+        /// A trail through every edge exists exactly when the edges are connected and the degree balance allows it.
+        @Test func eulerianTrailsExistExactlyWhenDegreesBalance() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 9)) { spec in
+                let built = Built(spec)
+                let active = spec.vertices.filter { !spec.neighbors($0).isEmpty }
+                let delta = active.map { v in spec.arcs.filter { $0.source == v }.count - spec.arcs.filter { $0.target == v }.count }
+                let connected = active.first.map { first in spec.weakComponents.first { $0.contains(first) }!.isSuperset(of: active) } ?? true
+                for closed in [false, true] {
+                    let exists = connected && (delta.allSatisfy { $0 == 0 } || (!closed && delta.filter { $0 != 0 }.sorted() == [-1, 1]))
+                    let path = closed ? built.graph.eulerianCycle() : built.graph.eulerianPath()
+                    let name = closed ? "cycle" : "path"
+                    #expect((path != nil) == exists, "Eulerian \(name) existence")
+                    if let path {
+                        let s = built.id(path.source)
+                        let t = built.id(path.destination)
+                        let problem = built.walkProblem(path, from: s, to: t)
+                        #expect(problem == nil, "Eulerian \(name)")
+                        #expect(path.edges.map(built.id).sorted() == Array(spec.arcs.indices), "Eulerian \(name) uses each edge once")
+                        #expect(!closed || s == t, "Eulerian cycle is closed")
+                    }
+                }
+            }
+        }
+    }
+#endif
