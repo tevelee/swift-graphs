@@ -31,6 +31,30 @@
             }
         }
 
+        /// Sequential coloring recognized only the two built-in orderings by type. Any other ordering, including
+        /// a built-in one wrapped by `observing`, was ignored for the vertex-list order.
+        /// Found by `sequentialColoringIsFirstFitAlongItsOrdering`.
+        @Test func sequentialColoringFollowsAnyOrdering() {
+            struct ReversedOrdering: VertexOrderingAlgorithm {
+                enum Event {}
+                func orderVertices(in graph: AdjacencyList, observation: AlgorithmObservation<Event>?) -> [AdjacencyList.VertexDescriptor] {
+                    graph.vertices().reversed()
+                }
+            }
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+
+            let reversed = graph.colorGraph(using: .sequential(orderUsing: ReversedOrdering()))
+            let plain = graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
+            let observed = graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex().observing { _ in }))
+
+            #expect(reversed.color(for: b) == 0)
+            #expect(reversed.color(for: a) == 1)
+            #expect([a, b].map(observed.color(for:)) == [a, b].map(plain.color(for:)))
+        }
+
         // MARK: - Test Graphs
 
         func createTestGraph() -> AdjacencyList {
