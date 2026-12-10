@@ -54,6 +54,27 @@
             }
         }
 
+        /// The reader documents that attribute blocks and default `graph`, `node` and `edge` statements are
+        /// ignored. Graphviz allows them without a space before `[`, in any letter case, and with `;` or `,`
+        /// between attributes.
+        @Test func dotReaderIgnoresAttributesAndDefaultStatements() async {
+            let picks = Gen.int(in: 0 ... DOTDecorations.count).array(of: 0 ... 20)
+            await propertyCheck(count: iterations, input: GraphGen.graph(parallel: false), NameGen.names, picks) { spec, names, picks in
+                var graph = InlineGraph<String, SimpleEdge<String>>()
+                for name in names.prefix(spec.vertexCount) { _ = graph.addVertex(name) }
+                for arc in spec.arcs { _ = graph.addEdge(from: names[arc.source], to: names[arc.target]) }
+                let named = NamedGraph(spec: spec, names: Array(names.prefix(spec.vertexCount)), graph: graph)
+                named.roundTrip(
+                    "DOT",
+                    write: .dot(directed: true),
+                    ".dot(directed: true)",
+                    read: .dot(),
+                    ".dot()",
+                    editing: ("text with attributes and default statements", { DOTDecorations.insert(picks, into: $0) })
+                )
+            }
+        }
+
         private func roundTrip<W: SerializationFormat, R: DeserializationFormat>(
             _ name: String,
             _ graph: AdjacencyList,
@@ -140,6 +161,41 @@
                 }
             }
             return inQuotes
+        }
+    }
+
+    /// Graphviz syntax that the DOT reader documents as ignored: attribute blocks on statements and default
+    /// `graph`, `node` and `edge` statements.
+    enum DOTDecorations {
+        /// Attribute blocks that replace a statement's closing semicolon.
+        static let blocks = [" [label=\"x -> y; z\"];", "[shape=box];", " [color=red; style=dashed];", " [weight=3, label=\"[a]\"];"]
+
+        /// Default statements inserted as lines of their own.
+        static let statements = [
+            "  node[shape=box];", "  NODE [color=\"red; -> x\"];", "  edge\t[style=dashed];", "  Graph [rankdir=LR];",
+            "  node [shape=box; color=red];",
+        ]
+
+        static var count: Int { blocks.count + statements.count }
+
+        /// Line `i` after the header gets decoration `picks[i] - 1`, or none when the pick is 0 or missing.
+        /// Blocks go only on statements that end in a semicolon outside quotes.
+        static func insert(_ picks: [Int], into dot: String) -> String {
+            var lines = dot.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+            var inQuotes = false
+            var result: [String] = []
+            for index in lines.indices {
+                let startsOutside = !inQuotes
+                inQuotes = DOTComments.quoted(after: lines[index], from: inQuotes)
+                let pick = index > 0 && index - 1 < picks.count ? picks[index - 1] - 1 : -1
+                if pick >= blocks.count && startsOutside {
+                    result.append(statements[pick - blocks.count])
+                } else if pick >= 0 && pick < blocks.count && startsOutside && !inQuotes && lines[index].hasSuffix(";") {
+                    lines[index] = String(lines[index].dropLast()) + blocks[pick]
+                }
+                result.append(lines[index])
+            }
+            return result.joined(separator: "\n")
         }
     }
 
