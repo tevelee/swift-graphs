@@ -36,6 +36,32 @@ import Testing
             }
         }
 
+        /// Closeness is `(n - 1)` over the sum of edge counts on shortest routes to every other vertex, and 0
+        /// for a vertex that reaches not every other vertex or for a graph of one vertex, as documented.
+        @Test func closenessCentralityMatchesItsDefinition() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
+                let built = Built(spec)
+                let result = built.graph.centrality(using: .closeness())
+                let actual = built.vertices.map { result.values[$0] }
+                let expected: [Double?] = spec.vertices.map { v in
+                    let hops = spec.hops(from: v)
+                    guard spec.vertexCount > 1, hops.allSatisfy({ $0 != nil }) else { return 0 }
+                    return Double(spec.vertexCount - 1) / Double(hops.compactMap { $0 }.reduce(0, +))
+                }
+                let matches = zip(actual, expected).allSatisfy { a, e in a.map { abs($0 - e!) < 1e-12 } ?? false }
+                verify(
+                    matches,
+                    else: Counterexample(
+                        summary: "closeness centrality differs from (n - 1) / sum of distances",
+                        call: "graph.centrality(using: .closeness()).values",
+                        spec: spec,
+                        expected: "\(expected.map { $0! })",
+                        actual: "\(actual)"
+                    )
+                )
+            }
+        }
+
         @Test func pageRankIsAProbabilityDistribution() async {
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
                 let built = Built(spec)
