@@ -28,6 +28,43 @@
                 )
             }
         }
+
+        /// Smallest-last ordering removes, at each step, a vertex of minimum degree among the vertices not yet
+        /// removed, counting edges in both directions with a loop twice, and places it last.
+        @Test func smallestLastRemovesAMinimumDegreeVertexEachStep() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
+                let built = Built(spec)
+                let order = built.graph.orderVertices(using: .smallestLastVertex()).orderedVertices.map(built.id)
+                var remaining = Set(spec.vertices)
+                var problem: String?
+                if order.sorted() != Array(spec.vertices) {
+                    problem = "the result is not a permutation of the vertices"
+                }
+                for vertex in order.reversed() where problem == nil {
+                    let degree = { (w: Int) in
+                        spec.arcs.filter { remaining.contains($0.source) && remaining.contains($0.target) }
+                            .reduce(0) { $0 + ($1.source == w ? 1 : 0) + ($1.target == w ? 1 : 0) }
+                    }
+                    let smallest = remaining.map(degree).min()!
+                    if degree(vertex) != smallest {
+                        let sorted = remaining.sorted()
+                        problem =
+                            "v[\(vertex)] has degree \(degree(vertex)) among \(sorted), where v[\(sorted.first { degree($0) == smallest }!)] has \(smallest)"
+                    }
+                    remaining.remove(vertex)
+                }
+                verify(
+                    problem == nil,
+                    else: Counterexample(
+                        summary: "smallest-last ordering does not remove a minimum-degree vertex at each step",
+                        call: "graph.orderVertices(using: .smallestLastVertex()).orderedVertices",
+                        spec: spec,
+                        expected: "each vertex, read from the end, of minimum degree among those before it",
+                        actual: "order \(order); \(problem ?? "")"
+                    )
+                )
+            }
+        }
     }
 
     extension GraphSpec {
