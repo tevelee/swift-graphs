@@ -552,5 +552,17 @@
                 }
             }
         }
+
+        /// A new vertex attaches to distinct earlier vertices. Found by `barabasiAlbertAttachesEachVertexToDistinctEarlierVertices`.
+        @Test func barabasiAlbertAttachesToDistinctVertices() {
+            for seed: UInt64 in 0 ..< 20 {
+                let algorithm = .barabasiAlbert(averageDegree: 2) as BarabasiAlbert<AdjacencyList>
+                let graph = AdjacencyList.randomGraph(vertexCount: 10, using: algorithm.withGenerator(SeededRandomNumberGenerator(seed: seed)))
+                let pairs = Set(graph.edges().map { Set([graph.source(of: $0)!, graph.destination(of: $0)!]) })
+
+                #expect(pairs.count == graph.edgeCount, "seed \(seed)")
+                #expect(graph.edgeCount == 17, "seed \(seed)")  // vertex 1 attaches once, the eight after it twice
+            }
+        }
     }
 #endif
