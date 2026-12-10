@@ -68,7 +68,9 @@ public protocol MutableBipartiteGraph: BipartiteGraph, MutableGraph {
 
     /// Moves a vertex from one partition to another.
     ///
-    /// Does nothing if the vertex is not in the graph.
+    /// Moving a vertex to the other partition removes its edges: its neighbors are all in that
+    /// partition, so each edge would join two vertices of the same partition. Does nothing if the
+    /// vertex is not in the graph.
     ///
     /// - Parameters:
     ///   - vertex: The vertex to move

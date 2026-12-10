@@ -219,7 +219,10 @@
 
         @inlinable
         public mutating func move(vertex: VertexDescriptor, to newPartition: BipartitePartition) {
-            guard vertexPartitions[vertex] != nil else { return }
+            guard let partition = vertexPartitions[vertex], partition != newPartition else { return }
+            // Every neighbor is in the new partition, so each incident edge would join one partition.
+            let incident = OrderedSet(outgoingEdges(of: vertex)).union(incomingEdges(of: vertex))
+            for edge in incident { remove(edge: edge) }
             vertexPartitions[vertex] = newPartition
         }
 
