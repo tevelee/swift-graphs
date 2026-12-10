@@ -62,6 +62,72 @@ import Testing
             }
         }
 
+        /// Personalized PageRank returns the fixed point of its documented model: each vertex passes its score
+        /// in equal shares along its outgoing edges, damped, and random jumps and dead ends follow the
+        /// personalization. Weights that are all zero, negative or not finite throw.
+        @Test func personalizedPageRankIsAFixedPointOfItsModel() async {
+            let weights = Gen.int(in: -1 ... 4).array(of: GraphGen.maximumVertices)
+            await propertyCheck(count: iterations, input: GraphGen.graph(), weights) { spec, raw in
+                let built = Built(spec)
+                let given = raw.prefix(spec.vertexCount).map { $0 < 0 ? (spec.vertexCount % 2 == 0 ? -1 : .nan) : Double($0) }
+                var map = DictionaryPropertyMap<Built.Vertex, Double>(defaultValue: 0)
+                for (v, w) in zip(built.vertices, given) { map[v] = w }
+                let valid = given.allSatisfy { $0.isFinite && $0 >= 0 } && given.contains { $0 > 0 }
+                let call = "try graph.centrality(using: .pageRank(personalization: weights, maxIterations: 5000, tolerance: 1e-14)).values"
+                let algorithm = PersonalizedPageRank<AdjacencyList, DictionaryPropertyMap<Built.Vertex, Double>>.pageRank(
+                    personalization: map,
+                    maxIterations: 5000,
+                    tolerance: 1e-14
+                )
+                guard let result = try? built.graph.centrality(using: algorithm) else {
+                    verify(
+                        !valid,
+                        else: Counterexample(
+                            summary: "personalized PageRank threw on valid weights \(given)",
+                            call: call,
+                            spec: spec,
+                            expected: "scores",
+                            actual: "an error"
+                        )
+                    )
+                    return
+                }
+                guard valid else {
+                    verify(
+                        false,
+                        else: Counterexample(
+                            summary: "personalized PageRank accepted weights \(given)",
+                            call: call,
+                            spec: spec,
+                            expected: "invalidPersonalization",
+                            actual: "scores"
+                        )
+                    )
+                    return
+                }
+                let r = built.vertices.map { result.values[$0] ?? .nan }
+                let total = given.reduce(0, +)
+                let p = given.map { $0 / total }
+                let out = spec.vertices.map { v in spec.arcs.filter { $0.source == v }.count }
+                let dangling = spec.vertices.filter { out[$0] == 0 }.reduce(0) { $0 + r[$1] }
+                let next = spec.vertices.map { v in
+                    0.85 * spec.arcs.filter { $0.target == v }.reduce(0) { $0 + r[$1.source] / Double(out[$1.source]) } + (1 - 0.85 + 0.85 * dangling) * p[v]
+                }
+                let residual = zip(r, next).map { abs($0 - $1) }.max() ?? 0
+                let sum = r.reduce(0, +)
+                verify(
+                    residual < 1e-9 && abs(sum - 1) < 1e-9 && r.allSatisfy { $0 >= 0 },
+                    else: Counterexample(
+                        summary: "personalized PageRank is not a fixed point of its model (residual \(residual), sum \(sum))",
+                        call: call,
+                        spec: spec,
+                        expected: "scores \(next) for personalization \(p)",
+                        actual: "scores \(r)"
+                    )
+                )
+            }
+        }
+
         @Test func pageRankIsAProbabilityDistribution() async {
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
                 let built = Built(spec)
