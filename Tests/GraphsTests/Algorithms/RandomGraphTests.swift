@@ -525,5 +525,17 @@
             #expect(graph.vertexCount == 4)
             #expect(graph.edgeCount == 0)
         }
+
+        /// On a ring with fewer than `averageDegree + 1` vertices, the lattice joins every pair once and adds no
+        /// self-loop. Found by `wattsStrogatzRewiresASimpleRingLattice`.
+        @Test func wattsStrogatzLatticeOnAShortRingJoinsEachPairOnce() {
+            let single = AdjacencyList.randomGraph(vertexCount: 1, using: .wattsStrogatz(averageDegree: 2, rewiringProbability: 0))
+            let triangle = AdjacencyList.randomGraph(vertexCount: 3, using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0))
+            let square = AdjacencyList.randomGraph(vertexCount: 4, using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0))
+
+            #expect(single.edgeCount == 0)
+            #expect(triangle.edgeCount == 3)
+            #expect(square.edgeCount == 6)
+        }
     }
 #endif

@@ -3,6 +3,8 @@
     ///
     /// This algorithm generates small-world networks by starting with a regular
     /// ring lattice and randomly rewiring edges with a given probability.
+    /// The lattice joins each vertex to its `averageDegree / 2` nearest vertices on each side,
+    /// or to every other vertex when the ring is shorter, and joins no pair twice.
     ///
     /// - Complexity: O(V * k) where V is the number of vertices and k is the average degree
     public struct WattsStrogatz<
@@ -118,9 +120,12 @@
             // Create initial regular ring lattice; store edge descriptors for later rewiring
             let k = Int(averageDegree) / 2
             var initialEdges: [(edgeDescriptor: Graph.EdgeDescriptor, source: Vertex, target: Vertex)] = []
+            var joined: Set<[Int]> = []
             for i in 0 ..< vertexCount {
                 for j in stride(from: 1, through: k, by: 1) {
                     let targetIndex = (i + j) % vertexCount
+                    // On a ring of at most 2k vertices, offsets wrap onto the vertex itself or onto a joined pair.
+                    guard targetIndex != i, joined.insert([min(i, targetIndex), max(i, targetIndex)]).inserted else { continue }
                     let source = vertices[i]
                     let target = vertices[targetIndex]
                     if let edgeDescriptor = graph.addEdge(from: source, to: target) {
