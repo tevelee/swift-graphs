@@ -31,7 +31,7 @@ Expected results come from the edge list, not from the library. `GraphSpec` comp
 
 ## Properties
 
-34 tests in nine suites.
+53 tests in 16 suites. 48 draw generated inputs. The other five check fixed examples or enumerate every member of a graph family.
 
 | Area | Properties |
 |---|---|
@@ -43,6 +43,22 @@ Expected results come from the edge list, not from the library. `GraphSpec` comp
 | Advanced | VF2 and both Weisfeiler–Lehman tests accept any relabeling. Bron–Kerbosch lists every maximal clique. Eulerian trails exist exactly when degrees balance. |
 | Serialization | JSON, GraphML and DOT reproduce their output after a round trip. |
 | Storage | Adjacency list, adjacency matrix, CSR and COO graphs follow a model through up to 40 random additions and removals. After every step the test compares counts, vertices, edges, endpoints and incident edges. |
+| Representations | Every graph type follows the laws of the protocols it adopts, described below. |
+| Trees and Hamiltonian walks | The DFS, BFS and single-pass tree checks match connectivity and edge count. Backtracking Hamiltonian cycles and paths match exhaustive search. |
+| Centrality | Betweenness, raw and normalized, matches an enumeration of shortest routes. Eigenvector centrality is non-negative and scaled to a largest value of one. |
+| Events | Dijkstra examines each reachable vertex once, in distance order, finishes it, and reports one outcome for each outgoing edge. |
+
+## Representation laws
+
+`Support/GraphLaws.swift` holds one generic law checker per protocol. Each takes a graph and the edge list it should represent:
+
+- `IncidenceGraph`: the vertices are distinct and complete, every outgoing edge starts at its vertex, `outDegree` counts them, and the outgoing edges are exactly the expected arcs.
+- `EdgeListGraph`: `edges()` lists each expected arc once.
+- `BidirectionalGraph`: the same for incoming edges and `inDegree`, and `degree` is their sum.
+- `EdgeLookupGraph`: `edge(from:to:)` finds an edge exactly for the pairs that have one.
+- `AdjacencyGraph`: adjacent vertices are the successors. For bidirectional graphs, a second law expects successors and predecessors, as the protocol's default does.
+
+The laws run against the adjacency list and matrix, and against the reversed, undirected, filtered, complement, memoized, lazy and inline graphs, snapshots, the Cartesian, tensor, strong and lexicographic products, the bipartite view, every graph family up to seven vertices, and grids with every allowed direction set. Each expected edge set comes from the type's documented definition, not from the library.
 
 ## Runs
 
@@ -53,8 +69,10 @@ Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3), while a mu
 | 100 | 34 | 3,400 | 0.3 s |
 | 10,000 | 34 | 340,000 | 34 s |
 | 100,000 | first 25 | 2,500,000 | 350 s |
+| 100 | all 53 | 4,800 | 0.4 s |
+| 10,000 | all 53 | 480,000 | 46 s |
 
-All runs passed on the current library. The slowest properties are the contraction hierarchy, spanning forests, all-pairs paths and clique listing, because their references are brute force.
+All runs passed on the current library, apart from the known issues below. The slowest properties are the contraction hierarchy, spanning forests, all-pairs paths and clique listing, because their references are brute force.
 
 ## Historical bug replay
 
@@ -80,6 +98,29 @@ Notes on the misses and the crash:
 - `d6b8ac6` usually ends the test process with SIGBUS, which loses the seed and the shrunk input. One run in three failed cleanly and shrank 10 edges to 3. `Verification/` runs each graph in a worker process and keeps reporting after a crash.
 - Before the span generator, `29fa225` was caught only at 10,000 inputs.
 
+## Defects found
+
+The suite records four inconsistencies as known issues with `withKnownIssue`. They pass today and fail once fixed, so a fix shows up as a test to update.
+
+| Area | Finding | Found by |
+|---|---|---|
+| Hamiltonian | `hasHamiltonianCycle()` and `hasHamiltonianPath()` return `true` when Dirac's or Ore's condition holds. Both read `degree(of:)`, which adds in- and out-degree, so an undirected graph stored in both directions passes with every degree doubled. A path of three vertices reports a Hamiltonian cycle, and a triangle with an isolated vertex reports a Hamiltonian path. | Comparison with exhaustive search |
+| Betweenness | With `isDirected: false`, normalization divides by the unordered pair count but sums over ordered pairs. The center of a three-vertex path scores 2, while the documentation promises values in [0, 1]. | Comparison with enumerated routes |
+| `MemoizedGraph` | `adjacentVertices(of:)` returns successors only, while its `AdjacencyList` base also returns predecessors. | Representation laws |
+| Graph families | Path, cycle, star, wheel, hypercube, ladder and complete bipartite graphs conform to `BidirectionalGraph` but list only successors as adjacent vertices, unlike the protocol default. The documentation does not say which is intended. | Representation laws |
+
+## Mutation survivors
+
+Muter made 1,561 mutants of the library on `feature/mutation-testing`. 406 survived the hand-written tests. Run against each of them, this suite kills:
+
+| Suite | Survivors killed |
+|---|--:|
+| The 45 tests before the gap properties, 100 inputs | 100 |
+| The same, 2,000 inputs | 3 more |
+| `MutationGapProperties.swift`, written for the gaps that remained | 6 more |
+
+Most of the 100 fell to the laws for graph families. `Verification/` kills 15 more. The remaining 282 are listed with categories in `Mutation/results/survivors.tsv` on that branch. Most of them change events, equality and hashing, heuristic tie-breaking, or exits that only save work.
+
 ## Library notes
 
 - The README's `Generator<T, some Sequence>` return type fails under Swift 6 with "does not conform to 'SendableMetatype'". Return `some SendableSequenceType` instead.
@@ -90,4 +131,4 @@ Notes on the misses and the crash:
 
 ## When to use which
 
-Use these properties for fast feedback in `swift test`. 100 inputs for all 34 properties take a third of a second, so they fit the normal test loop and CI. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus. Raise `PROPERTY_ITERATIONS` for a nightly run.
+Use these properties for fast feedback in `swift test`. 100 inputs for all 53 tests take under half a second, so they fit the normal test loop and CI. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus. Raise `PROPERTY_ITERATIONS` for a nightly run.
