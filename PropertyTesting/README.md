@@ -9,9 +9,10 @@ This branch evaluates the library. It sits beside the generated verification in 
 ```sh
 swift test --enable-all-traits --filter GraphsPropertyTests
 PROPERTY_ITERATIONS=10000 swift test --enable-all-traits --filter GraphsPropertyTests
+EXHAUSTIVE=full swift test --enable-all-traits --filter Exhaustive
 ```
 
-Without `--enable-all-traits` the trait-gated suites compile out and only the remaining suites run. `PROPERTY_ITERATIONS` sets the number of inputs for each property. The default is 100.
+Without `--enable-all-traits` the trait-gated suites compile out and only the remaining suites run. `PROPERTY_ITERATIONS` sets the number of inputs for each property. The default is 100. `EXHAUSTIVE=full` raises the size bound of the bounded-exhaustive checks.
 
 A failure prints the shrunk input and a seed:
 
@@ -31,7 +32,7 @@ Expected results come from the edge list, not from the library. `GraphSpec` comp
 
 ## Properties
 
-53 tests in 16 suites. 48 draw generated inputs. The other five check fixed examples or enumerate every member of a graph family.
+77 tests in 24 suites. 57 draw generated inputs, nine of them for the certificate checks. The other 20 check fixed examples, enumerate every member of a graph family, or enumerate every small graph (the 15 bounded-exhaustive checks).
 
 | Area | Properties |
 |---|---|
@@ -60,9 +61,57 @@ Expected results come from the edge list, not from the library. `GraphSpec` comp
 
 The laws run against the adjacency list and matrix, and against the reversed, undirected, filtered, complement, memoized, lazy and inline graphs, snapshots, the Cartesian, tensor, strong and lexicographic products, the bipartite view, every graph family up to seven vertices, and grids with every allowed direction set. Each expected edge set comes from the type's documented definition, not from the library.
 
+## Bounded-exhaustive checks
+
+`ExhaustiveProperties.swift` checks every small graph instead of a sample, following the small-scope hypothesis: most defects show up on some small input. Graphs come in order of vertex count, then edge count, and each check stops at its first failure, so a report names a smallest counterexample.
+
+| Graphs | Default | `EXHAUSTIVE=full` |
+|---|--:|--:|
+| Simple directed graphs: with loops up to 3 vertices, and in full also loopless on 4 | 531 | 4,627 |
+| Loopless weighted graphs up to 3 vertices, weights 0 and 2, or in full 0, 1 and 3 | 740 | 4,114 |
+| Multigraphs with loops and two parallel edges per pair, up to 2 vertices, or in full 3 | 85 | 19,768 |
+
+The checks cover the representation laws for the adjacency list, its reversed and undirected views and the adjacency matrix; strong and weak components; cycles and topological orders; cut vertices, bipartiteness and trees; Hamiltonian searches; maximal cliques; isomorphism under two relabelings; colorings; betweenness; distances from every source by six strategies; routes between every pair by four strategies; spanning forests; maximum flows between every pair; and Stoer–Wagner. The default sizes take under a second, the full sizes about half a minute.
+
+Two results:
+
+- The smallest counterexamples for the Hamiltonian defect below: `hasHamiltonianCycle()` on the path 1–0–2, and `hasHamiltonianPath()` on the two disjoint edges 0–3 and 1–2. Random testing had shrunk the second to a triangle with an isolated vertex.
+- For a graph with no vertices, `isConnected()` and all three `isTree` strategies return `true`. The code does this on purpose, but the documentation does not say so. The reference follows the library.
+
+## Certificate checks
+
+`CertificateProperties.swift` follows the certifying-algorithms approach of McConnell, Mehlhorn, Näher and Schweitzer. A checker proves one result optimal without a reference solution:
+
+| Result | Certificate |
+|---|---|
+| Distances from one source: Dijkstra, Bellman–Ford, SPFA, Floyd–Warshall, Johnson | Every arc satisfies d(v) ≤ d(u) + w, and every finite distance is reached from the source over arcs where equality holds. |
+| Routes between two vertices: Dijkstra, A*, bidirectional Dijkstra | A valid walk whose cost equals the certified distance. |
+| Maximum flows: Ford–Fulkerson, Edmonds–Karp, Dinic | Capacities and conservation hold, and the residual graph has no path from source to sink. |
+| Spanning forests: Kruskal, Prim, Borůvka | The forest spans every component, and no other edge is lighter than the heaviest forest edge on its cycle. |
+| Global minimum cut: Stoer–Wagner | Its weight equals the smallest certified maximum flow from one vertex to each other vertex. |
+| Strong components: Tarjan, Kosaraju | Each component is strongly connected, and the graph of components is acyclic. |
+| Bipartite matching: Hopcroft–Karp | A vertex cover of the same size exists (König). |
+
+The checkers run in about linear time, so these properties use graphs with up to 60 vertices and 360 edges, beyond the exponential references. One such graph costs as much as hundreds of small ones, so the seven properties on large graphs draw a fifth of `PROPERTY_ITERATIONS`, at least 20. Hopcroft–Karp had no property before.
+
+The checkers are now the trusted part, so `checkersAcceptReferenceAnswersAndRejectWrongOnes` tests them in both directions. They must accept the reference answers and reject distances off by one, an empty flow when a positive flow exists, heavier spanning forests, forests missing an edge and split components. That test and every certificate check pass on the current library.
+
+Size matters here. A mutant that reverses the priority-queue order in bidirectional Dijkstra survived the hand-written tests, 2,000 random graphs of up to 7 vertices, and every weighted graph and multigraph up to 3 vertices. The certificate check caught it on a 29-vertex graph and shrank it to 6 vertices: from vertex 4 to vertex 1 the arcs 4→0→3→2→1 cost 0, and the mutant returned 4→0→1 at cost 1. The failure needs a long chain of cheap arcs beside a short costly one. At the default 20 inputs the check caught it in each of 10 further runs, with shrunk graphs of 7 to 21 vertices.
+
+## Formal verification
+
+No deductive verifier or model checker takes Swift source. [SMACK](https://par.nsf.gov/servlets/purl/10188486) reads Swift through LLVM IR, but such tools do not model Swift's runtime: reference counting, generic metadata and existentials. Proving this library's implementations directly is therefore not practical. The options that remain, from cheapest:
+
+1. Bounded-exhaustive checks run the real code on every input up to a size bound. They are the testing counterpart of bounded model checking: complete within the bound, silent beyond it.
+2. Certificate checks verify every individual result on inputs of any size. They need no prover.
+3. Proving the checkers. Each checker rests on a textbook lemma. Alkassar, Böhme, Mehlhorn and Rizkallah [verified LEDA's checkers](https://link.springer.com/doi/10.1007/s10817-013-9289-2) for shortest paths, connectivity and matching in Isabelle/HOL. The same proofs in Lean 4 or Isabelle, with the Swift checkers kept equal to the proven definitions, would make every accepted result formally justified. No prover is installed on this machine, so this step was not attempted.
+4. Verified reference models. Reference algorithms written and proven in Dafny could serve as oracles, but Dafny does not compile to Swift, so the tests would have to call them across a process boundary.
+
+Options 1 and 2 run in `swift test` today. Option 3 is the next step if formal assurance is needed. It covers the small checkers rather than the large implementations.
+
 ## Runs
 
-Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3), while a mutation-testing run shared the machine. Times are Swift Testing's reported duration, which excludes the build.
+Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first five rows ran while a mutation-testing run shared the machine, the last two on an idle machine. Times are Swift Testing's reported duration, which excludes the build.
 
 | Inputs per property | Properties | Generated inputs | Test time |
 |---:|---:|---:|---:|
@@ -71,8 +120,10 @@ Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3), while a mu
 | 100,000 | first 25 | 2,500,000 | 350 s |
 | 100 | all 53 | 4,800 | 0.4 s |
 | 10,000 | all 53 | 480,000 | 46 s |
+| 100 | all 77 | 5,140, plus 1,356 enumerated graphs | 2.0 s |
+| 10,000 | all 77 | 514,000, plus 1,356 enumerated graphs | 150 s |
 
-All runs passed on the current library, apart from the known issues below. The slowest properties are the contraction hierarchy, spanning forests, all-pairs paths and clique listing, because their references are brute force.
+All runs passed on the current library, apart from the known issues below. At 100 inputs the certificate checks take most of the time. At 10,000 the slowest are Stoer–Wagner and all-pairs distances on large graphs (about 130 s each, in parallel), then Hopcroft–Karp, the graph products and point-to-point routes. `EXHAUSTIVE=full` adds about half a minute. The package's whole `swift test --enable-all-traits` goes from 3.8 s to 5.6 s with this target.
 
 ## Historical bug replay
 
@@ -118,8 +169,11 @@ Muter made 1,561 mutants of the library on `feature/mutation-testing`. 406 survi
 | The 45 tests before the gap properties, 100 inputs | 100 |
 | The same, 2,000 inputs | 3 more |
 | `MutationGapProperties.swift`, written for the gaps that remained | 6 more |
+| `ExhaustiveProperties.swift`, default sizes, against all 406 | none more |
+| The same with `EXHAUSTIVE=full`, against the 87 left in the code it exercises | none more |
+| `CertificateProperties.swift`, against the 282 left | 1 more |
 
-Most of the 100 fell to the laws for graph families. `Verification/` kills 15 more. The remaining 282 are listed with categories in `Mutation/results/survivors.tsv` on that branch. Most of them change events, equality and hashing, heuristic tie-breaking, or exits that only save work.
+Most of the 100 fell to the laws for graph families. `Verification/` kills 15 more. The default exhaustive sizes kill 9 of the 406, all of them also killed above. The certificate checks kill the bidirectional Dijkstra mutant described under certificate checks. The remaining 281 are listed with categories in `Mutation/results/survivors.tsv` on that branch. Most of them change events, equality and hashing, heuristic tie-breaking, or exits that only save work.
 
 ## Library notes
 
@@ -131,4 +185,4 @@ Most of the 100 fell to the laws for graph families. `Verification/` kills 15 mo
 
 ## When to use which
 
-Use these properties for fast feedback in `swift test`. 100 inputs for all 53 tests take under half a second, so they fit the normal test loop and CI. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus. Raise `PROPERTY_ITERATIONS` for a nightly run.
+Use these properties for fast feedback in `swift test`. All 77 tests take about two seconds at the default 100 inputs, so they fit the normal test loop and CI. Run `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` nightly. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.

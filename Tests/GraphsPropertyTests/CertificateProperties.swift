@@ -9,6 +9,10 @@ import Testing
 // these properties use graphs up to 60 vertices and 360 edges, beyond the reach of the exponential
 // references elsewhere. A checker is short enough to read in full, or to prove correct once.
 
+/// Inputs per certificate property: a fifth of `PROPERTY_ITERATIONS`, at least 20. Each large graph
+/// costs as much as hundreds of small ones, and size, not count, is what these properties add.
+let largeIterations = max(20, iterations / 5)
+
 extension GraphGen {
     /// Directed multigraphs with up to 60 vertices and 360 edges.
     static func large(weights: ClosedRange<Int> = 0 ... 20, loops: Bool = true) -> Generator<GraphSpec, some SendableSequenceType> {
@@ -256,7 +260,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     struct DistanceCertificates {
         @Test func singleSourceDistancesCarryACertificate() async {
-            await propertyCheck(count: iterations, input: GraphGen.large(), GraphGen.largeVertex) { spec, pick in
+            await propertyCheck(count: largeIterations, input: GraphGen.large(), GraphGen.largeVertex) { spec, pick in
                 let s = pick % spec.vertexCount
                 let built = Built(spec)
                 let source = built.vertices[s]
@@ -276,7 +280,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
         }
 
         @Test func allPairsDistancesCarryACertificate() async {
-            await propertyCheck(count: iterations, input: GraphGen.large()) { spec in
+            await propertyCheck(count: largeIterations, input: GraphGen.large()) { spec in
                 let built = Built(spec)
                 let floyd = built.graph.shortestPathsForAllPairs(using: .floydWarshall(weight: built.weight))
                 let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: built.weight))
@@ -293,7 +297,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
 
         /// Point-to-point routes must be walks whose cost equals the certified distance.
         @Test func pointToPointRoutesMatchCertifiedDistances() async {
-            await propertyCheck(count: iterations, input: GraphGen.large(), GraphGen.largeVertex, GraphGen.largeVertex) { spec, a, b in
+            await propertyCheck(count: largeIterations, input: GraphGen.large(), GraphGen.largeVertex, GraphGen.largeVertex) { spec, a, b in
                 let s = a % spec.vertexCount
                 let t = b % spec.vertexCount
                 let built = Built(spec)
@@ -323,7 +327,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
     struct OptimizationCertificates {
         @Test func maximumFlowsCarryASaturatedCut() async {
-            await propertyCheck(count: iterations, input: GraphGen.large(), GraphGen.largeVertex, GraphGen.largeVertex) { spec, a, b in
+            await propertyCheck(count: largeIterations, input: GraphGen.large(), GraphGen.largeVertex, GraphGen.largeVertex) { spec, a, b in
                 guard spec.vertexCount >= 2 else { return }
                 let s = a % spec.vertexCount
                 let t = (s + 1 + b % (spec.vertexCount - 1)) % spec.vertexCount
@@ -344,7 +348,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
         }
 
         @Test func spanningForestsSatisfyTheCycleProperty() async {
-            await propertyCheck(count: iterations, input: GraphGen.large()) { spec in
+            await propertyCheck(count: largeIterations, input: GraphGen.large()) { spec in
                 let built = Built(spec)
                 let undirected = built.graph.undirected()
                 let costs = undirected.costFromBase(built.weight)
@@ -366,7 +370,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
         /// The global minimum cut of an undirected graph is the smallest certified maximum flow from
         /// one fixed vertex to any other, with each edge usable in both directions.
         @Test func stoerWagnerMatchesCertifiedFlows() async {
-            await propertyCheck(count: iterations, input: GraphGen.large(loops: false)) { spec in
+            await propertyCheck(count: largeIterations, input: GraphGen.large(loops: false)) { spec in
                 guard spec.vertexCount >= 2 else { return }
                 let built = Built(spec)
                 let undirected = built.graph.undirected()
@@ -396,7 +400,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     @Test func strongComponentsCarryACertificate() async {
-        await propertyCheck(count: iterations, input: GraphGen.large()) { spec in
+        await propertyCheck(count: largeIterations, input: GraphGen.large()) { spec in
             let built = Built(spec)
             let results = [
                 ("Tarjan", built.graph.stronglyConnectedComponents(using: .tarjan())),
