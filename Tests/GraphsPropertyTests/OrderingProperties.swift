@@ -29,9 +29,11 @@
             }
         }
 
-        /// Smallest-last ordering removes, at each step, a vertex of minimum degree among the vertices not yet
-        /// removed, counting edges in both directions with a loop twice, and places it last.
-        @Test func smallestLastRemovesAMinimumDegreeVertexEachStep() async {
+        /// On a directed graph, smallest-last ordering removes, at each step, a vertex of minimum degree among
+        /// the vertices not yet removed, counting incoming and outgoing edges with a loop twice, and places it
+        /// last. `smallestLastOrderingRemovesMinimumDegreeVertices` checks the undirected view, which counts
+        /// neighbors through outgoing edges only.
+        @Test func smallestLastOnDirectedGraphsRemovesAMinimumDegreeVertex() async {
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
                 let built = Built(spec)
                 let order = built.graph.orderVertices(using: .smallestLastVertex()).orderedVertices.map(built.id)
