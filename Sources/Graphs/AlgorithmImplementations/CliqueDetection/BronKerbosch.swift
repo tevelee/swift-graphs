@@ -4,7 +4,8 @@
     /// Bron-Kerbosch algorithm for finding all maximal cliques.
     ///
     /// This algorithm finds all maximal cliques using the Bron-Kerbosch algorithm
-    /// with pivoting for improved performance. Supply symmetric adjacency for an undirected graph.
+    /// with pivoting for improved performance. An edge joins its two ends whichever way it points, so on a
+    /// directed graph the cliques are those of its underlying undirected graph.
     /// Self-loops and parallel edges do not affect clique membership.
     ///
     /// - Complexity: O(3^(n/3)) in worst case, but typically much faster in practice
@@ -83,9 +84,11 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> CliqueDetectionResult<Vertex> {
             let vertices = OrderedSet(graph.vertices())
+            // An edge joins its ends in either direction, as in the colorings, so the relation is symmetric.
+            let adjacency = graph.incidentNeighbors()
             let neighbors = vertices.map { vertex in
                 Set(
-                    graph.successors(of: vertex).compactMap { next in
+                    (adjacency[vertex] ?? []).compactMap { next in
                         next == vertex ? nil : vertices.firstIndex(of: next)
                     }
                 )

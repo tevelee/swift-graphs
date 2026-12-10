@@ -29,6 +29,20 @@
             #expect(Set(result.cliques.map { Set($0) }) == [Set([1, 2]), Set([3])])
         }
 
+        /// One-way edges were read from their source only. On the path 2 → 0 → 1 the answer then followed set
+        /// iteration order, differed between wrappers of the same graph, and listed vertex 1 alone.
+        @Test func oneWayEdgesCountInEitherDirection() {
+            var graph = AdjacencyList()
+            let v = (0 ..< 3).map { _ in graph.addVertex() }
+            graph.addEdge(from: v[2], to: v[0])
+            graph.addEdge(from: v[0], to: v[1])
+            let expected = Set([Set([v[0], v[1]]), Set([v[0], v[2]])])
+
+            #expect(Set(graph.findCliques().cliques.map { Set($0) }) == expected)
+            #expect(Set(graph.filterEdges { _ in true }.findCliques().cliques.map { Set($0) }) == expected)
+            #expect(Set(graph.memoized().findCliques().cliques.map { Set($0) }) == expected)
+        }
+
         @Test func singleVertex() {
             var graph = AdjacencyList()
             let vertex = graph.addVertex { $0.label = "A" }
