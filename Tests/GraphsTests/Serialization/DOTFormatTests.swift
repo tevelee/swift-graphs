@@ -238,8 +238,9 @@
                 using: .dot(directed: true, graphName: "Strict", strict: true)
             )
 
+            // DOT keywords ignore case, so the name "Strict" is quoted.
             let expected = """
-                strict digraph Strict {
+                strict digraph "Strict" {
                   v0;
                   v1;
                   v0 -> v1;
@@ -328,6 +329,30 @@
                 """
 
             #expect(result == expected)
+        }
+
+        /// Names that are neither plain DOT identifiers nor numbers are quoted, so each reads back as one vertex.
+        @Test func quotesNamesThatAreNotPlainIdentifiers() throws {
+            let names = ["", " ", "\t", "node", "Graph", "a->b", "a--b", "[a]", "{", "x=y", "1a", "v0", "-2.5", "_x"]
+            var graph = InlineGraph<String, SimpleEdge<String>>()
+            for name in names { graph.addVertex(name) }
+            graph.addEdge(from: "a->b", to: "node")
+
+            let formatter = GraphFormatter()
+            let dot = try formatter.string(from: graph, using: .dot(directed: true, graphName: "my graph"))
+            var restored = AdjacencyList()
+            try formatter.read(dot, using: .dot(), into: &restored)
+
+            #expect(restored.vertexCount == names.count)
+            #expect(restored.edgeCount == 1)
+            let lines = dot.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            #expect(lines.first == #"digraph "my graph" {"#)
+            #expect(lines.contains(#""";"#))
+            #expect(lines.contains(#""1a";"#))
+            #expect(lines.contains("v0;"))
+            #expect(lines.contains("-2.5;"))
+            #expect(lines.contains("_x;"))
+            #expect(lines.contains(#""a->b" -> "node";"#))
         }
 
         @Test func triangleGraph() throws {
