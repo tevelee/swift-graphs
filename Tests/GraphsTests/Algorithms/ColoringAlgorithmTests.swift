@@ -55,6 +55,28 @@
             #expect([a, b].map(observed.color(for:)) == [a, b].map(plain.color(for:)))
         }
 
+        /// `chromaticNumber` was documented as the minimum number of colors, but it is the count of the
+        /// coloring at hand: greedy coloring of a path in an unlucky vertex order uses three colors.
+        @Test func chromaticNumberCountsTheColorsOfThisColoring() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let d = graph.addVertex()
+            let b = graph.addVertex()
+            let c = graph.addVertex()
+            for (x, y) in [(a, b), (b, c), (c, d)] {
+                graph.addEdge(from: x, to: y)
+                graph.addEdge(from: y, to: x)
+            }
+
+            let greedy = graph.colorGraph(using: .greedy())
+            let dsatur = graph.colorGraph(using: .dsatur())
+
+            #expect(greedy.isProper)
+            #expect(greedy.chromaticNumber == greedy.colorCount)
+            #expect(greedy.chromaticNumber == 3)
+            #expect(dsatur.chromaticNumber == 2)
+        }
+
         // MARK: - Test Graphs
 
         func createTestGraph() -> AdjacencyList {
