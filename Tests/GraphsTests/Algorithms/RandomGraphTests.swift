@@ -537,5 +537,20 @@
             #expect(triangle.edgeCount == 3)
             #expect(square.edgeCount == 6)
         }
+
+        /// Rewiring moves an edge only to a vertex its source is not joined to, so a triangle, whose vertices
+        /// are joined to every other vertex, keeps its three pairs. Found by `wattsStrogatzRewiresASimpleRingLattice`.
+        @Test func wattsStrogatzRewiringJoinsNoPairTwice() {
+            for seed: UInt64 in 0 ..< 20 {
+                for (vertexCount, averageDegree) in [(3, 2.0), (8, 4.0)] {
+                    let algorithm = .wattsStrogatz(averageDegree: averageDegree, rewiringProbability: 1) as WattsStrogatz<AdjacencyList>
+                    let graph = AdjacencyList.randomGraph(vertexCount: vertexCount, using: algorithm.withGenerator(SeededRandomNumberGenerator(seed: seed)))
+                    let pairs = Set(graph.edges().map { Set([graph.source(of: $0)!, graph.destination(of: $0)!]) })
+
+                    #expect(pairs.count == graph.edgeCount, "\(vertexCount) vertices, seed \(seed)")
+                    #expect(graph.edgeCount == vertexCount * Int(averageDegree) / 2, "\(vertexCount) vertices, seed \(seed)")
+                }
+            }
+        }
     }
 #endif

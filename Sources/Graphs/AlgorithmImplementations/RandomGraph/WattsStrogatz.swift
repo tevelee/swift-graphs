@@ -4,7 +4,8 @@
     /// This algorithm generates small-world networks by starting with a regular
     /// ring lattice and randomly rewiring edges with a given probability.
     /// The lattice joins each vertex to its `averageDegree / 2` nearest vertices on each side,
-    /// or to every other vertex when the ring is shorter, and joins no pair twice.
+    /// or to every other vertex when the ring is shorter. Rewiring moves an edge to a vertex its
+    /// source is not joined to, so the graph never joins a pair twice or has a self-loop.
     ///
     /// - Complexity: O(V * k) where V is the number of vertices and k is the average degree
     public struct WattsStrogatz<
@@ -119,8 +120,9 @@
 
             // Create initial regular ring lattice; store edge descriptors for later rewiring
             let k = Int(averageDegree) / 2
-            var initialEdges: [(edgeDescriptor: Graph.EdgeDescriptor, source: Vertex, target: Vertex)] = []
+            var initialEdges: [(edgeDescriptor: Graph.EdgeDescriptor, source: Int, target: Int)] = []
             var joined: Set<[Int]> = []
+            var degrees = Array(repeating: 0, count: vertexCount)
             for i in 0 ..< vertexCount {
                 for j in stride(from: 1, through: k, by: 1) {
                     let targetIndex = (i + j) % vertexCount
@@ -130,30 +132,38 @@
                     let target = vertices[targetIndex]
                     if let edgeDescriptor = graph.addEdge(from: source, to: target) {
                         observation?.receive(.ringEdgeCreated(source: source, destination: target))
-                        initialEdges.append((edgeDescriptor: edgeDescriptor, source: source, target: target))
+                        initialEdges.append((edgeDescriptor: edgeDescriptor, source: i, target: targetIndex))
+                        degrees[i] += 1
+                        degrees[targetIndex] += 1
                     }
                 }
             }
 
-            // Rewire edges with probability p: remove the old edge, add a new one
+            // Rewire edges with probability p: move the edge to a vertex its source is not joined to
             for initialEdge in initialEdges {
+                let source = vertices[initialEdge.source]
+                let oldTarget = vertices[initialEdge.target]
                 if Double.random(in: 0 ... 1, using: &generator) < rewiringProbability {
-                    let source = initialEdge.source
-                    if let randomTarget = vertices.randomElement(using: &generator), randomTarget != source {
+                    let s = initialEdge.source
+                    if degrees[s] < vertexCount - 1 {
+                        var t: Int
+                        repeat {
+                            t = Int.random(in: 0 ..< vertexCount, using: &generator)
+                        } while t == s || joined.contains([min(s, t), max(s, t)])
                         graph.remove(edge: initialEdge.edgeDescriptor)
-                        graph.addEdge(from: source, to: randomTarget)
-                        observation?.receive(
-                            .edgeRewired(source: source, oldDestination: initialEdge.target, newDestination: randomTarget)
-                        )
+                        joined.remove([min(s, initialEdge.target), max(s, initialEdge.target)])
+                        joined.insert([min(s, t), max(s, t)])
+                        degrees[initialEdge.target] -= 1
+                        degrees[t] += 1
+                        graph.addEdge(from: source, to: vertices[t])
+                        observation?.receive(.edgeRewired(source: source, oldDestination: oldTarget, newDestination: vertices[t]))
                     } else {
                         observation?.receive(
-                            .rewiringSkipped(source: source, destination: initialEdge.target, reason: "Self-loop avoided or no target")
+                            .rewiringSkipped(source: source, destination: oldTarget, reason: "Source is joined to every other vertex")
                         )
                     }
                 } else {
-                    observation?.receive(
-                        .rewiringSkipped(source: initialEdge.source, destination: initialEdge.target, reason: "Probability check failed")
-                    )
+                    observation?.receive(.rewiringSkipped(source: source, destination: oldTarget, reason: "Probability check failed"))
                 }
             }
         }
