@@ -212,12 +212,10 @@
             for rawStatement in rawStatements {
                 let statement = rawStatement.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !statement.isEmpty else { continue }
-                // Skip default-attribute statements: graph […], node […], edge […]
-                if let keyword = statement.split(separator: " ", maxSplits: 1).first,
-                    keyword == "graph" || keyword == "node" || keyword == "edge"
-                {
-                    continue
-                }
+                // Skip default-attribute statements: graph […], node […], edge […]. DOT keywords ignore case,
+                // and the attribute block may follow without a space.
+                let keyword = statement.prefix { $0.isLetter || $0.isNumber || $0 == "_" }.lowercased()
+                if keyword == "graph" || keyword == "node" || keyword == "edge" { continue }
                 let ids = Self.parseStatementIdentifiers(statement)
                 guard !ids.isEmpty else { continue }
                 if ids.count == 1 {
