@@ -169,5 +169,20 @@
             #expect(graph.vertexCount == 3)
             #expect(graph.edgeCount == 1)
         }
+
+        /// Graphviz separates attributes with `;` as well as `,`. Found by `dotReaderIgnoresAttributesAndDefaultStatements`.
+        @Test func dotReaderKeepsSeparatorsInsideAttributeBlocks() throws {
+            let dot = #"""
+                digraph G {
+                  a [color=red; style=dashed];
+                  a -> b [weight=3; label="x"];
+                }
+                """#
+            var graph = AdjacencyList()
+            try GraphFormatter().read(dot, using: .dot(), into: &graph)
+
+            #expect(graph.vertexCount == 2)
+            #expect(graph.edgeCount == 1)
+        }
     }
 #endif
