@@ -8,6 +8,41 @@
     @Suite(.replaySeed)
     struct ShortestPathProperties {
 
+        /// Dial's buckets give the minimum cost to each reachable vertex for weights within the bound, through the
+        /// closure overload and the `.dial` strategy alike, and settle each reachable vertex exactly once.
+        @Test func dialDistancesMatchReference() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex, Gen.int(in: 0 ... 3)) { spec, a, slack in
+                let s = a % spec.vertexCount
+                let built = Built(spec)
+                let bound = (spec.arcs.map(\.weight).max() ?? 0) + slack
+                let arcs = spec.arcs
+                let cost = CostDefinition<AdjacencyList, Int> { edge, _ in arcs[built.id(edge)].weight }
+                var settled: [Int] = []
+                let observation = AlgorithmObservation<DialShortestDistances<AdjacencyList>.Event> { event in
+                    if case .vertexExamined(let v) = event { settled.append(built.id(v)) }
+                }
+                var map = DictionaryPropertyMap<Built.Vertex, Int?>(defaultValue: nil)
+                DialShortestDistances(maximumEdgeWeight: bound, weight: cost)
+                    .shortestDistances(from: built.vertices[s], in: built.graph, storingIn: &map, observation: observation)
+                let closure = built.graph.shortestDistances(from: built.vertices[s], maximumEdgeWeight: bound) { arcs[built.id($0)].weight }
+                let expected = spec.distances(from: s)
+                let viaStrategy = built.vertices.map { map[$0] }
+                let viaClosure = built.vertices.map { closure[$0] }
+                let reachable = spec.vertices.filter { expected[$0] != nil }
+                let list = { (values: [Int?]) in "[" + values.map { $0.map(String.init) ?? "nil" }.joined(separator: ", ") + "]" }
+                verify(
+                    viaStrategy == expected && viaClosure == expected && settled.sorted() == reachable,
+                    else: Counterexample(
+                        summary: "Dial's distances differ from the reference or settle a vertex twice",
+                        call: "graph.shortestDistances(from: v[\(s)], maximumEdgeWeight: \(bound)) { weights[$0] }",
+                        spec: spec,
+                        expected: "distances \(list(expected)), settling \(reachable) once",
+                        actual: "strategy \(list(viaStrategy)), closure \(list(viaClosure)), settled \(settled)"
+                    )
+                )
+            }
+        }
+
         /// Searching until a condition holds returns a cheapest route to a nearest matching vertex: the empty
         /// route when the source matches, and nil when no match is reachable.
         @Test func untilSearchesEndAtANearestMatch() async {
