@@ -62,7 +62,7 @@ Expected results come from the edge list, not from the library. `GraphSpec` comp
 
 ## Properties
 
-112 tests in 35 suites. 92 draw generated inputs, nine of them for the certificate checks. The other 20 check fixed examples, enumerate every member of a graph family, or enumerate every small graph (the 15 bounded-exhaustive checks).
+114 tests in 36 suites. 94 draw generated inputs, nine of them for the certificate checks. The other 20 check fixed examples, enumerate every member of a graph family, or enumerate every small graph (the 15 bounded-exhaustive checks).
 
 | Area | Properties |
 |---|---|
@@ -77,7 +77,8 @@ Expected results come from the edge list, not from the library. `GraphSpec` comp
 | Generation | Erdős–Rényi, Watts–Strogatz and Barabási–Albert run on generated sizes, parameters and random streams that start with scripted values, a quarter of them 0 and a quarter `UInt64.max`, then continue with SplitMix64. Erdős–Rényi joins each pair at most once, none at probability 0 and all at 1. Watts–Strogatz builds its ring lattice at rewiring probability 0 and keeps its edge count without self-loops or repeated pairs. Barabási–Albert attaches vertex i to min(i, `averageDegree`) distinct earlier vertices. |
 | Storage | Adjacency list, adjacency matrix, CSR and COO graphs follow a model through up to 40 random additions and removals. After every step the test compares counts, vertices, edges, endpoints and incident edges. `BipartiteAdjacencyList` follows a model through random additions, removals and partition moves, including steps on removed vertices, and keeps every edge between its two partitions. |
 | Representations | Every graph type follows the laws of the protocols it adopts, described below. |
-| Wrappers | A filter that accepts everything, `memoized()`, `reversed()` and a computed edge property each wrap `graph.undirected()` and give its answers for cycles, trees, connectivity, Eulerian paths and cycles, smallest-last ordering and greedy coloring. |
+| Wrappers | A filter that accepts everything, `memoized()`, `reversed()` and computed vertex and edge properties each wrap `graph.undirected()` and give its answers: cycles, trees, connectivity, bipartiteness, Eulerian walks, topological order, weak and strong components, cut vertices and bridges, cliques, smallest-last ordering and colorings. The same holds for those wrappers, with `reversed().reversed()`, around a directed adjacency list. |
+| Determinism | 34 algorithms with ordered results give the same result on repeated calls on the same graph, with storage allocated between calls: colorings, orderings, cliques, components, communities, centralities, walks, spanning trees, the minimum cut, paths, flows, isomorphism mappings and planar embeddings. |
 | Trees and Hamiltonian walks | The DFS, BFS and single-pass tree checks match connectivity and edge count. Backtracking Hamiltonian cycles and paths match exhaustive search, and so do `hasHamiltonianCycle()` and `hasHamiltonianPath()` on dense directed graphs with loops and parallel arcs. The degree-based, random and nearest-neighbor heuristics find a path, a path from a source, a path between two vertices and a cycle exactly when enumeration finds one. |
 | Centrality | Betweenness, raw and normalized, matches an enumeration of shortest routes. With `isDirected: false` on a graph stored in both directions, it counts each unordered pair once. Eigenvector centrality is non-negative and scaled to a largest value of one. |
 | Events | Dijkstra examines each reachable vertex once, in distance order, finishes it, and reports one outcome for each outgoing edge. DFS events are replayed against an independent state: discoveries and finishes nest, and each examined edge is classified once as tree, back, forward or cross, as its target's state requires. |
@@ -146,7 +147,7 @@ Options 1 and 2 run in `swift test` today. Option 3 is the next step if formal a
 
 ## Runs
 
-Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first five rows ran while a mutation-testing run shared the machine, the last ten on an idle machine. Times are Swift Testing's reported duration, which excludes the build.
+Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first five rows ran while a mutation-testing run shared the machine, the next ten on an idle machine, and the last two while other builds shared it. Times are Swift Testing's reported duration, which excludes the build.
 
 | Inputs per property | Properties | Generated inputs | Test time |
 |---:|---:|---:|---:|
@@ -165,6 +166,8 @@ Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first 
 | 10,000 | all 99 | 734,000, plus 1,356 enumerated graphs | 234 s |
 | 100 | all 111 | 8,540, plus 1,356 enumerated graphs | 2.8 s |
 | 10,000 | all 111 | 854,000, plus 1,356 enumerated graphs | 227 s |
+| 100 | all 114 | 8,840, plus 1,356 enumerated graphs | 3.2 s |
+| 10,000 | all 114 | 884,000, plus 1,356 enumerated graphs | 267 s |
 
 All runs passed on the current library, apart from the known issues below. At 100 inputs the certificate checks take most of the time. At 10,000 the slowest is `hamiltonianDefaultsMatchExhaustiveSearch` (225 s): the library's backtracking search explores a neighbor once per parallel arc, and the property's dense graphs have many. Stoer–Wagner and all-pairs distances on large graphs follow (150 to 175 s, in parallel). `EXHAUSTIVE=full` adds about half a minute. The package's whole `swift test --enable-all-traits` goes from 3.8 s to 5.6 s with this target.
 
@@ -194,7 +197,7 @@ Notes on the misses and the crash:
 
 ## Defects found
 
-The suite found twenty-two defects, one documentation error and two inconsistencies. The defects are fixed on this branch, each in its own commit with a regression test in `Tests/GraphsTests`. The inconsistencies need a decision about intended behavior, so the suite records them as known issues with `withKnownIssue`. Those pass today and fail once fixed, so a fix shows up as a test to update.
+The suite found twenty-six defects, one documentation error and two inconsistencies. The defects are fixed on this branch, each in its own commit with a regression test in `Tests/GraphsTests`. The inconsistencies need a decision about intended behavior, so the suite records them as known issues with `withKnownIssue`. Those pass today and fail once fixed, so a fix shows up as a test to update.
 
 | Area | Finding | Found by | Status |
 |---|---|---|---|
@@ -218,16 +221,22 @@ The suite found twenty-two defects, one documentation error and two inconsistenc
 | Sequential coloring | The ordering was cast to the two built-in types, and anything else, a custom ordering or `.smallestLastVertex().observing { _ in }`, was silently replaced by the vertex-list order. | First fit along the ordering | Fixed in `4afd86b`: the stored ordering is opened and called |
 | `GraphColoring.chromaticNumber` | Documented as the minimum number of colors, but it returns the coloring's own count. Greedy coloring of the path a–b–c–d listed a, d, b, c reports 3. | A probe after the coloring properties | Documentation fixed in `4f212bb`; the name is a decision below |
 | `FilteredGraphView` | A filtered undirected view dropped `UndirectedIncidenceGraph`, the marker that cycle detection, the DFS tree check, Hierholzer and smallest-last ordering use to treat both incidences of an edge as one. On `graph.undirected().filterVertices { _ in true }` the edge a–b counted as a cycle, and the Eulerian path of one loop walked it twice. | A probe of the views, then pass-through wrappers | Fixed in `8b982ff`: the view forwards the base's edge identity |
+| Clique detection | Bron–Kerbosch read each vertex's successors only, so with one-way edges the neighbor relation was not symmetric and the result followed set iteration order. On the path 2 → 0 → 1 the adjacency list reported `[[0, 2], [1]]`, a filtered view `[[0, 1]]` and a memoized one `[[0, 1], [0, 2]]`. | Pass-through wrappers of a directed graph | Fixed in `185935b`: an edge joins its ends in either direction, as in the colorings |
+| Clique detection | Candidates and pivot ties came from set iteration order, which follows storage addresses, so the same call listed the cliques, and the vertices in each, in an order that changed between calls; so did which maximum clique `maximumCliques` put first. | A probe after the clique fix, then repeated calls | Fixed in `61cc700`: candidates and pivot ties in vertex-list order |
+| Stoer–Wagner | Each phase started from `activeVertices.first` and broke connectivity ties in dictionary order, so among equally light cuts the one returned changed between calls. On the separate edges 0–1 and 2–3, `partitionA` was {0, 1} on some calls and {2, 3} on others. | Repeated calls | Fixed in `18b3cf8`: phases start from, and ties go to, the earliest vertex |
+| Louvain | Communities were collected with `Dictionary(grouping:)` and listed in dictionary order, so the same call numbered them differently between calls, and `communityIndex(for:)` with them. | Repeated calls, 1 graph in about 15,000 | Fixed in `1aa7a83`: communities listed by their first vertex |
+| Union–find components | Components were grouped in a dictionary keyed by root and listed in dictionary order: two vertices with a loop at 1 gave `[[1], [0]]`, then `[[0], [1]]`. | Repeated calls, when run beside the other suites | Fixed in `7af8eb8`: components listed by their first vertex |
 | `MemoizedGraph` | `adjacentVertices(of:)` returns successors only, while its `AdjacencyList` base also returns predecessors. | Representation laws | Known issue |
 | Graph families | Path, cycle, star, wheel, hypercube, ladder and complete bipartite graphs conform to `BidirectionalGraph` but list only successors as adjacent vertices, unlike the protocol default. The documentation does not say which is intended. | Representation laws | Known issue |
 
 Areas checked without finding a defect: planarity and planar drawings, minimum-cost flow, isomorphism on look-alike pairs, Yen and `allPaths`, BFS, DFS and depth-bounded traversals, closeness and personalized PageRank, orbits, backtracking Dijkstra, searches until a condition, uniform-cost search, Dial's distances, heuristic Hamiltonian search and contraction hierarchy snapshots. Each of those properties was confirmed by injecting a bug into the library, watching the property fail on a small graph, and reverting.
 
-Four behaviors need a decision, so the properties follow the library:
+Five behaviors need a decision, so the properties follow the library:
 
 - `allPaths(from: v, to: v)` lists the cycles through `v` and not the empty route, as `AllPathsTests` specifies, while `shortestPath(from: v, to: v)` returns the empty route and Yen returns no routes.
 - `TraversalResult.edges` means something different per strategy. On the arcs 0→1, 1→2, 0→2 from 0, BFS and DFS list every examined edge `[0→1, 0→2, 1→2]`, depth-limited DFS lists tree edges including re-opened ones, best-first lists tree edges `[0→1, 0→2]`, and iterative deepening lists the tree edges of every pass, `[0→1, 0→2, 0→1, 1→2, 0→2]`. Unit tests fix the DFS and depth-limited meanings; the repeats from iterative deepening are not tested and are likely unintended. `materialize(from:using:)` no longer depends on them.
 - Barabási–Albert's `averageDegree` is documented as the target average degree, but each new vertex attaches to that many earlier vertices and each edge counts toward two degrees, so graphs have about twice the target. At average degree 4, 50 vertices get 190 edges, an average degree of 7.6. Watts–Strogatz meets its target exactly, and both count degree as `degree(of:)` does.
+- On a directed graph the connectivity checks disagree. `connectedComponents()` (DFS) and `isConnected()` follow edges forward from the earliest unvisited vertex, while `connectedComponents(using: .unionFind())` finds weak components. With 0 ← 1, DFS gives `[[0], [1]]` and `isConnected()` is `false`; with 0 → 1 both say connected; union–find gives one component either way. The properties compare them on undirected views only.
 - `GraphColoring.chromaticNumber` now documents that it is the coloring's own count, an upper bound on the chromatic number. The name still promises the minimum; deprecating it in favor of `colorCount` would make that explicit.
 
 ## Mutation survivors
@@ -255,4 +264,4 @@ Most of the 100 fell to the laws for graph families. `Verification/` kills 15 mo
 
 ## When to use which
 
-Use these properties for fast feedback in `swift test`. All 112 tests take about three seconds at the default 100 inputs, so they fit the normal test loop and CI. Run `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` nightly. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.
+Use these properties for fast feedback in `swift test`. All 114 tests take about three seconds at the default 100 inputs, so they fit the normal test loop and CI. Run `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` nightly. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.
