@@ -30,6 +30,26 @@
             }
         }
 
+        /// The DOT reader documents that it ignores comments. Comments of every DOT style placed
+        /// between and inside the writer's statements must not change the graph it reads.
+        @Test func dotReaderIgnoresComments() async {
+            let picks = Gen.int(in: 0 ... DOTComments.styles.count).array(of: 0 ... 20)
+            await propertyCheck(count: iterations, input: GraphGen.graph(parallel: false), NameGen.names, picks) { spec, names, picks in
+                var graph = InlineGraph<String, SimpleEdge<String>>()
+                for name in names.prefix(spec.vertexCount) { _ = graph.addVertex(name) }
+                for arc in spec.arcs { _ = graph.addEdge(from: names[arc.source], to: names[arc.target]) }
+                let named = NamedGraph(spec: spec, names: Array(names.prefix(spec.vertexCount)), graph: graph)
+                named.roundTrip(
+                    "DOT",
+                    write: .dot(directed: true),
+                    ".dot(directed: true)",
+                    read: .dot(),
+                    ".dot()",
+                    editing: ("text with comments", { DOTComments.insert(picks, into: $0) })
+                )
+            }
+        }
+
         private func roundTrip<W: SerializationFormat, R: DeserializationFormat>(
             _ name: String,
             _ graph: AdjacencyList,
@@ -73,6 +93,52 @@
         }
     }
 
+    /// Comments in every style DOT allows, placed around and inside the writer's statements.
+    enum DOTComments {
+        /// Ways to comment one statement line. Each comment holds DOT syntax that must stay inert.
+        static let styles: [@Sendable (String) -> String] = [
+            { "  // note; a -> b {\n" + $0 },
+            { "# 1 \"file.gv\"; x -> y\n" + $0 },
+            { "  /* \"quoted; */\n" + $0 },
+            { $0 + " // tail \"x" },
+            { "  /* a\n  -> b; } */\n" + $0 },
+            { line in
+                let start = line.firstIndex { $0 != " " } ?? line.endIndex
+                return line[..<start] + "/* c; */ " + line[start...]
+            },
+        ]
+
+        /// Line `i` after the header gets style `picks[i] - 1`, or none when the pick is 0 or missing.
+        /// Lines that start or end inside a quoted name, which may hold a line break, get none.
+        static func insert(_ picks: [Int], into dot: String) -> String {
+            var lines = dot.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+            var inQuotes = false
+            for index in lines.indices {
+                let startsOutside = !inQuotes
+                inQuotes = quoted(after: lines[index], from: inQuotes)
+                let pick = index > 0 && index - 1 < picks.count ? picks[index - 1] : 0
+                if pick > 0 && startsOutside && !inQuotes { lines[index] = styles[pick - 1](lines[index]) }
+            }
+            return lines.joined(separator: "\n")
+        }
+
+        /// Whether `line` ends inside a quoted string, given whether it starts inside one.
+        static func quoted(after line: String, from inQuotes: Bool) -> Bool {
+            var inQuotes = inQuotes
+            var escaped = false
+            for character in line {
+                if escaped {
+                    escaped = false
+                } else if inQuotes && character == "\\" {
+                    escaped = true
+                } else if character == "\"" {
+                    inQuotes.toggle()
+                }
+            }
+            return inQuotes
+        }
+    }
+
     /// An `InlineGraph` whose vertex `i` is named `names[i]`, with the spec it came from.
     struct NamedGraph {
         let spec: GraphSpec
@@ -88,14 +154,17 @@
             _ writeSwift: String,
             read: R,
             _ readSwift: String,
+            editing edit: (description: String, apply: (String) -> String)? = nil,
             sourceLocation: SourceLocation = #_sourceLocation
         ) where W.G == InlineGraph<String, SimpleEdge<String>>, R.G == AdjacencyList {
             let formatter = GraphFormatter()
             var holds = false
             var actual: String
             var restoredCounts = "nothing"
+            var text = ""
             do {
-                let text = try formatter.string(from: graph, using: write)
+                text = try formatter.string(from: graph, using: write)
+                if let edit { text = edit.apply(text) }
                 var restored = AdjacencyList()
                 try formatter.read(text, using: read, into: &restored)
                 let position = Dictionary(uniqueKeysWithValues: restored.vertices().enumerated().map { ($1, $0) })
@@ -109,10 +178,12 @@
                 actual = "threw \(error)"
             }
             let literals = names.map(swiftLiteral).joined(separator: ", ")
+            let written = edit == nil ? "try GraphFormatter().string(from: graph, using: \(writeSwift))" : swiftLiteral(text)
+            let change = edit.map { "reading \($0.description)" } ?? "round trip"
             verify(
                 holds,
                 else: Counterexample(
-                    summary: "\(format) round trip changed a graph with named vertices (actual: \(restoredCounts) vertices and edges)",
+                    summary: "\(format) \(change) changed a graph with named vertices (actual: \(restoredCounts) vertices and edges)",
                     representation: "InlineGraph<String, SimpleEdge<String>>",
                     call: "[restored.vertexCount, restored.edgeCount]",
                     spec: spec,
@@ -123,7 +194,7 @@
                     setup: ["var graph = InlineGraph<String, SimpleEdge<String>>()", "let v = [\(literals)].map { graph.addVertex($0) }"]
                         + spec.arcs.map { "graph.addEdge(from: v[\($0.source)], to: v[\($0.target)])" },
                     steps: [
-                        "let text = try GraphFormatter().string(from: graph, using: \(writeSwift))",
+                        "let text = \(written)",
                         "var restored = AdjacencyList()",
                         "try GraphFormatter().read(text, using: \(readSwift), into: &restored)",
                     ]
