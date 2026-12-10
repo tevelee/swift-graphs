@@ -54,7 +54,7 @@
 
             // Vertices
             for vertex in graph.vertices() {
-                let id = vertex.serializedIdentifier
+                let id = try Self.escaped(vertex.serializedIdentifier, inAttribute: true)
                 xml.append("    <node id=\"\(id)\"/>\n")
             }
 
@@ -65,7 +65,9 @@
                 else {
                     throw SerializationError.missingDescriptorIdentifier
                 }
-                xml.append("    <edge source=\"\(source.serializedIdentifier)\" target=\"\(destination.serializedIdentifier)\"/>\n")
+                let sourceId = try Self.escaped(source.serializedIdentifier, inAttribute: true)
+                let targetId = try Self.escaped(destination.serializedIdentifier, inAttribute: true)
+                xml.append("    <edge source=\"\(sourceId)\" target=\"\(targetId)\"/>\n")
             }
 
             xml.append("  </graph>\n")
@@ -75,6 +77,33 @@
                 throw SerializationError.encodingFailed(NSError(domain: "UTF8", code: -1))
             }
             return data
+        }
+
+        /// `text` escaped for XML. In attributes, tabs and line breaks are written as character
+        /// references, because an XML parser turns literal ones into spaces.
+        ///
+        /// - Throws: `SerializationError.encodingFailed` for control characters that XML 1.0 cannot represent.
+        static func escaped(_ text: String, inAttribute: Bool) throws -> String {
+            var result = ""
+            for scalar in text.unicodeScalars {
+                switch scalar {
+                    case "&": result += "&amp;"
+                    case "<": result += "&lt;"
+                    case ">": result += "&gt;"
+                    case "\"": result += "&quot;"
+                    case "'": result += "&apos;"
+                    case "\r": result += "&#13;"
+                    case "\n" where inAttribute: result += "&#10;"
+                    case "\t" where inAttribute: result += "&#9;"
+                    case "\n", "\t": result.unicodeScalars.append(scalar)
+                    case _ where scalar.value < 0x20 || scalar.value == 0xFFFE || scalar.value == 0xFFFF:
+                        let code = String(scalar.value, radix: 16, uppercase: true)
+                        let reason = "XML 1.0 cannot represent U+\(String(repeating: "0", count: max(0, 4 - code.count)))\(code)"
+                        throw SerializationError.encodingFailed(NSError(domain: "XML", code: -1, userInfo: [NSLocalizedDescriptionKey: reason]))
+                    default: result.unicodeScalars.append(scalar)
+                }
+            }
+            return result
         }
     }
 
@@ -169,16 +198,16 @@
             let edgePropertyKeys = generatePropertyKeys(for: edgeProperties)
 
             for (keyId, name) in vertexPropertyKeys {
-                xml.append("    <key id=\"\(keyId)\" for=\"node\" attr.name=\"\(name)\" attr.type=\"string\"/>\n")
+                xml.append("    <key id=\"\(keyId)\" for=\"node\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
             }
 
             for (keyId, name) in edgePropertyKeys {
-                xml.append("    <key id=\"\(keyId)\" for=\"edge\" attr.name=\"\(name)\" attr.type=\"string\"/>\n")
+                xml.append("    <key id=\"\(keyId)\" for=\"edge\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
             }
 
             // Vertices
             for vertex in graph.vertices() {
-                let id = vertex.serializedIdentifier
+                let id = try Self.escaped(vertex.serializedIdentifier, inAttribute: true)
                 xml.append("    <node id=\"\(id)\">\n")
                 let props = extractVertexProperties(
                     from: graph,
@@ -187,7 +216,7 @@
                 )
                 for (keyId, name) in vertexPropertyKeys {
                     if let value = props[name] {
-                        xml.append("      <data key=\"\(keyId)\">\(escapeXML(value))</data>\n")
+                        xml.append("      <data key=\"\(keyId)\">\(try Self.escaped("\(value)", inAttribute: false))</data>\n")
                     }
                 }
                 xml.append("    </node>\n")
@@ -201,8 +230,8 @@
                     throw SerializationError.missingDescriptorIdentifier
                 }
 
-                let sourceId = source.serializedIdentifier
-                let targetId = destination.serializedIdentifier
+                let sourceId = try Self.escaped(source.serializedIdentifier, inAttribute: true)
+                let targetId = try Self.escaped(destination.serializedIdentifier, inAttribute: true)
                 xml.append("    <edge source=\"\(sourceId)\" target=\"\(targetId)\">\n")
                 let props = extractEdgeProperties(
                     from: graph,
@@ -211,7 +240,7 @@
                 )
                 for (keyId, name) in edgePropertyKeys {
                     if let value = props[name] {
-                        xml.append("      <data key=\"\(keyId)\">\(escapeXML(value))</data>\n")
+                        xml.append("      <data key=\"\(keyId)\">\(try Self.escaped("\(value)", inAttribute: false))</data>\n")
                     }
                 }
                 xml.append("    </edge>\n")
@@ -235,17 +264,6 @@
                 keys.append(("d\(index)", name))
             }
             return keys
-        }
-
-        private func escapeXML(_ value: Any) -> String {
-            let str = "\(value)"
-            return
-                str
-                .replacingOccurrences(of: "&", with: "&amp;")
-                .replacingOccurrences(of: "<", with: "&lt;")
-                .replacingOccurrences(of: ">", with: "&gt;")
-                .replacingOccurrences(of: "\"", with: "&quot;")
-                .replacingOccurrences(of: "'", with: "&apos;")
         }
 
         private func extractVertexProperties(
