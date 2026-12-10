@@ -62,7 +62,7 @@ Expected results come from the edge list, not from the library. `GraphSpec` comp
 
 ## Properties
 
-93 tests in 31 suites. 73 draw generated inputs, nine of them for the certificate checks. The other 20 check fixed examples, enumerate every member of a graph family, or enumerate every small graph (the 15 bounded-exhaustive checks).
+99 tests in 33 suites. 79 draw generated inputs, nine of them for the certificate checks. The other 20 check fixed examples, enumerate every member of a graph family, or enumerate every small graph (the 15 bounded-exhaustive checks).
 
 | Area | Properties |
 |---|---|
@@ -70,10 +70,11 @@ Expected results come from the edge list, not from the library. `GraphSpec` comp
 | Informed and signed paths | A* with random admissible, often inconsistent, heuristics returns shortest routes. Bellman–Ford, SPFA, Johnson and Floyd–Warshall handle negative edges with potential-shifted weights and no negative cycle. |
 | Connectivity | Tarjan and Kosaraju components are mutual reachability classes. DFS, union–find and `isConnected` match weak reachability. Cycle detection, Kahn and DFS agree with reachability. Topological orders respect every arc. Articulation points match vertex deletion. The bipartite check matches an exhaustive two-coloring. |
 | Optimization | Kruskal, Prim and Borůvka forests have minimum weight. Ford–Fulkerson, Edmonds–Karp and Dinic flows respect capacity and conservation and equal the minimum cut. Stoer–Wagner finds a global minimum cut. Successive Shortest Paths flows carry a residual-network certificate, and shifting costs by vertex potentials changes the optimum by exactly the flow times p(t) − p(s). |
-| Analysis | Greedy, DSatur and Welsh–Powell colorings are proper. Degree centrality counts outgoing edges. PageRank sums to one. Louvain reports the modularity of its own partition. A smallest-last ordering removes a minimum-degree vertex each time. |
+| Analysis | Greedy, DSatur and Welsh–Powell colorings are proper. Degree centrality counts outgoing edges. PageRank sums to one. Louvain reports the modularity of its own partition. A smallest-last ordering removes a minimum-degree vertex each time. Read backward, a Reverse Cuthill–McKee ordering is a breadth-first search of each component from a minimum-degree vertex, enqueuing neighbors by increasing degree. Closeness is (n − 1) over the sum of distances, or 0 for a vertex that reaches not every other vertex. |
 | Advanced | VF2 and both Weisfeiler–Lehman tests accept any relabeling. On relabeled pairs with degree-preserving arc swaps, about a quarter of them not isomorphic, they agree with a backtracking search. Bron–Kerbosch lists every maximal clique. Eulerian trails exist exactly when degrees balance. |
 | Planarity | The Left–Right embedding carries a certificate: a rotation system whose traced faces satisfy Euler's formula, or a K5 or K3,3 subdivision inside the graph. Boyer–Myrvold, Hopcroft–Tarjan and the Euler-formula test agree with it, and Chrobak–Payne drawings have no crossings and stay on the (2n − 4) × (n − 2) grid. Inputs are dense graphs on up to nine vertices, about one in seven of them non-planar, and triangulated grids of up to 36 vertices with extra edges. |
-| Serialization | JSON, GraphML and DOT reproduce their output after a round trip. Vertex names with quotes, backslashes, separators, arrows, braces, keywords, control characters and non-ASCII text survive every format. DOT ignores comments of every style. Property values, including NaN, infinities, −0 and text that XML must escape, survive JSON and GraphML, read back through Foundation's parsers. |
+| Serialization | JSON, GraphML and DOT reproduce their output after a round trip. Vertex names with quotes, backslashes, separators, arrows, braces, keywords, control characters and non-ASCII text survive every format. DOT ignores comments of every style, attribute blocks with `;` or `,` between attributes, and default statements in any letter case and spacing. Property values, including NaN, infinities, −0 and text that XML must escape, survive JSON and GraphML, read back through Foundation's parsers. |
+| Generation | Erdős–Rényi, Watts–Strogatz and Barabási–Albert run on generated sizes, parameters and random streams that start with scripted values, a quarter of them 0 and a quarter `UInt64.max`, then continue with SplitMix64. Erdős–Rényi joins each pair at most once, none at probability 0 and all at 1. Watts–Strogatz builds its ring lattice at rewiring probability 0 and keeps its edge count without self-loops or repeated pairs. Barabási–Albert attaches vertex i to min(i, `averageDegree`) distinct earlier vertices. |
 | Storage | Adjacency list, adjacency matrix, CSR and COO graphs follow a model through up to 40 random additions and removals. After every step the test compares counts, vertices, edges, endpoints and incident edges. `BipartiteAdjacencyList` follows a model through random additions, removals and partition moves, including steps on removed vertices, and keeps every edge between its two partitions. |
 | Representations | Every graph type follows the laws of the protocols it adopts, described below. |
 | Trees and Hamiltonian walks | The DFS, BFS and single-pass tree checks match connectivity and edge count. Backtracking Hamiltonian cycles and paths match exhaustive search, and so do `hasHamiltonianCycle()` and `hasHamiltonianPath()` on dense directed graphs with loops and parallel arcs. |
@@ -143,7 +144,7 @@ Options 1 and 2 run in `swift test` today. Option 3 is the next step if formal a
 
 ## Runs
 
-Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first five rows ran while a mutation-testing run shared the machine, the last six on an idle machine. Times are Swift Testing's reported duration, which excludes the build.
+Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first five rows ran while a mutation-testing run shared the machine, the last seven on an idle machine. Times are Swift Testing's reported duration, which excludes the build.
 
 | Inputs per property | Properties | Generated inputs | Test time |
 |---:|---:|---:|---:|
@@ -158,6 +159,7 @@ Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first 
 | 10,000 | all 79 | 534,000, plus 1,356 enumerated graphs | 225 s |
 | 100 | all 93 | 6,740, plus 1,356 enumerated graphs | 2.9 s |
 | 10,000 | all 93 | 674,000, plus 1,356 enumerated graphs | 225 s |
+| 100 | all 99 | 7,340, plus 1,356 enumerated graphs | 2.8 s |
 
 All runs passed on the current library, apart from the known issues below. At 100 inputs the certificate checks take most of the time. At 10,000 the slowest is `hamiltonianDefaultsMatchExhaustiveSearch` (225 s): the library's backtracking search explores a neighbor once per parallel arc, and the property's dense graphs have many. Stoer–Wagner and all-pairs distances on large graphs follow (150 to 175 s, in parallel). `EXHAUSTIVE=full` adds about half a minute. The package's whole `swift test --enable-all-traits` goes from 3.8 s to 5.6 s with this target.
 
@@ -187,7 +189,7 @@ Notes on the misses and the crash:
 
 ## Defects found
 
-The suite found ten defects and two inconsistencies. The defects are fixed on this branch, each in its own commit with a regression test in `Tests/GraphsTests`. The inconsistencies need a decision about intended behavior, so the suite records them as known issues with `withKnownIssue`. Those pass today and fail once fixed, so a fix shows up as a test to update.
+The suite found eighteen defects and two inconsistencies. The defects are fixed on this branch, each in its own commit with a regression test in `Tests/GraphsTests`. The inconsistencies need a decision about intended behavior, so the suite records them as known issues with `withKnownIssue`. Those pass today and fail once fixed, so a fix shows up as a test to update.
 
 | Area | Finding | Found by | Status |
 |---|---|---|---|
@@ -201,15 +203,21 @@ The suite found ten defects and two inconsistencies. The defects are fixed on th
 | GraphML writer | Vertex and edge keys were both numbered from `d0`. Readers look keys up by id, so a vertex label was read as an edge weight. | Property values read back through `XMLParser` | Fixed in `57a14ac` |
 | `BipartiteAdjacencyList` | `move(vertex:to:)` recorded a partition for any descriptor, so moving a removed vertex put it back into `leftPartition()` or `rightPartition()`. | Model of random steps | Fixed in `03cd4f0`: the move does nothing |
 | `BipartiteAdjacencyList` | Every neighbor of a vertex is in the other partition, so after `move(vertex:to:)` each of its edges joined one partition, which `addEdge` forbids. Shrunk to: add `v0` on the left and `v1` on the right, add `v0 → v1`, move `v1` to the left. | Model of random steps | Fixed in `45d7250`: a move to the other partition removes the vertex's edges, as the protocol now documents |
+| DOT reader | Graphviz separates attributes with `;` as well as `,`, but statements were split at every unquoted semicolon, so `a [color=red; style=dashed]` added a vertex `style=dashed]`. Default statements were recognized only as `graph`, `node` or `edge` followed by a space, so `node[shape=box]` and `NODE [color=red]` each added a vertex named after the keyword. | Generated graphs with attribute blocks and default statements inserted | Fixed in `50c65f1` and `cd4909f` |
+| Watts–Strogatz | Below average degree 2 the lattice looped over `1 ... 0`, which traps: `randomSmallWorldGraph(vertexCount: 4, averageDegree: 1)` crashed. On a ring of at most `averageDegree` vertices the lattice wrapped onto self-loops and repeated pairs: one vertex at average degree 2 got a loop. Rewiring drew any other vertex, so on a triangle with rewiring probability 1, edge 0→1 moved onto the existing pair 0–2. | Generated sizes, degrees and random streams | Fixed in `af28d7d`, `8a0f4da` and `5806893` |
+| Barabási–Albert | Each new vertex drew its targets with replacement, so with average degree 2, vertex 2 of three attached to vertex 0 twice. | Generated sizes, degrees and random streams | Fixed in `79efad8` |
+| Erdős–Rényi, Watts–Strogatz | Both compared a draw from the closed range `0 ... 1` with the probability. A generator's largest value maps to exactly 1, so at probability 1 Erdős–Rényi left out a pair and Watts–Strogatz skipped a rewiring. Shrunk to two vertices and the single random value `UInt64.max`. | Scripted random streams | Fixed in `e751d9e` |
+| Reverse Cuthill–McKee | The documentation says the search starts from a vertex of minimum degree, but each component started at its first vertex. On the path 1–0–2 it started in the middle and returned an ordering of bandwidth 2 instead of 1. Two unit tests had pinned that ordering and now expect the bandwidth-1 one. | Replay of the documented search | Fixed in `e7a1d36` |
 | `MemoizedGraph` | `adjacentVertices(of:)` returns successors only, while its `AdjacencyList` base also returns predecessors. | Representation laws | Known issue |
 | Graph families | Path, cycle, star, wheel, hypercube, ladder and complete bipartite graphs conform to `BidirectionalGraph` but list only successors as adjacent vertices, unlike the protocol default. The documentation does not say which is intended. | Representation laws | Known issue |
 
-Areas checked without finding a defect: planarity and planar drawings, minimum-cost flow, isomorphism on look-alike pairs, Yen and `allPaths`, and BFS, DFS and depth-bounded traversals. Each of those properties was confirmed by injecting a bug into the library, watching the property fail on a small graph, and reverting.
+Areas checked without finding a defect: planarity and planar drawings, minimum-cost flow, isomorphism on look-alike pairs, Yen and `allPaths`, BFS, DFS and depth-bounded traversals, and closeness centrality. Each of those properties was confirmed by injecting a bug into the library, watching the property fail on a small graph, and reverting.
 
-Two behaviors are consistent but undocumented, so the properties follow the library:
+Three behaviors need a decision, so the properties follow the library:
 
 - `allPaths(from: v, to: v)` lists the cycles through `v` and not the empty route, as `AllPathsTests` specifies, while `shortestPath(from: v, to: v)` returns the empty route and Yen returns no routes.
 - `TraversalResult.edges` means something different per strategy. On the arcs 0→1, 1→2, 0→2 from 0, BFS and DFS list every examined edge `[0→1, 0→2, 1→2]`, depth-limited DFS lists tree edges including re-opened ones, best-first lists tree edges `[0→1, 0→2]`, and iterative deepening lists the tree edges of every pass, `[0→1, 0→2, 0→1, 1→2, 0→2]`. Unit tests fix the DFS and depth-limited meanings; the repeats from iterative deepening are not tested and are likely unintended.
+- Barabási–Albert's `averageDegree` is documented as the target average degree, but each new vertex attaches to that many earlier vertices and each edge counts toward two degrees, so graphs have about twice the target. At average degree 4, 50 vertices get 190 edges, an average degree of 7.6. Watts–Strogatz meets its target exactly, and both count degree as `degree(of:)` does.
 
 ## Mutation survivors
 
@@ -236,4 +244,4 @@ Most of the 100 fell to the laws for graph families. `Verification/` kills 15 mo
 
 ## When to use which
 
-Use these properties for fast feedback in `swift test`. All 93 tests take about three seconds at the default 100 inputs, so they fit the normal test loop and CI. Run `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` nightly. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.
+Use these properties for fast feedback in `swift test`. All 99 tests take about three seconds at the default 100 inputs, so they fit the normal test loop and CI. Run `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` nightly. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.
