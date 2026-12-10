@@ -76,19 +76,46 @@
             var visited = Set<Graph.VertexDescriptor>()
             var ordering: [Graph.VertexDescriptor] = []
 
-            // Process each connected component
-            for vertex in graph.vertices() where !visited.contains(vertex) {
-                let componentOrdering = cuthillMcKeeForComponent(
-                    startingFrom: vertex,
-                    in: graph,
-                    visited: &visited,
-                    observation: observation
-                )
-                ordering.append(contentsOf: componentOrdering)
+            // Process each connected component from a vertex of minimum degree in it. On a directed graph that
+            // start may not reach `vertex`, so the loop repeats until `vertex` is ordered.
+            for vertex in graph.vertices() {
+                while !visited.contains(vertex) {
+                    let componentOrdering = cuthillMcKeeForComponent(
+                        startingFrom: minimumDegreeVertex(reachableFrom: vertex, in: graph, excluding: visited),
+                        in: graph,
+                        visited: &visited,
+                        observation: observation
+                    )
+                    ordering.append(contentsOf: componentOrdering)
+                }
             }
 
             // Reverse the ordering for better bandwidth reduction
             return ordering.reversed()
+        }
+
+        /// The vertex of least degree among those `vertex` reaches without passing through `excluded`, the
+        /// first found breadth-first on ties.
+        @usableFromInline
+        func minimumDegreeVertex(
+            reachableFrom vertex: Graph.VertexDescriptor,
+            in graph: Graph,
+            excluding excluded: Set<Graph.VertexDescriptor>
+        ) -> Graph.VertexDescriptor {
+            var found: Set<Graph.VertexDescriptor> = [vertex]
+            var queue = [vertex]
+            var index = 0
+            var best = (vertex: vertex, degree: graph.outDegree(of: vertex))
+            while index < queue.count {
+                let current = queue[index]
+                index += 1
+                let degree = graph.outDegree(of: current)
+                if degree < best.degree { best = (current, degree) }
+                for neighbor in graph.successors(of: current) where !excluded.contains(neighbor) && found.insert(neighbor).inserted {
+                    queue.append(neighbor)
+                }
+            }
+            return best.vertex
         }
 
         @usableFromInline

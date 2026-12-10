@@ -148,7 +148,24 @@
 
             // Verify all vertices are included
             #expect(ordering.orderedVertices.count == 4)
-            #expect(ordering.orderedVertices == [c, b, d, a])
+            // The edges form the path D–A–B–C. The search starts from D, an end of minimum degree, and the
+            // ordering lists the path, with bandwidth 1.
+            #expect(ordering.orderedVertices == [c, b, a, d])
+        }
+
+        /// Each component's search starts from a vertex of minimum degree, here an end of the path 1–0–2,
+        /// so the ordering has bandwidth 1. Found by `reverseCuthillMcKeeSearchesFromMinimumDegreeVertices`.
+        @Test func reverseCuthillMcKeeStartsFromAMinimumDegreeVertex() {
+            var graph = AdjacencyList()
+            let v = (0 ..< 3).map { _ in graph.addVertex() }
+            for (a, b) in [(0, 1), (0, 2)] {
+                graph.addEdge(from: v[a], to: v[b])
+                graph.addEdge(from: v[b], to: v[a])
+            }
+
+            let ordering = graph.orderVerticesForBandwidthReduction().orderedVertices
+
+            #expect(ordering == [v[2], v[0], v[1]])
         }
 
         @Test func reverseCuthillMcKeeOrderingPathGraph() {
@@ -523,7 +540,7 @@
 
             // Both should include the same set of vertices
             #expect(smallestLastOrdering.orderedVertices == [d, a, b, c])
-            #expect(rcmOrdering.orderedVertices == [c, b, d, a])
+            #expect(rcmOrdering.orderedVertices == [c, b, a, d])
 
             // The orderings may be different, but both should be valid
             #expect(smallestLastOrdering.orderedVertices != rcmOrdering.orderedVertices)
