@@ -113,11 +113,14 @@
                 return GraphColoring<Graph.VertexDescriptor, Color>(vertexColors: [:], isProper: true)
             }
 
+            // A one-way edge constrains both ends, so a vertex's neighbors include its predecessors.
+            let adjacency = graph.incidentNeighbors()
+
             // Color vertices in the specified order
             for vertex in orderedVertices {
                 observation?.receive(.vertexExamined(vertex))
 
-                let neighbors = Set(graph.successors(of: vertex))
+                let neighbors = Set(adjacency[vertex] ?? [])
 
                 // Examine edges to neighbors
                 for edge in graph.outgoingEdges(of: vertex) {

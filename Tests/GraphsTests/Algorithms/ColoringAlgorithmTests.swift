@@ -15,6 +15,22 @@
             }
         }
 
+        /// Sequential coloring checked only successors, so the later-colored end of a one-way edge took the
+        /// earlier end's color. Found by `sequentialColoringIsFirstFitAlongItsOrdering`.
+        @Test func sequentialColoringSeparatesBothEndsOfAOneWayEdge() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            for coloring in [
+                graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee())),
+                graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex())),
+            ] {
+                #expect(coloring.isProper)
+                #expect(coloring.color(for: a) != coloring.color(for: b))
+            }
+        }
+
         // MARK: - Test Graphs
 
         func createTestGraph() -> AdjacencyList {
