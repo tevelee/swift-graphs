@@ -7,6 +7,69 @@ import Testing
 /// edge gets the one classification its target's state calls for.
 @Suite(.replaySeed)
 struct TraversalProperties {
+    /// Materializing a lazy graph keeps every discovered vertex and every edge between them, once, whatever
+    /// the traversal: the reachable graph for unbounded traversals, and the vertices within the depth bound
+    /// for depth-limited ones, as documented.
+    @Test func materializingALazyGraphKeepsEveryDiscoveredEdgeOnce() async {
+        let strategies = zip(Gen.int(in: 0 ... 6), Gen.int(in: 0 ... 3))
+        await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex, strategies) { spec, a, pick in
+            let (kind, depth) = pick
+            let s = a % spec.vertexCount
+            let table = spec.vertices.map { v in spec.arcs.filter { $0.source == v }.map(\.target) }
+            let lazy = LazyIncidenceGraph(neighbors: { table[$0] })
+            let name: String
+            let materialized: AdjacencyList
+            let order: [Int]
+            switch kind {
+                case 0: (name, materialized, order) = (".bfs()", lazy.materialize(from: s, using: .bfs()), lazy.traverse(from: s, using: .bfs()).vertices)
+                case 1: (name, materialized, order) = (".dfs()", lazy.materialize(from: s, using: .dfs()), lazy.traverse(from: s, using: .dfs()).vertices)
+                case 2:
+                    name = ".dfs(order: .postorder)"
+                    materialized = lazy.materialize(from: s, using: .dfs(order: .postorder))
+                    order = lazy.traverse(from: s, using: .dfs(order: .postorder)).vertices
+                case 3:
+                    name = ".iterativelyDeepeningDFS()"
+                    materialized = lazy.materialize(from: s, using: .iterativelyDeepeningDFS())
+                    order = lazy.traverse(from: s, using: .iterativelyDeepeningDFS()).vertices
+                case 4:
+                    name = ".bestFirst(heuristic: .uniform(0))"
+                    materialized = lazy.materialize(from: s, using: .bestFirst(heuristic: .uniform(0)))
+                    order = lazy.traverse(from: s, using: .bestFirst(heuristic: .uniform(0))).vertices
+                case 5:
+                    name = ".depthLimitedDFS(maxDepth: \(depth))"
+                    materialized = lazy.materialize(from: s, using: .depthLimitedDFS(maxDepth: UInt(depth)))
+                    order = lazy.traverse(from: s, using: .depthLimitedDFS(maxDepth: UInt(depth))).vertices
+                default:
+                    name = ".iterativelyDeepeningDFS(maxDepth: \(depth))"
+                    materialized = lazy.materialize(from: s, using: .iterativelyDeepeningDFS(maxDepth: UInt(depth)))
+                    order = lazy.traverse(from: s, using: .iterativelyDeepeningDFS(maxDepth: UInt(depth))).vertices
+            }
+            let bound = kind >= 5 ? depth : Int.max
+            let hops = spec.hops(from: s)
+            let discovered = Set(spec.vertices.filter { hops[$0].map { $0 <= bound } ?? false })
+            let expected = spec.arcs.filter { discovered.contains($0.source) && discovered.contains($0.target) }
+                .map { [$0.source, $0.target] }.sorted { $0.lexicographicallyPrecedes($1) }
+            var seen: [Int] = []
+            for v in order where !seen.contains(v) { seen.append(v) }
+            let position = Dictionary(uniqueKeysWithValues: materialized.vertices().enumerated().map { ($1, $0) })
+            let actual = materialized.edges().map { e in [materialized.source(of: e)!, materialized.destination(of: e)!].map { seen[position[$0]!] } }
+                .sorted { $0.lexicographicallyPrecedes($1) }
+            verify(
+                Set(seen) == discovered && materialized.vertexCount == discovered.count && actual == expected,
+                else: Counterexample(
+                    summary: "materialize(from:using: \(name)) does not keep every discovered edge once",
+                    representation: "LazyIncidenceGraph",
+                    call: "graph.materialize(from: \(s), using: \(name)).edgeCount",
+                    spec: spec,
+                    expected: "\(discovered.count) vertices; edges \(expected.map { "\($0[0])→\($0[1])" })",
+                    actual: "\(materialized.vertexCount) vertices; edges \(actual.map { "\($0[0])→\($0[1])" })",
+                    assertion: "result == \(expected.count)",
+                    setup: ["let table = \(table)", "let graph = LazyIncidenceGraph(neighbors: { table[$0] })"]
+                )
+            )
+        }
+    }
+
     /// BFS lists the reachable vertices once each, the source first and in nondecreasing distance, and
     /// examines every outgoing edge of each listed vertex once, in adjacency order.
     @Test func bfsVisitsReachableVerticesLayerByLayer() async {
