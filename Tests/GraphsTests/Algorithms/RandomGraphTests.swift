@@ -564,5 +564,43 @@
                 #expect(graph.edgeCount == 17, "seed \(seed)")  // vertex 1 attaches once, the eight after it twice
             }
         }
+
+        /// Draws its largest value first. `Double.random(in: 0 ... 1)` maps that value to exactly 1.
+        struct LargestFirstRandomNumberGenerator: RandomNumberGenerator {
+            var state: UInt64 = 0
+            var started = false
+
+            mutating func next() -> UInt64 {
+                guard started else {
+                    started = true
+                    return .max
+                }
+                state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+                return state
+            }
+        }
+
+        /// Probability 1 joins every pair, whatever the generator draws. Found by `erdosRenyiJoinsPairsByTheirProbability`.
+        @Test func erdosRenyiAtProbabilityOneJoinsEveryPair() {
+            var rng = LargestFirstRandomNumberGenerator()
+            var graph = AdjacencyList()
+            ErdosRenyi<AdjacencyList>(edgeProbability: 1).appendRandomGraph(into: &graph, vertexCount: 4, using: &rng)
+
+            #expect(graph.edgeCount == 6)
+        }
+
+        /// Rewiring probability 1 rewires every edge whose source is not joined to every other vertex.
+        @Test func wattsStrogatzAtProbabilityOneSkipsNoRewiringByChance() {
+            var reasons: [String] = []
+            let observation = AlgorithmObservation<WattsStrogatz<AdjacencyList>.Event> { event in
+                if case .rewiringSkipped(_, _, let reason) = event { reasons.append(reason) }
+            }
+            var rng = LargestFirstRandomNumberGenerator()
+            var graph = AdjacencyList()
+            let algorithm = WattsStrogatz<AdjacencyList>(averageDegree: 2, rewiringProbability: 1)
+            algorithm.appendRandomGraph(into: &graph, vertexCount: 6, using: &rng, observation: observation)
+
+            #expect(!reasons.contains("Probability check failed"))
+        }
     }
 #endif

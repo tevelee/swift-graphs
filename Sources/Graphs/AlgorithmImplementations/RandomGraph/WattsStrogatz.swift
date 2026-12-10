@@ -143,7 +143,7 @@
             for initialEdge in initialEdges {
                 let source = vertices[initialEdge.source]
                 let oldTarget = vertices[initialEdge.target]
-                if Double.random(in: 0 ... 1, using: &generator) < rewiringProbability {
+                if Double.random(in: 0 ..< 1, using: &generator) < rewiringProbability {
                     let s = initialEdge.source
                     if degrees[s] < vertexCount - 1 {
                         var t: Int
