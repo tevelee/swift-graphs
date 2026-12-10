@@ -1,7 +1,11 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_SERIALIZATION
+    import Foundation
     import Graphs
     import PropertyBased
     import Testing
+    #if canImport(FoundationXML)
+        import FoundationXML
+    #endif
 
     /// Writing a graph, reading it back and writing it again must reproduce the first output.
     @Suite(.replaySeed)
@@ -205,6 +209,286 @@
 
         static func describe(vertexCount: Int, _ edges: [[Int]]) -> String {
             "\(vertexCount) vertices; edges " + (edges.isEmpty ? "none" : edges.map { "\($0[0])→\($0[1])" }.joined(separator: ", "))
+        }
+    }
+    // MARK: - Property values
+
+    /// Named like the properties in Tests/GraphsTests, so reported regression tests compile there.
+    enum Label: VertexProperty, EdgeProperty, SerializableProperty {
+        static let defaultValue = ""
+    }
+
+    enum Weight: VertexProperty, EdgeProperty, SerializableProperty {
+        static let defaultValue = 1.0
+    }
+
+    extension VertexProperties {
+        var label: String {
+            get { self[Label.self] }
+            set { self[Label.self] = newValue }
+        }
+
+        var weight: Double {
+            get { self[Weight.self] }
+            set { self[Weight.self] = newValue }
+        }
+    }
+
+    extension EdgeProperties {
+        var label: String {
+            get { self[Label.self] }
+            set { self[Label.self] = newValue }
+        }
+
+        var weight: Double {
+            get { self[Weight.self] }
+            set { self[Weight.self] = newValue }
+        }
+    }
+
+    @Suite(.replaySeed)
+    struct PropertyValueProperties {
+        /// Extreme numbers, then small integers. NaN and the infinities come up for about one vertex in thirteen.
+        static let numbers: [Double] = [.nan, .infinity, -.infinity, -0.0, 0.1, -1.5, 1e300, -1e-300, 5e-324, .greatestFiniteMagnitude, 123_456_789.125]
+
+        /// Vertex labels with DOT and XML syntax and vertex weights with extreme values must read back
+        /// unchanged from JSON and GraphML, or the write must throw a `SerializationError`.
+        /// Vertices list `Label` then `Weight`, edges the reverse, so mixed-up keys show.
+        @Test func propertyValuesSurviveJSONAndGraphML() async {
+            let picks = Gen.int(in: 0 ... 39).array(of: GraphGen.maximumVertices)
+            await propertyCheck(count: iterations, input: GraphGen.graph(), NameGen.names, picks) { spec, names, picks in
+                let numbers = picks.map { $0 < Self.numbers.count ? Self.numbers[$0] : Double($0) }
+                let valued = ValuedGraph(spec: spec, labels: names, weights: numbers)
+                valued.check("JSON", write: ".json(prettyPrint: false)") {
+                    try GraphFormatter().string(from: $0, using: .json(prettyPrint: false), vertexProperties: $1, edgeProperties: $2)
+                } read: {
+                    ValuedGraph.jsonValues($0)
+                }
+                valued.check("GraphML", write: ".graphML()") {
+                    try GraphFormatter().string(from: $0, using: .graphML(), vertexProperties: $1, edgeProperties: $2)
+                } read: {
+                    GraphMLValues.read($0)
+                }
+            }
+        }
+    }
+
+    /// Label and weight of every vertex and edge, in the graph's order.
+    struct Values: Equatable {
+        var vertexLabels: [String]
+        var vertexWeights: [Double]
+        var edgeLabels: [String]
+        var edgeWeights: [Double]
+
+        static func == (lhs: Values, rhs: Values) -> Bool {
+            func same(_ a: [Double], _ b: [Double]) -> Bool {
+                a.count == b.count && zip(a, b).allSatisfy { $0 == $1 || ($0.isNaN && $1.isNaN) }
+            }
+            return lhs.vertexLabels == rhs.vertexLabels && lhs.edgeLabels == rhs.edgeLabels
+                && same(lhs.vertexWeights, rhs.vertexWeights) && same(lhs.edgeWeights, rhs.edgeWeights)
+        }
+
+        var summary: String {
+            let vertices = zip(vertexLabels, vertexWeights).map { "(\(swiftLiteral($0)), \($1))" }.joined(separator: ", ")
+            let edges = zip(edgeLabels, edgeWeights).map { "(\(swiftLiteral($0)), \($1))" }.joined(separator: ", ")
+            return "vertices [\(vertices)]; edges [\(edges)]"
+        }
+    }
+
+    /// An `AdjacencyList` whose vertex `i` has label `labels[i]` and weight `weights[i]`. Edge `j`
+    /// takes its target's label and its spec weight.
+    struct ValuedGraph {
+        let spec: GraphSpec
+        let labels: [String]
+        let weights: [Double]
+        let graph: AdjacencyList
+
+        init(spec: GraphSpec, labels: [String], weights: [Double]) {
+            self.spec = spec
+            self.labels = Array(labels.prefix(spec.vertexCount))
+            self.weights = Array(weights.prefix(spec.vertexCount))
+            var graph = AdjacencyList()
+            let v = spec.vertices.map { i in
+                graph.addVertex {
+                    $0.label = labels[i]
+                    $0.weight = weights[i]
+                }
+            }
+            for arc in spec.arcs {
+                graph.addEdge(from: v[arc.source], to: v[arc.target]) {
+                    $0.label = labels[arc.target]
+                    $0.weight = Double(arc.weight)
+                }
+            }
+            self.graph = graph
+        }
+
+        var expected: Values {
+            Values(
+                vertexLabels: labels,
+                vertexWeights: weights,
+                edgeLabels: spec.arcs.map { labels[$0.target] },
+                edgeWeights: spec.arcs.map { Double($0.weight) }
+            )
+        }
+
+        func check(
+            _ format: String,
+            write writeSwift: String,
+            sourceLocation: SourceLocation = #_sourceLocation,
+            _ write: (AdjacencyList, [any GraphProperty.Type], [any GraphProperty.Type]) throws -> String,
+            read: (String) -> Result<Values, ReadProblem>
+        ) {
+            let representable = format == "JSON" ? weights.allSatisfy(\.isFinite) : true
+            var holds = false
+            var actual: String
+            do {
+                let text = try write(graph, [Label.self, Weight.self], [Weight.self, Label.self])
+                switch read(text) {
+                    case .success(let values):
+                        holds = representable && values == expected
+                        actual = values.summary
+                    case .failure(let problem):
+                        actual = "output a reader rejects: \(problem)"
+                }
+            } catch let error as SerializationError {
+                holds = !representable
+                actual = "threw \(error)"
+            } catch {
+                actual = "threw \(error)"
+            }
+            let vertexLines = spec.vertices.map { i in
+                "v.append(graph.addVertex { $0.label = \(swiftLiteral(labels[i])); $0.weight = \(Self.swiftNumber(weights[i])) })"
+            }
+            let edgeLines = spec.arcs.map {
+                "graph.addEdge(from: v[\($0.source)], to: v[\($0.target)]) { $0.label = \(swiftLiteral(labels[$0.target])); $0.weight = \($0.weight) }"
+            }
+            verify(
+                holds,
+                else: Counterexample(
+                    summary: "\(format) changed property values" + (representable ? "" : " instead of throwing"),
+                    call: "try GraphFormatter().string(from: graph, using: \(writeSwift), "
+                        + "vertexProperties: [Label.self, Weight.self], edgeProperties: [Weight.self, Label.self])",
+                    spec: spec,
+                    expected: representable ? expected.summary : "a SerializationError, since JSON has no NaN or infinity",
+                    actual: actual,
+                    input: expected.summary,
+                    setup: ["var graph = AdjacencyList()", "var v: [AdjacencyList.VertexDescriptor] = []"] + vertexLines + edgeLines
+                ),
+                sourceLocation: sourceLocation
+            )
+        }
+
+        static func swiftNumber(_ value: Double) -> String {
+            if value.isNaN { return ".nan" }
+            if value.isInfinite { return value < 0 ? "-.infinity" : ".infinity" }
+            return "\(value)"
+        }
+
+        /// Labels and weights from JSON, as Foundation's parser reads them.
+        static func jsonValues(_ text: String) -> Result<Values, ReadProblem> {
+            guard let root = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+                let vertices = root["vertices"] as? [[String: Any]],
+                let edges = root["edges"] as? [[String: Any]]
+            else { return .failure(ReadProblem("not a JSON object with vertex and edge lists")) }
+            func values(_ entries: [[String: Any]], _ kind: String) -> Result<([String], [Double]), ReadProblem> {
+                var labels: [String] = []
+                var weights: [Double] = []
+                for (index, entry) in entries.enumerated() {
+                    guard let properties = entry["properties"] as? [String: Any],
+                        let label = properties["Label"] as? String,
+                        let weight = properties["Weight"] as? NSNumber
+                    else { return .failure(ReadProblem("\(kind) \(index) lacks a string Label or a numeric Weight")) }
+                    labels.append(label)
+                    weights.append(weight.doubleValue)
+                }
+                return .success((labels, weights))
+            }
+            return values(vertices, "vertex").flatMap { vertexValues in
+                values(edges, "edge").map { edgeValues in
+                    Values(vertexLabels: vertexValues.0, vertexWeights: vertexValues.1, edgeLabels: edgeValues.0, edgeWeights: edgeValues.1)
+                }
+            }
+        }
+    }
+
+    /// Why a reader rejected written output.
+    struct ReadProblem: Error, CustomStringConvertible {
+        let description: String
+        init(_ description: String) { self.description = description }
+    }
+
+    /// Labels and weights from GraphML, resolving each `data` element through its `key` the way
+    /// GraphML readers do: by key id, so that a repeated id names the last key declared with it.
+    final class GraphMLValues: NSObject, XMLParserDelegate {
+        private var keys: [String: (domain: String, name: String)] = [:]
+        private var elements: [(kind: String, data: [String: String])] = []
+        private var dataKey: String?
+        private var text = ""
+        private var problem: ReadProblem?
+
+        static func read(_ xml: String) -> Result<Values, ReadProblem> {
+            let parser = XMLParser(data: Data(xml.utf8))
+            let reader = GraphMLValues()
+            parser.delegate = reader
+            guard parser.parse() else { return .failure(ReadProblem("XML parser error \(parser.parserError.map { "\($0)" } ?? "")")) }
+            if let problem = reader.problem { return .failure(problem) }
+            func values(_ kind: String) -> Result<([String], [Double]), ReadProblem> {
+                var labels: [String] = []
+                var weights: [Double] = []
+                for (index, element) in reader.elements.filter({ $0.kind == kind }).enumerated() {
+                    guard let label = element.data["Label"], let weight = element.data["Weight"].flatMap(Double.init) else {
+                        return .failure(ReadProblem("\(kind) \(index) lacks a Label or a numeric Weight: \(element.data)"))
+                    }
+                    labels.append(label)
+                    weights.append(weight)
+                }
+                return .success((labels, weights))
+            }
+            return values("node").flatMap { vertexValues in
+                values("edge").map { edgeValues in
+                    Values(vertexLabels: vertexValues.0, vertexWeights: vertexValues.1, edgeLabels: edgeValues.0, edgeWeights: edgeValues.1)
+                }
+            }
+        }
+
+        func parser(
+            _ parser: XMLParser,
+            didStartElement elementName: String,
+            namespaceURI: String?,
+            qualifiedName qName: String?,
+            attributes: [String: String] = [:]
+        ) {
+            switch elementName {
+                case "key":
+                    let id = attributes["id"] ?? ""
+                    if let earlier = keys[id] {
+                        let later = "\(attributes["for"] ?? "") \(attributes["attr.name"] ?? "")"
+                        problem = problem ?? ReadProblem("key id \(id) declared for both \(earlier.domain) \(earlier.name) and \(later)")
+                    }
+                    keys[id] = (attributes["for"] ?? "", attributes["attr.name"] ?? "")
+                case "node", "edge": elements.append((elementName, [:]))
+                case "data":
+                    dataKey = attributes["key"]
+                    text = ""
+                default: break
+            }
+        }
+
+        func parser(_ parser: XMLParser, foundCharacters string: String) {
+            text += string
+        }
+
+        func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+            guard elementName == "data", let dataKey, !elements.isEmpty else { return }
+            // A data element whose key is missing or declared for the other kind of element cannot be read.
+            guard let key = keys[dataKey], key.domain == elements[elements.count - 1].kind else {
+                let named = keys[dataKey].map { "\($0.domain) \($0.name)" } ?? "no key"
+                problem = problem ?? ReadProblem("data key \(dataKey) in a \(elements[elements.count - 1].kind) names \(named)")
+                return
+            }
+            elements[elements.count - 1].data[key.name] = text
+            self.dataKey = nil
         }
     }
 #endif
