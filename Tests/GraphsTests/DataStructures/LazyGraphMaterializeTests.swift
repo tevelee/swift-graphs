@@ -83,4 +83,20 @@ struct LazyGraphMaterializeTests {
         #expect(edgeList.count == 3)
 
     }
+
+    /// Every traversal keeps each edge between discovered vertices once: iterative deepening listed tree edges
+    /// of every pass and dropped loops, and best-first listed tree edges only.
+    /// Found by `materializingALazyGraphKeepsEveryDiscoveredEdgeOnce`.
+    @Test func materializeKeepsEveryEdgeOnceWithAnyTraversal() {
+        let table = [[1, 2], [2], [2]]
+        let graph = LazyIncidenceGraph(neighbors: { table[$0] })
+
+        let deepening = graph.materialize(from: 0, using: .iterativelyDeepeningDFS())
+        let bestFirst = graph.materialize(from: 0, using: .bestFirst(heuristic: .uniform(0)))
+
+        #expect(deepening.vertexCount == 3)
+        #expect(deepening.edgeCount == 4)
+        #expect(bestFirst.vertexCount == 3)
+        #expect(bestFirst.edgeCount == 4)
+    }
 }
