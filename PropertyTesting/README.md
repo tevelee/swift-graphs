@@ -62,22 +62,24 @@ Expected results come from the edge list, not from the library. `GraphSpec` comp
 
 ## Properties
 
-79 tests in 24 suites. 59 draw generated inputs, nine of them for the certificate checks. The other 20 check fixed examples, enumerate every member of a graph family, or enumerate every small graph (the 15 bounded-exhaustive checks).
+93 tests in 31 suites. 73 draw generated inputs, nine of them for the certificate checks. The other 20 check fixed examples, enumerate every member of a graph family, or enumerate every small graph (the 15 bounded-exhaustive checks).
 
 | Area | Properties |
 |---|---|
-| Shortest paths | Dijkstra matches reference distances. Bellman–Ford and SPFA, and the point-to-point strategies (Dijkstra, uniform A*, bidirectional, Bellman–Ford), return valid shortest routes. Floyd–Warshall and Johnson match all pairs. A contraction hierarchy with a random vertex rank matches the reference. Unweighted distances count edges. Yen returns distinct loopless routes in cost order. Distances ignore insertion order. A reversed view swaps direction. Adding an edge never lengthens a distance. |
+| Shortest paths | Dijkstra matches reference distances. Bellman–Ford and SPFA, and the point-to-point strategies (Dijkstra, uniform A*, bidirectional, Bellman–Ford), return valid shortest routes. Floyd–Warshall and Johnson match all pairs. A contraction hierarchy with a random vertex rank matches the reference. Unweighted distances count edges. Yen returns distinct loopless routes in cost order, and they cost as much as the cheapest k loopless routes. `allPaths` lists every loopless route once, within `maxLength` edges when given. Distances ignore insertion order. A reversed view swaps direction. Adding an edge never lengthens a distance. |
 | Informed and signed paths | A* with random admissible, often inconsistent, heuristics returns shortest routes. Bellman–Ford, SPFA, Johnson and Floyd–Warshall handle negative edges with potential-shifted weights and no negative cycle. |
 | Connectivity | Tarjan and Kosaraju components are mutual reachability classes. DFS, union–find and `isConnected` match weak reachability. Cycle detection, Kahn and DFS agree with reachability. Topological orders respect every arc. Articulation points match vertex deletion. The bipartite check matches an exhaustive two-coloring. |
-| Optimization | Kruskal, Prim and Borůvka forests have minimum weight. Ford–Fulkerson, Edmonds–Karp and Dinic flows respect capacity and conservation and equal the minimum cut. Stoer–Wagner finds a global minimum cut. |
+| Optimization | Kruskal, Prim and Borůvka forests have minimum weight. Ford–Fulkerson, Edmonds–Karp and Dinic flows respect capacity and conservation and equal the minimum cut. Stoer–Wagner finds a global minimum cut. Successive Shortest Paths flows carry a residual-network certificate, and shifting costs by vertex potentials changes the optimum by exactly the flow times p(t) − p(s). |
 | Analysis | Greedy, DSatur and Welsh–Powell colorings are proper. Degree centrality counts outgoing edges. PageRank sums to one. Louvain reports the modularity of its own partition. A smallest-last ordering removes a minimum-degree vertex each time. |
-| Advanced | VF2 and both Weisfeiler–Lehman tests accept any relabeling. Bron–Kerbosch lists every maximal clique. Eulerian trails exist exactly when degrees balance. |
-| Serialization | JSON, GraphML and DOT reproduce their output after a round trip. |
-| Storage | Adjacency list, adjacency matrix, CSR and COO graphs follow a model through up to 40 random additions and removals. After every step the test compares counts, vertices, edges, endpoints and incident edges. |
+| Advanced | VF2 and both Weisfeiler–Lehman tests accept any relabeling. On relabeled pairs with degree-preserving arc swaps, about a quarter of them not isomorphic, they agree with a backtracking search. Bron–Kerbosch lists every maximal clique. Eulerian trails exist exactly when degrees balance. |
+| Planarity | The Left–Right embedding carries a certificate: a rotation system whose traced faces satisfy Euler's formula, or a K5 or K3,3 subdivision inside the graph. Boyer–Myrvold, Hopcroft–Tarjan and the Euler-formula test agree with it, and Chrobak–Payne drawings have no crossings and stay on the (2n − 4) × (n − 2) grid. Inputs are dense graphs on up to nine vertices, about one in seven of them non-planar, and triangulated grids of up to 36 vertices with extra edges. |
+| Serialization | JSON, GraphML and DOT reproduce their output after a round trip. Vertex names with quotes, backslashes, separators, arrows, braces, keywords, control characters and non-ASCII text survive every format. DOT ignores comments of every style. Property values, including NaN, infinities, −0 and text that XML must escape, survive JSON and GraphML, read back through Foundation's parsers. |
+| Storage | Adjacency list, adjacency matrix, CSR and COO graphs follow a model through up to 40 random additions and removals. After every step the test compares counts, vertices, edges, endpoints and incident edges. `BipartiteAdjacencyList` follows a model through random additions, removals and partition moves, including steps on removed vertices, and keeps every edge between its two partitions. |
 | Representations | Every graph type follows the laws of the protocols it adopts, described below. |
 | Trees and Hamiltonian walks | The DFS, BFS and single-pass tree checks match connectivity and edge count. Backtracking Hamiltonian cycles and paths match exhaustive search, and so do `hasHamiltonianCycle()` and `hasHamiltonianPath()` on dense directed graphs with loops and parallel arcs. |
 | Centrality | Betweenness, raw and normalized, matches an enumeration of shortest routes. With `isDirected: false` on a graph stored in both directions, it counts each unordered pair once. Eigenvector centrality is non-negative and scaled to a largest value of one. |
-| Events | Dijkstra examines each reachable vertex once, in distance order, finishes it, and reports one outcome for each outgoing edge. |
+| Events | Dijkstra examines each reachable vertex once, in distance order, finishes it, and reports one outcome for each outgoing edge. DFS events are replayed against an independent state: discoveries and finishes nest, and each examined edge is classified once as tree, back, forward or cross, as its target's state requires. |
+| Traversals | BFS lists the reachable vertices by distance and examines every edge in adjacency order. Preorder and postorder match the DFS events. Depth-limited DFS and iterative deepening reach exactly the vertices within the bound, and iterative deepening lists them by distance. Traversal policies confine BFS, DFS and both bounded searches to the allowed edges. |
 
 ## Representation laws
 
@@ -141,7 +143,7 @@ Options 1 and 2 run in `swift test` today. Option 3 is the next step if formal a
 
 ## Runs
 
-Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first five rows ran while a mutation-testing run shared the machine, the last four on an idle machine. Times are Swift Testing's reported duration, which excludes the build.
+Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first five rows ran while a mutation-testing run shared the machine, the last six on an idle machine. Times are Swift Testing's reported duration, which excludes the build.
 
 | Inputs per property | Properties | Generated inputs | Test time |
 |---:|---:|---:|---:|
@@ -154,8 +156,10 @@ Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first 
 | 10,000 | all 77 | 514,000, plus 1,356 enumerated graphs | 150 s |
 | 100 | all 79 | 5,340, plus 1,356 enumerated graphs | 3.5 s |
 | 10,000 | all 79 | 534,000, plus 1,356 enumerated graphs | 225 s |
+| 100 | all 93 | 6,740, plus 1,356 enumerated graphs | 2.9 s |
+| 10,000 | all 93 | 674,000, plus 1,356 enumerated graphs | 225 s |
 
-All runs passed on the current library, apart from the known issues below. At 100 inputs the certificate checks take most of the time. At 10,000 the slowest is `hamiltonianDefaultsMatchExhaustiveSearch` (225 s): the library's backtracking search explores a neighbor once per parallel arc, and the property's dense graphs have many. Stoer–Wagner and all-pairs distances on large graphs follow (130 to 160 s, in parallel). `EXHAUSTIVE=full` adds about half a minute. The package's whole `swift test --enable-all-traits` goes from 3.8 s to 5.6 s with this target.
+All runs passed on the current library, apart from the known issues below. At 100 inputs the certificate checks take most of the time. At 10,000 the slowest is `hamiltonianDefaultsMatchExhaustiveSearch` (225 s): the library's backtracking search explores a neighbor once per parallel arc, and the property's dense graphs have many. Stoer–Wagner and all-pairs distances on large graphs follow (150 to 175 s, in parallel). `EXHAUSTIVE=full` adds about half a minute. The package's whole `swift test --enable-all-traits` goes from 3.8 s to 5.6 s with this target.
 
 ## Historical bug replay
 
@@ -183,14 +187,29 @@ Notes on the misses and the crash:
 
 ## Defects found
 
-The suite found two defects and two inconsistencies. The defects are fixed on this branch, and their tests are now plain tests. The inconsistencies need a decision about intended behavior, so the suite records them as known issues with `withKnownIssue`. Those pass today and fail once fixed, so a fix shows up as a test to update.
+The suite found ten defects and two inconsistencies. The defects are fixed on this branch, each in its own commit with a regression test in `Tests/GraphsTests`. The inconsistencies need a decision about intended behavior, so the suite records them as known issues with `withKnownIssue`. Those pass today and fail once fixed, so a fix shows up as a test to update.
 
 | Area | Finding | Found by | Status |
 |---|---|---|---|
 | Hamiltonian | `hasHamiltonianCycle()` and `hasHamiltonianPath()` returned `true` when Dirac's or Ore's condition held. Both checks read `degree(of:)`, which adds in- and out-degree and counts loops and parallel arcs, while the search behind them follows arcs. A path of three vertices stored in both directions reported a Hamiltonian cycle, and a triangle with an isolated vertex reported a Hamiltonian path. | Comparison with exhaustive search | Fixed in `496b3a9`: the checks use the directed forms of the theorems (Ghouila-Houri and Woodall) over distinct successors and predecessors |
 | Betweenness | With `isDirected: false`, the sums over ordered pairs were not halved, and normalization divided them by the unordered pair count. The center of a three-vertex path scored 2, while the documentation promises values in [0, 1]. | Comparison with enumerated routes | Fixed in `1e86ece`: each unordered pair counts once |
+| DOT reader | The reader split its input at every semicolon and took the first brace as the body, even inside quoted names. A vertex named `a;b` came back as several vertices and stray edges. | Round trips of generated vertex names | Fixed in `7acb172` |
+| DOT writer | Names were bare unless they held a space, a quote or a backslash. Empty names, tabs, newlines, `node`, `a->b` and `[a]` were dropped or split into extra edges on reading. | Round trips of generated vertex names | Fixed in `1a41d59`: only ASCII identifiers that are not keywords, and numbers, stay bare |
+| GraphML writer | Vertex ids, edge endpoints and key names were not escaped. A vertex named `a"b`, `<` or `&` made output no XML parser accepts, and tabs or line breaks in an id came back as spaces. | Round trips of generated vertex names | Fixed in `14034c7`; characters XML 1.0 cannot hold throw `encodingFailed` |
+| DOT reader | The documentation says comments are ignored, but the words of `//`, `/* */` and `#` comments became vertices and edges. One `//` line turned a one-vertex graph into six vertices and four edges. | Comments inserted into written graphs | Fixed in `4564947` |
+| JSON writer | Property values went straight to `JSONSerialization`, which stops the process with an Objective-C exception on values it cannot write. A NaN or infinite weight, or any struct value, crashed the caller. | Property values in both formats | Fixed in `44de1f3`: values pass through `JSONEncoder`, and unwritable ones throw |
+| GraphML writer | Vertex and edge keys were both numbered from `d0`. Readers look keys up by id, so a vertex label was read as an edge weight. | Property values read back through `XMLParser` | Fixed in `57a14ac` |
+| `BipartiteAdjacencyList` | `move(vertex:to:)` recorded a partition for any descriptor, so moving a removed vertex put it back into `leftPartition()` or `rightPartition()`. | Model of random steps | Fixed in `03cd4f0`: the move does nothing |
+| `BipartiteAdjacencyList` | Every neighbor of a vertex is in the other partition, so after `move(vertex:to:)` each of its edges joined one partition, which `addEdge` forbids. Shrunk to: add `v0` on the left and `v1` on the right, add `v0 → v1`, move `v1` to the left. | Model of random steps | Fixed in `45d7250`: a move to the other partition removes the vertex's edges, as the protocol now documents |
 | `MemoizedGraph` | `adjacentVertices(of:)` returns successors only, while its `AdjacencyList` base also returns predecessors. | Representation laws | Known issue |
 | Graph families | Path, cycle, star, wheel, hypercube, ladder and complete bipartite graphs conform to `BidirectionalGraph` but list only successors as adjacent vertices, unlike the protocol default. The documentation does not say which is intended. | Representation laws | Known issue |
+
+Areas checked without finding a defect: planarity and planar drawings, minimum-cost flow, isomorphism on look-alike pairs, Yen and `allPaths`, and BFS, DFS and depth-bounded traversals. Each of those properties was confirmed by injecting a bug into the library, watching the property fail on a small graph, and reverting.
+
+Two behaviors are consistent but undocumented, so the properties follow the library:
+
+- `allPaths(from: v, to: v)` lists the cycles through `v` and not the empty route, as `AllPathsTests` specifies, while `shortestPath(from: v, to: v)` returns the empty route and Yen returns no routes.
+- `TraversalResult.edges` means something different per strategy. On the arcs 0→1, 1→2, 0→2 from 0, BFS and DFS list every examined edge `[0→1, 0→2, 1→2]`, depth-limited DFS lists tree edges including re-opened ones, best-first lists tree edges `[0→1, 0→2]`, and iterative deepening lists the tree edges of every pass, `[0→1, 0→2, 0→1, 1→2, 0→2]`. Unit tests fix the DFS and depth-limited meanings; the repeats from iterative deepening are not tested and are likely unintended.
 
 ## Mutation survivors
 
@@ -217,4 +236,4 @@ Most of the 100 fell to the laws for graph families. `Verification/` kills 15 mo
 
 ## When to use which
 
-Use these properties for fast feedback in `swift test`. All 79 tests take about three and a half seconds at the default 100 inputs, so they fit the normal test loop and CI. Run `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` nightly. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.
+Use these properties for fast feedback in `swift test`. All 93 tests take about three seconds at the default 100 inputs, so they fit the normal test loop and CI. Run `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` nightly. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.
