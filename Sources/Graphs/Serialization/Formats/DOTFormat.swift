@@ -184,9 +184,10 @@
         /// the reconstructed graph assigns its own descriptors. Attribute blocks (`[…]`), default
         /// `graph`/`node`/`edge` statements, and comments are ignored.
         public func deserialize(_ data: Data, into graph: inout G) throws {
-            guard let text = String(data: data, encoding: .utf8) else {
+            guard let input = String(data: data, encoding: .utf8) else {
                 throw SerializationError.invalidFormat("DOT input is not valid UTF-8")
             }
+            let text = Self.removingComments(input)
             guard let open = Self.unquotedIndices(of: "{", in: text[...]).first, let close = text.lastIndex(of: "}"), open < close else {
                 throw SerializationError.invalidFormat("DOT input missing a '{ … }' body")
             }
@@ -232,6 +233,53 @@
 
         /// Extracts the vertex identifiers from a single DOT statement, unquoting as needed and
         /// stopping at any trailing attribute block (`[…]`). Edge operators (`->`, `--`) are skipped.
+        /// `text` without comments outside quoted strings: `//` to the end of the line, `/* … */`,
+        /// and lines that start with `#`, which Graphviz treats as C preprocessor output.
+        @usableFromInline
+        static func removingComments(_ text: String) -> String {
+            let characters = Array(text)
+            var result = ""
+            var index = 0
+            var inQuotes = false
+            var atLineStart = true
+            func skipToEndOfLine() {
+                while index < characters.count && !characters[index].isNewline { index += 1 }
+            }
+            while index < characters.count {
+                let current = characters[index]
+                let next = index + 1 < characters.count ? characters[index + 1] : nil
+                if inQuotes {
+                    result.append(current)
+                    if current == "\\", let next {
+                        result.append(next)
+                        index += 1
+                    } else if current == "\"" {
+                        inQuotes = false
+                    }
+                } else if atLineStart && current == "#" {
+                    skipToEndOfLine()
+                    continue
+                } else if current == "/" && next == "/" {
+                    skipToEndOfLine()
+                    continue
+                } else if current == "/" && next == "*" {
+                    index += 2
+                    while index < characters.count && !(characters[index] == "*" && index + 1 < characters.count && characters[index + 1] == "/") {
+                        index += 1
+                    }
+                    index = min(index + 2, characters.count)
+                    result.append(" ")
+                    continue
+                } else {
+                    if current == "\"" { inQuotes = true }
+                    result.append(current)
+                }
+                atLineStart = characters[index].isNewline
+                index += 1
+            }
+            return result
+        }
+
         /// Positions of `character` outside double-quoted strings. A backslash escapes the next character inside quotes.
         @usableFromInline
         static func unquotedIndices(of character: Character, in text: Substring) -> [String.Index] {
