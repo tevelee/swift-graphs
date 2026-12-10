@@ -32,7 +32,7 @@ Expected results come from the edge list, not from the library. `GraphSpec` comp
 
 ## Properties
 
-77 tests in 24 suites. 57 draw generated inputs, nine of them for the certificate checks. The other 20 check fixed examples, enumerate every member of a graph family, or enumerate every small graph (the 15 bounded-exhaustive checks).
+79 tests in 24 suites. 59 draw generated inputs, nine of them for the certificate checks. The other 20 check fixed examples, enumerate every member of a graph family, or enumerate every small graph (the 15 bounded-exhaustive checks).
 
 | Area | Properties |
 |---|---|
@@ -45,8 +45,8 @@ Expected results come from the edge list, not from the library. `GraphSpec` comp
 | Serialization | JSON, GraphML and DOT reproduce their output after a round trip. |
 | Storage | Adjacency list, adjacency matrix, CSR and COO graphs follow a model through up to 40 random additions and removals. After every step the test compares counts, vertices, edges, endpoints and incident edges. |
 | Representations | Every graph type follows the laws of the protocols it adopts, described below. |
-| Trees and Hamiltonian walks | The DFS, BFS and single-pass tree checks match connectivity and edge count. Backtracking Hamiltonian cycles and paths match exhaustive search. |
-| Centrality | Betweenness, raw and normalized, matches an enumeration of shortest routes. Eigenvector centrality is non-negative and scaled to a largest value of one. |
+| Trees and Hamiltonian walks | The DFS, BFS and single-pass tree checks match connectivity and edge count. Backtracking Hamiltonian cycles and paths match exhaustive search, and so do `hasHamiltonianCycle()` and `hasHamiltonianPath()` on dense directed graphs with loops and parallel arcs. |
+| Centrality | Betweenness, raw and normalized, matches an enumeration of shortest routes. With `isDirected: false` on a graph stored in both directions, it counts each unordered pair once. Eigenvector centrality is non-negative and scaled to a largest value of one. |
 | Events | Dijkstra examines each reachable vertex once, in distance order, finishes it, and reports one outcome for each outgoing edge. |
 
 ## Representation laws
@@ -75,7 +75,7 @@ The checks cover the representation laws for the adjacency list, its reversed an
 
 Two results:
 
-- The smallest counterexamples for the Hamiltonian defect below: `hasHamiltonianCycle()` on the path 1–0–2, and `hasHamiltonianPath()` on the two disjoint edges 0–3 and 1–2. Random testing had shrunk the second to a triangle with an isolated vertex.
+- The smallest counterexamples for the Hamiltonian defect below: `hasHamiltonianCycle()` on the path 1–0–2, and `hasHamiltonianPath()` on the two disjoint edges 0–3 and 1–2, both stored in both directions. Random testing had shrunk the second to a triangle with an isolated vertex. While fixing the defect, the check was widened from undirected graphs to every directed graph, and it found a smaller one: a single arc 0→2 beside a loop at vertex 1, which met Ore's condition because the loop counted twice toward the degree.
 - For a graph with no vertices, `isConnected()` and all three `isTree` strategies return `true`. The code does this on purpose, but the documentation does not say so. The reference follows the library.
 
 ## Certificate checks
@@ -111,7 +111,7 @@ Options 1 and 2 run in `swift test` today. Option 3 is the next step if formal a
 
 ## Runs
 
-Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first five rows ran while a mutation-testing run shared the machine, the last two on an idle machine. Times are Swift Testing's reported duration, which excludes the build.
+Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first five rows ran while a mutation-testing run shared the machine, the last four on an idle machine. Times are Swift Testing's reported duration, which excludes the build.
 
 | Inputs per property | Properties | Generated inputs | Test time |
 |---:|---:|---:|---:|
@@ -122,8 +122,10 @@ Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first 
 | 10,000 | all 53 | 480,000 | 46 s |
 | 100 | all 77 | 5,140, plus 1,356 enumerated graphs | 2.0 s |
 | 10,000 | all 77 | 514,000, plus 1,356 enumerated graphs | 150 s |
+| 100 | all 79 | 5,340, plus 1,356 enumerated graphs | 3.5 s |
+| 10,000 | all 79 | 534,000, plus 1,356 enumerated graphs | 225 s |
 
-All runs passed on the current library, apart from the known issues below. At 100 inputs the certificate checks take most of the time. At 10,000 the slowest are Stoer–Wagner and all-pairs distances on large graphs (about 130 s each, in parallel), then Hopcroft–Karp, the graph products and point-to-point routes. `EXHAUSTIVE=full` adds about half a minute. The package's whole `swift test --enable-all-traits` goes from 3.8 s to 5.6 s with this target.
+All runs passed on the current library, apart from the known issues below. At 100 inputs the certificate checks take most of the time. At 10,000 the slowest is `hamiltonianDefaultsMatchExhaustiveSearch` (225 s): the library's backtracking search explores a neighbor once per parallel arc, and the property's dense graphs have many. Stoer–Wagner and all-pairs distances on large graphs follow (130 to 160 s, in parallel). `EXHAUSTIVE=full` adds about half a minute. The package's whole `swift test --enable-all-traits` goes from 3.8 s to 5.6 s with this target.
 
 ## Historical bug replay
 
@@ -151,14 +153,14 @@ Notes on the misses and the crash:
 
 ## Defects found
 
-The suite records four inconsistencies as known issues with `withKnownIssue`. They pass today and fail once fixed, so a fix shows up as a test to update.
+The suite found two defects and two inconsistencies. The defects are fixed on this branch, and their tests are now plain tests. The inconsistencies need a decision about intended behavior, so the suite records them as known issues with `withKnownIssue`. Those pass today and fail once fixed, so a fix shows up as a test to update.
 
-| Area | Finding | Found by |
-|---|---|---|
-| Hamiltonian | `hasHamiltonianCycle()` and `hasHamiltonianPath()` return `true` when Dirac's or Ore's condition holds. Both read `degree(of:)`, which adds in- and out-degree, so an undirected graph stored in both directions passes with every degree doubled. A path of three vertices reports a Hamiltonian cycle, and a triangle with an isolated vertex reports a Hamiltonian path. | Comparison with exhaustive search |
-| Betweenness | With `isDirected: false`, normalization divides by the unordered pair count but sums over ordered pairs. The center of a three-vertex path scores 2, while the documentation promises values in [0, 1]. | Comparison with enumerated routes |
-| `MemoizedGraph` | `adjacentVertices(of:)` returns successors only, while its `AdjacencyList` base also returns predecessors. | Representation laws |
-| Graph families | Path, cycle, star, wheel, hypercube, ladder and complete bipartite graphs conform to `BidirectionalGraph` but list only successors as adjacent vertices, unlike the protocol default. The documentation does not say which is intended. | Representation laws |
+| Area | Finding | Found by | Status |
+|---|---|---|---|
+| Hamiltonian | `hasHamiltonianCycle()` and `hasHamiltonianPath()` returned `true` when Dirac's or Ore's condition held. Both checks read `degree(of:)`, which adds in- and out-degree and counts loops and parallel arcs, while the search behind them follows arcs. A path of three vertices stored in both directions reported a Hamiltonian cycle, and a triangle with an isolated vertex reported a Hamiltonian path. | Comparison with exhaustive search | Fixed in `496b3a9`: the checks use the directed forms of the theorems (Ghouila-Houri and Woodall) over distinct successors and predecessors |
+| Betweenness | With `isDirected: false`, the sums over ordered pairs were not halved, and normalization divided them by the unordered pair count. The center of a three-vertex path scored 2, while the documentation promises values in [0, 1]. | Comparison with enumerated routes | Fixed in `1e86ece`: each unordered pair counts once |
+| `MemoizedGraph` | `adjacentVertices(of:)` returns successors only, while its `AdjacencyList` base also returns predecessors. | Representation laws | Known issue |
+| Graph families | Path, cycle, star, wheel, hypercube, ladder and complete bipartite graphs conform to `BidirectionalGraph` but list only successors as adjacent vertices, unlike the protocol default. The documentation does not say which is intended. | Representation laws | Known issue |
 
 ## Mutation survivors
 
@@ -185,4 +187,4 @@ Most of the 100 fell to the laws for graph families. `Verification/` kills 15 mo
 
 ## When to use which
 
-Use these properties for fast feedback in `swift test`. All 77 tests take about two seconds at the default 100 inputs, so they fit the normal test loop and CI. Run `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` nightly. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.
+Use these properties for fast feedback in `swift test`. All 79 tests take about three and a half seconds at the default 100 inputs, so they fit the normal test loop and CI. Run `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` nightly. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.

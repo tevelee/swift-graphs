@@ -19,13 +19,28 @@ extension GraphSpec {
     }
 
     /// Whether some order of all vertices follows arcs, optionally returning to the first vertex.
+    ///
+    /// Held–Karp dynamic programming: `ends[set]` holds the vertices where a walk through exactly
+    /// the vertices in `set` can end. A closed walk may start anywhere, so it starts at vertex 0.
     func hasHamiltonianWalk(closed: Bool) -> Bool {
-        let present = Set(arcs.map { [$0.source, $0.target] })
-        func extend(_ path: [Int], _ used: Set<Int>) -> Bool {
-            if path.count == vertexCount { return !closed || present.contains([path.last!, path[0]]) }
-            return vertices.contains { v in !used.contains(v) && present.contains([path.last!, v]) && extend(path + [v], used.union([v])) }
+        let n = vertexCount
+        guard n > 0 else { return false }
+        var successors = [Int](repeating: 0, count: n)
+        for arc in arcs { successors[arc.source] |= 1 << arc.target }
+        var ends = [Int](repeating: 0, count: 1 << n)
+        for start in closed ? [0] : Array(vertices) { ends[1 << start] |= 1 << start }
+        for set in 1 ..< (1 << n) where ends[set] != 0 {
+            for v in vertices where ends[set] & (1 << v) != 0 {
+                var next = successors[v] & ~set
+                while next != 0 {
+                    let w = next.trailingZeroBitCount
+                    ends[set | (1 << w)] |= 1 << w
+                    next &= next - 1
+                }
+            }
         }
-        return vertices.contains { extend([$0], [$0]) }
+        let last = ends[(1 << n) - 1]
+        return closed ? vertices.contains { last & (1 << $0) != 0 && successors[$0] & 1 != 0 } : last != 0
     }
 
     /// Brandes' quantity by enumeration: for every ordered pair s ≠ t, the fraction of shortest
