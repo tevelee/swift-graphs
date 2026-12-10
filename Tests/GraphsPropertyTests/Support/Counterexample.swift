@@ -105,6 +105,13 @@ struct Counterexample {
     var actual: String
     /// Optional Swift condition on `result` that the regression test expects, such as `result == nil`.
     var assertion: String?
+    /// Replaces the edge-list description of the input, for inputs that are more than a graph.
+    var input: String?
+    /// Swift lines that build `graph` (and `v`) in the regression test, replacing the default
+    /// construction of a `representation` from `spec` with `weight` edge properties.
+    var setup: [String]?
+    /// Swift lines that run before `let result = call` in the regression test.
+    var steps: [String] = []
 
     /// The report recorded as the issue's comment.
     var report: String {
@@ -112,7 +119,7 @@ struct Counterexample {
             summary,
             "  representation  \(representation)",
             "  call            \(call)",
-            "  input           \(spec.listing)",
+            "  input           \(input ?? spec.listing)",
             "  expected        \(expected)",
             "  actual          \(actual)",
         ]
@@ -129,17 +136,20 @@ struct Counterexample {
     /// `weight` edge property is defined.
     var regressionTest: String {
         let name = (Test.current?.name ?? "counterexample").replacingOccurrences(of: "()", with: "")
-        var body = [
-            "@Test func \(name)Counterexample() {",
-            "    var graph = \(representation)()",
-            "    let v = (0 ..< \(spec.vertexCount)).map { _ in graph.addVertex() }",
-        ]
-        let usesEdges = call.contains("e[")
-        if usesEdges { body.append("    var e: [\(representation).EdgeDescriptor] = []") }
-        for arc in spec.arcs {
-            let add = "graph.addEdge(from: v[\(arc.source)], to: v[\(arc.target)]) { $0.weight = \(arc.weight) }"
-            body.append(usesEdges ? "    e.append(\(add)!)" : "    \(add)")
+        var body = ["@Test func \(name)Counterexample() throws {"]
+        if let setup {
+            body += setup.map { "    " + $0 }
+        } else {
+            body.append("    var graph = \(representation)()")
+            body.append("    let v = (0 ..< \(spec.vertexCount)).map { _ in graph.addVertex() }")
+            let usesEdges = call.contains("e[")
+            if usesEdges { body.append("    var e: [\(representation).EdgeDescriptor] = []") }
+            for arc in spec.arcs {
+                let add = "graph.addEdge(from: v[\(arc.source)], to: v[\(arc.target)]) { $0.weight = \(arc.weight) }"
+                body.append(usesEdges ? "    e.append(\(add)!)" : "    \(add)")
+            }
         }
+        body += steps.map { "    " + $0 }
         body.append("    let result = \(call)")
         body.append("    // expected: \(expected)")
         body.append("    // actual:   \(actual)")
@@ -153,6 +163,24 @@ struct Counterexample {
 func verify(_ holds: Bool, else counterexample: @autoclosure () -> Counterexample, sourceLocation: SourceLocation = #_sourceLocation) {
     guard !holds else { return }
     Issue.record(Comment(rawValue: counterexample().report), sourceLocation: sourceLocation)
+}
+
+/// `text` as a Swift string literal.
+func swiftLiteral(_ text: String) -> String {
+    var result = "\""
+    for scalar in text.unicodeScalars {
+        switch scalar {
+            case "\\": result += "\\\\"
+            case "\"": result += "\\\""
+            case "\n": result += "\\n"
+            case "\r": result += "\\r"
+            case "\t": result += "\\t"
+            case _ where scalar.value < 0x20 || scalar.value == 0x7F:
+                result += "\\u{\(String(scalar.value, radix: 16))}"
+            default: result.unicodeScalars.append(scalar)
+        }
+    }
+    return result + "\""
 }
 
 extension GraphSpec {
