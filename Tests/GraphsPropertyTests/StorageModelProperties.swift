@@ -20,8 +20,8 @@ enum Step: Hashable, Sendable, CustomTestStringConvertible {
 
     /// Up to 40 steps, mostly additions so graphs grow before they shrink.
     static var sequences: Generator<[Step], some SendableSequenceType> {
-        zip(Gen.int(in: 0 ... 9), Gen.int(in: 0 ... 15), Gen.int(in: 0 ... 15)).array(of: 0 ... 40)
-            .map { raw in
+        zip(Replay.probe, zip(Gen.int(in: 0 ... 9), Gen.int(in: 0 ... 15), Gen.int(in: 0 ... 15)).array(of: 0 ... 40))
+            .map { _, raw in
                 raw.map { kind, a, b in
                     switch kind {
                         case 0 ... 2: .addVertex
@@ -109,6 +109,7 @@ private func compare<G: MutableGraph & BidirectionalGraph & VertexListGraph & Ed
 }
 
 /// Stateful, model-based tests: random sequences of additions and removals on every mutable storage backend.
+@Suite(.replaySeed)
 struct StorageModelProperties {
 
     @Test func adjacencyListMatchesTheModel() async {

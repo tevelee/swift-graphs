@@ -11,6 +11,7 @@ extension Built {
     fileprivate func endpoints(_ arcs: [Arc]) -> [Endpoints<Vertex>] { arcs.map { Endpoints(vertices[$0.source], vertices[$0.target]) } }
 }
 
+@Suite(.replaySeed)
 struct RepresentationProperties {
     @Test func adjacencyListFollowsEveryLaw() async {
         await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
@@ -140,7 +141,8 @@ struct RepresentationProperties {
 
     @Test func productsMatchTheirDefinitions() async {
         let factor = GraphGen.graph(edges: 0 ... 6, loops: false, parallel: false)
-        await propertyCheck(count: iterations, input: factor, factor) { left, right in
+        let secondFactor = GraphGen.graph(edges: 0 ... 6, loops: false, parallel: false, recordsSeed: false)
+        await propertyCheck(count: iterations, input: factor, secondFactor) { left, right in
             let g = Built(left)
             let h = Built(right)
             typealias Product = Pair<Vertex, Vertex>
@@ -274,6 +276,7 @@ extension GraphSpec {
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+    @Suite(.replaySeed)
     struct GridGraphLaws {
         @Test func gridsConnectNeighborsInTheAllowedDirections() {
             let steps: [(GridDirection, Int, Int)] = [

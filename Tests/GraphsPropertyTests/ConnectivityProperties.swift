@@ -4,6 +4,7 @@
     import Testing
 
     /// Component, cycle and ordering results checked against reachability over the generated edge list.
+    @Suite(.replaySeed)
     struct ConnectivityProperties {
 
         @Test func strongComponentsAreMutualReachabilityClasses() async {

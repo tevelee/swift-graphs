@@ -16,6 +16,7 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Suite(.replaySeed)
     struct InformedAndSignedPathProperties {
 
         /// Admissible heuristics never overestimate the remaining distance. They need not be consistent,
@@ -69,7 +70,7 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
 #endif
 
 /// A graph is bipartite exactly when some two-coloring separates the endpoints of every edge. A loop rules that out.
-@Test func bipartiteCheckMatchesExhaustiveTwoColoring() async {
+@Test(.replaySeed) func bipartiteCheckMatchesExhaustiveTwoColoring() async {
     await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
         let built = Built(spec)
         let expected = (0 ..< (1 << spec.vertexCount)).contains { mask in
@@ -80,6 +81,7 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    @Suite(.replaySeed)
     struct PartitionAndOrderingProperties {
 
         /// The reported modularity must be the modularity of the partition that is returned with it.

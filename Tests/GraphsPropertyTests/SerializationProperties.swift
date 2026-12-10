@@ -4,6 +4,7 @@
     import Testing
 
     /// Writing a graph, reading it back and writing it again must reproduce the first output.
+    @Suite(.replaySeed)
     struct SerializationProperties {
 
         @Test func structuralRoundTripsReproduceTheirOutput() async throws {

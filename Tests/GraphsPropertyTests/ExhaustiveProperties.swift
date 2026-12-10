@@ -78,6 +78,7 @@ where Components.Element: Sequence<Built.Vertex> {
     return Set(groups.map(Set.init))
 }
 
+@Suite(.replaySeed)
 struct ExhaustiveRepresentationChecks {
     @Test func representationsFollowEveryLaw() {
         everyGraph(SmallGraphs.simple + SmallGraphs.multi, "AdjacencyList and its views") { spec in
@@ -111,6 +112,7 @@ struct ExhaustiveRepresentationChecks {
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    @Suite(.replaySeed)
     struct ExhaustiveConnectivityChecks {
         @Test func componentsMatchReachability() {
             everyGraph(SmallGraphs.simple + SmallGraphs.multi, "components") { spec in
@@ -178,6 +180,7 @@ struct ExhaustiveRepresentationChecks {
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    @Suite(.replaySeed)
     struct ExhaustiveAdvancedChecks {
         @Test func hamiltonianSearchesMatchEnumeration() {
             everyGraph(SmallGraphs.simple.filter { $0.vertexCount > 0 }, "backtracking Hamiltonian search") { base in
@@ -243,6 +246,7 @@ struct ExhaustiveRepresentationChecks {
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    @Suite(.replaySeed)
     struct ExhaustiveAnalysisChecks {
         @Test func coloringsAreProper() {
             everyGraph(SmallGraphs.loopless, "colorings") { spec in
@@ -283,6 +287,7 @@ struct ExhaustiveRepresentationChecks {
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Suite(.replaySeed)
     struct ExhaustivePathChecks {
         @Test func distancesMatchTheReference() {
             everyGraph(SmallGraphs.weighted + SmallGraphs.multi, "distances") { spec in
@@ -340,6 +345,7 @@ struct ExhaustiveRepresentationChecks {
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    @Suite(.replaySeed)
     struct ExhaustiveOptimizationChecks {
         @Test func spanningForestsHaveMinimumWeight() {
             everyGraph(SmallGraphs.weighted + SmallGraphs.multi, "spanning forests") { spec in

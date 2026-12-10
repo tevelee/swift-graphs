@@ -5,6 +5,7 @@
 
     /// Shortest-path strategies checked against a Bellman–Ford pass over the generated edge list,
     /// against each other, and under transformations that must not change the answer.
+    @Suite(.replaySeed)
     struct ShortestPathProperties {
 
         @Test func dijkstraDistancesMatchReference() async {

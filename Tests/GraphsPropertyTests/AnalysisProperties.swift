@@ -4,6 +4,7 @@ import Testing
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     /// Coloring and centrality results checked against their defining conditions.
+    @Suite(.replaySeed)
     struct AnalysisProperties {
 
         @Test func coloringStrategiesProduceProperColorings() async {
@@ -51,6 +52,7 @@ import Testing
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
     /// Isomorphism, clique and Eulerian results checked against relabeling and exhaustive enumeration.
+    @Suite(.replaySeed)
     struct AdvancedProperties {
 
         /// Renaming vertices yields an isomorphic graph. Each strategy must find a bijection that preserves every arc and its multiplicity.

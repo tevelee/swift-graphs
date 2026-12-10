@@ -70,6 +70,7 @@ extension GraphSpec {
 private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(1, abs(a), abs(b)) }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    @Suite(.replaySeed)
     struct TreeProperties {
         /// An undirected multigraph is a tree exactly when it is connected and has one edge fewer than vertices.
         @Test func treeStrategiesMatchConnectivityAndEdgeCount() async {
@@ -85,6 +86,7 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    @Suite(.replaySeed)
     struct HamiltonianProperties {
         @Test func hamiltonianSearchesMatchExhaustiveSearch() async {
             await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 12, loops: false, parallel: false)) { spec in
@@ -135,6 +137,7 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    @Suite(.replaySeed)
     struct CentralityProperties {
         @Test func betweennessMatchesEnumeratedShortestRoutes() async {
             await propertyCheck(count: iterations, input: GraphGen.graph(loops: false)) { spec in
@@ -202,6 +205,7 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Suite(.replaySeed)
     struct ObservationProperties {
         /// Dijkstra settles each vertex once, in order of distance, and reports every outgoing edge of it.
         @Test func dijkstraEventsFollowTheSettlingOrder() async {

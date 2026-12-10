@@ -14,7 +14,37 @@ EXHAUSTIVE=full swift test --enable-all-traits --filter Exhaustive
 
 Without `--enable-all-traits` the trait-gated suites compile out and only the remaining suites run. `PROPERTY_ITERATIONS` sets the number of inputs for each property. The default is 100. `EXHAUSTIVE=full` raises the size bound of the bounded-exhaustive checks.
 
-A failure prints the shrunk input and a seed:
+## Reproduce a failure
+
+A property that reports through `verify(_:else:)` prints a counterexample: the library type, the call, the shrunk input, the expected and actual answers, the seed, a replay command and a regression test. This report came from the bidirectional Dijkstra mutant that only the certificate checks catch, injected for the demonstration:
+
+```text
+bidirectional Dijkstra returned a wrong route from 3 to 7
+  representation  AdjacencyList
+  call            graph.shortestPath(from: v[3], to: v[7], using: .bidirectionalDijkstra(weight: .property(\.weight)))
+  input           20 vertices; 6→2 w0, 8→6 w0, 3→8 w0, 3→7 w1, 7→6 w0, 2→7 w0, 6→3 w0
+  expected        a route of cost 0 (certified distances)
+  actual          3 → 7 via edges [3], cost 1
+  seed            +hTBUh9nIvqA4fYGQF2iWUIxu68m5BnF0EKcIPJNII0=
+  replay          PROPERTY_SEED='+hTBUh9nIvqA4fYGQF2iWUIxu68m5BnF0EKcIPJNII0=' swift test --enable-all-traits --filter 'pointToPointRoutesMatchCertifiedDistances'
+  regression test (for Tests/GraphsTests):
+      @Test func pointToPointRoutesMatchCertifiedDistancesCounterexample() {
+          var graph = AdjacencyList()
+          let v = (0 ..< 20).map { _ in graph.addVertex() }
+          graph.addEdge(from: v[6], to: v[2]) { $0.weight = 0 }
+          ...
+          let result = graph.shortestPath(from: v[3], to: v[7], using: .bidirectionalDijkstra(weight: .property(\.weight)))
+          // expected: a route of cost 0 (certified distances)
+          // actual:   3 → 7 via edges [3], cost 1
+          #expect(result.map { $0.edges.reduce(0.0) { $0 + graph[$1].weight } } == 0)
+      }
+```
+
+The replay command reruns the failing input and its shrinking without editing a test. `PROPERTY_SEED` also accepts PropertyBased's own `.fixedSeed("…")` hint pasted whole, so properties that still use plain `#expect` replay the same way. A replay that no longer fails records one extra issue, “A fixed seed was used, but no expectation failure occured”, which confirms a fix. The regression test compiles in `Tests/GraphsTests`, where the `weight` edge property is defined. It failed with the mutant in place and passed once the mutant was reverted.
+
+The seed comes from `Replay.probe`, which every `GraphGen` generator draws first. It reads the random state without consuming it, so the seeds of earlier runs still reproduce their inputs. A property whose second input is also a graph passes `recordsSeed: false` to that generator.
+
+Plain `#expect` properties still print the shrunk input and a seed:
 
 ```text
 Failure occured with input GraphSpec(1 vertices; 0→0:0).

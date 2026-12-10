@@ -16,8 +16,8 @@ let largeIterations = max(20, iterations / 5)
 extension GraphGen {
     /// Directed multigraphs with up to 60 vertices and 360 edges.
     static func large(weights: ClosedRange<Int> = 0 ... 20, loops: Bool = true) -> Generator<GraphSpec, some SendableSequenceType> {
-        zip(Gen.int(in: 1 ... 60), zip(Gen.int(in: 0 ... 59), Gen.int(in: 0 ... 59), Gen.int(in: weights)).array(of: 0 ... 360))
-            .map { span, raw in
+        zip(Replay.probe, Gen.int(in: 1 ... 60), zip(Gen.int(in: 0 ... 59), Gen.int(in: 0 ... 59), Gen.int(in: weights)).array(of: 0 ... 360))
+            .map { _, span, raw in
                 let arcs = raw.compactMap { source, target, weight -> Arc? in
                     let arc = Arc(source: source % span, target: target % span, weight: weight)
                     return loops || arc.source != arc.target ? arc : nil
@@ -199,7 +199,7 @@ enum Certificates {
 
 /// The checkers are the trusted part, so they are tested in both directions: they accept the
 /// reference answers and reject answers that are wrong by a small change.
-@Test func checkersAcceptReferenceAnswersAndRejectWrongOnes() async {
+@Test(.replaySeed) func checkersAcceptReferenceAnswersAndRejectWrongOnes() async {
     await propertyCheck(count: iterations, input: GraphGen.graph(weights: 0 ... 4), GraphGen.vertex, GraphGen.vertex) { spec, a, b in
         let s = a % spec.vertexCount
         let distances = spec.distances(from: s)
@@ -258,6 +258,7 @@ enum Certificates {
 private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int(exactly: $0) ?? Int.min } } }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Suite(.replaySeed)
     struct DistanceCertificates {
         @Test func singleSourceDistancesCarryACertificate() async {
             await propertyCheck(count: largeIterations, input: GraphGen.large(), GraphGen.largeVertex) { spec, pick in
@@ -307,17 +308,33 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
                 let certified = Certificates.distances(spec, from: s, reference) == nil
                 #expect(certified, "Dijkstra's distances carry no certificate")
                 let paths = [
-                    ("A*", built.graph.shortestPath(from: source, to: target, using: .aStar(weight: built.weight, heuristic: .uniform(0)))),
-                    ("bidirectional Dijkstra", built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: built.weight))),
-                    ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: built.weight))),
+                    (
+                        "A*", ".aStar(weight: .property(\\.weight), heuristic: .uniform(0))",
+                        built.graph.shortestPath(from: source, to: target, using: .aStar(weight: built.weight, heuristic: .uniform(0)))
+                    ),
+                    (
+                        "bidirectional Dijkstra", ".bidirectionalDijkstra(weight: .property(\\.weight))",
+                        built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: built.weight))
+                    ),
+                    (
+                        "Dijkstra", ".dijkstra(weight: .property(\\.weight))",
+                        built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: built.weight))
+                    ),
                 ]
-                for (name, path) in paths {
-                    #expect((path != nil) == (reference[t] != nil), "\(name) existence")
-                    if let path {
-                        let problem = built.walkProblem(path, from: s, to: t)
-                        #expect(problem == nil, "\(name) walk")
-                        #expect(built.cost(path) == reference[t], "\(name) cost")
-                    }
+                for (name, algorithm, path) in paths {
+                    let problem = path.flatMap { built.walkProblem($0, from: s, to: t) }
+                    let holds = problem == nil && path.map(built.cost) == reference[t]
+                    verify(
+                        holds,
+                        else: Counterexample(
+                            summary: "\(name) returned \(path == nil ? "no route" : "a wrong route") from \(s) to \(t)",
+                            call: "graph.shortestPath(from: v[\(s)], to: v[\(t)], using: \(algorithm))",
+                            spec: spec,
+                            expected: reference[t].map { "a route of cost \($0) (certified distances)" } ?? "no path",
+                            actual: built.describe(path) + (problem.map { " (\($0))" } ?? ""),
+                            assertion: reference[t].map { "result.map { $0.edges.reduce(0.0) { $0 + graph[$1].weight } } == \($0)" } ?? "result == nil"
+                        )
+                    )
                 }
             }
         }
@@ -325,6 +342,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    @Suite(.replaySeed)
     struct OptimizationCertificates {
         @Test func maximumFlowsCarryASaturatedCut() async {
             await propertyCheck(count: largeIterations, input: GraphGen.large(), GraphGen.largeVertex, GraphGen.largeVertex) { spec, a, b in
@@ -416,7 +434,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
 
 #if !GRAPHS_USES_TRAITS || (GRAPHS_OPTIMIZATION && GRAPHS_BIPARTITE_GRAPH)
     @Test func hopcroftKarpMatchingsCarryAKonigCover() async {
-        let sides = zip(Gen.int(in: 0 ... 30), Gen.int(in: 0 ... 30))
+        let sides = zip(Replay.probe, Gen.int(in: 0 ... 30), Gen.int(in: 0 ... 30)).map { _, left, right in (left, right) }
         let pairs = zip(Gen.int(in: 0 ... 29), Gen.int(in: 0 ... 29)).array(of: 0 ... 200)
         await propertyCheck(count: iterations, input: sides, pairs) { sides, pairs in
             let (left, right) = sides

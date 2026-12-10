@@ -4,6 +4,7 @@
     import Testing
 
     /// Spanning forests, flows and cuts checked against exhaustive enumeration on graphs of at most seven vertices.
+    @Suite(.replaySeed)
     struct OptimizationProperties {
 
         @Test func spanningForestsHaveMinimumWeight() async {

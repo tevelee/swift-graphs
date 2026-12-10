@@ -17,7 +17,7 @@ struct Arc: Hashable, Sendable {
 ///
 /// Properties build a library graph from this description and compare the library's answer
 /// with an independent calculation over the edge list.
-struct GraphSpec: Hashable, Sendable, CustomTestStringConvertible {
+struct GraphSpec: Hashable, Sendable, CustomTestStringConvertible, CustomDebugStringConvertible {
     var vertexCount: Int
     var arcs: [Arc]
 
@@ -28,6 +28,9 @@ struct GraphSpec: Hashable, Sendable, CustomTestStringConvertible {
         let list = arcs.map { "\($0.source)→\($0.target):\($0.weight)" }.joined(separator: " ")
         return "GraphSpec(\(vertexCount) vertices; \(list.isEmpty ? "no edges" : list))"
     }
+
+    /// PropertyBased prints a property's inputs as a tuple, whose elements use this description.
+    var debugDescription: String { testDescription }
 }
 
 enum GraphGen {
@@ -46,15 +49,17 @@ enum GraphGen {
         edges: ClosedRange<Int> = 0 ... 14,
         weights: ClosedRange<Int> = 0 ... 9,
         loops: Bool = true,
-        parallel: Bool = true
+        parallel: Bool = true,
+        recordsSeed: Bool = true
     ) -> Generator<GraphSpec, some SendableSequenceType> {
         let last = maximumVertices - 1
         return zip(
+            recordsSeed ? Replay.probe : Replay.skip,
             Gen.int(in: 1 ... maximumVertices),
             Gen.int(in: 0 ... 2),
             zip(Gen.int(in: 0 ... last), Gen.int(in: 0 ... last), Gen.int(in: weights)).array(of: edges)
         )
-        .map { span, isolated, raw in
+        .map { _, span, isolated, raw in
             var seen = Set<[Int]>()
             var arcs: [Arc] = []
             for (rawSource, rawTarget, weight) in raw {
@@ -151,6 +156,15 @@ struct Built {
     }
 
     func cost(_ path: Path<Vertex, Edge>) -> Int { path.edges.reduce(0) { $0 + spec.arcs[id($1)].weight } }
+
+    /// A path in spec numbering, for failure reports: `0 → 3 → 5 via edges [2, 7], cost 7`.
+    func describe(_ path: Path<Vertex, Edge>?) -> String {
+        guard let path else { return "no path" }
+        let vertices = path.vertices.map { vertexIDs[$0].map(String.init) ?? "?" }.joined(separator: " → ")
+        let edges = path.edges.map { edgeIDs[$0].map(String.init) ?? "?" }.joined(separator: ", ")
+        let total = path.edges.allSatisfy { edgeIDs[$0] != nil } ? String(cost(path)) : "?"
+        return "\(vertices) via edges [\(edges)], cost \(total)"
+    }
 }
 
 extension Cost {
