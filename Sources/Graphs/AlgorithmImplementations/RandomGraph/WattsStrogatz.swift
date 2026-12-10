@@ -119,7 +119,7 @@
             let k = Int(averageDegree) / 2
             var initialEdges: [(edgeDescriptor: Graph.EdgeDescriptor, source: Vertex, target: Vertex)] = []
             for i in 0 ..< vertexCount {
-                for j in 1 ... max(0, k) {
+                for j in stride(from: 1, through: k, by: 1) {
                     let targetIndex = (i + j) % vertexCount
                     let source = vertices[i]
                     let target = vertices[targetIndex]

@@ -514,5 +514,16 @@
             let g3 = AdjacencyList.randomSmallWorldGraph(vertexCount: 6)
             #expect(g3.vertexCount == 6, "randomSmallWorldGraph() creates the specified vertex count")
         }
+
+        // MARK: - Found by GenerationProperties
+
+        /// An average degree below 2 leaves no neighbors on either side of the ring.
+        /// Found by `wattsStrogatzRewiresASimpleRingLattice`.
+        @Test func wattsStrogatzBelowAverageDegreeTwoBuildsNoLattice() {
+            let graph = AdjacencyList.randomGraph(vertexCount: 4, using: .wattsStrogatz(averageDegree: 1, rewiringProbability: 0))
+
+            #expect(graph.vertexCount == 4)
+            #expect(graph.edgeCount == 0)
+        }
     }
 #endif
