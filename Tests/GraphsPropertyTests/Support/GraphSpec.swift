@@ -222,17 +222,19 @@ extension GraphSpec {
         return Set(vertices.map { v in Set(vertices.filter { r[v][$0] && r[$0][v] }) })
     }
 
+    /// Union–find over the arcs, ignoring direction.
     var weakComponents: Set<Set<Int>> {
-        Set(
-            vertices.map { v in
-                var seen: Set<Int> = [v]
-                var stack = [v]
-                while let u = stack.popLast() {
-                    for w in neighbors(u) where seen.insert(w).inserted { stack.append(w) }
-                }
-                return seen
+        var parent = Array(vertices)
+        func root(_ v: Int) -> Int {
+            var v = v
+            while parent[v] != v {
+                parent[v] = parent[parent[v]]
+                v = parent[v]
             }
-        )
+            return v
+        }
+        for arc in arcs { parent[root(arc.source)] = root(arc.target) }
+        return Set(Dictionary(grouping: vertices, by: root).values.map(Set.init))
     }
 
     /// A directed cycle exists exactly when some arc closes a loop or lies inside a strong component.
