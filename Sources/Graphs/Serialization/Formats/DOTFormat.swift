@@ -231,8 +231,6 @@
             }
         }
 
-        /// Extracts the vertex identifiers from a single DOT statement, unquoting as needed and
-        /// stopping at any trailing attribute block (`[…]`). Edge operators (`->`, `--`) are skipped.
         /// `text` without comments outside quoted strings: `//` to the end of the line, `/* … */`,
         /// and lines that start with `#`, which Graphviz treats as C preprocessor output.
         @usableFromInline
@@ -305,6 +303,8 @@
             return indices
         }
 
+        /// Extracts the vertex identifiers from a single DOT statement, unquoting as needed and
+        /// stopping at any trailing attribute block (`[…]`). Edge operators (`->`, `--`) are skipped.
         @usableFromInline
         static func parseStatementIdentifiers(_ statement: String) -> [String] {
             var ids: [String] = []
