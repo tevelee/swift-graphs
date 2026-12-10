@@ -194,8 +194,9 @@
             xml.append("  <graph edgedefault=\"\(edgeDefaultValue)\">\n")
 
             // Define keys for properties
-            let vertexPropertyKeys = generatePropertyKeys(for: vertexProperties)
-            let edgePropertyKeys = generatePropertyKeys(for: edgeProperties)
+            // GraphML key ids are unique in a document, so edge keys continue after the vertex keys.
+            let vertexPropertyKeys = generatePropertyKeys(for: vertexProperties, startingAt: 0)
+            let edgePropertyKeys = generatePropertyKeys(for: edgeProperties, startingAt: vertexProperties.count)
 
             for (keyId, name) in vertexPropertyKeys {
                 xml.append("    <key id=\"\(keyId)\" for=\"node\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
@@ -256,12 +257,13 @@
         }
 
         private func generatePropertyKeys(
-            for propertyTypes: [any GraphProperty.Type]
+            for propertyTypes: [any GraphProperty.Type],
+            startingAt firstIndex: Int
         ) -> [(key: String, value: String)] {
             var keys: [(String, String)] = []
             for (index, propertyType) in propertyTypes.enumerated() {
                 let name = "\(propertyType)"
-                keys.append(("d\(index)", name))
+                keys.append(("d\(firstIndex + index)", name))
             }
             return keys
         }
