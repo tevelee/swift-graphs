@@ -8,6 +8,47 @@
     @Suite(.replaySeed)
     struct ShortestPathProperties {
 
+        /// Uniform-cost search visits each reachable vertex once, in nondecreasing distance, and each visit's
+        /// distance and route match the reference.
+        @Test func uniformCostSearchVisitsByDistance() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex) { spec, a in
+                let s = a % spec.vertexCount
+                let built = Built(spec)
+                let expected = spec.distances(from: s)
+                var visits: [String] = []
+                var problems: [String] = []
+                var last = -1.0
+                for visit in built.graph.search(from: built.vertices[s], using: .uniformCostSearch(edgeWeight: built.weight)) {
+                    let v = built.id(visit.currentVertex)
+                    let distance = visit.currentDistance()
+                    let route = visit.edges(in: built.graph)
+                    visits.append("v[\(v)] at \(Int(distance))")
+                    let walk = Path(source: built.vertices[s], destination: visit.currentVertex, vertices: visit.vertices(in: built.graph), edges: route)
+                    if expected[v].map(Double.init) != distance {
+                        problems.append("v[\(v)] at \(distance), not \(expected[v].map(String.init) ?? "unreachable")")
+                    }
+                    if distance < last { problems.append("v[\(v)] after a farther vertex") }
+                    if let wrong = built.walkProblem(walk, from: s, to: v) { problems.append("route to v[\(v)]: \(wrong)") }
+                    if Double(built.cost(walk)) != distance { problems.append("route to v[\(v)] costs \(built.cost(walk))") }
+                    last = distance
+                }
+                let reachable = spec.vertices.filter { expected[$0] != nil }
+                let visited = visits.count
+                verify(
+                    problems.isEmpty && visited == reachable.count,
+                    else: Counterexample(
+                        summary: "uniform-cost search does not visit each reachable vertex once by distance",
+                        call: "Array(graph.search(from: v[\(s)], using: .uniformCostSearch(edgeWeight: .property(\\.weight)))).count",
+                        spec: spec,
+                        expected: "\(reachable.count) visits: "
+                            + reachable.sorted { expected[$0]! < expected[$1]! }.map { "v[\($0)] at \(expected[$0]!)" }.joined(separator: ", "),
+                        actual: "\(visited) visits: \(visits.joined(separator: ", "))" + (problems.isEmpty ? "" : "; \(problems.joined(separator: "; "))"),
+                        assertion: "result == \(reachable.count)"
+                    )
+                )
+            }
+        }
+
         /// Dial's buckets give the minimum cost to each reachable vertex for weights within the bound, through the
         /// closure overload and the `.dial` strategy alike, and settle each reachable vertex exactly once.
         @Test func dialDistancesMatchReference() async {
