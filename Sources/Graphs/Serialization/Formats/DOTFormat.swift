@@ -77,7 +77,7 @@
             let strictKeyword = strict ? "strict " : ""
             let graphType = directed ? "digraph" : "graph"
             let edgeOp = directed ? "->" : "--"
-            lines.append("\(strictKeyword)\(graphType) \(graphName) {")
+            lines.append("\(strictKeyword)\(graphType) \(Self.identifier(graphName)) {")
 
             // Graph attributes
             if !graphAttributes.isEmpty {
@@ -125,16 +125,33 @@
         // MARK: - Private Helpers
 
         private func vertexIdentifier(_ vertex: G.VertexDescriptor) -> String {
-            let id = vertex.serializedIdentifier
-            // Escape if necessary
-            if id.contains(" ") || id.contains("\"") || id.contains("\\") {
-                let escaped =
-                    id
-                    .replacingOccurrences(of: "\\", with: "\\\\")
-                    .replacingOccurrences(of: "\"", with: "\\\"")
-                return "\"\(escaped)\""
-            }
-            return id
+            Self.identifier(vertex.serializedIdentifier)
+        }
+
+        /// Keywords that DOT reads as syntax unless quoted, compared without case.
+        private static var keywords: Set<String> { ["node", "edge", "graph", "digraph", "subgraph", "strict"] }
+
+        /// `name` as a DOT identifier: bare when it is a plain name or a number, quoted otherwise.
+        ///
+        /// A plain name is ASCII letters, digits and underscores, not starting with a digit, and not a keyword.
+        /// A number is an optional minus sign followed by digits with at most one decimal point.
+        static func identifier(_ name: String) -> String {
+            let scalars = Array(name.unicodeScalars)
+            func isLetter(_ scalar: Unicode.Scalar) -> Bool { ("a" ... "z").contains(scalar) || ("A" ... "Z").contains(scalar) || scalar == "_" }
+            func isDigit(_ scalar: Unicode.Scalar) -> Bool { ("0" ... "9").contains(scalar) }
+            let isPlainName =
+                scalars.first.map(isLetter) == true && scalars.allSatisfy { isLetter($0) || isDigit($0) }
+                && !keywords.contains(name.lowercased())
+            let unsigned = scalars.first == "-" ? scalars.dropFirst() : scalars[...]
+            let isNumber =
+                unsigned.contains(where: isDigit) && unsigned.allSatisfy { isDigit($0) || $0 == "." }
+                && unsigned.filter { $0 == "." }.count <= 1
+            if isPlainName || isNumber { return name }
+            let escaped =
+                name
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "\"", with: "\\\"")
+            return "\"\(escaped)\""
         }
 
         private func formatAttributes(_ attrs: [String: String]) -> String {
@@ -144,7 +161,7 @@
                     value
                     .replacingOccurrences(of: "\\", with: "\\\\")
                     .replacingOccurrences(of: "\"", with: "\\\"")
-                return "\(key)=\"\(escapedValue)\""
+                return "\(Self.identifier(key))=\"\(escapedValue)\""
             }.joined(separator: ", ")
         }
 
@@ -304,7 +321,7 @@
             let strictKeyword = strict ? "strict " : ""
             let graphType = directed ? "digraph" : "graph"
             let edgeOp = directed ? "->" : "--"
-            lines.append("\(strictKeyword)\(graphType) \(graphName) {")
+            lines.append("\(strictKeyword)\(graphType) \(Self.identifier(graphName)) {")
 
             // Graph attributes
             if !graphAttributes.isEmpty {
