@@ -150,5 +150,24 @@
             #expect(graph.vertexCount == 2)
             #expect(graph.edgeCount == 1)
         }
+
+        /// Comments in every DOT style are ignored, including separators and quotes inside them.
+        @Test func dotReaderIgnoresComments() throws {
+            let dot = #"""
+                # 1 "graph.gv"
+                digraph G { // a; b
+                  /* "x; */ a;
+                  b; // c -> d
+                  a -> /* e; */ b;
+                # f -> g;
+                  "c//d";
+                }
+                """#
+            var graph = AdjacencyList()
+            try GraphFormatter().read(dot, using: .dot(), into: &graph)
+
+            #expect(graph.vertexCount == 3)
+            #expect(graph.edgeCount == 1)
+        }
     }
 #endif
