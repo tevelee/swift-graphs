@@ -18,12 +18,39 @@ func multiset<Element: Hashable>(_ elements: some Sequence<Element>) -> [Element
     elements.reduce(into: [:]) { $0[$1, default: 0] += 1 }
 }
 
+/// Broken laws gathered by ``GraphLaws/violations(_:)`` instead of being recorded as issues.
+final class LawViolations: @unchecked Sendable {
+    var messages: [String] = []
+}
+
 /// Protocol laws checked against a graph's mathematical definition.
 ///
 /// Every requirement of a protocol must agree with the expected vertices and edges, and with the
 /// other requirements: an outgoing edge starts at its vertex, a degree counts its edges, and an
 /// edge lookup succeeds exactly for an existing pair.
+///
+/// A broken law is recorded as a test issue, unless it happens inside ``violations(_:)``.
 enum GraphLaws {
+    @TaskLocal static var collector: LawViolations?
+
+    /// Runs `body` and returns the laws it broke, without recording issues.
+    ///
+    /// Exhaustive checks use this to stop at the first graph that breaks a law.
+    static func violations(_ body: () -> Void) -> [String] {
+        let collector = LawViolations()
+        $collector.withValue(collector, operation: body)
+        return collector.messages
+    }
+
+    private static func check(_ holds: Bool, _ message: @autoclosure () -> String, _ sourceLocation: SourceLocation) {
+        guard !holds else { return }
+        if let collector {
+            collector.messages.append(message())
+        } else {
+            Issue.record(Comment(rawValue: message()), sourceLocation: sourceLocation)
+        }
+    }
+
     /// `IncidenceGraph` and `VertexListGraph`: vertices are distinct and outgoing edges match `arcs`.
     static func incidence<G: IncidenceGraph & VertexListGraph>(
         _ graph: G,
@@ -36,29 +63,29 @@ enum GraphLaws {
         let distinct = Set(listed).count == listed.count
         let sameVertices = Set(listed) == Set(expected) && listed.count == expected.count
         let counted = graph.vertexCount == listed.count
-        #expect(distinct, "\(name): vertices() repeats a vertex", sourceLocation: sourceLocation)
-        #expect(sameVertices, "\(name): vertices() \(listed) ≠ \(expected)", sourceLocation: sourceLocation)
-        #expect(counted, "\(name): vertexCount \(graph.vertexCount) ≠ \(listed.count)", sourceLocation: sourceLocation)
+        check(distinct, "\(name): vertices() repeats a vertex", sourceLocation)
+        check(sameVertices, "\(name): vertices() \(listed) ≠ \(expected)", sourceLocation)
+        check(counted, "\(name): vertexCount \(graph.vertexCount) ≠ \(listed.count)", sourceLocation)
 
         var outgoing: [Endpoints<G.VertexDescriptor>] = []
         for vertex in listed {
             let edges = Array(graph.outgoingEdges(of: vertex))
             let degree = graph.outDegree(of: vertex)
-            #expect(degree == edges.count, "\(name): outDegree(\(vertex)) \(degree) ≠ \(edges.count)", sourceLocation: sourceLocation)
+            check(degree == edges.count, "\(name): outDegree(\(vertex)) \(degree) ≠ \(edges.count)", sourceLocation)
             for edge in edges {
                 let source = graph.source(of: edge)
                 guard let destination = graph.destination(of: edge) else {
-                    Issue.record("\(name): outgoing edge of \(vertex) has no destination", sourceLocation: sourceLocation)
+                    check(false, "\(name): outgoing edge of \(vertex) has no destination", sourceLocation)
                     continue
                 }
                 let starts = source == vertex
-                #expect(starts, "\(name): outgoing edge of \(vertex) starts at \(String(describing: source))", sourceLocation: sourceLocation)
+                check(starts, "\(name): outgoing edge of \(vertex) starts at \(String(describing: source))", sourceLocation)
                 outgoing.append(Endpoints(vertex, destination))
             }
         }
         let matches = multiset(outgoing) == multiset(arcs)
         let shown = (outgoing.map(\.description).sorted(), arcs.map(\.description).sorted())
-        #expect(matches, "\(name): outgoing edges \(shown.0) ≠ \(shown.1)", sourceLocation: sourceLocation)
+        check(matches, "\(name): outgoing edges \(shown.0) ≠ \(shown.1)", sourceLocation)
     }
 
     /// `EdgeListGraph`: `edges()` lists `arcs` once each and `edgeCount` counts them.
@@ -70,14 +97,14 @@ enum GraphLaws {
     ) where G.VertexDescriptor: Hashable {
         let edges = Array(graph.edges())
         let counted = graph.edgeCount == edges.count
-        #expect(counted, "\(name): edgeCount \(graph.edgeCount) ≠ \(edges.count)", sourceLocation: sourceLocation)
+        check(counted, "\(name): edgeCount \(graph.edgeCount) ≠ \(edges.count)", sourceLocation)
         let listed = edges.compactMap { edge in
             graph.source(of: edge).flatMap { source in graph.destination(of: edge).map { Endpoints(source, $0) } }
         }
         let resolved = listed.count == edges.count
-        #expect(resolved, "\(name): an edge from edges() has no endpoints", sourceLocation: sourceLocation)
+        check(resolved, "\(name): an edge from edges() has no endpoints", sourceLocation)
         let matches = multiset(listed) == multiset(arcs)
-        #expect(matches, "\(name): edges() \(listed) ≠ \(arcs)", sourceLocation: sourceLocation)
+        check(matches, "\(name): edges() \(listed) ≠ \(arcs)", sourceLocation)
     }
 
     /// `BidirectionalGraph`: incoming edges end at their vertex, cover `arcs`, and degrees add up.
@@ -91,22 +118,22 @@ enum GraphLaws {
         for vertex in graph.vertices() {
             let edges = Array(graph.incomingEdges(of: vertex))
             let inDegree = graph.inDegree(of: vertex)
-            #expect(inDegree == edges.count, "\(name): inDegree(\(vertex)) \(inDegree) ≠ \(edges.count)", sourceLocation: sourceLocation)
+            check(inDegree == edges.count, "\(name): inDegree(\(vertex)) \(inDegree) ≠ \(edges.count)", sourceLocation)
             let total = graph.degree(of: vertex) == inDegree + graph.outDegree(of: vertex)
-            #expect(total, "\(name): degree(\(vertex)) ≠ inDegree + outDegree", sourceLocation: sourceLocation)
+            check(total, "\(name): degree(\(vertex)) ≠ inDegree + outDegree", sourceLocation)
             for edge in edges {
                 let destination = graph.destination(of: edge)
                 guard let source = graph.source(of: edge) else {
-                    Issue.record("\(name): incoming edge of \(vertex) has no source", sourceLocation: sourceLocation)
+                    check(false, "\(name): incoming edge of \(vertex) has no source", sourceLocation)
                     continue
                 }
                 let ends = destination == vertex
-                #expect(ends, "\(name): incoming edge of \(vertex) ends at \(String(describing: destination))", sourceLocation: sourceLocation)
+                check(ends, "\(name): incoming edge of \(vertex) ends at \(String(describing: destination))", sourceLocation)
                 incoming.append(Endpoints(source, vertex))
             }
         }
         let matches = multiset(incoming) == multiset(arcs)
-        #expect(matches, "\(name): incoming edges \(incoming) ≠ \(arcs)", sourceLocation: sourceLocation)
+        check(matches, "\(name): incoming edges \(incoming) ≠ \(arcs)", sourceLocation)
     }
 
     /// `EdgeLookupGraph`: a lookup finds an edge with the requested endpoints exactly when one exists.
@@ -123,10 +150,10 @@ enum GraphLaws {
                 let found = graph.edge(from: source, to: destination)
                 let exists = present.contains(Endpoints(source, destination))
                 let agrees = (found != nil) == exists
-                #expect(agrees, "\(name): edge(from: \(source), to: \(destination)) found \(found != nil), exists \(exists)", sourceLocation: sourceLocation)
+                check(agrees, "\(name): edge(from: \(source), to: \(destination)) found \(found != nil), exists \(exists)", sourceLocation)
                 if let found {
                     let correct = graph.source(of: found) == source && graph.destination(of: found) == destination
-                    #expect(correct, "\(name): edge(from: \(source), to: \(destination)) has other endpoints", sourceLocation: sourceLocation)
+                    check(correct, "\(name): edge(from: \(source), to: \(destination)) has other endpoints", sourceLocation)
                 }
             }
         }
@@ -142,7 +169,7 @@ enum GraphLaws {
             let adjacent = Set(graph.adjacentVertices(of: vertex))
             let destinations = Set(graph.outgoingEdges(of: vertex).compactMap { graph.destination(of: $0) })
             let matches = adjacent == destinations
-            #expect(matches, "\(name): adjacentVertices(\(vertex)) \(adjacent) ≠ successors \(destinations)", sourceLocation: sourceLocation)
+            check(matches, "\(name): adjacentVertices(\(vertex)) \(adjacent) ≠ successors \(destinations)", sourceLocation)
         }
     }
 
@@ -160,7 +187,7 @@ enum GraphLaws {
             let predecessors = graph.incomingEdges(of: vertex).compactMap { graph.source(of: $0) }
             let neighbors = Set(successors + predecessors)
             let matches = adjacent == neighbors
-            #expect(matches, "\(name): adjacentVertices(\(vertex)) \(adjacent) ≠ neighbors \(neighbors)", sourceLocation: sourceLocation)
+            check(matches, "\(name): adjacentVertices(\(vertex)) \(adjacent) ≠ neighbors \(neighbors)", sourceLocation)
         }
     }
 
