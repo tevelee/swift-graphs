@@ -6,6 +6,24 @@
 
         // MARK: - Core Behavior
 
+        /// Union–find grouped vertices in a dictionary keyed by root and listed the groups in dictionary
+        /// order, which follows storage addresses, so the same call ordered its components differently from
+        /// call to call. Components are listed by their first vertex, each in vertex-list order.
+        @Test func unionFindListsComponentsByTheirFirstVertex() {
+            var graph = AdjacencyList()
+            let v = (0 ..< 12).map { _ in graph.addVertex() }
+            for (a, b) in [(11, 3), (7, 0), (3, 5), (9, 8), (4, 4)] {
+                graph.addEdge(from: v[a], to: v[b])
+            }
+            let expected = [[0, 7], [1], [2], [3, 5, 11], [4], [6], [8, 9], [10]].map { $0.map { v[$0] } }
+            var ballast: [Set<Int>] = []
+            for size in 1 ... 10 {
+                ballast.append(Set(0 ..< size % 13 + 1))
+                #expect(graph.connectedComponents(using: .unionFind()).components == expected)
+            }
+            #expect(ballast.count == 10)
+        }
+
         @Test func unionFindFindsConnectedVertices() {
             var graph = AdjacencyList()
 
