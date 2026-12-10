@@ -215,6 +215,78 @@ import Testing
     /// Isomorphism, clique and Eulerian results checked against relabeling and exhaustive enumeration.
     @Suite(.replaySeed)
     struct AdvancedProperties {
+        /// The heuristic strategies promise a Hamiltonian path or cycle whenever one exists, like backtracking:
+        /// only their order of exploration differs. Every entry point must agree with enumeration, and each
+        /// result must visit every vertex once along existing edges.
+        @Test func heuristicHamiltonianSearchesFindAWalkWhenOneExists() async {
+            let strategies = Gen.int(in: 0 ... 2)
+            await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 12), strategies, GraphGen.vertex, GraphGen.vertex) { spec, kind, a, b in
+                let n = spec.vertexCount
+                let s = a % n
+                let t = b % n
+                let built = Built(spec)
+                let (name, heuristic): (String, HeuristicHamiltonian<AdjacencyList>.Heuristic) =
+                    [(".degreeBased", .degreeBased), (".random", .random), (".nearestNeighbor", .nearestNeighbor)][kind]
+                let ends = spec.vertices.map { spec.hamiltonianEnds(from: $0) }
+                let cycleExists = spec.arcs.contains { $0.target == 0 && ends[0] >> $0.source & 1 == 1 }
+                let queries = [
+                    HamiltonianQuery(
+                        call: "graph.hamiltonianPath(using: .heuristic(\(name)))",
+                        exists: ends.contains { $0 != 0 },
+                        path: built.graph.hamiltonianPath(using: .heuristic(heuristic))
+                    ),
+                    HamiltonianQuery(
+                        call: "graph.hamiltonianPath(from: v[\(s)], using: .heuristic(\(name)))",
+                        exists: ends[s] != 0,
+                        from: s,
+                        path: built.graph.hamiltonianPath(from: built.vertices[s], using: .heuristic(heuristic))
+                    ),
+                    HamiltonianQuery(
+                        call: "graph.hamiltonianPath(from: v[\(s)], to: v[\(t)], using: .heuristic(\(name)))",
+                        exists: ends[s] >> t & 1 == 1,
+                        from: s,
+                        to: t,
+                        path: built.graph.hamiltonianPath(from: built.vertices[s], to: built.vertices[t], using: .heuristic(heuristic))
+                    ),
+                    HamiltonianQuery(
+                        call: "graph.hamiltonianCycle(using: .heuristic(\(name)))",
+                        exists: cycleExists,
+                        closed: true,
+                        path: built.graph.hamiltonianCycle(using: .heuristic(heuristic))
+                    ),
+                ]
+                for query in queries {
+                    let (call, exists, closed, from, to, path) = (query.call, query.exists, query.closed, query.from, query.to, query.path)
+                    var problem: String?
+                    if let path {
+                        let walk = path.vertices.map(built.id)
+                        let visits = closed ? Array(walk.dropLast()) : walk
+                        if let wrong = built.walkProblem(path, from: walk.first ?? -1, to: walk.last ?? -1) {
+                            problem = wrong
+                        } else if visits.sorted() != Array(spec.vertices) {
+                            problem = "visits \(walk), not every vertex once"
+                        } else if closed && walk.first != walk.last {
+                            problem = "\(walk) does not return to its start"
+                        } else if let from, walk.first != from {
+                            problem = "\(walk) does not start at v[\(from)]"
+                        } else if let to, walk.last != to {
+                            problem = "\(walk) does not end at v[\(to)]"
+                        }
+                    }
+                    verify(
+                        (path != nil) == exists && problem == nil,
+                        else: Counterexample(
+                            summary: "heuristic Hamiltonian search \(exists ? "misses an existing" : "returns a") \(closed ? "cycle" : "path")",
+                            call: call,
+                            spec: spec,
+                            expected: exists ? "a Hamiltonian \(closed ? "cycle" : "path")" : "nil",
+                            actual: path.map { "\(built.describe($0))" + (problem.map { "; \($0)" } ?? "") } ?? "nil",
+                            assertion: exists ? "result != nil" : "result == nil"
+                        )
+                    )
+                }
+            }
+        }
 
         /// Renaming vertices yields an isomorphic graph. Each strategy must find a bijection that preserves every arc and its multiplicity.
         @Test func isomorphismFindsAMappingForAnyRelabeling() async {
@@ -274,3 +346,34 @@ import Testing
         }
     }
 #endif
+
+extension GraphSpec {
+    /// The vertices at which a walk from `start` that visits every vertex exactly once can end, as a bit mask.
+    func hamiltonianEnds(from start: Int) -> Int {
+        var successors = [Int](repeating: 0, count: vertexCount)
+        for arc in arcs { successors[arc.source] |= 1 << arc.target }
+        var ends = [Int](repeating: 0, count: 1 << vertexCount)
+        ends[1 << start] = 1 << start
+        for set in 1 ..< (1 << vertexCount) where ends[set] != 0 {
+            for v in vertices where ends[set] >> v & 1 == 1 {
+                var next = successors[v] & ~set
+                while next != 0 {
+                    let w = next.trailingZeroBitCount
+                    ends[set | 1 << w] |= 1 << w
+                    next &= next - 1
+                }
+            }
+        }
+        return ends[(1 << vertexCount) - 1]
+    }
+}
+
+/// One Hamiltonian query, what enumeration says about it, and the library's answer.
+struct HamiltonianQuery {
+    var call: String
+    var exists: Bool
+    var closed = false
+    var from: Int?
+    var to: Int?
+    var path: Path<AdjacencyList.VertexDescriptor, AdjacencyList.EdgeDescriptor>?
+}
