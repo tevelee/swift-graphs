@@ -219,6 +219,7 @@
 
         @inlinable
         public mutating func move(vertex: VertexDescriptor, to newPartition: BipartitePartition) {
+            guard vertexPartitions[vertex] != nil else { return }
             vertexPartitions[vertex] = newPartition
         }
 

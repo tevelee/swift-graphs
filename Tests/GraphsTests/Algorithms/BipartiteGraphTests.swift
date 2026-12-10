@@ -90,6 +90,20 @@
         }
 
         @Test
+        func movingARemovedVertexChangesNoPartition() {
+            var graph = BipartiteAdjacencyList()
+            let kept = graph.addVertex(to: .left)
+            let removed = graph.addVertex(to: .left)
+            graph.remove(vertex: removed)
+
+            graph.move(vertex: removed, to: .right)
+
+            #expect(graph.partition(of: removed) == nil)
+            #expect(graph.leftPartition() == [kept])
+            #expect(graph.rightPartition().isEmpty)
+        }
+
+        @Test
         func bipartiteGraphAllVertices() {
             var graph = BipartiteAdjacencyList()
 
