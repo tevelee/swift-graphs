@@ -242,6 +242,21 @@ struct AlgorithmOnViewsTests {
         #expect(u.inDegree(of: b) == u.outDegree(of: b), "inDegree == outDegree in undirected view")
     }
 
+    /// Filtering an undirected view dropped `UndirectedIncidenceGraph`, the marker that lets cycle detection
+    /// skip the reverse direction of a tree edge, so the single edge a–b counted as a cycle.
+    @Test func filteredUndirectedViewKeepsEachEdgeUndirected() {
+        var graph = AdjacencyList()
+        let a = graph.addVertex()
+        let b = graph.addVertex()
+        graph.addEdge(from: a, to: b)
+        let undirected = graph.undirected()
+        let filtered = undirected.filterVertices { _ in true }
+
+        #expect(!undirected.isCyclic())
+        #expect(!filtered.isCyclic())
+        #expect(filtered is any UndirectedIncidenceGraph)
+    }
+
     @Test func undirectedIncidencesPreserveOrientationAndMultiplicity() {
         var graph = AdjacencyList()
         let a = graph.addVertex()
