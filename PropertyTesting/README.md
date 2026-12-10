@@ -144,7 +144,7 @@ Options 1 and 2 run in `swift test` today. Option 3 is the next step if formal a
 
 ## Runs
 
-Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first five rows ran while a mutation-testing run shared the machine, the last seven on an idle machine. Times are Swift Testing's reported duration, which excludes the build.
+Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first five rows ran while a mutation-testing run shared the machine, the last eight on an idle machine. Times are Swift Testing's reported duration, which excludes the build.
 
 | Inputs per property | Properties | Generated inputs | Test time |
 |---:|---:|---:|---:|
@@ -160,6 +160,7 @@ Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first 
 | 100 | all 93 | 6,740, plus 1,356 enumerated graphs | 2.9 s |
 | 10,000 | all 93 | 674,000, plus 1,356 enumerated graphs | 225 s |
 | 100 | all 99 | 7,340, plus 1,356 enumerated graphs | 2.8 s |
+| 10,000 | all 99 | 734,000, plus 1,356 enumerated graphs | 234 s |
 
 All runs passed on the current library, apart from the known issues below. At 100 inputs the certificate checks take most of the time. At 10,000 the slowest is `hamiltonianDefaultsMatchExhaustiveSearch` (225 s): the library's backtracking search explores a neighbor once per parallel arc, and the property's dense graphs have many. Stoer–Wagner and all-pairs distances on large graphs follow (150 to 175 s, in parallel). `EXHAUSTIVE=full` adds about half a minute. The package's whole `swift test --enable-all-traits` goes from 3.8 s to 5.6 s with this target.
 
