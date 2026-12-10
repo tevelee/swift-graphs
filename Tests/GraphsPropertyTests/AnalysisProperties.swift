@@ -26,6 +26,67 @@ import Testing
             }
         }
 
+        /// Sequential coloring takes the vertices in the order its ordering algorithm returns, whichever algorithm
+        /// that is, and gives each the smallest color no colored neighbor holds, across edges in either direction.
+        @Test func sequentialColoringIsFirstFitAlongItsOrdering() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(loops: false), Gen.int(in: 0 ... 3)) { spec, kind in
+                let built = Built(spec)
+                let name: String
+                let order: [Built.Vertex]
+                let coloring: GraphColoring<Built.Vertex, Int>
+                switch kind {
+                    case 0:
+                        name = ".smallestLastVertex()"
+                        order = SmallestLastVertexOrderingAlgorithm<AdjacencyList>().orderVertices(in: built.graph)
+                        coloring = built.graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
+                    case 1:
+                        name = ".reverseCuthillMcKee()"
+                        order = ReverseCuthillMcKeeOrderingAlgorithm<AdjacencyList>().orderVertices(in: built.graph)
+                        coloring = built.graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee()))
+                    case 2:
+                        name = ".smallestLastVertex().observing { _ in }"
+                        order = SmallestLastVertexOrderingAlgorithm<AdjacencyList>().orderVertices(in: built.graph)
+                        coloring = built.graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex().observing { _ in }))
+                    default:
+                        name = "ReversedOrdering()"
+                        order = built.graph.vertices().reversed()
+                        coloring = built.graph.colorGraph(using: .sequential(orderUsing: ReversedOrdering()))
+                }
+                let list = { (colors: [Int?]) in "[" + colors.map { $0.map(String.init) ?? "nil" }.joined(separator: ", ") + "]" }
+                var expected = [Int?](repeating: nil, count: spec.vertexCount)
+                for vertex in order.map(built.id) {
+                    let taken = Set(spec.arcs.compactMap { $0.source == vertex ? expected[$0.target] : $0.target == vertex ? expected[$0.source] : nil })
+                    expected[vertex] = (0...).first { !taken.contains($0) }
+                }
+                let actual = built.vertices.map(coloring.color(for:))
+                let conflicts = spec.arcs.filter { actual[$0.source] == actual[$0.target] }
+                verify(
+                    actual == expected && conflicts.isEmpty && coloring.isProper,
+                    else: Counterexample(
+                        summary: "sequential coloring with \(name) is not first-fit along that ordering"
+                            + (conflicts.isEmpty ? "" : "; same-colored ends on \(conflicts.map { "\($0.source)→\($0.target)" })"),
+                        call: "graph.colorGraph(using: .sequential(orderUsing: \(name)))",
+                        spec: spec,
+                        expected: "colors by vertex \(list(expected)), along order \(order.map(built.id))",
+                        actual: "colors by vertex \(list(actual)), isProper \(coloring.isProper)",
+                        assertion: "v.map(result.color(for:)) == \(list(expected))",
+                        steps: kind == 3
+                            ? [
+                                "struct ReversedOrdering: VertexOrderingAlgorithm {",
+                                "    enum Event {}",
+                                "    func orderVertices(",
+                                "        in graph: AdjacencyList,",
+                                "        observation: AlgorithmObservation<Event>?",
+                                "    ) -> [AdjacencyList.VertexDescriptor] {",
+                                "        graph.vertices().reversed()",
+                                "    }",
+                                "}",
+                            ] : []
+                    )
+                )
+            }
+        }
+
         @Test func degreeCentralityCountsOutgoingEdges() async {
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
                 let built = Built(spec)
@@ -138,6 +199,14 @@ import Testing
                 #expect(scores.allSatisfy { $0 >= 0 }, "scores \(scores)")
                 #expect(abs(total - 1) < 1e-6, "scores sum to \(total)")
             }
+        }
+    }
+
+    /// An ordering no built-in strategy provides: the vertex list reversed.
+    struct ReversedOrdering: VertexOrderingAlgorithm {
+        enum Event {}
+        func orderVertices(in graph: AdjacencyList, observation: AlgorithmObservation<Event>?) -> [AdjacencyList.VertexDescriptor] {
+            graph.vertices().reversed()
         }
     }
 #endif
