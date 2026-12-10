@@ -1,4 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import Foundation
     import Graphs
     import PropertyBased
     import Testing
@@ -242,6 +243,59 @@
                         }
                     }
                 }
+            }
+        }
+
+        /// A hierarchy restored from its JSON snapshot answers every query like the reference, and so does one
+        /// restored from the same snapshot without its version, which an older release wrote and which is
+        /// rebuilt in the saved contraction order.
+        @Test func contractionHierarchySurvivesAJSONRoundTrip() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.keys, Gen.int(in: 0 ... 1)) { spec, keys, legacy in
+                let rank = permutation(keys, count: spec.vertexCount)
+                let built = Built(spec)
+                let ids = built.vertexIDs
+                let hierarchy = built.graph.contractionHierarchy(weight: built.weight, vertexRank: { rank[ids[$0]!] })
+                guard var data = try? JSONEncoder().encode(hierarchy.snapshot()) else {
+                    Issue.record("the snapshot does not encode")
+                    return
+                }
+                if legacy == 1, var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+                    object["version"] = nil
+                    data = (try? JSONSerialization.data(withJSONObject: object)) ?? data
+                }
+                guard let snapshot = try? JSONDecoder().decode(ContractionHierarchySnapshot<Built.Vertex, Double>.self, from: data) else {
+                    Issue.record("the snapshot does not decode")
+                    return
+                }
+                let restored = ContractionHierarchy.restore(from: snapshot, graph: built.graph, weight: built.weight)
+                var problems: [String] = []
+                for a in spec.vertices {
+                    let expected = spec.distances(from: a)
+                    for b in spec.vertices {
+                        let distance = restored.shortestDistance(from: built.vertices[a], to: built.vertices[b])
+                        let path = restored.shortestPath(from: built.vertices[a], to: built.vertices[b])
+                        if distance != expected[b].map(Double.init) {
+                            problems.append("distance \(a)→\(b) is \(distance.map { "\(Int($0))" } ?? "nil"), not \(expected[b].map(String.init) ?? "nil")")
+                        } else if (path != nil) != (expected[b] != nil) {
+                            problems.append("path \(a)→\(b) is \(path == nil ? "missing" : "present")")
+                        } else if let path,
+                            let wrong = built.walkProblem(path, from: a, to: b) ?? (built.cost(path) == expected[b] ? nil : "costs \(built.cost(path))")
+                        {
+                            problems.append("path \(a)→\(b): \(wrong)")
+                        }
+                    }
+                }
+                verify(
+                    problems.isEmpty,
+                    else: Counterexample(
+                        summary: "a contraction hierarchy restored from \(legacy == 1 ? "an unversioned" : "its") JSON snapshot answers differently",
+                        call: "ContractionHierarchy.restore(from: decoded, graph: graph, weight: .property(\\.weight))",
+                        spec: spec,
+                        expected: "reference distances and routes for every pair, with contraction ranks \(rank)",
+                        actual: problems.prefix(3).joined(separator: "; "),
+                        assertion: "problems.isEmpty"
+                    )
+                )
             }
         }
 
