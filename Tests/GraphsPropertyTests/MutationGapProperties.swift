@@ -84,9 +84,21 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
             }
         }
 
-        /// Found by comparing the defaults with exhaustive search. Dirac's and Ore's tests read
-        /// `degree(of:)`, which adds in- and out-degree, so an undirected graph stored in both
-        /// directions passes them with every degree doubled, and the search never runs.
+        /// The defaults try Dirac's and Ore's conditions before searching. On directed graphs dense
+        /// enough for the conditions to hold, with loops and parallel arcs, they must agree with search.
+        @Test func hamiltonianDefaultsMatchExhaustiveSearch() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 48)) { spec in
+                let graph = Built(spec).graph
+                if spec.vertexCount >= 3 {
+                    #expect(graph.hasHamiltonianCycle() == spec.hasHamiltonianWalk(closed: true), "hasHamiltonianCycle()")
+                }
+                #expect(graph.hasHamiltonianPath() == spec.hasHamiltonianWalk(closed: false), "hasHamiltonianPath()")
+            }
+        }
+
+        /// Found by comparing the defaults with exhaustive search. Dirac's and Ore's checks used to
+        /// read `degree(of:)`, which adds in- and out-degree, so an undirected graph stored in both
+        /// directions passed them with every degree doubled, and the search never ran.
         @Test func degreeShortcutsDoNotReportMissingHamiltonianWalks() {
             func symmetric(_ count: Int, _ pairs: [(Int, Int)]) -> AdjacencyList {
                 var graph = AdjacencyList()
@@ -99,14 +111,10 @@ private func close(_ a: Double, _ b: Double) -> Bool { abs(a - b) <= 1e-9 * max(
             }
             let path = symmetric(3, [(1, 0), (0, 2)])
             #expect(path.hamiltonianCycle(using: .backtracking()) == nil)
-            withKnownIssue("hasHamiltonianCycle() trusts Dirac's condition on doubled degrees") {
-                #expect(!path.hasHamiltonianCycle(), "1–0–2 has no cycle through all three vertices")
-            }
+            #expect(!path.hasHamiltonianCycle(), "1–0–2 has no cycle through all three vertices")
             let triangleAndIsolate = symmetric(4, [(1, 0), (2, 0), (2, 1)])
             #expect(triangleAndIsolate.hamiltonianPath(using: .backtracking()) == nil)
-            withKnownIssue("hasHamiltonianPath() trusts Ore's condition on doubled degrees") {
-                #expect(!triangleAndIsolate.hasHamiltonianPath(), "vertex 3 has no edges")
-            }
+            #expect(!triangleAndIsolate.hasHamiltonianPath(), "vertex 3 has no edges")
         }
     }
 #endif

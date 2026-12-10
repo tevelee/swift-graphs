@@ -190,16 +190,16 @@ struct ExhaustiveRepresentationChecks {
             }
         }
 
-        /// Reports the smallest graphs on which the degree shortcuts give a wrong answer.
+        /// The degree shortcuts must agree with enumeration on every directed graph, with loops and
+        /// parallel arcs, and on every undirected graph stored in both directions.
         @Test func hamiltonianShortcutsMatchEnumeration() {
-            let graphs = SmallGraphs.simple.filter { $0.vertexCount >= 3 }.map(\.symmetric)
-            withKnownIssue("hasHamiltonianCycle() and hasHamiltonianPath() trust Dirac's and Ore's conditions on doubled degrees") {
-                everyGraph(graphs, "hasHamiltonianCycle()") { spec in
-                    Built(spec).graph.hasHamiltonianCycle() == spec.hasHamiltonianWalk(closed: true) ? nil : "disagrees with enumeration"
-                }
-                everyGraph(graphs, "hasHamiltonianPath()") { spec in
-                    Built(spec).graph.hasHamiltonianPath() == spec.hasHamiltonianWalk(closed: false) ? nil : "disagrees with enumeration"
-                }
+            let directed = (SmallGraphs.simple + SmallGraphs.multi).filter { $0.vertexCount >= 3 }
+            let graphs = (directed + directed.map(\.symmetric)).sorted { ($0.vertexCount, $0.arcs.count) < ($1.vertexCount, $1.arcs.count) }
+            everyGraph(graphs, "hasHamiltonianCycle()") { spec in
+                Built(spec).graph.hasHamiltonianCycle() == spec.hasHamiltonianWalk(closed: true) ? nil : "disagrees with enumeration"
+            }
+            everyGraph(graphs, "hasHamiltonianPath()") { spec in
+                Built(spec).graph.hasHamiltonianPath() == spec.hasHamiltonianWalk(closed: false) ? nil : "disagrees with enumeration"
             }
         }
 
