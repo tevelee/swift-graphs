@@ -203,7 +203,7 @@
 
             var statementStart = body.startIndex
             var rawStatements: [Substring] = []
-            for separator in Self.unquotedIndices(of: ";", in: body) {
+            for separator in Self.unquotedIndices(of: ";", in: body, outsideBrackets: true) {
                 rawStatements.append(body[statementStart ..< separator])
                 statementStart = body.index(after: separator)
             }
@@ -279,11 +279,14 @@
         }
 
         /// Positions of `character` outside double-quoted strings. A backslash escapes the next character inside quotes.
+        /// With `outsideBrackets`, positions inside attribute blocks (`[…]`) are skipped too, since Graphviz
+        /// separates attributes with `;` as well as `,`.
         @usableFromInline
-        static func unquotedIndices(of character: Character, in text: Substring) -> [String.Index] {
+        static func unquotedIndices(of character: Character, in text: Substring, outsideBrackets: Bool = false) -> [String.Index] {
             var indices: [String.Index] = []
             var inQuotes = false
             var escaped = false
+            var depth = 0
             for index in text.indices {
                 let current = text[index]
                 if inQuotes {
@@ -296,7 +299,11 @@
                     }
                 } else if current == "\"" {
                     inQuotes = true
-                } else if current == character {
+                } else if outsideBrackets && current == "[" {
+                    depth += 1
+                } else if outsideBrackets && current == "]" {
+                    depth = max(0, depth - 1)
+                } else if current == character && depth == 0 {
                     indices.append(index)
                 }
             }
