@@ -134,5 +134,21 @@
             #expect(graph.vertexCount == 2, "quoted ids must produce two distinct vertices")
             #expect(graph.edgeCount == 1, "quoted-id endpoints must resolve to the declared nodes")
         }
+
+        /// Semicolons and braces inside quoted strings belong to the string, not to the statement list.
+        @Test func dotReaderKeepsSeparatorsInsideQuotes() throws {
+            let dot = #"""
+                digraph "a {graph}" {
+                  "a;b";
+                  "c";
+                  "a;b" -> "c" [label="x;y [z] \"q;\""];
+                }
+                """#
+            var graph = AdjacencyList()
+            try GraphFormatter().read(dot, using: .dot(), into: &graph)
+
+            #expect(graph.vertexCount == 2)
+            #expect(graph.edgeCount == 1)
+        }
     }
 #endif
