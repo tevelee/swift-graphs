@@ -184,5 +184,16 @@
             #expect(graph.vertexCount == 2)
             #expect(graph.edgeCount == 1)
         }
+
+        /// Default statements need no space before `[`, and DOT keywords ignore case.
+        /// Found by `dotReaderIgnoresAttributesAndDefaultStatements`.
+        @Test func dotReaderIgnoresDefaultStatementsInEveryForm() throws {
+            let dot = "digraph G {\n  node[shape=box];\n  EDGE\t[style=dashed];\n  Graph [rankdir=LR];\n  a -> b;\n}"
+            var graph = AdjacencyList()
+            try GraphFormatter().read(dot, using: .dot(), into: &graph)
+
+            #expect(graph.vertexCount == 2)
+            #expect(graph.edgeCount == 1)
+        }
     }
 #endif
