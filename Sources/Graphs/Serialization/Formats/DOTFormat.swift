@@ -170,7 +170,7 @@
             guard let text = String(data: data, encoding: .utf8) else {
                 throw SerializationError.invalidFormat("DOT input is not valid UTF-8")
             }
-            guard let open = text.firstIndex(of: "{"), let close = text.lastIndex(of: "}"), open < close else {
+            guard let open = Self.unquotedIndices(of: "{", in: text[...]).first, let close = text.lastIndex(of: "}"), open < close else {
                 throw SerializationError.invalidFormat("DOT input missing a '{ … }' body")
             }
             let body = text[text.index(after: open) ..< close]
@@ -183,7 +183,15 @@
                 return descriptor
             }
 
-            for rawStatement in body.split(separator: ";", omittingEmptySubsequences: true) {
+            var statementStart = body.startIndex
+            var rawStatements: [Substring] = []
+            for separator in Self.unquotedIndices(of: ";", in: body) {
+                rawStatements.append(body[statementStart ..< separator])
+                statementStart = body.index(after: separator)
+            }
+            rawStatements.append(body[statementStart...])
+
+            for rawStatement in rawStatements {
                 let statement = rawStatement.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !statement.isEmpty else { continue }
                 // Skip default-attribute statements: graph […], node […], edge […]
@@ -207,6 +215,31 @@
 
         /// Extracts the vertex identifiers from a single DOT statement, unquoting as needed and
         /// stopping at any trailing attribute block (`[…]`). Edge operators (`->`, `--`) are skipped.
+        /// Positions of `character` outside double-quoted strings. A backslash escapes the next character inside quotes.
+        @usableFromInline
+        static func unquotedIndices(of character: Character, in text: Substring) -> [String.Index] {
+            var indices: [String.Index] = []
+            var inQuotes = false
+            var escaped = false
+            for index in text.indices {
+                let current = text[index]
+                if inQuotes {
+                    if escaped {
+                        escaped = false
+                    } else if current == "\\" {
+                        escaped = true
+                    } else if current == "\"" {
+                        inQuotes = false
+                    }
+                } else if current == "\"" {
+                    inQuotes = true
+                } else if current == character {
+                    indices.append(index)
+                }
+            }
+            return indices
+        }
+
         @usableFromInline
         static func parseStatementIdentifiers(_ statement: String) -> [String] {
             var ids: [String] = []
