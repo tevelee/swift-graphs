@@ -8,6 +8,55 @@
     @Suite(.replaySeed)
     struct ShortestPathProperties {
 
+        /// Searching until a condition holds returns a cheapest route to a nearest matching vertex: the empty
+        /// route when the source matches, and nil when no match is reachable.
+        @Test func untilSearchesEndAtANearestMatch() async {
+            let masks = Gen.int(in: 0 ... 127)
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex, masks) { spec, a, mask in
+                let s = a % spec.vertexCount
+                let matches = spec.vertices.filter { mask >> $0 & 1 == 1 }
+                let built = Built(spec)
+                let targets = Set(matches.map { built.vertices[$0] })
+                let distances = spec.distances(from: s)
+                let nearest = matches.compactMap { distances[$0] }.min()
+                let condition = "{ \(matches.map { "v[\($0)]" }).contains($0) }"
+                let strategies = [
+                    (
+                        ".dijkstra(weight: .property(\\.weight))",
+                        built.graph.shortestPath(from: built.vertices[s], until: { targets.contains($0) }, using: .dijkstra(weight: built.weight))
+                    ),
+                    (
+                        ".aStar(weight: .property(\\.weight), heuristic: .uniform(0))",
+                        built.graph.shortestPath(
+                            from: built.vertices[s],
+                            until: { targets.contains($0) },
+                            using: .aStar(weight: built.weight, heuristic: .uniform(0))
+                        )
+                    ),
+                ]
+                for (using, path) in strategies {
+                    let end = path.map { built.id($0.destination) }
+                    let holds: Bool
+                    if let nearest, let path, let end {
+                        holds = built.walkProblem(path, from: s, to: end) == nil && matches.contains(end) && built.cost(path) == nearest
+                    } else {
+                        holds = nearest == nil && path == nil
+                    }
+                    verify(
+                        holds,
+                        else: Counterexample(
+                            summary: "shortestPath(until:) does not end at a nearest match",
+                            call: "graph.shortestPath(from: v[\(s)], until: \(condition), using: \(using))",
+                            spec: spec,
+                            expected: nearest.map { "a route of cost \($0) to one of \(matches.filter { distances[$0] == nearest })" } ?? "nil",
+                            actual: path.map { "\(built.describe($0)), cost \(built.cost($0))" } ?? "nil",
+                            assertion: nearest == nil ? "result == nil" : "result != nil"
+                        )
+                    )
+                }
+            }
+        }
+
         @Test func dijkstraDistancesMatchReference() async {
             await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex) { spec, pick in
                 let s = pick % spec.vertexCount
