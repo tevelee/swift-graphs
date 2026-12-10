@@ -43,6 +43,28 @@
             #expect(Set(graph.memoized().findCliques().cliques.map { Set($0) }) == expected)
         }
 
+        /// Candidates and pivots came from set iteration order, which follows storage addresses, so the same
+        /// call listed the cliques, and the vertices in each, in an order that changed from call to call.
+        @Test func repeatedCallsListCliquesInTheSameOrder() {
+            var graph = AdjacencyList()
+            let v = (0 ..< 6).map { _ in graph.addVertex() }
+            for (a, b) in [(0, 1), (1, 2), (2, 0), (2, 3), (3, 4), (4, 5), (5, 3), (1, 4)] {
+                graph.addEdge(from: v[a], to: v[b])
+                graph.addEdge(from: v[b], to: v[a])
+            }
+            let first = graph.findCliques()
+            var orders = Set<[[AdjacencyList.VertexDescriptor]]>([first.cliques])
+            for size in 1 ... 20 {
+                _ = [Int](repeating: size, count: size * 7)
+                orders.insert(graph.findCliques().cliques)
+                orders.insert(graph.filterEdges { _ in true }.findCliques().cliques)
+                orders.insert(graph.memoized().findCliques().cliques)
+            }
+
+            #expect(orders.count == 1)
+            #expect(first.maximumCliques.count == 2)
+        }
+
         @Test func singleVertex() {
             var graph = AdjacencyList()
             let vertex = graph.addVertex { $0.label = "A" }

@@ -111,7 +111,8 @@
 
                 var remaining = candidates
                 var explored = excluded
-                for index in candidates.subtracting(neighbors[pivot]) {
+                // Set order follows storage addresses; vertex-list order keeps the result the same on every call.
+                for index in candidates.subtracting(neighbors[pivot]).sorted() {
                     clique.append(vertices[index])
                     explore(candidates: remaining.intersection(neighbors[index]), excluded: explored.intersection(neighbors[index]))
                     clique.removeLast()
@@ -127,7 +128,8 @@
 
         @usableFromInline
         static func choosePivot(from choices: Set<Int>, in candidates: Set<Int>, neighbors: [Set<Int>]) -> Int {
-            let scored = choices.lazy.map { vertex in
+            // Ties go to the earliest vertex in list order, so the search does not depend on set order.
+            let scored = choices.sorted().lazy.map { vertex in
                 let adjacent = neighbors[vertex]
                 let (smaller, larger) = adjacent.count < candidates.count ? (adjacent, candidates) : (candidates, adjacent)
                 let degree = smaller.reduce(0) { count, neighbor in count + (larger.contains(neighbor) ? 1 : 0) }
