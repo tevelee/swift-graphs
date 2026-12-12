@@ -49,6 +49,8 @@ extension ShortestPathResult {
     }
 
     /// The sequence of vertex/edge pairs from ``source`` to `destination` (excluding ``source``).
+    /// Both an unreachable destination and the source itself produce an empty array.
+    /// Use `shortestPath(to:in:)` to distinguish them and validate the predecessor chain.
     @inlinable
     public func path<G: IncidenceGraph>(
         to destination: Vertex,
@@ -61,6 +63,8 @@ extension ShortestPathResult {
     }
 
     /// All vertices on the shortest path from ``source`` to `destination`, in order.
+    /// This legacy query starts with the source even for an unreached destination.
+    /// Use `shortestPath(to:in:)` when the destination may be unreachable.
     @inlinable
     public func vertices<G: IncidenceGraph>(
         to destination: Vertex,
@@ -74,6 +78,7 @@ extension ShortestPathResult {
     }
 
     /// All edges on the shortest path from ``source`` to `destination`, in order.
+    /// Both an unreachable destination and the source itself produce an empty array.
     @inlinable
     public func edges<G: IncidenceGraph>(
         to destination: Vertex,
@@ -83,24 +88,6 @@ extension ShortestPathResult {
         walkPredecessors(from: destination, in: graph) { _, edge in result.append(edge) }
         result.reverse()
         return result
-    }
-
-    /// Builds both public path collections in a single walk of the predecessor chain.
-    @inlinable
-    internal func reconstructedPath<G: IncidenceGraph>(
-        to destination: Vertex,
-        in graph: G
-    ) -> Path<Vertex, Edge> where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        var vertices: [Vertex] = []
-        var edges: [Edge] = []
-        walkPredecessors(from: destination, in: graph) { vertex, edge in
-            vertices.append(vertex)
-            edges.append(edge)
-        }
-        vertices.append(source)
-        vertices.reverse()
-        edges.reverse()
-        return Path(source: source, destination: destination, vertices: vertices, edges: edges)
     }
 
     @inlinable
@@ -115,5 +102,46 @@ extension ShortestPathResult {
             guard let previous = graph.source(of: edge) else { break }
             current = previous
         }
+    }
+}
+
+extension ShortestPathResult where Vertex: Hashable {
+    /// Returns the path recorded by this visit, or nil if no finite distance or valid predecessor chain is available.
+    /// Distances to vertices the search has yet to settle can still improve.
+    @inlinable
+    public func shortestPath(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+        guard hasPath(to: destination) else { return nil }
+        return Path(from: source, to: destination, in: graph, predecessor: predecessorEdge(of:))
+    }
+}
+
+extension Path where Vertex: Hashable {
+    /// A finite row bounds the number of steps. For a visit supplied by a client, detect repeated vertices directly.
+    @inlinable
+    init?(
+        from source: Vertex,
+        to destination: Vertex,
+        in graph: some IncidenceGraph<Vertex, Edge>,
+        limit: Int? = nil,
+        predecessor: (Vertex) -> Edge?
+    ) {
+        var current = destination
+        var vertices = [destination]
+        var edges: [Edge] = []
+        var visited = Set<Vertex>()
+        while current != source {
+            if let limit {
+                guard edges.count < limit else { return nil }
+            } else {
+                guard visited.insert(current).inserted else { return nil }
+            }
+            guard let edge = predecessor(current), graph.destination(of: edge) == current, let previous = graph.source(of: edge) else { return nil }
+            edges.append(edge)
+            vertices.append(previous)
+            current = previous
+        }
+        vertices.reverse()
+        edges.reverse()
+        self.init(source: source, destination: destination, vertices: vertices, edges: edges)
     }
 }

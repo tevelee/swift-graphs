@@ -91,29 +91,7 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
         guard !hasNegativeCycle else { return nil }
         guard case .finite = distances[destination] else { return nil }
 
-        var current = destination
-        var vertices: [Vertex] = [destination]
-        var edges: [Edge] = []
-
-        while current != source {
-            guard edges.count < predecessors.count, let edge = predecessors[current], let edge,
-                graph.destination(of: edge) == current
-            else { return nil }
-            edges.append(edge)
-            guard let predecessor = graph.source(of: edge) else { return nil }
-            vertices.append(predecessor)
-            current = predecessor
-        }
-
-        vertices.reverse()
-        edges.reverse()
-
-        return Path(
-            source: source,
-            destination: destination,
-            vertices: vertices,
-            edges: edges
-        )
+        return Path(from: source, to: destination, in: graph, limit: predecessors.count) { predecessors[$0, default: nil] }
     }
 }
 

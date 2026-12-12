@@ -74,23 +74,8 @@ public struct AllPairsShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArit
     public func path(from source: Vertex, to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
         guard hasPath(from: source, to: destination) else { return nil }
 
-        var current = destination
-        var vertices = [destination]
-        var edges: [Edge] = []
-        let row = predecessors[source]
-        while current != source {
-            // A simple predecessor chain can use each entry at most once.
-            guard let row, edges.count < row.count,
-                let edge = row[current, default: nil], graph.destination(of: edge) == current,
-                let previous = graph.source(of: edge)
-            else { return nil }
-            edges.append(edge)
-            vertices.append(previous)
-            current = previous
-        }
-        vertices.reverse()
-        edges.reverse()
-        return Path(source: source, destination: destination, vertices: vertices, edges: edges)
+        let row = predecessors[source] ?? [:]
+        return Path(from: source, to: destination, in: graph, limit: row.count) { row[$0, default: nil] }
     }
 }
 

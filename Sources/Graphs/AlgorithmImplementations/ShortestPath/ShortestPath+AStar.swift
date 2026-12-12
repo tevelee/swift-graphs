@@ -148,7 +148,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             guard let result = firstGoal(from: source, until: condition, in: graph, observation: observation) else { return nil }
-            return result.reconstructedPath(to: result.currentVertex, in: graph)
+            return result.shortestPath(to: result.currentVertex, in: graph)
         }
 
         @inlinable
@@ -230,7 +230,7 @@
             var iterator = sequence
             while let result = iterator.next() {
                 guard result.currentVertex == destination else { continue }
-                return result.reconstructedPath(to: destination, in: graph)
+                return result.shortestPath(to: destination, in: graph)
             }
             return nil
         }
