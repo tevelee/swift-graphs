@@ -1,5 +1,6 @@
 extension CyclicPropertyAlgorithm {
-    /// Creates a Union-Find-based cyclic property algorithm.
+    /// Uses union-find to reject forests. On directed graphs a potential cycle
+    /// is confirmed with DFS so an acyclic orientation stays acyclic.
     ///
     /// - Returns: A new Union-Find-based cyclic property algorithm
     @inlinable
