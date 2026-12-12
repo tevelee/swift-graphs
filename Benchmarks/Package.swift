@@ -3,7 +3,7 @@
 // Standalone benchmark package for swift-graphs.
 //
 // Kept separate from the main Package.swift so the library's wide platform
-// support (macOS 10.15+) is not constrained by benchmark's macOS 13+
+// support (macOS 10.15+) is not constrained by benchmark's macOS 15+
 // minimum, and so that adding/updating the benchmark dependency never affects
 // library consumers.
 //
@@ -23,7 +23,7 @@ import PackageDescription
 let package = Package(
     name: "GraphsBenchmarks",
     platforms: [
-        .macOS(.v13)
+        .macOS(.v15)
     ],
     dependencies: [
         // Local library — enable every algorithm trait so the suite can

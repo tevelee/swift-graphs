@@ -5,7 +5,7 @@ Comprehensive performance benchmarks for swift-graphs, built on
 
 This is a **standalone Swift package** (`Benchmarks/Package.swift`) that
 depends on the parent library via a local path. Keeping it separate means
-the benchmark dependency and its macOS 13+ platform requirement never
+the benchmark dependency and its macOS 15+ platform requirement never
 leak into the library's published surface, and the benchmark package can
 enable every algorithm trait without forcing the same on library
 consumers.
