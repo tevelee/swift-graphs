@@ -18,7 +18,7 @@ case "$runner" in
     fuzz) need "$fuzz"; exec "$fuzz" "$@" ;;
     atlas)
         need "$verify"
-        swift build --package-path "$root/Verification" --product GraphProbe
+        swift build -Xswiftc -warnings-as-errors --package-path "$root/Verification" --product GraphProbe
         exec "${PYTHON:-python3}" "$root/Verification/atlas.py" "$@"
         ;;
     native|properties|all) ;;
@@ -61,7 +61,7 @@ esac
 cd "$root"
 filter=GraphsPropertyTests
 if "$paths"; then filter='GraphsPropertyTests.*(GraphChecksTests|ShortestPathProperties|PathEnumerationProperties|DistanceCertificates|ExhaustivePathChecks)'; fi
-PROPERTY_ITERATIONS=${PROPERTY_ITERATIONS:-$iterations} swift test --enable-all-traits --filter "$filter"
+PROPERTY_ITERATIONS=${PROPERTY_ITERATIONS:-$iterations} swift test -Xswiftc -warnings-as-errors --enable-all-traits --filter "$filter"
 if [ "$runner" = properties ]; then exit 0; fi
 
 if [ "$runner" = all ]; then

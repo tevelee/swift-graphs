@@ -67,7 +67,7 @@ jobs:
         with:
           xcode-version: ${{ matrix.xcode }}
       - name: Test
-        run: swift test ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }} --xunit-output /tmp/test-results-${{ matrix.swift }}.xml
+        run: swift test -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }} --xunit-output /tmp/test-results-${{ matrix.swift }}.xml
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7
@@ -117,16 +117,15 @@ jobs:
             spm-${{ runner.os }}-${{ runner.arch }}-swift-${{ matrix.swift }}-
       - name: Build
         if: matrix.build_only
-        run: swift build ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
+        run: swift build -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
       - name: Test
         if: ${{ !matrix.build_only }}
-        run: swift test ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
+        run: swift test -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
 
   lint:
     name: Lint
     runs-on: macos-15
     timeout-minutes: 10
-    continue-on-error: true  # advisory: codebase has pre-existing style issues
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/brew-bundle

@@ -36,7 +36,7 @@ jobs:
           xcode-version: "26.4"
 
       - name: Test with coverage
-        run: swift test --enable-all-traits --enable-code-coverage
+        run: swift test -Xswiftc -warnings-as-errors --enable-all-traits --enable-code-coverage
 
       - name: Convert to lcov
         run: |

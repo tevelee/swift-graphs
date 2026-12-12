@@ -21,6 +21,7 @@ log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 failed=
 check_configuration() {
+    set -- -Xswiftc -warnings-as-errors "$@"
     echo "+ swift test $*"
     if swift test "$@" > "$log" 2>&1; then
         grep 'Test run with' "$log" || tail -5 "$log"

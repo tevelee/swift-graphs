@@ -28,7 +28,7 @@ else
     [ "$seconds" -gt 0 ] || usage
 fi
 cd "$here"
-"${SWIFT:-swift}" build -c release -Xswiftc -DGRAPH_FUZZING -Xswiftc -sanitize=fuzzer,address -Xswiftc -parse-as-library -Xswiftc -g
+"${SWIFT:-swift}" build -c release -Xswiftc -warnings-as-errors -Xswiftc -DGRAPH_FUZZING -Xswiftc -sanitize=fuzzer,address -Xswiftc -parse-as-library -Xswiftc -g
 binary="$here/.build/release/$target"
 work="$here/.fuzz/$target"
 mkdir -p "$work/corpus" "$work/artifacts"

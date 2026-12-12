@@ -41,7 +41,7 @@ jobs:
           restore-keys: |
             graph-fuzz-v1-
       - name: Check graph decoding and edge IDs
-        run: swift test --package-path Fuzzing
+        run: swift test -Xswiftc -warnings-as-errors --package-path Fuzzing
       - name: Exercise both targets with AddressSanitizer
         env:
           SECONDS_PER_TARGET: ${{ inputs.seconds }}

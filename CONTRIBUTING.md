@@ -18,12 +18,14 @@ swift build
 **Run the full test suite** (required before submitting a PR):
 ```bash
 # Default traits only (Pathfinding + Connectivity) — what most users get
-swift test
+swift test -Xswiftc -warnings-as-errors
 
 # All traits — the full library including Serialization, GridGraph, MST, MaxFlow, etc.
 # This must pass before submitting a PR.
-swift test --enable-all-traits
+swift test --enable-all-traits -Xswiftc -warnings-as-errors
 ```
+
+CI treats Swift compiler warnings as errors and requires strict swift-format and SwiftLint checks to pass.
 
 > **Why two commands?** swift-graphs uses Swift Package Manager traits (in `Package@swift-6.2.swift`) to let users opt out of algorithm families they don't need. The default build compiles only the most common ones; `--enable-all-traits` compiles everything. CI checks both.
 
@@ -42,8 +44,9 @@ swift test --enable-all-traits
 
 4. **Verify** locally:
    ```bash
-   swift test --enable-all-traits
-   swift-format lint --recursive Sources Tests   # advisory; see Code style
+   swift test --enable-all-traits -Xswiftc -warnings-as-errors
+   swift-format lint --strict --recursive Sources Tests
+   swiftlint lint --strict
    ```
 
 5. **Open a PR** against `main`. Fill in the PR template — especially the checklist. Add a label so the automated release notes pick it up correctly.
@@ -92,7 +95,7 @@ The project enforces style via `.swift-format`. Key rules:
 **Format before submitting:**
 ```bash
 swift-format format --in-place --recursive Sources Tests
-swift-format lint --recursive Sources Tests  # check
+swift-format lint --strict --recursive Sources Tests  # check
 ```
 
 If `swift-format` is not installed: `brew install swift-format`.

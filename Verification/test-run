@@ -11,7 +11,7 @@ for command in swift Verification/verify Fuzzing/run; do
     printf '%s\n' '#!/bin/sh' 'echo "$(basename "$0") $*"' >"$command"
     chmod +x "$command"
 done
-test "$(Verification/run --profile quick)" = "swift test --enable-all-traits --filter GraphsPropertyTests
+test "$(Verification/run --profile quick)" = "swift test -Xswiftc -warnings-as-errors --enable-all-traits --filter GraphsPropertyTests
 verify --profile quick"
 test "$(Verification/run --replay 'cases/a b.json')" = "verify --replay cases/a b.json"
 test "$(Verification/run --runner fuzz FuzzReaders --replay seed)" = "run FuzzReaders --replay seed"

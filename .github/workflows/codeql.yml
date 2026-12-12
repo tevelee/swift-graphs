@@ -70,7 +70,7 @@ jobs:
           build-mode: manual
 
       - name: Build
-        run: swift build --enable-all-traits
+        run: swift build -Xswiftc -warnings-as-errors --enable-all-traits
 
       - name: Analyze
         uses: github/codeql-action/analyze@v4
