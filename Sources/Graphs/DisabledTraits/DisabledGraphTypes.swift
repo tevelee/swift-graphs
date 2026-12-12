@@ -95,6 +95,12 @@
 
     /// The Petersen graph, with ten vertices and fifteen edges.
     @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
+    public struct PetersenGraph {
+        public init() {}
+    }
+
+    /// The Petersen graph, with ten vertices and fifteen edges.
+    @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
     public struct PetersonGraph {
         public init() {}
     }

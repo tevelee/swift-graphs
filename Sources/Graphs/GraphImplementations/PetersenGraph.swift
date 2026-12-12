@@ -1,5 +1,8 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
 
+    /// Original spelling of ``PetersenGraph``.
+    public typealias PetersonGraph = PetersenGraph
+
     /// The Petersen graph, a canonical 10-vertex 3-regular graph.
     ///
     /// Vertices are `0..<10`. The graph has the following structure:
@@ -9,9 +12,9 @@
     ///
     /// Both directions of each edge are included, so every vertex has out-degree 3 and
     /// in-degree 3, giving 30 directed edges total (15 undirected edges × 2 directions).
-    /// Use `UndirectedGraphView` to work with it as an undirected graph.
-    /// Edges are computed on demand; no edge storage is used.
-    public struct PetersonGraph {
+    /// Each directed edge remains distinct in an undirected view. For the simple
+    /// Petersen graph use `PetersenGraph().filterEdges { $0.source < $0.destination }.undirected()`.
+    public struct PetersenGraph {
         /// Creates the Petersen graph.
         @inlinable
         public init() {}
@@ -34,14 +37,14 @@
 
     // MARK: - Graph
 
-    extension PetersonGraph: Graph {
+    extension PetersenGraph: Graph {
         public typealias VertexDescriptor = Int
         public typealias EdgeDescriptor = SimpleEdge<Int>
     }
 
     // MARK: - VertexListGraph
 
-    extension PetersonGraph: VertexListGraph {
+    extension PetersenGraph: VertexListGraph {
         @inlinable
         public func vertices() -> Range<Int> { 0 ..< 10 }
 
@@ -51,7 +54,7 @@
 
     // MARK: - IncidenceGraph
 
-    extension PetersonGraph: IncidenceGraph {
+    extension PetersenGraph: IncidenceGraph {
         /// A sequence of outgoing edges from a vertex in the Petersen graph.
         public struct OutgoingEdges: Sequence {
             @usableFromInline let source: Int
@@ -73,7 +76,7 @@
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
                     guard source >= 0, source < 10 else { return nil }
-                    let neighbors = PetersonGraph.adjacency[source]
+                    let neighbors = PetersenGraph.adjacency[source]
                     guard index < neighbors.count else { return nil }
                     let destination = neighbors[index]
                     index += 1
@@ -102,7 +105,7 @@
 
     // MARK: - BidirectionalGraph
 
-    extension PetersonGraph: BidirectionalGraph {
+    extension PetersenGraph: BidirectionalGraph {
         /// A sequence of incoming edges to a vertex in the Petersen graph.
         public struct IncomingEdges: Sequence {
             @usableFromInline let destination: Int
@@ -126,7 +129,7 @@
                     guard destination >= 0, destination < 10 else { return nil }
                     // Because the graph is undirected (both directions stored),
                     // in-neighbors == out-neighbors
-                    let neighbors = PetersonGraph.adjacency[destination]
+                    let neighbors = PetersenGraph.adjacency[destination]
                     guard index < neighbors.count else { return nil }
                     let src = neighbors[index]
                     index += 1
@@ -149,7 +152,7 @@
 
     // MARK: - EdgeListGraph
 
-    extension PetersonGraph: EdgeListGraph {
+    extension PetersenGraph: EdgeListGraph {
         /// A sequence of all 30 directed edges (15 undirected edges × 2 directions).
         public struct Edges: Sequence {
             @inlinable
@@ -169,7 +172,7 @@
                 @inlinable
                 public mutating func next() -> SimpleEdge<Int>? {
                     while vertex < 10 {
-                        let neighbors = PetersonGraph.adjacency[vertex]
+                        let neighbors = PetersenGraph.adjacency[vertex]
                         if neighborIndex < neighbors.count {
                             let destination = neighbors[neighborIndex]
                             neighborIndex += 1
@@ -192,7 +195,7 @@
 
     // MARK: - AdjacencyGraph
 
-    extension PetersonGraph: AdjacencyGraph {
+    extension PetersenGraph: AdjacencyGraph {
         /// A sequence of adjacent vertices to a given vertex in the Petersen graph.
         public struct AdjacentVertices: Sequence {
             @usableFromInline let vertex: Int
@@ -214,7 +217,7 @@
                 @inlinable
                 public mutating func next() -> Int? {
                     guard vertex >= 0, vertex < 10 else { return nil }
-                    let neighbors = PetersonGraph.adjacency[vertex]
+                    let neighbors = PetersenGraph.adjacency[vertex]
                     guard index < neighbors.count else { return nil }
                     let result = neighbors[index]
                     index += 1
@@ -231,17 +234,17 @@
 
     // MARK: - EdgeLookupGraph
 
-    extension PetersonGraph: EdgeLookupGraph {
+    extension PetersenGraph: EdgeLookupGraph {
         /// Returns the edge u→v if it exists in the Petersen graph; nil otherwise.
         @inlinable
         public func edge(from source: Int, to destination: Int) -> SimpleEdge<Int>? {
             guard source >= 0, source < 10, destination >= 0, destination < 10 else { return nil }
-            let neighbors = PetersonGraph.adjacency[source]
+            let neighbors = PetersenGraph.adjacency[source]
             guard neighbors.contains(destination) else { return nil }
             return SimpleEdge(source: source, destination: destination)
         }
     }
 
-    extension PetersonGraph: Sendable {}
+    extension PetersenGraph: Sendable {}
 
 #endif

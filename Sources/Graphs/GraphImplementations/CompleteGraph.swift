@@ -6,8 +6,8 @@
     /// the graph has n*(n-1) directed edges. No edge storage is used — edges are computed on
     /// demand, so this type requires O(n) memory regardless of vertex count.
     ///
-    /// - Note: This is a directed complete graph (every u→v and v→u both exist). To work with
-    ///   it as undirected, wrap it in `UndirectedGraphView`.
+    /// An undirected view preserves both stored edges between each pair. With comparable
+    /// vertices, use `graph.filterEdges { $0.source < $0.destination }.undirected()` for a simple graph.
     public struct CompleteGraph<Vertex: Hashable> {
         @usableFromInline
         let verticesStore: [Vertex]
