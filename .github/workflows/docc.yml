@@ -48,6 +48,13 @@ jobs:
           swift run --traits GraphFamilies -Xswiftc -warnings-as-errors UtilityGraph
           swift run --traits Optimization -Xswiftc -warnings-as-errors MatchFriends
 
+      - name: Run both README showcases with the Full trait
+        run: |
+          swift build --traits Full -Xswiftc -warnings-as-errors
+          bin=$(swift build --traits Full --show-bin-path)
+          "$bin/CityNetwork"
+          "$bin/GraphModels"
+
       - name: Test the standalone example applications
         run: swift test --package-path Examples -Xswiftc -warnings-as-errors
 

@@ -6,6 +6,7 @@ Find routes, schedule dependencies, match pairs and analyze networks in Swift.
 
 - <doc:GettingStarted> takes you from package installation to a working train timetable.
 - <doc:Recipes> starts from a real problem and shows a runnable solution.
+- <doc:APIShowcase> compares strategies on one road network and shows how to generate, combine and save graphs.
 - <doc:ChoosingGraphType> helps you select storage for your existing data.
 - <doc:GraphConcepts> explains capabilities, direction and connectivity.
 - <doc:AlgorithmsCatalog> compares algorithms by problem and lists the required traits.

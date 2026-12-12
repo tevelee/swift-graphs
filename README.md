@@ -8,7 +8,7 @@
 
 Find the fastest train, schedule a parallel build, or solve a maze in Swift. Start with pairs of values, use your own types, or generate neighbors on demand. The same `shortestPath` call works on a timetable, a grid and a set of game rules.
 
-[Quick start](#quick-start) · [API showcase](#api-showcase) · [Choose a graph](#choose-a-graph) · [Algorithm catalog](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md) · [API reference](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
+[Quick start](#quick-start) · [API showcase](#api-showcase) · [Graph models](#graph-models-and-products) · [Choose a graph](#choose-a-graph) · [Algorithm catalog](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md) · [API reference](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
 
 ## Quick start
 
@@ -34,11 +34,9 @@ In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package depende
 
 This example works with **0.8.0**. [Follow the installation guide](Sources/Graphs/Graphs.docc/GettingStarted.md) or run [`swift run QuickStart`](Snippets/QuickStart.swift) from the repository root.
 
-## API showcase
+## Routes and pathfinding
 
-[Compare routes](#save-20-minutes-with-one-transfer) · [Solve a word ladder](#change-one-letter-at-a-time) · [Schedule builds](#build-independent-modules-in-parallel) · [Navigate a maze](#find-a-way-around-walls) · [Match friends](#pair-up-the-whole-group)
-
-These examples use the **current checkout**, including APIs added after 0.8.0. Run the commands from the repository root. For a local package dependency, use `.package(path: "../swift-graphs")` and the same `Graphs` product. The first three examples work with [default traits](#using-optional-features).
+The rest of the README uses the **current checkout**, including APIs added after 0.8.0. Run the linked snippets from the repository root. To use the checkout in another package, see [optional features](#using-optional-features).
 
 ### Save 20 minutes with one transfer
 
@@ -90,6 +88,345 @@ The observer prints `Center` and `Airport`. Use [algorithm events](Sources/Graph
 
 [`swift run TrainCosts`](Snippets/TrainCosts.swift)
 
+### Find a way around walls
+
+Walk from `S` to `E` in four directions. The corners are nine steps apart on an empty board. Here, the walls force a detour. `GridGraph.cells` skips the walls and A* uses Manhattan distance to estimate the remaining steps.
+
+```swift
+import Graphs
+
+let map = ["S..#..", "##.#..", "...#..", ".###.#", ".....E"]
+let grid = GridGraph.cells(in: map) { $0 != "#" }
+let goal = GridGraph.Vertex(x: 5, y: 4)
+let route = grid.shortestPath(
+    from: .init(x: 0, y: 0),
+    to: goal,
+    using: .aStar(weight: .unit, heuristic: .manhattanDistance(to: goal))
+)
+if let route {
+    print(route.edges.count)  // 13
+}
+```
+
+[`swift run --traits GridGraph,Pathfinding GridRoute`](Snippets/GridRoute.swift)
+
+The [TrailMap app](Examples/Sources/TrailMap/TrailMap.swift) draws the route. Run `swift run --package-path Examples TrailMap` or pass your own map as one argument per row.
+
+```text
+S**#..
+##*#..
+***#..
+*###.#
+*****E
+13 steps
+```
+
+## API showcase
+
+Six cities, seven one-way roads, and three ways to get from San Francisco to Denver. Use the same network to plan a trip, find a bottleneck, or estimate shipping costs.
+
+[Traversal](#traversal-and-views) · [Shortest paths](#shortest-paths-and-alternatives) · [Connectivity](#connectivity-and-dependencies) · [Spanning trees and flow](#spanning-trees-cuts-and-flow) · [Network analysis](#coloring-cliques-and-centrality)
+
+Run [`swift run --traits Full CityNetwork`](Snippets/CityNetwork.swift) for the complete example. The following blocks share the same `roads` graph. City names are the vertex IDs. Each edge stores its length in miles as a `UInt`.
+
+```swift
+import Graphs
+
+typealias Network = KeyedGraph<String, Void, UInt>
+var roads = Network()
+for city in ["SF", "LA", "San Diego", "Vegas", "Phoenix", "Denver"] {
+    roads[city] = ()
+}
+roads.addEdge(from: "SF", to: "LA", value: 380)
+roads.addEdge(from: "SF", to: "Vegas", value: 570)
+roads.addEdge(from: "LA", to: "San Diego", value: 120)
+roads.addEdge(from: "LA", to: "Vegas", value: 270)
+roads.addEdge(from: "San Diego", to: "Phoenix", value: 355)
+roads.addEdge(from: "Vegas", to: "Phoenix", value: 300)
+roads.addEdge(from: "Phoenix", to: "Denver", value: 600)
+
+let miles = CostDefinition<Network, UInt>.value(\.self)
+```
+
+### Traversal and views
+
+Use `traverse` for the whole result or `search` to consume visits as you go. A view lets you change direction, close a city, or limit the length of each leg without editing the original graph.
+
+```swift
+// Traversal and lazy search
+let breadth = roads.traverse(from: "SF", using: .bfs())
+let depth = roads.traverse(from: "SF", using: .dfs(order: .postorder))
+let bestFirst = roads.traverse(from: "SF", using: .bestFirst(heuristic: .uniform(0)))
+let nearby = roads.traverse(from: "SF", using: .depthLimitedDFS(maxDepth: 2))
+let deepening = roads.traverse(from: "SF", using: .iterativelyDeepeningDFS(maxDepth: 5))
+print(breadth.vertices)  // ["SF", "LA", "Vegas", "San Diego", "Phoenix", "Denver"]
+
+for visit in roads.search(from: "SF", using: .bfs()).prefix(3) {
+    print(visit.currentVertex)  // SF, LA, Vegas
+}
+
+// Views and reachability
+let inbound = roads.reversed()
+let twoWay = roads.undirected()
+let open = roads.filterVertices { $0 != "Vegas" }
+let shortLegs = roads.filterEdges { roads[$0] <= 400 }
+print(inbound.reachableVertices(from: "Denver").count)  // 6
+print(twoWay.isConnected())  // true
+```
+
+### Shortest paths and alternatives
+
+The route with the fewest stops goes through Vegas. The shortest route adds a stop and saves 15 miles. Yen’s algorithm returns all three options in order.
+
+```swift
+// One destination
+let fewestStops = roads.shortestPath(from: "SF", to: "Denver")
+let shortest = roads.shortestPath(from: "SF", to: "Denver", weight: miles)
+let distance = roads.shortestDistance(from: "SF", to: "Denver", using: .dijkstra(weight: miles))
+let bidirectional = roads.shortestPath(from: "SF", to: "Denver", using: .bidirectionalDijkstra(weight: miles))
+let options = roads.kShortestPaths(from: "SF", to: "Denver", k: 3, using: .yen(weight: miles))
+
+for route in options {
+    print(route.vertices.joined(separator: " → "), route.edges.reduce(0) { $0 + roads[$1] })
+}
+```
+
+```text
+SF → LA → San Diego → Phoenix → Denver 1455
+SF → Vegas → Phoenix → Denver 1470
+SF → LA → Vegas → Phoenix → Denver 1550
+```
+
+For several trips from San Francisco, save the search result and reconstruct each path. For repeated queries between different cities, build a contraction hierarchy once.
+
+```swift
+// Reuse a search or preprocess the network
+let fromSF = roads.shortestPaths(from: "SF", using: .dijkstra(weight: miles))
+let distances = roads.shortestDistances(from: "SF", using: .dijkstra(weight: miles))
+if let trip = fromSF.path(to: "Phoenix", in: roads) {
+    print(trip.vertices)  // ["SF", "LA", "San Diego", "Phoenix"]
+}
+
+let index = roads.contractionHierarchy(weight: miles)
+let toDenver = index.shortestPath(from: "SF", to: "Denver")
+let toPhoenix = index.shortestPath(from: "LA", to: "Phoenix")
+```
+
+Suppose a toll costs one cent per mile with a 150-cent credit on each leg. The 120-mile road from LA to San Diego now has a negative cost. Bellman–Ford and SPFA support signed costs. Johnson and Floyd–Warshall compute distances for all pairs.
+
+```swift
+// Signed costs and all-pairs queries
+let tolls = CostDefinition<Network, Int>.value { Int($0) - 150 }
+let cheapest = roads.shortestPath(from: "SF", to: "Denver", using: .bellmanFord(weight: tolls))
+let prices = roads.shortestPaths(from: "SF", using: .spfa(weight: tolls))
+let sparse = roads.shortestPathsForAllPairs(using: .johnson(weight: tolls))
+let dense = roads.shortestPathsForAllPairs(using: .floydWarshall(weight: tolls))
+print(sparse.hasPath(from: "Denver", to: "SF"))  // false
+```
+
+### Connectivity and dependencies
+
+The cities form one connected region, but the one-way roads allow no round trips. Treat the roads as two-way links to find the one bridge that keeps Denver connected.
+
+```swift
+// Components and points of failure
+let regions = roads.connectedComponents(using: .unionFind())
+let clusters = roads.connectedComponents(using: .dfs())
+let roundTrips = roads.stronglyConnectedComponents(using: .tarjan())
+let kosaraju = roads.stronglyConnectedComponents(using: .kosaraju())
+let critical = twoWay.articulationPoints(using: .tarjan())
+print(regions.componentCount, roundTrips.componentCount)  // 1 6
+print(critical.cutVertices.sorted(), critical.bridges.count)  // ["Phoenix"] 1
+
+// Structure and dependencies
+print(roads.isCyclic(), roads.isTree(), roads.isBipartite())  // false false false
+let order = roads.topologicalSort(using: .kahn())
+let postorder = roads.topologicalSort(using: .dfs())
+let batches = roads.topologicalGenerations()
+let reduced = roads.transitiveReduction()
+let condensed = roads.condensation()
+let longest = roads.longestPath(from: "SF", to: "Denver", weight: miles)
+if let count = roads.pathCount(from: "SF", to: "Denver") { print(count) }  // 3
+```
+
+### Spanning trees, cuts and flow
+
+How many miles of cable would connect all six cities along these roads? A minimum spanning tree answers that question. Giving each link a weight of one in the minimum cut counts how many links you would need to remove to split the network.
+
+```swift
+// Spanning trees and global minimum cut
+let tree = roads.minimumSpanningTree(using: .kruskal(weight: miles))
+let prim = roads.minimumSpanningTree(using: .prim(weight: miles))
+let boruvka = roads.minimumSpanningTree(using: .boruvka(weight: miles))
+let cut = roads.minimumCut(using: .stoerWagner(weight: .unit))
+print(tree.edgeCount, tree.totalWeight)  // 5 1670
+if let cut { print(cut.cutWeight) }  // 1
+```
+
+Now give each road capacity for ten trucks per day. All traffic into Denver shares one final leg. The maximum flow is ten trucks, and the cheapest way to send four trucks uses 5,820 truck-miles.
+
+```swift
+// Flow and shipping costs
+let capacity = CostDefinition<Network, Int>.uniform(10)
+let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacityCost: capacity))
+let edmondsKarp = roads.maximumFlow(from: "SF", to: "Denver", using: .edmondsKarp(capacityCost: capacity))
+let fordFulkerson = roads.maximumFlow(from: "SF", to: "Denver", using: .fordFulkerson(capacityCost: capacity))
+print(trucks.flowValue, trucks.minCutEdges.count)  // 10 1
+
+let shipment = roads.minimumCostFlow(
+    from: "SF",
+    to: "Denver",
+    capacity: capacity,
+    unitCost: .value { Int($0) },
+    demand: 4
+)
+print(shipment.flowValue, shipment.totalCost)  // 4 5820
+```
+
+### Coloring, cliques and centrality
+
+Assign different colors to neighboring cities, find groups where every pair has a direct link, or rank cities by how often they lie on shortest paths.
+
+```swift
+// Coloring, cliques and communities
+let colors = roads.colorGraph(using: .dsatur())
+let greedy = roads.colorGraph(using: .greedy())
+let welshPowell = roads.colorGraph(using: .welshPowell())
+let groups = twoWay.findCliques(using: .bronKerbosch())
+let communities = twoWay.detectCommunities(using: .louvain())
+print(colors.colorCount, colors.isProper)  // 3 true
+print(groups.maximalCliqueSize)  // 3
+
+// Centrality
+let degree = roads.centrality(using: .degree())
+let rank = roads.centrality(using: .pageRank(dampingFactor: 0.85))
+let through = roads.centrality(using: .betweenness())
+let closeness = roads.centrality(using: .closeness())
+let influence = twoWay.centrality(using: .eigenvector())
+if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
+```
+
+## Graph models and products
+
+Run [`swift run --traits Full GraphModels`](Snippets/GraphModels.swift) for the second program. It generates graphs, combines them, and saves an adjacency list with custom properties.
+
+### Graph families and bipartite matching
+
+Can you connect each of three houses to all three utilities without crossing any lines? `CompleteGraph(m: 3, n: 3)` gives you K₃,₃. For algorithms that need to know the two partitions, use `CompleteBipartiteGraph`.
+
+```swift
+import Graphs
+
+// Graph families
+let complete = CompleteGraph(count: 5)
+let utilities = CompleteGraph(m: 3, n: 3)
+let line = PathGraph(n: 3)
+let ring = CycleGraph(n: 6)
+let star = StarGraph(n: 4)
+let wheel = WheelGraph(n: 5)
+let ladder = LadderGraph(n: 4)
+let cube = HypercubeGraph(dimension: 3)
+let petersen = PetersenGraph()
+print(utilities.vertexCount, utilities.edgeCount, utilities.isPlanar())  // 6 9 false
+
+// Matching across two partitions
+let shifts = CompleteBipartiteGraph(m: 3, n: 4)
+let staffed = shifts.maximumMatching(using: .hopcroftKarp())
+print(staffed.matchingSize)  // 3
+```
+
+[Try just the planarity test](Snippets/UtilityGraph.swift) with `swift run --traits GraphFamilies UtilityGraph`.
+
+### Graph products
+
+Combine two three-vertex paths. The Cartesian product allows a step in one coordinate at a time. The tensor product moves in both. The strong product allows either move, so a diagonal shortcut halves the trip.
+
+```swift
+// Lazy graph products
+let grid = line.cartesianProduct(with: line)
+let diagonal = line.tensorProduct(with: line)
+let both = line.strongProduct(with: line)
+let blocks = line.lexicographicProduct(with: line)
+
+let start = Pair(0, 0)
+let goal = Pair(2, 2)
+if let walk = grid.shortestPath(from: start, to: goal),
+    let shortcut = both.shortestPath(from: start, to: goal)
+{
+    print(walk.edges.count, shortcut.edges.count)  // 4 2
+}
+```
+
+### Eulerian and Hamiltonian tours
+
+An Eulerian tour uses every edge once. A Hamiltonian tour visits every vertex once before returning to the start. A directed ring has both.
+
+```swift
+// Visit every edge or every vertex
+let trail = ring.eulerianPath(using: .hierholzer())
+let circuit = ring.eulerianCycle(using: .hierholzer())
+let tour = ring.hamiltonianPath(from: 0, to: 5, using: .backtracking())
+let loop = ring.hamiltonianCycle(using: .heuristic())
+print(ring.hasEulerianPath(), ring.hasEulerianCycle())  // true true
+```
+
+### Isomorphism and random graphs
+
+Find the vertex correspondence between two graphs, or generate a network from a probability model.
+
+```swift
+// Compare graphs with different vertex labels
+let abc = InlineGraph(edges: [("A", "B"), ("B", "C")])
+let xyz = InlineGraph(edges: [("X", "Y"), ("Y", "Z")])
+print(abc.isIsomorphic(to: xyz, using: .vf2()))  // true
+let mapping = abc.findIsomorphism(to: xyz, using: .weisfeilerLehman())
+if let middle = mapping?["B"] { print(middle) }  // Y
+
+// Random networks
+let random = AdjacencyList.randomGraph(vertexCount: 50, using: .erdosRenyi(edgeProbability: 0.1))
+let scaleFree = AdjacencyList.randomGraph(vertexCount: 50, using: .barabasiAlbert(averageDegree: 3))
+let smallWorld = AdjacencyList.randomGraph(
+    vertexCount: 50,
+    using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0.1)
+)
+```
+
+### Custom properties and serialization
+
+When the graph allocates IDs, store your data under typed property keys. Select the properties to keep when writing and reading JSON. The formatter also supports `.dot()` and `.graphML()`.
+
+```swift
+// Custom properties
+enum City: VertexProperty, SerializableProperty { static let defaultValue = "" }
+enum Miles: EdgeProperty, SerializableProperty { static let defaultValue: UInt = 0 }
+
+var cities = AdjacencyList()
+let sf = cities.addVertex { $0[City.self] = "San Francisco" }
+let la = cities.addVertex { $0[City.self] = "Los Angeles" }
+cities.addEdge(from: sf, to: la) { $0[Miles.self] = 380 }
+print(cities[la][City.self])  // Los Angeles
+
+// Save and restore properties
+let formatter = GraphFormatter()
+let json = try formatter.string(
+    from: cities,
+    using: .json(),
+    vertexProperties: [City.self],
+    edgeProperties: [Miles.self]
+)
+var copy = AdjacencyList()
+try formatter.read(
+    json,
+    using: .json(),
+    into: &copy,
+    vertexProperties: [City.self],
+    edgeProperties: [Miles.self]
+)
+print(copy.edges().map { copy[$0][Miles.self] })  // [380]
+```
+
+## More examples
+
 ### Change one letter at a time
 
 Can you turn **cold** into **warm** in four moves? Each move changes one letter and must produce another four-letter word in the list. `LazyIncidenceGraph` asks for neighbors only when the search needs them.
@@ -138,39 +475,6 @@ Try adding `("App", "Core")` to see the cycle. If you already store module impor
 
 [`swift run BuildOrder`](Snippets/BuildOrder.swift)
 
-### Find a way around walls
-
-Walk from `S` to `E` in four directions. The corners are nine steps apart on an empty board. Here, the walls force a detour. `GridGraph.cells` skips the walls and A* uses Manhattan distance to estimate the remaining steps.
-
-```swift
-import Graphs
-
-let map = ["S..#..", "##.#..", "...#..", ".###.#", ".....E"]
-let grid = GridGraph.cells(in: map) { $0 != "#" }
-let goal = GridGraph.Vertex(x: 5, y: 4)
-let route = grid.shortestPath(
-    from: .init(x: 0, y: 0),
-    to: goal,
-    using: .aStar(weight: .unit, heuristic: .manhattanDistance(to: goal))
-)
-if let route {
-    print(route.edges.count)  // 13
-}
-```
-
-[`swift run --traits GridGraph,Pathfinding GridRoute`](Snippets/GridRoute.swift)
-
-The [TrailMap app](Examples/Sources/TrailMap/TrailMap.swift) draws the route. Run `swift run --package-path Examples TrailMap` or pass your own map as one argument per row.
-
-```text
-S**#..
-##*#..
-***#..
-*###.#
-*****E
-13 steps
-```
-
 ### Pair up the whole group
 
 Dee can only pair with Bo. Pairing Ana with Bo first leaves two people out. Edmonds’ blossom algorithm finds **two pairs** by matching Ana with Cam instead.
@@ -216,25 +520,7 @@ On Swift 6.2 and later the defaults include `Pathfinding` and `Connectivity` alo
 
 An explicit list replaces the defaults. Include `.defaults` to keep them, or select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
 
-## Features
-
-### Generate a graph on demand
-
-Can you connect each of three houses to all three utilities without crossing any lines? The `GraphFamilies` trait gives you the complete bipartite graph K₃,₃ in one line.
-
-```swift
-import Graphs
-
-let utilities = CompleteGraph(m: 3, n: 3)
-print(utilities.vertexCount, utilities.edgeCount)  // 6 9
-print(utilities.isPlanar())  // false
-```
-
-[`swift run --traits GraphFamilies UtilityGraph`](Snippets/UtilityGraph.swift)
-
-The same trait includes `PathGraph`, `CycleGraph`, `StarGraph`, `WheelGraph`, `LadderGraph`, `HypercubeGraph`, `CompleteBipartiteGraph` and `PetersenGraph`.
-
-### Algorithms by trait
+## Algorithms by trait
 
 | Trait | What it adds |
 | --- | --- |
