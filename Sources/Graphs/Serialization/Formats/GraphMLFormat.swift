@@ -217,7 +217,7 @@
                 )
                 for (keyId, name) in vertexPropertyKeys {
                     if let value = props[name] {
-                        xml.append("      <data key=\"\(keyId)\">\(try Self.escaped("\(value)", inAttribute: false))</data>\n")
+                        xml.append("      <data key=\"\(keyId)\">\(try Self.escaped(value, inAttribute: false))</data>\n")
                     }
                 }
                 xml.append("    </node>\n")
@@ -241,7 +241,7 @@
                 )
                 for (keyId, name) in edgePropertyKeys {
                     if let value = props[name] {
-                        xml.append("      <data key=\"\(keyId)\">\(try Self.escaped("\(value)", inAttribute: false))</data>\n")
+                        xml.append("      <data key=\"\(keyId)\">\(try Self.escaped(value, inAttribute: false))</data>\n")
                     }
                 }
                 xml.append("    </edge>\n")
@@ -262,7 +262,7 @@
         ) -> [(key: String, value: String)] {
             var keys: [(String, String)] = []
             for (index, propertyType) in propertyTypes.enumerated() {
-                let name = "\(propertyType)"
+                let name = propertyType.serializedName
                 keys.append(("d\(firstIndex + index)", name))
             }
             return keys
@@ -272,16 +272,16 @@
             from graph: G,
             vertex: G.VertexDescriptor,
             propertyTypes: [any GraphProperty.Type]
-        ) -> [String: Any] {
+        ) -> [String: String] {
             guard !propertyTypes.isEmpty else { return [:] }
 
-            var result: [String: Any] = [:]
+            var result: [String: String] = [:]
             let props = graph[vertex]
 
             for propertyType in propertyTypes {
-                let typeName = "\(propertyType)"
+                let name = propertyType.serializedName
                 if let prop = propertyType as? any VertexProperty.Type {
-                    result[typeName] = props[prop]
+                    result[name] = serializedText(of: props[prop])
                 }
             }
 
@@ -292,16 +292,16 @@
             from graph: G,
             edge: G.EdgeDescriptor,
             propertyTypes: [any GraphProperty.Type]
-        ) -> [String: Any] {
+        ) -> [String: String] {
             guard !propertyTypes.isEmpty else { return [:] }
 
-            var result: [String: Any] = [:]
+            var result: [String: String] = [:]
             let props = graph[edge]
 
             for propertyType in propertyTypes {
-                let typeName = "\(propertyType)"
+                let name = propertyType.serializedName
                 if let prop = propertyType as? any EdgeProperty.Type {
-                    result[typeName] = props[prop]
+                    result[name] = serializedText(of: props[prop])
                 }
             }
 

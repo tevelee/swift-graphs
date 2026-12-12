@@ -455,9 +455,9 @@
             let props = graph[vertex]
 
             for propertyType in propertyTypes {
-                let typeName = "\(propertyType)"
+                let name = propertyType.serializedName
                 if let prop = propertyType as? any VertexProperty.Type {
-                    result[typeName] = "\(props[prop])"
+                    result[name] = serializedText(of: props[prop])
                 }
             }
 
@@ -475,9 +475,9 @@
             let props = graph[edge]
 
             for propertyType in propertyTypes {
-                let typeName = "\(propertyType)"
+                let name = propertyType.serializedName
                 if let prop = propertyType as? any EdgeProperty.Type {
-                    result[typeName] = "\(props[prop])"
+                    result[name] = serializedText(of: props[prop])
                 }
             }
 

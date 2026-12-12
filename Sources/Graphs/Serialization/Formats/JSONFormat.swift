@@ -215,9 +215,9 @@
             let props = graph[vertex]
 
             for propertyType in propertyTypes {
-                let typeName = "\(propertyType)"
+                let name = propertyType.serializedName
                 if let prop = propertyType as? any VertexProperty.Type {
-                    result[typeName] = try Self.jsonValue(props[prop], of: propertyType)
+                    result[name] = try Self.jsonValue(props[prop], of: propertyType)
                 }
             }
 
@@ -235,9 +235,9 @@
             let props = graph[edge]
 
             for propertyType in propertyTypes {
-                let typeName = "\(propertyType)"
+                let name = propertyType.serializedName
                 if let prop = propertyType as? any EdgeProperty.Type {
-                    result[typeName] = try Self.jsonValue(props[prop], of: propertyType)
+                    result[name] = try Self.jsonValue(props[prop], of: propertyType)
                 }
             }
 
