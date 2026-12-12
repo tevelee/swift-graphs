@@ -523,28 +523,27 @@
             #expect(result.centrality(for: vertex) == 1.0)
         }
 
-        @Test func eigenvectorStarGraph() {
+        @Test(arguments: [2, 5, 100])
+        func eigenvectorStarGraph(leafCount: Int) {
             var graph = AdjacencyList()
             let center = graph.addVertex()
-            for _ in 0 ..< 5 {
-                let leaf = graph.addVertex()
+            let leaves = (0 ..< leafCount).map { _ in graph.addVertex() }
+            for leaf in leaves {
                 graph.addEdge(from: center, to: leaf)
                 graph.addEdge(from: leaf, to: center)
             }
-            let result = graph.centrality(using: .eigenvector())
+            let isolated = graph.addVertex()
 
-            // Verify eigenvector centrality is computed for all vertices
-            #expect(result.values.count == graph.vertexCount)
-
-            // All values should be positive
-            for vertex in graph.vertices() {
-                let ev = result.centrality(for: vertex)
-                #expect(ev >= 0.0, "Eigenvector centrality should be non-negative")
+            // With the center scaled to one, λ = leafCount × leafScore and λ × leafScore = 1.
+            let expected = 1 / Double(leafCount).squareRoot()
+            for limit in [99, 100] {
+                let result = graph.centrality(using: .eigenvector(maxIterations: limit))
+                #expect(result.centrality(for: center) == 1)
+                #expect(result.centrality(for: isolated) == 0)
+                for leaf in leaves {
+                    #expect(abs(result.centrality(for: leaf) - expected) < 1e-6)
+                }
             }
-
-            // Note: Due to normalization by max value at each iteration,
-            // eigenvector centrality values may not preserve relative ordering
-            // in all cases. The algorithm completes successfully if it converges.
         }
 
         @Test func eigenvectorConvergence() {
