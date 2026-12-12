@@ -134,10 +134,10 @@
             var examined2 = 0
 
             let observed = BestFirstTraversal<AdjacencyList, Int>(heuristic: .uniform(0))
-                .observing(AStar<AdjacencyList, Int, Int, Int>.EventCases.vertexExamined) { _ in
+                .observing(AStar<AdjacencyList, UInt, Int, Int>.EventCases.vertexExamined) { _ in
                     examined1 += 1
                 }
-                .observing(AStar<AdjacencyList, Int, Int, Int>.EventCases.vertexExamined) { _ in
+                .observing(AStar<AdjacencyList, UInt, Int, Int>.EventCases.vertexExamined) { _ in
                     examined2 += 1
                 }
             _ = observed.traverse(from: a, in: graph, observation: nil)

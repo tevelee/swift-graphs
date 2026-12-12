@@ -56,8 +56,8 @@ func registerStorageBenchmarks() {
         let source = vertices[0]
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            var last: Dijkstra<BenchGraph, Double>.Result?
-            for r in Dijkstra(on: graph, from: source, edgeWeight: .property(\.weight)) {
+            var last: Dijkstra<BenchGraph, Nonnegative<Double>>.Result?
+            for r in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
                 last = r
             }
             blackHole(last)
@@ -69,8 +69,8 @@ func registerStorageBenchmarks() {
         let source = vertices[0]
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            var last: Dijkstra<OrderedNoCacheGraph, Double>.Result?
-            for r in Dijkstra(on: graph, from: source, edgeWeight: .property(\.weight)) {
+            var last: Dijkstra<OrderedNoCacheGraph, Nonnegative<Double>>.Result?
+            for r in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
                 last = r
             }
             blackHole(last)
@@ -82,8 +82,8 @@ func registerStorageBenchmarks() {
         let source = vertices[0]
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            var last: Dijkstra<CSRGraph, Double>.Result?
-            for r in Dijkstra(on: graph, from: source, edgeWeight: .property(\.weight)) {
+            var last: Dijkstra<CSRGraph, Nonnegative<Double>>.Result?
+            for r in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
                 last = r
             }
             blackHole(last)

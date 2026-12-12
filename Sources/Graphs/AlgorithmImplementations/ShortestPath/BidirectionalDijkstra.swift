@@ -8,11 +8,14 @@
     /// - Complexity: O(E log V) where E is the number of edges and V is the number of vertices
     public struct BidirectionalDijkstra<
         Graph: IncidenceGraph & BidirectionalGraph,
-        Weight: AdditiveArithmetic & Comparable
+        EdgeWeight: NonnegativeWeight
     >
     where
         Graph.VertexDescriptor: Hashable
     {
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
+
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -139,7 +142,7 @@
         @usableFromInline
         let graph: Graph
         @usableFromInline
-        let edgeWeight: CostDefinition<Graph, Weight>
+        let edgeWeight: CostDefinition<Graph, EdgeWeight>
 
         /// A priority queue item for bidirectional Dijkstra.
         public struct PriorityItem {
@@ -167,7 +170,7 @@
         @inlinable
         public init(
             on graph: Graph,
-            edgeWeight: CostDefinition<Graph, Weight>
+            edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) {
             self.graph = graph
             self.edgeWeight = edgeWeight
@@ -297,7 +300,7 @@
 
                 observation?.receive(.edgeExamined(.init(edge: edge, direction: .forward)))
 
-                let weight = edgeWeight.costToExplore(edge, graph)
+                let weight = edgeWeight.costToExplore(edge, graph).distance
                 let newCost = currentCost + weight
 
                 let currentBestCost = distances[neighbor] ?? .infinite
@@ -340,7 +343,7 @@
 
                 observation?.receive(.edgeExamined(.init(edge: edge, direction: .backward)))
 
-                let weight = edgeWeight.costToExplore(edge, graph)
+                let weight = edgeWeight.costToExplore(edge, graph).distance
                 let newCost = currentCost + weight
 
                 let currentBestCost = distances[neighbor] ?? .infinite

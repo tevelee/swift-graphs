@@ -13,10 +13,10 @@
         ///     heuristic determines order. When provided, vertices are contracted in ascending rank order.
         /// - Returns: A `ContractionHierarchy` ready for `shortestPath(from:to:)` queries.
         @inlinable
-        public func contractionHierarchy<W: AdditiveArithmetic & Comparable>(
-            weight: CostDefinition<Self, W>,
+        public func contractionHierarchy<EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Self, EdgeWeight>,
             vertexRank: ((VertexDescriptor) -> Int)? = nil
-        ) -> ContractionHierarchy<Self, W> {
+        ) -> ContractionHierarchy<Self, EdgeWeight> {
             ContractionHierarchy.prepare(graph: self, weight: weight, vertexRank: vertexRank)
         }
     }

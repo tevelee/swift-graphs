@@ -221,11 +221,28 @@ struct CancellationTests {
             #expect(cancelled < total / 2, "\(longRunningAlgorithms[index].name) took \(cancelled) of \(total) steps")
         }
 
+        /// Johnson's algorithm makes negative weights nonnegative with values it computes from every edge. Those values are wrong
+        /// if it is cancelled first, and using them then would stop the program.
+        @Test(arguments: 1 ..< 60) func adjustedWeightsAreNotUsedAfterACancellation(limit: Int) async {
+            func run<Graph: VertexListGraph & IncidenceGraph>(on graph: Graph) where Graph.VertexDescriptor == Int {
+                let weight = CostDefinition<Graph, Int> { edge, graph in (graph.destination(of: edge) ?? 0) % 3 - 2 }
+                _ = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight))
+            }
+            let edges = (0 ..< 8).flatMap { source in ((source + 1) ..< 9).filter { $0 < 8 }.map { (source, $0) } }
+            await Task {
+                try? SelfCancellingGraph(vertexCount: 8, edges: edges.reversed(), limit: limit).withTaskCancellation { run(on: $0) }
+            }.value
+            await Task {
+                try? SelfCancellingGraph(vertexCount: 8, edges: edges.reversed(), limit: limit)
+                    .withTaskCancellation { run(on: $0.filterEdges { $0.source != 3 }) }
+            }.value
+        }
+
         /// The algorithm keeps what it prepared for later queries, which must not be the part it had when it was cancelled.
         @Test func aCancelledPreparationIsNotReused() async throws {
             /// The tasks below run one after another, so sharing the algorithm between them is safe.
             struct Shared: @unchecked Sendable {
-                let algorithm = ContractionHierarchyAlgorithm<CancellableGraph, Double>.contractionHierarchy(weight: .uniform(1))
+                let algorithm = ContractionHierarchyAlgorithm<CancellableGraph, Nonnegative<Double>>.contractionHierarchy(weight: .nonnegative(.uniform(1)))
             }
             let shared = Shared()
             let edges = (0 ..< 20).map { ($0, ($0 + 1) % 20) }
@@ -271,7 +288,10 @@ struct CancellationTests {
             ("vf2", { graph, step in _ = graph.findIsomorphism(to: graph, using: .vf2().observing { _ in step() }) }),
             ("edmondsKarp", { graph, step in _ = graph.maximumFlow(from: 0, to: 30, using: .edmondsKarp(capacityCost: one).observing { _ in step() }) }),
             ("boruvka", { graph, step in _ = graph.minimumSpanningTree(using: .boruvka(weight: one).observing { _ in step() }) }),
-            ("kShortestPaths", { graph, step in _ = graph.kShortestPaths(from: 0, to: 30, k: 20, using: .yen(weight: one).observing { _ in step() }) }),
+            (
+                "kShortestPaths",
+                { graph, step in _ = graph.kShortestPaths(from: 0, to: 30, k: 20, using: .yen(weight: .nonnegative(one)).observing { _ in step() }) }
+            ),
             (
                 "contractionHierarchy",
                 { graph, step in
@@ -279,7 +299,7 @@ struct CancellationTests {
                         step()
                         return 1
                     }
-                    _ = graph.shortestPath(from: 0, to: 30, using: .contractionHierarchy(weight: counted))
+                    _ = graph.shortestPath(from: 0, to: 30, using: .contractionHierarchy(weight: .nonnegative(counted)))
                 }
             ),
         ]
@@ -294,17 +314,19 @@ struct CancellationTests {
             .init(name: "bfs") { _ = $0.traverse(from: 0, using: .bfs()) },
             .init(name: "dfs") { _ = $0.traverse(from: 0, using: .dfs()) },
             .init(name: "search") { _ = Array($0.search(from: 0, using: .bfs())) },
-            .init(name: "dijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .dijkstra(weight: one)) },
-            .init(name: "bidirectionalDijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .bidirectionalDijkstra(weight: real)) },
-            .init(name: "aStar") { _ = $0.shortestPath(from: 0, to: 5, using: .aStar(weight: one, heuristic: .uniform(0))) },
-            .init(name: "contractionHierarchy") { _ = $0.shortestPath(from: 0, to: 5, using: .contractionHierarchy(weight: real, vertexRank: { $0 })) },
+            .init(name: "dijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .dijkstra(weight: .nonnegative(one))) },
+            .init(name: "bidirectionalDijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .bidirectionalDijkstra(weight: .nonnegative(real))) },
+            .init(name: "aStar") { _ = $0.shortestPath(from: 0, to: 5, using: .aStar(weight: .nonnegative(one), heuristic: .uniform(0))) },
+            .init(name: "contractionHierarchy") {
+                _ = $0.shortestPath(from: 0, to: 5, using: .contractionHierarchy(weight: .nonnegative(real), vertexRank: { $0 }))
+            },
             .init(name: "shortestPaths bellmanFord") { _ = $0.shortestPaths(from: 0, using: .bellmanFord(weight: one)) },
             .init(name: "shortestPaths spfa") { _ = $0.shortestPaths(from: 0, using: .spfa(weight: one)) },
             .init(name: "shortestDistances bfs") { _ = $0.shortestDistances(from: 0, using: .bfs()) },
             .init(name: "shortestDistances dial") { _ = $0.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 1, weight: one)) },
             .init(name: "allPaths") { _ = $0.allPaths(from: 0, to: 5) },
-            .init(name: "allShortestPaths") { _ = $0.allShortestPaths(from: 0, to: 5, using: .backtrackingDijkstra(weight: real)) },
-            .init(name: "kShortestPaths") { _ = $0.kShortestPaths(from: 0, to: 5, k: 4, using: .yen(weight: real)) },
+            .init(name: "allShortestPaths") { _ = $0.allShortestPaths(from: 0, to: 5, using: .backtrackingDijkstra(weight: .nonnegative(real))) },
+            .init(name: "kShortestPaths") { _ = $0.kShortestPaths(from: 0, to: 5, k: 4, using: .yen(weight: .nonnegative(real))) },
             .init(name: "floydWarshall") { _ = $0.shortestPathsForAllPairs(using: .floydWarshall(weight: one)) },
             .init(name: "johnson") { _ = $0.shortestPathsForAllPairs(using: .johnson(edgeWeight: real)) },
             .init(name: "topologicalSort kahn") { _ = $0.topologicalSort(using: .kahn()) },

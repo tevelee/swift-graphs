@@ -39,6 +39,22 @@ extension CostDefinition {
     }
 }
 
+extension CostDefinition {
+    /// Marks costs of a signed type as nonnegative, for strategies that require a ``NonnegativeWeight``.
+    ///
+    /// ```swift
+    /// graph.shortestPath(from: home, to: office, using: .dijkstra(weight: .nonnegative(.property(\.minutes))))
+    /// ```
+    ///
+    /// - Precondition: Each cost is zero or more. A negative cost stops the program when a search reads it. A search that reaches its
+    ///   goal first does not read the remaining costs, and can then return a wrong route. To check every cost, store
+    ///   ``Nonnegative`` values on the edges.
+    @inlinable
+    public static func nonnegative<Value>(_ cost: CostDefinition<Graph, Value>) -> Self where Cost == Nonnegative<Value> {
+        .init { edge, graph in Nonnegative(cost.costToExplore(edge, graph)) }
+    }
+}
+
 extension CostDefinition where Graph.EdgeDescriptor: Hashable {
     /// Reads costs from a dictionary, using `fallback` for edges without an entry.
     @inlinable

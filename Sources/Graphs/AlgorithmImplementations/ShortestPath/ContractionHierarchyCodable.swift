@@ -40,20 +40,20 @@
 
     // MARK: - ContractionHierarchy ↔ Snapshot
 
-    extension ContractionHierarchy where G.VertexDescriptor: Codable, W: Codable {
+    extension ContractionHierarchy where G.VertexDescriptor: Codable, EdgeWeight.Distance: Codable {
 
         /// Creates a serializable snapshot of the preprocessed hierarchy.
         ///
         /// Encode the snapshot with any `Encoder`, store it, and later restore via
         /// `ContractionHierarchy.restore(from:graph:weight:)`. The graph and weight
         /// function are not part of the snapshot — re-supply them at restore time.
-        public func snapshot() -> ContractionHierarchySnapshot<Vertex, W> {
+        public func snapshot() -> ContractionHierarchySnapshot<Vertex, Weight> {
             let levels = vertexLevel.map {
-                ContractionHierarchySnapshot<Vertex, W>.VertexLevel(vertex: $0.key, level: $0.value)
+                ContractionHierarchySnapshot<Vertex, Weight>.VertexLevel(vertex: $0.key, level: $0.value)
             }
             let scs = shortcuts.flatMap { source, list in
                 list.map {
-                    ContractionHierarchySnapshot<Vertex, W>.EncodedShortcut(
+                    ContractionHierarchySnapshot<Vertex, Weight>.EncodedShortcut(
                         source: source,
                         target: $0.target,
                         weight: $0.weight,
@@ -73,10 +73,10 @@
         ///   - weight: The edge weight function used during preprocessing.
         /// - Returns: A fully functional `ContractionHierarchy` ready for `shortestPath` queries.
         public static func restore(
-            from snapshot: ContractionHierarchySnapshot<Vertex, W>,
+            from snapshot: ContractionHierarchySnapshot<Vertex, Weight>,
             graph: G,
-            weight: CostDefinition<G, W>
-        ) -> ContractionHierarchy<G, W> {
+            weight: CostDefinition<G, EdgeWeight>
+        ) -> ContractionHierarchy<G, EdgeWeight> {
             let vertexLevel = Dictionary(
                 snapshot.vertexLevels.map { ($0.vertex, $0.level) },
                 uniquingKeysWith: { _, new in new }

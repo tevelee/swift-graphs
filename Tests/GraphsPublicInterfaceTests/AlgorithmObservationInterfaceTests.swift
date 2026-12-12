@@ -66,7 +66,7 @@ struct AlgorithmObservationInterfaceTests {
             let path = graph.shortestPath(
                 from: source,
                 to: destination,
-                using: .dijkstra(weight: .property(\.observationWeight))
+                using: .dijkstra(weight: .nonnegative(.property(\.observationWeight)))
                     .observing(.vertexExamined) { vertex in
                         examinedVertices.append(vertex)
                     }

@@ -139,12 +139,12 @@ struct KeyedGraphTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
         @Test func weightedSearchReadsEdgeValues() {
             let modules = sample()
-            let path = modules.shortestPath(from: "App", to: "Core", using: .dijkstra(weight: .value(\.cost)))
+            let path = modules.shortestPath(from: "App", to: "Core", using: .dijkstra(weight: .nonnegative(.value(\.cost))))
             #expect(path?.vertices == ["App", "UI", "Core"])
 
             let dependents = modules.reversed()
             let cost = dependents.costFromBase(.value(\.cost))
-            #expect(dependents.shortestDistances(from: "Core", using: .dijkstra(weight: cost))["App"] == 5)
+            #expect(dependents.shortestDistances(from: "Core", using: .dijkstra(weight: .nonnegative(cost)))["App"] == 5)
         }
     #endif
 

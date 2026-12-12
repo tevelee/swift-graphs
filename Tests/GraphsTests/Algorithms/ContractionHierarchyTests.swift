@@ -14,8 +14,8 @@
             let cheap = try #require(graph.addEdge(from: middle, to: target) { $0.weight = 0 })
             let first = try #require(graph.addEdge(from: source, to: middle) { $0.weight = 0 })
             let ranks = [middle: 0, source: 1, target: 2]
-            let hierarchy = graph.contractionHierarchy(weight: .property(\.weight), vertexRank: { ranks[$0]! })
-            let restored = ContractionHierarchy.restore(from: hierarchy.snapshot(), graph: graph, weight: .property(\.weight))
+            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.property(\.weight)), vertexRank: { ranks[$0]! })
+            let restored = ContractionHierarchy.restore(from: hierarchy.snapshot(), graph: graph, weight: .nonnegative(.property(\.weight)))
             for ch in [hierarchy, restored] {
                 #expect(ch.shortestDistance(from: source, to: target) == 0)
                 #expect(ch.shortestPath(from: source, to: target)?.edges == [first, cheap])
@@ -29,7 +29,7 @@
                 graph.addEdge(from: v[a], to: v[b])
             }
             let ranks = Dictionary(uniqueKeysWithValues: zip(v, v.indices))
-            let ch = graph.contractionHierarchy(weight: .uniform(0), vertexRank: { ranks[$0]! })
+            let ch = graph.contractionHierarchy(weight: .nonnegative(.uniform(0)), vertexRank: { ranks[$0]! })
             #expect(ch.shortestDistance(from: v[3], to: v[2]) == 0)
             let path = ch.shortestPath(from: v[3], to: v[2])
             #expect(path?.vertices.first == v[3])
@@ -45,7 +45,7 @@
                 "shortcuts": try JSONSerialization.jsonObject(with: encoder.encode([legacy])),
             ])
             let decoded = try JSONDecoder().decode(ContractionHierarchySnapshot<G.VertexDescriptor, Double>.self, from: data)
-            let restored = ContractionHierarchy.restore(from: decoded, graph: graph, weight: .uniform(0))
+            let restored = ContractionHierarchy.restore(from: decoded, graph: graph, weight: .nonnegative(.uniform(0)))
             #expect(restored.shortestDistance(from: v[3], to: v[2]) == 0)
             #expect(restored.shortestPath(from: v[3], to: v[2])?.vertices.last == v[2])
         }
@@ -57,7 +57,7 @@
                 graph.addEdge(from: v[a], to: v[b])
             }
             let ranks = Dictionary(uniqueKeysWithValues: zip(v, v.indices))
-            let ch = graph.contractionHierarchy(weight: .uniform(1), vertexRank: { ranks[$0]! })
+            let ch = graph.contractionHierarchy(weight: .nonnegative(.uniform(1)), vertexRank: { ranks[$0]! })
             for (source, shortcuts) in ch.shortcuts {
                 for shortcut in shortcuts {
                     #expect(ranks[shortcut.via]! < ranks[source]!)
@@ -103,9 +103,9 @@
 
         @Test func structCanBeInitializedWithKnownData() {
             let (g, a, b, _) = makeLinearGraph()
-            let ch = ContractionHierarchy<G, Double>(
+            let ch = ContractionHierarchy<G, Nonnegative<Double>>(
                 graph: g,
-                weight: .uniform(1.0),
+                weight: .nonnegative(.uniform(1.0)),
                 vertexLevel: [a: 0, b: 1],
                 shortcuts: [:],
                 shortcutsByTarget: [:],
@@ -134,14 +134,14 @@
             g.addEdge(from: a, to: c) { $0.weight = 3.0 }
             g.addEdge(from: c, to: a) { $0.weight = 3.0 }
 
-            let result = ContractionHierarchy<G, Double>.witnessSearch(
+            let result = ContractionHierarchy<G, Nonnegative<Double>>.witnessSearch(
                 from: a,
                 to: [c],
                 excluding: b,
                 maxCost: 2.0,
                 hopLimit: 5,
                 in: g,
-                weight: .property(\.weight),
+                weight: .nonnegative(.property(\.weight)),
                 additionalEdges: [:]
             )
             #expect(result[c] == nil)  // no witness within cost 2
@@ -157,14 +157,14 @@
             g.addEdge(from: a, to: c) { $0.weight = 3.0 }
 
             // With maxCost=3.0: direct A→C (cost 3) is a witness
-            let result = ContractionHierarchy<G, Double>.witnessSearch(
+            let result = ContractionHierarchy<G, Nonnegative<Double>>.witnessSearch(
                 from: a,
                 to: [c],
                 excluding: b,
                 maxCost: 3.0,
                 hopLimit: 5,
                 in: g,
-                weight: .property(\.weight),
+                weight: .nonnegative(.property(\.weight)),
                 additionalEdges: [:]
             )
             #expect(result[c] == 3.0)
@@ -182,14 +182,14 @@
             g.addEdge(from: c, to: d) { $0.weight = 1.0 }
 
             // With hop limit 1, cannot reach C from A in one hop (B is excluded, no direct A→C edge)
-            let result = ContractionHierarchy<G, Double>.witnessSearch(
+            let result = ContractionHierarchy<G, Nonnegative<Double>>.witnessSearch(
                 from: a,
                 to: [c],
                 excluding: b,
                 maxCost: 100.0,
                 hopLimit: 1,
                 in: g,
-                weight: .property(\.weight),
+                weight: .nonnegative(.property(\.weight)),
                 additionalEdges: [:]
             )
             #expect(result[c] == nil)
@@ -206,15 +206,15 @@
             g.addEdge(from: a, to: b) { $0.weight = 1.0 }
             g.addEdge(from: b, to: c) { $0.weight = 1.0 }
 
-            let fakeShortcut = ContractionHierarchy<G, Double>.Shortcut(target: c, weight: 2.0, via: b)
-            let result = ContractionHierarchy<G, Double>.witnessSearch(
+            let fakeShortcut = ContractionHierarchy<G, Nonnegative<Double>>.Shortcut(target: c, weight: 2.0, via: b)
+            let result = ContractionHierarchy<G, Nonnegative<Double>>.witnessSearch(
                 from: a,
                 to: [c],
                 excluding: b,
                 maxCost: 2.0,
                 hopLimit: 5,
                 in: g,
-                weight: .property(\.weight),
+                weight: .nonnegative(.property(\.weight)),
                 additionalEdges: [a: [fakeShortcut]]
             )
             #expect(result[c] == 2.0)
@@ -226,14 +226,14 @@
             // Linear: A↔B↔C (weights 1, 2). Contracting B should add A→C (3) and C→A (3).
             let (g, a, b, c) = makeLinearGraph()
 
-            var shortcuts: [G.VertexDescriptor: [ContractionHierarchy<G, Double>.Shortcut]] = [:]
-            var shortcutsByTarget: [G.VertexDescriptor: [ContractionHierarchy<G, Double>.IncomingShortcut]] = [:]
-            var shortcutLookup: [Pair<G.VertexDescriptor, G.VertexDescriptor>: ContractionHierarchy<G, Double>.Shortcut] = [:]
+            var shortcuts: [G.VertexDescriptor: [ContractionHierarchy<G, Nonnegative<Double>>.Shortcut]] = [:]
+            var shortcutsByTarget: [G.VertexDescriptor: [ContractionHierarchy<G, Nonnegative<Double>>.IncomingShortcut]] = [:]
+            var shortcutLookup: [Pair<G.VertexDescriptor, G.VertexDescriptor>: ContractionHierarchy<G, Nonnegative<Double>>.Shortcut] = [:]
 
-            ContractionHierarchy<G, Double>.contractVertex(
+            ContractionHierarchy<G, Nonnegative<Double>>.contractVertex(
                 b,
                 in: g,
-                weight: .property(\.weight),
+                weight: .nonnegative(.property(\.weight)),
                 contractedVertices: [],
                 shortcuts: &shortcuts,
                 shortcutsByTarget: &shortcutsByTarget,
@@ -252,14 +252,14 @@
             // Contracting B: potential shortcut A→C via B costs 5. But direct A→C = 2 < 5 → witness found.
             let (g, a, b, c) = makeTriangleGraph()
 
-            var shortcuts: [G.VertexDescriptor: [ContractionHierarchy<G, Double>.Shortcut]] = [:]
-            var shortcutsByTarget: [G.VertexDescriptor: [ContractionHierarchy<G, Double>.IncomingShortcut]] = [:]
-            var shortcutLookup: [Pair<G.VertexDescriptor, G.VertexDescriptor>: ContractionHierarchy<G, Double>.Shortcut] = [:]
+            var shortcuts: [G.VertexDescriptor: [ContractionHierarchy<G, Nonnegative<Double>>.Shortcut]] = [:]
+            var shortcutsByTarget: [G.VertexDescriptor: [ContractionHierarchy<G, Nonnegative<Double>>.IncomingShortcut]] = [:]
+            var shortcutLookup: [Pair<G.VertexDescriptor, G.VertexDescriptor>: ContractionHierarchy<G, Nonnegative<Double>>.Shortcut] = [:]
 
-            ContractionHierarchy<G, Double>.contractVertex(
+            ContractionHierarchy<G, Nonnegative<Double>>.contractVertex(
                 b,
                 in: g,
-                weight: .property(\.weight),
+                weight: .nonnegative(.property(\.weight)),
                 contractedVertices: [],
                 shortcuts: &shortcuts,
                 shortcutsByTarget: &shortcutsByTarget,
@@ -275,7 +275,7 @@
 
         @Test func preprocessingContractsAllVertices() {
             let (g, a, b, c) = makeLinearGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .property(\.weight))
+            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
             // All vertices must be assigned a level
             #expect(ch.vertexLevel[a] != nil)
             #expect(ch.vertexLevel[b] != nil)
@@ -289,7 +289,7 @@
             // Auto-order preprocessing must assign a unique contraction level to every vertex.
             // Shortcut correctness is verified end-to-end in the integration tests.
             let (g, a, b, c) = makeLinearGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .property(\.weight))
+            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
             let levels = [ch.vertexLevel[a], ch.vertexLevel[b], ch.vertexLevel[c]].compactMap { $0 }
             #expect(levels.count == 3)
             #expect(Set(levels).count == 3)  // all distinct
@@ -301,7 +301,7 @@
             let ranks: [G.VertexDescriptor: Int] = [b: 0, a: 1, c: 2]
             let ch = ContractionHierarchy.prepare(
                 graph: g,
-                weight: .property(\.weight),
+                weight: .nonnegative(.property(\.weight)),
                 vertexRank: { ranks[$0, default: 0] }
             )
             // B has the lowest rank so it must have the lowest level
@@ -317,7 +317,7 @@
             let ranks: [G.VertexDescriptor: Int] = [c: 0, a: 1, b: 2]
             let ch = ContractionHierarchy.prepare(
                 graph: g,
-                weight: .property(\.weight),
+                weight: .nonnegative(.property(\.weight)),
                 vertexRank: { ranks[$0, default: 0] }
             )
             // Shortcut A→B via C should be added (cost 3 < direct 4)
@@ -332,13 +332,13 @@
             let a = g.addVertex { $0.label = "A" }
             let b = g.addVertex { $0.label = "B" }
             g.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .property(\.weight))
+            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
             #expect(ch.shortestPath(from: b, to: a) == nil)
         }
 
         @Test func queryReturnsTrivialPathForSameVertex() {
             let (g, a, _, _) = makeLinearGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .property(\.weight))
+            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
             let path = ch.shortestPath(from: a, to: a)
             #expect(path?.edges.isEmpty == true)
             #expect(path?.vertices == [a])
@@ -346,9 +346,9 @@
 
         @Test func queryMatchesDijkstraCostLinear() {
             let (g, a, _, c) = makeLinearGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .property(\.weight))
+            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
             let chPath = ch.shortestPath(from: a, to: c)
-            let dijkPath = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .property(\.weight)))
+            let dijkPath = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
             #expect(chPath != nil)
             #expect(dijkPath != nil)
             // Both should find cost 3 (A→B→C = 1+2)
@@ -361,9 +361,9 @@
         @Test func queryMatchesDijkstraCostTriangle() {
             // Triangle A↔B=4, A↔C=2, B↔C=1. Shortest A→B = A→C→B = 3.
             let (g, a, b, _) = makeTriangleGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .property(\.weight))
+            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
             let chPath = ch.shortestPath(from: a, to: b)
-            let dijkPath = g.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
+            let dijkPath = g.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
             #expect(chPath != nil)
             let chCost = chPath!.edges.reduce(0.0) { $0 + g[$1].weight }
             let dijkCost = dijkPath!.edges.reduce(0.0) { $0 + g[$1].weight }
@@ -376,7 +376,7 @@
         @Test func unpackedPathUsesOnlyOriginalEdges() {
             // Ensure shortcuts are fully expanded and returned path edges exist in the original graph
             let (g, a, _, c) = makeLinearGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .property(\.weight))
+            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
             let path = ch.shortestPath(from: a, to: c)
             #expect(path != nil)
             // Every edge in the path must be a real edge in the original graph
@@ -390,7 +390,7 @@
 
         @Test func unpackedPathVerticesAreConnected() {
             let (g, a, _, c) = makeLinearGraph()
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .property(\.weight))
+            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
             let path = ch.shortestPath(from: a, to: c)!
             #expect(path.source == a)
             #expect(path.destination == c)
@@ -407,7 +407,7 @@
 
         @Test func snapshotRoundtripsVertexLevels() throws {
             let (g, a, b, c) = makeLinearGraph()
-            let ch = g.contractionHierarchy(weight: .property(\.weight))
+            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
 
             let snapshot = ch.snapshot()
             let data = try JSONEncoder().encode(snapshot)
@@ -415,7 +415,7 @@
                 ContractionHierarchySnapshot<G.VertexDescriptor, Double>.self,
                 from: data
             )
-            let ch2 = ContractionHierarchy<G, Double>.restore(from: decoded, graph: g, weight: .property(\.weight))
+            let ch2 = ContractionHierarchy<G, Nonnegative<Double>>.restore(from: decoded, graph: g, weight: .nonnegative(.property(\.weight)))
 
             #expect(ch2.vertexLevel[a] == ch.vertexLevel[a])
             #expect(ch2.vertexLevel[b] == ch.vertexLevel[b])
@@ -424,14 +424,14 @@
 
         @Test func restoredHierarchyQueriesCorrectly() throws {
             let (g, a, _, c) = makeLinearGraph()
-            let ch = g.contractionHierarchy(weight: .property(\.weight))
+            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
 
             let data = try JSONEncoder().encode(ch.snapshot())
             let decoded = try JSONDecoder().decode(
                 ContractionHierarchySnapshot<G.VertexDescriptor, Double>.self,
                 from: data
             )
-            let ch2 = ContractionHierarchy<G, Double>.restore(from: decoded, graph: g, weight: .property(\.weight))
+            let ch2 = ContractionHierarchy<G, Nonnegative<Double>>.restore(from: decoded, graph: g, weight: .nonnegative(.property(\.weight)))
 
             let path = ch2.shortestPath(from: a, to: c)
             let cost = path?.edges.reduce(0.0) { $0 + g[$1].weight }
@@ -442,7 +442,7 @@
             let (g, a, b, _) = makeLinearGraph()
             let ranks: [G.VertexDescriptor: Int] = [b: 0, a: 1]
             let ch = g.contractionHierarchy(
-                weight: .property(\.weight),
+                weight: .nonnegative(.property(\.weight)),
                 vertexRank: { ranks[$0, default: 2] }
             )
             let snapshot = ch.snapshot()
@@ -451,7 +451,7 @@
                 ContractionHierarchySnapshot<G.VertexDescriptor, Double>.self,
                 from: data
             )
-            let ch2 = ContractionHierarchy<G, Double>.restore(from: decoded, graph: g, weight: .property(\.weight))
+            let ch2 = ContractionHierarchy<G, Nonnegative<Double>>.restore(from: decoded, graph: g, weight: .nonnegative(.property(\.weight)))
             #expect(ch2.shortcutLookup.count == ch.shortcutLookup.count)
         }
 
@@ -460,9 +460,9 @@
         @Test func convenienceAPIMatchesDijkstra() {
             let (g, a, _, c) = makeLinearGraph()
             // Use graph.contractionHierarchy(weight:) convenience method
-            let ch = g.contractionHierarchy(weight: .property(\.weight))
+            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
             let chPath = ch.shortestPath(from: a, to: c)
-            let dijkPath = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .property(\.weight)))
+            let dijkPath = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
             #expect(chPath?.edges.count == dijkPath?.edges.count)
             let chCost = chPath!.edges.reduce(0.0) { $0 + g[$1].weight }
             #expect(chCost == 3.0)
@@ -488,13 +488,13 @@
                 g.addEdge(from: u, to: w) { $0.weight = wt }
             }
 
-            let ch = g.contractionHierarchy(weight: .property(\.weight))
+            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
             let verts = [v0, v1, v2, v3, v4]
 
             for src in verts {
                 for dst in verts where dst != src {
                     let chPath = ch.shortestPath(from: src, to: dst)
-                    let dijkPath = g.shortestPath(from: src, to: dst, using: .dijkstra(weight: .property(\.weight)))
+                    let dijkPath = g.shortestPath(from: src, to: dst, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
 
                     if dijkPath == nil {
                         #expect(chPath == nil)
@@ -511,9 +511,9 @@
 
         @Test func shortestDistanceMatchesDijkstraCost() {
             let (g, a, _, c) = makeLinearGraph()
-            let ch = g.contractionHierarchy(weight: .property(\.weight))
+            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
             let dist = ch.shortestDistance(from: a, to: c)
-            let dijkPath = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .property(\.weight)))
+            let dijkPath = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
             let dijkCost = dijkPath?.edges.reduce(0.0) { $0 + g[$1].weight }
             #expect(dist == dijkCost)
             #expect(dist == 3.0)
@@ -521,7 +521,7 @@
 
         @Test func shortestDistanceReturnsZeroForSameVertex() {
             let (g, a, _, _) = makeLinearGraph()
-            let ch = g.contractionHierarchy(weight: .property(\.weight))
+            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
             #expect(ch.shortestDistance(from: a, to: a) == 0.0)
         }
 
@@ -530,7 +530,7 @@
             let a = g.addVertex { $0.label = "A" }
             let b = g.addVertex { $0.label = "B" }
             g.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            let ch = ContractionHierarchy.prepare(graph: g, weight: .property(\.weight))
+            let ch = ContractionHierarchy.prepare(graph: g, weight: .nonnegative(.property(\.weight)))
             #expect(ch.shortestDistance(from: b, to: a) == nil)
         }
 
@@ -551,13 +551,13 @@
             ]
             for (u, w, wt) in edgeDefs { g.addEdge(from: u, to: w) { $0.weight = wt } }
 
-            let ch = g.contractionHierarchy(weight: .property(\.weight))
+            let ch = g.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
             let verts = [v0, v1, v2, v3, v4]
 
             for src in verts {
                 for dst in verts where dst != src {
                     let dist = ch.shortestDistance(from: src, to: dst)
-                    let path = g.shortestPath(from: src, to: dst, using: .dijkstra(weight: .property(\.weight)))
+                    let path = g.shortestPath(from: src, to: dst, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
                     let dijkCost = path?.edges.reduce(0.0) { $0 + g[$1].weight }
                     #expect(dist == dijkCost)
                 }
@@ -569,15 +569,15 @@
         @Test func lazyAlgorithmIntegratesWithShortestPathAPI() {
             // Drop-in replacement for .dijkstra at the call site
             let (g, a, _, c) = makeLinearGraph()
-            let path = g.shortestPath(from: a, to: c, using: .contractionHierarchy(weight: .property(\.weight)))
+            let path = g.shortestPath(from: a, to: c, using: .contractionHierarchy(weight: .nonnegative(.property(\.weight))))
             let cost = path?.edges.reduce(0.0) { $0 + g[$1].weight }
             #expect(cost == 3.0)
         }
 
         @Test func lazyAlgorithmMatchesDijkstraOnTriangle() {
             let (g, a, b, _) = makeTriangleGraph()
-            let chPath = g.shortestPath(from: a, to: b, using: .contractionHierarchy(weight: .property(\.weight)))
-            let dijkPath = g.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
+            let chPath = g.shortestPath(from: a, to: b, using: .contractionHierarchy(weight: .nonnegative(.property(\.weight))))
+            let dijkPath = g.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
             let chCost = chPath?.edges.reduce(0.0) { $0 + g[$1].weight }
             let dijkCost = dijkPath?.edges.reduce(0.0) { $0 + g[$1].weight }
             #expect(chCost == dijkCost)
@@ -585,7 +585,7 @@
 
         @Test func lazyAlgorithmCachesAfterFirstCall() {
             let (g, a, _, c) = makeLinearGraph()
-            let algo = ContractionHierarchyAlgorithm<G, Double>(weight: .property(\.weight))
+            let algo = ContractionHierarchyAlgorithm<G, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
             // Before first call: cache is empty
             #expect(algo.cache.hierarchy == nil)
             let path1 = algo.shortestPath(from: a, to: c, in: g, observation: nil)
@@ -601,7 +601,7 @@
         @Test func lazyAlgorithmSharedCacheAcrossCopies() {
             // Copying the algorithm struct shares the cache (reference semantics on Cache)
             let (g, a, _, c) = makeLinearGraph()
-            let algo1 = ContractionHierarchyAlgorithm<G, Double>(weight: .property(\.weight))
+            let algo1 = ContractionHierarchyAlgorithm<G, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
             _ = algo1.shortestPath(from: a, to: c, in: g, observation: nil)  // triggers preprocessing
             let algo2 = algo1  // copy shares same Cache object
             // Both struct values hold the identical Cache reference

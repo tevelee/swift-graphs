@@ -72,7 +72,7 @@
             let b = graph.findVertex(labeled: "B")!
             let c = graph.findVertex(labeled: "C")!
 
-            let dijkstra = Dijkstra(on: graph, from: a, edgeWeight: .property(\.weight))
+            let dijkstra = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
             let result = dijkstra.reduce(into: nil) { $0 = $1 }!
 
             // Extract distances from property map
@@ -91,7 +91,7 @@
             let a = graph.findVertex(labeled: "A")!
             let c = graph.findVertex(labeled: "C")!
 
-            let paths = graph.kShortestPaths(from: a, to: c, k: 3, using: .yen(weight: .property(\.weight)))
+            let paths = graph.kShortestPaths(from: a, to: c, k: 3, using: .yen(weight: .nonnegative(.property(\.weight))))
 
             #expect(paths.count == 1)
 
@@ -118,7 +118,7 @@
             let b = graph.findVertex(labeled: "B")!
             let c = graph.findVertex(labeled: "C")!
 
-            let bidirectionalDijkstra = BidirectionalDijkstra(on: graph, edgeWeight: .property(\.weight))
+            let bidirectionalDijkstra = BidirectionalDijkstra(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
             let result = bidirectionalDijkstra.shortestPath(from: a, to: c)
 
             #expect(result.path != nil)
@@ -132,7 +132,7 @@
             let b = graph.addVertex { $0.label = "B" }
             // No edges: b is unreachable from a
 
-            let bidirectionalDijkstra = BidirectionalDijkstra(on: graph, edgeWeight: .property(\.weight))
+            let bidirectionalDijkstra = BidirectionalDijkstra(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
             let result = bidirectionalDijkstra.shortestPath(from: a, to: b)
 
             #expect(result.path == nil, "BidirectionalDijkstra must return nil path when destination is unreachable")
@@ -146,7 +146,7 @@
             let a = graph.findVertex(labeled: "A")!
             let b = graph.findVertex(labeled: "B")!
 
-            let dijkstra = Dijkstra(on: graph, from: a, edgeWeight: .property(\.weight))
+            let dijkstra = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
             let result = dijkstra.reduce(into: nil) { $0 = $1 }!
 
             // Check that b is unreachable (distance should be infinite)
@@ -159,7 +159,7 @@
 
             let a = graph.findVertex(labeled: "A")!
 
-            let dijkstra = Dijkstra(on: graph, from: a, edgeWeight: .property(\.weight))
+            let dijkstra = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
             let result = dijkstra.reduce(into: nil) { $0 = $1 }!
 
             // Check that distance to self is 0
@@ -445,7 +445,7 @@
             var meetings1 = 0
             var meetings2 = 0
 
-            let algorithm = BidirectionalDijkstraShortestPath<AdjacencyList, Double>(weight: .property(\.weight))
+            let algorithm = BidirectionalDijkstraShortestPath<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
                 .observing { event in
                     switch event {
                         case .vertexExamined: examined1 += 1
@@ -522,8 +522,8 @@
             var pathsFound1 = 0
             var pathsFound2 = 0
 
-            let algorithm = BacktrackingDijkstraAllShortestPathsAlgorithm<AdjacencyList, Double>(
-                weight: .property(\.weight)
+            let algorithm = BacktrackingDijkstraAllShortestPathsAlgorithm<AdjacencyList, Nonnegative<Double>>(
+                weight: .nonnegative(.property(\.weight))
             )
             .observing { event in
                 switch event {
@@ -578,7 +578,7 @@
                 graph.addEdge(from: b, to: c) { $0.weight = 3 }
                 graph.addEdge(from: a, to: c) { $0.weight = 10 }  // longer direct path
 
-                let path = graph.shortestPath(from: a, to: c, using: .dijkstra(weight: .property(\.weight)))
+                let path = graph.shortestPath(from: a, to: c, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
                 // a→b→c (cost 5) must be preferred over a→c direct (cost 10)
                 #expect(path != nil, "[\(backend)] path from a to c must exist")
                 #expect(path?.vertices.count == 3, "[\(backend)] shortest route visits a, b, c (not the direct 2-vertex path)")
@@ -605,7 +605,7 @@
                 let b = graph.addVertex { $0.label = "B" }
                 // no edge between a and b
 
-                let path = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
+                let path = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
                 #expect(path == nil, "[\(backend)] no path from a to b in disconnected graph")
             }
             var g1 = AdjacencyList()
@@ -668,7 +668,7 @@
                 graph.addEdge(from: b, to: c) { $0.weight = 1 }
                 graph.addEdge(from: c, to: b) { $0.weight = 1 }  // reverse edge for backward search
 
-                let path = graph.shortestPath(from: a, to: c, using: .bidirectionalDijkstra(weight: .property(\.weight)))
+                let path = graph.shortestPath(from: a, to: c, using: .bidirectionalDijkstra(weight: .nonnegative(.property(\.weight))))
                 #expect(path != nil, "[\(backend)] BidirectionalDijkstra must find a path from a to c")
                 #expect(path?.edges.count == 2, "[\(backend)] path a→b→c uses 2 edges")
             }

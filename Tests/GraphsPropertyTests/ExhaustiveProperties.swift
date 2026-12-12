@@ -297,7 +297,7 @@ struct ExhaustiveRepresentationChecks {
                 let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: built.weight))
                 for s in spec.vertices {
                     let source = built.vertices[s]
-                    let dijkstra = built.graph.shortestDistances(from: source, using: .dijkstra(weight: built.weight))
+                    let dijkstra = built.graph.shortestDistances(from: source, using: .dijkstra(weight: .nonnegative(built.weight)))
                     let bellmanFord = built.graph.shortestPaths(from: source, using: .bellmanFord(weight: built.weight))
                     let spfa = built.graph.shortestPaths(from: source, using: .spfa(weight: built.weight))
                     let hops = built.graph.unweightedDistances(from: source)
@@ -325,9 +325,15 @@ struct ExhaustiveRepresentationChecks {
                         let source = built.vertices[s]
                         let target = built.vertices[t]
                         let paths = [
-                            ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: built.weight))),
-                            ("A*", built.graph.shortestPath(from: source, to: target, using: .aStar(weight: built.weight, heuristic: .uniform(0)))),
-                            ("bidirectional Dijkstra", built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: built.weight))),
+                            ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: .nonnegative(built.weight)))),
+                            (
+                                "A*",
+                                built.graph.shortestPath(from: source, to: target, using: .aStar(weight: .nonnegative(built.weight), heuristic: .uniform(0)))
+                            ),
+                            (
+                                "bidirectional Dijkstra",
+                                built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: .nonnegative(built.weight)))
+                            ),
                             ("Bellman–Ford", built.graph.shortestPath(from: source, to: target, using: .bellmanFord(weight: built.weight))),
                         ]
                         for (name, path) in paths {

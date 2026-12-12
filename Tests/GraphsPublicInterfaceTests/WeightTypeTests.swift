@@ -23,25 +23,34 @@
             let graph = network()
             let weight = CostDefinition<Network, Weight>.value(convert)
             let best = ["a", "b", "d"]
-            #expect(graph.shortestPath(from: "a", to: "d", using: .dijkstra(weight: weight))?.vertices == best, sourceLocation: sourceLocation)
-            #expect(graph.shortestPath(from: "a", to: "d", using: .bidirectionalDijkstra(weight: weight))?.vertices == best, sourceLocation: sourceLocation)
+            #expect(graph.shortestPath(from: "a", to: "d", using: .dijkstra(weight: .nonnegative(weight)))?.vertices == best, sourceLocation: sourceLocation)
+            #expect(
+                graph.shortestPath(from: "a", to: "d", using: .bidirectionalDijkstra(weight: .nonnegative(weight)))?.vertices == best,
+                sourceLocation: sourceLocation
+            )
             #expect(graph.shortestPath(from: "a", to: "d", using: .bellmanFord(weight: weight))?.vertices == best, sourceLocation: sourceLocation)
             #expect(graph.shortestPaths(from: "a", using: .spfa(weight: weight)).path(to: "d", in: graph)?.vertices == best, sourceLocation: sourceLocation)
             #expect(graph.shortestPath(from: "a", to: "d", using: .floydWarshall(weight: weight))?.vertices == best, sourceLocation: sourceLocation)
             #expect(graph.shortestPath(from: "a", to: "d", using: .johnson(weight: weight))?.vertices == best, sourceLocation: sourceLocation)
-            #expect(graph.shortestPath(from: "a", to: "d", using: .yen(weight: weight))?.vertices == best, sourceLocation: sourceLocation)
-            #expect(graph.shortestPath(from: "a", to: "d", using: .contractionHierarchy(weight: weight))?.vertices == best, sourceLocation: sourceLocation)
-            #expect(graph.contractionHierarchy(weight: weight).shortestPath(from: "a", to: "d")?.vertices == best, sourceLocation: sourceLocation)
+            #expect(graph.shortestPath(from: "a", to: "d", using: .yen(weight: .nonnegative(weight)))?.vertices == best, sourceLocation: sourceLocation)
+            #expect(
+                graph.shortestPath(from: "a", to: "d", using: .contractionHierarchy(weight: .nonnegative(weight)))?.vertices == best,
+                sourceLocation: sourceLocation
+            )
+            #expect(graph.contractionHierarchy(weight: .nonnegative(weight)).shortestPath(from: "a", to: "d")?.vertices == best, sourceLocation: sourceLocation)
 
-            let routes = graph.kShortestPaths(from: "a", to: "d", k: 5, using: .yen(weight: weight)).map(\.vertices)
+            let routes = graph.kShortestPaths(from: "a", to: "d", k: 5, using: .yen(weight: .nonnegative(weight))).map(\.vertices)
             #expect(routes == [best, ["a", "c", "d"], ["a", "d"]], sourceLocation: sourceLocation)
-            #expect(graph.kShortestPaths(from: "a", to: "d", k: 1, weight: weight).map(\.vertices) == [best], sourceLocation: sourceLocation)
-            #expect(graph.allShortestPaths(from: "a", to: "d", weight: weight).map(\.vertices) == [best], sourceLocation: sourceLocation)
-            #expect(graph.allShortestPaths(from: "a", until: { $0 == "d" }, weight: weight).map(\.vertices) == [best], sourceLocation: sourceLocation)
+            #expect(graph.kShortestPaths(from: "a", to: "d", k: 1, weight: .nonnegative(weight)).map(\.vertices) == [best], sourceLocation: sourceLocation)
+            #expect(graph.allShortestPaths(from: "a", to: "d", weight: .nonnegative(weight)).map(\.vertices) == [best], sourceLocation: sourceLocation)
+            #expect(
+                graph.allShortestPaths(from: "a", until: { $0 == "d" }, weight: .nonnegative(weight)).map(\.vertices) == [best],
+                sourceLocation: sourceLocation
+            )
 
             let distances = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight))
             #expect(distances.distance(from: "a", to: "d") == .finite(convert(5)), sourceLocation: sourceLocation)
-            let order = graph.search(from: "a", using: .uniformCostSearch(edgeWeight: weight)).map(\.currentVertex)
+            let order = graph.search(from: "a", using: .uniformCostSearch(edgeWeight: .nonnegative(weight))).map(\.currentVertex)
             #expect(order == ["a", "b", "c", "d"], sourceLocation: sourceLocation)
         }
 

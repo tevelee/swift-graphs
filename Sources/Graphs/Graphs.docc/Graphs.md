@@ -211,6 +211,9 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 ### Supporting Types
 
 - ``Path``
+- ``CostDefinition``
+- ``NonnegativeWeight``
+- ``Nonnegative``
 - ``TraversalResult``
 - ``GraphColoring``
 - ``ConnectedComponentsResult``

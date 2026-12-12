@@ -197,7 +197,7 @@ Let's find the shortest path in our city map:
 if let path = cityMap.shortestPath(
     from: sanFrancisco,
     to: losAngeles,
-    using: .dijkstra(weight: .property(\.weight))
+    using: .dijkstra(weight: .nonnegative(.property(\.weight)))
 ) {
     print("Distance: \(path.edges.count) segments")
     
@@ -214,14 +214,14 @@ Swift Graphs uses a **strategy pattern** - you choose the algorithm at the call 
 
 ```swift
 // Dijkstra for non-negative weights
-cityMap.shortestPath(from: sanFrancisco, to: losAngeles, using: .dijkstra(weight: .property(\.weight)))
+cityMap.shortestPath(from: sanFrancisco, to: losAngeles, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
 
 // A* with an estimate of the remaining distance, which must never be too high
 let goal = losAngeles
 cityMap.shortestPath(
     from: sanFrancisco,
     to: goal,
-    using: .aStar(weight: .property(\.weight), heuristic: .init { city, _ in city == goal ? 0 : 10 })
+    using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .init { city, _ in city == goal ? 0 : 10 })
 )
 
 // Bellman-Ford for negative weights
@@ -269,7 +269,7 @@ transit.addEdge(from: "Airport", to: "Beach", value: 35)
 if let route = transit.shortestPath(
     from: "University",
     to: "Beach",
-    using: .dijkstra(weight: .value { $0 })
+    using: .dijkstra(weight: .nonnegative(.value { $0 }))
 ) {
     print("Fastest route from University to Beach:")
     for (station, edge) in zip(route.vertices, route.edges) {
@@ -362,17 +362,17 @@ for neighbor in neighbors {
 let path = graph.shortestPath(
     from: start,
     to: goal,
-    using: .dijkstra(weight: .uniform(1.0))
+    using: .dijkstra(weight: .nonnegative(.uniform(1.0)))
 )
 
 // Custom weight calculation
 let slowerPath = graph.shortestPath(
     from: start,
     to: goal,
-    using: .dijkstra(weight: .init { edge, graph in
+    using: .dijkstra(weight: .nonnegative(.init { edge, graph in
         // Custom logic
         return graph[edge].weight * 1.5
-    })
+    }))
 )
 ```
 

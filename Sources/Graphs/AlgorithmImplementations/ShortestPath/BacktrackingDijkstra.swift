@@ -9,11 +9,14 @@
     /// materializes each complete path in time proportional to its length.
     public struct BacktrackingDijkstra<
         Graph: IncidenceGraph,
-        Weight: AdditiveArithmetic & Comparable
+        EdgeWeight: NonnegativeWeight
     >
     where
         Graph.VertexDescriptor: Hashable
     {
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
+
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -111,7 +114,7 @@
         @usableFromInline
         let graph: Graph
         @usableFromInline
-        let edgeWeight: CostDefinition<Graph, Weight>
+        let edgeWeight: CostDefinition<Graph, EdgeWeight>
 
         /// Creates a backtracking Dijkstra algorithm instance.
         ///
@@ -121,7 +124,7 @@
         @inlinable
         public init(
             on graph: Graph,
-            edgeWeight: CostDefinition<Graph, Weight>
+            edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) {
             self.graph = graph
             self.edgeWeight = edgeWeight
@@ -203,7 +206,7 @@
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard let next = graph.destination(of: edge) else { continue }
                     observation?.receive(.edgeExamined(edge))
-                    let newCost = cost + edgeWeight.costToExplore(edge, graph)
+                    let newCost = cost + edgeWeight.costToExplore(edge, graph).distance
                     if let optimalCost, newCost > optimalCost { continue }
                     if let previous = costs[next] {
                         if newCost > previous { continue }

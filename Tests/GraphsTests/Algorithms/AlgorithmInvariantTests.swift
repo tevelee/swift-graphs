@@ -118,7 +118,7 @@ struct AlgorithmInvariantTests {
                 graph.addEdge(from: c, to: d)  // extra edge; d is still depth 1 from a
 
                 let bfsResult = BreadthFirstSearch(on: graph, from: a).reduce(into: nil) { $0 = $1 }
-                let dijkstraResult = Dijkstra(on: graph, from: a, edgeWeight: .uniform(Double(1))).reduce(into: nil) { $0 = $1 }
+                let dijkstraResult = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.uniform(Double(1)))).reduce(into: nil) { $0 = $1 }
 
                 for v in [a, b, c, d, isolated] {
                     let bfsDist = bfsResult?.depth(of: v) ?? .unreachable
@@ -171,9 +171,9 @@ struct AlgorithmInvariantTests {
                 graph.addEdge(from: a, to: c) { $0.weight = 10.0 }  // suboptimal direct edge
 
                 // Dijkstra from a: d(a,b) = 1, d(a,c) = 2 (via b), not 10 (direct)
-                let fromA = Dijkstra(on: graph, from: a, edgeWeight: .property(\.weight)).reduce(into: nil) { $0 = $1 }
+                let fromA = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
                 // Dijkstra from b: d(b,c) = 1
-                let fromB = Dijkstra(on: graph, from: b, edgeWeight: .property(\.weight)).reduce(into: nil) { $0 = $1 }
+                let fromB = Dijkstra(on: graph, from: b, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
 
                 let dAB: Cost<Double> = fromA?.distance(of: b) ?? .infinite
                 let dBC: Cost<Double> = fromB?.distance(of: c) ?? .infinite
@@ -233,7 +233,7 @@ struct AlgorithmInvariantTests {
                     (a, d, 4),  // three hops
                 ]
                 for (src, dst, expectedVertexCount) in cases {
-                    let path = graph.shortestPath(from: src, to: dst, using: .dijkstra(weight: .property(\.weight)))
+                    let path = graph.shortestPath(from: src, to: dst, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
                     #expect(path != nil, "[\(backend)] expected a path from \(src) to \(dst)")
                     if let path {
                         #expect(

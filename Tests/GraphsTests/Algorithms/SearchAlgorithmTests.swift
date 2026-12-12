@@ -244,7 +244,7 @@ struct SearchAlgorithmTests {
             graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
             graph.addEdge(from: b, to: c) { $0.weight = 1.0 }
 
-            let found = graph.search(from: a, using: .aStar(edgeWeight: .property(\.weight), heuristic: .uniform(0)))
+            let found = graph.search(from: a, using: .aStar(edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0)))
                 .first { $0.currentVertex == c }
 
             #expect(found != nil, "A* via SearchAlgorithm must find c from a")
@@ -261,7 +261,7 @@ struct SearchAlgorithmTests {
             graph.addEdge(from: a, to: c) { $0.weight = 5.0 }
 
             let collected = Array(
-                graph.search(from: a, using: .aStar(edgeWeight: .property(\.weight), heuristic: .uniform(0)))
+                graph.search(from: a, using: .aStar(edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0)))
                     .map { $0.currentVertex }
             )
 
@@ -279,7 +279,7 @@ struct SearchAlgorithmTests {
             let isolated = graph.addVertex { $0.label = "X" }
             graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
 
-            let found = graph.search(from: a, using: .aStar(edgeWeight: .property(\.weight), heuristic: .uniform(0)))
+            let found = graph.search(from: a, using: .aStar(edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0)))
                 .first { $0.currentVertex == isolated }
 
             #expect(found == nil, "A* must not reach a vertex with no incoming path from the source")
@@ -299,7 +299,7 @@ struct SearchAlgorithmTests {
                 graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
                 graph.addEdge(from: b, to: c) { $0.weight = 1.0 }
 
-                let found = graph.search(from: a, using: .aStar(edgeWeight: .property(\.weight), heuristic: .uniform(0)))
+                let found = graph.search(from: a, using: .aStar(edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0)))
                     .first { $0.currentVertex == c }
 
                 #expect(found != nil, "[\(backend)] A* search must find c from a")

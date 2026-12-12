@@ -278,11 +278,11 @@ Choose algorithm when calling:
 
 ```swift
 // Choose Dijkstra
-let path = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
+let path = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
 
 // Choose A* with heuristic
 let path = graph.shortestPath(from: a, to: b, using: .aStar(
-    weight: .property(\.weight),
+    weight: .nonnegative(.property(\.weight)),
     heuristic: .manhattanDistance
 ))
 
@@ -322,9 +322,9 @@ Implement your own:
 
 ```swift
 /// Custom bidirectional Dijkstra
-struct BidirectionalDijkstra<G: BidirectionalGraph, W: AdditiveArithmetic & Comparable>: ShortestPathAlgorithm {
+struct BidirectionalDijkstra<G: BidirectionalGraph, W: NonnegativeWeight>: ShortestPathAlgorithm {
     typealias Graph = G
-    typealias Weight = W
+    typealias Weight = W.Distance
     enum Event {
         case vertexExamined(G.VertexDescriptor)
     }
@@ -338,15 +338,15 @@ struct BidirectionalDijkstra<G: BidirectionalGraph, W: AdditiveArithmetic & Comp
         observation: AlgorithmObservation<Event>?
     ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
         // Search from both ends simultaneously
-        var forwardFrontier = PriorityQueue<(G.VertexDescriptor, W)>()
-        var backwardFrontier = PriorityQueue<(G.VertexDescriptor, W)>()
+        var forwardFrontier = PriorityQueue<(G.VertexDescriptor, Weight)>()
+        var backwardFrontier = PriorityQueue<(G.VertexDescriptor, Weight)>()
         
         // ... implementation ...
     }
 }
 
 // Use it
-let path = graph.shortestPath(from: a, to: b, using: BidirectionalDijkstra(weight: .property(\.weight)))
+let path = graph.shortestPath(from: a, to: b, using: BidirectionalDijkstra(weight: .nonnegative(.property(\.weight))))
 ```
 
 **Works automatically** with all compatible graphs!
@@ -417,7 +417,7 @@ typealias ProdGraph = StorageBackedAdjacencyList<
 
 // Same algorithm code works with both!
 func findPath<G: IncidenceGraph>(in graph: G, from: G.VertexDescriptor, to: G.VertexDescriptor) where G.VertexDescriptor: Hashable {
-    graph.shortestPath(from: from, to: to, using: .dijkstra(weight: .uniform(1)))
+    graph.shortestPath(from: from, to: to, using: .dijkstra(weight: .nonnegative(.uniform(1))))
 }
 ```
 

@@ -9,9 +9,11 @@
     /// - Complexity: Preprocessing O((V + E) log V) amortized; query O(k log k) where k << V.
     public struct ContractionHierarchy<
         G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
-        W: AdditiveArithmetic & Comparable
+        EdgeWeight: NonnegativeWeight
     >
     where G.VertexDescriptor: Hashable {
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
 
         public typealias Vertex = G.VertexDescriptor
         public typealias Edge = G.EdgeDescriptor
@@ -26,7 +28,7 @@
             /// The destination vertex of this shortcut.
             public let target: Vertex
             /// The total weight of the path this shortcut represents.
-            public let weight: W
+            public let weight: Weight
             /// The contracted vertex this shortcut bypasses (used for path unpacking).
             public let via: Vertex
         }
@@ -37,14 +39,14 @@
             /// The source vertex this shortcut originates from.
             let source: Vertex
             /// The total weight of the path this shortcut represents.
-            let weight: W
+            let weight: Weight
             /// The contracted vertex this shortcut bypasses.
             let via: Vertex
         }
 
         /// A priority queue item used during witness search.
         struct WitnessItem: Comparable {
-            let cost: W
+            let cost: Weight
             let vertex: Vertex
             let hops: Int
             static func < (lhs: Self, rhs: Self) -> Bool { lhs.cost < rhs.cost }
@@ -68,7 +70,7 @@
         /// The original graph, kept for edge traversal and weight lookups.
         @usableFromInline let graph: G
         /// The edge weight function over the original graph.
-        @usableFromInline let weight: CostDefinition<G, W>
+        @usableFromInline let weight: CostDefinition<G, EdgeWeight>
         /// Contraction order: higher level = more important = contracted later.
         /// All vertices appear as keys after preprocessing.
         @usableFromInline let vertexLevel: [Vertex: Int]
@@ -85,7 +87,7 @@
         @usableFromInline
         init(
             graph: G,
-            weight: CostDefinition<G, W>,
+            weight: CostDefinition<G, EdgeWeight>,
             vertexLevel: [Vertex: Int],
             shortcuts: [Vertex: [Shortcut]],
             shortcutsByTarget: [Vertex: [IncomingShortcut]],
@@ -103,9 +105,9 @@
 
         /// Recovers a least-cost original edge when parallel edges share endpoints.
         func cheapestOriginalEdge(from u: Vertex, to v: Vertex) -> Edge? {
-            var best: (edge: Edge, cost: W)?
+            var best: (edge: Edge, cost: Weight)?
             for edge in graph.outgoingEdges(of: u) where graph.destination(of: edge) == v {
-                let cost = weight.costToExplore(edge, graph)
+                let cost = weight.costToExplore(edge, graph).distance
                 if best.map({ cost < $0.cost }) ?? true {
                     best = (edge, cost)
                 }
@@ -138,18 +140,18 @@
             to targets: Set<Vertex>,
             excluding excluded: Vertex,
             contractedVertices: Set<Vertex> = [],
-            maxCost: W,
+            maxCost: Weight,
             hopLimit: Int,
             in graph: G,
-            weight: CostDefinition<G, W>,
+            weight: CostDefinition<G, EdgeWeight>,
             additionalEdges: [Vertex: [Shortcut]]
-        ) -> [Vertex: W] {
+        ) -> [Vertex: Weight] {
             guard !targets.isEmpty else { return [:] }
 
-            var distances: [Vertex: W] = [source: W.zero]
+            var distances: [Vertex: Weight] = [source: Weight.zero]
             var queue = PriorityQueue<WitnessItem>()
-            queue.enqueue(WitnessItem(cost: W.zero, vertex: source, hops: 0))
-            var found: [Vertex: W] = [:]
+            queue.enqueue(WitnessItem(cost: Weight.zero, vertex: source, hops: 0))
+            var found: [Vertex: Weight] = [:]
 
             while let item = queue.dequeue() {
                 let v = item.vertex
@@ -171,7 +173,7 @@
                 // Explore original outgoing edges
                 for e in graph.outgoingEdges(of: v) {
                     guard let neighbor = graph.destination(of: e), neighbor != excluded else { continue }
-                    let edgeCost = weight.costToExplore(e, graph)
+                    let edgeCost = weight.costToExplore(e, graph).distance
                     let newCost = d + edgeCost
                     guard newCost <= maxCost else { continue }
                     if distances[neighbor].map({ newCost < $0 }) ?? true {
@@ -212,17 +214,17 @@
         static func contractVertex(
             _ v: Vertex,
             in graph: G,
-            weight: CostDefinition<G, W>,
+            weight: CostDefinition<G, EdgeWeight>,
             contractedVertices: Set<Vertex>,
             shortcuts: inout [Vertex: [Shortcut]],
             shortcutsByTarget: inout [Vertex: [IncomingShortcut]],
             shortcutLookup: inout [Pair<Vertex, Vertex>: Shortcut]
         ) {
             // Build minimum-weight predecessor map (original edges + incoming shortcuts)
-            var predMap: [Vertex: W] = [:]
+            var predMap: [Vertex: Weight] = [:]
             for e in graph.incomingEdges(of: v) {
                 guard let u = graph.source(of: e), u != v, !contractedVertices.contains(u) else { continue }
-                let w = weight.costToExplore(e, graph)
+                let w = weight.costToExplore(e, graph).distance
                 predMap[u] = predMap[u].map { Swift.min($0, w) } ?? w
             }
             for sc in shortcutsByTarget[v, default: []] {
@@ -231,10 +233,10 @@
             }
 
             // Build minimum-weight successor map (original edges + outgoing shortcuts)
-            var succMap: [Vertex: W] = [:]
+            var succMap: [Vertex: Weight] = [:]
             for e in graph.outgoingEdges(of: v) {
                 guard let w = graph.destination(of: e), w != v, !contractedVertices.contains(w) else { continue }
-                let wt = weight.costToExplore(e, graph)
+                let wt = weight.costToExplore(e, graph).distance
                 succMap[w] = succMap[w].map { Swift.min($0, wt) } ?? wt
             }
             for sc in shortcuts[v, default: []] {
@@ -292,15 +294,15 @@
         static func computeImportance(
             of v: Vertex,
             in graph: G,
-            weight: CostDefinition<G, W>,
+            weight: CostDefinition<G, EdgeWeight>,
             contractedVertices: Set<Vertex>,
             shortcuts: [Vertex: [Shortcut]],
             shortcutsByTarget: [Vertex: [IncomingShortcut]]
         ) -> Int {
-            var predMap: [Vertex: W] = [:]
+            var predMap: [Vertex: Weight] = [:]
             for e in graph.incomingEdges(of: v) {
                 guard let u = graph.source(of: e), u != v, !contractedVertices.contains(u) else { continue }
-                let w = weight.costToExplore(e, graph)
+                let w = weight.costToExplore(e, graph).distance
                 predMap[u] = predMap[u].map { Swift.min($0, w) } ?? w
             }
             for sc in shortcutsByTarget[v, default: []] {
@@ -308,10 +310,10 @@
                 predMap[sc.source] = predMap[sc.source].map { Swift.min($0, sc.weight) } ?? sc.weight
             }
 
-            var succMap: [Vertex: W] = [:]
+            var succMap: [Vertex: Weight] = [:]
             for e in graph.outgoingEdges(of: v) {
                 guard let w = graph.destination(of: e), w != v, !contractedVertices.contains(w) else { continue }
-                let wt = weight.costToExplore(e, graph)
+                let wt = weight.costToExplore(e, graph).distance
                 succMap[w] = succMap[w].map { Swift.min($0, wt) } ?? wt
             }
             for sc in shortcuts[v, default: []] {
@@ -359,9 +361,9 @@
         /// - Returns: A `ContractionHierarchy` ready for repeated `shortestPath` queries.
         public static func prepare(
             graph: G,
-            weight: CostDefinition<G, W>,
+            weight: CostDefinition<G, EdgeWeight>,
             vertexRank: ((Vertex) -> Int)? = nil
-        ) -> ContractionHierarchy<G, W> {
+        ) -> ContractionHierarchy<G, EdgeWeight> {
             var contractedVertices: Set<Vertex> = []
             var shortcuts: [Vertex: [Shortcut]] = [:]
             var shortcutsByTarget: [Vertex: [IncomingShortcut]] = [:]

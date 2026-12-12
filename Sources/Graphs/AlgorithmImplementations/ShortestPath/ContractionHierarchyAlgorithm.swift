@@ -9,11 +9,11 @@
     /// for all subsequent calls. Copies of this struct share the same cache.
     ///
     /// ```swift
-    /// let path = graph.shortestPath(from: a, to: b, using: .contractionHierarchy(weight: .property(\.cost)))
+    /// let path = graph.shortestPath(from: a, to: b, using: .contractionHierarchy(weight: .nonnegative(.property(\.cost))))
     /// ```
     public struct ContractionHierarchyAlgorithm<
         G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
-        W: AdditiveArithmetic & Comparable
+        EdgeWeight: NonnegativeWeight
     >: ShortestPathAlgorithm
     where G.VertexDescriptor: Hashable {
 
@@ -22,7 +22,7 @@
         public typealias Event = Never
 
         /// The edge weight function supplied at construction time.
-        @usableFromInline let weight: CostDefinition<G, W>
+        @usableFromInline let weight: CostDefinition<G, EdgeWeight>
         /// Optional vertex contraction order override.
         @usableFromInline let vertexRank: ((G.VertexDescriptor) -> Int)?
         /// Reference-typed cache so copies of this struct share one preprocessed hierarchy.
@@ -32,7 +32,7 @@
         @usableFromInline
         final class Cache {
             /// The preprocessed hierarchy, set on first query.
-            @usableFromInline var hierarchy: ContractionHierarchy<G, W>?
+            @usableFromInline var hierarchy: ContractionHierarchy<G, EdgeWeight>?
         }
 
         /// Creates a lazy contraction hierarchy algorithm.
@@ -43,7 +43,7 @@
         ///     heuristic is used automatically.
         @usableFromInline
         init(
-            weight: CostDefinition<G, W>,
+            weight: CostDefinition<G, EdgeWeight>,
             vertexRank: ((G.VertexDescriptor) -> Int)? = nil
         ) {
             self.weight = weight
@@ -89,13 +89,13 @@
         @inlinable
         public static func contractionHierarchy<
             G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
-            W: AdditiveArithmetic & Comparable
+            EdgeWeight: NonnegativeWeight
         >(
-            weight: CostDefinition<G, W>,
+            weight: CostDefinition<G, EdgeWeight>,
             vertexRank: ((G.VertexDescriptor) -> Int)? = nil
         ) -> Self
         where
-            Self == ContractionHierarchyAlgorithm<G, W>,
+            Self == ContractionHierarchyAlgorithm<G, EdgeWeight>,
             G.VertexDescriptor: Hashable
         {
             .init(weight: weight, vertexRank: vertexRank)

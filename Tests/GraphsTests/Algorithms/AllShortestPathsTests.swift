@@ -113,7 +113,7 @@
             let a = graph.findVertex(labeled: "A")!
             let d = graph.findVertex(labeled: "D")!
 
-            let paths = graph.allShortestPaths(from: a, to: d, weight: .property(\.weight))
+            let paths = graph.allShortestPaths(from: a, to: d, weight: .nonnegative(.property(\.weight)))
 
             #expect(paths.count == 2)
 
@@ -148,7 +148,7 @@
             graph.addEdge(from: b, to: b) { $0.weight = 0 }
             graph.addEdge(from: b, to: farther) { $0.weight = 1 }
 
-            let paths = graph.allShortestPaths(from: source, until: { $0 != source }, weight: .property(\.weight))
+            let paths = graph.allShortestPaths(from: source, until: { $0 != source }, weight: .nonnegative(.property(\.weight)))
             #expect(paths.count == 6)
             #expect(Set(paths.map(\.edges)) == Set([[sa], [sb1], [sb2], [sa, ab], [sb1, ba], [sb2, ba]]))
             for path in paths {
@@ -156,7 +156,7 @@
                 #expect(Array(path.vertices.dropLast()) == path.edges.compactMap(graph.source))
                 #expect(path.vertices.last == path.destination)
             }
-            let toA = graph.allShortestPaths(from: source, to: a, weight: .property(\.weight))
+            let toA = graph.allShortestPaths(from: source, to: a, weight: .nonnegative(.property(\.weight)))
             #expect(Set(toA.map(\.edges)) == Set([[sa], [sb1, ba], [sb2, ba]]))
         }
 
@@ -189,7 +189,7 @@
             let a = graph.findVertex(labeled: "A")!
             let c = graph.findVertex(labeled: "C")!
 
-            let paths = graph.allShortestPaths(from: a, to: c, weight: .property(\.weight))
+            let paths = graph.allShortestPaths(from: a, to: c, weight: .nonnegative(.property(\.weight)))
 
             #expect(paths.count == 3)
 
@@ -208,7 +208,7 @@
             let a = graph.findVertex(labeled: "A")!
             let c = graph.findVertex(labeled: "C")!
 
-            let paths = graph.allShortestPaths(from: a, to: c, weight: .property(\.weight))
+            let paths = graph.allShortestPaths(from: a, to: c, weight: .nonnegative(.property(\.weight)))
 
             #expect(paths.count == 1)
 
@@ -228,7 +228,7 @@
             let a = graph.findVertex(labeled: "A")!
             let b = graph.findVertex(labeled: "B")!
 
-            let paths = graph.allShortestPaths(from: a, to: b, weight: .property(\.weight))
+            let paths = graph.allShortestPaths(from: a, to: b, weight: .nonnegative(.property(\.weight)))
 
             #expect(paths.isEmpty)
         }
@@ -239,7 +239,7 @@
             let a = graph.findVertex(labeled: "A")!
             let d = graph.findVertex(labeled: "D")!
 
-            let paths = graph.allShortestPaths(from: a, to: d, weight: .property(\.weight))
+            let paths = graph.allShortestPaths(from: a, to: d, weight: .nonnegative(.property(\.weight)))
 
             // Should only return the path with cost 2 (A -> B -> D), not the path with cost 4
             #expect(paths.count == 1)
@@ -256,7 +256,7 @@
 
             let a = graph.findVertex(labeled: "A")!
 
-            let paths = graph.allShortestPaths(from: a, to: a, weight: .property(\.weight))
+            let paths = graph.allShortestPaths(from: a, to: a, weight: .nonnegative(.property(\.weight)))
 
             // Path from a vertex to itself
             #expect(paths.count == 1)
@@ -270,7 +270,7 @@
             let a = graph.findVertex(labeled: "A")!
             let d = graph.findVertex(labeled: "D")!
 
-            let algorithm = BacktrackingDijkstra(on: graph, edgeWeight: .property(\.weight))
+            let algorithm = BacktrackingDijkstra(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
             let result = algorithm.findAllShortestPaths(from: a, to: d, observation: nil)
 
             #expect(result.paths.count == 2)
@@ -288,7 +288,7 @@
             let paths = graph.allShortestPaths(
                 from: a,
                 to: d,
-                using: .backtrackingDijkstra(weight: .property(\.weight))
+                using: .backtrackingDijkstra(weight: .nonnegative(.property(\.weight)))
             )
 
             #expect(paths.count == 2)
@@ -314,7 +314,7 @@
             graph.addEdge(from: d, to: f) { $0.weight = 1 }
             graph.addEdge(from: e, to: f) { $0.weight = 0 }
 
-            let paths = graph.allShortestPaths(from: a, to: f, weight: .property(\.weight))
+            let paths = graph.allShortestPaths(from: a, to: f, weight: .nonnegative(.property(\.weight)))
 
             // Should find multiple paths with cost 3
             #expect(paths.count > 1)
@@ -340,7 +340,7 @@
                 until: { vertex in
                     graph[vertex].label == "D"
                 },
-                weight: .property(\.weight)
+                weight: .nonnegative(.property(\.weight))
             )
 
             #expect(paths.count == 2)
@@ -374,7 +374,7 @@
                 until: { vertex in
                     graph[vertex].label == "C"
                 },
-                weight: .property(\.weight)
+                weight: .nonnegative(.property(\.weight))
             )
 
             #expect(paths.count == 1)
@@ -401,7 +401,7 @@
                 until: { vertex in
                     graph[vertex].label == "Z"
                 },
-                weight: .property(\.weight)
+                weight: .nonnegative(.property(\.weight))
             )
 
             #expect(paths.isEmpty)
@@ -418,7 +418,7 @@
                 until: { vertex in
                     vertex == a
                 },
-                weight: .property(\.weight)
+                weight: .nonnegative(.property(\.weight))
             )
 
             #expect(paths.count == 1)
@@ -448,7 +448,7 @@
                     let label = graph[vertex].label
                     return label == "D" || label == "E"
                 },
-                weight: .property(\.weight)
+                weight: .nonnegative(.property(\.weight))
             )
 
             // Should find paths to both D and E, but only the shortest ones
@@ -475,7 +475,7 @@
 
             let a = graph.findVertex(labeled: "A")!
 
-            let algorithm = BacktrackingDijkstra(on: graph, edgeWeight: .property(\.weight))
+            let algorithm = BacktrackingDijkstra(on: graph, edgeWeight: .nonnegative(.property(\.weight)))
             let result = algorithm.findAllShortestPaths(
                 from: a,
                 until: { vertex in
@@ -498,7 +498,7 @@
             let paths = graph.allShortestPaths(
                 from: a,
                 until: { vertex in graph[vertex].label == "D" },
-                using: .backtrackingDijkstra(weight: .property(\.weight))
+                using: .backtrackingDijkstra(weight: .nonnegative(.property(\.weight)))
             )
 
             #expect(paths.count == 2)
@@ -522,7 +522,7 @@
                 graph.addEdge(from: a, to: c) { $0.weight = 1 }
                 graph.addEdge(from: c, to: d) { $0.weight = 1 }
 
-                let paths = graph.allShortestPaths(from: a, to: d, weight: .property(\.weight))
+                let paths = graph.allShortestPaths(from: a, to: d, weight: .nonnegative(.property(\.weight)))
                 #expect(paths.count == 2, "[\(backend)] diamond graph has exactly 2 equal-cost paths a→d")
                 for path in paths {
                     let cost = path.edges.reduce(0.0) { $0 + graph[$1].weight }
@@ -558,7 +558,7 @@
                 graph.addEdge(from: a, to: c) { $0.weight = 3 }
                 graph.addEdge(from: c, to: d) { $0.weight = 1 }
 
-                let paths = graph.allShortestPaths(from: a, to: d, weight: .property(\.weight))
+                let paths = graph.allShortestPaths(from: a, to: d, weight: .nonnegative(.property(\.weight)))
                 #expect(paths.count == 1, "[\(backend)] only the cost-2 path is returned, not the cost-4 path")
                 let cost = paths.first.map { $0.edges.reduce(0.0) { $0 + graph[$1].weight } }
                 #expect(cost == 2.0, "[\(backend)] optimal path a→b→d costs 2")
@@ -598,21 +598,21 @@
             var examined2 = 0
             var pathObservationOrder: [Int] = []
 
-            let algorithm = BacktrackingDijkstraAllShortestPathsAlgorithm<AdjacencyList, Double>(
-                weight: .property(\.weight)
+            let algorithm = BacktrackingDijkstraAllShortestPathsAlgorithm<AdjacencyList, Nonnegative<Double>>(
+                weight: .nonnegative(.property(\.weight))
             )
-            .observing(BacktrackingDijkstra<AdjacencyList, Double>.EventCases.pathFound) { _ in
+            .observing(BacktrackingDijkstra<AdjacencyList, Nonnegative<Double>>.EventCases.pathFound) { _ in
                 pathsFound1 += 1
                 pathObservationOrder.append(1)
             }
-            .observing(BacktrackingDijkstra<AdjacencyList, Double>.EventCases.vertexExamined) { _ in
+            .observing(BacktrackingDijkstra<AdjacencyList, Nonnegative<Double>>.EventCases.vertexExamined) { _ in
                 examined1 += 1
             }
-            .observing(BacktrackingDijkstra<AdjacencyList, Double>.EventCases.pathFound) { _ in
+            .observing(BacktrackingDijkstra<AdjacencyList, Nonnegative<Double>>.EventCases.pathFound) { _ in
                 pathsFound2 += 1
                 pathObservationOrder.append(2)
             }
-            .observing(BacktrackingDijkstra<AdjacencyList, Double>.EventCases.vertexExamined) { _ in
+            .observing(BacktrackingDijkstra<AdjacencyList, Nonnegative<Double>>.EventCases.vertexExamined) { _ in
                 examined2 += 1
             }
             _ = graph.allShortestPaths(from: a, until: { $0 == d }, using: algorithm)

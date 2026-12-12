@@ -26,8 +26,8 @@ struct GraphViewCostTests {
         let inboundFare = inbound.costFromBase(retainedFare)
         #expect(inbound.outgoingEdges(of: end).map { inboundFare.costToExplore($0, inbound) } == [9])
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-            #expect(walk.shortestDistances(from: end, using: .dijkstra(weight: walkFare))[start] == 3)
-            #expect(inbound.shortestDistances(from: end, using: .dijkstra(weight: inboundFare))[start] == 9)
+            #expect(walk.shortestDistances(from: end, using: .dijkstra(weight: .nonnegative(walkFare)))[start] == 3)
+            #expect(inbound.shortestDistances(from: end, using: .dijkstra(weight: .nonnegative(inboundFare)))[start] == 9)
         #endif
     }
 

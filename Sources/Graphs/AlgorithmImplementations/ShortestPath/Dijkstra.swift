@@ -7,11 +7,14 @@
     /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
     public struct Dijkstra<
         Graph: IncidenceGraph,
-        Weight: AdditiveArithmetic & Comparable
+        EdgeWeight: NonnegativeWeight
     >
     where
         Graph.VertexDescriptor: Hashable
     {
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
+
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -20,7 +23,7 @@
         public typealias Relaxation = EdgeRelaxation<Edge, Weight>
 
         /// An event emitted while Dijkstra's algorithm runs.
-        public typealias Event = DijkstraShortestPathAlgorithm<Graph, Weight>.Event
+        public typealias Event = DijkstraShortestPathAlgorithm<Graph, EdgeWeight>.Event
 
         /// Selectors for Dijkstra events.
         public enum EventCases {
@@ -67,6 +70,8 @@
             public typealias Vertex = Graph.VertexDescriptor
             /// The edge type of the graph.
             public typealias Edge = Graph.EdgeDescriptor
+            /// The type in which weights add up to the distance of a route.
+            public typealias Weight = EdgeWeight.Distance
             /// The source vertex from which shortest paths were computed.
             public let source: Vertex
             /// The current vertex being processed.
@@ -123,13 +128,13 @@
         @usableFromInline
         let source: Vertex
         @usableFromInline
-        let edgeWeight: CostDefinition<Graph, Weight>
+        let edgeWeight: CostDefinition<Graph, EdgeWeight>
 
         @inlinable
         public init(
             on graph: Graph,
             from source: Vertex,
-            edgeWeight: CostDefinition<Graph, Weight>
+            edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) {
             self.graph = graph
             self.source = source
@@ -148,7 +153,7 @@
 
         public struct Iterator: IteratorProtocol {
             @usableFromInline
-            var state: WeightedSearchState<Graph, Weight>
+            var state: WeightedSearchState<Graph, EdgeWeight>
             @usableFromInline
             let observation: AlgorithmObservation<Event>?
 
@@ -157,7 +162,7 @@
             public init(
                 graph: Graph,
                 source: Vertex,
-                edgeWeight: CostDefinition<Graph, Weight>,
+                edgeWeight: CostDefinition<Graph, EdgeWeight>,
                 observation: AlgorithmObservation<Event>? = nil
             ) {
                 self.init(graph: graph, source: source, edgeWeight: edgeWeight, initialDistance: .zero, observation: observation)
@@ -168,7 +173,7 @@
             init(
                 graph: Graph,
                 source: Vertex,
-                edgeWeight: CostDefinition<Graph, Weight>,
+                edgeWeight: CostDefinition<Graph, EdgeWeight>,
                 initialDistance: Weight,
                 observation: AlgorithmObservation<Event>? = nil
             ) {
@@ -193,7 +198,7 @@
         }
     }
 
-    extension Dijkstra.PriorityItem: Sendable where Vertex: Sendable, Weight: Sendable {}
+    extension Dijkstra.PriorityItem: Sendable where Vertex: Sendable, EdgeWeight.Distance: Sendable {}
 
     extension Dijkstra.PriorityItem: Equatable {
         @inlinable

@@ -9,8 +9,8 @@ func registerShortestPathBenchmarks() {
         let source = vertices[0]
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            var last: Dijkstra<BenchGraph, Double>.Result?
-            for r in Dijkstra(on: graph, from: source, edgeWeight: .property(\.weight)) {
+            var last: Dijkstra<BenchGraph, Nonnegative<Double>>.Result?
+            for r in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
                 last = r
             }
             blackHole(last)
@@ -22,8 +22,8 @@ func registerShortestPathBenchmarks() {
         let source = vertices[0]
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            var last: Dijkstra<BenchGraph, Double>.Result?
-            for r in Dijkstra(on: graph, from: source, edgeWeight: .property(\.weight)) {
+            var last: Dijkstra<BenchGraph, Nonnegative<Double>>.Result?
+            for r in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
                 last = r
             }
             blackHole(last)
@@ -35,8 +35,8 @@ func registerShortestPathBenchmarks() {
         let source = vertices[0]
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            var last: Dijkstra<BenchGraph, Double>.Result?
-            for r in Dijkstra(on: graph, from: source, edgeWeight: .property(\.weight)) {
+            var last: Dijkstra<BenchGraph, Nonnegative<Double>>.Result?
+            for r in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
                 last = r
             }
             blackHole(last)
@@ -51,7 +51,7 @@ func registerShortestPathBenchmarks() {
         let target = vertices[vertices.count - 1]
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            let path = graph.shortestPath(from: source, to: target, using: .dijkstra(weight: .property(\.weight)))
+            let path = graph.shortestPath(from: source, to: target, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
             blackHole(path)
         }
     }
@@ -63,7 +63,7 @@ func registerShortestPathBenchmarks() {
         let source = vertices[0]
         let target = vertices[vertices.count - 1]
         let weight: CostDefinition<BenchGraph, Double> = .property(\.weight)
-        let algorithm: BidirectionalDijkstraShortestPath<BenchGraph, Double> = .bidirectionalDijkstra(weight: weight)
+        let algorithm: BidirectionalDijkstraShortestPath<BenchGraph, Nonnegative<Double>> = .bidirectionalDijkstra(weight: .nonnegative(weight))
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             let path = graph.shortestPath(from: source, to: target, using: algorithm)

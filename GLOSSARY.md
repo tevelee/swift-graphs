@@ -65,6 +65,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Cost definition**. The rule that assigns a weight to an **edge** for a particular calculation. On the same roads, weighting by toll finds the cheapest **path** and weighting by travel time finds the fastest.
 
+**Nonnegative weight**. A weight of zero or more, as distances and travel times are. **Algorithm strategies** that extend the cheapest known **path** first need them, because a negative weight further on could make a path they already passed over cheaper.
+
 **Heuristic**. An estimate of the remaining cost from a **vertex** to the destination. For a route weighted by road length, straight-line distance gives a lower bound on the length still to travel.
 
 ### Traversal and search

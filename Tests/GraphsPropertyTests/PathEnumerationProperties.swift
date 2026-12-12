@@ -17,7 +17,7 @@
                 let t = b % spec.vertexCount
                 guard s != t else { return }
                 let built = Built(spec)
-                let paths = built.graph.kShortestPaths(from: built.vertices[s], to: built.vertices[t], k: k, using: .yen(weight: built.weight))
+                let paths = built.graph.kShortestPaths(from: built.vertices[s], to: built.vertices[t], k: k, using: .yen(weight: .nonnegative(built.weight)))
                 let routes = spec.looplessRoutes(from: s, to: t)
                 let expected = Array(routes.map { $0.reduce(0) { $0 + spec.arcs[$1].weight } }.sorted().prefix(k))
                 let actual = paths.map(built.cost)
@@ -31,7 +31,7 @@
                     actual == expected && problems.isEmpty && distinct,
                     else: Counterexample(
                         summary: "Yen's routes are not the \(k) cheapest loopless routes",
-                        call: "graph.kShortestPaths(from: v[\(s)], to: v[\(t)], k: \(k), using: .yen(weight: .property(\\.weight)))",
+                        call: "graph.kShortestPaths(from: v[\(s)], to: v[\(t)], k: \(k), using: .yen(weight: .nonnegative(.property(\\.weight))))",
                         spec: spec,
                         expected: "costs \(expected) out of \(routes.count) loopless routes",
                         actual: "costs \(actual): " + paths.map(built.describe).joined(separator: "; ")
@@ -50,7 +50,7 @@
                 let s = a % spec.vertexCount
                 let t = b % spec.vertexCount
                 let built = Built(spec)
-                let paths = built.graph.allShortestPaths(from: built.vertices[s], to: built.vertices[t], weight: built.weight)
+                let paths = built.graph.allShortestPaths(from: built.vertices[s], to: built.vertices[t], weight: .nonnegative(built.weight))
                 let cost = { (route: [Int]) in route.reduce(0) { $0 + spec.arcs[$1].weight } }
                 let routes = s == t ? [[]] : spec.looplessRoutes(from: s, to: t)
                 let cheapest = routes.map(cost).min()
@@ -61,7 +61,7 @@
                     actual.count == expected.count && Set(actual) == Set(expected) && problems.isEmpty,
                     else: Counterexample(
                         summary: "allShortestPaths does not list every cheapest loopless route exactly once",
-                        call: "graph.allShortestPaths(from: v[\(s)], to: v[\(t)], weight: .property(\\.weight))",
+                        call: "graph.allShortestPaths(from: v[\(s)], to: v[\(t)], weight: .nonnegative(.property(\\.weight)))",
                         spec: spec,
                         expected: "\(expected.count) routes of cost \(cheapest.map(String.init) ?? "none") by edge: "
                             + "\(expected.sorted { $0.lexicographicallyPrecedes($1) })",
@@ -82,7 +82,7 @@
                 let matches = spec.vertices.filter { mask >> $0 & 1 == 1 }
                 let built = Built(spec)
                 let targets = Set(matches.map { built.vertices[$0] })
-                let paths = built.graph.allShortestPaths(from: built.vertices[s], until: { targets.contains($0) }, weight: built.weight)
+                let paths = built.graph.allShortestPaths(from: built.vertices[s], until: { targets.contains($0) }, weight: .nonnegative(built.weight))
                 let cost = { (route: [Int]) in route.reduce(0) { $0 + spec.arcs[$1].weight } }
                 let routes = matches.flatMap { t in t == s ? [[]] : spec.looplessRoutes(from: s, to: t) }
                 let cheapest = routes.map(cost).min()
@@ -94,7 +94,9 @@
                     actual.count == expected.count && Set(actual) == Set(expected) && wellFormed,
                     else: Counterexample(
                         summary: "allShortestPaths(until:) does not list every cheapest loopless route to a match exactly once",
-                        call: "graph.allShortestPaths(from: v[\(s)], until: { \(matches.map { "v[\($0)]" }).contains($0) }, weight: .property(\\.weight))",
+                        call:
+                            "graph.allShortestPaths(from: v[\(s)], until: { \(matches.map { "v[\($0)]" }).contains($0) }, "
+                            + "weight: .nonnegative(.property(\\.weight)))",
                         spec: spec,
                         expected: "\(expected.count) routes of cost \(cheapest.map(String.init) ?? "none") by edge: "
                             + "\(expected.sorted { $0.lexicographicallyPrecedes($1) })",

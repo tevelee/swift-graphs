@@ -19,7 +19,7 @@
                 var visits: [String] = []
                 var problems: [String] = []
                 var last = -1.0
-                for visit in built.graph.search(from: built.vertices[s], using: .uniformCostSearch(edgeWeight: built.weight)) {
+                for visit in built.graph.search(from: built.vertices[s], using: .uniformCostSearch(edgeWeight: .nonnegative(built.weight))) {
                     let v = built.id(visit.currentVertex)
                     let distance = visit.currentDistance()
                     let route = visit.edges(in: built.graph)
@@ -39,7 +39,7 @@
                     problems.isEmpty && visited == reachable.count,
                     else: Counterexample(
                         summary: "uniform-cost search does not visit each reachable vertex once by distance",
-                        call: "Array(graph.search(from: v[\(s)], using: .uniformCostSearch(edgeWeight: .property(\\.weight)))).count",
+                        call: "Array(graph.search(from: v[\(s)], using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\\.weight))))).count",
                         spec: spec,
                         expected: "\(reachable.count) visits: "
                             + reachable.sorted { expected[$0]! < expected[$1]! }.map { "v[\($0)] at \(expected[$0]!)" }.joined(separator: ", "),
@@ -99,15 +99,15 @@
                 let condition = "{ \(matches.map { "v[\($0)]" }).contains($0) }"
                 let strategies = [
                     (
-                        ".dijkstra(weight: .property(\\.weight))",
-                        built.graph.shortestPath(from: built.vertices[s], until: { targets.contains($0) }, using: .dijkstra(weight: built.weight))
+                        ".dijkstra(weight: .nonnegative(.property(\\.weight)))",
+                        built.graph.shortestPath(from: built.vertices[s], until: { targets.contains($0) }, using: .dijkstra(weight: .nonnegative(built.weight)))
                     ),
                     (
-                        ".aStar(weight: .property(\\.weight), heuristic: .uniform(0))",
+                        ".aStar(weight: .nonnegative(.property(\\.weight)), heuristic: .uniform(0))",
                         built.graph.shortestPath(
                             from: built.vertices[s],
                             until: { targets.contains($0) },
-                            using: .aStar(weight: built.weight, heuristic: .uniform(0))
+                            using: .aStar(weight: .nonnegative(built.weight), heuristic: .uniform(0))
                         )
                     ),
                 ]
@@ -138,7 +138,7 @@
             await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex) { spec, pick in
                 let s = pick % spec.vertexCount
                 let built = Built(spec)
-                let result = built.graph.shortestDistances(from: built.vertices[s], using: .dijkstra(weight: built.weight))
+                let result = built.graph.shortestDistances(from: built.vertices[s], using: .dijkstra(weight: .nonnegative(built.weight)))
                 let actual = built.vertices.map { result[$0] }
                 let expected = spec.distances(from: s).map { $0.map(Double.init) }
                 #expect(actual == expected)
@@ -183,9 +183,12 @@
                 let target = built.vertices[t]
                 let expected = spec.distances(from: s)[t]
                 let paths = [
-                    ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: built.weight))),
-                    ("A*", built.graph.shortestPath(from: source, to: target, using: .aStar(weight: built.weight, heuristic: .uniform(0)))),
-                    ("bidirectional Dijkstra", built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: built.weight))),
+                    ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: .nonnegative(built.weight)))),
+                    ("A*", built.graph.shortestPath(from: source, to: target, using: .aStar(weight: .nonnegative(built.weight), heuristic: .uniform(0)))),
+                    (
+                        "bidirectional Dijkstra",
+                        built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: .nonnegative(built.weight)))
+                    ),
                     ("Bellman–Ford", built.graph.shortestPath(from: source, to: target, using: .bellmanFord(weight: built.weight))),
                 ]
                 for (name, path) in paths {
@@ -228,7 +231,7 @@
                 let rank = permutation(keys, count: spec.vertexCount)
                 let built = Built(spec)
                 let ids = built.vertexIDs
-                let hierarchy = built.graph.contractionHierarchy(weight: built.weight, vertexRank: { rank[ids[$0]!] })
+                let hierarchy = built.graph.contractionHierarchy(weight: .nonnegative(built.weight), vertexRank: { rank[ids[$0]!] })
                 for a in spec.vertices {
                     let expected = spec.distances(from: a)
                     for b in spec.vertices {
@@ -254,7 +257,7 @@
                 let rank = permutation(keys, count: spec.vertexCount)
                 let built = Built(spec)
                 let ids = built.vertexIDs
-                let hierarchy = built.graph.contractionHierarchy(weight: built.weight, vertexRank: { rank[ids[$0]!] })
+                let hierarchy = built.graph.contractionHierarchy(weight: .nonnegative(built.weight), vertexRank: { rank[ids[$0]!] })
                 guard var data = try? JSONEncoder().encode(hierarchy.snapshot()) else {
                     Issue.record("the snapshot does not encode")
                     return
@@ -267,7 +270,7 @@
                     Issue.record("the snapshot does not decode")
                     return
                 }
-                let restored = ContractionHierarchy.restore(from: snapshot, graph: built.graph, weight: built.weight)
+                let restored = ContractionHierarchy.restore(from: snapshot, graph: built.graph, weight: .nonnegative(built.weight))
                 var problems: [String] = []
                 for a in spec.vertices {
                     let expected = spec.distances(from: a)
@@ -316,7 +319,7 @@
                 let t = b % spec.vertexCount
                 guard s != t else { return }
                 let built = Built(spec)
-                let paths = built.graph.kShortestPaths(from: built.vertices[s], to: built.vertices[t], k: k, using: .yen(weight: built.weight))
+                let paths = built.graph.kShortestPaths(from: built.vertices[s], to: built.vertices[t], k: k, using: .yen(weight: .nonnegative(built.weight)))
                 let costs = paths.map(built.cost)
                 let routes = paths.map { $0.edges.map(built.id) }
                 let expected = spec.distances(from: s)[t]
@@ -343,7 +346,7 @@
                 let s = pick % spec.vertexCount
                 let edgeOrder = spec.arcs.indices.sorted { (edgeKeys[$0], $0) < (edgeKeys[$1], $1) }
                 let built = Built(spec, insertion: permutation(vertexKeys, count: spec.vertexCount), edgeOrder: edgeOrder)
-                let result = built.graph.shortestDistances(from: built.vertices[s], using: .dijkstra(weight: built.weight))
+                let result = built.graph.shortestDistances(from: built.vertices[s], using: .dijkstra(weight: .nonnegative(built.weight)))
                 let actual = built.vertices.map { result[$0] }
                 #expect(actual == spec.distances(from: s).map { $0.map(Double.init) })
             }
@@ -354,10 +357,10 @@
             await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex) { spec, pick in
                 let s = pick % spec.vertexCount
                 let built = Built(spec)
-                let forward = built.graph.shortestDistances(from: built.vertices[s], using: .dijkstra(weight: built.weight))
+                let forward = built.graph.shortestDistances(from: built.vertices[s], using: .dijkstra(weight: .nonnegative(built.weight)))
                 let view = built.graph.reversed()
                 let backward = built.vertices.map { v in
-                    view.shortestDistances(from: v, using: .dijkstra(weight: view.costFromBase(built.weight)))[built.vertices[s]]
+                    view.shortestDistances(from: v, using: .dijkstra(weight: .nonnegative(view.costFromBase(built.weight))))[built.vertices[s]]
                 }
                 #expect(built.vertices.map { forward[$0] } == backward)
             }
@@ -372,8 +375,8 @@
                 extended.arcs.append(Arc(source: a % spec.vertexCount, target: b % spec.vertexCount, weight: w))
                 let before = Built(spec)
                 let after = Built(extended)
-                let old = before.graph.shortestDistances(from: before.vertices[s], using: .dijkstra(weight: before.weight))
-                let new = after.graph.shortestDistances(from: after.vertices[s], using: .dijkstra(weight: after.weight))
+                let old = before.graph.shortestDistances(from: before.vertices[s], using: .dijkstra(weight: .nonnegative(before.weight)))
+                let new = after.graph.shortestDistances(from: after.vertices[s], using: .dijkstra(weight: .nonnegative(after.weight)))
                 for v in spec.vertices {
                     let previous = old[before.vertices[v]] ?? .infinity
                     let current = new[after.vertices[v]] ?? .infinity

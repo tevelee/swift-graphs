@@ -529,7 +529,7 @@ struct ProductGraphTests {
             let dst = Pair(row[3], row[3])  // bottom-right corner
 
             // Dijkstra with uniform cost — all edges weight 1
-            let result = grid.shortestPath(from: src, to: dst, using: .dijkstra(weight: .uniform(1.0)))
+            let result = grid.shortestPath(from: src, to: dst, using: .dijkstra(weight: .nonnegative(.uniform(1.0))))
             // Manhattan distance from (0,0) to (3,3) on a directed grid = 6 hops
             #expect(result?.edges.count == 6)
             #expect(result?.vertices.first == src)

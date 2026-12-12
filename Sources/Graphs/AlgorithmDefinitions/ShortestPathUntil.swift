@@ -29,7 +29,7 @@ extension IncidenceGraph {
         ///   - weight: The cost definition for edge weights
         /// - Returns: The shortest path to the first vertex satisfying the condition, or `nil` if none exists
         @inlinable
-        public func shortestPath<Weight: AdditiveArithmetic & Comparable>(
+        public func shortestPath<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>

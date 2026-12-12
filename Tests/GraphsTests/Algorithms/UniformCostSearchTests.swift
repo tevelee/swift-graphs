@@ -21,7 +21,7 @@
             graph.addEdge(from: c, to: e) { $0.weight = 3 }
             graph.addEdge(from: d, to: e) { $0.weight = 1 }
 
-            let ucsSequence = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .property(\.weight)))
+            let ucsSequence = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\.weight))))
 
             let found = ucsSequence.first { result in
                 result.currentVertex == e
@@ -49,7 +49,7 @@
             graph.addEdge(from: b, to: c) { $0.weight = 1 }
             graph.addEdge(from: c, to: goal) { $0.weight = 1 }
 
-            let ucsSequence = graph.search(from: start, using: .uniformCostSearch(edgeWeight: .property(\.weight)))
+            let ucsSequence = graph.search(from: start, using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\.weight))))
 
             let goalResult = ucsSequence.first { result in
                 result.currentVertex == goal
@@ -74,7 +74,7 @@
             graph.addEdge(from: current, to: goal) { $0.weight = 1 }
 
             var visitedCount = 0
-            let ucsSequence = graph.search(from: start, using: .uniformCostSearch(edgeWeight: .property(\.weight)))
+            let ucsSequence = graph.search(from: start, using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\.weight))))
 
             let goalResult = ucsSequence.first { result in
                 visitedCount += 1
@@ -101,8 +101,8 @@
             graph.addEdge(from: c, to: e) { $0.weight = 3 }
             graph.addEdge(from: d, to: e) { $0.weight = 1 }
 
-            let ucsSequence = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .property(\.weight)))
-            let dijkstraSequence = graph.search(from: a, using: .dijkstra(edgeWeight: .property(\.weight)))
+            let ucsSequence = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\.weight))))
+            let dijkstraSequence = graph.search(from: a, using: .dijkstra(edgeWeight: .nonnegative(.property(\.weight))))
 
             // Both should find the same optimal distances
             let ucsDistances = Dictionary(uniqueKeysWithValues: ucsSequence.map { ($0.currentVertex, $0.currentDistance()) })
@@ -119,12 +119,12 @@
             let back = graph.addEdge(from: next, to: source)!
             let weight = CostDefinition<AdjacencyList, Double>.uniform(0)
             var dijkstraRejected: [AdjacencyList.EdgeDescriptor] = []
-            let dijkstra = Dijkstra(on: graph, from: source, edgeWeight: weight)
-                .observing(Dijkstra<AdjacencyList, Double>.EventCases.edgeNotRelaxed) { dijkstraRejected.append($0) }
+            let dijkstra = Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(weight))
+                .observing(Dijkstra<AdjacencyList, Nonnegative<Double>>.EventCases.edgeNotRelaxed) { dijkstraRejected.append($0) }
             var uniformRejected: [AdjacencyList.EdgeDescriptor] = []
             var uniformExamined: [AdjacencyList.EdgeDescriptor] = []
-            let uniform = UniformCostSearch(on: graph, from: source, edgeWeight: weight)
-                .observing(UniformCostSearch<AdjacencyList, Double>.EventCases.edgeNotRelaxed) { uniformRejected.append($0) }
+            let uniform = UniformCostSearch(on: graph, from: source, edgeWeight: .nonnegative(weight))
+                .observing(UniformCostSearch<AdjacencyList, Nonnegative<Double>>.EventCases.edgeNotRelaxed) { uniformRejected.append($0) }
                 .observing(.edgeExamined) { uniformExamined.append($0) }
 
             #expect(dijkstra.map(\.currentVertex) == [source, next])
@@ -147,8 +147,8 @@
             graph.addEdge(from: c, to: d) { $0.weight = 1 }
 
             var examinedVertices: [AdjacencyList.VertexDescriptor] = []
-            let algorithm = UniformCostSearchAlgorithm<AdjacencyList, Double>(edgeWeight: .property(\.weight))
-                .observing(UniformCostSearch<AdjacencyList, Double>.EventCases.vertexExamined) { vertex in
+            let algorithm = UniformCostSearchAlgorithm<AdjacencyList, Nonnegative<Double>>(edgeWeight: .nonnegative(.property(\.weight)))
+                .observing(UniformCostSearch<AdjacencyList, Nonnegative<Double>>.EventCases.vertexExamined) { vertex in
                     examinedVertices.append(vertex)
                 }
             let ucsSequence = graph.search(from: a, using: algorithm)
@@ -174,7 +174,7 @@
             graph.addEdge(from: c, to: d) { $0.weight = 1 }
             graph.addEdge(from: d, to: e) { $0.weight = 3 }
 
-            let ucsSequence = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .property(\.weight)))
+            let ucsSequence = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\.weight))))
 
             let eResult = ucsSequence.first { result in
                 result.currentVertex == e
@@ -208,7 +208,7 @@
             graph.addEdge(from: c, to: d) { $0.weight = 1 }
             // No connection between a/b and c/d
 
-            let ucsSequence = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .property(\.weight)))
+            let ucsSequence = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\.weight))))
 
             let cResult = ucsSequence.first { result in
                 result.currentVertex == c
@@ -238,7 +238,7 @@
             graph.addEdge(from: b, to: d) { $0.weight = 1 }
             graph.addEdge(from: c, to: d) { $0.weight = 1 }
 
-            let ucsSequence = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .property(\.weight)))
+            let ucsSequence = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\.weight))))
 
             let dResult = ucsSequence.first { result in
                 result.currentVertex == d
@@ -261,7 +261,7 @@
             graph.addEdge(from: b, to: d) { $0.weight = 3 }
             graph.addEdge(from: c, to: e) { $0.weight = 1 }
 
-            let ucsSequence = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .property(\.weight)))
+            let ucsSequence = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\.weight))))
 
             // Test filtering by distance
             let distanceTwo =
@@ -316,7 +316,7 @@
             var finished2 = 0
             var observationOrder: [Int] = []
 
-            UniformCostSearch(on: graph, from: a, edgeWeight: .property(\.weight))
+            UniformCostSearch(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
                 .observing { event in
                     observationOrder.append(1)
                     switch event {
@@ -379,7 +379,7 @@
                 graph.addEdge(from: start, to: a) { $0.weight = 1 }
                 graph.addEdge(from: a, to: goal) { $0.weight = 1 }
 
-                let result = graph.search(from: start, using: .uniformCostSearch(edgeWeight: .property(\.weight)))
+                let result = graph.search(from: start, using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\.weight))))
                     .first { $0.currentVertex == goal }
 
                 #expect(result != nil, "[\(backend)] goal must be reachable")

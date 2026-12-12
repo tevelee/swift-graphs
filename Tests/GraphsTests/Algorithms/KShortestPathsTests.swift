@@ -17,7 +17,7 @@
             graph.addEdge(from: a, to: b) { $0.weight = 2 }
             graph.addEdge(from: b, to: c) { $0.weight = 3 }
 
-            let paths = graph.kShortestPaths(from: a, to: c, k: 3, using: .yen(weight: .property(\.weight)))
+            let paths = graph.kShortestPaths(from: a, to: c, k: 3, using: .yen(weight: .nonnegative(.property(\.weight))))
 
             #expect(paths.count == 1)
 
@@ -48,7 +48,7 @@
             // Path 3: A -> B -> C -> D (weight 5)
             graph.addEdge(from: b, to: c) { $0.weight = 2 }
 
-            let paths = graph.kShortestPaths(from: a, to: d, k: 3, using: .yen(weight: .property(\.weight)))
+            let paths = graph.kShortestPaths(from: a, to: d, k: 3, using: .yen(weight: .nonnegative(.property(\.weight))))
 
             #expect(paths.count >= 1)
 
@@ -80,8 +80,8 @@
             graph.addEdge(from: r, to: s) { $0.weight = 0 }
             graph.addEdge(from: a, to: a) { $0.weight = 0 }
 
-            let algorithm = Yen<AdjacencyList, Double>(edgeWeight: .property(\.weight))
-                .observing(Yen<AdjacencyList, Double>.EventCases.candidateAdded) { candidate in
+            let algorithm = Yen<AdjacencyList, Nonnegative<Double>>(edgeWeight: .nonnegative(.property(\.weight)))
+                .observing(Yen<AdjacencyList, Nonnegative<Double>>.EventCases.candidateAdded) { candidate in
                     #expect(candidate.cost == .finite(candidate.path.edges.reduce(0.0) { $0 + graph[$1].weight }))
                 }
             let paths = graph.kShortestPaths(from: s, to: t, k: 10, using: algorithm)
@@ -108,8 +108,8 @@
             graph.addEdge(from: via, to: target) { $0.weight = 1 }
 
             var candidateCosts: [Cost<Double>] = []
-            let algorithm = Yen<AdjacencyList, Double>(edgeWeight: .property(\.weight))
-                .observing(Yen<AdjacencyList, Double>.EventCases.candidateAdded) { candidate in
+            let algorithm = Yen<AdjacencyList, Nonnegative<Double>>(edgeWeight: .nonnegative(.property(\.weight)))
+                .observing(Yen<AdjacencyList, Nonnegative<Double>>.EventCases.candidateAdded) { candidate in
                     candidateCosts.append(candidate.cost)
                 }
             let paths = graph.kShortestPaths(from: source, to: target, k: 2, using: algorithm)
@@ -129,7 +129,7 @@
             graph.addEdge(from: a, to: b) { $0.weight = 1 }
             graph.addEdge(from: b, to: c) { $0.weight = 2 }
 
-            let paths = graph.kShortestPaths(from: a, to: c, k: 5, using: .yen(weight: .property(\.weight)))
+            let paths = graph.kShortestPaths(from: a, to: c, k: 5, using: .yen(weight: .nonnegative(.property(\.weight))))
 
             #expect(paths.count == 1)
             let path = try #require(paths.first)
@@ -151,7 +151,7 @@
             graph.addEdge(from: c, to: d) { $0.weight = 2 }
             // No connection between A-B and C-D components
 
-            let paths = graph.kShortestPaths(from: a, to: d, k: 3, using: .yen(weight: .property(\.weight)))
+            let paths = graph.kShortestPaths(from: a, to: d, k: 3, using: .yen(weight: .nonnegative(.property(\.weight))))
 
             #expect(paths.count == 0)
         }
@@ -164,7 +164,7 @@
 
             graph.addEdge(from: a, to: b) { $0.weight = 1 }
 
-            let paths = graph.kShortestPaths(from: a, to: a, k: 3, using: .yen(weight: .property(\.weight)))
+            let paths = graph.kShortestPaths(from: a, to: a, k: 3, using: .yen(weight: .nonnegative(.property(\.weight))))
 
             #expect(paths.count == 0)
         }
@@ -180,7 +180,7 @@
             graph.addEdge(from: a, to: b) { $0.weight = 1 }
             graph.addEdge(from: b, to: c) { $0.weight = 2 }
 
-            let paths = graph.kShortestPaths(from: a, to: c, k: 10, using: .yen(weight: .property(\.weight)))
+            let paths = graph.kShortestPaths(from: a, to: c, k: 10, using: .yen(weight: .nonnegative(.property(\.weight))))
 
             #expect(paths.count == 1)  // Only one path available
         }
@@ -203,7 +203,7 @@
                 graph.addEdge(from: a, to: c) { $0.weight = 4 }
                 graph.addEdge(from: c, to: d) { $0.weight = 1 }
 
-                let paths = graph.kShortestPaths(from: a, to: d, k: 3, using: .yen(weight: .property(\.weight)))
+                let paths = graph.kShortestPaths(from: a, to: d, k: 3, using: .yen(weight: .nonnegative(.property(\.weight))))
 
                 #expect(paths.count == 2, "[\(backend)] exactly 2 simple paths from a to d")
                 // Paths must be returned in ascending cost order
@@ -241,12 +241,12 @@
             var pathsFound2 = 0
             var observationOrder: [Int] = []
 
-            let algorithm = Yen<AdjacencyList, Double>(edgeWeight: .property(\.weight))
-                .observing(Yen<AdjacencyList, Double>.EventCases.pathFound) { _ in
+            let algorithm = Yen<AdjacencyList, Nonnegative<Double>>(edgeWeight: .nonnegative(.property(\.weight)))
+                .observing(Yen<AdjacencyList, Nonnegative<Double>>.EventCases.pathFound) { _ in
                     pathsFound1 += 1
                     observationOrder.append(1)
                 }
-                .observing(Yen<AdjacencyList, Double>.EventCases.pathFound) { _ in
+                .observing(Yen<AdjacencyList, Nonnegative<Double>>.EventCases.pathFound) { _ in
                     pathsFound2 += 1
                     observationOrder.append(2)
                 }

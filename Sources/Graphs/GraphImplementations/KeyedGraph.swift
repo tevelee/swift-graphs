@@ -269,7 +269,7 @@ extension CostDefinition {
     /// Reads the cost of an edge from the value stored on it in a ``KeyedGraph``.
     ///
     /// ```swift
-    /// routes.shortestPath(from: "Oslo", to: "Bergen", using: .dijkstra(weight: .value(\.minutes)))
+    /// routes.shortestPath(from: "Oslo", to: "Bergen", using: .dijkstra(weight: .nonnegative(.value(\.minutes))))
     /// ```
     @inlinable
     public static func value<Key, VertexValue, EdgeValue>(_ extract: @escaping (EdgeValue) -> Cost) -> Self
