@@ -35,7 +35,8 @@ public struct DistanceAlgorithm<Coordinate, Distance> {
         public static func manhattan<Vector: SIMD>(_ coordinate: @escaping (Coordinate) -> Vector) -> Self
         where Vector.Scalar: FloatingPoint, Distance == Vector.Scalar {
             .init { a, b in
-                (coordinate(a) - coordinate(b)).sum()
+                let difference = coordinate(a) - coordinate(b)
+                return pointwiseMax(difference, -difference).sum()
             }
         }
     }
