@@ -50,6 +50,36 @@
         }
     }
 
+    /// Brandes needs ratios of path counts. Keep a separate binary exponent because even
+    /// small multigraphs can have more shortest paths than a finite Double can represent.
+    @usableFromInline
+    struct ShortestPathCount {
+        private var significand: Double
+        private var exponent = 0
+
+        @usableFromInline
+        init(_ value: Double) {
+            significand = value
+        }
+
+        @usableFromInline
+        mutating func add(_ other: Self) {
+            let scale = max(exponent, other.exponent)
+            let sum = scaled(to: scale) + other.scaled(to: scale)
+            significand = sum.significand
+            exponent = scale + sum.exponent
+        }
+
+        @usableFromInline
+        func fraction(of total: Self) -> Double {
+            Double(sign: .plus, exponent: exponent - total.exponent, significand: significand / total.significand)
+        }
+
+        private func scaled(to scale: Int) -> Double {
+            exponent == scale ? significand : Double(sign: .plus, exponent: exponent - scale, significand: significand)
+        }
+    }
+
     /// Betweenness centrality computation implementation using Brandes' algorithm.
     public struct BetweennessCentrality<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
         /// An event emitted while betweenness centrality is computed.
@@ -128,21 +158,20 @@
 
                 // Single-source shortest paths using BFS
                 var distances: [Graph.VertexDescriptor: Int] = [:]
-                var pathCounts: [Graph.VertexDescriptor: Int] = [:]
+                var pathCounts = [source: ShortestPathCount(1)]
                 var predecessors: [Graph.VertexDescriptor: [Graph.VertexDescriptor]] = [:]
                 var queue: Deque<Graph.VertexDescriptor> = [source]
 
                 distances[source] = 0
-                pathCounts[source] = 1
 
                 while let v = queue.popFirst() {
+                    guard let count = pathCounts[v], let vDistance = distances[v] else { continue }
 
                     for edge in graph.outgoingEdges(of: v) {
                         guard let w = graph.destination(of: edge) else { continue }
 
                         // Discover w for the first time
                         if distances[w] == nil {
-                            guard let vDistance = distances[v] else { continue }
                             let wDistance = vDistance + 1
                             distances[w] = wDistance
                             queue.append(w)
@@ -150,8 +179,8 @@
                         }
 
                         // Count shortest paths to w through v
-                        if let wDistance = distances[w], let vDistance = distances[v], wDistance == vDistance + 1 {
-                            pathCounts[w, default: 0] += pathCounts[v, default: 0]
+                        if distances[w] == vDistance + 1 {
+                            pathCounts[w, default: ShortestPathCount(0)].add(count)
                             predecessors[w, default: []].append(v)
                         }
                     }
@@ -166,13 +195,13 @@
 
                 for v in sortedVertices {
                     guard let preds = predecessors[v], !preds.isEmpty else { continue }
-                    guard let pathCount = pathCounts[v], pathCount > 0 else { continue }
+                    guard let pathCount = pathCounts[v] else { continue }
 
-                    let delta = (1.0 + (dependencies[v] ?? 0.0)) / Double(pathCount)
+                    let delta = 1.0 + (dependencies[v] ?? 0.0)
 
                     for pred in preds {
-                        guard let predPathCount = pathCounts[pred], predPathCount > 0 else { continue }
-                        dependencies[pred, default: 0.0] += Double(predPathCount) * delta
+                        guard let predPathCount = pathCounts[pred] else { continue }
+                        dependencies[pred, default: 0.0] += predPathCount.fraction(of: pathCount) * delta
                     }
 
                     if v != source {
