@@ -46,7 +46,7 @@ precondition(trains.unweightedDistance(from: "Rome", to: "London") == nil)
 | A dense graph with one edge per ordered pair | `AdjacencyMatrix` |
 | Two known groups to match | `BipartiteAdjacencyList` (BipartiteGraph trait) |
 
-Compare [identity, mutation and storage](Sources/Graphs/Graphs.docc/Concepts/ChoosingGraphType.md) before choosing a backend.
+Compare [identity, mutation and storage](Sources/Graphs/Graphs.docc/Concepts/ChoosingGraphType.md) and check [which algorithms work with each representation](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#when-to-use-which-protocol).
 
 ## Get the route and compare costs
 

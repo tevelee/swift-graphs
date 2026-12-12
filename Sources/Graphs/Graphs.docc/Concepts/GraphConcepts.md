@@ -377,37 +377,61 @@ Each weak component starts with its first vertex on the left. A self-loop or odd
 
 ## When to Use Which Protocol?
 
-Different algorithms require different protocols:
+Read across to see which information a query can get from a representation. **Incoming** means that the graph indexes incoming edges or computes them on demand. A bidirectional graph can still represent one-way streets.
 
-### Traversal Algorithms
+| Representation | Outgoing edges | All vertices | All edges | Incoming edges | Required trait |
+| --- | --- | --- | --- | --- | --- |
+| `LazyIncidenceGraph` | Yes | No | No | No | Core |
+| `lazy.withVertices(…)` | Yes | Yes | No | No | Core |
+| `InlineGraph` | Yes | Yes | Yes | No | Core |
+| `IncidenceSnapshot` | Yes | Yes | Yes | No | Core |
+| `KeyedGraph` | Yes | Yes | Yes | Yes | Core |
+| `AdjacencyList` | Yes | Yes | Yes | Yes | Core |
+| `AdjacencyMatrix` | Yes | Yes | Yes | Yes | Core |
+| `GridGraph` | Yes | Yes | Yes | Yes | GridGraph |
+| `BipartiteAdjacencyList` | Yes | Yes | Yes | Yes | BipartiteGraph |
+| `CompleteGraph` and `CompleteBipartiteGraph` | Yes | Yes | Yes | Yes | GraphFamilies |
 
-**Require:** `IncidenceGraph` (need to explore outgoing edges)
+For the built-in operations below, start with ``IncidenceGraph` for outgoing edges and hashable vertex descriptors. Each row lists the extra capabilities needed by that specific spelling. Other strategies and caller-owned maps can have different constraints.
+
+| Question or operation | Additional capability | Trait |
+| --- | --- | --- |
+| Explore from a start, count hops, find a fewest-edge path | None | Core |
+| Minimize nonnegative cost with Dijkstra or A* | None | Pathfinding |
+| Check weak connectivity with `isConnected()` | `VertexListGraph` | Core |
+| Get components, sort dependencies or call `stronglyConnectedComponents(using: .tarjan())` | `VertexListGraph` | Connectivity |
+| Call `stronglyConnectedComponents()` with the default Kosaraju strategy | `VertexListGraph` and `BidirectionalGraph` | Connectivity |
+| Search backward with `reversed()` | `BidirectionalGraph` | Core |
+| Traverse an edge both ways with `undirected()` | `BidirectionalGraph` and hashable edges | Core |
+| Use bidirectional Dijkstra | `BidirectionalGraph` | Pathfinding |
+| Prepare a contraction hierarchy for repeated queries | `VertexListGraph` and `BidirectionalGraph` | Pathfinding |
+| Handle negative costs with Bellman–Ford | `VertexListGraph` and `EdgeListGraph` | Pathfinding |
+| Find disjoint pairs with Edmonds' blossom | `VertexListGraph` | Optimization |
+| Match two partitions with Hopcroft–Karp or Hungarian | `VertexListGraph` and `BipartiteGraph` | Optimization |
+
+Core operations require no optional traits. The default installation also includes Pathfinding and Connectivity. A cost can come from an edge, a map or a closure. Only the property reader requires ``EdgePropertyGraph`.
+
+### When a call is unavailable
+
+A graph of dependencies can compute outgoing edges without knowing every task. For a build order, supply the finite vertex list. For Bellman–Ford, also capture the edges.
 
 ```swift
-extension IncidenceGraph where VertexDescriptor: Hashable {
-    func traverse(from source: VertexDescriptor, using algorithm: some TraversalAlgorithm)
-}
+// Swift Graphs checkout, default traits
+import Graphs
+
+let next = LazyIncidenceGraph { (v: String) in v == "compile" ? ["link"] : [] }
+let tasks = next.withVertices(["compile", "link", "lint"])
+precondition(tasks.topologicalSort().isValid)
+let groups = tasks.stronglyConnectedComponents(using: .tarjan())
+precondition(groups.componentCount == 3)
+let listed = tasks.snapshot()
+let path = listed.shortestPath(from: "compile", to: "link", using: .bellmanFord(weight: .uniform(1)))
+precondition(path?.edges.count == 1)
 ```
 
-### Shortest Path Algorithms
+An `InlineGraph` can also use Tarjan directly. If you need `reversed()` or `undirected()`, choose a keyed graph or adjacency list when constructing the network. A snapshot provides enumeration and retains outgoing direction. Filtering preserves vertex lists, edge lists and incoming access when the base supplies them. A Cartesian product needs incoming access in both factors to provide it on the product.
 
-**Require:** `IncidenceGraph`, often with `EdgePropertyGraph` for weights
-
-```swift
-extension IncidenceGraph where Self: EdgePropertyGraph, VertexDescriptor: Hashable {
-    func shortestPath(from:to:using:)
-}
-```
-
-### Component Detection
-
-**Require:** `IncidenceGraph` + `VertexListGraph` (need all vertices)
-
-```swift
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    func connectedComponents()
-}
-```
+When the compiler names a missing trait, add it to the package dependency. When it names a missing protocol, look at the graph type and the selected strategy. See <doc:Architecture> for installation options.
 
 ## Graph Representations
 
