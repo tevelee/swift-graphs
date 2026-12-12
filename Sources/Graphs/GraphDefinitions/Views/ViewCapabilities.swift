@@ -1,0 +1,75 @@
+// MARK: - Edge lookup
+
+extension ReversedGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
+    /// Looks up the original edge with its endpoints swapped.
+    @inlinable
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        base.edge(from: destination, to: source)
+    }
+}
+
+// Use the public outgoing row scan. The base's first match can be hidden
+// while another edge with the same endpoints remains visible.
+extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equatable {}
+
+// MARK: - Declared partitions
+
+extension ReversedGraphView: BipartiteGraph where Base: BipartiteGraph {
+    /// Reversing edges leaves the declared left vertices unchanged.
+    @inlinable public func leftPartition() -> Base.PartitionVertices { base.leftPartition() }
+
+    /// Reversing edges leaves the declared right vertices unchanged.
+    @inlinable public func rightPartition() -> Base.PartitionVertices { base.rightPartition() }
+
+    /// Returns the vertex's partition in the base graph.
+    @inlinable public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
+}
+
+extension MemoizedGraph: BipartiteGraph where Base: BipartiteGraph {
+    /// Returns the declared left vertices in base order.
+    @inlinable public func leftPartition() -> Base.PartitionVertices { base.leftPartition() }
+
+    /// Returns the declared right vertices in base order.
+    @inlinable public func rightPartition() -> Base.PartitionVertices { base.rightPartition() }
+
+    /// Returns the vertex's partition in the base graph.
+    @inlinable public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
+}
+
+extension FilteredGraphView: BipartiteGraph where Base: BipartiteGraph {
+    /// Returns visible left vertices, including those isolated by the edge filter.
+    @inlinable public func leftPartition() -> LazyFilterSequence<Base.PartitionVertices> {
+        base.leftPartition().lazy.filter(includeVertex)
+    }
+
+    /// Returns visible right vertices, including those isolated by the edge filter.
+    @inlinable public func rightPartition() -> LazyFilterSequence<Base.PartitionVertices> {
+        base.rightPartition().lazy.filter(includeVertex)
+    }
+
+    /// Returns the declared partition of a visible vertex, or nil if it is absent.
+    @inlinable public func partition(of vertex: VertexDescriptor) -> BipartitePartition? {
+        guard let side = base.partition(of: vertex), includeVertex(vertex) else { return nil }
+        return side
+    }
+}
+
+// MARK: - Costs and property maps
+
+extension MemoizedGraph {
+    /// Adapts a cost of the underlying graph without caching its values.
+    @inlinable
+    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
+        .init { edge, view in cost.costToExplore(edge, view.base) }
+    }
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+    extension FilteredGraphView where Base == GridGraph {
+        /// Returns a property map indexed by the original grid coordinates.
+        /// Storage includes hidden cells to preserve the grid's row stride.
+        @inlinable public func vertexMap<Value>(repeating value: Value) -> GridGraph.VertexMap<Value> {
+            base.vertexMap(repeating: value)
+        }
+    }
+#endif
