@@ -106,6 +106,9 @@ extension ReversedGraphView {
 extension ReversedGraphView: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph & BidirectionalGraph {
     @inlinable
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+
+    @inlinable
+    public var exposesBothIncidences: Bool { base.exposesBothIncidences }
 }
 
 extension ReversedGraphView: VertexPropertyGraph where Base: VertexPropertyGraph {

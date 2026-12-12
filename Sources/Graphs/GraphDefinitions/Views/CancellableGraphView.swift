@@ -129,6 +129,9 @@ extension CancellableGraphView: BidirectionalGraph where Base: BidirectionalGrap
 extension CancellableGraphView: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
     @inlinable
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+
+    @inlinable
+    public var exposesBothIncidences: Bool { base.exposesBothIncidences }
 }
 
 extension CancellableGraphView: AdjacencyGraph where Base: AdjacencyGraph {

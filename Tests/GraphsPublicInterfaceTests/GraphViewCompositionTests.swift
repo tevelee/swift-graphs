@@ -67,6 +67,75 @@ struct GraphViewCompositionTests {
         #expect(trail.isCyclic())
     }
 
+    #if !GRAPHS_USES_TRAITS || (GRAPHS_ANALYSIS && GRAPHS_CONNECTIVITY)
+        /// The filter hides one incidence of each road, so the view is the directed graph again. Algorithms that
+        /// took it for undirected read only outgoing edges and gave a and b the same color.
+        @Test func anEdgeFilterThatKeepsOneDirectionLeavesOneWayRoads() throws {
+            func expectOneWayRoad<G: UndirectedIncidenceGraph & BidirectionalGraph & VertexListGraph>(_ roads: G, _ name: String)
+            where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
+                let components = [
+                    roads.connectedComponents(using: .dfs()).components.count, roads.connectedComponents(using: .unionFind()).components.count,
+                ]
+                let colors = [roads.colorGraph(using: .dsatur()).colorCount, roads.colorGraph(using: .welshPowell()).colorCount]
+                #expect(!roads.exposesBothIncidences, "\(name)")
+                #expect(components == [1, 1], "\(name)")
+                #expect(colors == [2, 2], "\(name)")
+                #expect(roads.isBipartite(), "\(name)")
+            }
+
+            for isReversed in [false, true] {
+                var roads = AdjacencyList()
+                let a = roads.addVertex()
+                let b = roads.addVertex()
+                roads.addEdge(from: isReversed ? b : a, to: isReversed ? a : b)
+                let oneWay = roads.undirected().filterEdges { !$0.flipped }
+
+                expectOneWayRoad(oneWay, "filtered")
+                expectOneWayRoad(oneWay.filterVertices { _ in true }, "filtered twice")
+                expectOneWayRoad(oneWay.memoized(), "memoized")
+                expectOneWayRoad(oneWay.reversed(), "reversed")
+                expectOneWayRoad(oneWay.withEdgeProperty(for: Toll.self) { _, _ in 0 }, "computed edge property")
+                expectOneWayRoad(oneWay.withVertexProperty(for: StopNumber.self) { _, _ in 0 }, "computed vertex property")
+                expectOneWayRoad(try #require(oneWay.bipartiteView()), "bipartite")
+                try oneWay.withTaskCancellation { expectOneWayRoad($0, "cancellable") }
+            }
+        }
+    #endif
+
+    @Test func aOneWayRoundTripIsAnEulerianCycle() throws {
+        var roads = AdjacencyList()
+        let stops = (0 ..< 3).map { _ in roads.addVertex() }
+        for i in stops.indices { roads.addEdge(from: stops[i], to: stops[(i + 1) % 3]) }
+        let detourEdge = roads.addEdge(from: stops[0], to: stops[2])
+        let detour = try #require(detourEdge)
+        let oneWay = roads.undirected().filterEdges { !$0.flipped }
+
+        #expect(oneWay.filterEdges { $0.base != detour }.hasEulerianCycle())
+        #expect(!oneWay.hasEulerianCycle())
+        #expect(oneWay.hasEulerianPath())
+    }
+
+    @Test func filtersThatTreatBothIncidencesAlikeStayUndirected() throws {
+        var roads = AdjacencyList()
+        let a = roads.addVertex()
+        let b = roads.addVertex()
+        let c = roads.addVertex()
+        roads.addEdge(from: a, to: b)
+        roads.addEdge(from: a, to: a)
+        let closedEdge = roads.addEdge(from: b, to: c)
+        let closed = try #require(closedEdge)
+        let trail = roads.undirected()
+
+        #expect(trail.exposesBothIncidences)
+        #expect(trail.filterVertices { $0 != c }.exposesBothIncidences)
+        #expect(trail.filterEdges { $0.base != closed }.exposesBothIncidences)
+        #expect(trail.filterEdges { _ in false }.exposesBothIncidences)
+        // Only the closed road is one-way, and hiding its far end removes it from the view.
+        let partlyOneWay = trail.filterEdges { $0.base != closed || !$0.flipped }
+        #expect(!partlyOneWay.exposesBothIncidences)
+        #expect(partlyOneWay.filterVertices { $0 != c }.exposesBothIncidences)
+    }
+
     @Test func aClientGraphCanIdentifyBothIncidencesOfItsRoad() {
         struct Road: UndirectedIncidenceGraph, VertexListGraph {
             // false and true are the two stops. An incidence starts at its descriptor's stop.
