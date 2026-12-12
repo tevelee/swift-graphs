@@ -104,6 +104,17 @@ struct KeyedGraphTests {
         #expect(!modules.contains(edge: edge))
     }
 
+    @Test func removingAVertexInvalidatesItsIncomingAndOutgoingDescriptors() throws {
+        var modules = sample()
+        let incoming = try #require(modules.edge(from: "App", to: "UI"))
+        let outgoing = try #require(modules.edge(from: "UI", to: "Core"))
+        modules.remove(vertex: "UI")
+        for edge in [incoming, outgoing] {
+            #expect(modules.source(of: edge) == nil)
+            #expect(modules.destination(of: edge) == nil)
+        }
+    }
+
     @Test func reversingAnswersWhatDependsOnAVertex() {
         #expect(sample().reversed().reachableVertices(from: "Core") == ["Core", "UI", "App"])
     }
@@ -137,6 +148,21 @@ struct KeyedGraphTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func savedPathsDoNotFollowDeletedEdgesBetweenLiveVertices() throws {
+            var modules = sample()
+            let edge = try #require(modules.edge(from: "UI", to: "Core"))
+            let saved = modules.shortestPaths(from: "UI", using: .spfa(weight: .value(\.cost)))
+            #expect(saved.path(to: "Core", in: modules)?.vertices == ["UI", "Core"])
+
+            modules.remove(edge: edge)
+            modules.addEdge(from: "UI", to: "Core", value: Dependency(cost: 7))
+            #expect(modules.source(of: edge) == nil)
+            #expect(modules.destination(of: edge) == nil)
+            #expect(edge.source == "UI")
+            #expect(edge.destination == "Core")
+            #expect(saved.path(to: "Core", in: modules) == nil)
+        }
+
         @Test func weightedSearchReadsEdgeValues() {
             let modules = sample()
             let path = modules.shortestPath(from: "App", to: "Core", using: .dijkstra(weight: .nonnegative(.value(\.cost))))
