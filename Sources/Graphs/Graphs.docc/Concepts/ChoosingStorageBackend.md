@@ -83,7 +83,30 @@ precondition(Array(graph.incomingEdges(of: b)) == all)
 
 The cache builds its incoming and outgoing ordered sets in the order of the base store’s `edges()`. Subsequent insertions append to the affected buckets and removals preserve the order of surviving edges.
 
-`EdgeStorage.OutgoingEdges` and `EdgeStorage.IncomingEdges` both default to `Edges`, so a store can keep returning one collection type for all three queries. In generic client code that returns `store.incomingEdges(of:)`, declare the return type as `S.IncomingEdges`. A caller that specifically requires that sequence to be `S.Edges` can add `where S.IncomingEdges == S.Edges`.
+## Migrating generic edge storage clients
+
+A store can now return three different sequences. `S.Edges` describes the whole
+store. An incidence query can return a slice or a cached bucket even if the
+store lists its edges in an array. This is a source change for generic callers
+that used `S.Edges` as the return type of either query.
+
+Return the sequence for the direction the helper reads.
+
+```swift
+func outgoing<S: EdgeStorage>(_ store: S, at vertex: S.Vertex) -> S.OutgoingEdges {
+    store.outgoingEdges(of: vertex)
+}
+
+func incoming<S: EdgeStorage>(_ store: S, at vertex: S.Vertex) -> S.IncomingEdges {
+    store.incomingEdges(of: vertex)
+}
+```
+
+If the helper needs the same concrete collection, add
+`where S.IncomingEdges == S.Edges` or `where S.OutgoingEdges == S.Edges`
+for the direction it uses. Existing conformers returning one collection for
+all three queries can keep their declarations. Both associated types default
+to `Edges`.
 
 ## Property maps
 
