@@ -134,5 +134,85 @@
             #expect(graph.vertexCount == 2, "quoted ids must produce two distinct vertices")
             #expect(graph.edgeCount == 1, "quoted-id endpoints must resolve to the declared nodes")
         }
+
+        /// Semicolons and braces inside quoted strings belong to the string, not to the statement list.
+        @Test func dotReaderKeepsSeparatorsInsideQuotes() throws {
+            let dot = #"""
+                digraph "a {graph}" {
+                  "a;b";
+                  "c";
+                  "a;b" -> "c" [label="x;y [z] \"q;\""];
+                }
+                """#
+            var graph = AdjacencyList()
+            try GraphFormatter().read(dot, using: .dot(), into: &graph)
+
+            #expect(graph.vertexCount == 2)
+            #expect(graph.edgeCount == 1)
+        }
+
+        /// A combining mark can form one Swift Character with a neighboring DOT delimiter.
+        @Test(arguments: ["\u{0301}", "\u{0600}", "\"\u{0301}", "\\\u{0301}", "\u{200D}//"])
+        func dotRoundTripsAUnicodeSelfLoop(name: String) throws {
+            let graph = InlineGraph<String, SimpleEdge<String>>(edges: [(name, name)])
+            let formatter = GraphFormatter()
+            let text = try formatter.string(from: graph, using: .dot(directed: true))
+            var restored = AdjacencyList()
+            try formatter.read(text, using: .dot(), into: &restored)
+            #expect(restored.vertexCount == 1)
+            #expect(restored.edgeCount == 1)
+        }
+
+        @Test func dotAcceptsWindowsLineBreaksBetweenEndpoints() throws {
+            var graph = AdjacencyList()
+            try GraphFormatter().read("digraph G { a;\r\nb;\r\na\r\n->\r\nb; }", using: .dot(), into: &graph)
+            #expect(graph.vertexCount == 2)
+            #expect(graph.edgeCount == 1)
+        }
+
+        /// Comments in every DOT style are ignored, including separators and quotes inside them.
+        @Test func dotReaderIgnoresComments() throws {
+            let dot = #"""
+                # 1 "graph.gv"
+                digraph G { // a; b
+                  /* "x; */ a;
+                  b; // c -> d
+                  a -> /* e; */ b;
+                # f -> g;
+                  "c//d";
+                }
+                """#
+            var graph = AdjacencyList()
+            try GraphFormatter().read(dot, using: .dot(), into: &graph)
+
+            #expect(graph.vertexCount == 3)
+            #expect(graph.edgeCount == 1)
+        }
+
+        /// Graphviz separates attributes with `;` as well as `,`. Found by `dotReaderIgnoresAttributesAndDefaultStatements`.
+        @Test func dotReaderKeepsSeparatorsInsideAttributeBlocks() throws {
+            let dot = #"""
+                digraph G {
+                  a [color=red; style=dashed];
+                  a -> b [weight=3; label="x"];
+                }
+                """#
+            var graph = AdjacencyList()
+            try GraphFormatter().read(dot, using: .dot(), into: &graph)
+
+            #expect(graph.vertexCount == 2)
+            #expect(graph.edgeCount == 1)
+        }
+
+        /// Default statements need no space before `[`, and DOT keywords ignore case.
+        /// Found by `dotReaderIgnoresAttributesAndDefaultStatements`.
+        @Test func dotReaderIgnoresDefaultStatementsInEveryForm() throws {
+            let dot = "digraph G {\n  node[shape=box];\n  EDGE\t[style=dashed];\n  Graph [rankdir=LR];\n  a -> b;\n}"
+            var graph = AdjacencyList()
+            try GraphFormatter().read(dot, using: .dot(), into: &graph)
+
+            #expect(graph.vertexCount == 2)
+            #expect(graph.edgeCount == 1)
+        }
     }
 #endif

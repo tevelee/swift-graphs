@@ -101,12 +101,16 @@
 
         // MARK: - Internal Helpers
 
-        /// Finds an original graph edge from `u` to `v` by iterating outgoing edges of `u`.
-        ///
-        /// Returns `nil` if no direct edge exists in the original graph.
-        /// Used during path unpacking to convert shortcut references back to real edges.
-        func findOriginalEdge(from u: Vertex, to v: Vertex) -> Edge? {
-            graph.outgoingEdges(of: u).first { graph.destination(of: $0) == v }
+        /// Recovers a least-cost original edge when parallel edges share endpoints.
+        func cheapestOriginalEdge(from u: Vertex, to v: Vertex) -> Edge? {
+            var best: (edge: Edge, cost: W)?
+            for edge in graph.outgoingEdges(of: u) where graph.destination(of: edge) == v {
+                let cost = weight.costToExplore(edge, graph)
+                if best.map({ cost < $0.cost }) ?? true {
+                    best = (edge, cost)
+                }
+            }
+            return best?.edge
         }
 
         // MARK: - Witness Search
@@ -133,6 +137,7 @@
             from source: Vertex,
             to targets: Set<Vertex>,
             excluding excluded: Vertex,
+            contractedVertices: Set<Vertex> = [],
             maxCost: W,
             hopLimit: Int,
             in graph: G,
@@ -150,7 +155,7 @@
                 let v = item.vertex
                 let d = item.cost
 
-                guard v != excluded else { continue }
+                guard v != excluded, !contractedVertices.contains(v) else { continue }
                 // Skip if a better path to v was already settled
                 if let existing = distances[v], d > existing { continue }
                 // Prune if cost exceeds budget
@@ -216,7 +221,7 @@
             // Build minimum-weight predecessor map (original edges + incoming shortcuts)
             var predMap: [Vertex: W] = [:]
             for e in graph.incomingEdges(of: v) {
-                guard let u = graph.source(of: e), !contractedVertices.contains(u) else { continue }
+                guard let u = graph.source(of: e), u != v, !contractedVertices.contains(u) else { continue }
                 let w = weight.costToExplore(e, graph)
                 predMap[u] = predMap[u].map { Swift.min($0, w) } ?? w
             }
@@ -228,7 +233,7 @@
             // Build minimum-weight successor map (original edges + outgoing shortcuts)
             var succMap: [Vertex: W] = [:]
             for e in graph.outgoingEdges(of: v) {
-                guard let w = graph.destination(of: e), !contractedVertices.contains(w) else { continue }
+                guard let w = graph.destination(of: e), w != v, !contractedVertices.contains(w) else { continue }
                 let wt = weight.costToExplore(e, graph)
                 succMap[w] = succMap[w].map { Swift.min($0, wt) } ?? wt
             }
@@ -237,7 +242,8 @@
                 succMap[sc.target] = succMap[sc.target].map { Swift.min($0, sc.weight) } ?? sc.weight
             }
 
-            // For each (u, w) pair, check whether a shortcut is needed
+            var pending: [(source: Vertex, shortcut: Shortcut)] = []
+            // Witnesses must survive removal of v in the remaining graph.
             for (u, uvWeight) in predMap {
                 let targets = Set(succMap.keys.filter { $0 != u })
                 guard !targets.isEmpty else { continue }
@@ -250,6 +256,7 @@
                     from: u,
                     to: targets,
                     excluding: v,
+                    contractedVertices: contractedVertices,
                     maxCost: maxCost,
                     hopLimit: 5,
                     in: graph,
@@ -266,13 +273,14 @@
                     // Only add if better than any existing shortcut for this (u, w) pair
                     if let existing = shortcutLookup[key], existing.weight <= shortcutCost { continue }
 
-                    let sc = Shortcut(target: w, weight: shortcutCost, via: v)
-                    shortcuts[u, default: []].append(sc)
-                    shortcutLookup[key] = sc
-                    shortcutsByTarget[w, default: []].append(
-                        IncomingShortcut(source: u, weight: shortcutCost, via: v)
-                    )
+                    pending.append((u, Shortcut(target: w, weight: shortcutCost, via: v)))
                 }
+            }
+
+            for (source, sc) in pending {
+                shortcuts[source, default: []].append(sc)
+                shortcutLookup[Pair(source, sc.target)] = sc
+                shortcutsByTarget[sc.target, default: []].append(IncomingShortcut(source: source, weight: sc.weight, via: v))
             }
         }
 
@@ -291,7 +299,7 @@
         ) -> Int {
             var predMap: [Vertex: W] = [:]
             for e in graph.incomingEdges(of: v) {
-                guard let u = graph.source(of: e), !contractedVertices.contains(u) else { continue }
+                guard let u = graph.source(of: e), u != v, !contractedVertices.contains(u) else { continue }
                 let w = weight.costToExplore(e, graph)
                 predMap[u] = predMap[u].map { Swift.min($0, w) } ?? w
             }
@@ -302,7 +310,7 @@
 
             var succMap: [Vertex: W] = [:]
             for e in graph.outgoingEdges(of: v) {
-                guard let w = graph.destination(of: e), !contractedVertices.contains(w) else { continue }
+                guard let w = graph.destination(of: e), w != v, !contractedVertices.contains(w) else { continue }
                 let wt = weight.costToExplore(e, graph)
                 succMap[w] = succMap[w].map { Swift.min($0, wt) } ?? wt
             }
@@ -320,6 +328,7 @@
                     from: u,
                     to: targets,
                     excluding: v,
+                    contractedVertices: contractedVertices,
                     maxCost: maxCost,
                     hopLimit: 5,
                     in: graph,

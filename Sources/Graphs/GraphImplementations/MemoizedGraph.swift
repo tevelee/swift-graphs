@@ -17,6 +17,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
     final class Cache {
         @usableFromInline var outgoing: [Base.VertexDescriptor: [Base.EdgeDescriptor]] = [:]
         @usableFromInline var incoming: [Base.VertexDescriptor: [Base.EdgeDescriptor]] = [:]
+        @usableFromInline var adjacent: [Base.VertexDescriptor: [Base.VertexDescriptor]] = [:]
         @inlinable init() {}
     }
 
@@ -30,11 +31,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         self.cache = Cache()
     }
 
-    /// Clears all cached edge data, forcing recomputation on the next access.
+    /// Clears cached edges and adjacent vertices, forcing recomputation on the next access.
     @inlinable
     public func invalidate() {
         cache.outgoing.removeAll()
         cache.incoming.removeAll()
+        cache.adjacent.removeAll()
     }
 }
 
@@ -122,11 +124,21 @@ extension MemoizedGraph: EdgeListGraph where Base: EdgeListGraph {
 extension MemoizedGraph: AdjacencyGraph {
     public typealias AdjacentVertices = [Base.VertexDescriptor]
 
-    /// Returns all vertices reachable via outgoing edges from `vertex`, using the memoized
-    /// edge list so the underlying graph is not queried again for already-visited vertices.
+    /// Caches the base graph's adjacency sequence, including its order and multiplicity.
+    /// For bases without direct adjacency access, returns the destinations of cached outgoing edges.
     @inlinable
     public func adjacentVertices(of vertex: Base.VertexDescriptor) -> [Base.VertexDescriptor] {
-        outgoingEdges(of: vertex).compactMap { destination(of: $0) }
+        if let hit = cache.adjacent[vertex] { return hit }
+        // Open the base's optional conformance on runtimes predating constrained existential casts.
+        func neighbors<G: AdjacencyGraph>(_ graph: G) -> [VertexDescriptor]? {
+            guard let query = vertex as? G.VertexDescriptor else { return nil }
+            return Array(graph.adjacentVertices(of: query)) as? [VertexDescriptor]
+        }
+        if let graph = base as? any AdjacencyGraph, let vertices = neighbors(graph) {
+            cache.adjacent[vertex] = vertices
+            return vertices
+        }
+        return outgoingEdges(of: vertex).compactMap { destination(of: $0) }
     }
 }
 

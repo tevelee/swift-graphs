@@ -77,7 +77,7 @@
             let strictKeyword = strict ? "strict " : ""
             let graphType = directed ? "digraph" : "graph"
             let edgeOp = directed ? "->" : "--"
-            lines.append("\(strictKeyword)\(graphType) \(graphName) {")
+            lines.append("\(strictKeyword)\(graphType) \(Self.identifier(graphName)) {")
 
             // Graph attributes
             if !graphAttributes.isEmpty {
@@ -125,26 +125,45 @@
         // MARK: - Private Helpers
 
         private func vertexIdentifier(_ vertex: G.VertexDescriptor) -> String {
-            let id = vertex.serializedIdentifier
-            // Escape if necessary
-            if id.contains(" ") || id.contains("\"") || id.contains("\\") {
-                let escaped =
-                    id
-                    .replacingOccurrences(of: "\\", with: "\\\\")
-                    .replacingOccurrences(of: "\"", with: "\\\"")
-                return "\"\(escaped)\""
+            Self.identifier(vertex.serializedIdentifier)
+        }
+
+        /// Keywords that DOT reads as syntax unless quoted, compared without case.
+        private static var keywords: Set<String> { ["node", "edge", "graph", "digraph", "subgraph", "strict"] }
+
+        /// `name` as a DOT identifier: bare when it is a plain name or a number, quoted otherwise.
+        ///
+        /// A plain name is ASCII letters, digits and underscores, not starting with a digit, and not a keyword.
+        /// A number is an optional minus sign followed by digits with at most one decimal point.
+        static func identifier(_ name: String) -> String {
+            let scalars = Array(name.unicodeScalars)
+            func isLetter(_ scalar: Unicode.Scalar) -> Bool { ("a" ... "z").contains(scalar) || ("A" ... "Z").contains(scalar) || scalar == "_" }
+            func isDigit(_ scalar: Unicode.Scalar) -> Bool { ("0" ... "9").contains(scalar) }
+            let isPlainName =
+                scalars.first.map(isLetter) == true && scalars.allSatisfy { isLetter($0) || isDigit($0) }
+                && !keywords.contains(name.lowercased())
+            let unsigned = scalars.first == "-" ? scalars.dropFirst() : scalars[...]
+            let isNumber =
+                unsigned.contains(where: isDigit) && unsigned.allSatisfy { isDigit($0) || $0 == "." }
+                && unsigned.filter { $0 == "." }.count <= 1
+            if isPlainName || isNumber { return name }
+            return quoted(name)
+        }
+
+        // DOT delimiters are individual scalars even when a combining mark follows one.
+        private static func quoted(_ text: String) -> String {
+            var result = "\""
+            for scalar in text.unicodeScalars {
+                if scalar == "\\" || scalar == "\"" { result.append("\\") }
+                result.unicodeScalars.append(scalar)
             }
-            return id
+            result.append("\"")
+            return result
         }
 
         private func formatAttributes(_ attrs: [String: String]) -> String {
             attrs.keys.sorted().map { key in
-                let value = attrs[key]!
-                let escapedValue =
-                    value
-                    .replacingOccurrences(of: "\\", with: "\\\\")
-                    .replacingOccurrences(of: "\"", with: "\\\"")
-                return "\(key)=\"\(escapedValue)\""
+                "\(Self.identifier(key))=\(Self.quoted(attrs[key]!))"
             }.joined(separator: ", ")
         }
 
@@ -167,10 +186,11 @@
         /// the reconstructed graph assigns its own descriptors. Attribute blocks (`[…]`), default
         /// `graph`/`node`/`edge` statements, and comments are ignored.
         public func deserialize(_ data: Data, into graph: inout G) throws {
-            guard let text = String(data: data, encoding: .utf8) else {
+            guard let input = String(data: data, encoding: .utf8) else {
                 throw SerializationError.invalidFormat("DOT input is not valid UTF-8")
             }
-            guard let open = text.firstIndex(of: "{"), let close = text.lastIndex(of: "}"), open < close else {
+            let text = Self.removingComments(input).unicodeScalars
+            guard let open = Self.unquotedIndices(of: "{", in: text[...]).first, let close = text.lastIndex(of: "}"), open < close else {
                 throw SerializationError.invalidFormat("DOT input missing a '{ … }' body")
             }
             let body = text[text.index(after: open) ..< close]
@@ -183,15 +203,21 @@
                 return descriptor
             }
 
-            for rawStatement in body.split(separator: ";", omittingEmptySubsequences: true) {
-                let statement = rawStatement.trimmingCharacters(in: .whitespacesAndNewlines)
+            var statementStart = body.startIndex
+            var rawStatements: [Substring.UnicodeScalarView] = []
+            for separator in Self.unquotedIndices(of: ";", in: body, outsideBrackets: true) {
+                rawStatements.append(body[statementStart ..< separator])
+                statementStart = body.index(after: separator)
+            }
+            rawStatements.append(body[statementStart...])
+
+            for rawStatement in rawStatements {
+                let statement = String(rawStatement).trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !statement.isEmpty else { continue }
-                // Skip default-attribute statements: graph […], node […], edge […]
-                if let keyword = statement.split(separator: " ", maxSplits: 1).first,
-                    keyword == "graph" || keyword == "node" || keyword == "edge"
-                {
-                    continue
-                }
+                // Skip default-attribute statements: graph […], node […], edge […]. DOT keywords ignore case,
+                // and the attribute block may follow without a space.
+                let keyword = statement.prefix { $0.isLetter || $0.isNumber || $0 == "_" }.lowercased()
+                if keyword == "graph" || keyword == "node" || keyword == "edge" { continue }
                 let ids = Self.parseStatementIdentifiers(statement)
                 guard !ids.isEmpty else { continue }
                 if ids.count == 1 {
@@ -205,12 +231,91 @@
             }
         }
 
+        /// `text` without comments outside quoted strings: `//` to the end of the line, `/* … */`,
+        /// and lines that start with `#`, which Graphviz treats as C preprocessor output.
+        @usableFromInline
+        static func removingComments(_ text: String) -> String {
+            let characters = Array(text.unicodeScalars)
+            var result = ""
+            var index = 0
+            var inQuotes = false
+            var atLineStart = true
+            func skipToEndOfLine() {
+                while index < characters.count && !CharacterSet.newlines.contains(characters[index]) { index += 1 }
+            }
+            while index < characters.count {
+                let current = characters[index]
+                let next = index + 1 < characters.count ? characters[index + 1] : nil
+                if inQuotes {
+                    result.unicodeScalars.append(current)
+                    if current == "\\", let next {
+                        result.unicodeScalars.append(next)
+                        index += 1
+                    } else if current == "\"" {
+                        inQuotes = false
+                    }
+                } else if atLineStart && current == "#" {
+                    skipToEndOfLine()
+                    continue
+                } else if current == "/" && next == "/" {
+                    skipToEndOfLine()
+                    continue
+                } else if current == "/" && next == "*" {
+                    index += 2
+                    while index < characters.count && !(characters[index] == "*" && index + 1 < characters.count && characters[index + 1] == "/") {
+                        index += 1
+                    }
+                    index = min(index + 2, characters.count)
+                    result.append(" ")
+                    continue
+                } else {
+                    if current == "\"" { inQuotes = true }
+                    result.unicodeScalars.append(current)
+                }
+                atLineStart = CharacterSet.newlines.contains(characters[index])
+                index += 1
+            }
+            return result
+        }
+
+        /// Positions of `character` outside double-quoted strings. A backslash escapes the next character inside quotes.
+        /// With `outsideBrackets`, positions inside attribute blocks (`[…]`) are skipped too, since Graphviz
+        /// separates attributes with `;` as well as `,`.
+        @usableFromInline
+        static func unquotedIndices(of character: Unicode.Scalar, in text: Substring.UnicodeScalarView, outsideBrackets: Bool = false) -> [String.Index] {
+            var indices: [String.Index] = []
+            var inQuotes = false
+            var escaped = false
+            var depth = 0
+            for index in text.indices {
+                let current = text[index]
+                if inQuotes {
+                    if escaped {
+                        escaped = false
+                    } else if current == "\\" {
+                        escaped = true
+                    } else if current == "\"" {
+                        inQuotes = false
+                    }
+                } else if current == "\"" {
+                    inQuotes = true
+                } else if outsideBrackets && current == "[" {
+                    depth += 1
+                } else if outsideBrackets && current == "]" {
+                    depth = max(0, depth - 1)
+                } else if current == character && depth == 0 {
+                    indices.append(index)
+                }
+            }
+            return indices
+        }
+
         /// Extracts the vertex identifiers from a single DOT statement, unquoting as needed and
         /// stopping at any trailing attribute block (`[…]`). Edge operators (`->`, `--`) are skipped.
         @usableFromInline
         static func parseStatementIdentifiers(_ statement: String) -> [String] {
             var ids: [String] = []
-            let chars = Array(statement)
+            let chars = Array(statement.unicodeScalars)
             var i = 0
             while i < chars.count {
                 let c = chars[i]
@@ -227,13 +332,13 @@
                     while i < chars.count {
                         let ch = chars[i]
                         if ch == "\\" && i + 1 < chars.count {
-                            value.append(chars[i + 1])
+                            value.unicodeScalars.append(chars[i + 1])
                             i += 2
                         } else if ch == "\"" {
                             i += 1
                             break
                         } else {
-                            value.append(ch)
+                            value.unicodeScalars.append(ch)
                             i += 1
                         }
                     }
@@ -249,7 +354,7 @@
                         if ch == "-" && i + 1 < chars.count && (chars[i + 1] == ">" || chars[i + 1] == "-") {
                             break
                         }
-                        value.append(ch)
+                        value.unicodeScalars.append(ch)
                         i += 1
                     }
                     if !value.isEmpty { ids.append(value) }
@@ -271,7 +376,7 @@
             let strictKeyword = strict ? "strict " : ""
             let graphType = directed ? "digraph" : "graph"
             let edgeOp = directed ? "->" : "--"
-            lines.append("\(strictKeyword)\(graphType) \(graphName) {")
+            lines.append("\(strictKeyword)\(graphType) \(Self.identifier(graphName)) {")
 
             // Graph attributes
             if !graphAttributes.isEmpty {

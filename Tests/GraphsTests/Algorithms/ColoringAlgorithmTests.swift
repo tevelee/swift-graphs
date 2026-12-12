@@ -4,6 +4,79 @@
 
     struct ColoringAlgorithmTests {
 
+        @Test func oneWayEdgeRequiresDistinctEndpointColors() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            for coloring in [graph.colorGraph(using: .dsatur()), graph.colorGraph(using: .welshPowell())] {
+                #expect(coloring.isProper)
+                #expect(coloring.color(for: a) != coloring.color(for: b))
+            }
+        }
+
+        /// Sequential coloring checked only successors, so the later-colored end of a one-way edge took the
+        /// earlier end's color. Found by `sequentialColoringIsFirstFitAlongItsOrdering`.
+        @Test func sequentialColoringSeparatesBothEndsOfAOneWayEdge() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            for coloring in [
+                graph.colorGraph(using: .sequential(orderUsing: .reverseCuthillMcKee())),
+                graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex())),
+            ] {
+                #expect(coloring.isProper)
+                #expect(coloring.color(for: a) != coloring.color(for: b))
+            }
+        }
+
+        /// Sequential coloring recognized only the two built-in orderings by type. Any other ordering, including
+        /// a built-in one wrapped by `observing`, was ignored for the vertex-list order.
+        /// Found by `sequentialColoringIsFirstFitAlongItsOrdering`.
+        @Test func sequentialColoringFollowsAnyOrdering() {
+            struct ReversedOrdering: VertexOrderingAlgorithm {
+                enum Event {}
+                func orderVertices(in graph: AdjacencyList, observation: AlgorithmObservation<Event>?) -> [AdjacencyList.VertexDescriptor] {
+                    graph.vertices().reversed()
+                }
+            }
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+
+            let reversed = graph.colorGraph(using: .sequential(orderUsing: ReversedOrdering()))
+            let plain = graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
+            let observed = graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex().observing { _ in }))
+
+            #expect(reversed.color(for: b) == 0)
+            #expect(reversed.color(for: a) == 1)
+            #expect([a, b].map(observed.color(for:)) == [a, b].map(plain.color(for:)))
+        }
+
+        /// `chromaticNumber` was documented as the minimum number of colors, but it is the count of the
+        /// coloring at hand: greedy coloring of a path in an unlucky vertex order uses three colors.
+        @Test func chromaticNumberCountsTheColorsOfThisColoring() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let d = graph.addVertex()
+            let b = graph.addVertex()
+            let c = graph.addVertex()
+            for (x, y) in [(a, b), (b, c), (c, d)] {
+                graph.addEdge(from: x, to: y)
+                graph.addEdge(from: y, to: x)
+            }
+
+            let greedy = graph.colorGraph(using: .greedy())
+            let dsatur = graph.colorGraph(using: .dsatur())
+
+            #expect(greedy.isProper)
+            #expect(greedy.chromaticNumber == greedy.colorCount)
+            #expect(greedy.chromaticNumber == 3)
+            #expect(dsatur.chromaticNumber == 2)
+        }
+
         // MARK: - Test Graphs
 
         func createTestGraph() -> AdjacencyList {

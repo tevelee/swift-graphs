@@ -180,6 +180,8 @@
         ///
         /// Provides sequential access to A* search results, yielding one vertex
         /// at a time in the order they are processed by the algorithm.
+        /// With an admissible but inconsistent heuristic, a cheaper route can cause
+        /// the iterator to yield a previously examined vertex again.
         public struct Iterator {
             @usableFromInline
             let graph: Graph
@@ -257,6 +259,9 @@
                             preconditionFailure("An improved A* score must be finite")
                         }
                         labels.record(newCost, at: neighbor, via: edge)
+                        // An admissible but inconsistent heuristic can expand a vertex before its best g-score is known.
+                        // Reopen it so this improvement can reach its successors.
+                        visited.remove(neighbor)
                         let fScore = calculateTotalCost(tentativeG, heuristic.estimatedCost(neighbor, graph))
                         queue.enqueue(.init(vertex: neighbor, totalCost: fScore))
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: newCost)))

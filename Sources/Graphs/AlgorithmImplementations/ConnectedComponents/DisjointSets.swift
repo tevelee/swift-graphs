@@ -54,13 +54,21 @@
             return root(of: a) == root(of: b)
         }
 
+        /// The sets, each in vertex order, listed by their first vertex. Dictionary order would follow storage
+        /// addresses and change from call to call.
         @inlinable mutating func groupedVertices() -> [[Vertex]] {
-            var groups: [Int: [Vertex]] = [:]
+            var position: [Int: Int] = [:]
+            var groups: [[Vertex]] = []
             for index in vertices.indices {
                 let component = root(of: index)
-                groups[component, default: []].append(vertices[index])
+                if let existing = position[component] {
+                    groups[existing].append(vertices[index])
+                } else {
+                    position[component] = groups.count
+                    groups.append([vertices[index]])
+                }
             }
-            return Array(groups.values)
+            return groups
         }
 
         @inlinable

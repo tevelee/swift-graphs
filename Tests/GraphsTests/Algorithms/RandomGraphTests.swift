@@ -514,5 +514,93 @@
             let g3 = AdjacencyList.randomSmallWorldGraph(vertexCount: 6)
             #expect(g3.vertexCount == 6, "randomSmallWorldGraph() creates the specified vertex count")
         }
+
+        // MARK: - Found by GenerationProperties
+
+        /// An average degree below 2 leaves no neighbors on either side of the ring.
+        /// Found by `wattsStrogatzRewiresASimpleRingLattice`.
+        @Test func wattsStrogatzBelowAverageDegreeTwoBuildsNoLattice() {
+            let graph = AdjacencyList.randomGraph(vertexCount: 4, using: .wattsStrogatz(averageDegree: 1, rewiringProbability: 0))
+
+            #expect(graph.vertexCount == 4)
+            #expect(graph.edgeCount == 0)
+        }
+
+        /// On a ring with fewer than `averageDegree + 1` vertices, the lattice joins every pair once and adds no
+        /// self-loop. Found by `wattsStrogatzRewiresASimpleRingLattice`.
+        @Test func wattsStrogatzLatticeOnAShortRingJoinsEachPairOnce() {
+            let single = AdjacencyList.randomGraph(vertexCount: 1, using: .wattsStrogatz(averageDegree: 2, rewiringProbability: 0))
+            let triangle = AdjacencyList.randomGraph(vertexCount: 3, using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0))
+            let square = AdjacencyList.randomGraph(vertexCount: 4, using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0))
+
+            #expect(single.edgeCount == 0)
+            #expect(triangle.edgeCount == 3)
+            #expect(square.edgeCount == 6)
+        }
+
+        /// Rewiring moves an edge only to a vertex its source is not joined to, so a triangle, whose vertices
+        /// are joined to every other vertex, keeps its three pairs. Found by `wattsStrogatzRewiresASimpleRingLattice`.
+        @Test func wattsStrogatzRewiringJoinsNoPairTwice() {
+            for seed: UInt64 in 0 ..< 20 {
+                for (vertexCount, averageDegree) in [(3, 2.0), (8, 4.0)] {
+                    let algorithm = .wattsStrogatz(averageDegree: averageDegree, rewiringProbability: 1) as WattsStrogatz<AdjacencyList>
+                    let graph = AdjacencyList.randomGraph(vertexCount: vertexCount, using: algorithm.withGenerator(SeededRandomNumberGenerator(seed: seed)))
+                    let pairs = Set(graph.edges().map { Set([graph.source(of: $0)!, graph.destination(of: $0)!]) })
+
+                    #expect(pairs.count == graph.edgeCount, "\(vertexCount) vertices, seed \(seed)")
+                    #expect(graph.edgeCount == vertexCount * Int(averageDegree) / 2, "\(vertexCount) vertices, seed \(seed)")
+                }
+            }
+        }
+
+        /// A new vertex attaches to distinct earlier vertices. Found by `barabasiAlbertAttachesEachVertexToDistinctEarlierVertices`.
+        @Test func barabasiAlbertAttachesToDistinctVertices() {
+            for seed: UInt64 in 0 ..< 20 {
+                let algorithm = .barabasiAlbert(averageDegree: 2) as BarabasiAlbert<AdjacencyList>
+                let graph = AdjacencyList.randomGraph(vertexCount: 10, using: algorithm.withGenerator(SeededRandomNumberGenerator(seed: seed)))
+                let pairs = Set(graph.edges().map { Set([graph.source(of: $0)!, graph.destination(of: $0)!]) })
+
+                #expect(pairs.count == graph.edgeCount, "seed \(seed)")
+                #expect(graph.edgeCount == 17, "seed \(seed)")  // vertex 1 attaches once, the eight after it twice
+            }
+        }
+
+        /// Draws its largest value first. `Double.random(in: 0 ... 1)` maps that value to exactly 1.
+        struct LargestFirstRandomNumberGenerator: RandomNumberGenerator {
+            var state: UInt64 = 0
+            var started = false
+
+            mutating func next() -> UInt64 {
+                guard started else {
+                    started = true
+                    return .max
+                }
+                state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+                return state
+            }
+        }
+
+        /// Probability 1 joins every pair, whatever the generator draws. Found by `erdosRenyiJoinsPairsByTheirProbability`.
+        @Test func erdosRenyiAtProbabilityOneJoinsEveryPair() {
+            var rng = LargestFirstRandomNumberGenerator()
+            var graph = AdjacencyList()
+            ErdosRenyi<AdjacencyList>(edgeProbability: 1).appendRandomGraph(into: &graph, vertexCount: 4, using: &rng)
+
+            #expect(graph.edgeCount == 6)
+        }
+
+        /// Rewiring probability 1 rewires every edge whose source is not joined to every other vertex.
+        @Test func wattsStrogatzAtProbabilityOneSkipsNoRewiringByChance() {
+            var reasons: [String] = []
+            let observation = AlgorithmObservation<WattsStrogatz<AdjacencyList>.Event> { event in
+                if case .rewiringSkipped(_, _, let reason) = event { reasons.append(reason) }
+            }
+            var rng = LargestFirstRandomNumberGenerator()
+            var graph = AdjacencyList()
+            let algorithm = WattsStrogatz<AdjacencyList>(averageDegree: 2, rewiringProbability: 1)
+            algorithm.appendRandomGraph(into: &graph, vertexCount: 6, using: &rng, observation: observation)
+
+            #expect(!reasons.contains("Probability check failed"))
+        }
     }
 #endif

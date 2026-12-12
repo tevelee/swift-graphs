@@ -6,7 +6,7 @@ public struct DiracProperty<Graph: IncidenceGraph & VertexListGraph & Bidirectio
         case insufficientVertexCount(Int)
         /// The required minimum degree was computed.
         case minimumDegreeComputed(Int)
-        /// A vertex degree is about to be checked.
+        /// A vertex degree is about to be checked: the smaller of its distinct successor and predecessor counts.
         case vertexDegreeChecked(vertex: Graph.VertexDescriptor, degree: Int, minimum: Int)
         /// A vertex failed the minimum-degree condition.
         case vertexDegreeTooLow(vertex: Graph.VertexDescriptor, degree: Int, minimum: Int)

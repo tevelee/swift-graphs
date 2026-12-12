@@ -409,7 +409,6 @@
             while let optionalEdge = forwardPredecessors[currentVertex], let edge = optionalEdge {
                 edges.append(edge)
                 guard let predecessor = graph.source(of: edge) else { break }
-                if predecessor == source { break }
                 vertices.append(predecessor)
                 currentVertex = predecessor
             }
@@ -421,7 +420,6 @@
             while let optionalEdge = backwardPredecessors[currentVertex], let edge = optionalEdge {
                 edges.append(edge)
                 guard let successor = graph.destination(of: edge) else { break }
-                if successor == destination { break }
                 vertices.append(successor)
                 currentVertex = successor
             }

@@ -1,10 +1,8 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    import OrderedCollections
-
     /// Louvain algorithm for community detection.
     ///
-    /// This algorithm detects communities by optimizing modularity through
-    /// iterative local optimization and graph coarsening.
+    /// This algorithm moves vertices between neighboring communities to improve resolution-adjusted modularity.
+    /// Directed graphs use in-degree and out-degree. An undirected view gives the usual undirected modularity.
     ///
     /// - Complexity: O(n log n) in typical cases
     public struct LouvainCommunityDetection<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>
@@ -83,86 +81,88 @@
         /// Detects communities using the Louvain method.
         ///
         /// - Parameter observation: An optional algorithm observation.
-        /// - Returns: The community detection result
+        /// - Returns: The community detection result. Each community lists its vertices in the graph's vertex
+        ///   order, and communities are listed by their first vertex.
         @inlinable
         public func detectCommunities(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CommunityDetectionResult<Vertex> {
-            // Initialize each vertex in its own community
-            var communities: [Vertex: Int] = [:]
-            for (index, vertex) in graph.vertices().enumerated() {
-                communities[vertex] = index
+            let vertices = Array(graph.vertices())
+            let index = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
+            var outgoing = Array(repeating: [Int](), count: vertices.count)
+            var incoming = outgoing
+            for (v, vertex) in vertices.enumerated() {
+                for neighbor in graph.successors(of: vertex) {
+                    guard let w = index[neighbor] else { continue }
+                    outgoing[v].append(w)
+                    incoming[w].append(v)
+                }
             }
 
+            // In an undirected view each edge supplies two oriented incidences.
+            // The directed modularity formula then gives the undirected score as well.
+            let m = Double(outgoing.reduce(0) { $0 + $1.count })
+            var membership = Array(vertices.indices)
+            var outVolume = outgoing.map { Double($0.count) }
+            var inVolume = incoming.map { Double($0.count) }
             var phase = 0
-            var improved = true
-            var currentModularity = 0.0
+            var modularity = 0.0
+            var improved: Bool
 
-            while improved {
+            repeat {
                 observation?.receive(.phaseStarted(phase))
                 improved = false
+                for v in vertices.indices {
+                    let home = membership[v]
+                    let outDegree = Double(outgoing[v].count)
+                    let inDegree = Double(incoming[v].count)
+                    // Self-loops are internal both before and after a move.
+                    var links: [Int: Int] = [:]
+                    for w in outgoing[v] where w != v { links[membership[w], default: 0] += 1 }
+                    for w in incoming[v] where w != v { links[membership[w], default: 0] += 1 }
+                    outVolume[home] -= outDegree
+                    inVolume[home] -= inDegree
 
-                // First phase: local optimization
-                for vertex in graph.vertices() {
-                    guard let currentCommunity = communities[vertex] else { continue }
-                    let neighbors = graph.successors(of: vertex)
-
-                    // Find best community to move to
-                    var bestCommunity = currentCommunity
-                    var bestModularityGain = 0.0
-
-                    let neighborCommunities = Set(neighbors.compactMap { communities[$0] })
-
-                    for neighborCommunity in neighborCommunities {
-                        let gain = modularityGain(
-                            vertex: vertex,
-                            from: currentCommunity,
-                            to: neighborCommunity,
-                            communities: communities
-                        )
-
-                        if gain > bestModularityGain {
-                            bestModularityGain = gain
-                            bestCommunity = neighborCommunity
+                    // The change in Q times m² is the difference of the two insertion scores.
+                    func insertionScore(_ community: Int) -> Double {
+                        Double(links[community, default: 0]) * m
+                            - resolution * (outDegree * inVolume[community] + inDegree * outVolume[community])
+                    }
+                    var best = home
+                    var bestScore = insertionScore(home)
+                    for candidate in links.keys {
+                        let score = insertionScore(candidate)
+                        if score > bestScore || (score == bestScore && best != home && candidate < best) {
+                            best = candidate
+                            bestScore = score
                         }
                     }
-
-                    if bestCommunity != currentCommunity {
-                        communities[vertex] = bestCommunity
-                        observation?.receive(.vertexMoved(vertex: vertex, community: bestCommunity))
-                        currentModularity += bestModularityGain
+                    outVolume[best] += outDegree
+                    inVolume[best] += inDegree
+                    if best != home {
+                        membership[v] = best
                         improved = true
+                        observation?.receive(.vertexMoved(vertex: vertices[v], community: best))
                     }
                 }
 
-                observation?.receive(.iterationCompleted(phase: phase, modularity: currentModularity))
-                observation?.receive(.modularityImproved(currentModularity))
+                if m > 0 {
+                    var internalArcs = 0
+                    var expectedNumerator = 0.0
+                    for v in vertices.indices {
+                        for w in outgoing[v] where membership[w] == membership[v] { internalArcs += 1 }
+                        expectedNumerator += outVolume[v] * inVolume[v]
+                    }
+                    modularity = (Double(internalArcs) * m - resolution * expectedNumerator) / (m * m)
+                }
+                observation?.receive(.iterationCompleted(phase: phase, modularity: modularity))
+                if improved { observation?.receive(.modularityImproved(modularity)) }
                 phase += 1
-            }
+            } while improved
 
-            // Group vertices by community
-            let communityGroups = Dictionary(grouping: communities.keys) { communities[$0] ?? -1 }
-            let finalCommunities = communityGroups.values.map { Array($0) }
-
-            return CommunityDetectionResult(
-                communities: finalCommunities,
-                modularity: currentModularity
-            )
-        }
-
-        @usableFromInline
-        func modularityGain(
-            vertex: Vertex,
-            from: Int,
-            to: Int,
-            communities: [Vertex: Int]
-        ) -> Double {
-            // Simplified modularity gain calculation
-            // In practice, this would consider edge weights and degrees
-            let neighbors = graph.successors(of: vertex)
-            let edgesToCommunity = neighbors.filter { communities[$0] == to }.count
-            let edgesFromCommunity = neighbors.filter { communities[$0] == from }.count
-            return Double(edgesToCommunity - edgesFromCommunity) * resolution
+            // Dictionary order follows storage addresses, so communities are listed by their first vertex instead.
+            let groups = Dictionary(grouping: vertices.indices) { membership[$0] }.values.sorted { $0[0] < $1[0] }
+            return CommunityDetectionResult(communities: groups.map { $0.map { vertices[$0] } }, modularity: modularity)
         }
     }
 
