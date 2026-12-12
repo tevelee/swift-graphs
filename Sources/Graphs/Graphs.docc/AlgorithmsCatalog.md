@@ -959,6 +959,21 @@ Each vertex is in the earliest generation after all of its predecessors. The res
 
 - **Time Complexity:** O(V + E)
 
+### Transitive Reduction
+
+**Best for:** Finding redundant dependencies and simplifying drawings
+
+```swift
+if let essential = modules.transitiveReduction() {
+    let redundant = modules.edges().filter { essential.destination(of: $0) == nil }
+}
+```
+
+The result is a view of the same graph that hides every edge implied by a longer route. It is `nil` when the graph has
+a cycle, in which case you can reduce its `condensation()`.
+
+- **Time Complexity:** O(V × (V + E)) in the worst case
+
 ## Cycle Detection
 
 Detect cycles in graphs.
