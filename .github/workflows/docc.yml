@@ -47,6 +47,7 @@ jobs:
           swift run --traits GridGraph,Pathfinding -Xswiftc -warnings-as-errors GridRoute
           swift run --traits GraphFamilies -Xswiftc -warnings-as-errors UtilityGraph
           swift run --traits Optimization -Xswiftc -warnings-as-errors MatchFriends
+          swift run --traits BipartiteGraph,Optimization -Xswiftc -warnings-as-errors StaffShifts
 
       - name: Run both README showcases with the Full trait
         run: |

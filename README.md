@@ -12,7 +12,7 @@
 
 ## Quick start
 
-How many train rides does it take to get from London to Rome? Each pair is a one-way connection.
+How many rides from London to Rome? Give `InlineGraph` two pairs of station names. Each pair is a one-way connection.
 
 ```swift
 import Graphs
@@ -25,18 +25,90 @@ if let rides = trains.unweightedDistance(from: "London", to: "Rome") {
 
 This example works with **0.8.0**. In the [current checkout](#using-optional-features), run [`swift run QuickStart`](Snippets/QuickStart.swift) and try the examples below.
 
-## What can you do with a graph?
+## Choose a graph
 
-| Start with a question | Ask it in Swift |
-| --- | --- |
-| [How do I skip a closed station?](#close-a-station-and-watch-the-search) | `trips.filterVertices { $0 != "Junction" }` |
-| [Which cells can I walk on?](#navigate-a-maze) | `GridGraph.cells(in: map) { $0 != "#" }` |
-| [What if Core changes?](#build-independent-modules-in-parallel) | `modules.reversed().reachableVertices(from: "Core")` |
-| [Which tasks can run together?](#build-independent-modules-in-parallel) | `build.topologicalGenerations()` |
-| [How do I turn cold into warm?](#change-one-letter-at-a-time) | `ladder.shortestPath(from: "cold", to: "warm")` |
-| [Can everyone find a partner?](#pair-up-the-whole-group) | `friends.maximumMatching(using: .blossom())` |
-| [Which roads are bridges?](#connectivity-and-dependencies) | `roads.undirected().articulationPoints().bridges` |
-| [Can I draw K₃,₃ without crossings?](#graph-families-and-bipartite-matching) | `CompleteGraph(m: 3, n: 3).isPlanar()` |
+Pick a representation that fits your data. Follow a link to see it in a runnable example.
+
+| Your data | Graph type | Example call |
+| --- | --- | --- |
+| [Train services](#one-timetable-three-routes) | `InlineGraph` | `trips.filterVertices { $0 != "Junction" }` |
+| [A maze with walls](#navigate-a-maze) | `GridGraph` | `GridGraph.cells(in: map) { $0 != "#" }` |
+| [A street map you edit](#build-a-street-map) | `AdjacencyList` | `streets.addEdge(from: home, to: park)` |
+| [Module IDs and versions](#build-independent-modules-in-parallel) | `KeyedGraph` | `modules.reversed().reachableVertices(from: "Core")` |
+| [A rule for legal moves](#change-one-letter-at-a-time) | `LazyIncidenceGraph` | `ladder.shortestPath(from: "cold", to: "warm")` |
+| [Direct flight routes](#count-flights-or-routes) | `AdjacencyMatrix` | `routes.edge(from: origin, to: destination)` |
+| [Workers and shifts](#assign-workers-to-shifts) | `BipartiteAdjacencyList` | `roster.maximumMatching(using: .hopcroftKarp())` |
+| [All links between two groups](#graph-families-and-bipartite-matching) | `CompleteGraph` | `CompleteGraph(m: 3, n: 3).isPlanar()` |
+
+Compare [identity, mutation and storage](Sources/Graphs/Graphs.docc/Concepts/ChoosingGraphType.md) and check [which algorithms work with each representation](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#when-to-use-which-protocol).
+
+## Navigate a maze
+
+**`GridGraph` turns rows of text into a map.** You decide which cells are walkable. The grid supplies the neighbors. With four directions and a unit cost per step, A* can use Manhattan distance to estimate the steps remaining.
+
+```swift
+import Graphs
+
+let map = ["S..#..", "##.#..", "...#..", ".###.#", ".....E"]
+let grid = GridGraph.cells(in: map) { $0 != "#" }
+let goal = GridGraph.Vertex(x: 5, y: 4)
+let route = grid.shortestPath(
+    from: .init(x: 0, y: 0),
+    to: goal,
+    using: .aStar(weight: .unit, heuristic: .manhattanDistance(to: goal))
+)
+if let route {
+    print(route.edges.count)  // 13
+}
+```
+
+The corners are nine steps apart on an empty board. The walls add four steps. The [TrailMap app](Examples/README.md#find-a-walk-around-blocked-cells) marks the shortest route with stars.
+
+```text
+Map        Shortest route
+S..#..     S**#..
+##.#..     ##*#..
+...#..     ***#..
+.###.#     *###.#
+.....E     *****E
+```
+
+[Run A*](Snippets/GridRoute.swift) · `swift run --traits GridGraph,Pathfinding GridRoute`
+
+[Draw your own maze](Examples/Sources/TrailMap/TrailMap.swift) · `swift run --package-path Examples TrailMap 'S#E' '...'`
+
+## Build a street map
+
+**`AdjacencyList` creates the vertex IDs for you.** Keep the values returned by `addVertex()` and connect them as your map grows. Give each street a travel time with a typed property.
+
+```swift
+import Graphs
+
+enum Minutes: EdgeProperty {
+    static let defaultValue: UInt = 1
+}
+
+var streets = AdjacencyList()
+let home = streets.addVertex()
+let park = streets.addVertex()
+let school = streets.addVertex()
+streets.addEdge(from: home, to: school) { $0[Minutes.self] = 8 }
+streets.addEdge(from: home, to: park) { $0[Minutes.self] = 3 }
+streets.addEdge(from: park, to: school)
+
+let time = streets.shortestDistance(
+    from: home,
+    to: school,
+    using: .dijkstra(weight: .property { $0[Minutes.self] })
+)
+if let time {
+    print(time)  // 4
+}
+```
+
+Walking straight to school takes eight minutes. The path through the park takes **four**. The first street takes three minutes and the second uses the one-minute default.
+
+[Run the street map](Snippets/EdgeMinutes.swift) · `swift run EdgeMinutes` · [Save the graph and its properties](#custom-properties-and-serialization)
 
 ## One timetable, three routes
 
@@ -56,7 +128,7 @@ let cheapest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\
 
 ### Use your own edge type
 
-Put this timetable above the three calls, or run the complete example with `swift run TrainCosts`. `EdgeProtocol` needs a source and a destination. The other fields are yours.
+**`InlineGraph` can use your own values as edges.** Give each train a source and a destination through `EdgeProtocol`. The other fields are yours. Put this timetable above the three calls or run `swift run TrainCosts`.
 
 ```swift
 import Graphs
@@ -103,41 +175,6 @@ The observer prints `Center`, `Harbor`, then `Airport`. The direct train wins. T
 
 [More ways to read costs](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md#choose-a-cost-by-where-the-data-lives) · [Observe algorithm events](Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md)
 
-## Navigate a maze
-
-Turn an array of strings into a walkable grid. A closure excludes the walls. A* uses the built-in Manhattan distance to estimate how many steps remain when you can move up, down, left or right.
-
-```swift
-import Graphs
-
-let map = ["S..#..", "##.#..", "...#..", ".###.#", ".....E"]
-let grid = GridGraph.cells(in: map) { $0 != "#" }
-let goal = GridGraph.Vertex(x: 5, y: 4)
-let route = grid.shortestPath(
-    from: .init(x: 0, y: 0),
-    to: goal,
-    using: .aStar(weight: .unit, heuristic: .manhattanDistance(to: goal))
-)
-if let route {
-    print(route.edges.count)  // 13
-}
-```
-
-The corners are nine steps apart on an empty board. The walls add four steps. The [TrailMap app](Examples/README.md#find-a-walk-around-blocked-cells) marks the shortest route with stars.
-
-```text
-Map        Shortest route
-S..#..     S**#..
-##.#..     ##*#..
-...#..     ***#..
-.###.#     *###.#
-.....E     *****E
-```
-
-[Run A*](Snippets/GridRoute.swift) · `swift run --traits GridGraph,Pathfinding GridRoute`
-
-[Draw your own maze](Examples/Sources/TrailMap/TrailMap.swift) · `swift run --package-path Examples TrailMap 'S#E' '...'`
-
 ## API showcase
 
 **Which way would you drive from San Francisco to Denver?** The highlighted route saves 15 miles over the route with the fewest stops. Every route shares the same bottleneck. The numbers on the roads are miles.
@@ -156,7 +193,7 @@ flowchart LR
 
 [Traversal and views](#traversal-and-views) · [Shortest paths](#shortest-paths-and-alternatives) · [Connectivity](#connectivity-and-dependencies) · [Spanning trees and flow](#spanning-trees-cuts-and-flow) · [Network analysis](#coloring-cliques-and-centrality) · [Graph models](#graph-models-and-products)
 
-[Run the full network](Snippets/CityNetwork.swift) with `swift run --traits Full CityNetwork`. The following blocks share the same `roads` graph. City names are the vertex IDs. Each one-way road stores its length in miles.
+[Run the full network](Snippets/CityNetwork.swift) with `swift run --traits Full CityNetwork`. **`KeyedGraph` uses city names as vertex IDs.** Each one-way road stores its length in miles. The examples below share this network.
 
 ```swift
 import Graphs
@@ -202,6 +239,8 @@ let shortLegs = roads.filterEdges { roads[$0] <= 400 }
 print(inbound.reachableVertices(from: "Denver").count)  // 6
 print(twoWay.isConnected())  // true
 ```
+
+Every city can reach Denver, including Denver itself. A route follows the arrows, while `isConnected()` ignores direction. Use `reversed()` to trace incoming roads or `undirected()` to travel either way along one stored link. See [the one-way street example](Snippets/OneWayStreet.swift).
 
 ### Search for a condition
 
@@ -367,7 +406,7 @@ if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
 
 [Run the graph models](Snippets/GraphModels.swift) with `swift run --traits Full GraphModels`. Start with a familiar graph, combine it with another one, then use the same search APIs on the result.
 
-[Families and matching](#graph-families-and-bipartite-matching) · [Products](#graph-products) · [Tours](#eulerian-and-hamiltonian-tours) · [Isomorphism](#isomorphism-and-random-graphs) · [Custom properties and JSON](#custom-properties-and-serialization)
+[Families and matching](#graph-families-and-bipartite-matching) · [Products](#graph-products) · [Tours](#eulerian-and-hamiltonian-tours) · [Isomorphism](#isomorphism-and-random-graphs) · [Custom properties and JSON](#custom-properties-and-serialization) · [Lists and matrices](#count-flights-or-routes)
 
 ### Graph families and bipartite matching
 
@@ -484,6 +523,31 @@ try formatter.read(
 print(copy.edges().map { copy[$0][Miles.self] })  // [380]
 ```
 
+### Count flights or routes
+
+Two flights leave the same airport for the same hub. An `AdjacencyList` keeps both departures. An `AdjacencyMatrix` stores a single connection for each ordered pair. It gives you fast direct lookups on a dense network, at the cost of quadratic storage.
+
+```swift
+import Graphs
+
+var flights = AdjacencyList()
+let home = flights.addVertex()
+let hub = flights.addVertex()
+flights.addEdge(from: home, to: hub)
+flights.addEdge(from: home, to: hub)
+print(flights.outDegree(of: home))  // 2
+
+var routes = AdjacencyMatrix()
+let origin = routes.addVertex()
+let destination = routes.addVertex()
+routes.addEdge(from: origin, to: destination)
+routes.addEdge(from: origin, to: destination)
+print(routes.outDegree(of: origin))  // 1
+print(routes.edge(from: origin, to: destination) != nil)  // true
+```
+
+[Compare both representations](Snippets/ParallelFlights.swift) · `swift run ParallelFlights`
+
 ## Puzzles, build tools and matching
 
 ### Change one letter at a time
@@ -564,24 +628,40 @@ if let partner = pairs.partner(of: "Ana") {
 
 [`swift run --traits Optimization MatchFriends`](Snippets/MatchFriends.swift)
 
-For two distinct groups, such as people and shifts, try the [ShiftPlanner app](Examples/README.md#assign-shifts-at-the-lowest-total-cost). It fills as many shifts as possible, then minimizes the total preference cost.
+### Assign workers to shifts
 
-## Choose a graph
+**`BipartiteAdjacencyList` keeps two groups separate.** Put people on the left and shifts on the right. Each edge means someone is available. Ada can work either shift, but Ben can only work mornings.
 
-| I have… | Start with |
-| --- | --- |
-| Edges or pairs of values | `InlineGraph` |
-| Stable IDs with editable records | `KeyedGraph` |
-| A mutable graph that should allocate IDs | `AdjacencyList` |
-| A function that returns neighbors | `LazyIncidenceGraph` |
-| A board or map | `GridGraph` (GridGraph trait) |
-| A dense graph with one edge per ordered pair | `AdjacencyMatrix` |
-| Two known groups to match | `BipartiteAdjacencyList` (BipartiteGraph trait) |
+```swift
+import Graphs
 
-Compare [identity, mutation and storage](Sources/Graphs/Graphs.docc/Concepts/ChoosingGraphType.md) and check [which algorithms work with each representation](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#when-to-use-which-protocol).
+var roster = BipartiteAdjacencyList()
+let ada = roster.addVertex(to: .left)
+let ben = roster.addVertex(to: .left)
+let morning = roster.addVertex(to: .right)
+let evening = roster.addVertex(to: .right)
 
-A connection is directed. `isConnected()` asks whether the network holds together when direction is ignored. A route follows the arrows. For two-way travel over a single stored link, use `undirected()` on a graph with incoming access, such as `KeyedGraph`. See [the one-way street example](Snippets/OneWayStreet.swift).
+roster.addEdge(from: ada, to: morning)
+roster.addEdge(from: ada, to: evening)
+roster.addEdge(from: ben, to: morning)
 
+let plan = roster.maximumMatching(using: .hopcroftKarp())
+let workers = [ada: "Ada", ben: "Ben"]
+for (name, shift) in [("Morning", morning), ("Evening", evening)] {
+    if let worker = plan.partner(of: shift), let person = workers[worker] {
+        print(name, person)
+    }
+}
+```
+
+```text
+Morning Ben
+Evening Ada
+```
+
+[Run the assignment](Snippets/StaffShifts.swift) · `swift run --traits BipartiteGraph,Optimization StaffShifts`
+
+The [ShiftPlanner app](Examples/README.md#assign-shifts-at-the-lowest-total-cost) also considers preferences. It fills as many shifts as possible, then minimizes the total preference cost.
 
 ## Installation
 

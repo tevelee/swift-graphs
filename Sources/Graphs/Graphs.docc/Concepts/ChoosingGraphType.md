@@ -36,13 +36,15 @@ Updating a record preserves its edges. Assigning `nil` to a key removes the vert
 
 ## When the graph owns the identifiers
 
-Use ``AdjacencyList` when the library should allocate descriptors. Store them with your application records. Keep descriptors with the graph that created them.
+Use ``AdjacencyList`` when the library should allocate descriptors. Store them with your application records. Keep descriptors with the graph that created them.
+
+Run `swift run ParallelFlights` to compare two flights with one direct route. An adjacency list keeps both departures. An adjacency matrix records whether that route exists.
 
 @Snippet(path: "Graphs/Snippets/ParallelFlights")
 
 The default list caches incoming and outgoing edges and stores typed properties. Use <doc:PropertiesAndPropertyMaps> to attach data. The configurable ``StorageBackedAdjacencyList` lets you change the storage while retaining the same graph operations. See <doc:ChoosingStorageBackend>.
 
-The list, inline and keyed representations take O(V + E) storage. For a dense graph, ``AdjacencyMatrix` takes O(V²) space and provides expected constant-time edge lookup. Adding a second edge for the same ordered pair returns the original descriptor. Converting a list to a matrix can therefore collapse parallel edges. Build a dictionary from old vertex descriptors to new ones, then add edges through that dictionary and explicitly transfer any properties.
+The list, inline and keyed representations take O(V + E) storage. For a dense graph, ``AdjacencyMatrix`` takes O(V²) space and provides expected constant-time edge lookup. Adding a second edge for the same ordered pair returns the original descriptor. Converting a list to a matrix can therefore collapse parallel edges. Build a dictionary from old vertex descriptors to new ones, then add edges through that dictionary and explicitly transfer any properties.
 
 ## When the graph is a rule
 

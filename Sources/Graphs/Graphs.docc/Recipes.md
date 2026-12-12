@@ -48,7 +48,13 @@ Run `swift run --traits Optimization MatchFriends`. Any two friends joined by an
 
 @Snippet(path: "Graphs/Snippets/MatchFriends")
 
-If the two sides have different roles, such as people and shifts, choose a bipartite graph. Call `bipartiteView()` to check an existing graph. Use `.hopcroftKarp()` to fill as many shifts as possible, or `.hungarian(minimizing:)` to minimize total cost among the largest assignments.
+## Assign people to shifts
+
+Run `swift run --traits BipartiteGraph,Optimization StaffShifts`. Put workers on the left and shifts on the right. Ada can work either shift. Ben can only work mornings. Hopcroft–Karp fills both shifts by giving Ben the morning and Ada the evening.
+
+@Snippet(path: "Graphs/Snippets/StaffShifts")
+
+Call `bipartiteView()` to check an existing graph. Use `.hungarian(minimizing:)` to minimize total cost among the largest assignments.
 
 ## Check whether links must cross
 
