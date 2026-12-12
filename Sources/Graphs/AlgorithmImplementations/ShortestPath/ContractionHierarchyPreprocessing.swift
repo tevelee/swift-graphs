@@ -9,9 +9,9 @@
     /// - Complexity: Preprocessing O((V + E) log V) amortized; query O(k log k) where k << V.
     public struct ContractionHierarchy<
         G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
-        W: Numeric & Comparable
+        W: AdditiveArithmetic & Comparable
     >
-    where G.VertexDescriptor: Hashable, W.Magnitude == W {
+    where G.VertexDescriptor: Hashable {
 
         public typealias Vertex = G.VertexDescriptor
         public typealias Edge = G.EdgeDescriptor

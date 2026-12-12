@@ -5,9 +5,9 @@
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A Johnson shortest path algorithm instance.
         @inlinable
-        public static func johnson<Graph: IncidenceGraph & VertexListGraph, Weight: Numeric>(
+        public static func johnson<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == JohnsonShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable, Weight.Magnitude == Weight {
+        ) -> Self where Self == JohnsonShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
     }
@@ -24,8 +24,7 @@
     >: ShortestPathAlgorithm
     where
         Graph.VertexDescriptor: Hashable,
-        Weight: Numeric,
-        Weight.Magnitude == Weight
+        Weight: AdditiveArithmetic
     {
         /// The event type for observing algorithm progress.
         public typealias Event = Johnson<Graph, Weight>.Event

@@ -13,9 +13,9 @@
     /// ```
     public struct ContractionHierarchyAlgorithm<
         G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
-        W: Numeric & Comparable
+        W: AdditiveArithmetic & Comparable
     >: ShortestPathAlgorithm
-    where G.VertexDescriptor: Hashable, W.Magnitude == W {
+    where G.VertexDescriptor: Hashable {
 
         public typealias Graph = G
         /// No observation support — CH query events are not exposed via the algorithm protocol.
@@ -89,15 +89,14 @@
         @inlinable
         public static func contractionHierarchy<
             G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
-            W: Numeric & Comparable
+            W: AdditiveArithmetic & Comparable
         >(
             weight: CostDefinition<G, W>,
             vertexRank: ((G.VertexDescriptor) -> Int)? = nil
         ) -> Self
         where
             Self == ContractionHierarchyAlgorithm<G, W>,
-            G.VertexDescriptor: Hashable,
-            W.Magnitude == W
+            G.VertexDescriptor: Hashable
         {
             .init(weight: weight, vertexRank: vertexRank)
         }

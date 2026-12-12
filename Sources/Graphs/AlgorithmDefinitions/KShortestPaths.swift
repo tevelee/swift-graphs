@@ -42,12 +42,12 @@ extension IncidenceGraph {
     extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
         /// Finds the k shortest paths using Yen's algorithm as the default.
         /// This is the most commonly used algorithm for finding k shortest paths.
-        public func kShortestPaths<Weight: Numeric & Comparable>(
+        public func kShortestPaths<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             k: Int,
             weight: CostDefinition<Self, Weight>
-        ) -> [Path<VertexDescriptor, EdgeDescriptor>] where Weight.Magnitude == Weight {
+        ) -> [Path<VertexDescriptor, EdgeDescriptor>] {
             kShortestPaths(from: source, to: destination, k: k, using: .yen(weight: weight))
         }
     }

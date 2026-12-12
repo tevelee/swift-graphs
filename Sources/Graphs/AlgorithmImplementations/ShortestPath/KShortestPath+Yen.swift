@@ -20,12 +20,11 @@
     /// - Complexity: O(k * V * (E + V log V)) where k is the number of paths, V is vertices, E is edges
     public struct YenKShortestPath<
         Graph: IncidenceGraph,
-        Weight: Numeric & Comparable
+        Weight: AdditiveArithmetic & Comparable
     >: KShortestPathsAlgorithm
     where
         Graph.VertexDescriptor: Hashable,
-        Graph.EdgeDescriptor: Hashable,
-        Weight.Magnitude == Weight
+        Graph.EdgeDescriptor: Hashable
     {
         /// The event type for observing algorithm progress.
         public typealias Event = Yen<Graph, Weight>.Event

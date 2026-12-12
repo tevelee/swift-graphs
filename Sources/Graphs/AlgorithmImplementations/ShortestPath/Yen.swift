@@ -9,12 +9,11 @@
     /// - Complexity: O(K * V * (E + V log V)) where K is the number of paths, V is the number of vertices, and E is the number of edges
     public struct Yen<
         Graph: IncidenceGraph,
-        Weight: Numeric & Comparable
+        Weight: AdditiveArithmetic & Comparable
     >
     where
         Graph.VertexDescriptor: Hashable,
-        Graph.EdgeDescriptor: Hashable,
-        Weight.Magnitude == Weight
+        Graph.EdgeDescriptor: Hashable
     {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor

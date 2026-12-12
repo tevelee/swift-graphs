@@ -5,9 +5,9 @@
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A bidirectional Dijkstra shortest path algorithm instance.
         @inlinable
-        public static func bidirectionalDijkstra<Graph: IncidenceGraph & BidirectionalGraph, Weight: Numeric>(
+        public static func bidirectionalDijkstra<Graph: IncidenceGraph & BidirectionalGraph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == BidirectionalDijkstraShortestPath<Graph, Weight>, Weight.Magnitude == Weight, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == BidirectionalDijkstraShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
     }
@@ -20,11 +20,10 @@
     /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
     public struct BidirectionalDijkstraShortestPath<
         Graph: IncidenceGraph & BidirectionalGraph,
-        Weight: Numeric & Comparable
+        Weight: AdditiveArithmetic & Comparable
     >: ShortestPathAlgorithm
     where
-        Graph.VertexDescriptor: Hashable,
-        Weight.Magnitude == Weight
+        Graph.VertexDescriptor: Hashable
     {
         /// The event type emitted by the core algorithm.
         public typealias Event = BidirectionalDijkstra<Graph, Weight>.Event

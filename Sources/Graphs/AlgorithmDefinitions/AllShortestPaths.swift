@@ -129,11 +129,11 @@ extension IncidenceGraph {
         ///   - weight: The cost definition for edge weights
         /// - Returns: An array of all paths with the minimum cost
         @inlinable
-        public func allShortestPaths<Weight: Numeric & Comparable>(
+        public func allShortestPaths<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>
-        ) -> [Path<VertexDescriptor, EdgeDescriptor>] where Weight.Magnitude == Weight {
+        ) -> [Path<VertexDescriptor, EdgeDescriptor>] {
             allShortestPaths(from: source, until: condition, using: .backtrackingDijkstra(weight: weight))
         }
 
@@ -146,11 +146,11 @@ extension IncidenceGraph {
         ///   - weight: The cost definition for edge weights
         /// - Returns: An array of all paths with the minimum cost
         @inlinable
-        public func allShortestPaths<Weight: Numeric & Comparable>(
+        public func allShortestPaths<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
-        ) -> [Path<VertexDescriptor, EdgeDescriptor>] where Weight.Magnitude == Weight {
+        ) -> [Path<VertexDescriptor, EdgeDescriptor>] {
             allShortestPaths(from: source, to: destination, using: .backtrackingDijkstra(weight: weight))
         }
     }

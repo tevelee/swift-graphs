@@ -17,10 +17,9 @@ Pick the protocol for the operation, such as ``ShortestPathAlgorithm`` or ``Trav
 ```swift
 public struct MyShortestPath<
     Graph: IncidenceGraph,
-    Weight: Numeric & Comparable
+    Weight: AdditiveArithmetic & Comparable
 >: ShortestPathAlgorithm where
-    Graph.VertexDescriptor: Hashable,
-    Weight.Magnitude == Weight
+    Graph.VertexDescriptor: Hashable
 {
     public enum Event {
         case vertexExamined(Graph.VertexDescriptor)
@@ -66,9 +65,9 @@ This is what makes the call site read naturally. Add a constrained extension on 
 
 ```swift
 extension ShortestPathAlgorithm {
-    public static func myShortestPath<G: IncidenceGraph, W: Numeric & Comparable>(
+    public static func myShortestPath<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(
         weight: CostDefinition<G, W>
-    ) -> Self where Self == MyShortestPath<G, W>, G.VertexDescriptor: Hashable, W.Magnitude == W {
+    ) -> Self where Self == MyShortestPath<G, W>, G.VertexDescriptor: Hashable {
         .init(weight: weight)
     }
 }

@@ -9,11 +9,10 @@
     /// materializes each complete path in time proportional to its length.
     public struct BacktrackingDijkstra<
         Graph: IncidenceGraph,
-        Weight: Numeric & Comparable
+        Weight: AdditiveArithmetic & Comparable
     >
     where
-        Graph.VertexDescriptor: Hashable,
-        Weight.Magnitude == Weight
+        Graph.VertexDescriptor: Hashable
     {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor

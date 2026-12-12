@@ -49,19 +49,19 @@
         public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func bidirectionalDijkstra<Graph, Weight: Numeric>(
+        public static func bidirectionalDijkstra<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func contractionHierarchy<Graph, Weight: Numeric & Comparable>(
+        public static func contractionHierarchy<Graph, Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         public static func floydWarshall<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func johnson<Graph, Weight: Numeric>(
+        public static func johnson<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func yen<Graph, Weight: Numeric>(
+        public static func yen<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
     }
@@ -144,7 +144,7 @@
             weight: CostDefinition<Self, Weight>
         ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
 
-        public func allShortestPaths<Weight: Numeric & Comparable>(
+        public func allShortestPaths<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
@@ -159,7 +159,7 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
-        public func kShortestPaths<Weight: Numeric & Comparable>(
+        public func kShortestPaths<Weight: AdditiveArithmetic & Comparable>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             k: Int,

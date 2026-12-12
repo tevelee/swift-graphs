@@ -237,7 +237,7 @@ print("Bridges: \(result.bridges)")
 ```swift
 protocol MinimumSpanningTreeAlgorithm<Graph, Weight>: AlgorithmObserving {
     associatedtype Graph: IncidenceGraph
-    associatedtype Weight: Numeric & Comparable
+    associatedtype Weight: AdditiveArithmetic & Comparable
     associatedtype Event
     
     func minimumSpanningTree(
@@ -287,7 +287,7 @@ Conform to appropriate protocol:
 
 ```swift
 /// Custom bidirectional Dijkstra
-struct BidirectionalDijkstra<G: BidirectionalGraph, W: Numeric & Comparable>:
+struct BidirectionalDijkstra<G: BidirectionalGraph, W: AdditiveArithmetic & Comparable>:
     ShortestPathAlgorithm
 {
     typealias Graph = G
@@ -370,8 +370,8 @@ extension BidirectionalDijkstra {
 ### Step 3: Add Convenience Factory
 
 ```swift
-extension ShortestPathAlgorithm where Self == BidirectionalDijkstra<some BidirectionalGraph, some Numeric & Comparable> {
-    static func bidirectionalDijkstra<G: BidirectionalGraph, W: Numeric & Comparable>(
+extension ShortestPathAlgorithm where Self == BidirectionalDijkstra<some BidirectionalGraph, some AdditiveArithmetic & Comparable> {
+    static func bidirectionalDijkstra<G: BidirectionalGraph, W: AdditiveArithmetic & Comparable>(
         weight: CostDefinition<G, W>
     ) -> BidirectionalDijkstra<G, W> {
         BidirectionalDijkstra(weight: weight)
