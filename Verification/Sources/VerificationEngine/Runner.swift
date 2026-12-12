@@ -1,46 +1,13 @@
 import Foundation
 
-package struct Options {
-    var only: Set<String> = []
-    var examples = 64
-    var seed: UInt64?
-    var corpus = "results"
-    var casePaths: [String] = []
-    var reportDir, replay, probe: String?
-    var list = false, help = false
-    package init(_ arguments: [String]) throws {
-        var iterator = arguments.makeIterator()
-        while let option = iterator.next() {
-            func value() throws -> String {
-                guard let next = iterator.next() else { throw Usage("\(option) needs a value") }
-                return next
-            }
-            switch option {
-                case "--list": list = true
-                case "--help", "-h": help = true
-                case "--only":
-                    let selector = try value()
-                    only.insert(selector)
-                case "--examples":
-                    guard let n = try Int(value()), n > 0 else { throw Usage("--examples requires a positive integer") }
-                    examples = n
-                case "--seed":
-                    guard let s = try UInt64(value()) else { throw Usage("--seed requires an unsigned 64-bit integer") }
-                    seed = s
-                case "--cases": casePaths.append(try value())
-                case "--corpus": corpus = try value()
-                case "--report-dir": reportDir = try value()
-                case "--replay": replay = try value()
-                case "--probe": probe = try value()
-                default: throw Usage("unknown option \(option); see --help")
-            }
-        }
-    }
-}
-
 private struct CaseKey: Hashable {
     let op: String
     let input: JSON
+}
+
+private func printObservation(_ observation: Observation, for input: JSON) {
+    print("  input   \(input.text)")
+    print("  output  \(observation.output?.text ?? "(worker returned no output)")")
 }
 
 private func files(at path: URL, required: Bool) throws -> [URL] {
@@ -62,13 +29,12 @@ package func run(
     registry installed: ScenarioRegistry,
     caseDirectories: [URL] = [],
     replayCommand: String = "verifier",
+    jobSummary: URL? = nil,
     execute: Evaluate<JSON>? = nil,
     loadSuite: (Data) throws -> VerificationSuite = VerificationSuite.record(from:)
 ) throws -> Int32 {
     if options.help {
-        print(
-            "\(replayCommand) [--list] [--only FAMILY|OPERATION|SCENARIO] [--examples N] [--seed N] [--cases FILE|DIR] [--corpus DIR] [--report-dir DIR] [--replay FILE|DIR|-] [--probe EXECUTABLE]"
-        )
+        print(Options.help(command: replayCommand))
         return 0
     }
     func url(_ path: String) -> URL { URL(fileURLWithPath: path, relativeTo: directory).standardizedFileURL }
@@ -96,7 +62,7 @@ package func run(
             }
         }
     }
-    if options.replay != nil {
+    if options.replaysOnly || options.listCases {
         for sample in records {
             let record = sample.record
             if registry[record.operation] == nil, let id = record.replayFallback, let base = registry[id] {
@@ -109,9 +75,9 @@ package func run(
         print(ops.joined(separator: "\n"))
         return 0
     }
-    let reportDir = options.reportDir.map(url) ?? (options.replay == nil ? corpus : corpus.appendingPathComponent("replay"))
+    let reportDir = options.reportDir.map(url) ?? (options.replaysOnly ? corpus.appendingPathComponent("replay") : corpus)
     let externalProbe = options.probe.map(url)
-    let probe = Probe(binary: externalProbe ?? binary)
+    let probe = Probe(binary: externalProbe ?? binary, timeout: .milliseconds(options.timeoutMilliseconds))
     let perform = execute ?? probe.evaluate
     func evaluate(_ op: String, _ input: JSON) throws -> Observation {
         guard let scenario = registry[op] else { throw Usage("unknown scenario \(op)") }
@@ -120,7 +86,14 @@ package func run(
         guard let output = response.output else { throw Usage("missing worker output for \(op)") }
         return try Observation(output: output, issue: scenario.violation(input, output))
     }
-    var report = Report(root: directory.deletingLastPathComponent(), registry: registry, replayCommand: replayCommand, probeOverride: externalProbe)
+    var report = Report(
+        root: directory.deletingLastPathComponent(),
+        registry: registry,
+        replayCommand: replayCommand,
+        probeOverride: externalProbe,
+        timeoutMilliseconds: options.timeoutMilliseconds,
+        jobSummary: jobSummary
+    )
     var rows = Dictionary(uniqueKeysWithValues: ops.map { ($0, Row(operation: $0)) })
     var known: [String: Set<String>] = [:]
     var seen = Set<CaseKey>()
@@ -131,23 +104,33 @@ package func run(
         else { throw Usage("unsupported corpus record for \(record.operation) in \(name)") }
         let op = scenario.id
         guard rows[op] != nil else { continue }
+        if let filter = options.caseFilter, name.range(of: filter, options: .caseInsensitive) == nil { continue }
         let input: JSON
         do { input = try scenario.canonicalInput(record.input) } catch { throw Usage("invalid input for \(op) in \(name): \(error)") }
         guard seen.insert(CaseKey(op: op, input: input)).inserted else { continue }
-        rows[op]!.replays += 1
+        if options.listCases {
+            print("\(op)  \(name)")
+            continue
+        }
         let observation = try evaluate(op, input)
+        rows[op]!.recordReplay(name, issue: observation.issue)
+        if options.verbosity != .quiet {
+            print("\(observation.issue == nil ? "PASS" : "FAIL") \(op) · \(name)")
+            if options.verbosity == .verbose { printObservation(observation, for: input) }
+        }
         if let issue = observation.issue {
-            rows[op]!.failed = true
             known[op, default: []].insert(issue.rule)
             _ = try report.record(op, input, observation, origin: name, seed: record.seed, evaluate: evaluate)
-        } else {
-            print("REPLAY PASS \(op) \(name)")
         }
     }
+    if options.listCases {
+        if seen.isEmpty, options.caseFilter != nil { throw Usage("no fixed cases match the selected name and scenarios") }
+        return 0
+    }
     var seed: UInt64?
-    if options.replay != nil {
+    if options.replaysOnly {
         rows = rows.filter { $0.value.replays > 0 }
-        if rows.isEmpty { throw Usage("no replay cases match the selected operations") }
+        if rows.isEmpty { throw Usage("no replay cases match the selected scenarios and case name") }
     } else {
         let runSeed = options.seed ?? UInt64.random(in: .min ... .max)
         seed = runSeed
@@ -161,9 +144,13 @@ package func run(
             for i in 0 ..< options.examples {
                 let input = try scenario.generate(&rng)
                 let observation = try evaluate(op, input)
-                rows[op]!.generated += 1
+                rows[op]!.recordGenerated(issue: observation.issue)
+                if options.verbosity == .verbose {
+                    let result = observation.issue.map { "FAIL · " + $0.rule } ?? "PASS"
+                    print("\(result) \(op) #\(i + 1)")
+                    printObservation(observation, for: input)
+                }
                 guard let issue = observation.issue else { continue }
-                rows[op]!.failed = true
                 if issue.process {
                     if !stopped.insert(issue.actual.text).inserted { continue }
                 } else if known[op]?.contains(issue.rule) == true {
@@ -204,12 +191,15 @@ package func run(
                 }
                 if issue.process && issue.actual.text.contains("timed out") { break }
             }
-            print("CHECKED \(op) (\(rows[op]!.generated) generated inputs)")
+            if options.verbosity != .quiet, let row = rows[op] {
+                print("\(row.failed ? "FAIL" : "PASS") \(op) · \(row.replays) replayed · \(row.generated) generated · \(row.failureCount) failed")
+            }
         }
     }
     let ordered = ops.compactMap { rows[$0] }
     try report.write(reportDir, seed: seed, rows: ordered)
     let failed = ordered.filter(\.failed)
-    print("\(failed.count) failing scenarios" + (failed.isEmpty ? "" : " · " + failed.map(\.operation).joined(separator: ", ")))
+    let failures = "\(failed.count) failing \(failed.count == 1 ? "scenario" : "scenarios")"
+    print("\(RunTotals(ordered).description) · \(failures)" + (failed.isEmpty ? "" : " · " + failed.map(\.operation).joined(separator: ", ")))
     return failed.isEmpty ? 0 : 1
 }

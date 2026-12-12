@@ -27,9 +27,35 @@ Verification/run --replay results
 Verification/run --replay Corpus
 ```
 
+### Selecting cases and configuring a run
+
+Use `Verification/run --list` to find scenario IDs. Use `--list-cases` to see concrete case names and their source files. A case-name filter is case-insensitive and runs just the matching fixed inputs. Pair it with `--only` to select one family or algorithm.
+
+```sh
+Verification/run --list-cases --only traversal
+Verification/run --case diamond --only traversal/bfs
+Verification/run --profile quick --only path/dijkstra --verbose
+Verification/run --profile ci --examples 100 --seed 42
+```
+
+The checked-in [profiles](Profiles) control run settings. `quick` runs eight inputs per scenario with seed 42, `ci` runs 50 with seed 72601, and `nightly` runs 500 with a fresh seed. A custom file can contain any of the following fields.
+
+```json
+{
+  "only": ["path/dijkstra", "search"],
+  "examples": 100,
+  "seed": 42,
+  "cases": ["MyCases"],
+  "timeoutMilliseconds": 5000,
+  "verbosity": "normal"
+}
+```
+
+Load it with `Verification/run --profile MyProfile.json`. CLI values override profile values regardless of argument order. Repeated `--only` flags replace the profile selection. Repeated `--cases` flags add to its case paths. All relative paths use the launcher’s working directory, `Verification/`. Use `--quiet` for findings and totals or `--verbose` to see each evaluated input, its worker output and its outcome. `--help` lists all options.
+
 A replay accepts a directory of JSON files, a single suite or version-1 replay record, or `-` for standard input. It runs only the concrete examples in those inputs. A seed reproduces the Swift generator’s stream for each operation even when using `--only`. Historical Hypothesis seeds select a different stream in Swift. The saved graph reproduces the original query with either generator. Swift hash iteration is deterministic within each probe process.
 
-The runner sends one graph at a time to an isolated worker using newline-delimited JSON. Each request creates a fresh graph. A three-second timeout or a stopped worker yields a process finding and the next query starts a new worker. The original one-shot `GraphProbe FAMILY/STRATEGY` interface is also available. Use `--probe PATH` to check a different build that supports the streaming protocol.
+The runner sends one graph at a time to an isolated worker using newline-delimited JSON. Each request creates a fresh graph. A timeout (three seconds by default, configurable with `--timeout-ms`) or a stopped worker yields a process finding and the next query starts a new worker. The original one-shot `GraphProbe FAMILY/STRATEGY` interface is also available. Use `--probe PATH` to check a different build that supports the streaming protocol.
 
 ## Writing graph suites
 
@@ -110,6 +136,18 @@ The loader checks declarations against every selected algorithm. For example, a 
 
 **Use a different input type** by registering a `VerificationScenario` for any `Codable` type. Supply `generate` and `check`, then opt into validation, a reducer, peer comparisons, or custom report details as needed. Register a `WorkerOperation` with the matching ID or set `workerOperation:` explicitly. Plugins are Swift declarations composed when the verification package builds. The engine tests contain a runnable example with a word-list fixture and an unrelated numeric scenario in the same run. [Scenario and replay example](Tests/VerificationEngineTests/PluginTests.swift) · [Worker setup example](Tests/VerificationEngineTests/WorkerTests.swift)
 
+## Reading run results
+
+The terminal shows the name and outcome of each fixed case, then one line per generated scenario. The final counts cover every evaluated input, including repeated violations of the same contract. Reduction probes are counted separately.
+
+| Output | Contents |
+|---|---|
+| `summary.md` | Overall pass and failure counts, reduced findings with replay commands, a table of fixed cases, and expandable scenario results. |
+| `report/findings.json` | Structured findings and per-scenario results. `replayResults` contains the name and outcome of every executed fixed case. `generatedFailures` counts every failing draw, and `firstGeneratedFailure` identifies the first one. |
+| `report/junit.xml` | A JUnit test for every fixed case and one per generated batch. A failed batch includes its first failing example, expected and actual output, the failure count, and its seed. |
+
+Discovery writes to `results/`. A replay or a focused `--case` run writes to `results/replay/`. Use `--report-dir PATH` to choose another directory.
+
 ## Reading a failure
 
 Open `Verification/results/summary.md` after a discovery run. Each finding includes the reduced graph in insertion order, the query, expected and actual values, and the first violated check. Edge IDs distinguish parallel edges. A path discrepancy can include one independently verified optimal route. A coloring discrepancy identifies the conflicting edge and the colors assigned to its endpoints. When several outputs would be correct, the expected value describes the requirement or the set of valid choices.
@@ -145,10 +183,10 @@ These are bounded checks of the listed operations. Exact algorithms must attain 
 
 ## Continuous discovery
 
-[Algorithm verification](../.github/workflows/verification.yml) replays and runs a fixed seed on pull requests and pushes to main. Nightly and manual runs draw a fresh seed and a larger budget. GitHub runs scheduled workflows from the default branch.
+Pull requests and pushes to main that change library sources, manifests, verification files or the workflow run the checked-in `ci` profile. The nightly schedule uses `nightly` with a fresh seed. In **Actions → Algorithm verification → Run workflow**, select a profile and optionally enter a family or scenario ID, case name, seed, or example count. A case-name filter runs fixed cases only. The same selection works locally, for example `Verification/run --profile ci --only path/dijkstra --examples 100 --seed 42`. [GitHub Actions workflow](../.github/workflows/verification.yml)
 
 Discovery first tries simpler weights, capacities, parameters and ranks while preserving the failure. It then applies the graph reductions described above. The saved JSON includes the operation, reduced graph, seed, observed output and violated contract. A crashed or timed-out probe is isolated from other families and its concrete input is saved. The job fails on either a new finding or a previously saved case that still fails. During discovery, new violated contracts are reported throughout the budget. The last quarter also revisits a known failing contract so a different graph can expose the same symptom.
 
-Local discoveries go in `results/`. CI caches the replayable case files and uploads the current report and both corpora as the `graph-verification` artifact even when verification finds failures. The Actions job summary includes the examples and per-operation outcomes. If the report exceeds the job summary size budget, the summary points to the full artifact. A reviewed case can be copied into `Corpus/` for permanent replay independent of cache or artifact retention. Passing corpus cases remain regression tests after a fix.
+Local discoveries go in `results/`. CI caches replayable discoveries. The job summary shows the case results and links to the `graph-verification` artifact. The artifact includes the full report, both JUnit files (verifier tests and algorithm checks), checked-in suites, and replay records when those outputs are available. If the job summary exceeds the size budget, it keeps the totals, seed and leading failures. A reviewed case can be copied into `Corpus/` for permanent replay independent of cache or artifact retention. Passing corpus cases remain regression tests after a fix.
 
 Run the verifier’s tests with `swift test --package-path Verification` from the repository root. The regular library suite still runs with `swift test` and `swift test --enable-all-traits`.

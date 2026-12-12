@@ -101,17 +101,13 @@ package struct Presentation<Sample> {
     }
 }
 
-struct Row: Codable {
-    let operation: String
-    var replays = 0, generated = 0
-    var failed = false
-}
-
 struct Report {
     let root: URL
     let registry: ScenarioRegistry
     var replayCommand = "verifier"
     var probeOverride: URL? = nil
+    var timeoutMilliseconds = Options.defaultTimeout
+    var jobSummary: URL? = nil
     var findings: [Finding] = []
     var reductions = 0
 
@@ -167,7 +163,7 @@ struct Report {
                 output: reduced.observation.output
             )
         )
-        print("FAIL \(op) · \(issue.rule) · expected \(issue.expected.text) · actual \(issue.actual.text)")
+        print("FAIL \(op) · \(origin) · \(issue.rule) · expected \(issue.expected.text) · actual \(issue.actual.text)")
         return reduced
     }
 
@@ -205,6 +201,7 @@ struct Report {
         if let probeOverride { toolchain["externalProbe"] = probeOverride.path }
         let doc = Document(revision: rev, timestamp: date, seed: seed, environment: toolchain, operations: rows, findings: sorted.map(ReportedFinding.init))
         try encoded(doc, pretty: true).write(to: detail.appendingPathComponent("findings.json"), options: .atomic)
+        try junitReport(rows: rows, seed: seed).write(to: detail.appendingPathComponent("junit.xml"), options: .atomic)
         func sourceLink(_ path: String) -> String {
             let parts = path.split(separator: ":")
             guard parts.count == 2, !parts[0].hasPrefix("/") else { return path }
@@ -221,10 +218,13 @@ struct Report {
             return "[\(path)](<\(relative)>)"
         }
         let failed = rows.filter(\.failed).count
-        let totals = "\(rows.reduce(0){$0+$1.replays}) case replays · \(rows.reduce(0){$0+$1.generated}) generated inputs · \(reductions) reduction probes"
+        let run = RunTotals(rows)
+        let verdict = "**\(failed == 0 ? "Passed" : "Failed")** · \(run.description)"
+        let totals = "\(run.replays) case replays · \(run.generated) generated inputs · \(reductions) reduction probes"
+        let counts = totals + (seed.map { " · generation seed `\($0)`." } ?? ".")
         var lines = [
-            "# Algorithm verification", "", "\(failed) of \(rows.count) scenarios failed. \(sorted.count) distinct failing examples.", "",
-            totals + (seed.map { " · generation seed `\($0)`." } ?? "."), "",
+            "# Algorithm verification", "", verdict, "",
+            "\(failed) of \(rows.count) scenarios failed. \(sorted.count) distinct failing examples.", "", counts, "",
             (probeOverride == nil ? "Library revision" : "Verifier checkout") + " `\(rev)`. \(swift). Reported \(date).",
         ]
         if let probeOverride { lines += ["", "External probe `\(probeOverride.path)`."] }
@@ -232,7 +232,7 @@ struct Report {
             let g = f.input
             lines += ["", "## \(f.operation) — \(f.rule)", "", f.summary ?? "Input · `\(g.text)`"]
             if let query = f.query { lines += ["", "Query · \(query)"] }
-            lines += ["", "| Expected | Actual |", "|---|---|", "| `\(f.expected.text)` | `\(f.actual.text)` |", ""]
+            lines += ["", "| Expected | Actual |", "|---|---|", "| `\(tableCell(f.expected.text))` | `\(tableCell(f.actual.text))` |", ""]
             for detail in f.details { lines.append("- \(detail)") }
             for (key, value) in f.witness.sorted(by: { $0.key < $1.key }) { lines.append("- \(key) · `\(value.text)`") }
             for peer in f.comparisons { lines.append("- Same query with `\(peer.operation)` · \(peer.outcome)") }
@@ -246,21 +246,54 @@ struct Report {
             let record = Record(operation: f.operation, input: g, replayFallback: f.replayFallback)
             let replay = String(decoding: try encoded(record), as: UTF8.self)
             let probeArgument = probeOverride.map { " --probe '" + $0.path.replacingOccurrences(of: "'", with: "'\\''") + "'" } ?? ""
-            lines += ["", "Replay from the repository root.", "", "```sh", "\(replayCommand)\(probeArgument) --replay - <<'JSON'", replay, "JSON", "```"]
+            let timeoutArgument = timeoutMilliseconds == Options.defaultTimeout ? "" : " --timeout-ms \(timeoutMilliseconds)"
+            lines += [
+                "", "Replay from the repository root.", "", "```sh", "\(replayCommand)\(probeArgument)\(timeoutArgument) --replay - <<'JSON'", replay, "JSON",
+                "```",
+            ]
         }
-        lines += ["", "## Scenarios", "", "| Scenario | Replays | Generated | Outcome |", "|---|---:|---:|---|"]
-        for r in rows { lines.append("| `\(r.operation)` | \(r.replays) | \(r.generated) | \(r.failed ? "failed" : "passed") |") }
+        if run.replays > 0 {
+            lines += ["", "## Fixed cases", "", "| Result | Scenario | Case |", "|---|---|---|"]
+            for row in rows {
+                for sample in row.replayResults {
+                    let result = sample.issue.map { "**Failed** · " + tableCell($0.rule) } ?? "Passed"
+                    lines.append("| \(result) | \(tableCell(row.operation)) | \(tableCell(sample.name)) |")
+                }
+            }
+        }
+        lines += [
+            "", "<details><summary>Scenario results (\(rows.count))</summary>", "",
+            "| Scenario | Replayed | Generated | Inputs failed | Result |", "|---|---:|---:|---:|---|",
+        ]
+        for r in rows {
+            lines.append("| \(tableCell(r.operation)) | \(r.replays) | \(r.generated) | \(r.failureCount) | \(r.failed ? "**Failed**" : "Passed") |")
+        }
+        lines += ["", "</details>"]
         let markdown = lines.joined(separator: "\n") + "\n"
         try Data(markdown.utf8).write(to: directory.appendingPathComponent("summary.md"), options: .atomic)
-        if let path = env["GITHUB_STEP_SUMMARY"] {
+        if let jobSummary {
+            let path = jobSummary.path
             if !fm.fileExists(atPath: path) { fm.createFile(atPath: path, contents: nil) }
             let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: path))
             defer { try? handle.close() }
             try handle.seekToEnd()
-            try handle.write(
-                contentsOf: Data((markdown.utf8.count < 980000 ? markdown : "\(totals). Full report in the uploaded verification artifact.\n").utf8)
-            )
+            let brief =
+                ["# Algorithm verification", "", verdict, "", counts, ""]
+                + sorted.prefix(10).map { "- " + tableCell(String(($0.operation + " · " + $0.rule).prefix(300))) }
+                + ["", "See the verification artifact for the full results.", ""]
+            let summary = markdown.utf8.count < 980_000 ? markdown : brief.joined(separator: "\n")
+            try handle.write(contentsOf: Data(summary.utf8))
         }
         print("Report \(directory.appendingPathComponent("summary.md").path)")
     }
+}
+
+/// Keep case names, IDs and violations on one Markdown table row.
+private func tableCell(_ text: String) -> String {
+    text.replacingOccurrences(of: "&", with: "&amp;")
+        .replacingOccurrences(of: "<", with: "&lt;")
+        .replacingOccurrences(of: ">", with: "&gt;")
+        .replacingOccurrences(of: "|", with: "&#124;")
+        .replacingOccurrences(of: "\r", with: "")
+        .replacingOccurrences(of: "\n", with: "<br>")
 }

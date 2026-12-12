@@ -54,7 +54,10 @@ private func emptyGraph(_ count: Int) -> Input {
     for origin in ["saved", "generated"] {
         _ = try report.record(record.operation, record.input, observed(record.operation, record.input), origin: origin, seed: 42, evaluate: observed)
     }
-    let row = Row(operation: record.operation, replays: 1, generated: 1, failed: true)
+    var row = Row(operation: record.operation)
+    let issue = try observed(record.operation, record.input).issue
+    row.recordReplay("saved", issue: issue)
+    row.recordGenerated(issue: issue)
     try report.write(dir, seed: 42, rows: [row], environment: [:])
     let markdown = try String(contentsOf: dir.appendingPathComponent("summary.md"), encoding: .utf8)
     let replay = try #require(markdown.components(separatedBy: "Verification/run --replay - <<'JSON'\n").last?.components(separatedBy: "\nJSON\n").first)

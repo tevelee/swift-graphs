@@ -15,6 +15,7 @@ do {
             registry: registry,
             caseDirectories: ["Corpus", "Suites"].map { directory.appendingPathComponent($0) },
             replayCommand: "Verification/run",
+            jobSummary: ProcessInfo.processInfo.environment["GITHUB_STEP_SUMMARY"].map { URL(fileURLWithPath: $0) },
             loadSuite: { try GraphSuite.load(from: $0, registry: registry) }
         )
     )
