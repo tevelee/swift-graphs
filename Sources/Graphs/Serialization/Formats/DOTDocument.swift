@@ -40,12 +40,21 @@
         /// - Throws: ``SerializationError/invalidFormat(_:)`` when the text does not follow the grammar.
         init(parsing text: String) throws {
             var scanner = DOTScanner(text)
-            while !scanner.skip("{") {
-                guard let word = try scanner.name() else { throw scanner.error("The graph has no '{ … }' body") }
-                switch word.keyword {
-                    case "strict": isStrict = true
-                    case "graph": isDirected = false
-                    default: break
+            var start = scanner
+            var kind = try scanner.name()?.keyword
+            if kind == "strict" {
+                isStrict = true
+                start = scanner
+                kind = try scanner.name()?.keyword
+            }
+            switch kind {
+                case "graph": isDirected = false
+                case "digraph": isDirected = true
+                default: throw start.error("Expected 'graph' or 'digraph'")
+            }
+            if !scanner.skip("{") {
+                guard let name = try scanner.name(), name.keyword == nil, scanner.skip("{") else {
+                    throw scanner.error("Expected a graph name followed by '{' or just '{'")
                 }
             }
             scopes.append(Scope())
@@ -110,7 +119,7 @@
             let scope = scopes.count - 1
             scopes[scope].vertices.formUnion(side)
             scopes[scope].statement.append(side)
-            if scanner.skipEdgeOperator() { return }
+            if try scanner.skipEdgeOperator(directed: isDirected) { return }
 
             let attributes = try scanner.attributes()
             let statement = scopes[scope].statement
@@ -185,8 +194,11 @@
             return true
         }
 
-        mutating func skipEdgeOperator() -> Bool {
+        mutating func skipEdgeOperator(directed: Bool) throws -> Bool {
             guard isEdgeOperator(at: index) else { return false }
+            guard isPair("-", ">", at: index) == directed else {
+                throw error(directed ? "A digraph uses '->' for edges" : "A graph uses '--' for edges")
+            }
             index += 2
             skipSpace()
             return true
@@ -258,7 +270,8 @@
             if Self.isSpace(character) || isPair("/", "/", at: index) || isPair("/", "*", at: index) { return true }
             switch character {
                 case "[", "]", ",", ";", "=", "\"": return true
-                case "{", "}", ":": return position == .statement
+                case "{", "}": return true
+                case ":": return position == .statement
                 default: return position == .statement && isEdgeOperator(at: index)
             }
         }
