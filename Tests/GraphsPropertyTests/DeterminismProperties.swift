@@ -101,7 +101,8 @@ import Testing
             (
                 "shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: .nonnegative(weight)))?.edges",
                 {
-                    "\(graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: .nonnegative(built.weight)))?.edges.map(built.id) ?? [])"
+                    let path = graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: .nonnegative(built.weight)))
+                    return "\(path?.edges.map(built.id) ?? [])"
                 }
             ),
             (
