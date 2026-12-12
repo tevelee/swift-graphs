@@ -2,13 +2,21 @@
     extension SearchAlgorithm {
         /// Creates a uniform cost search algorithm.
         ///
-        /// - Parameter edgeWeight: The cost definition for edge weights.
+        /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A uniform cost search algorithm instance.
+        @inlinable
+        public static func uniformCostSearch<Graph, EdgeWeight: NonnegativeWeight>(
+            weight edgeWeight: CostDefinition<Graph, EdgeWeight>
+        ) -> Self where Self == UniformCostSearchAlgorithm<Graph, EdgeWeight> {
+            .init(edgeWeight: edgeWeight)
+        }
+
+        /// Compatibility spelling for the `uniformCostSearch(weight:)` factory.
         @inlinable
         public static func uniformCostSearch<Graph, EdgeWeight: NonnegativeWeight>(
             edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) -> Self where Self == UniformCostSearchAlgorithm<Graph, EdgeWeight> {
-            .init(edgeWeight: edgeWeight)
+            .uniformCostSearch(weight: edgeWeight)
         }
     }
 

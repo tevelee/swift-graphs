@@ -2,13 +2,21 @@
     extension SearchAlgorithm {
         /// Creates a Dijkstra search algorithm.
         ///
-        /// - Parameter edgeWeight: The cost definition for edge weights.
+        /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A Dijkstra search algorithm instance.
+        @inlinable
+        public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(
+            weight edgeWeight: CostDefinition<Graph, EdgeWeight>
+        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight> {
+            .init(edgeWeight: edgeWeight)
+        }
+
+        /// Compatibility spelling for the `dijkstra(weight:)` factory.
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(
             edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight> {
-            .init(edgeWeight: edgeWeight)
+            .dijkstra(weight: edgeWeight)
         }
     }
 

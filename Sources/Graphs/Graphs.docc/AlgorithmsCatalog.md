@@ -207,7 +207,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 
 ```swift
 let allPaths = graph.shortestPathsForAllPairs(
-    using: .johnson(edgeWeight: .property(\.weight))
+    using: .johnson(weight: .property(\.weight))
 )
 ```
 
@@ -403,7 +403,7 @@ let result = graph.traverse(
 **Best for:** Weighted graphs, early termination
 
 ```swift
-for step in graph.search(from: start, using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\.weight)))) {
+for step in graph.search(from: start, using: .uniformCostSearch(weight: .nonnegative(.property(\.weight)))) {
     if step.currentVertex == goal { break }
 }
 ```
@@ -669,7 +669,7 @@ Compute maximum flow in flow networks.
 let maxFlow = graph.maximumFlow(
     from: source,
     to: sink,
-    using: .fordFulkerson(capacityCost: .property(\.capacity))
+    using: .fordFulkerson(capacity: .property(\.capacity))
 )
 ```
 
@@ -692,7 +692,7 @@ let maxFlow = graph.maximumFlow(
 let maxFlow = graph.maximumFlow(
     from: source,
     to: sink,
-    using: .edmondsKarp(capacityCost: .property(\.capacity))
+    using: .edmondsKarp(capacity: .property(\.capacity))
 )
 ```
 
@@ -717,7 +717,7 @@ let maxFlow = graph.maximumFlow(
 let maxFlow = graph.maximumFlow(
     from: source,
     to: sink,
-    using: .dinic(capacityCost: .property(\.capacity))
+    using: .dinic(capacity: .property(\.capacity))
 )
 ```
 

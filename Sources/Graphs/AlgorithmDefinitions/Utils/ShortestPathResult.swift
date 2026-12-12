@@ -26,6 +26,12 @@ public protocol ShortestPathResult<Vertex, Edge, Weight> {
 }
 
 extension ShortestPathResult {
+    /// Returns the distance to a vertex, using the same label as saved shortest paths.
+    @inlinable
+    public func distance(to vertex: Vertex) -> Cost<Weight> {
+        distance(of: vertex)
+    }
+
     /// Whether the destination has a finite distance in this result.
     @inlinable
     public func hasPath(to vertex: Vertex) -> Bool {

@@ -3,31 +3,50 @@
         /// Creates an A* search algorithm with custom cost calculation.
         ///
         /// - Parameters:
-        ///   - edgeWeight: The cost definition for edge weights
+        ///   - weight: The cost definition for edge weights
         ///   - heuristic: The heuristic function for estimating remaining cost
         ///   - calculateTotalCost: A function to combine g-score and h-score
         /// - Returns: An A* search algorithm
         @inlinable
         public static func aStar<Graph, EdgeWeight: NonnegativeWeight, HScore, FScore>(
-            edgeWeight: CostDefinition<Graph, EdgeWeight>,
+            weight edgeWeight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore
         ) -> Self where Self == AStarSearch<Graph, EdgeWeight, HScore, FScore> {
             .init(edgeWeight: edgeWeight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
+        /// Compatibility spelling for the `aStar(weight:heuristic:calculateTotalCost:)` factory.
+        @inlinable
+        public static func aStar<Graph, EdgeWeight: NonnegativeWeight, HScore, FScore>(
+            edgeWeight: CostDefinition<Graph, EdgeWeight>,
+            heuristic: Heuristic<Graph, HScore>,
+            calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore
+        ) -> Self where Self == AStarSearch<Graph, EdgeWeight, HScore, FScore> {
+            .aStar(weight: edgeWeight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
+        }
+
         /// Creates an A* search algorithm with simple addition for cost calculation.
         ///
         /// - Parameters:
-        ///   - edgeWeight: The cost definition for edge weights
+        ///   - weight: The cost definition for edge weights
         ///   - heuristic: The heuristic function for estimating remaining cost
         /// - Returns: An A* search algorithm
+        @inlinable
+        public static func aStar<Graph, EdgeWeight: NonnegativeWeight>(
+            weight edgeWeight: CostDefinition<Graph, EdgeWeight>,
+            heuristic: Heuristic<Graph, EdgeWeight.Distance>
+        ) -> Self where Self == AStarSearch<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
+            .init(edgeWeight: edgeWeight, heuristic: heuristic, calculateTotalCost: +)
+        }
+
+        /// Compatibility spelling for the `aStar(weight:heuristic:)` factory.
         @inlinable
         public static func aStar<Graph, EdgeWeight: NonnegativeWeight>(
             edgeWeight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, EdgeWeight.Distance>
         ) -> Self where Self == AStarSearch<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
-            .init(edgeWeight: edgeWeight, heuristic: heuristic, calculateTotalCost: +)
+            .aStar(weight: edgeWeight, heuristic: heuristic)
         }
     }
 

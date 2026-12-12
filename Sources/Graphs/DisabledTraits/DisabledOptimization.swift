@@ -63,10 +63,19 @@
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension MaxFlowAlgorithm {
         public static func dinic<Graph, Flow>(
+            capacity: CostDefinition<Graph, Flow>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        public static func dinic<Graph, Flow>(
             capacityCost: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
         public static func edmondsKarp<Graph, Flow>(
+            capacity: CostDefinition<Graph, Flow>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        public static func edmondsKarp<Graph, Flow>(
             capacityCost: CostDefinition<Graph, Flow>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        public static func fordFulkerson<Graph, Flow>(
+            capacity: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
         public static func fordFulkerson<Graph, Flow>(
             capacityCost: CostDefinition<Graph, Flow>
