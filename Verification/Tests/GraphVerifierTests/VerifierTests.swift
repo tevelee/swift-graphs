@@ -21,11 +21,13 @@ private let corpus = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().appendingPathComponent("Corpus")
 
 @Test func historicalIncorrectOutputsStillFailIndependentChecks() throws {
+    let registry = try ScenarioRegistry(graphScenarios())
     var rejected: Set<String> = []
     for path in try FileManager.default.contentsOfDirectory(at: corpus, includingPropertiesForKeys: nil) {
         let record = try JSONDecoder().decode(Record.self, from: Data(contentsOf: path))
         guard let output = record.output else { continue }
-        let issue = try #require(violation(record.operation, try record.input.decode(Input.self), output))
+        let scenario = try #require(registry[record.operation])
+        let issue = try #require(try scenario.violation(record.input, output))
         rejected.insert(record.operation)
         if record.operation == "path/hierarchy" {
             #expect(issue.pair != nil)
@@ -55,7 +57,7 @@ private func graph(_ count: Int, _ arcs: [(Int, Int, Int)], source: Int? = nil, 
 @Test func seededInputsStayInTheOperationDomain() throws {
     let ids = GraphOperation.all.map(\.id)
     #expect(Set(ids).count == ids.count)
-    #expect(graphScenarios().map(\.id) == ids)
+    #expect(try ScenarioRegistry(graphScenarios()).ids.starts(with: ids))
     for operation in GraphOperation.all {
         var a = Generator(state: 72601)
         var b = Generator(state: 72601)

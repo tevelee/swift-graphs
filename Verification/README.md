@@ -57,6 +57,10 @@ A replay accepts a directory of JSON files, a single suite or version-1 replay r
 
 The runner sends one graph at a time to an isolated worker using newline-delimited JSON. Each request creates a fresh graph. A timeout (three seconds by default, configurable with `--timeout-ms`) or a stopped worker yields a process finding and the next query starts a new worker. The original one-shot `GraphProbe FAMILY/STRATEGY` interface is also available. Use `--probe PATH` to check a different build that supports the streaming protocol.
 
+### Stateful checks
+
+- `edits` builds histories of 5–24 enabled operations on five reusable vertex labels. The same simple directed graph model applies to the adjacency list, matrix, CSR and COO backends. Each step checks the live edges, vertices, degrees, minimum hops from the lowest live label and the lifetime of graph-owned properties. A failure reports the first affected step and compares the same trace across backends. Reduction drops operations and dependent uses while preserving the failed rule. [State model](Sources/GraphVerification/EditTrace.swift)
+
 ## Writing graph suites
 
 Add a JSON file to `Verification/Suites/` to include it in local and CI runs. List the algorithms once, then describe one or more named cases or generators. Each listed algorithm runs every declaration against its own independent correctness check. Use `Verification/run --list` to find algorithm IDs.
@@ -156,7 +160,7 @@ Each finding has a shell command that embeds the entire reduced input. Paste it 
 
 After a semantic failure the runner tests order-preserving deletions against Swift. It keeps the failing contract and, for pair-specific checks, the same original vertex pair. Remaining vertices and edges are renumbered. Query sources, goals, per-vertex heuristic estimates and grid locations follow their vertices. Grid cells keep their coordinates, and relative vertex ranks are preserved. For inputs with at most nine vertices and edges combined it checks candidates in increasing vertex count, then edge count, until it finds the smallest valid reproducer within those deletions. Larger inputs use single deletions up to a budget of 128 additional probes. The report states the reduction actually established. Edge weights, capacities and other parameters are held fixed during this pass. Process failures retain the original input.
 
-For operations with compatible strategies, the reporter runs up to two alternatives on the reduced graph and checks each against its own contract. A hierarchy discrepancy uses the specific failing pair for the point-to-point comparison. The JSON includes each alternative’s observed output on success or the discrepancy on failure. A Swift source pointer identifies code to inspect for a recognized symptom.
+For operations with compatible strategies, the reporter runs alternatives on the reduced input and checks each against its own contract. A hierarchy discrepancy uses the specific failing pair for the point-to-point comparison. The JSON includes each alternative’s observed output on success or the discrepancy on failure. A Swift source pointer identifies code to inspect for a recognized symptom.
 
 ## Contracts
 

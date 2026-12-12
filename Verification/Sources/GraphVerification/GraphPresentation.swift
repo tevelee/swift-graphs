@@ -50,7 +50,7 @@ private func peerOperations(_ operation: GraphOperation, _ pair: [Int]?) -> [Str
     return Array(peers.filter { $0 != op }.prefix(2))
 }
 
-private func locate(_ path: String, _ anchor: String, _ note: String, root: URL) -> Location? {
+func locate(_ path: String, _ anchor: String, _ note: String, root: URL) -> Location? {
     guard let contents = try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8),
         let line = contents.components(separatedBy: "\n").firstIndex(where: { $0.contains(anchor) })
     else { return nil }

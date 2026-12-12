@@ -4,7 +4,8 @@ import VerificationModel
 /// Composes the graph setup, reference contract, reduction and reporting for each registered operation.
 package func graphScenarios(custom: [VerificationScenario] = []) -> [VerificationScenario] {
     let customIDs = Set(custom.map(\.id))
-    return GraphOperation.all.filter { !customIDs.contains($0.id) }.map { $0.scenario() } + custom
+    let standard = GraphOperation.all.map { $0.scenario() } + EditBackend.allCases.map(\.scenario)
+    return standard.filter { !customIDs.contains($0.id) } + custom
 }
 
 extension GraphOperation {
