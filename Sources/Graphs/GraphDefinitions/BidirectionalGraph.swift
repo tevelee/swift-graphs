@@ -20,7 +20,10 @@ public protocol BidirectionalGraph: IncidenceGraph {
     /// - Returns: The in-degree of the vertex
     func inDegree(of vertex: VertexDescriptor) -> Int
 
-    /// Returns the total degree (in-degree + out-degree) of the specified vertex.
+    /// Counts incidences at this vertex. A directed graph adds incoming and outgoing
+    /// degrees. A symmetric undirected graph already includes both ends in its outgoing
+    /// incidences, so each non-loop contributes one and each loop contributes two.
+    /// Use `inDegree(of:)` plus `outDegree(of:)` explicitly to count both directions.
     ///
     /// - Parameter vertex: The vertex to query
     /// - Returns: The total degree of the vertex
@@ -40,13 +43,22 @@ extension BidirectionalGraph {
         incomingEdges(of: vertex).lazy.compactMap(source)
     }
 
-    /// Returns the total degree (in-degree + out-degree) of the specified vertex.
+    /// Counts incidences at this vertex. A directed graph adds incoming and outgoing
+    /// degrees. A symmetric undirected graph already includes both ends in its outgoing
+    /// incidences, so each non-loop contributes one and each loop contributes two.
+    /// Use `inDegree(of:)` plus `outDegree(of:)` explicitly to count both directions.
     ///
     /// - Parameter vertex: The vertex to query
     /// - Returns: The total degree of the vertex
     @inlinable
     public func degree(of vertex: VertexDescriptor) -> Int {
-        inDegree(of: vertex) + outDegree(of: vertex)
+        degree(of: vertex, isUndirected: isUndirected)
+    }
+
+    /// Let a bulk operation check the symmetry of a filtered graph once for all vertices.
+    @inlinable
+    func degree(of vertex: VertexDescriptor, isUndirected: Bool) -> Int {
+        isUndirected ? outDegree(of: vertex) : inDegree(of: vertex) + outDegree(of: vertex)
     }
 
     /// Determines whether the specified vertex is isolated (has no edges).

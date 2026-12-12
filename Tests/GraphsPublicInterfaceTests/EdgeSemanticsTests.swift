@@ -166,3 +166,23 @@ extension EdgeSemanticsTests {
         check(roads.cartesianProduct(with: roads.undirected()))
     }
 }
+
+extension EdgeSemanticsTests {
+    @Test func totalDegreeCountsAnUndirectedIncidenceOnlyOnce() {
+        var roads = AdjacencyList()
+        let a = roads.addVertex()
+        let b = roads.addVertex()
+        roads.addEdge(from: a, to: b)
+        let graph = roads.undirected()
+        #expect(graph.degree(of: a) == 1)
+        #expect(graph.isLeaf(vertex: b))
+        #expect(graph.reversed().isLeaf(vertex: a))
+        #expect(graph.memoized().isLeaf(vertex: b))
+        #expect(graph.filterEdges { $0.flipped }.isLeaf(vertex: b))
+        #expect(graph.filterVertices { $0 == a }.isIsolated(vertex: a))
+        roads.addEdge(from: a, to: a)
+        #expect(roads.undirected().degree(of: a) == 3)
+        #expect(roads.degree(of: a) == 3)
+        #expect(roads.undirected().filterEdges { $0.flipped }.degree(of: a) == 3)
+    }
+}

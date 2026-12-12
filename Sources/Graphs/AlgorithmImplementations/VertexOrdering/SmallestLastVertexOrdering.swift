@@ -70,7 +70,7 @@
             // Initialize degrees and create deterministic vertex ordering
             let isUndirected = graph.isUndirected
             for vertex in vertexList {
-                degrees[vertex] = isUndirected ? graph.outDegree(of: vertex) : graph.degree(of: vertex)
+                degrees[vertex] = graph.degree(of: vertex, isUndirected: isUndirected)
             }
 
             // Process vertices in reverse order (smallest degree first)
