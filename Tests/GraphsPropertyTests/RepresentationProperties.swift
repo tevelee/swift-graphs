@@ -201,15 +201,6 @@ struct RepresentationProperties {
     }
 }
 
-extension GraphSpec {
-    /// Whether some assignment of two colors gives every arc's endpoints different colors.
-    var isTwoColorable: Bool {
-        (0 ..< (1 << vertexCount)).contains { coloring in
-            arcs.allSatisfy { (coloring >> $0.source) & 1 != (coloring >> $0.target) & 1 }
-        }
-    }
-}
-
 #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
     /// Graph families have no storage. Every member up to a small size is checked against its definition.
     struct GraphFamilyLaws {
