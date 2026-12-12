@@ -33,17 +33,19 @@
 
     // MARK: - GridGraph Descriptors
 
-    extension GridGraph.Vertex: SerializableDescriptor {
-        public var serializedIdentifier: String {
-            "\(x)_\(y)"
+    #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+        extension GridGraph.Vertex: SerializableDescriptor {
+            public var serializedIdentifier: String {
+                "\(x)_\(y)"
+            }
         }
-    }
 
-    extension GridGraph.Edge: SerializableDescriptor {
-        public var serializedIdentifier: String {
-            "\(source.serializedIdentifier)_to_\(destination.serializedIdentifier)"
+        extension GridGraph.Edge: SerializableDescriptor {
+            public var serializedIdentifier: String {
+                "\(source.serializedIdentifier)_to_\(destination.serializedIdentifier)"
+            }
         }
-    }
+    #endif
 
     // MARK: - String (for InlineGraph)
 

@@ -52,16 +52,16 @@ public struct MinimumCutResult<Vertex: Hashable, Edge: Hashable, Weight: Numeric
         self.partitionA = partitionA
         self.partitionB = partitionB
         self.cutEdges = cutEdges
-        self.cutEdgeSet = Set(cutEdges)
+        self.cutEdgeSet = Set(cutEdges.lazy.map(edgeMembershipKey))
     }
 
-    /// Returns whether the given edge is a cut edge.
+    /// Returns whether the given edge is a cut edge. Either orientation in an undirected view identifies the same cut edge.
     ///
     /// - Parameter edge: The edge to check
     /// - Returns: True if the edge crosses the cut
     @inlinable
     public func isCutEdge(_ edge: Edge) -> Bool {
-        cutEdgeSet.contains(edge)
+        cutEdgeSet.contains(edgeMembershipKey(edge))
     }
 }
 

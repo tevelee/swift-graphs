@@ -6,6 +6,23 @@
 
         // MARK: - Core Behavior
 
+        @Test func bridgeLookupAcceptsEitherIncidence() throws {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: b, to: a)
+            let view = graph.undirected()
+            let result = view.articulationPoints()
+            let listed = try #require(view.edges().first { _ in true })
+            #expect(result.bridges.count == 1)
+            #expect(result.isBridge(listed))
+            for vertex in [a, b] {
+                for edge in view.outgoingEdges(of: vertex) {
+                    #expect(result.isBridge(edge))
+                }
+            }
+        }
+
         @Test func linearChain() {
             // A - B - C (undirected, modeled as bidirectional edges)
             var graph = AdjacencyList()

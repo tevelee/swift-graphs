@@ -92,11 +92,13 @@ struct LazyGraphMaterializeTests {
         let graph = LazyIncidenceGraph(neighbors: { table[$0] })
 
         let deepening = graph.materialize(from: 0, using: .iterativelyDeepeningDFS())
-        let bestFirst = graph.materialize(from: 0, using: .bestFirst(heuristic: .uniform(0)))
-
         #expect(deepening.vertexCount == 3)
         #expect(deepening.edgeCount == 4)
-        #expect(bestFirst.vertexCount == 3)
-        #expect(bestFirst.edgeCount == 4)
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            let bestFirst = graph.materialize(from: 0, using: .bestFirst(heuristic: .uniform(0)))
+            #expect(bestFirst.vertexCount == 3)
+            #expect(bestFirst.edgeCount == 4)
+        #endif
     }
 }
