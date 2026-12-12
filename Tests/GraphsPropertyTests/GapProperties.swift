@@ -80,6 +80,25 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
     }
 }
 
+/// `bipartition()` separates the ends of every edge whichever way it points, with the first vertex of each weak
+/// component on the left. That leaves one possible answer, and none when a weak component has an odd cycle or a loop.
+@Test(.replaySeed) func bipartitionStartsEachWeakComponentOnTheLeft() async {
+    await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
+        let built = Built(spec)
+        let firsts = spec.weakComponents.compactMap { $0.min() }
+        let left = (0 ..< (1 << spec.vertexCount)).first { mask in
+            firsts.allSatisfy { spec.contains(mask, $0) } && spec.arcs.allSatisfy { spec.contains(mask, $0.source) != spec.contains(mask, $0.target) }
+        }
+        let expected = left.map { mask in
+            [spec.vertices.filter { spec.contains(mask, $0) }, spec.vertices.filter { !spec.contains(mask, $0) }]
+        }
+        let directed = built.graph.bipartition().map { [$0.left.map(built.id).sorted(), $0.right.map(built.id).sorted()] }
+        let undirected = built.graph.undirected().bipartition().map { [$0.left.map(built.id).sorted(), $0.right.map(built.id).sorted()] }
+        #expect(directed == expected, "graph.bipartition()")
+        #expect(undirected == expected, "graph.undirected().bipartition()")
+    }
+}
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     @Suite(.replaySeed)
     struct PartitionAndOrderingProperties {
