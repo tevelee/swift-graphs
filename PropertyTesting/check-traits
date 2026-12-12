@@ -1,0 +1,40 @@
+#!/bin/sh
+# With the full run in CI these configurations cover every on/off combination of each pair.
+set -eu
+cd "$(dirname "$0")/.."
+traits=$(swift package dump-package | swift -e '
+import Foundation
+struct Manifest: Decodable {
+    struct Trait: Decodable {
+        let name: String
+        let enabledTraits: [String]
+    }
+    let traits: [Trait]
+}
+let package = try JSONDecoder().decode(Manifest.self, from: FileHandle.standardInput.readDataToEndOfFile())
+for trait in package.traits.sorted(by: { $0.name < $1.name }) where trait.enabledTraits.isEmpty && trait.name != "default" {
+    print(trait.name)
+}')
+[ -n "$traits" ] || { echo "No independent traits found. Run with Swift 6.2 or newer." >&2; exit 1; }
+
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+failed=
+check_configuration() {
+    echo "+ swift test $*"
+    if swift test "$@" > "$log" 2>&1; then
+        grep 'Test run with' "$log" || tail -5 "$log"
+    else
+        cat "$log"
+        failed="$failed
+swift test $*"
+    fi
+}
+check_configuration --disable-default-traits
+for trait in $traits; do
+    check_configuration --traits "$trait"
+done
+if [ -n "$failed" ]; then
+    echo "Failed configurations$failed" >&2
+    exit 1
+fi
