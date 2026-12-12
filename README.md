@@ -6,20 +6,11 @@
 [![Swift Package Index](https://img.shields.io/endpoint?url=https://swiftpackageindex.com/api/packages/tevelee/swift-graphs/badge?type=platforms)](https://swiftpackageindex.com/tevelee/swift-graphs)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
 
-Find routes, order dependencies and match people to jobs in Swift. Start with pairs of values or a function that computes neighbors. When your data grows, you can change storage, costs and algorithms independently.
+Find the fastest train, schedule a parallel build, or solve a maze in Swift. Start with pairs of values, use your own types, or generate neighbors on demand. The same `shortestPath` call works on a timetable, a grid and a set of game rules.
 
-[Getting started](Sources/Graphs/Graphs.docc/GettingStarted.md) · [Choosing a graph](Sources/Graphs/Graphs.docc/Concepts/ChoosingGraphType.md) · [Algorithm catalog](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md) · [Published API documentation](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
+[Quick start](#quick-start) · [API showcase](#api-showcase) · [Choose a graph](#choose-a-graph) · [Algorithm catalog](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md) · [API reference](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
 
 ## Quick start
-
-In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package dependency and select the **Graphs** product. With Swift Package Manager, add these entries to your package and target dependencies.
-
-```swift
-// Package dependencies
-.package(url: "https://github.com/tevelee/swift-graphs.git", exact: "0.8.0")
-// Target dependencies
-.product(name: "Graphs", package: "swift-graphs")
-```
 
 How many train rides does it take to get from London to Rome? Each pair is a one-way connection.
 
@@ -32,21 +23,172 @@ if let rides = trains.unweightedDistance(from: "London", to: "Rome") {
 }
 ```
 
-[Run this example](Snippets/QuickStart.swift) with `swift run QuickStart` in this checkout.
+In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package dependency and select the **Graphs** product. With Swift Package Manager, add these entries to your package and target dependencies.
 
-## Try a problem
+```swift
+// Package dependencies
+.package(url: "https://github.com/tevelee/swift-graphs.git", exact: "0.8.0")
+// Target dependencies
+.product(name: "Graphs", package: "swift-graphs")
+```
 
-Run these commands from the repository root on the current checkout. The [recipe guide](Sources/Graphs/Graphs.docc/Recipes.md) explains the choices.
+This example works with **0.8.0**. [Follow the installation guide](Sources/Graphs/Graphs.docc/GettingStarted.md) or run [`swift run QuickStart`](Snippets/QuickStart.swift) from the repository root.
 
-| Question | Command | Source |
-| --- | --- | --- |
-| Which train is fastest? | `swift run TrainCosts` | [Compare two routes](Snippets/TrainCosts.swift) |
-| What needs rebuilding? | `swift run ModuleDependencies` | [Follow dependencies backward](Snippets/ModuleDependencies.swift) |
-| What can run in parallel? | `swift run BuildOrder` | [Schedule tasks](Snippets/BuildOrder.swift) |
-| How many pairs can I form? | `swift run --traits Optimization MatchFriends` | [Match friends](Snippets/MatchFriends.swift) |
-| Can I draw K₃,₃ without crossings? | `swift run --traits GraphFamilies UtilityGraph` | [Test planarity](Snippets/UtilityGraph.swift) |
+## API showcase
 
-For a complete SwiftPM app, open [the examples package](Examples/README.md) to solve a maze or assign work shifts. Both examples accept command-line arguments and include tests.
+[Compare routes](#save-20-minutes-with-one-transfer) · [Solve a word ladder](#change-one-letter-at-a-time) · [Schedule builds](#build-independent-modules-in-parallel) · [Navigate a maze](#find-a-way-around-walls) · [Match friends](#pair-up-the-whole-group)
+
+These examples use the **current checkout**, including APIs added after 0.8.0. Run the commands from the repository root. For a local package dependency, use `.package(path: "../swift-graphs")` and the same `Graphs` product. The first three examples work with [default traits](#using-optional-features).
+
+### Save 20 minutes with one transfer
+
+The direct train takes **45 minutes**. Going via Junction takes **25**. One key path changes the question from “How few rides?” to “How fast?”
+
+```swift
+import Graphs
+
+struct Train: EdgeProtocol {
+    let source, destination: String
+    let minutes: UInt
+}
+
+let trips = InlineGraph(edges: [
+    Train(source: "Center", destination: "Airport", minutes: 45),
+    Train(source: "Center", destination: "Junction", minutes: 10),
+    Train(source: "Junction", destination: "Airport", minutes: 15),
+])
+
+let fewest = trips.shortestPath(from: "Center", to: "Airport")
+let fastest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.minutes))
+if let fewest, let fastest {
+    print(fewest.vertices)  // ["Center", "Airport"]
+    print(fastest.vertices)  // ["Center", "Junction", "Airport"]
+}
+```
+
+The first call uses breadth-first search. The second uses Dijkstra. A `UInt` travel time guarantees a nonnegative cost. See [choosing a cost](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md#choose-a-cost-by-where-the-data-lives) for signed values and property maps.
+
+<details>
+<summary><strong>What if Junction closes for the weekend?</strong></summary>
+
+Filter out the station for this query and watch which stops Dijkstra examines. The original timetable stays intact.
+
+```swift
+let weekend = trips.filterVertices { $0 != "Junction" }
+let minutes = weekend.shortestDistance(
+    from: "Center",
+    to: "Airport",
+    using: .dijkstra(weight: .edge(\.minutes))
+        .observing(.vertexExamined) { print($0) }
+)
+if let minutes { print(minutes) }  // 45
+```
+
+The observer prints `Center` and `Airport`. Use [algorithm events](Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md) to trace a search or collect metrics.
+
+</details>
+
+[`swift run TrainCosts`](Snippets/TrainCosts.swift)
+
+### Change one letter at a time
+
+Can you turn **cold** into **warm** in four moves? Each move changes one letter and must produce another four-letter word in the list. `LazyIncidenceGraph` asks for neighbors only when the search needs them.
+
+```swift
+import Graphs
+
+let words = ["cold", "gold", "cord", "bold", "ward", "warm", "card"]
+let ladder = LazyIncidenceGraph { (word: String) in
+    words.filter { zip(word, $0).filter(!=).count == 1 }
+}
+
+if let path = ladder.shortestPath(from: "cold", to: "warm") {
+    print(path.vertices.joined(separator: " → "))  // cold → cord → card → ward → warm
+}
+```
+
+[`swift run WordLadder`](Snippets/WordLadder.swift)
+
+### Build independent modules in parallel
+
+Each pair points from a prerequisite to the module that needs it. Once Core finishes, UI and Network can build together. App waits for both.
+
+```swift
+import Graphs
+
+let build = InlineGraph(edges: [
+    ("Core", "UI"), ("Core", "Network"),
+    ("UI", "App"), ("Network", "App"),
+])
+
+if let batches = build.topologicalGenerations() {
+    for batch in batches { print(batch.joined(separator: " + ")) }
+} else if let cycle = build.findCycle() {
+    print("Dependency cycle", cycle.vertices.joined(separator: " → "))
+}
+```
+
+```text
+Core
+UI + Network
+App
+```
+
+Try adding `("App", "Core")` to see the cycle. If you already store module imports in the opposite direction, [reverse the graph to find what needs rebuilding](Snippets/ModuleDependencies.swift).
+
+[`swift run BuildOrder`](Snippets/BuildOrder.swift)
+
+### Find a way around walls
+
+Walk from `S` to `E` in four directions. The corners are nine steps apart on an empty board. Here, the walls force a detour. `GridGraph.cells` skips the walls and A* uses Manhattan distance to estimate the remaining steps.
+
+```swift
+import Graphs
+
+let map = ["S..#..", "##.#..", "...#..", ".###.#", ".....E"]
+let grid = GridGraph.cells(in: map) { $0 != "#" }
+let goal = GridGraph.Vertex(x: 5, y: 4)
+let route = grid.shortestPath(
+    from: .init(x: 0, y: 0),
+    to: goal,
+    using: .aStar(weight: .unit, heuristic: .manhattanDistance(to: goal))
+)
+if let route {
+    print(route.edges.count)  // 13
+}
+```
+
+[`swift run --traits GridGraph,Pathfinding GridRoute`](Snippets/GridRoute.swift)
+
+The [TrailMap app](Examples/Sources/TrailMap/TrailMap.swift) draws the route. Run `swift run --package-path Examples TrailMap` or pass your own map as one argument per row.
+
+```text
+S**#..
+##*#..
+***#..
+*###.#
+*****E
+13 steps
+```
+
+### Pair up the whole group
+
+Dee can only pair with Bo. Pairing Ana with Bo first leaves two people out. Edmonds’ blossom algorithm finds **two pairs** by matching Ana with Cam instead.
+
+```swift
+import Graphs
+
+let friends = InlineGraph(edges: [("Ana", "Bo"), ("Bo", "Cam"), ("Cam", "Ana"), ("Bo", "Dee")])
+let pairs = friends.maximumMatching(using: .blossom())
+print(pairs.matchingSize)  // 2
+if let partner = pairs.partner(of: "Ana") {
+    print(partner)  // Cam
+}
+```
+
+[`swift run --traits Optimization MatchFriends`](Snippets/MatchFriends.swift)
+
+For two distinct groups, such as people and shifts, try the [ShiftPlanner app](Examples/README.md#assign-shifts-at-the-lowest-total-cost). It fills as many shifts as possible, then minimizes the total preference cost.
 
 ## Choose a graph
 
@@ -64,36 +206,6 @@ Compare [identity, mutation and storage](Sources/Graphs/Graphs.docc/Concepts/Cho
 
 A connection is directed. `isConnected()` asks whether the network holds together when direction is ignored. A route follows the arrows. For two-way travel over a single stored link, use `undirected()` on a graph with incoming access, such as `KeyedGraph`. See [the one-way street example](Snippets/OneWayStreet.swift).
 
-## Get the route and compare costs
-
-**Using this checkout** gives you the new path conveniences. These examples target the source in this repository. For a local SwiftPM dependency use `.package(path: "../swift-graphs")` with the same product. The remaining programs use APIs introduced after 0.8.0.
-
-```swift
-import Graphs
-
-struct Train: EdgeProtocol {
-    let source, destination: String
-    let minutes: UInt
-}
-
-let trips = InlineGraph(edges: [
-    Train(source: "A", destination: "C", minutes: 45),
-    Train(source: "A", destination: "B", minutes: 10),
-    Train(source: "B", destination: "C", minutes: 15)
-])
-
-let fewest = trips.shortestPath(from: "A", to: "C")
-let fastest = trips.shortestPath(from: "A", to: "C", weight: .edge(\.minutes))
-if let fewest, let fastest {
-    print(fewest.vertices)   // ["A", "C"]
-    print(fastest.vertices)  // ["A", "B", "C"]
-}
-```
-
-[Run this example](Snippets/TrainCosts.swift) with `swift run TrainCosts` in this checkout.
-
-With no weight, breadth-first search minimizes the number of edges. With a weight, Dijkstra minimizes total cost. Because `minutes` is a `UInt`, the compiler knows it can’t be negative. For signed data, see [choosing a cost](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md#choose-a-cost-by-where-the-data-lives).
-
 ## Using optional features
 
 On Swift 6.2 and later the defaults include `Pathfinding` and `Connectivity` alongside the core graph types and traversal APIs. A caller with a Swift 6.2 package manifest can opt in to more.
@@ -104,39 +216,23 @@ On Swift 6.2 and later the defaults include `Pathfinding` and `Connectivity` alo
 
 An explicit list replaces the defaults. Include `.defaults` to keep them, or select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
 
-### Find a route on a grid
+## Features
 
-With `GridGraph` and `Pathfinding` enabled, A* can use Manhattan distance to estimate how many steps remain. The default grid allows four directions and `.unit` makes each step cost one.
+### Generate a graph on demand
+
+Can you connect each of three houses to all three utilities without crossing any lines? The `GraphFamilies` trait gives you the complete bipartite graph K₃,₃ in one line.
 
 ```swift
 import Graphs
 
-let grid = GridGraph(width: 10, height: 10)
-let goal = GridGraph.Vertex(x: 9, y: 9)
-let route = grid.shortestPath(
-    from: .init(x: 0, y: 0),
-    to: goal,
-    using: .aStar(weight: .unit, heuristic: .manhattanDistance(to: goal))
-)
-if let route {
-    print(route.edges.count)  // 18
-}
+let utilities = CompleteGraph(m: 3, n: 3)
+print(utilities.vertexCount, utilities.edgeCount)  // 6 9
+print(utilities.isPlanar())  // false
 ```
 
-[Run this example](Snippets/GridRoute.swift) with `swift run --traits GridGraph,Pathfinding GridRoute`.
+[`swift run --traits GraphFamilies UtilityGraph`](Snippets/UtilityGraph.swift)
 
-## Features
-
-**GraphFamilies trait** (edges generated on demand)
-- **CompleteGraph** - Complete graph Kₙ or complete bipartite graph Kₘ,ₙ
-- **PathGraph** - Directed path P_n
-- **CycleGraph** - Directed cycle C_n
-- **StarGraph** - Hub + n leaves S_n
-- **WheelGraph** - Hub connected to a cycle W_n
-- **LadderGraph** - 2×n ladder graph
-- **HypercubeGraph** - Boolean hypercube Q_n
-- **CompleteBipartiteGraph** - Complete bipartite K_{m,n}
-- **PetersenGraph** - The Petersen graph with both directions for every pair
+The same trait includes `PathGraph`, `CycleGraph`, `StarGraph`, `WheelGraph`, `LadderGraph`, `HypercubeGraph`, `CompleteBipartiteGraph` and `PetersenGraph`.
 
 ### Algorithms by trait
 
@@ -153,6 +249,7 @@ if let route {
 
 ## Going further
 
+- [Browse runnable recipes](Sources/Graphs/Graphs.docc/Recipes.md) or open the [example apps](Examples/README.md) in Xcode.
 - [Choose a graph representation](Sources/Graphs/Graphs.docc/Concepts/ChoosingGraphType.md) and [compare storage backends](Sources/Graphs/Graphs.docc/Concepts/ChoosingStorageBackend.md).
 - [Read and store edge costs](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md) or [observe an algorithm](Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md).
 - [Implement an algorithm](Sources/Graphs/Graphs.docc/Concepts/AddingAnAlgorithm.md) using the same strategy syntax as built-in operations.

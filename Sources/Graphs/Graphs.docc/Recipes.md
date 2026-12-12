@@ -4,19 +4,29 @@ Pick a question, run the example from the repository root and adapt its data to 
 
 ## Find the fewest stops or the fastest train
 
-Run `swift run TrainCosts` with default traits. The direct train takes 45 minutes. Changing trains gets you there in 25. The two calls differ only in how they measure a route.
+Run `swift run TrainCosts` with default traits. The direct train takes 45 minutes. Changing trains gets you there in 25. The two calls to `shortestPath` differ only in how they measure a route.
 
 @Snippet(path: "Graphs/Snippets/TrainCosts")
+
+When Junction closes for the weekend, `filterVertices` creates a view that excludes the station. The observer prints the stations Dijkstra examines. The original timetable still includes Junction.
 
 If you only display a number, use `unweightedDistance(from:to:)` or `shortestDistance(from:to:using:)`. For many destinations from one station, save `shortestPaths(from:using:)` and reconstruct each route with `path(to:in:)`. For many origins and destinations on a fixed network with incoming edges, prepare `contractionHierarchy(weight:)` once. The strategy passed to `shortestPath` prepares the graph again for each query.
 
 ## Find a route on a grid
 
-Run `swift run --traits GridGraph,Pathfinding GridRoute`. Each step costs one. Moving from one corner to the other takes nine horizontal steps and nine vertical steps.
+Run `swift run --traits GridGraph,Pathfinding GridRoute`. Walk from S to E, avoiding walls marked with `#`. The two corners are nine steps apart on an empty grid. The walls force a detour that takes the total to 13.
 
 @Snippet(path: "Graphs/Snippets/GridRoute")
 
 Manhattan distance ignores walls, so it remains a lower bound when you block cells with `GridGraph.cells(in:)`. Allowing unit-cost diagonal moves breaks this guarantee. A diagonal can cover two units of Manhattan distance in one step.
+
+## Solve a word ladder
+
+Run `swift run WordLadder`. Each move changes one letter and must give another word in the list. All the words here have four letters. The neighbor function compares them one character at a time.
+
+@Snippet(path: "Graphs/Snippets/WordLadder")
+
+The search asks for neighbors as it visits words. Try adding `"worm"` and `"word"` to give the search another way to reach `"warm"`.
 
 ## Work out what to rebuild
 
@@ -26,11 +36,11 @@ Run `swift run ModuleDependencies`. Each edge points from a module to its depend
 
 ## Schedule independent tasks together
 
-Run `swift run BuildOrder` with Connectivity, enabled by default. In the same dependency model, reverse the imports so that prerequisites come first. Build the batches in sequence. Within one batch, modules can build concurrently.
+Run `swift run BuildOrder` with Connectivity, enabled by default. Each pair points from a prerequisite to a module that needs it. If you already store imports in the opposite direction, use `reversed()` as shown above. Build the batches in sequence. Within one batch, modules can build concurrently.
 
 @Snippet(path: "Graphs/Snippets/BuildOrder")
 
-The output is `Core`, then `UI + Network`, then `App`. Add an import from Core to App to exercise the cycle report. Use `topologicalSort()` when one valid serial order is enough.
+The output is `Core`, then `UI + Network`, then `App`. Add `("App", "Core")` to see the cycle report. Use `topologicalSort()` when one valid serial order is enough.
 
 ## Decide who can pair up
 

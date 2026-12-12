@@ -9,18 +9,29 @@
     }
 
     let trips = InlineGraph(edges: [
-        Train(source: "A", destination: "C", minutes: 45),
-        Train(source: "A", destination: "B", minutes: 10),
-        Train(source: "B", destination: "C", minutes: 15),
+        Train(source: "Center", destination: "Airport", minutes: 45),
+        Train(source: "Center", destination: "Junction", minutes: 10),
+        Train(source: "Junction", destination: "Airport", minutes: 15),
     ])
 
-    let fewest = trips.shortestPath(from: "A", to: "C")
-    let fastest = trips.shortestPath(from: "A", to: "C", weight: .edge(\.minutes))
+    let fewest = trips.shortestPath(from: "Center", to: "Airport")
+    let fastest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.minutes))
     if let fewest, let fastest {
-        print(fewest.vertices)  // ["A", "C"]
-        print(fastest.vertices)  // ["A", "B", "C"]
+        print(fewest.vertices)  // ["Center", "Airport"]
+        print(fastest.vertices)  // ["Center", "Junction", "Airport"]
     }
+
+    let weekend = trips.filterVertices { $0 != "Junction" }
+    let minutes = weekend.shortestDistance(
+        from: "Center",
+        to: "Airport",
+        using: .dijkstra(weight: .edge(\.minutes))
+            .observing(.vertexExamined) { print($0) }
+    )
+    if let minutes { print(minutes) }  // 45
     // snippet.hide
-    precondition(fewest?.vertices == ["A", "C"])
-    precondition(fastest?.vertices == ["A", "B", "C"])
+    precondition(fewest?.vertices == ["Center", "Airport"])
+    precondition(fastest?.vertices == ["Center", "Junction", "Airport"])
+    precondition(fastest?.edges.reduce(0) { $0 + $1.minutes } == 25)
+    precondition(minutes == 45)
 #endif
