@@ -54,9 +54,9 @@
             }
         }
 
-        /// The reader documents that attribute blocks and default `graph`, `node` and `edge` statements are
-        /// ignored. Graphviz allows them without a space before `[`, in any letter case, and with `;` or `,`
-        /// between attributes.
+        /// The reader documents that attributes, ports, subgraphs and default `graph`, `node` and `edge` statements
+        /// leave nothing in the graph. Graphviz allows blocks without a space before `[`, keywords in any letter case,
+        /// `;` or `,` between attributes, and no semicolon after a statement.
         @Test func dotReaderIgnoresAttributesAndDefaultStatements() async {
             let picks = Gen.int(in: 0 ... DOTDecorations.count).array(of: 0 ... 20)
             await propertyCheck(count: iterations, input: GraphGen.graph(parallel: false), NameGen.names, picks) { spec, names, picks in
@@ -166,22 +166,27 @@
         }
     }
 
-    /// Graphviz syntax that the DOT reader documents as ignored: attribute blocks on statements and default
-    /// `graph`, `node` and `edge` statements.
+    /// Graphviz syntax that does not change the vertices and edges of the statements around it.
     enum DOTDecorations {
-        /// Attribute blocks that replace a statement's closing semicolon.
-        static let blocks = [" [label=\"x -> y; z\"];", "[shape=box];", " [color=red; style=dashed];", " [weight=3, label=\"[a]\"];"]
-
-        /// Default statements inserted as lines of their own.
-        static let statements = [
-            "  node[shape=box];", "  NODE [color=\"red; -> x\"];", "  edge\t[style=dashed];", "  Graph [rankdir=LR];",
-            "  node [shape=box; color=red];",
+        /// What can replace a statement's closing semicolon: attribute blocks, a port, or nothing.
+        static let blocks = [
+            " [label=\"x -> y; z\"];", "[shape=box];", " [color=red; style=dashed];", " [weight=3, label=\"[a]\"];",
+            "", " [label=x]", ":out:ne;", " : \"a -> b\"", " [label=<a -- <b>b;</b> ]>];",
         ]
 
-        static var count: Int { blocks.count + statements.count }
+        /// Subgraphs that can hold a statement.
+        static let subgraphs = ["  {", "  subgraph cluster_0 { label=\"x -> y\"", "  SUBGRAPH \"}\" { node [color=red]"]
+
+        /// Statements inserted as lines of their own.
+        static let statements = [
+            "  node[shape=box];", "  NODE [color=\"red; -> x\"];", "  edge\t[style=dashed];", "  Graph [rankdir=LR];",
+            "  node [shape=box; color=red];", "  node [shape=box]", "  rankdir=LR", "  label = \"x -> y\";", "  subgraph s {}", "  { rank=same }",
+        ]
+
+        static var count: Int { blocks.count + subgraphs.count + statements.count }
 
         /// Line `i` after the header gets decoration `picks[i] - 1`, or none when the pick is 0 or missing.
-        /// Blocks go only on statements that end in a semicolon outside quotes.
+        /// Blocks and subgraphs go only on statements that end in a semicolon outside quotes.
         static func insert(_ picks: [Int], into dot: String) -> String {
             var lines = dot.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
             var inQuotes = false
@@ -190,9 +195,12 @@
                 let startsOutside = !inQuotes
                 inQuotes = DOTComments.quoted(after: lines[index], from: inQuotes)
                 let pick = index > 0 && index - 1 < picks.count ? picks[index - 1] - 1 : -1
-                if pick >= blocks.count && startsOutside {
-                    result.append(statements[pick - blocks.count])
-                } else if pick >= 0 && pick < blocks.count && startsOutside && !inQuotes && lines[index].hasSuffix(";") {
+                let isStatement = startsOutside && !inQuotes && lines[index].hasSuffix(";")
+                if pick >= blocks.count + subgraphs.count && startsOutside {
+                    result.append(statements[pick - blocks.count - subgraphs.count])
+                } else if pick >= blocks.count && pick < blocks.count + subgraphs.count && isStatement {
+                    lines[index] = "\(subgraphs[pick - blocks.count])\n\(lines[index]) }"
+                } else if pick >= 0 && pick < blocks.count && isStatement {
                     lines[index] = String(lines[index].dropLast()) + blocks[pick]
                 }
                 result.append(lines[index])
