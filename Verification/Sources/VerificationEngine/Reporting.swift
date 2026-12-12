@@ -138,9 +138,12 @@ struct Report {
                 actual: observed.issue?.actual
             )
         }
-        let rootPrefix = root.standardizedFileURL.path + "/"
-        let checker = issue.checker.map { path in
-            path.hasPrefix(rootPrefix) ? String(path.dropFirst(rootPrefix.count)) : path
+        let checker = issue.checker.map { location in
+            guard location.hasPrefix("/"), let line = location.lastIndex(of: ":") else { return location }
+            let file = URL(fileURLWithPath: String(location[..<line])).resolvingSymlinksInPath().path
+            let prefix = root.resolvingSymlinksInPath().path + "/"
+            guard file.hasPrefix(prefix) else { return location }
+            return String(file.dropFirst(prefix.count)) + location[line...]
         }
         findings.append(
             Finding(
@@ -194,7 +197,7 @@ struct Report {
         let env = environment
         let detail = directory.appendingPathComponent("report")
         try fm.createDirectory(at: detail, withIntermediateDirectories: true)
-        var rev = metadata(["git", "rev-parse", "HEAD"]) ?? "unavailable"
+        var rev = metadata(["git", "rev-parse", "HEAD"]) ?? env["GITHUB_SHA"] ?? "unavailable"
         if let dirty = metadata(["git", "status", "--porcelain", "--", "Sources", "Package*.swift"]), !dirty.isEmpty { rev += " (local library changes)" }
         let swift = metadata(["swift", "--version"])?.components(separatedBy: "\n").first ?? "unavailable"
         let date = ISO8601DateFormatter().string(from: Date())

@@ -50,7 +50,11 @@ private func emptyGraph(_ count: Int) -> Input {
         let result = json(Coloring(colors: Array(repeating: 0, count: input.count), count: input.count == 0 ? 0 : 1, proper: input.edges.isEmpty))
         return Observation(output: result, issue: violation(op, input, result))
     }
-    var report = Report(root: root, registry: try ScenarioRegistry(graphScenarios()), replayCommand: "Verification/run")
+    // The launcher can see a symlink to the checkout while #filePath uses its physical path.
+    let checkout = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createSymbolicLink(at: checkout, withDestinationURL: root)
+    defer { try? FileManager.default.removeItem(at: checkout) }
+    var report = Report(root: checkout, registry: try ScenarioRegistry(graphScenarios()), replayCommand: "Verification/run")
     for origin in ["saved", "generated"] {
         _ = try report.record(record.operation, record.input, observed(record.operation, record.input), origin: origin, seed: 42, evaluate: observed)
     }

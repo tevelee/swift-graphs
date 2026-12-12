@@ -7,6 +7,23 @@ import Testing
     import FoundationXML
 #endif
 
+@Test func reportsUseGitHubRevisionWhenGitCannotReadTheCheckout() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+
+    let sha = "0123456789abcdef0123456789abcdef01234567"
+    let report = Report(root: dir, registry: try ScenarioRegistry([]))
+    try report.write(dir, seed: nil, rows: [], environment: ["GITHUB_SHA": sha])
+
+    let summary = try String(contentsOf: dir.appendingPathComponent("summary.md"), encoding: .utf8)
+    #expect(summary.contains("Library revision `\(sha)`"))
+    struct Document: Decodable { let revision: String }
+    let data = try Data(contentsOf: dir.appendingPathComponent("report/findings.json"))
+    let document = try JSONDecoder().decode(Document.self, from: data)
+    #expect(document.revision == sha)
+}
+
 @Test func reportsCountAllInputsAndIdentifyCasesAcrossFormats() throws {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
