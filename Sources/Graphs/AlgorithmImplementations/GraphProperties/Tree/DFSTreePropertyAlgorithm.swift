@@ -123,12 +123,9 @@ public struct DFSTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph &
             }
         }
 
-        // Start DFS from the first vertex
-        guard let firstVertex = graph.vertices().first(where: { _ in true }) else {
-            return true
-        }
+        guard let root = graph.treeRoot() else { return false }
 
-        var iterator = DepthFirstSearch(on: graph, from: firstVertex)
+        var iterator = DepthFirstSearch(on: graph, from: root)
             .makeIterator(observation: treeObservation)
         while iterator.next() != nil {}
 

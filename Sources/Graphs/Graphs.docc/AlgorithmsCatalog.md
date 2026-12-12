@@ -1100,10 +1100,10 @@ Test high-level structural characteristics of a graph. Each predicate has a sens
 // Is there a cycle?
 let cyclic = graph.isCyclic()
 
-// Is the graph a tree (connected and acyclic, V-1 edges)?
+// Is this an undirected tree or a directed tree pointing away from one root?
 let tree = graph.isTree()
 
-// Is the graph connected (every vertex reachable)?
+// Are all vertices connected when edge direction is ignored?
 let connected = graph.isConnected()
 
 // Is the graph 2-colorable (no odd cycles)?

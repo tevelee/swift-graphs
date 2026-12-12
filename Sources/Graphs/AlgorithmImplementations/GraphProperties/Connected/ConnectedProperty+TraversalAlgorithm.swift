@@ -3,16 +3,14 @@ extension ConnectedPropertyAlgorithm {
     ///
     /// - Parameters:
     ///   - algorithm: The traversal algorithm to use
-    ///   - startingVertex: An optional starting vertex for traversal
+    ///   - startingVertex: Supply a root to require directed reachability. Omit it for weak connectivity.
     /// - Returns: A new traversal-based connected property algorithm
     @inlinable
     public static func traversing<Graph, Traversal>(
         using algorithm: Traversal,
         startingVertex: Graph.VertexDescriptor? = nil
     ) -> Self where Self == TraversalBasedConnectedPropertyAlgorithm<Graph, Traversal> {
-        .init(using: algorithm) { graph in
-            startingVertex ?? graph.vertices().first(where: { _ in true })
-        }
+        .init(using: algorithm) { _ in startingVertex }
     }
 
     /// Creates a DFS-based connected property algorithm.

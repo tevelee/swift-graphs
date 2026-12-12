@@ -105,6 +105,8 @@ public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListG
             return false
         }
 
+        guard graph.treeRoot() != nil else { return false }
+
         // Check if graph is connected
         observation?.receive(.connectivityCheckStarted)
         let isConnected = graph.isConnected(using: connectedAlgorithm)
