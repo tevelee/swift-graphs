@@ -292,7 +292,13 @@ graph[city][IsCapital.self] = true
 
 ### Edge Properties
 
-Same pattern for edges:
+An algorithm's `weight:` argument tells it how to read a cost. `EdgePropertyValues` has no built-in `weight` field. On an adjacency list, you can use an `EdgeProperty` key directly for both writing and reading.
+
+Run `swift run EdgeMinutes` with the default traits. The last street uses the one-minute default. Walking through the park takes four minutes, half the time of the direct route.
+
+@Snippet(path: "Graphs/Snippets/EdgeMinutes")
+
+If you prefer dot syntax or want to pass a key path such as `\.trafficLevel`, add a computed property for the key.
 
 ```swift
 enum TrafficLevel: EdgeProperty {
