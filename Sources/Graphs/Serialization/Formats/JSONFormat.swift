@@ -123,8 +123,17 @@
                 throw SerializationError.invalidFormat("expected a top-level JSON object")
             }
 
+            func entries(_ name: String) throws -> [[String: Any]] {
+                guard let value = root[name] else { return [] }
+                guard let entries = value as? [[String: Any]] else {
+                    throw SerializationError.invalidFormat("expected an array of objects for '\(name)'")
+                }
+                return entries
+            }
+
+            let vertices = try entries("vertices")
+            let edges = try entries("edges")
             var idMap: [String: G.VertexDescriptor] = [:]
-            let vertices = root["vertices"] as? [[String: Any]] ?? []
             for vertex in vertices {
                 guard let id = vertex["id"] as? String else {
                     throw SerializationError.invalidFormat("vertex entry missing string 'id'")
@@ -134,7 +143,6 @@
                 try addedVertex(&graph, descriptor, properties(of: vertex))
             }
 
-            let edges = root["edges"] as? [[String: Any]] ?? []
             for edge in edges {
                 guard let sourceId = edge["source"] as? String,
                     let targetId = edge["target"] as? String

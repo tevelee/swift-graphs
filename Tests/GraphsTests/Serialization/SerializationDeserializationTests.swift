@@ -55,6 +55,20 @@
             }
         }
 
+        @Test(arguments: [
+            #"{"vertices":[{"id":"a"},42]}"#,
+            #"{"vertices":{}}"#,
+            #"{"edges":null}"#,
+            #"{"vertices":[{"id":"a"}],"edges":[{"source":"a","target":"a"},false]}"#,
+        ])
+        func jsonRejectsMalformedCollections(text: String) {
+            var graph = AdjacencyList()
+            #expect(throws: SerializationError.self) {
+                try GraphFormatter().read(text, using: .json(), into: &graph)
+            }
+            #expect(graph.vertexCount == 0)
+        }
+
         // MARK: - GraphML
 
         /// GraphML structural round-trip: serialize → read → re-serialize must reproduce the original.
