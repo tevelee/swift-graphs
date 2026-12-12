@@ -60,6 +60,8 @@ For a trait-gated feature, choose a trait in [Package@swift-6.2.swift](Package@s
 
 ## Testing
 
+Use the [unified verification guide](Verification/Overview.md) to choose a runner, reproduce a finding or add a correctness check. For quick feedback on generated inputs, run `Verification/run --profile quick` from the repository root.
+
 Tests live in `Tests/GraphsTests/`, organised by category (`Core/`, `Algorithms/`, `Serialization/`, etc.). The library uses **Swift Testing** (`@Test`, `#expect`).
 
 In [GraphsPublicInterfaceTests](Tests/GraphsPublicInterfaceTests), exercise new or changed public APIs through plain `import Graphs`. Use the same call syntax as a library client to check API visibility and type inference.

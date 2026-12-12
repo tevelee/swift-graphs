@@ -1,23 +1,12 @@
 # Property-based tests
 
-`Tests/GraphsPropertyTests` checks the public algorithms against generated graphs with [PropertyBased](https://github.com/x-sheep/swift-property-based) 2.1, a Swift Testing library with shrinking. The target runs inside `swift test`, so it needs no separate package or process. It is declared only in `Package@swift-6.2.swift`, because PropertyBased requires Swift 6.2 or newer.
-
-Run these tests with `swift test` for fast feedback on library changes. The [standalone verifier](https://github.com/tevelee/swift-graphs/pull/22) runs algorithms in isolated processes and saves reduced inputs for replay.
+The [property target](../Tests/GraphsPropertyTests) runs in Swift Testing. The [Swift 6.2 manifest](../Package@swift-6.2.swift) adds [PropertyBased](https://github.com/x-sheep/swift-property-based) 2.1 to this target for typed generators, shrinking and seed replay. Earlier manifests omit the target.
 
 ## One launcher for verification
 
-[GraphChecks](../Tests/GraphChecks/README.md) defines the shared graph model, reference calculations, result validation and shortest-path regressions. Use the launcher from the repository root. Plain `swift test` remains independent of the standalone tools.
+See [Unified graph verification](../Verification/Overview.md) for runner selection, profiles, prerequisites and replay formats. Run the properties alone with `Verification/run --runner properties --profile quick`. The command enables all traits and needs only Swift.
 
-```sh
-Verification/run --profile quick
-Verification/run --profile ci --only shortest-paths
-Verification/run --runner properties --profile nightly
-Verification/run --runner all --profile quick
-```
-
-A common profile runs the all-traits properties and, when present, the isolated verifier. Quick uses 8 examples per property, CI uses 100 and nightly requests 2,000 with larger exhaustive bounds. The verifier retains its own profiles. The shortest-path selector focuses the native checks on routes and distances. Other verifier flags such as `--replay` go directly to that runner.
-
-Use `--runner all` to include the installed NetworkX comparison and both sanitizer campaigns (5, 15 or 300 seconds per target). Set `PYTHON` to the interpreter with NetworkX 3.6.1 and `SWIFT` to a swift.org compiler with libFuzzer. Each explicit runner requires its tool to be present. CI selects the runners separately to keep their dependencies isolated.
+[GraphGen and Built](../Tests/GraphsPropertyTests/Support/GraphSpec.swift) turn random choices into a `GraphSpec`, construct a library graph and map its descriptors back to input IDs. [ShortestPathProperties](../Tests/GraphsPropertyTests/ShortestPathProperties.swift) passes both generated queries and [shared examples](../Tests/GraphChecks/Sources/GraphChecks/PathExample.swift) through the same check. [GraphChecks](../Tests/GraphChecks/README.md) validates each result. The property test reports the discrepancy to Swift Testing so PropertyBased can shrink the failing input.
 
 ## Run locally
 
@@ -30,7 +19,7 @@ PropertyTesting/check-traits
 
 Without `--enable-all-traits` the trait-gated suites compile out and only the remaining suites run. `PROPERTY_ITERATIONS` sets the number of inputs for each property. The default is 100. `EXHAUSTIVE=full` raises the size bound of the bounded-exhaustive checks.
 
-The [property workflow](../.github/workflows/properties.yml) runs 2,000 inputs per property and the larger exhaustive checks nightly and on demand. It also runs the test suite with no traits and with each independent trait alone. Changes to package manifests or the sweep itself run the trait checks on pull requests. The script reads SwiftPM’s manifest and continues after failures, printing each failing command. Together with the full package run, the minimal and single-trait configurations exercise every on/off combination of each pair of independent traits. They do not exhaust higher-order combinations.
+The [property workflow](../.github/workflows/properties.yml) sets the standard budget to 2,000 and runs the larger exhaustive checks nightly and on demand. It also runs the test suite with no traits and with each independent trait alone. Pull requests that change the manifests, trait script, launcher, launcher test or workflow run the launcher test and trait checks. The script reads SwiftPM’s manifest and continues after failures, printing each failing command. Together with the full package run, the minimal and single-trait configurations exercise every on/off combination of each pair of independent traits. They do not exhaust higher-order combinations.
 
 See [additional discovery techniques](Discovery.md) for result laws, event reconstruction, client configurations and external solvers.
 
@@ -78,11 +67,11 @@ Add `.fixedSeed("Wfn66bMYzI3NZug4Ki8iBPP1mzWvWRkgO4K7aNV9I6k=")` to the Test to 
 
 A uniform span from 1 through 7 folds every endpoint into the first `span` vertices. PropertyBased has no size ramp. Without the span, a one-vertex graph with a self-loop appeared in about one input in two thousand. With it, one-vertex graphs make up about a seventh of all inputs.
 
-Expected results come from the edge list, not from the library. `GraphSpec` computes Bellman–Ford distances, closures, strong and weak components, minimum forests, brute-force minimum cuts, maximal cliques and relabelings. Several properties are metamorphic instead. They relabel vertices, reverse the graph, change the insertion order or add an edge, then compare the two results.
+The [reference calculations](../Tests/GraphChecks/Sources/GraphChecks/Reference.swift) work directly on the input edge list. The [shortest-path reference](../Tests/GraphChecks/Sources/GraphChecks/ShortestPaths.swift) uses bounded walks to derive independent distances. Metamorphic checks compare related inputs after relabeling vertices, reversing the graph, changing insertion order or adding an edge.
 
 ## Properties
 
-117 tests in 37 suites. 97 draw generated inputs, nine of them for the certificate checks. The other 20 check fixed examples, enumerate every member of a graph family, or enumerate every small graph (the 15 bounded-exhaustive checks).
+The suite includes generated properties, [checker tests](../Tests/GraphsPropertyTests/GraphChecksTests.swift), fixed regressions, [bounded enumeration](#bounded-exhaustive-checks) and [certificates](#certificate-checks). Run `swift test --enable-all-traits --filter GraphsPropertyTests` for the current counts.
 
 | Area | Properties |
 |---|---|
