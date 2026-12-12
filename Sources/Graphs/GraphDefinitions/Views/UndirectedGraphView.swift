@@ -88,6 +88,17 @@ extension UndirectedGraphView: EdgeListGraph where Base: EdgeListGraph {
     public var edgeCount: Int { base.edgeCount }
 }
 
+/// A stored representative has a second visible incidence that can be obtained in constant time.
+protocol PairedEdgeList: EdgeListGraph & UndirectedIncidenceGraph {
+    func opposite(of edge: EdgeDescriptor) -> EdgeDescriptor
+}
+
+extension UndirectedGraphView: PairedEdgeList where Base: EdgeListGraph {
+    func opposite(of edge: EdgeDescriptor) -> EdgeDescriptor {
+        .init(base: edge.base, flipped: !edge.flipped)
+    }
+}
+
 extension UndirectedGraphView: IncidenceGraph {
     public struct OutgoingEdges: Sequence {
         @usableFromInline
