@@ -1,0 +1,80 @@
+#!/bin/sh
+# Common profiles run the installed Swift checks. Keep runner-specific arguments intact.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+verify="$root/Verification/verify"
+fuzz="$root/Fuzzing/run"
+fail() { echo "$*" >&2; exit 64; }
+need() { [ -x "$1" ] || fail "Unavailable in this checkout: $1"; }
+
+runner=native
+if [ "${1:-}" = --runner ]; then
+    [ "$#" -ge 2 ] || fail "Missing runner"
+    runner=$2
+    shift 2
+fi
+case "$runner" in
+    verifier) need "$verify"; exec "$verify" "$@" ;;
+    fuzz) need "$fuzz"; exec "$fuzz" "$@" ;;
+    atlas)
+        need "$verify"
+        swift build --package-path "$root/Verification" --product GraphProbe
+        exec "${PYTHON:-python3}" "$root/Verification/atlas.py" "$@"
+        ;;
+    native|properties|all) ;;
+    *) fail "Unknown runner: $runner" ;;
+esac
+
+profile=quick
+paths=false
+# Advanced selectors, JSON replay and custom profiles belong to the isolated verifier.
+if [ "$runner" = native ]; then
+    case "$*" in
+        -h|--help)
+            echo "Verification/run [--runner properties|all] [--profile quick|ci|nightly] [--only shortest-paths]"
+            echo "Verification/run --runner verifier|atlas|fuzz [runner arguments]"
+            echo "Use --runner verifier --help for case selection, discovery and replay."
+            exit 0 ;;
+        ""|"--only shortest-paths"|"--profile quick"|"--profile ci"|"--profile nightly") ;;
+        "--profile quick --only shortest-paths"|"--profile ci --only shortest-paths"|"--profile nightly --only shortest-paths") ;;
+        *) need "$verify"; exec "$verify" "$@" ;;
+    esac
+fi
+if [ "${1:-}" = --profile ]; then
+    [ "$#" -ge 2 ] || fail "Missing profile"
+    profile=$2
+    shift 2
+fi
+if [ "$#" -eq 2 ] && [ "$1" = --only ] && [ "$2" = shortest-paths ]; then
+    [ "$runner" != all ] || fail "Use the native runners for a shortest-paths filter"
+    paths=true
+    shift 2
+fi
+[ "$#" -eq 0 ] || fail "Unexpected arguments: $*"
+case "$profile" in
+    quick) iterations=8; seconds=5 ;;
+    ci) iterations=100; seconds=15 ;;
+    nightly) iterations=2000; seconds=300; export EXHAUSTIVE=full ;;
+    *) fail "Unknown profile: $profile" ;;
+esac
+
+cd "$root"
+filter=GraphsPropertyTests
+if "$paths"; then filter='GraphsPropertyTests.*(GraphChecksTests|ShortestPathProperties|PathEnumerationProperties|DistanceCertificates|ExhaustivePathChecks)'; fi
+PROPERTY_ITERATIONS=${PROPERTY_ITERATIONS:-$iterations} swift test --enable-all-traits --filter "$filter"
+if [ "$runner" = properties ]; then exit 0; fi
+
+if [ "$runner" = all ]; then
+    [ -x "$verify" ] || echo "This checkout has no isolated verifier or Atlas driver." >&2
+    [ -x "$fuzz" ] || echo "This checkout has no fuzz targets." >&2
+fi
+if [ -x "$verify" ]; then
+    set -- --profile "$profile"
+    if "$paths"; then set -- "$@" --only path --only paths --only distance; fi
+    "$verify" "$@"
+    if [ "$runner" = all ]; then "$root/Verification/run" --runner atlas; fi
+fi
+if [ "$runner" = all ] && [ -x "$fuzz" ]; then
+    "$fuzz" FuzzAlgorithms "$seconds"
+    "$fuzz" FuzzReaders "$seconds"
+fi

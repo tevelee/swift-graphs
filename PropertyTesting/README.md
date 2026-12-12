@@ -4,6 +4,21 @@
 
 Run these tests with `swift test` for fast feedback on library changes. The [standalone verifier](https://github.com/tevelee/swift-graphs/pull/22) runs algorithms in isolated processes and saves reduced inputs for replay.
 
+## One launcher for verification
+
+[GraphChecks](../Tests/GraphChecks/README.md) defines the shared graph model, reference calculations, result validation and shortest-path regressions. Use the launcher from the repository root. Plain `swift test` remains independent of the standalone tools.
+
+```sh
+Verification/run --profile quick
+Verification/run --profile ci --only shortest-paths
+Verification/run --runner properties --profile nightly
+Verification/run --runner all --profile quick
+```
+
+A common profile runs the all-traits properties and, when present, the isolated verifier. Quick uses 8 examples per property, CI uses 100 and nightly requests 2,000 with larger exhaustive bounds. The verifier retains its own profiles. The shortest-path selector focuses the native checks on routes and distances. Other verifier flags such as `--replay` go directly to that runner.
+
+Use `--runner all` to include the installed NetworkX comparison and both sanitizer campaigns (5, 15 or 300 seconds per target). Set `PYTHON` to the interpreter with NetworkX 3.6.1 and `SWIFT` to a swift.org compiler with libFuzzer. Each explicit runner requires its tool to be present. CI selects the runners separately to keep their dependencies isolated.
+
 ## Run locally
 
 ```sh
