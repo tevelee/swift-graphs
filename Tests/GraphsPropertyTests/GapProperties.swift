@@ -73,9 +73,7 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
 @Test(.replaySeed) func bipartiteCheckMatchesExhaustiveTwoColoring() async {
     await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
         let built = Built(spec)
-        let expected = (0 ..< (1 << spec.vertexCount)).contains { mask in
-            spec.arcs.allSatisfy { spec.contains(mask, $0.source) != spec.contains(mask, $0.target) }
-        }
+        let expected = spec.isTwoColorable
         #expect(built.graph.undirected().isBipartite() == expected)
     }
 }

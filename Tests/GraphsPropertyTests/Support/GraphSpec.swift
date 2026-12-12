@@ -1,4 +1,5 @@
 import Foundation
+import GraphChecks
 import Graphs
 import PropertyBased
 import Testing
@@ -6,31 +7,11 @@ import Testing
 /// Generated inputs per property. Set `PROPERTY_ITERATIONS` for longer runs.
 let iterations: Int = ProcessInfo.processInfo.environment["PROPERTY_ITERATIONS"].flatMap(Int.init) ?? 100
 
-/// One directed edge of a generated graph. Parallel edges and loops are allowed unless a generator excludes them.
-struct Arc: Hashable, Sendable {
-    var source: Int
-    var target: Int
-    var weight: Int
-}
+typealias GraphSpec = GraphChecks.GraphSpec
+typealias Arc = GraphChecks.Arc
 
-/// A small directed multigraph given by its edge list. Vertices are `0 ..< vertexCount`.
-///
-/// Properties build a library graph from this description and compare the library's answer
-/// with an independent calculation over the edge list.
-struct GraphSpec: Hashable, Sendable, CustomTestStringConvertible, CustomDebugStringConvertible {
-    var vertexCount: Int
-    var arcs: [Arc]
-
-    var vertices: Range<Int> { 0 ..< vertexCount }
-    var hasLoops: Bool { arcs.contains { $0.source == $0.target } }
-
-    var testDescription: String {
-        let list = arcs.map { "\($0.source)→\($0.target):\($0.weight)" }.joined(separator: " ")
-        return "GraphSpec(\(vertexCount) vertices; \(list.isEmpty ? "no edges" : list))"
-    }
-
-    /// PropertyBased prints a property's inputs as a tuple, whose elements use this description.
-    var debugDescription: String { testDescription }
+extension GraphSpec: CustomTestStringConvertible {
+    public var testDescription: String { debugDescription }
 }
 
 enum GraphGen {
@@ -140,19 +121,15 @@ struct Built {
     func id(_ vertex: Vertex) -> Int { vertexIDs[vertex] ?? -1 }
     func id(_ edge: Edge) -> Int { edgeIDs[edge] ?? -1 }
 
-    /// Why a path is not a walk from `source` to `destination` along original edges, or `nil` when it is.
+    func route(_ path: Path<Vertex, Edge>) -> Route {
+        Route(source: id(path.source), destination: id(path.destination), vertices: path.vertices.map(id), edges: path.edges.map(id))
+    }
+
     func walkProblem(_ path: Path<Vertex, Edge>, from source: Int, to destination: Int) -> String? {
-        let vs = path.vertices.map(id)
-        let es = path.edges.map(id)
-        guard id(path.source) == source, id(path.destination) == destination else { return "wrong endpoints \(id(path.source))→\(id(path.destination))" }
-        guard vs.first == source, vs.last == destination else { return "vertex list \(vs) does not run from \(source) to \(destination)" }
-        guard es.count + 1 == vs.count else { return "\(es.count) edges for \(vs.count) vertices" }
-        for (i, e) in es.enumerated() {
-            guard spec.arcs.indices.contains(e) else { return "unknown edge" }
-            let arc = spec.arcs[e]
-            guard arc.source == vs[i], arc.target == vs[i + 1] else { return "edge \(e) does not join \(vs[i]) and \(vs[i + 1])" }
-        }
-        return nil
+        do {
+            _ = try spec.walkCost(route(path), from: source, to: destination)
+            return nil
+        } catch { return error.description }
     }
 
     func cost(_ path: Path<Vertex, Edge>) -> Int { path.edges.reduce(0) { $0 + spec.arcs[id($1)].weight } }
@@ -177,134 +154,12 @@ extension Cost {
 // MARK: - Reference calculations over the edge list
 
 extension GraphSpec {
-    func outNeighbors(_ v: Int) -> [Int] { arcs.filter { $0.source == v }.map(\.target) }
-
-    func neighbors(_ v: Int) -> Set<Int> {
-        Set(
-            arcs.flatMap { arc -> [Int] in
-                if arc.source == v { return [arc.target] }
-                if arc.target == v { return [arc.source] }
-                return []
-            }
-        )
+    // Property fixtures store the tested capacity in the generated weight.
+    func minimumCutCapacity(from source: Int, to target: Int) -> Int {
+        minimumCutCapacity(from: source, to: target) { $0.weight }
     }
 
-    /// Bellman–Ford over the arc list. Weights are non-negative in every caller.
-    func distances(from source: Int) -> [Int?] {
-        var cost = [Int?](repeating: nil, count: vertexCount)
-        cost[source] = 0
-        for _ in 0 ..< vertexCount {
-            var changed = false
-            for arc in arcs {
-                guard let start = cost[arc.source] else { continue }
-                if start + arc.weight < (cost[arc.target] ?? .max) {
-                    cost[arc.target] = start + arc.weight
-                    changed = true
-                }
-            }
-            if !changed { break }
-        }
-        return cost
-    }
-
-    func hops(from source: Int) -> [Int?] {
-        var depth = [Int?](repeating: nil, count: vertexCount)
-        depth[source] = 0
-        var queue = [source]
-        var cursor = 0
-        while cursor < queue.count {
-            let v = queue[cursor]
-            cursor += 1
-            for w in outNeighbors(v) where depth[w] == nil {
-                depth[w] = depth[v]! + 1
-                queue.append(w)
-            }
-        }
-        return depth
-    }
-
-    /// Reflexive transitive closure.
-    var reaches: [[Bool]] {
-        var r = vertices.map { a in vertices.map { a == $0 } }
-        for arc in arcs { r[arc.source][arc.target] = true }
-        for k in vertices { for i in vertices where r[i][k] { for j in vertices where r[k][j] { r[i][j] = true } } }
-        return r
-    }
-
-    var strongComponents: Set<Set<Int>> {
-        let r = reaches
-        return Set(vertices.map { v in Set(vertices.filter { r[v][$0] && r[$0][v] }) })
-    }
-
-    /// Union–find over the arcs, ignoring direction.
-    var weakComponents: Set<Set<Int>> {
-        var parent = Array(vertices)
-        func root(_ v: Int) -> Int {
-            var v = v
-            while parent[v] != v {
-                parent[v] = parent[parent[v]]
-                v = parent[v]
-            }
-            return v
-        }
-        for arc in arcs { parent[root(arc.source)] = root(arc.target) }
-        return Set(Dictionary(grouping: vertices, by: root).values.map(Set.init))
-    }
-
-    /// A directed cycle exists exactly when some arc closes a loop or lies inside a strong component.
-    var hasDirectedCycle: Bool {
-        let r = reaches
-        return arcs.contains { $0.source == $0.target || r[$0.target][$0.source] }
-    }
-
-    /// Kruskal over the undirected arcs: minimum weight of a spanning forest.
-    var minimumForestWeight: Int {
-        var parent = Array(vertices)
-        func find(_ v: Int) -> Int {
-            var v = v
-            while parent[v] != v { v = parent[v] }
-            return v
-        }
-        var total = 0
-        for arc in arcs.sorted(by: { $0.weight < $1.weight }) {
-            let a = find(arc.source)
-            let b = find(arc.target)
-            if a != b {
-                parent[a] = b
-                total += arc.weight
-            }
-        }
-        return total
-    }
-
-    func contains(_ mask: Int, _ v: Int) -> Bool { mask & (1 << v) != 0 }
-
-    /// Minimum capacity of an `s`–`t` cut, by enumerating every vertex set containing `s` and not `t`.
-    func minimumCutCapacity(from s: Int, to t: Int) -> Int {
-        (0 ..< (1 << vertexCount)).filter { contains($0, s) && !contains($0, t) }.map { mask in
-            arcs.filter { contains(mask, $0.source) && !contains(mask, $0.target) }.reduce(0) { $0 + $1.weight }
-        }.min()!
-    }
-
-    /// Minimum weight of the edges crossing a nontrivial vertex bipartition, treating arcs as undirected.
-    var globalMinimumCut: Int {
-        (1 ..< (1 << (vertexCount - 1))).map { mask in
-            arcs.filter { contains(mask, $0.source) != contains(mask, $0.target) }.reduce(0) { $0 + $1.weight }
-        }.min()!
-    }
-
-    /// Every maximal clique of the underlying simple undirected graph, loops ignored.
-    var maximalCliques: Set<Set<Int>> {
-        let adjacent = vertices.map { v in neighbors(v).subtracting([v]) }
-        var result = Set<Set<Int>>()
-        for mask in 1 ..< (1 << vertexCount) {
-            let members = vertices.filter { contains(mask, $0) }
-            let isClique = members.allSatisfy { v in members.allSatisfy { $0 == v || adjacent[v].contains($0) } }
-            let extendable = vertices.contains { v in !contains(mask, v) && members.allSatisfy { adjacent[v].contains($0) } }
-            if isClique && !extendable { result.insert(Set(members)) }
-        }
-        return result
-    }
+    var globalMinimumCut: Int { minimumCutWeight { $0.weight } }
 
     /// The same graph with vertex `v` renamed to `mapping[v]`.
     func relabeled(_ mapping: [Int]) -> GraphSpec {
