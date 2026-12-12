@@ -1,10 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
 
-    /// A complete directed graph (K_n) on a fixed vertex set.
+    import OrderedCollections
+
+    /// A complete graph Kₙ or a complete bipartite graph Kₘ,ₙ with edges computed on demand.
     ///
-    /// Every ordered pair of distinct vertices is connected by a directed edge. With n vertices
-    /// the graph has n*(n-1) directed edges. No edge storage is used — edges are computed on
-    /// demand, so this type requires O(n) memory regardless of vertex count.
+    /// The single-set initializers connect every ordered pair of distinct vertices.
+    /// The two-count initializer connects each left vertex to each right vertex once.
+    /// Both forms use O(V) space.
     ///
     /// An undirected view preserves both stored edges between each pair. With comparable
     /// vertices, use `graph.filterEdges { $0.source < $0.destination }.undirected()` for a simple graph.
@@ -12,23 +14,40 @@
         @usableFromInline
         let verticesStore: [Vertex]
         @usableFromInline
-        let vertexSet: Set<Vertex>
+        let sources: OrderedSet<Vertex>
+        @usableFromInline
+        let destinations: OrderedSet<Vertex>
+
+        /// The number of directed edges, excluding self-loops.
+        public let edgeCount: Int
 
         /// Creates a complete graph over the given vertices. Duplicate values are silently ignored,
         /// preserving first-seen order.
         @inlinable
         public init(vertices: some Sequence<Vertex>) {
-            var seen = Set<Vertex>()
-            var store: [Vertex] = []
-            for v in vertices where seen.insert(v).inserted {
-                store.append(v)
-            }
-            self.verticesStore = store
-            self.vertexSet = seen
+            let unique = OrderedSet(vertices)
+            self.verticesStore = unique.elements
+            self.sources = unique
+            self.destinations = unique
+            self.edgeCount = unique.count * (unique.count - 1)
         }
     }
 
     extension CompleteGraph where Vertex == Int {
+        /// Creates Kₘ,ₙ with one edge from each of the first m vertices to each of the next n.
+        ///
+        /// Use `CompleteGraph(m: 3, n: 3).undirected()` to traverse the nine edges of K₃,₃
+        /// in either direction. For explicit partition access and O(1) storage, use
+        /// ``CompleteBipartiteGraph`` directly.
+        @inlinable
+        public init(m: Int, n: Int) {
+            let graph = CompleteBipartiteGraph(m: m, n: n)
+            self.verticesStore = Array(graph.vertices())
+            self.sources = OrderedSet(graph.leftPartition())
+            self.destinations = OrderedSet(graph.rightPartition())
+            self.edgeCount = graph.edgeCount
+        }
+
         /// Creates a complete graph with integer vertices `0..<n`.
         @inlinable
         public init(count n: Int) {
@@ -97,7 +116,7 @@
 
         @inlinable
         public func outgoingEdges(of vertex: Vertex) -> OutgoingEdges {
-            OutgoingEdges(source: vertex, vertices: vertexSet.contains(vertex) ? verticesStore : [])
+            OutgoingEdges(source: vertex, vertices: sources.contains(vertex) ? destinations.elements : [])
         }
 
         @inlinable
@@ -108,7 +127,7 @@
 
         @inlinable
         public func outDegree(of vertex: Vertex) -> Int {
-            vertexSet.contains(vertex) ? verticesStore.count - 1 : 0
+            sources.contains(vertex) ? destinations.count - (destinations.contains(vertex) ? 1 : 0) : 0
         }
     }
 
@@ -156,42 +175,57 @@
 
         @inlinable
         public func incomingEdges(of vertex: Vertex) -> IncomingEdges {
-            IncomingEdges(destination: vertex, vertices: vertexSet.contains(vertex) ? verticesStore : [])
+            IncomingEdges(destination: vertex, vertices: destinations.contains(vertex) ? sources.elements : [])
         }
 
         @inlinable
         public func inDegree(of vertex: Vertex) -> Int {
-            vertexSet.contains(vertex) ? verticesStore.count - 1 : 0
+            destinations.contains(vertex) ? sources.count - (sources.contains(vertex) ? 1 : 0) : 0
         }
     }
 
     // MARK: - EdgeListGraph
 
     extension CompleteGraph: EdgeListGraph {
-        /// A sequence of all n*(n-1) directed edges in row-major order.
+        /// A sequence of all directed edges in row-major order.
         public struct Edges: Sequence {
-            @usableFromInline let vertices: [Vertex]
+            @usableFromInline let sources: [Vertex]
+            @usableFromInline let destinations: [Vertex]
 
             @inlinable
-            public init(vertices: [Vertex]) { self.vertices = vertices }
+            public init(vertices: [Vertex]) { self.init(sources: vertices, destinations: vertices) }
 
             @inlinable
-            public func makeIterator() -> Iterator { Iterator(vertices: vertices) }
+            init(sources: [Vertex], destinations: [Vertex]) {
+                self.sources = sources
+                self.destinations = destinations
+            }
+
+            @inlinable
+            public func makeIterator() -> Iterator { Iterator(sources: sources, destinations: destinations) }
 
             public struct Iterator: IteratorProtocol {
-                @usableFromInline let vertices: [Vertex]
+                @usableFromInline let sources: [Vertex]
+                @usableFromInline let destinations: [Vertex]
                 @usableFromInline var sourceIndex: Int = 0
                 @usableFromInline var destIndex: Int = 0
 
                 @inlinable
-                public init(vertices: [Vertex]) { self.vertices = vertices }
+                public init(vertices: [Vertex]) { self.init(sources: vertices, destinations: vertices) }
+
+                @inlinable
+                init(sources: [Vertex], destinations: [Vertex]) {
+                    self.sources = sources
+                    self.destinations = destinations
+                }
 
                 @inlinable
                 public mutating func next() -> SimpleEdge<Vertex>? {
-                    while sourceIndex < vertices.count {
-                        if destIndex < vertices.count {
-                            let src = vertices[sourceIndex]
-                            let dst = vertices[destIndex]
+                    guard !destinations.isEmpty else { return nil }
+                    while sourceIndex < sources.count {
+                        if destIndex < destinations.count {
+                            let src = sources[sourceIndex]
+                            let dst = destinations[destIndex]
                             destIndex += 1
                             if src != dst {
                                 return SimpleEdge(source: src, destination: dst)
@@ -207,19 +241,13 @@
         }
 
         @inlinable
-        public func edges() -> Edges { Edges(vertices: verticesStore) }
-
-        @inlinable
-        public var edgeCount: Int {
-            let n = verticesStore.count
-            return n * (n - 1)
-        }
+        public func edges() -> Edges { Edges(sources: sources.elements, destinations: destinations.elements) }
     }
 
     // MARK: - AdjacencyGraph
 
     extension CompleteGraph: AdjacencyGraph {
-        /// A sequence of all vertices adjacent to a given vertex (every other vertex).
+        /// A sequence of all vertices adjacent to a given vertex.
         public struct AdjacentVertices: Sequence {
             @usableFromInline let vertex: Vertex
             @usableFromInline let vertices: [Vertex]
@@ -258,7 +286,7 @@
 
         @inlinable
         public func adjacentVertices(of vertex: Vertex) -> AdjacentVertices {
-            AdjacentVertices(vertex: vertex, vertices: vertexSet.contains(vertex) ? verticesStore : [])
+            AdjacentVertices(vertex: vertex, vertices: sources.contains(vertex) ? destinations.elements : [])
         }
     }
 
@@ -270,7 +298,7 @@
         @inlinable
         public func edge(from source: Vertex, to destination: Vertex) -> SimpleEdge<Vertex>? {
             guard source != destination else { return nil }
-            guard vertexSet.contains(source) && vertexSet.contains(destination) else { return nil }
+            guard sources.contains(source) && destinations.contains(destination) else { return nil }
             return SimpleEdge(source: source, destination: destination)
         }
     }

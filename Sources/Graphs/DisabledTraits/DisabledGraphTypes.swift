@@ -64,6 +64,7 @@
     public struct CompleteGraph<Vertex: Hashable> {
         public init(vertices: some Sequence<Vertex>) {}
         public init(count n: Int) where Vertex == Int {}
+        public init(m: Int, n: Int) where Vertex == Int {}
     }
 
     /// A graph with an edge from every left vertex to every right vertex.
