@@ -63,14 +63,50 @@
             let ids = built.edgeIDs
             let costs = costs
             let unitCost = CostDefinition<AdjacencyList, Double> { edge, _ in Double(costs[ids[edge]!]) }
+            // Reconstruct the flow from events alone. A backward residual arc must update
+            // the flow on the original edge, even if a reciprocal edge exists.
+            typealias Algorithm = SuccessiveShortestPaths<AdjacencyList, Double>
+            var observed = Array(repeating: 0.0, count: spec.arcs.count)
+            var completed = 0.0
+            var augmenting = 0.0
+            let algorithm = Algorithm(capacity: built.weight, unitCost: unitCost)
+                .observing(Algorithm.EventCases.pathAugmentationStarted) { path in
+                    #expect(augmenting == 0 && path.flow > 0)
+                    augmenting = path.flow
+                }
+                .observing(Algorithm.EventCases.flowUpdated) { update in
+                    guard let id = ids[update.edge] else {
+                        Issue.record("Flow update for an unknown edge")
+                        return
+                    }
+                    #expect(augmenting > 0 && abs(observed[id] - update.flow) == augmenting)
+                    #expect((0 ... Double(spec.arcs[id].weight)).contains(update.flow))
+                    observed[id] = update.flow
+                }
+                .observing(Algorithm.EventCases.iterationCompleted) { step in
+                    #expect(augmenting > 0 && step.totalFlow == completed + augmenting)
+                    completed = step.totalFlow
+                    augmenting = 0
+                    var net = Array(repeating: 0.0, count: spec.vertexCount)
+                    var cost = 0.0
+                    for (id, arc) in spec.arcs.enumerated() {
+                        net[arc.source] += observed[id]
+                        net[arc.target] -= observed[id]
+                        cost += observed[id] * Double(costs[id])
+                    }
+                    #expect(cost == step.totalCost)
+                    #expect(net == spec.vertices.map { $0 == source ? completed : ($0 == sink ? -completed : 0) })
+                }
             let result = built.graph.minimumCostFlow(
                 from: built.vertices[source],
                 to: built.vertices[sink],
                 demand: demand,
-                using: .successiveShortestPaths(capacity: built.weight, unitCost: unitCost)
+                using: algorithm
             )
             let problem = self.problem(result, built)
             let flows = spec.arcs.indices.map { result.flow(through: built.edges[$0]) }
+            #expect(augmenting == 0 && completed == result.flowValue)
+            #expect(observed == flows)
             let setup =
                 ["var graph = AdjacencyList()", "let v = (0 ..< \(spec.vertexCount)).map { _ in graph.addVertex() }"]
                 + spec.arcs.indices.map { i in

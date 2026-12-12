@@ -1,0 +1,35 @@
+name: Graph properties
+
+on:
+  pull_request:
+    paths:
+      - "Package*.swift"
+      - "PropertyTesting/check-traits"
+      - ".github/workflows/properties.yml"
+  schedule:
+    - cron: "11 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: properties-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  properties:
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check generated and exhaustive inputs
+        if: github.event_name != 'pull_request'
+        env:
+          PROPERTY_ITERATIONS: "2000"
+          EXHAUSTIVE: full
+        run: swift test --enable-all-traits --filter GraphsPropertyTests
+      - name: Test each independent trait and the minimal package
+        if: ${{ !cancelled() }}
+        run: PropertyTesting/check-traits

@@ -159,23 +159,23 @@ enum GraphLaws {
         }
     }
 
-    /// `AdjacencyGraph` without incoming edges: adjacent vertices are the destinations of outgoing edges.
+    /// Inline and family graphs return one adjacent vertex per outgoing edge.
     static func adjacency<G: AdjacencyGraph & IncidenceGraph & VertexListGraph>(
         _ graph: G,
         _ name: String,
         sourceLocation: SourceLocation = #_sourceLocation
     ) where G.VertexDescriptor: Hashable {
         for vertex in graph.vertices() {
-            let adjacent = Set(graph.adjacentVertices(of: vertex))
-            let destinations = Set(graph.outgoingEdges(of: vertex).compactMap { graph.destination(of: $0) })
+            let adjacent = multiset(graph.adjacentVertices(of: vertex))
+            let destinations = multiset(graph.outgoingEdges(of: vertex).compactMap { graph.destination(of: $0) })
             let matches = adjacent == destinations
             check(matches, "\(name): adjacentVertices(\(vertex)) \(adjacent) ≠ successors \(destinations)", sourceLocation)
         }
     }
 
-    /// `AdjacencyGraph` with incoming edges: adjacent vertices are successors and predecessors.
+    /// Adjacency lists and matrices include both successors and predecessors.
     ///
-    /// This is the default implementation for every `BidirectionalGraph`, and what `AdjacencyList` returns.
+    /// This is the default for bidirectional graphs with hashable vertices.
     static func neighborhood<G: AdjacencyGraph & BidirectionalGraph & VertexListGraph>(
         _ graph: G,
         _ name: String,

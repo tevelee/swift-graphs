@@ -11,7 +11,12 @@ struct TraversalProperties {
     /// the traversal: the reachable graph for unbounded traversals, and the vertices within the depth bound
     /// for depth-limited ones, as documented.
     @Test func materializingALazyGraphKeepsEveryDiscoveredEdgeOnce() async {
-        let strategies = zip(Gen.int(in: 0 ... 6), Gen.int(in: 0 ... 3))
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            let kinds = 0 ... 6
+        #else
+            let kinds = 0 ... 5
+        #endif
+        let strategies = zip(Gen.int(in: kinds), Gen.int(in: 0 ... 3))
         await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex, strategies) { spec, a, pick in
             let (kind, depth) = pick
             let s = a % spec.vertexCount
@@ -31,11 +36,13 @@ struct TraversalProperties {
                     name = ".iterativelyDeepeningDFS()"
                     materialized = lazy.materialize(from: s, using: .iterativelyDeepeningDFS())
                     order = lazy.traverse(from: s, using: .iterativelyDeepeningDFS()).vertices
+                #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+                    case 6:
+                        name = ".bestFirst(heuristic: .uniform(0))"
+                        materialized = lazy.materialize(from: s, using: .bestFirst(heuristic: .uniform(0)))
+                        order = lazy.traverse(from: s, using: .bestFirst(heuristic: .uniform(0))).vertices
+                #endif
                 case 4:
-                    name = ".bestFirst(heuristic: .uniform(0))"
-                    materialized = lazy.materialize(from: s, using: .bestFirst(heuristic: .uniform(0)))
-                    order = lazy.traverse(from: s, using: .bestFirst(heuristic: .uniform(0))).vertices
-                case 5:
                     name = ".depthLimitedDFS(maxDepth: \(depth))"
                     materialized = lazy.materialize(from: s, using: .depthLimitedDFS(maxDepth: UInt(depth)))
                     order = lazy.traverse(from: s, using: .depthLimitedDFS(maxDepth: UInt(depth))).vertices
@@ -44,7 +51,7 @@ struct TraversalProperties {
                     materialized = lazy.materialize(from: s, using: .iterativelyDeepeningDFS(maxDepth: UInt(depth)))
                     order = lazy.traverse(from: s, using: .iterativelyDeepeningDFS(maxDepth: UInt(depth))).vertices
             }
-            let bound = kind >= 5 ? depth : Int.max
+            let bound = (4 ... 5).contains(kind) ? depth : Int.max
             let hops = spec.hops(from: s)
             let discovered = Set(spec.vertices.filter { hops[$0].map { $0 <= bound } ?? false })
             let expected = spec.arcs.filter { discovered.contains($0.source) && discovered.contains($0.target) }

@@ -141,6 +141,49 @@ struct MemoizedGraphTests {
 
     // MARK: - AdjacencyGraph
 
+    @Test func directAdjacencyIsCachedAndInvalidatedAcrossCopies() {
+        struct CountingGraph: AdjacencyGraph, BidirectionalGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = SimpleEdge<Int>
+            let counter: CallCounter
+            let incomingCounter: CallCounter
+
+            func adjacentVertices(of vertex: Int) -> [Int] {
+                counter.count += 1
+                return vertex == 0 ? [2, 1, 2] : outgoingEdges(of: vertex).map(\.destination)
+            }
+
+            func incomingEdges(of vertex: Int) -> [SimpleEdge<Int>] {
+                incomingCounter.count += 1
+                return vertex == 0 ? [2, 1, 2].map { SimpleEdge(source: $0, destination: vertex) } : []
+            }
+
+            func inDegree(of vertex: Int) -> Int { incomingEdges(of: vertex).count }
+            func outgoingEdges(of vertex: Int) -> [SimpleEdge<Int>] {
+                [2, 1, 2].filter { $0 == vertex }.map { SimpleEdge(source: $0, destination: 0) }
+            }
+            func outDegree(of vertex: Int) -> Int { outgoingEdges(of: vertex).count }
+            func source(of edge: SimpleEdge<Int>) -> Int? { edge.source }
+            func destination(of edge: SimpleEdge<Int>) -> Int? { edge.destination }
+        }
+
+        let counter = CallCounter()
+        let incomingCounter = CallCounter()
+        let memo = CountingGraph(counter: counter, incomingCounter: incomingCounter).memoized()
+        let copy = memo
+        #expect(memo.adjacentVertices(of: 0) == [2, 1, 2])
+        #expect(copy.adjacentVertices(of: 0) == [2, 1, 2])
+        #expect(memo.inDegree(of: 0) == 3)
+        #expect(copy.inDegree(of: 0) == 3)
+        #expect(incomingCounter.count == 1)
+        #expect(counter.count == 1)
+        copy.invalidate()
+        #expect(memo.adjacentVertices(of: 0) == [2, 1, 2])
+        #expect(memo.inDegree(of: 0) == 3)
+        #expect(incomingCounter.count == 2)
+        #expect(counter.count == 2)
+    }
+
     @Test func adjacentVerticesUseCachedEdges() {
         let counter = CallCounter()
         let base = countingLazyGraph(edges: [0: [1, 2]], counter: counter)

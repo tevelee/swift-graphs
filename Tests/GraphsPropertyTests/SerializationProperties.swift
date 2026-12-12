@@ -102,6 +102,8 @@
         static let pieces = [
             "a", "b7", " ", "\"", "\\", ";", "-", ">", "->", "--", "{", "}", "[", "]", "=", ",", "<", "&", "'",
             "\n", "\t", "é", "🙂", "node", "graph", "edge", "strict", "//", "#", "/*", ":",
+            // These scalars can join a neighboring quote, backslash or newline in a single Swift Character.
+            "\u{0301}", "\u{0600}", "\u{200D}", "\u{FE0F}", "\r\n",
         ]
 
         /// Seven distinct names, one per possible vertex. A repeated name gets primes until it is new.
@@ -151,7 +153,7 @@
         static func quoted(after line: String, from inQuotes: Bool) -> Bool {
             var inQuotes = inQuotes
             var escaped = false
-            for character in line {
+            for character in line.unicodeScalars {
                 if escaped {
                     escaped = false
                 } else if inQuotes && character == "\\" {

@@ -147,21 +147,23 @@
                 unsigned.contains(where: isDigit) && unsigned.allSatisfy { isDigit($0) || $0 == "." }
                 && unsigned.filter { $0 == "." }.count <= 1
             if isPlainName || isNumber { return name }
-            let escaped =
-                name
-                .replacingOccurrences(of: "\\", with: "\\\\")
-                .replacingOccurrences(of: "\"", with: "\\\"")
-            return "\"\(escaped)\""
+            return quoted(name)
+        }
+
+        // DOT delimiters are individual scalars even when a combining mark follows one.
+        private static func quoted(_ text: String) -> String {
+            var result = "\""
+            for scalar in text.unicodeScalars {
+                if scalar == "\\" || scalar == "\"" { result.append("\\") }
+                result.unicodeScalars.append(scalar)
+            }
+            result.append("\"")
+            return result
         }
 
         private func formatAttributes(_ attrs: [String: String]) -> String {
             attrs.keys.sorted().map { key in
-                let value = attrs[key]!
-                let escapedValue =
-                    value
-                    .replacingOccurrences(of: "\\", with: "\\\\")
-                    .replacingOccurrences(of: "\"", with: "\\\"")
-                return "\(Self.identifier(key))=\"\(escapedValue)\""
+                "\(Self.identifier(key))=\(Self.quoted(attrs[key]!))"
             }.joined(separator: ", ")
         }
 
@@ -187,7 +189,7 @@
             guard let input = String(data: data, encoding: .utf8) else {
                 throw SerializationError.invalidFormat("DOT input is not valid UTF-8")
             }
-            let text = Self.removingComments(input)
+            let text = Self.removingComments(input).unicodeScalars
             guard let open = Self.unquotedIndices(of: "{", in: text[...]).first, let close = text.lastIndex(of: "}"), open < close else {
                 throw SerializationError.invalidFormat("DOT input missing a '{ … }' body")
             }
@@ -202,7 +204,7 @@
             }
 
             var statementStart = body.startIndex
-            var rawStatements: [Substring] = []
+            var rawStatements: [Substring.UnicodeScalarView] = []
             for separator in Self.unquotedIndices(of: ";", in: body, outsideBrackets: true) {
                 rawStatements.append(body[statementStart ..< separator])
                 statementStart = body.index(after: separator)
@@ -210,7 +212,7 @@
             rawStatements.append(body[statementStart...])
 
             for rawStatement in rawStatements {
-                let statement = rawStatement.trimmingCharacters(in: .whitespacesAndNewlines)
+                let statement = String(rawStatement).trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !statement.isEmpty else { continue }
                 // Skip default-attribute statements: graph […], node […], edge […]. DOT keywords ignore case,
                 // and the attribute block may follow without a space.
@@ -233,21 +235,21 @@
         /// and lines that start with `#`, which Graphviz treats as C preprocessor output.
         @usableFromInline
         static func removingComments(_ text: String) -> String {
-            let characters = Array(text)
+            let characters = Array(text.unicodeScalars)
             var result = ""
             var index = 0
             var inQuotes = false
             var atLineStart = true
             func skipToEndOfLine() {
-                while index < characters.count && !characters[index].isNewline { index += 1 }
+                while index < characters.count && !CharacterSet.newlines.contains(characters[index]) { index += 1 }
             }
             while index < characters.count {
                 let current = characters[index]
                 let next = index + 1 < characters.count ? characters[index + 1] : nil
                 if inQuotes {
-                    result.append(current)
+                    result.unicodeScalars.append(current)
                     if current == "\\", let next {
-                        result.append(next)
+                        result.unicodeScalars.append(next)
                         index += 1
                     } else if current == "\"" {
                         inQuotes = false
@@ -268,9 +270,9 @@
                     continue
                 } else {
                     if current == "\"" { inQuotes = true }
-                    result.append(current)
+                    result.unicodeScalars.append(current)
                 }
-                atLineStart = characters[index].isNewline
+                atLineStart = CharacterSet.newlines.contains(characters[index])
                 index += 1
             }
             return result
@@ -280,7 +282,7 @@
         /// With `outsideBrackets`, positions inside attribute blocks (`[…]`) are skipped too, since Graphviz
         /// separates attributes with `;` as well as `,`.
         @usableFromInline
-        static func unquotedIndices(of character: Character, in text: Substring, outsideBrackets: Bool = false) -> [String.Index] {
+        static func unquotedIndices(of character: Unicode.Scalar, in text: Substring.UnicodeScalarView, outsideBrackets: Bool = false) -> [String.Index] {
             var indices: [String.Index] = []
             var inQuotes = false
             var escaped = false
@@ -313,7 +315,7 @@
         @usableFromInline
         static func parseStatementIdentifiers(_ statement: String) -> [String] {
             var ids: [String] = []
-            let chars = Array(statement)
+            let chars = Array(statement.unicodeScalars)
             var i = 0
             while i < chars.count {
                 let c = chars[i]
@@ -330,13 +332,13 @@
                     while i < chars.count {
                         let ch = chars[i]
                         if ch == "\\" && i + 1 < chars.count {
-                            value.append(chars[i + 1])
+                            value.unicodeScalars.append(chars[i + 1])
                             i += 2
                         } else if ch == "\"" {
                             i += 1
                             break
                         } else {
-                            value.append(ch)
+                            value.unicodeScalars.append(ch)
                             i += 1
                         }
                     }
@@ -352,7 +354,7 @@
                         if ch == "-" && i + 1 < chars.count && (chars[i + 1] == ">" || chars[i + 1] == "-") {
                             break
                         }
-                        value.append(ch)
+                        value.unicodeScalars.append(ch)
                         i += 1
                     }
                     if !value.isEmpty { ids.append(value) }

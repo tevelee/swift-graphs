@@ -25,6 +25,15 @@
             #expect(ballast.count == 10)
         }
 
+        @Test func modularityParticipatesInEqualityAtFullPrecision() {
+            let a = CommunityDetectionResult(communities: [[0]], modularity: 0)
+            let b = CommunityDetectionResult(communities: [[0]], modularity: 0.75e-9)
+            let c = CommunityDetectionResult(communities: [[0]], modularity: 1.5e-9)
+            #expect(a != b)
+            #expect(b != c)
+            #expect(a != c)
+        }
+
         @Test func modularityOfSingleEdgePartition() {
             var graph = AdjacencyList()
             let a = graph.addVertex()

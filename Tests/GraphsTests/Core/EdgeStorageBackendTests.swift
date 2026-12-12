@@ -100,36 +100,38 @@
 
         // MARK: - Dijkstra on COO/CSR backends
 
-        @Test func cooAdjacencyList_dijkstraFindsShortestPath() {
-            var g = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
-            let a = g.addVertex()
-            let b = g.addVertex()
-            let c = g.addVertex()
-            g.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            g.addEdge(from: b, to: c) { $0.weight = 1.0 }
-            g.addEdge(from: a, to: c) { $0.weight = 10.0 }
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            @Test func cooAdjacencyList_dijkstraFindsShortestPath() {
+                var g = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
+                let a = g.addVertex()
+                let b = g.addVertex()
+                let c = g.addVertex()
+                g.addEdge(from: a, to: b) { $0.weight = 1.0 }
+                g.addEdge(from: b, to: c) { $0.weight = 1.0 }
+                g.addEdge(from: a, to: c) { $0.weight = 10.0 }
 
-            // Shortest path from a to c should go through b (total cost 2, not direct cost 10)
-            let path = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .property(\.weight)))
-            #expect(path != nil, "COO-backed Dijkstra must find a path from a to c")
-            #expect(path?.vertices.count == 3, "Optimal path a→b→c visits 3 vertices")
-            #expect(path?.vertices == [a, b, c], "COO-backed Dijkstra prefers a→b→c (cost 2) over a→c (cost 10)")
-        }
+                // Shortest path from a to c should go through b (total cost 2, not direct cost 10)
+                let path = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .property(\.weight)))
+                #expect(path != nil, "COO-backed Dijkstra must find a path from a to c")
+                #expect(path?.vertices.count == 3, "Optimal path a→b→c visits 3 vertices")
+                #expect(path?.vertices == [a, b, c], "COO-backed Dijkstra prefers a→b→c (cost 2) over a→c (cost 10)")
+            }
 
-        @Test func csrAdjacencyList_dijkstraFindsShortestPath() {
-            var g = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
-            let a = g.addVertex()
-            let b = g.addVertex()
-            let c = g.addVertex()
-            g.addEdge(from: a, to: b) { $0.weight = 1.0 }
-            g.addEdge(from: b, to: c) { $0.weight = 1.0 }
-            g.addEdge(from: a, to: c) { $0.weight = 10.0 }
+            @Test func csrAdjacencyList_dijkstraFindsShortestPath() {
+                var g = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
+                let a = g.addVertex()
+                let b = g.addVertex()
+                let c = g.addVertex()
+                g.addEdge(from: a, to: b) { $0.weight = 1.0 }
+                g.addEdge(from: b, to: c) { $0.weight = 1.0 }
+                g.addEdge(from: a, to: c) { $0.weight = 10.0 }
 
-            let path = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .property(\.weight)))
-            #expect(path != nil, "CSR-backed Dijkstra must find a path from a to c")
-            #expect(path?.vertices.count == 3, "Optimal path a→b→c visits 3 vertices")
-            #expect(path?.vertices == [a, b, c], "CSR-backed Dijkstra prefers a→b→c (cost 2) over a→c (cost 10)")
-        }
+                let path = g.shortestPath(from: a, to: c, using: .dijkstra(weight: .property(\.weight)))
+                #expect(path != nil, "CSR-backed Dijkstra must find a path from a to c")
+                #expect(path?.vertices.count == 3, "Optimal path a→b→c visits 3 vertices")
+                #expect(path?.vertices == [a, b, c], "CSR-backed Dijkstra prefers a→b→c (cost 2) over a→c (cost 10)")
+            }
+        #endif
 
         // MARK: - Full edge enumeration
 
