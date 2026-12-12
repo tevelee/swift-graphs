@@ -7,6 +7,9 @@ on:
     branches: [main]
     paths:
       - "Sources/**"
+      - "README.md"
+      - "Verification/check-examples"
+      - ".github/workflows/docc.yml"
       - "Package*.swift"
 
 permissions:
@@ -31,6 +34,9 @@ jobs:
         with:
           xcode-version: "26.0"
           configuration: docs
+
+      - name: Run README and DocC programs with their advertised dependencies
+        run: Verification/check-examples
 
       - name: Resolve swift-docc-plugin
         run: swift package resolve

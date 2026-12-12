@@ -108,6 +108,8 @@ Every public declaration must have a `///` doc comment — this is enforced by `
 
 Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API.
 
+Run `Verification/check-examples` with Swift 6.2 or newer to build and execute every standalone Swift program in the README and DocC as a SwiftPM client. Start each complete program with a version and trait comment followed by `import Graphs`. For example, use `// Swift Graphs checkout, default traits` or `// Swift Graphs checkout, default, GridGraph traits`. A program labeled `// Swift Graphs 0.8.0 and checkout, default traits` runs against both the exact release and local source. Match the version in the installation instructions. Use `precondition` for expected results. Short excerpts that depend on the surrounding text omit the import.
+
 Define new domain terms in the [glossary](GLOSSARY.md) when they clarify how callers talk about the library.
 
 ---

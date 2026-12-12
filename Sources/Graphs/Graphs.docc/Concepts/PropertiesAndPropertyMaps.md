@@ -24,6 +24,7 @@ and stop 3 is isolated. The search uses the supplied map to track discovery, so
 `&`, then read the distances from that same variable.
 
 ```swift
+// Swift Graphs checkout, default traits
 import Graphs
 
 struct Stop {
