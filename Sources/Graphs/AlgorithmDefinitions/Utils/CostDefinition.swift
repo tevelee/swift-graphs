@@ -90,3 +90,21 @@ extension CostDefinition where Graph: EdgePropertyGraph {
         }
     }
 }
+
+extension CostDefinition {
+    /// Reads a nonnegative cost directly from each edge, as in `.nonnegativeEdge(\.minutes)`.
+    /// - Precondition: All costs are nonnegative. Only costs read by the algorithm are checked.
+    @inlinable
+    public static func nonnegativeEdge<Value>(_ extract: @escaping (Graph.EdgeDescriptor) -> Value) -> Self where Cost == Nonnegative<Value> {
+        .nonnegative(.edge(extract))
+    }
+}
+
+extension CostDefinition where Graph: EdgePropertyGraph {
+    /// Reads a nonnegative cost from the graph's edge properties.
+    /// - Precondition: All costs are nonnegative. Only costs read by the algorithm are checked.
+    @inlinable
+    public static func nonnegativeProperty<Value>(_ extract: @escaping (Graph.EdgeProperties) -> Value) -> Self where Cost == Nonnegative<Value> {
+        .nonnegative(.property(extract))
+    }
+}

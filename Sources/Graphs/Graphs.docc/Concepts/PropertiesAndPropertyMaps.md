@@ -61,9 +61,25 @@ routes.shortestDistances(
 precondition(fares[end] == 2 && fares[isolated] == nil)
 ```
 
-When an edge descriptor already carries the cost, pass its field directly with
-`.dijkstra(weight: .nonnegative(.edge(\.minutes)))`. The same factory accepts a closure that
-computes a cost from the descriptor.
+## Choose a cost by where the data lives
+
+Dijkstra minimizes total cost. The unweighted overload counts steps. Use the same graph for either question.
+
+| Where is the cost? | Dijkstra weight |
+| --- | --- |
+| A field on the edge itself | `.nonnegativeEdge(\.minutes)` |
+| The numeric edge value in a keyed graph | `.nonnegativeValue(\.self)` |
+| A field in an adjacency list's edge properties | `.nonnegativeProperty(\.minutes)` |
+| A separate map | `.nonnegative(.map(fares))` |
+| One unit per edge | `.unit` |
+
+For example, `routes.shortestPath(from: a, to: b, weight: .nonnegativeEdge(\.minutes))` uses Dijkstra.
+The three field readers accept closures too. Each calls `.nonnegative` on the corresponding cost definition.
+You guarantee that every cost is zero or greater. Reading a negative cost traps, and an unread negative edge can invalidate the answer.
+To validate when writing, store ``Nonnegative`` values and use the plain `.edge`, `.value` or `.property` reader.
+For negative costs, use Bellman–Ford on a graph with vertex and edge lists.
+
+## Choosing storage for a map
 
 Use ``IndexedPropertyMap`` when you can assign each key a stable slot in
 `0..<count`. This works for vertex descriptors, edge descriptors, and application

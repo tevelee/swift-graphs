@@ -340,3 +340,13 @@ extension KeyedGraph: Decodable where Key: Decodable, VertexValue: Decodable, Ed
         }
     }
 }
+
+extension CostDefinition {
+    /// Reads a nonnegative cost from a keyed graph's edge value. Pass `\.self` when the value is the cost.
+    /// - Precondition: All costs are nonnegative. Only costs read by the algorithm are checked.
+    @inlinable
+    public static func nonnegativeValue<Key, VertexValue, EdgeValue, Value>(_ extract: @escaping (EdgeValue) -> Value) -> Self
+    where Graph == KeyedGraph<Key, VertexValue, EdgeValue>, Cost == Nonnegative<Value> {
+        .nonnegative(.value(extract))
+    }
+}
