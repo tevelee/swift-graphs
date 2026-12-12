@@ -259,7 +259,7 @@ let ch = graph.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
 let path1 = ch.shortestPath(from: a, to: b)
 let path2 = ch.shortestPath(from: c, to: d)
 
-// Or use the lazy algorithm adapter (preprocesses on the first call)
+// The strategy prepares the receiving graph on every call, so edits to edges and weights take effect
 let path = graph.shortestPath(
     from: a,
     to: b,

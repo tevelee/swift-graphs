@@ -1,12 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
 
-    /// A `ShortestPathAlgorithm` adapter for `ContractionHierarchy` that preprocesses lazily on first query.
+    /// A `ShortestPathAlgorithm` adapter for `ContractionHierarchy`.
     ///
     /// Use the `.contractionHierarchy(weight:)` static factory on `ShortestPathAlgorithm` to create one,
     /// then pass it to `graph.shortestPath(from:to:using:)` just like `.dijkstra(weight:)`.
     ///
-    /// The hierarchy is built on the **first** call to `shortestPath(from:to:in:observation:)` and cached
-    /// for all subsequent calls. Copies of this struct share the same cache.
+    /// Each query prepares the graph it receives, including its current edge weights.
+    /// For repeated queries on a fixed graph, build a hierarchy once with `graph.contractionHierarchy(weight:)`.
     ///
     /// ```swift
     /// let path = graph.shortestPath(from: a, to: b, using: .contractionHierarchy(weight: .nonnegative(.property(\.cost))))
@@ -25,17 +25,8 @@
         @usableFromInline let weight: CostDefinition<G, EdgeWeight>
         /// Optional vertex contraction order override.
         @usableFromInline let vertexRank: ((G.VertexDescriptor) -> Int)?
-        /// Reference-typed cache so copies of this struct share one preprocessed hierarchy.
-        @usableFromInline let cache: Cache
 
-        /// Reference-typed mutable cache. Shared across struct copies.
-        @usableFromInline
-        final class Cache {
-            /// The preprocessed hierarchy, set on first query.
-            @usableFromInline var hierarchy: ContractionHierarchy<G, EdgeWeight>?
-        }
-
-        /// Creates a lazy contraction hierarchy algorithm.
+        /// Creates a contraction hierarchy strategy.
         ///
         /// - Parameters:
         ///   - weight: Edge weight function. All weights must be non-negative.
@@ -48,14 +39,9 @@
         ) {
             self.weight = weight
             self.vertexRank = vertexRank
-            self.cache = Cache()
         }
 
-        /// Finds the shortest path, preprocessing the graph on the first invocation.
-        ///
-        /// - Note: `observation` is ignored — `ContractionHierarchyAlgorithm` emits no events.
-        /// - Note: The graph passed on the **first** call is the one that gets preprocessed.
-        ///   Subsequent calls reuse the cached hierarchy regardless of the `graph` argument.
+        /// Prepares the graph and finds the shortest path. Hierarchy queries emit no events.
         @inlinable
         public func shortestPath(
             from source: G.VertexDescriptor,
@@ -63,24 +49,17 @@
             in graph: G,
             observation: AlgorithmObservation<Never>?
         ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
-            // Note: not thread-safe — concurrent first calls may race on cache.hierarchy.
-            // Single-threaded repeated use (the intended pattern) is safe.
-            if let hierarchy = cache.hierarchy { return hierarchy.shortestPath(from: source, to: destination) }
             let hierarchy = ContractionHierarchy.prepare(graph: graph, weight: weight, vertexRank: vertexRank)
-            // A cancelled preparation is incomplete and must not serve later queries.
             if graph.hasRunOut { return nil }
-            cache.hierarchy = hierarchy
             return hierarchy.shortestPath(from: source, to: destination)
         }
     }
 
     extension ShortestPathAlgorithm {
 
-        /// Creates a lazy contraction hierarchy shortest-path algorithm.
+        /// Prepares a contraction hierarchy for each shortest-path query.
         ///
-        /// The hierarchy is preprocessed on the first query and cached for subsequent ones.
-        /// Suitable as a drop-in replacement for `.dijkstra(weight:)` when repeated queries
-        /// on the same graph justify the preprocessing cost.
+        /// To reuse preprocessing on a fixed graph, use `graph.contractionHierarchy(weight:)` instead.
         ///
         /// - Parameters:
         ///   - weight: Edge weight function. All weights must be non-negative.

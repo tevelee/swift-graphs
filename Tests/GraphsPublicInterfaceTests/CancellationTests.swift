@@ -287,7 +287,7 @@ struct CancellationTests {
             }.value
         }
 
-        /// The algorithm keeps what it prepared for later queries, which must not be the part it had when it was cancelled.
+        /// A cancelled query must not taint the same strategy on a later graph.
         @Test func aCancelledPreparationIsNotReused() async throws {
             /// The tasks below run one after another, so sharing the algorithm between them is safe.
             struct Shared: @unchecked Sendable {
