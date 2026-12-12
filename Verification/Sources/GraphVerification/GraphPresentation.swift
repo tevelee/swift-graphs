@@ -1,0 +1,139 @@
+import Foundation
+import VerificationEngine
+import VerificationModel
+
+private func query(_ operation: GraphOperation, _ input: Input, _ pair: [Int]?) -> String {
+    let family = operation.family
+    let endpoints: String
+    if let goals = input.goals, let source = input.source {
+        endpoints = "from \(source) to any of \(goals)" + (pair?.last.map { ", returned goal \($0)" } ?? "")
+    } else if let sources = input.sources {
+        endpoints = "from sources \(sources)"
+    } else if let pair {
+        endpoints = pair.map(String.init).joined(separator: " → ") + (operation.profile.query == .allPairs ? " (all-pairs result)" : "")
+    } else if operation.profile.query == .allPairs {
+        endpoints = "all ordered pairs"
+    } else if ["flow", "paths", "path"].contains(family) || operation.id == "distance/bfsFiltered", let s = input.source, let t = input.target {
+        endpoints = "\(s) → \(t)"
+    } else if let s = input.source {
+        endpoints = "from \(s)"
+    } else {
+        endpoints = "whole graph"
+    }
+    switch operation.id {
+        case "paths/yen": return "\(endpoints), k = \(input.parameter)"
+        case "search/depthLimited", "search/iterativelyDeepening", "traversal/multiSourceDepthLimited":
+            return "\(endpoints), maximum depth \(input.parameter)"
+        case "search/bfsFiltered", "search/dfsFiltered": return "\(endpoints), edge weight ≤ \(input.parameter)"
+        case "distance/bfsFiltered": return "\(endpoints), destination rank ≤ \(input.parameter)"
+        case "flow/minCost": return endpoints + (input.parameter == 4 ? ", maximum flow" : ", demand \(input.parameter)")
+        default: return endpoints
+    }
+}
+
+private func peerOperations(_ operation: GraphOperation, _ pair: [Int]?) -> [String] {
+    let op = operation.id
+    if operation.profile.query == .multiGoal { return op == "path/astarUntilAny" ? ["path/dijkstraUntilAny"] : [] }
+    if op == "search/astar" { return ["search/dijkstra", "search/uniformCost"] }
+    let groups = [
+        ["color/greedy", "color/dsatur", "color/welshPowell"], ["components/dfs", "components/unionFind", "components/weakLabels", "components/dfsDirected"],
+        ["properties/bipartite", "properties/bipartiteBFSDirected", "properties/bipartiteDFSDirected"],
+        ["components/kosaraju", "components/tarjan"], ["topology/dfs", "topology/kahn"], ["forest/prim", "forest/kruskal", "forest/boruvka"],
+        ["flow/dinic", "flow/edmondsKarp", "flow/fordFulkerson"], ["orbit/firstVisit", "orbit/floyd"],
+        ["isomorphism/vf2", "isomorphism/weisfeilerLehman", "isomorphism/enhanced"],
+        ["distance/weighted", "distance/csr", "distance/coo", "distance/dial"], ["distance/bellmanFord", "distance/spfa"],
+        ["path/savedBellmanFord", "path/savedSPFA"], ["distance/floydWarshall", "distance/johnson"],
+        ["distance/negativeCycleSPFA", "distance/negativeCycleBellmanFord"],
+        ["search/dijkstra", "search/uniformCost"],
+    ]
+    let peers = operation.family == "path" && pair?.count == 2 ? ["path/dijkstra", "path/astar", "path/bidirectional"] : groups.first { $0.contains(op) } ?? []
+    return Array(peers.filter { $0 != op }.prefix(2))
+}
+
+private func locate(_ path: String, _ anchor: String, _ note: String, root: URL) -> Location? {
+    guard let contents = try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8),
+        let line = contents.components(separatedBy: "\n").firstIndex(where: { $0.contains(anchor) })
+    else { return nil }
+    return Location(file: path, line: line + 1, note: note)
+}
+
+private func implementation(_ operation: GraphOperation, _ issue: Issue, root: URL) -> Location? {
+    if issue.rule == "saved path accepted a different source" {
+        return locate(
+            "Sources/Graphs/AlgorithmDefinitions/SingleSourceShortestPath.swift",
+            "if let savedSource = self.source",
+            "Check the requested source before following predecessor edges.",
+            root: root
+        )
+    }
+    let op = operation.id
+    let spec: (String, String, String)
+    switch (op, issue.rule) {
+        case ("path/astarAdmissible", "path costs differ"), ("path/astarUntilAny", "path costs differ"):
+            spec = ("ShortestPath/AStar", "labels.record(newCost, at: neighbor", "Inspect whether the improved estimate reopens a previously expanded vertex.")
+        case ("color/dsatur", "improper coloring"):
+            spec = ("Coloring/DSaturColoring", "let neighbors = adjacency[nextVertex]", "Inspect the conflicting endpoints during color selection.")
+        case ("color/welshPowell", "improper coloring"):
+            spec = ("Coloring/WelshPowellColoring", "let neighbors = adjacency[otherVertex]", "Inspect the neighbors used to build this color class.")
+        case ("communities/louvain", "reported modularity differs from the partition"):
+            spec = (
+                "CommunityDetection/LouvainCommunityDetection", "modularity = (Double(internalArcs)", "Compare the internal edge count and community volumes."
+            )
+        case ("ordering/smallestLast", "did not remove a minimum-degree vertex"):
+            spec = ("VertexOrdering/SmallestLastVertexOrdering", "func removeIncidence", "Inspect degree updates preceding the observed removal.")
+        case ("path/bidirectional", "wrong vertex endpoints"):
+            spec = ("ShortestPath/BidirectionalDijkstra", "while let optionalEdge = forwardPredecessors", "Inspect endpoint reconstruction on both halves.")
+        case ("path/hierarchy", "incorrect distance"):
+            spec = ("ShortestPath/ContractionHierarchyQuery", "public func shortestDistance(", "Trace the upward search on this ordered pair.")
+        case ("path/hierarchy", "path costs differ"):
+            spec = (
+                "ShortestPath/ContractionHierarchyPreprocessing", "func cheapestOriginalEdge(",
+                "Compare original edge identities and costs during shortcut unpacking."
+            )
+        case ("components/dfsDirected", "incorrect component partition"):
+            spec = (
+                "ConnectedComponents/DFSConnectedComponents", "in graph.weakIncidences", "Check that the traversal reaches both endpoints of a directed edge."
+            )
+        case ("properties/bipartiteBFSDirected", _), ("properties/bipartiteDFSDirected", _):
+            let traversal = op == "properties/bipartiteBFSDirected" ? "BFS" : "DFS"
+            spec = (
+                "GraphProperties/Bipartite/\(traversal)BipartitePropertyAlgorithm", "in graph.weakIncidences", "Check color assignments across incoming edges."
+            )
+        case ("properties/bipartite", "incorrect bipartite decision"):
+            spec = (
+                "GraphProperties/Bipartite/DFSBipartitePropertyAlgorithm", "else if color[neighbor] == currentColor",
+                "Inspect the coloring conflict in the bipartite traversal."
+            )
+        default: return nil
+    }
+    return locate("Sources/Graphs/AlgorithmImplementations/" + spec.0 + ".swift", spec.1, spec.2, root: root)
+}
+
+func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Issue, root: URL) -> Presentation<Input> {
+    let op = operation.id
+    let edges = input.edges.enumerated().map { id, e in "#\(id) \(e.source) → \(e.target) (weight \(e.weight), capacity \(e.capacity))" }
+    let summary = "Vertices `\(Array(input.vertices))`. Edges in insertion order · " + (edges.isEmpty ? "none" : edges.joined(separator: ", "))
+    var details: [String] = []
+    if op == "path/hierarchy" { details.append("Contraction ranks by vertex · `\(input.order)`") }
+    if let h = input.heuristic { details.append("Heuristic estimates by vertex · `\(h)`") }
+    if let grid = input.grid { details.append("Grid width \(grid.width), row-major cell IDs by vertex · `\(grid.cells)`") }
+    if op == "traversal/bestFirst" || op == "distance/bfsFiltered" { details.append("Ranks by vertex · `\(input.order)`") }
+
+    var comparisonInput = input
+    if operation.family == "path", operation.profile.query != .multiGoal, let pair = issue.pair, pair.count == 2 {
+        comparisonInput.source = pair[0]
+        comparisonInput.target = pair[1]
+    }
+    let anchor = "(\"\(operation.family)\", \"\(operation.strategy)\")"
+    let probe = ["Paths", "Search", "Networks", "Analysis"].lazy.compactMap {
+        locate("Verification/Sources/GraphProbe/\($0).swift", anchor, "Swift probe call", root: root)
+    }.first
+    return Presentation(
+        summary: summary,
+        query: query(operation, input, issue.pair),
+        details: details,
+        comparisons: peerOperations(operation, issue.pair).map { ($0, comparisonInput) },
+        inspect: implementation(operation, issue, root: root),
+        probe: probe
+    )
+}

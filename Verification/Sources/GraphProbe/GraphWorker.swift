@@ -1,0 +1,23 @@
+import VerificationEngine
+import VerificationModel
+
+extension GraphOperation {
+    var worker: WorkerOperation {
+        WorkerOperation(id, setup: Fixture.init) { fixture in
+            switch lane {
+                case .paths: try fixture.pathResult(family, strategy)
+                case .search: try fixture.searchResult(family, strategy)
+                case .networks: try fixture.networkResult(family, strategy)
+                case .analysis: try fixture.analysisResult(family, strategy)
+            }
+        }
+    }
+}
+
+/// Explicit handlers can supply a scenario-specific fixture or register an independent algorithm.
+/// The rest of the graph catalog uses the shared adjacency-list fixture.
+func graphWorkers(custom: [WorkerOperation] = []) throws -> WorkerRegistry {
+    let customIDs = Set(custom.map(\.id))
+    let standard = GraphOperation.all.filter { !customIDs.contains($0.id) }.map(\.worker)
+    return try WorkerRegistry(standard + custom)
+}

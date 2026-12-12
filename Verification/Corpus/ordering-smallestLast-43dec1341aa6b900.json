@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "operation": "ordering/smallestLast",
+  "input": {
+    "count": 5,
+    "edges": [
+      {
+        "source": 0,
+        "target": 3,
+        "weight": 0,
+        "capacity": 1
+      },
+      {
+        "source": 1,
+        "target": 3,
+        "weight": 0,
+        "capacity": 1
+      },
+      {
+        "source": 2,
+        "target": 4,
+        "weight": 0,
+        "capacity": 1
+      }
+    ],
+    "order": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "source": null,
+    "target": null,
+    "parameter": 0
+  },
+  "seed": 72601,
+  "failure": "did not remove a minimum-degree vertex",
+  "output": [
+    3,
+    4,
+    2,
+    1,
+    0
+  ]
+}
