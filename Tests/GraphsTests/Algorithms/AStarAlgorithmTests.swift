@@ -2,6 +2,26 @@
     @testable import Graphs
     import Testing
 
+    @Test func reopensAnExpandedVertexWhenAnAdmissibleHeuristicIsInconsistent() {
+        var graph = AdjacencyList()
+        let source = graph.addVertex()
+        let junction = graph.addVertex()
+        let detour = graph.addVertex()
+        let goal = graph.addVertex()
+        graph.addEdge(from: source, to: junction) { $0.weight = 8 }
+        graph.addEdge(from: source, to: detour) { $0.weight = 0 }
+        graph.addEdge(from: detour, to: junction) { $0.weight = 2 }
+        graph.addEdge(from: junction, to: goal) { $0.weight = 8 }
+        graph.addEdge(from: source, to: goal) { $0.weight = 14 }
+
+        let result = graph.shortestPath(
+            from: source,
+            to: goal,
+            using: .aStar(weight: .property(\.weight), heuristic: .init { v, _ in v == detour ? 10 : 0 })
+        )
+        #expect(result?.vertices == [source, detour, junction, goal])
+    }
+
     #if canImport(simd)
         import simd
 
