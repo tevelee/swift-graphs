@@ -130,6 +130,7 @@
         private enum Element {
             case node(Int)
             case edge(Int)
+            case other
         }
 
         var nodes: [(id: String, values: Values)] = []
@@ -140,7 +141,7 @@
         var nodeKeys: [String: Key] = [:]
         var edgeKeys: [String: Key] = [:]
 
-        /// The nodes and edges whose end has not been reached. A node can contain a nested graph.
+        /// Only the immediate parent owns a data element. A node can also contain ports and nested graphs.
         private var openElements: [Element] = []
         private var dataKey: String?
         private var openKey: (id: String, domain: String, key: Key)?
@@ -158,16 +159,18 @@
             qualifiedName qName: String?,
             attributes attributeDict: [String: String]
         ) {
+            var element = Element.other
+            defer { openElements.append(element) }
             guard Self.isGraphML(namespaceURI) else { return }
             switch elementName {
                 case "node":
                     if let id = attributeDict["id"] {
-                        openElements.append(.node(nodes.count))
+                        element = .node(nodes.count)
                         nodes.append((id, [:]))
                     }
                 case "edge":
                     if let source = attributeDict["source"], let target = attributeDict["target"] {
-                        openElements.append(.edge(edges.count))
+                        element = .edge(edges.count)
                         edges.append((source, target, [:]))
                     }
                 case "key":
@@ -193,10 +196,9 @@
         }
 
         func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+            _ = openElements.popLast()
             guard Self.isGraphML(namespaceURI) else { return }
             switch elementName {
-                case "node", "edge":
-                    _ = openElements.popLast()
                 case "key":
                     guard let (id, domain, key) = openKey else { return }
                     declaredKeys.insert(id)
@@ -216,7 +218,7 @@
                     switch openElements.last {
                         case .node(let index): nodes[index].values[dataKey] = text
                         case .edge(let index): edges[index].values[dataKey] = text
-                        case nil: break
+                        case .other, nil: break
                     }
                     self.dataKey = nil
                 default:

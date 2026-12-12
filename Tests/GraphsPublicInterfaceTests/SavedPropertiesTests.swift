@@ -189,6 +189,26 @@
             #expect(restored.edges == ["Graz → Vienna: 0.0"])
         }
 
+        @Test func graphMLNestedDataStaysWithItsOwner() throws {
+            let text = """
+                <graphml>
+                  <key id="c" for="all" attr.name="City" attr.type="string"/>
+                  <graph edgedefault="directed">
+                    <node id="a">
+                      <data key="c">Graz</data>
+                      <port name="p"><data key="c">Port</data></port>
+                      <graph edgedefault="directed">
+                        <data key="c">Graph</data>
+                        <node id="b"><data key="c">Vienna</data></node>
+                      </graph>
+                    </node>
+                  </graph>
+                </graphml>
+                """
+            let restored = try contents(of: text, using: .graphML())
+            #expect(restored.vertices == ["Graz, no note", "Vienna, no note"])
+        }
+
         // MARK: - Files from other tools
 
         @Test(arguments: ["graph", "port", "hyperedge"])
