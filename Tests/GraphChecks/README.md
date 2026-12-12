@@ -1,6 +1,15 @@
 # Shared graph checks
 
-Keep the definition of a correct answer here. Swift Testing, the isolated worker verifier and the instrumented algorithm fuzzer supply inputs and report failures in their own formats. The code here depends only on the Swift standard library. The Swift 6.2 root manifest builds it directly for tests. Standalone tools use the local manifest in this directory. The Graphs product has no dependency on either target.
+[Unified graph verification](../../Verification/Overview.md) shows how the runners use the same path example. This directory owns the parts of a check that can be expressed in terms of the original input and a returned result.
+
+| Source | Responsibility |
+|---|---|
+| [GraphSpec.swift](Sources/GraphChecks/GraphSpec.swift) | Store a vertex count and ordered arcs with separate weights and capacities. A position in the arc array identifies one edge. |
+| [Reference.swift](Sources/GraphChecks/Reference.swift) | Calculate hop counts, components, bridges, cuts, forests, cliques and loopless routes independently of Graphs. |
+| [ShortestPaths.swift](Sources/GraphChecks/ShortestPaths.swift) | Compute bounded walk costs and detect reachable negative cycles. Check a returned `Route` against the original arcs and report a `PathIssue` with a stable rule and evidence. |
+| [PathExample.swift](Sources/GraphChecks/PathExample.swift) | Keep small, nonnegative shortest-path queries that Swift Testing, the isolated verifier and the algorithm fuzzer all exercise. |
+
+The [root manifest](../../Package@swift-6.2.swift) compiles these sources for the property tests. The [local package](Package.swift) exposes them to the two standalone tools. Keep this module independent of Graphs, Testing, the worker protocol and libFuzzer.
 
 ## Adding a check
 

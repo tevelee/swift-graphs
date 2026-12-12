@@ -1,0 +1,100 @@
+# Unified graph verification
+
+Start with the quick profile from the repository root using Swift 6.2 or newer.
+
+```sh
+Verification/run --profile quick
+```
+
+This runs the all-traits property tests and, when present, the isolated Swift verifier. Use `swift test` for the ordinary library suite. The launcher selects verification checks, so a successful quick run covers only part of the full test suite.
+
+## Choose a runner
+
+| What do you want to check? | Command | What it does |
+|---|---|---|
+| A graph or algorithm contract during development | `Verification/run --runner properties --profile quick` | Swift Testing and PropertyBased generate typed inputs, shrink failures and check small graphs exhaustively. |
+| A strategy that might hang or crash | `Verification/run --runner verifier --profile ci` | The verifier chooses new combinations of graph features and sends generated and saved queries to isolated Swift workers. |
+| Agreement with an independent library | `Verification/run --runner atlas` | Python and NetworkX compare a fixed catalog of graph topologies with results from the Swift worker. |
+| Code paths that generated graphs rarely exercise | `Verification/run --runner fuzz FuzzAlgorithms 60` | libFuzzer mutates bytes under AddressSanitizer and keeps inputs that reach new code. |
+| Parser failures or lost graph structure | `Verification/run --runner fuzz FuzzReaders 60` | Exercises JSON, DOT and GraphML readers and checks round trips, including endpoint identity and multiplicity. |
+
+[The launcher](run) and [property tests](../PropertyTesting/README.md) live in [#21](https://github.com/tevelee/swift-graphs/pull/21). [#22](https://github.com/tevelee/swift-graphs/pull/22) adds the verifier and Atlas driver, documented in `Verification/README.md`. [#23](https://github.com/tevelee/swift-graphs/pull/23) adds the two targets described in `Fuzzing/README.md`. Each standalone package can run without the other.
+
+## What the runners share
+
+[GraphChecks](../Tests/GraphChecks/README.md) describes the input, computes expected answers from the original edges and validates results. It depends only on the Swift standard library. The [root manifest](../Package@swift-6.2.swift) compiles these sources for the property tests. The standalone tools import the same sources through a [local package](../Tests/GraphChecks/Package.swift). Library clients still depend only on the `Graphs` product.
+
+```mermaid
+flowchart TD
+    P[PropertyBased generators] --> G[GraphSpec and query]
+    V[Verifier scenarios and saved cases] --> G
+    F[FuzzAlgorithms byte decoder] --> G
+    G --> R[Independent reference calculation]
+    G --> A[Public Graphs API]
+    A --> I[Map descriptors back to input IDs]
+    R --> C[Shared result checks]
+    I --> C
+    C --> O[Runner reports or reduces the failure]
+```
+
+The diagram follows an algorithm query. Runners select the checks that apply to each operation. The Atlas comparison computes its expected answers in NetworkX. Reader fuzzing keeps raw bytes so that malformed input can reach the parser. Event streams, storage edits and other specialized contracts stay with the runner that understands them.
+
+### A shortest path with parallel edges
+
+The first [shared example](../Tests/GraphChecks/Sources/GraphChecks/PathExample.swift) asks for a path from vertex 0 to vertex 2. Vertex 3 is isolated.
+
+| Edge ID | Source | Destination | Weight |
+|---|---:|---:|---:|
+| 0 | 0 | 1 | 9 |
+| 1 | 0 | 1 | 1 |
+| 2 | 1 | 2 | 1 |
+
+Both edge sequences `[0, 2]` and `[1, 2]` visit vertices `[0, 1, 2]`. Their costs are 10 and 2. Comparing only the vertices would miss a wrong choice of parallel edge.
+
+[The path checker](../Tests/GraphChecks/Sources/GraphChecks/ShortestPaths.swift) verifies reachability, declared endpoints, vertex order and each original edge ID. It sums the actual edge weights and accepts any route that attains the independent optimum. [Checker tests](../Tests/GraphsPropertyTests/GraphChecksTests.swift) cover ties, unknown IDs, broken walks and unreachable destinations.
+
+Swift Testing runs this query alongside generated examples. The verifier expands the shared cases for each strategy listed in its shortest-path suite. The algorithm fuzzer runs them before mutation. Adding a suitable query to `PathExample.regressions` gives all three runners the same concrete regression.
+
+## Profiles and prerequisites
+
+| Profile | Standard property iterations | Generated inputs per verifier scenario | Verifier seed | Seconds per fuzz target with `--runner all` |
+|---|---:|---:|---|---:|
+| `quick` (default) | 8 | 8 | 42 | 5 |
+| `ci` | 100 | 50 | 72601 | 15 |
+| `nightly` | 2,000 | 500 | Fresh each run | 300 |
+
+`PROPERTY_ITERATIONS` overrides the standard property budget. [Certificate checks](../Tests/GraphsPropertyTests/CertificateProperties.swift) use one fifth of that budget with a minimum of 20. The nightly profile also raises the bounds for exhaustive checks. The verifier replays fixed cases in addition to its generated budget. Its seed controls only verifier generation.
+
+```sh
+Verification/run --profile ci --only shortest-paths
+Verification/run --runner all --profile quick
+```
+
+Use `--only shortest-paths` with a common profile to focus the two Swift runners. Other selectors such as `--only path/dijkstra` and flags such as `--replay` go directly to the verifier. Put `--runner` first when selecting one tool.
+
+`--runner all` runs the available tools in order and stops at the first failure. It reports absent packages. Selecting a missing runner explicitly fails. When both packages are present, install NetworkX 3.6.1 in a Python 3.11+ environment and set `PYTHON` to that interpreter. For fuzzing, use the official Swift 6.3 Linux image or set `SWIFT` to a swift.org compiler with libFuzzer. Ordinary property and verifier runs need neither Python nor the sanitizer runtime.
+
+To compare with NetworkX locally, use an interpreter that has the pinned version installed. The [Atlas driver](https://github.com/tevelee/swift-graphs/pull/22) accepts a single topology index for focused checks.
+
+```sh
+python3 -m venv Verification/.venv
+Verification/.venv/bin/python -m pip install 'networkx==3.6.1'
+PYTHON=Verification/.venv/bin/python Verification/run --runner atlas --index 42
+```
+
+## Reproduce a failure
+
+| Source | Save | How to replay |
+|---|---|---|
+| Swift property | Test name, printed seed and reduced input | Use the [printed command](../PropertyTesting/README.md#reproduce-a-failure) with `PROPERTY_SEED` and the same traits. |
+| Isolated verifier | Reduced JSON, or the original input after a crash or timeout | Run `Verification/run --replay Suites/shortest-paths.json` for a checked-in example. Relative paths start in `Verification/`. |
+| NetworkX | Atlas index, operation and JSON request | Run `Verification/run --runner atlas --index 42` with the reported index. |
+| libFuzzer | Exact artifact bytes and target name | Run `Verification/run --runner fuzz FuzzReaders --replay Fuzzing/Corpus/Readers/combining-mark`. File paths start in the caller's working directory. |
+
+Keep a small permanent regression once the defect is understood. A concrete query survives changes to the generator. Keep worker-specific records in `Verification/Corpus/` and parser bytes in `Fuzzing/Corpus/Readers/`. Use the [guide to adding a check](../Tests/GraphChecks/README.md#adding-a-check) when the same rule applies across runners.
+
+## Continuous integration
+
+The workflows run separately so each job installs only its own dependencies. [Regular CI](../.github/workflows/ci.yml) runs the property target on supported toolchains. [Graph properties](../.github/workflows/properties.yml) also tests the minimal package and each independent SwiftPM trait. Scheduled and manual runs include the larger property campaign.
+
+The algorithm workflow runs the verifier and Atlas comparison on relevant changes. The fuzz workflow runs short campaigns on changes to the harness, launcher, shared checks or workflow. Both schedule longer runs and retain failure artifacts. A local `ci` profile selects input budgets. GitHub Actions also runs the build matrix, tool tests and artifact handling.
