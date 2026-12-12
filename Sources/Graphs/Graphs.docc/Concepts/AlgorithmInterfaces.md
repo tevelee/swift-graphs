@@ -81,6 +81,20 @@ let path = graph.shortestPath(
 )
 ```
 
+When only the cost is needed, use `shortestDistance`. Dijkstra stops at the first qualifying vertex it settles. A* also accepts a goal predicate when its heuristic estimates the distance to the nearest goal.
+
+```swift
+let trains = InlineGraph(edges: [("Depot", "Junction"), ("Junction", "Terminal")])
+let fare = trains.shortestDistance(from: "Depot", to: "Terminal", using: .dijkstra(weight: .uniform(3)))
+// fare == 6
+
+let nearest = trains.shortestDistance(
+    from: "Depot", until: { $0 == "Junction" || $0 == "Terminal" },
+    using: .dijkstra(weight: .uniform(3))
+)
+// nearest == 3
+```
+
 ### Traversal Algorithms
 
 ```swift

@@ -133,6 +133,24 @@ network.unweightedDistances(fromAnyOf: ["depot", "terminal"], storingIn: &distan
 precondition(distances["terminal"] == 0 && distances["junction"] == 1)
 ```
 
+### Reusing a cost through a graph view
+
+A filtered, reversed, or undirected view can adapt a cost defined on its base graph. For a road with a toll of 7, the return journey uses the same stored road descriptor.
+
+```swift
+var roads = AdjacencyList()
+let a = roads.addVertex()
+let b = roads.addVertex()
+if let road = roads.addEdge(from: a, to: b) {
+    let fare = CostDefinition<AdjacencyList, Int>.map([road: 7], default: 1)
+    let walk = roads.undirected()
+    let distances = walk.shortestDistances(from: b, using: .dijkstra(weight: walk.costFromBase(fare)))
+    precondition(distances[a] == 7)
+}
+```
+
+The adapted cost reads the base of the view passed at evaluation time. A departure fee based on the stored source therefore uses the same source in either direction. For a fee based on the direction of travel, define the cost on the view and use its `source(of:)`.
+
 ### Writing a field of an existing collection
 
 When the application already owns records, project a writable field of those

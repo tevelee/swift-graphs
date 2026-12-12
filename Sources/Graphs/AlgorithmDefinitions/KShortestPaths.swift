@@ -25,7 +25,7 @@ public protocol KShortestPathsAlgorithm<Graph, Weight>: AlgorithmObserving {
     ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>]
 }
 
-extension IncidenceGraph where VertexDescriptor: Equatable {
+extension IncidenceGraph {
     public func kShortestPaths<Weight: AdditiveArithmetic & Comparable>(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,

@@ -22,7 +22,12 @@ extension EdgeInsertion: Sendable where Vertex: Sendable, Edge: Sendable {}
 public protocol EdgeStorage {
     associatedtype Vertex: Hashable
     associatedtype Edge: Hashable
+    /// The sequence returned when enumerating all live edges.
     associatedtype Edges: Sequence<Edge>
+    /// The sequence of edges leaving one vertex.
+    associatedtype OutgoingEdges: Sequence<Edge> = Edges
+    /// The sequence of edges entering one vertex.
+    associatedtype IncomingEdges: Sequence<Edge> = Edges
 
     mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge
     /// Inserts an edge and reports any existing edges the insertion removes.
@@ -48,9 +53,9 @@ public protocol EdgeStorage {
     var edgeCount: Int { get }
 
     // Incidence operations
-    func outgoingEdges(of vertex: Vertex) -> Edges
+    func outgoingEdges(of vertex: Vertex) -> OutgoingEdges
     func outDegree(of vertex: Vertex) -> Int
-    func incomingEdges(of vertex: Vertex) -> Edges
+    func incomingEdges(of vertex: Vertex) -> IncomingEdges
     func inDegree(of vertex: Vertex) -> Int
 }
 

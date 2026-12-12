@@ -70,7 +70,20 @@ let graph = StorageBackedAdjacencyList(
 )
 ```
 
-This is what the default initializer does. Drop the wrapper if you never run an algorithm that needs incoming edges (Kosaraju, Tarjan SCC, reverse-BFS, edge betweenness, etc.).
+The default adjacency list uses this wrapper. A client store can also keep its own full-edge sequence. For example, if `ArrayEdgeStore.edges()` returns `[Int]`, the cached graph still returns that array.
+
+```swift
+var graph = StorageBackedAdjacencyList(edgeStorage: ArrayEdgeStore().cacheInOutEdges())
+let a = graph.addVertex()
+let b = graph.addVertex()
+graph.addEdge(from: a, to: b)
+let all: [Int] = graph.edges()
+precondition(Array(graph.incomingEdges(of: b)) == all)
+```
+
+The cache builds its incoming and outgoing ordered sets in the order of the base store’s `edges()`. Subsequent insertions append to the affected buckets and removals preserve the order of surviving edges.
+
+`EdgeStorage.OutgoingEdges` and `EdgeStorage.IncomingEdges` both default to `Edges`, so a store can keep returning one collection type for all three queries. In generic client code that returns `store.incomingEdges(of:)`, declare the return type as `S.IncomingEdges`. A caller that specifically requires that sequence to be `S.Edges` can add `where S.IncomingEdges == S.Edges`.
 
 ## Property maps
 

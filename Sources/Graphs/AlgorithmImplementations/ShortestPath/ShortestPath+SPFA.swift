@@ -56,6 +56,7 @@
             let spfa = SPFA(on: graph, edgeWeight: weight)
             let result = spfa.shortestPathsFromSource(source, observation: observation)
             return SingleSourceShortestPaths(
+                source: source,
                 distances: result.distances,
                 predecessors: result.predecessors,
                 hasNegativeCycle: result.hasNegativeCycle

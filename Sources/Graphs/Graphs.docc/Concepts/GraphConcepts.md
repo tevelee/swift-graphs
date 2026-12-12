@@ -81,10 +81,15 @@ var ugraph = AdjacencyList()
 let a = ugraph.addVertex { $0.label = "A" }
 let b = ugraph.addVertex { $0.label = "B" }
 
-// Simulate undirected by adding edges in both directions
 ugraph.addEdge(from: a, to: b)
-ugraph.addEdge(from: b, to: a)
+let trail = ugraph.undirected()
+let cached = trail.memoized()
+assert(!cached.isCyclic())
 ```
+
+A graph conforming to ``UndirectedIncidenceGraph`` gives both oriented incidences of an edge the same identity. Memoization, reversal and computed properties preserve that identity. Filter the directed base before calling `undirected()` to select the same roads in both directions. An edge predicate on an already oriented view can select a single direction.
+
+Filtered, reversed and undirected views expose the base properties of retained vertices and edges. A filter over a bidirectional graph also exposes incoming incidences, so you can reverse the filtered result.
 
 ## Graph Terminology
 
@@ -341,6 +346,20 @@ protocol PropertyGraph: Graph {
 let name = graph[vertex].label
 let distance = graph[edge].weight
 ```
+
+### Bipartite graphs and matching
+
+When an existing graph represents eligibility between two sets, `bipartiteView()` validates the partition in either edge direction. Matching returns the original descriptors, so callers can use them with the original graph and its property maps.
+
+```swift
+let eligibility = InlineGraph(edges: [("Ana", "Morning"), ("Bo", "Morning"), ("Bo", "Evening")])
+if let assignments = eligibility.bipartiteView() {
+    let shifts = assignments.maximumMatching() // Requires the Optimization trait.
+    print(shifts.partner(of: "Ana")) // Optional("Morning")
+}
+```
+
+Each weak component starts with its first vertex on the left. A self-loop or odd cycle makes the view initializer return `nil`. Rebuild the view after changing topology through a shared reference.
 
 ## When to Use Which Protocol?
 

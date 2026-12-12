@@ -31,6 +31,27 @@
         }
     }
 
+    extension ShortestDistanceAlgorithm {
+        /// Uses nonnegative costs and a consistent heuristic that is zero at every goal.
+        @_disfavoredOverload
+        @inlinable
+        public static func aStar<Graph, Weight>(weight: CostDefinition<Graph, Weight>, heuristic: Heuristic<Graph, Weight>) -> Self
+        where Self == AStarShortestPathAlgorithm<Graph, Weight, Weight, Weight> {
+            .init(weight: weight, heuristic: heuristic, calculateTotalCost: +)
+        }
+
+        /// Orders the frontier with a caller-provided total score and returns the travel cost to the goal.
+        @_disfavoredOverload
+        @inlinable
+        public static func aStar<Graph, Weight, HScore, FScore>(
+            weight: CostDefinition<Graph, Weight>,
+            heuristic: Heuristic<Graph, HScore>,
+            calculateTotalCost: @escaping (Weight, HScore) -> FScore
+        ) -> Self where Self == AStarShortestPathAlgorithm<Graph, Weight, HScore, FScore> {
+            .init(weight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
+        }
+    }
+
     extension ShortestPathAlgorithm {
         /// Creates an A* shortest path algorithm with custom cost calculation.
         ///
@@ -120,20 +141,32 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            let sequence = AStar(
-                on: graph,
-                from: source,
-                edgeWeight: weight,
-                heuristic: heuristic,
-                calculateTotalCost: calculateTotalCost
-            ).makeIterator(observation: observation)
-            var iterator = sequence
-            while let result = iterator.next() {
-                guard condition(result.currentVertex) else { continue }
-                let destination = result.currentVertex
-                return result.reconstructedPath(to: destination, in: graph)
-            }
-            return nil
+            guard let result = firstGoal(from: source, until: condition, in: graph, observation: observation) else { return nil }
+            return result.reconstructedPath(to: result.currentVertex, in: graph)
+        }
+
+        @inlinable
+        func firstGoal(
+            from source: Graph.VertexDescriptor,
+            until isGoal: (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> AStar<Graph, Weight, HScore, FScore>.Result? {
+            let search = AStar(on: graph, from: source, edgeWeight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
+            return IteratorSequence(search.makeIterator(observation: observation)).first { isGoal($0.currentVertex) }
+        }
+    }
+
+    extension AStarShortestPathAlgorithm: ShortestDistanceAlgorithm {
+        /// Returns the travel cost at the first goal reached by the search.
+        @inlinable
+        public func shortestDistance(
+            from source: Graph.VertexDescriptor,
+            until isGoal: (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> Weight? {
+            firstGoal(from: source, until: isGoal, in: graph, observation: observation)?.currentDistance()
         }
     }
 

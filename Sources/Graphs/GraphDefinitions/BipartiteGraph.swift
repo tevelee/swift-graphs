@@ -85,7 +85,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         bipartition() != nil
     }
 
-    /// Attempts to partition the graph into two sets if it's bipartite.
+    /// Attempts to partition the graph into two sets, treating each edge as a constraint in either direction.
+    /// The first vertex of each weak component starts in the left partition.
     ///
     /// - Returns: A bipartition if the graph is bipartite, `nil` otherwise
     @inlinable
@@ -94,8 +95,12 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         var leftVertices: [VertexDescriptor] = []
         var rightVertices: [VertexDescriptor] = []
 
+        let incoming = predecessorIndex()
+        let members = Array(vertices())
+        guard Set(members).isSuperset(of: incoming.keys) else { return nil }
+
         // Try to color each connected component
-        for vertex in vertices() where color[vertex] == nil {
+        for vertex in members where color[vertex] == nil {
             // Start BFS from this vertex
             var queue: Deque<VertexDescriptor> = [vertex]
             color[vertex] = .left
@@ -105,9 +110,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
                 let currentColor = color[current]!
                 let nextColor = currentColor.opposite
 
-                for edge in outgoingEdges(of: current) {
-                    guard let neighbor = destination(of: edge) else { continue }
-
+                for neighbor in chain(successors(of: current), incoming[current, default: []]) {
                     if let existingColor = color[neighbor] {
                         // If neighbor is already colored with the same color, graph is not bipartite
                         if existingColor == currentColor {

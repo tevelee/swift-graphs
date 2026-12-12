@@ -135,8 +135,8 @@ let result = graph.shortestPaths(
     using: .spfa(weight: .property(\.weight))
 )
 
-// Access results
-if let path = result.path(from: source, to: destination, in: graph) {
+// Reconstruct routes from the saved source without running the search again.
+if let path = result.path(to: destination, in: graph) {
     print(path.vertices)
 }
 

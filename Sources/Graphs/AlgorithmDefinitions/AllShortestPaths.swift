@@ -82,7 +82,7 @@ extension AllShortestPathsUntilAlgorithm where Graph.VertexDescriptor: Equatable
     }
 }
 
-extension IncidenceGraph where VertexDescriptor: Equatable {
+extension IncidenceGraph {
     /// Finds all shortest paths from source until a condition is met using the specified algorithm.
     ///
     /// - Parameters:

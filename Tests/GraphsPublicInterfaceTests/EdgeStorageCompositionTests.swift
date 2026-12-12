@@ -1,0 +1,94 @@
+import Graphs
+import Testing
+
+private struct ArrayEdgeStore: EdgeStorage {
+    typealias Vertex = OrderedVertexStorage.Vertex
+    typealias Edge = Int
+    private var rows: [(edge: Edge, source: Vertex, destination: Vertex)] = []
+    private var retired: [Edge] = []
+
+    mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge {
+        let edge = retired.popLast() ?? rows.count
+        rows.append((edge, source, destination))
+        return edge
+    }
+
+    mutating func remove(edge: Edge) {
+        guard let index = rows.firstIndex(where: { $0.edge == edge }) else { return }
+        retired.append(rows.remove(at: index).edge)
+    }
+
+    func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)? {
+        rows.first { $0.edge == edge }.map { ($0.source, $0.destination) }
+    }
+
+    var edgeCount: Int { rows.count }
+    func edges() -> [Edge] { rows.map(\.edge) }
+    func outgoingEdges(of vertex: Vertex) -> [Edge] { rows.filter { $0.source == vertex }.map(\.edge) }
+    func incomingEdges(of vertex: Vertex) -> ArraySlice<Edge> { rows.filter { $0.destination == vertex }.map(\.edge)[...] }
+    func outDegree(of vertex: Vertex) -> Int { outgoingEdges(of: vertex).count }
+    func inDegree(of vertex: Vertex) -> Int { incomingEdges(of: vertex).count }
+}
+
+struct EdgeStorageCompositionTests {
+    @Test func cachedAndUncachedClientStoresPreserveOrderAndReusedDescriptors() throws {
+        func exercise<S: EdgeStorage>(_ storage: S) throws where S.Vertex == OrderedVertexStorage.Vertex, S.Edge == Int {
+            var graph = StorageBackedAdjacencyList(edgeStorage: storage)
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let c = graph.addVertex()
+            let one = graph.addEdge(from: a, to: b)
+            let two = graph.addEdge(from: a, to: b)
+            let first = try #require(one)
+            let second = try #require(two)
+            #expect(Array(graph.outgoingEdges(of: a)) == [first, second])
+            #expect(Array(graph.incomingEdges(of: b)) == [first, second])
+
+            graph.remove(edge: first)
+            let replacement = graph.addEdge(from: c, to: b)
+            #expect(replacement == first)
+            #expect(Array(graph.edges()) == [second, first])
+            #expect(Array(graph.outgoingEdges(of: a)) == [second])
+            #expect(Array(graph.incomingEdges(of: b)) == [second, first])
+            #expect(graph.source(of: first) == c)
+            graph.remove(vertex: b)
+            #expect(graph.edgeCount == 0)
+            #expect(graph.outDegree(of: c) == 0)
+        }
+
+        try exercise(ArrayEdgeStore())
+        try exercise(ArrayEdgeStore().cacheInOutEdges())
+    }
+
+    @Test func aCacheUsesTheArrayFromAPrepopulatedStoreAndBuildsItsOwnBuckets() {
+        var vertices = OrderedVertexStorage()
+        let a = vertices.addVertex()
+        let b = vertices.addVertex()
+        var storage = ArrayEdgeStore()
+        let first = storage.addEdge(from: a, to: b)
+        let loop = storage.addEdge(from: b, to: b)
+        let cached = storage.cacheInOutEdges()
+        let all: [Int] = cached.edges()
+        #expect(all == [first, loop])
+        #expect(Array(cached.incomingEdges(of: b)) == all)
+        #expect(Array(cached.outgoingEdges(of: b)) == [loop])
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_BIPARTITE_GRAPH
+        @Test func bipartiteGraphForwardsTheStoresOwnIncidenceTypes() {
+            var graph = StorageBackedBipartiteAdjacencyList(
+                vertexStorage: OrderedVertexStorage(),
+                edgeStorage: ArrayEdgeStore(),
+                vertexPropertyStorage: DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>(defaultValue: .init()),
+                edgePropertyStorage: DictionaryPropertyMap<Int, EdgePropertyValues>(defaultValue: .init())
+            )
+            let left = graph.addVertex(to: .left)
+            let right = graph.addVertex(to: .right)
+            graph.addEdge(from: left, to: right)
+            let outgoing: [Int] = graph.outgoingEdges(of: left)
+            let incoming: ArraySlice<Int> = graph.incomingEdges(of: right)
+            #expect(outgoing == [0])
+            #expect(Array(incoming) == outgoing)
+        }
+    #endif
+}

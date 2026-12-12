@@ -73,6 +73,17 @@ let result = graph.traverse(
 )
 ```
 
+A caller can also configure a search after attaching an observer. The returned search keeps the handler and the original search can still be reused with its original policy.
+
+```swift
+let observed = BFSSearch<AdjacencyList>()
+    .observing(.vertexDiscovered) { print($0) }
+let restricted = observed.configuring { search in
+    search.allowingTraversal { _, to in to != blockedVertex }
+}
+let visits = graph.search(from: source, using: restricted)
+```
+
 Repeated traversal policies are evaluated in attachment order with veto
 semantics. Evaluation stops at the first `false` result.
 
@@ -138,8 +149,23 @@ public enum Event {
 observation?.receive(.vertexExamined(vertex))
 ```
 
-The shared `ObservedAlgorithm` wrapper forwards observations through graph-level
-algorithm protocols. Algorithm implementations do not implement composition.
+A client package that defines an operation can add it to `ObservedAlgorithm` with a conditional conformance. The wrapper supplies the base strategy and combines its attached handlers with the observer passed for this invocation.
+
+```swift
+protocol EdgeCountStrategy: AlgorithmObserving {
+    func count(in graph: AdjacencyList, observation: AlgorithmObservation<Event>?) -> Int
+}
+
+extension ObservedAlgorithm: EdgeCountStrategy where Base: EdgeCountStrategy {
+    func count(in graph: AdjacencyList, observation: AlgorithmObservation<Event>?) -> Int {
+        withObservation(observation) { base, combined in
+            base.count(in: graph, observation: combined)
+        }
+    }
+}
+```
+
+Every conforming strategy can now use `counter.observing { print($0) }.count(in: graph, observation: nil)`. The forwarding closure returns the operation’s result and propagates any error it throws.
 
 ## See Also
 

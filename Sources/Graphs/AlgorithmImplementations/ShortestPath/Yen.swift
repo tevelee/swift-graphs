@@ -125,9 +125,6 @@
             var result = [first]
             var candidates = PriorityQueue<PriorityItem>()
             var seen: Set<[Edge]> = [first.edges]
-            let spurWeight = CostDefinition<FilteredGraphView<Graph>, Weight> { edge, view in
-                edgeWeight.costToExplore(edge, view.base)
-            }
 
             while result.count < k {
                 let previous = result[result.count - 1]
@@ -149,7 +146,7 @@
                     let iterator = Dijkstra<FilteredGraphView<Graph>, Weight>.Iterator(
                         graph: view,
                         source: spur,
-                        edgeWeight: spurWeight,
+                        edgeWeight: view.costFromBase(edgeWeight),
                         initialDistance: rootCost
                     )
                     if let match = IteratorSequence(iterator).first(where: { $0.currentVertex == destination }) {

@@ -12,6 +12,16 @@
         }
     }
 
+    extension ShortestDistanceAlgorithm {
+        /// Searches for the closest goal using nonnegative edge costs.
+        @_disfavoredOverload
+        @inlinable
+        public static func dijkstra<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self
+        where Self == DijkstraShortestPathAlgorithm<Graph, Weight>, Graph.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
+
     extension ShortestPathAlgorithm {
         /// Creates a Dijkstra shortest path algorithm.
         ///
@@ -77,13 +87,32 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            var iterator = Dijkstra(on: graph, from: source, edgeWeight: weight).makeIterator(observation: observation)
-            while let result = iterator.next() {
-                guard condition(result.currentVertex) else { continue }
-                let destination = result.currentVertex
-                return result.reconstructedPath(to: destination, in: graph)
-            }
-            return nil
+            guard let result = firstGoal(from: source, until: condition, in: graph, observation: observation) else { return nil }
+            return result.reconstructedPath(to: result.currentVertex, in: graph)
+        }
+
+        @inlinable
+        func firstGoal(
+            from source: Graph.VertexDescriptor,
+            until isGoal: (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> Dijkstra<Graph, Weight>.Result? {
+            let search = Dijkstra(on: graph, from: source, edgeWeight: weight)
+            return IteratorSequence(search.makeIterator(observation: observation)).first { isGoal($0.currentVertex) }
+        }
+    }
+
+    extension DijkstraShortestPathAlgorithm: ShortestDistanceAlgorithm where Graph.VertexDescriptor: Hashable {
+        /// Returns the travel cost at the first goal reached by the search.
+        @inlinable
+        public func shortestDistance(
+            from source: Graph.VertexDescriptor,
+            until isGoal: (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> Weight? {
+            firstGoal(from: source, until: isGoal, in: graph, observation: observation)?.currentDistance()
         }
     }
 

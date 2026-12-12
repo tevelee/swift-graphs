@@ -1,0 +1,96 @@
+import OrderedCollections
+
+/// A read-only view of a graph whose vertices admit a bipartition.
+/// The partitions are computed once. If the base shares mutable topology, create a new view after it changes.
+public struct BipartiteGraphView<Base: IncidenceGraph & VertexListGraph>: BipartiteGraph, IncidenceGraph, VertexListGraph
+where Base.VertexDescriptor: Hashable {
+    /// Vertex descriptors belong to the base graph.
+    public typealias VertexDescriptor = Base.VertexDescriptor
+    /// Edge descriptors retain the base graph's orientation and identity.
+    public typealias EdgeDescriptor = Base.EdgeDescriptor
+
+    /// The graph supplying vertices, edges, and their properties.
+    public let base: Base
+    private let left: OrderedSet<VertexDescriptor>
+    private let right: OrderedSet<VertexDescriptor>
+
+    /// Validates all weak components in O(V + E) time. Returns nil for a loop or an odd cycle.
+    public init?(_ base: Base) {
+        guard let partitions = base.bipartition() else { return nil }
+        self.base = base
+        self.left = OrderedSet(partitions.left)
+        self.right = OrderedSet(partitions.right)
+    }
+
+    /// Vertices in the left partition, including isolates.
+    public func leftPartition() -> OrderedSet<VertexDescriptor> { left }
+
+    /// Vertices in the right partition.
+    public func rightPartition() -> OrderedSet<VertexDescriptor> { right }
+
+    /// Returns the validated partition, or nil for a vertex outside the base graph.
+    public func partition(of vertex: VertexDescriptor) -> BipartitePartition? {
+        if left.contains(vertex) { return .left }
+        if right.contains(vertex) { return .right }
+        return nil
+    }
+
+    /// Enumerates the original vertices.
+    @inlinable public func vertices() -> Base.Vertices { base.vertices() }
+    /// The number of vertices in the base graph.
+    @inlinable public var vertexCount: Int { base.vertexCount }
+    /// Returns the original outgoing edges of a vertex.
+    @inlinable public func outgoingEdges(of vertex: VertexDescriptor) -> Base.OutgoingEdges { base.outgoingEdges(of: vertex) }
+    /// The original source of an edge.
+    @inlinable public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
+    /// The original destination of an edge.
+    @inlinable public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { base.destination(of: edge) }
+    /// The number of outgoing edges of a vertex.
+    @inlinable public func outDegree(of vertex: VertexDescriptor) -> Int { base.outDegree(of: vertex) }
+}
+
+extension BipartiteGraphView: EdgeListGraph where Base: EdgeListGraph {
+    /// Enumerates the original edges.
+    @inlinable public func edges() -> Base.Edges { base.edges() }
+    /// The number of original edges.
+    @inlinable public var edgeCount: Int { base.edgeCount }
+}
+
+extension BipartiteGraphView: BidirectionalGraph where Base: BidirectionalGraph {
+    /// Returns the original incoming edges of a vertex.
+    @inlinable public func incomingEdges(of vertex: VertexDescriptor) -> Base.IncomingEdges { base.incomingEdges(of: vertex) }
+    /// The number of incoming edges of a vertex.
+    @inlinable public func inDegree(of vertex: VertexDescriptor) -> Int { base.inDegree(of: vertex) }
+}
+
+extension BipartiteGraphView: AdjacencyGraph where Base: AdjacencyGraph {
+    /// Returns adjacent vertices in base order.
+    @inlinable public func adjacentVertices(of vertex: VertexDescriptor) -> Base.AdjacentVertices { base.adjacentVertices(of: vertex) }
+}
+
+extension BipartiteGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
+    /// Looks up an edge using the base graph.
+    @inlinable public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? { base.edge(from: source, to: destination) }
+}
+
+extension BipartiteGraphView: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
+    /// The underlying undirected edge identity.
+    @inlinable public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+}
+
+extension BipartiteGraphView: VertexPropertyGraph where Base: VertexPropertyGraph {
+    /// Reads the original vertex properties.
+    @inlinable public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
+}
+
+extension BipartiteGraphView: EdgePropertyGraph where Base: EdgePropertyGraph {
+    /// Reads the original edge properties.
+    @inlinable public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
+}
+
+extension BipartiteGraphView: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
+
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Returns a bipartite view suitable for matching, or nil when the graph cannot be partitioned.
+    public func bipartiteView() -> BipartiteGraphView<Self>? { BipartiteGraphView(self) }
+}

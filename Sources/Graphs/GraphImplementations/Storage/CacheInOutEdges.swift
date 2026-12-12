@@ -1,6 +1,6 @@
 import OrderedCollections
 
-extension EdgeStorage where Edges == OrderedSet<Edge> {
+extension EdgeStorage {
     /// Creates a caching wrapper that provides O(1) access to incoming and outgoing edges.
     ///
     /// - Returns: A cached edge storage wrapper around this storage
@@ -15,12 +15,7 @@ extension EdgeStorage where Edges == OrderedSet<Edge> {
 /// This wrapper maintains separate caches for incoming and outgoing edges to provide
 /// O(1) access to edge lists, which is especially useful for algorithms that frequently
 /// query the incidence structure of a graph.
-public struct CacheInOutEdges<
-    Base: EdgeStorage
->: EdgeStorage
-where
-    Base.Edges == OrderedSet<Base.Edge>
-{
+public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
     public typealias Vertex = Base.Vertex
     public typealias Edge = Base.Edge
 
