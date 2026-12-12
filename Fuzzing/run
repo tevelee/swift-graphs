@@ -1,0 +1,40 @@
+#!/bin/sh
+# Use a swift.org toolchain with the libFuzzer runtime.
+set -eu
+usage() {
+    echo 'usage: Fuzzing/run FuzzReaders|FuzzAlgorithms [SECONDS [FUZZER_OPTIONS...]]' >&2
+    echo '       Fuzzing/run FuzzReaders|FuzzAlgorithms --replay FILE' >&2
+    exit 64
+}
+here=$(cd "$(dirname "$0")" && pwd)
+target=${1:-}
+case "$target" in
+    FuzzReaders) seeds=Readers; option="-dict=$here/dot.dict" ;;
+    FuzzAlgorithms) seeds=Algorithms; option="-max_len=146" ;;
+    *) usage ;;
+esac
+shift
+replay=
+if [ "${1:-}" = --replay ]; then
+    [ "$#" -eq 2 ] && [ -f "$2" ] || usage
+    case "$2" in
+        /*) replay=$2 ;;
+        *) replay="$PWD/$2" ;;
+    esac
+else
+    seconds=${1:-60}
+    if [ "$#" -gt 0 ]; then shift; fi
+    case "$seconds" in *[!0-9]*) usage ;; esac
+    [ "$seconds" -gt 0 ] || usage
+fi
+cd "$here"
+"${SWIFT:-swift}" build -c release -Xswiftc -sanitize=fuzzer,address -Xswiftc -parse-as-library -Xswiftc -g
+binary="$here/.build/release/$target"
+work="$here/.fuzz/$target"
+mkdir -p "$work/corpus" "$work/artifacts"
+cd "$work"
+if [ -n "$replay" ]; then
+    exec "$binary" -timeout=10 "$replay"
+fi
+exec "$binary" corpus "$here/Corpus/$seeds" "$option" \
+    -max_total_time="$seconds" -timeout=10 -print_final_stats=1 -artifact_prefix=artifacts/ "$@"
