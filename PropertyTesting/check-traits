@@ -1,32 +1,40 @@
-#!/usr/bin/env python3
-"""Exercise each independent SwiftPM trait in isolation, including the empty configuration."""
+#!/bin/sh
+# With the full run in CI these configurations cover every on/off combination of each pair.
+set -eu
+cd "$(dirname "$0")/.."
+traits=$(swift package dump-package | swift -e '
+import Foundation
+struct Manifest: Decodable {
+    struct Trait: Decodable {
+        let name: String
+        let enabledTraits: [String]
+    }
+    let traits: [Trait]
+}
+let package = try JSONDecoder().decode(Manifest.self, from: FileHandle.standardInput.readDataToEndOfFile())
+for trait in package.traits.sorted(by: { $0.name < $1.name }) where trait.enabledTraits.isEmpty && trait.name != "default" {
+    print(trait.name)
+}')
+[ -n "$traits" ] || { echo "No independent traits found. Run with Swift 6.2 or newer." >&2; exit 1; }
 
-import json
-from pathlib import Path
-import subprocess
-import sys
-import tempfile
-
-root = Path(__file__).resolve().parents[1]
-package = json.loads(subprocess.check_output(["swift", "package", "dump-package"], cwd=root))
-traits = sorted(t["name"] for t in package["traits"] if not t["enabledTraits"] and t["name"] != "default")
-if not traits:
-    sys.exit("No independent traits found. Run with Swift 6.2 or newer.")
-
-# Together with the all-traits CI run these rows cover every on/off combination of each pair.
-failed = []
-for options in [["--disable-default-traits"], *[["--traits", name] for name in traits]]:
-    command = ["swift", "test", *options]
-    print("+", *command, flush=True)
-    with tempfile.TemporaryFile(mode="w+") as log:
-        result = subprocess.run(command, cwd=root, stdout=log, stderr=subprocess.STDOUT)
-        log.seek(0)
-        if result.returncode:
-            failed.append(" ".join(command))
-            print(log.read(), flush=True)
-        else:
-            for line in log:
-                if "Test run with" in line:
-                    print(line.rstrip(), flush=True)
-if failed:
-    sys.exit("Failed configurations\n" + "\n".join(failed))
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+failed=
+check_configuration() {
+    echo "+ swift test $*"
+    if swift test "$@" > "$log" 2>&1; then
+        grep 'Test run with' "$log" || tail -5 "$log"
+    else
+        cat "$log"
+        failed="$failed
+swift test $*"
+    fi
+}
+check_configuration --disable-default-traits
+for trait in $traits; do
+    check_configuration --traits "$trait"
+done
+if [ -n "$failed" ]; then
+    echo "Failed configurations$failed" >&2
+    exit 1
+fi
