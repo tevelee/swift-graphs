@@ -417,7 +417,7 @@ typealias ProdGraph = StorageBackedAdjacencyList<
 
 // Same algorithm code works with both!
 func findPath<G: IncidenceGraph>(in graph: G, from: G.VertexDescriptor, to: G.VertexDescriptor) where G.VertexDescriptor: Hashable {
-    graph.shortestPath(from: from, to: to, using: .dijkstra(weight: .nonnegative(.uniform(1))))
+    graph.shortestPath(from: from, to: to, using: .dijkstra(weight: .unit))
 }
 ```
 

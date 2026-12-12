@@ -47,17 +47,17 @@ precondition(fares[end] == 2 && fares[isolated] == nil)
 
 Dijkstra minimizes total cost. The unweighted overload counts steps. Use the same graph for either question.
 
-| Where is the cost? | Dijkstra weight |
-| --- | --- |
-| A field on the edge itself | `.nonnegativeEdge(\.minutes)` |
-| The numeric edge value in a keyed graph | `.nonnegativeValue(\.self)` |
-| A field in an adjacency list's edge properties | `.nonnegativeProperty(\.minutes)` |
-| A separate map | `.nonnegative(.map(fares))` |
-| One unit per edge | `.unit` |
+For one unit per edge, use `.unit`. It supplies `UInt(1)`. For varying costs, choose a reader based on where the data lives and its type.
 
-For example, `routes.shortestPath(from: a, to: b, weight: .nonnegativeEdge(\.minutes))` uses Dijkstra.
-The three field readers accept closures too. Each calls `.nonnegative` on the corresponding cost definition.
-You guarantee that every cost is zero or greater. Reading a negative cost traps, and an unread negative edge can invalidate the answer.
+| Where is the cost? | Unsigned or already validated | Signed, known to be nonnegative |
+| --- | --- | --- |
+| A field on the edge itself | `.edge(\.minutes)` | `.nonnegativeEdge(\.minutes)` |
+| The numeric edge value in a keyed graph | `.value(\.self)` | `.nonnegativeValue(\.self)` |
+| A field in an adjacency list's edge properties | `.property(\.minutes)` | `.nonnegativeProperty(\.minutes)` |
+| A separate map | `.map(fares)` | `.nonnegative(.map(fares))` |
+
+For example, `routes.shortestPath(from: a, to: b, weight: .edge(\.minutes))` uses Dijkstra when `minutes` is a `UInt`.
+The field readers accept closures too. For signed data, you guarantee that every cost is zero or greater. Reading a negative cost traps, and an unread negative edge can invalidate the answer.
 To validate when writing, store ``Nonnegative`` values and use the plain `.edge`, `.value` or `.property` reader.
 For negative costs, use Bellman–Ford on a graph with vertex and edge lists.
 

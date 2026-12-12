@@ -3,7 +3,7 @@
     // snippet.show
     import Graphs
 
-    var trains = KeyedGraph<String, Void, Int>()
+    var trains = KeyedGraph<String, Void, UInt>()
     for station in ["Center", "Junction", "Airport"] {
         trains[station] = ()
     }
@@ -14,7 +14,7 @@
     let direct = trains.shortestPath(from: "Center", to: "Airport")
 
     if let direct { print(direct.vertices) }
-    let fastest = trains.shortestPath(from: "Center", to: "Airport", weight: .nonnegativeValue(\.self))
+    let fastest = trains.shortestPath(from: "Center", to: "Airport", weight: .value(\.self))
     if let fastest {
         print(fastest.vertices.joined(separator: " → "))
         let minutes = fastest.edges.reduce(0) { $0 + trains[$1] }

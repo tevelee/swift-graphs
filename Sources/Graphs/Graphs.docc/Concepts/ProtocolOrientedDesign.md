@@ -282,7 +282,7 @@ The type system prevents misuse:
 
 ```swift
 // ✅ Type-safe: Dijkstra works with this graph
-let path = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.uniform(1))))
+let path = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .unit))
 
 // ❌ Compile error: Can't use shortest path without IncidenceGraph
 let badGraph: some Graph = CustomMinimalGraph()
@@ -334,9 +334,9 @@ let dense = AdjacencyMatrix()
 let grid = GridGraph(width: 10, height: 10)
 
 // All support shortest path (all implement IncidenceGraph)
-let path1 = sparse.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.uniform(1))))
-let path2 = dense.shortestPath(from: c, to: d, using: .dijkstra(weight: .nonnegative(.uniform(1))))
-let path3 = grid.shortestPath(from: start, to: goal, using: .dijkstra(weight: .nonnegative(.uniform(1))))
+let path1 = sparse.shortestPath(from: a, to: b, using: .dijkstra(weight: .unit))
+let path2 = dense.shortestPath(from: c, to: d, using: .dijkstra(weight: .unit))
+let path3 = grid.shortestPath(from: start, to: goal, using: .dijkstra(weight: .unit))
 ```
 
 ### 3. Extensibility

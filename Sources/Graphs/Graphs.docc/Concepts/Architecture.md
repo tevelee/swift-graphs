@@ -522,7 +522,7 @@ Compiler enforces compatibility:
 
 ```swift
 // ✅ Valid: Graph implements required protocols
-graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.uniform(1))))
+graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .unit))
 
 // ❌ Compile error: Graph doesn't implement IncidenceGraph
 minimalistGraph.shortestPath(...)  // Error!

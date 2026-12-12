@@ -73,7 +73,7 @@ import Graphs
 
 struct Train: EdgeProtocol {
     let source, destination: String
-    let minutes: Int
+    let minutes: UInt
 }
 
 let trips = InlineGraph(edges: [
@@ -83,7 +83,7 @@ let trips = InlineGraph(edges: [
 ])
 
 let fewest = trips.shortestPath(from: "A", to: "C")
-let fastest = trips.shortestPath(from: "A", to: "C", weight: .nonnegativeEdge(\.minutes))
+let fastest = trips.shortestPath(from: "A", to: "C", weight: .edge(\.minutes))
 if let fewest, let fastest {
     print(fewest.vertices)   // ["A", "C"]
     print(fastest.vertices)  // ["A", "B", "C"]
@@ -92,7 +92,7 @@ if let fewest, let fastest {
 
 [Run this example](Snippets/TrainCosts.swift) with `swift run TrainCosts` in this checkout.
 
-With no weight, breadth-first search minimizes the number of edges. With a nonnegative weight, Dijkstra minimizes total cost. The weight reader checks each value it reads. Only use it when **all** weights are nonnegative. For negative weights, see [Bellman–Ford](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md#bellman-ford-algorithm).
+With no weight, breadth-first search minimizes the number of edges. With a weight, Dijkstra minimizes total cost. Because `minutes` is a `UInt`, the compiler knows it can’t be negative. For signed data, see [choosing a cost](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md#choose-a-cost-by-where-the-data-lives).
 
 ## Using optional features
 

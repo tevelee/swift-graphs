@@ -5,7 +5,7 @@
 
     struct Train: EdgeProtocol {
         let source, destination: String
-        let minutes: Int
+        let minutes: UInt
     }
 
     let trips = InlineGraph(edges: [
@@ -15,7 +15,7 @@
     ])
 
     let fewest = trips.shortestPath(from: "A", to: "C")
-    let fastest = trips.shortestPath(from: "A", to: "C", weight: .nonnegativeEdge(\.minutes))
+    let fastest = trips.shortestPath(from: "A", to: "C", weight: .edge(\.minutes))
     if let fewest, let fastest {
         print(fewest.vertices)  // ["A", "C"]
         print(fastest.vertices)  // ["A", "B", "C"]
