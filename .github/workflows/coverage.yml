@@ -34,6 +34,7 @@ jobs:
       - uses: ./.github/actions/swift-build-env
         with:
           xcode-version: "26.4"
+          configuration: coverage
 
       - name: Test with coverage
         run: swift test -Xswiftc -warnings-as-errors --enable-all-traits --enable-code-coverage

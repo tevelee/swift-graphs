@@ -66,6 +66,7 @@ jobs:
       - uses: ./.github/actions/swift-build-env
         with:
           xcode-version: ${{ matrix.xcode }}
+          configuration: ${{ matrix.traits || 'default' }}
       - name: Test
         run: swift test -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }} --xunit-output /tmp/test-results-${{ matrix.swift }}.xml
       - name: Upload test results
@@ -106,15 +107,10 @@ jobs:
             traits: "full"
     steps:
       - uses: actions/checkout@v7
-      - name: Cache SPM build
-        uses: actions/cache@v6
+      - uses: ./.github/actions/spm-cache
         with:
-          path: |
-            .build
-            Package.resolved
-          key: spm-${{ runner.os }}-${{ runner.arch }}-swift-${{ matrix.swift }}-${{ hashFiles('Package*.swift') }}
-          restore-keys: |
-            spm-${{ runner.os }}-${{ runner.arch }}-swift-${{ matrix.swift }}-
+          toolchain: swift-${{ matrix.swift }}
+          configuration: ${{ matrix.traits || 'default' }}
       - name: Build
         if: matrix.build_only
         run: swift build -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}

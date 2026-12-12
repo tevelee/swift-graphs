@@ -30,6 +30,7 @@ jobs:
       - uses: ./.github/actions/swift-build-env
         with:
           xcode-version: "26.0"
+          configuration: docs
 
       - name: Resolve swift-docc-plugin
         run: swift package resolve
