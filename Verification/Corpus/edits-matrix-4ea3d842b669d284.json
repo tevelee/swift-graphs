@@ -1,0 +1,81 @@
+{
+  "failure" : "incident edge property lifetime",
+  "input" : [
+    {
+      "insert" : {
+        "vertex" : 4
+      }
+    },
+    {
+      "connect" : {
+        "from" : 4,
+        "to" : 4
+      }
+    },
+    {
+      "remove" : {
+        "vertex" : 4
+      }
+    }
+  ],
+  "operation" : "edits/matrix",
+  "output" : [
+    {
+      "edgeProperties" : [
+
+      ],
+      "links" : [
+
+      ],
+      "vertexProperties" : [
+        1
+      ],
+      "vertices" : [
+        {
+          "hops" : 0,
+          "incoming" : 0,
+          "label" : 4,
+          "outgoing" : 0
+        }
+      ]
+    },
+    {
+      "edgeProperties" : [
+        2
+      ],
+      "links" : [
+        {
+          "from" : 4,
+          "to" : 4
+        }
+      ],
+      "vertexProperties" : [
+        1
+      ],
+      "vertices" : [
+        {
+          "hops" : 0,
+          "incoming" : 1,
+          "label" : 4,
+          "outgoing" : 1
+        }
+      ]
+    },
+    {
+      "edgeProperties" : [
+        2
+      ],
+      "links" : [
+
+      ],
+      "vertexProperties" : [
+        1
+      ],
+      "vertices" : [
+
+      ]
+    }
+  ],
+  "seed" : 72601,
+  "version" : 1
+}

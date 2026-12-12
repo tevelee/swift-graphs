@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "operation": "products/tensor",
+  "input": {
+    "left": [[1], [0]],
+    "right": [[1], [0]]
+  }
+}

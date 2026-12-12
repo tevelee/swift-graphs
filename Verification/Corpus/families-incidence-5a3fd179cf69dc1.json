@@ -1,0 +1,37 @@
+{
+  "failure" : "hypercube incoming incidence",
+  "input" : {
+    "family" : "hypercube",
+    "size" : 1,
+    "vertex" : -1
+  },
+  "operation" : "families/incidence",
+  "output" : {
+    "adjacent" : [
+
+    ],
+    "edges" : [
+      {
+        "from" : 0,
+        "to" : 1
+      }
+    ],
+    "inDegree" : 0,
+    "incoming" : [
+      -2
+    ],
+    "lookup" : [
+
+    ],
+    "outDegree" : 0,
+    "outgoing" : [
+
+    ],
+    "vertices" : [
+      0,
+      1
+    ]
+  },
+  "seed" : 72601,
+  "version" : 1
+}

@@ -13,8 +13,8 @@ This runs the all-traits property tests and, when present, the isolated Swift ve
 | What do you want to check? | Command | What it does |
 |---|---|---|
 | A graph or algorithm contract during development | `Verification/run --runner properties --profile quick` | Swift Testing and PropertyBased generate typed inputs, shrink failures and check small graphs exhaustively. |
-| A strategy that might hang or crash | `Verification/run --runner verifier --profile ci` | The verifier chooses new combinations of graph features and sends generated and saved queries to isolated Swift workers. |
-| Agreement with an independent library | `Verification/run --runner atlas` | Python and NetworkX compare a fixed catalog of graph topologies with results from the Swift worker. |
+| [A strategy that might hang or crash](README.md#how-a-query-travels-through-the-verifier) | `Verification/run --runner verifier --profile ci` | The verifier chooses new combinations of graph features and sends generated and saved queries to isolated Swift workers. |
+| [Agreement with an independent library](README.md#client-configurations-and-independent-answers) | `Verification/run --runner atlas` | Python and NetworkX compare a fixed catalog of graph topologies with results from the Swift worker. |
 | Code paths that generated graphs rarely exercise | `Verification/run --runner fuzz FuzzAlgorithms 60` | libFuzzer mutates bytes under AddressSanitizer and keeps inputs that reach new code. |
 | Parser failures or lost graph structure | `Verification/run --runner fuzz FuzzReaders 60` | Exercises JSON, DOT and GraphML readers and checks round trips, including endpoint identity and multiplicity. |
 

@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "operation": "path/hierarchy",
+  "input": {
+    "count": 6,
+    "edges": [
+      {
+        "source": 0,
+        "target": 0,
+        "weight": 6,
+        "capacity": 1
+      },
+      {
+        "source": 1,
+        "target": 2,
+        "weight": 2,
+        "capacity": 1
+      },
+      {
+        "source": 5,
+        "target": 3,
+        "weight": 8,
+        "capacity": 1
+      },
+      {
+        "source": 2,
+        "target": 2,
+        "weight": 1,
+        "capacity": 1
+      },
+      {
+        "source": 4,
+        "target": 1,
+        "weight": 3,
+        "capacity": 1
+      },
+      {
+        "source": 2,
+        "target": 1,
+        "weight": 9,
+        "capacity": 1
+      },
+      {
+        "source": 0,
+        "target": 5,
+        "weight": 9,
+        "capacity": 1
+      },
+      {
+        "source": 1,
+        "target": 1,
+        "weight": 0,
+        "capacity": 1
+      },
+      {
+        "source": 3,
+        "target": 4,
+        "weight": 2,
+        "capacity": 1
+      }
+    ],
+    "order": [
+      3,
+      1,
+      2,
+      5,
+      4,
+      0
+    ],
+    "source": 5,
+    "target": 4,
+    "parameter": 0
+  },
+  "seed": 72601,
+  "failure": "Swift query exited with status -11"
+}

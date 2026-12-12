@@ -1,0 +1,67 @@
+{
+  "failure": "product incoming incidence",
+  "input": {
+    "left": [
+      [
+        0,
+        0
+      ]
+    ],
+    "right": [
+      [],
+      [
+        0
+      ]
+    ],
+    "rightAccess": "singlePass"
+  },
+  "operation": "products/tensor",
+  "output": {
+    "edgeCount": 2,
+    "edges": [
+      {
+        "from": 1,
+        "to": 0
+      }
+    ],
+    "rows": [
+      {
+        "hops": [
+          0,
+          null
+        ],
+        "inDegree": 2,
+        "incoming": [
+          {
+            "from": 1,
+            "to": 0
+          }
+        ],
+        "outDegree": 0,
+        "outgoing": []
+      },
+      {
+        "hops": [
+          1,
+          0
+        ],
+        "inDegree": 0,
+        "incoming": [],
+        "outDegree": 2,
+        "outgoing": [
+          {
+            "from": 1,
+            "to": 0
+          }
+        ]
+      }
+    ],
+    "vertexCount": 2,
+    "vertices": [
+      0,
+      1
+    ]
+  },
+  "seed": 731,
+  "version": 1
+}

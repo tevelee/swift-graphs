@@ -1,0 +1,53 @@
+{
+  "failure" : "vertex property lifetime",
+  "input" : [
+    {
+      "insert" : {
+        "vertex" : 0
+      }
+    },
+    {
+      "remove" : {
+        "vertex" : 0
+      }
+    }
+  ],
+  "operation" : "edits/matrix",
+  "output" : [
+    {
+      "edgeProperties" : [
+
+      ],
+      "links" : [
+
+      ],
+      "vertexProperties" : [
+        1
+      ],
+      "vertices" : [
+        {
+          "hops" : 0,
+          "incoming" : 0,
+          "label" : 0,
+          "outgoing" : 0
+        }
+      ]
+    },
+    {
+      "edgeProperties" : [
+
+      ],
+      "links" : [
+
+      ],
+      "vertexProperties" : [
+        1
+      ],
+      "vertices" : [
+
+      ]
+    }
+  ],
+  "seed" : 72601,
+  "version" : 1
+}

@@ -1,0 +1,26 @@
+{
+  "failure" : "lookup agrees with directed grid geometry",
+  "input" : {
+    "cell" : {
+      "x" : -1,
+      "y" : -1
+    },
+    "directions" : [
+      "downRight"
+    ],
+    "height" : 1,
+    "width" : 1
+  },
+  "operation" : "gridNeighborhood/lookup",
+  "output" : {
+    "degree" : 1,
+    "neighbors" : [
+      {
+        "x" : 0,
+        "y" : 0
+      }
+    ]
+  },
+  "seed" : 72601,
+  "version" : 1
+}

@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "operation": "path/hierarchy",
+  "input": {
+    "count": 3,
+    "edges": [
+      {
+        "source": 1,
+        "target": 0,
+        "weight": 1,
+        "capacity": 1
+      },
+      {
+        "source": 1,
+        "target": 0,
+        "weight": 0,
+        "capacity": 1
+      },
+      {
+        "source": 2,
+        "target": 1,
+        "weight": 0,
+        "capacity": 1
+      }
+    ],
+    "order": [
+      1,
+      0,
+      2
+    ],
+    "source": 0,
+    "target": 0,
+    "parameter": 0
+  },
+  "seed": 12540289021225847982,
+  "failure": "path costs 1, optimum is 0",
+  "output": [
+    [
+      {
+        "path": {
+          "edges": [],
+          "vertices": [
+            0
+          ],
+          "source": 0,
+          "destination": 0
+        },
+        "distance": 0
+      },
+      {},
+      {}
+    ],
+    [
+      {
+        "path": {
+          "edges": [
+            1
+          ],
+          "vertices": [
+            1,
+            0
+          ],
+          "source": 1,
+          "destination": 0
+        },
+        "distance": 0
+      },
+      {
+        "path": {
+          "edges": [],
+          "vertices": [
+            1
+          ],
+          "source": 1,
+          "destination": 1
+        },
+        "distance": 0
+      },
+      {}
+    ],
+    [
+      {
+        "path": {
+          "edges": [
+            2,
+            0
+          ],
+          "vertices": [
+            2,
+            1,
+            0
+          ],
+          "source": 2,
+          "destination": 0
+        },
+        "distance": 0
+      },
+      {
+        "path": {
+          "edges": [
+            2
+          ],
+          "vertices": [
+            2,
+            1
+          ],
+          "source": 2,
+          "destination": 1
+        },
+        "distance": 0
+      },
+      {
+        "path": {
+          "edges": [],
+          "vertices": [
+            2
+          ],
+          "source": 2,
+          "destination": 2
+        },
+        "distance": 0
+      }
+    ]
+  ]
+}

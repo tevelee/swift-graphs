@@ -1,0 +1,67 @@
+{
+  "failure" : "saved path accepted a different source",
+  "input" : {
+    "count" : 3,
+    "edges" : [
+      {
+        "capacity" : 0,
+        "source" : 2,
+        "target" : 1,
+        "weight" : 0
+      },
+      {
+        "capacity" : 0,
+        "source" : 0,
+        "target" : 2,
+        "weight" : 0
+      }
+    ],
+    "order" : [
+      0,
+      1,
+      2
+    ],
+    "parameter" : 0,
+    "source" : 0,
+    "target" : 1
+  },
+  "operation" : "path/savedBellmanFord",
+  "output" : [
+    {
+      "destination" : 1,
+      "edges" : [
+        1,
+        0
+      ],
+      "source" : 0,
+      "vertices" : [
+        0,
+        2,
+        1
+      ]
+    },
+    {
+      "destination" : 1,
+      "edges" : [
+
+      ],
+      "source" : 1,
+      "vertices" : [
+        1
+      ]
+    },
+    {
+      "destination" : 1,
+      "edges" : [
+        0
+      ],
+      "source" : 2,
+      "vertices" : [
+        2,
+        1
+      ]
+    }
+  ],
+  "seed" : 72601,
+  "version" : 1
+}

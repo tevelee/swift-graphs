@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "operation": "properties/bipartite",
+  "input": {
+    "count": 1,
+    "edges": [
+      {
+        "source": 0,
+        "target": 0,
+        "weight": 0,
+        "capacity": 1
+      }
+    ],
+    "order": [
+      0
+    ],
+    "source": null,
+    "target": null,
+    "parameter": 0
+  },
+  "seed": 72601,
+  "failure": "incorrect bipartite decision",
+  "output": true
+}

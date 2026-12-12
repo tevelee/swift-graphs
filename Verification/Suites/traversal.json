@@ -1,0 +1,21 @@
+{
+  "algorithms": ["traversal/bfs", "traversal/dfsPreorder", "traversal/dfsPostorder"],
+  "cases": [
+    {
+      "name": "A diamond visits the shared leaf once",
+      "graph": {
+        "vertices": ["root", "left", "right", "leaf"],
+        "edges": [
+          {"from": "root", "to": "left"},
+          {"from": "root", "to": "right"},
+          {"from": "left", "to": "leaf"},
+          {"from": "right", "to": "leaf"}
+        ],
+        "from": "root"
+      }
+    }
+  ],
+  "generators": [
+    {"id": "separate-components", "generate": {"topology": "disconnected", "vertices": [3, 7]}}
+  ]
+}

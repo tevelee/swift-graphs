@@ -1,0 +1,21 @@
+{
+  "algorithms": ["path/astarAdmissible"],
+  "cases": [
+    {
+      "name": "A cheaper detour reopens the junction",
+      "graph": {
+        "vertices": ["start", "junction", "detour", "goal"],
+        "edges": [
+          {"from": "start", "to": "junction", "weight": 4},
+          {"from": "start", "to": "detour"},
+          {"from": "detour", "to": "junction"},
+          {"from": "junction", "to": "goal", "weight": 4},
+          {"from": "start", "to": "goal", "weight": 7}
+        ],
+        "from": "start",
+        "to": "goal",
+        "heuristic": {"detour": 5}
+      }
+    }
+  ]
+}

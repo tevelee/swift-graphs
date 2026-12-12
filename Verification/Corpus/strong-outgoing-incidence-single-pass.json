@@ -1,0 +1,121 @@
+{
+  "failure": "product outgoing incidence",
+  "input": {
+    "left": [
+      [
+        0,
+        1
+      ],
+      []
+    ],
+    "right": [
+      [
+        0
+      ]
+    ],
+    "rightAccess": "singlePass"
+  },
+  "operation": "products/strong",
+  "output": {
+    "edgeCount": 6,
+    "edges": [
+      {
+        "from": 0,
+        "to": 0
+      },
+      {
+        "from": 0,
+        "to": 0
+      },
+      {
+        "from": 0,
+        "to": 0
+      },
+      {
+        "from": 0,
+        "to": 1
+      },
+      {
+        "from": 1,
+        "to": 1
+      }
+    ],
+    "rows": [
+      {
+        "hops": [
+          0,
+          1
+        ],
+        "inDegree": 3,
+        "incoming": [
+          {
+            "from": 0,
+            "to": 0
+          },
+          {
+            "from": 0,
+            "to": 0
+          },
+          {
+            "from": 0,
+            "to": 0
+          }
+        ],
+        "outDegree": 5,
+        "outgoing": [
+          {
+            "from": 0,
+            "to": 0
+          },
+          {
+            "from": 0,
+            "to": 0
+          },
+          {
+            "from": 0,
+            "to": 0
+          },
+          {
+            "from": 0,
+            "to": 1
+          }
+        ]
+      },
+      {
+        "hops": [
+          null,
+          0
+        ],
+        "inDegree": 3,
+        "incoming": [
+          {
+            "from": 0,
+            "to": 1
+          },
+          {
+            "from": 0,
+            "to": 1
+          },
+          {
+            "from": 1,
+            "to": 1
+          }
+        ],
+        "outDegree": 1,
+        "outgoing": [
+          {
+            "from": 1,
+            "to": 1
+          }
+        ]
+      }
+    ],
+    "vertexCount": 2,
+    "vertices": [
+      0,
+      1
+    ]
+  },
+  "seed": 731,
+  "version": 1
+}

@@ -1,0 +1,20 @@
+{
+  "algorithms": ["search/depthLimited", "search/iterativelyDeepening"],
+  "cases": [
+    {
+      "name": "The boundary vertex is reachable but its successor is too deep",
+      "graph": {
+        "vertices": ["root", "branch", "leaf"],
+        "edges": [
+          {"from": "root", "to": "branch"},
+          {"from": "branch", "to": "leaf"}
+        ],
+        "from": "root",
+        "maxDepth": 1
+      }
+    }
+  ],
+  "generators": [
+    {"id": "depth-cutoffs", "generate": {"topology": "chain", "vertices": [2, 8], "maxDepth": [0, 7]}}
+  ]
+}

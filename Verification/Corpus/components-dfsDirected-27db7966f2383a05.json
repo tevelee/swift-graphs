@@ -1,0 +1,30 @@
+{
+  "failure" : "incorrect component partition",
+  "input" : {
+    "count" : 2,
+    "edges" : [
+      {
+        "capacity" : 0,
+        "source" : 1,
+        "target" : 0,
+        "weight" : 0
+      }
+    ],
+    "order" : [
+      0,
+      1
+    ],
+    "parameter" : 0
+  },
+  "operation" : "components/dfsDirected",
+  "output" : [
+    [
+      0
+    ],
+    [
+      1
+    ]
+  ],
+  "seed" : 72601,
+  "version" : 1
+}

@@ -1,0 +1,33 @@
+{
+  "failure" : "complete outgoing incidence",
+  "input" : {
+    "family" : "complete",
+    "size" : 1,
+    "vertex" : -1
+  },
+  "operation" : "families/incidence",
+  "output" : {
+    "adjacent" : [
+      0
+    ],
+    "edges" : [
+
+    ],
+    "inDegree" : 0,
+    "incoming" : [
+      0
+    ],
+    "lookup" : [
+
+    ],
+    "outDegree" : 0,
+    "outgoing" : [
+      0
+    ],
+    "vertices" : [
+      0
+    ]
+  },
+  "seed" : 72601,
+  "version" : 1
+}

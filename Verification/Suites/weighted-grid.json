@@ -1,0 +1,20 @@
+{
+  "algorithms": ["path/gridAStar", "path/gridDijkstra"],
+  "cases": [
+    {
+      "name": "The cheaper one-way route goes through the park",
+      "graph": {
+        "vertices": ["home", "shop", "park", "station"],
+        "grid": {"width": 2, "cells": {"home": 0, "shop": 1, "park": 2, "station": 3}},
+        "edges": [
+          {"from": "home", "to": "shop", "weight": 9},
+          {"from": "home", "to": "park"},
+          {"from": "shop", "to": "station"},
+          {"from": "park", "to": "station"}
+        ],
+        "from": "home",
+        "to": "station"
+      }
+    }
+  ]
+}
