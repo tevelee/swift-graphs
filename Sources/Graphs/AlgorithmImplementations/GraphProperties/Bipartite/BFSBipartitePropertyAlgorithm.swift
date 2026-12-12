@@ -76,6 +76,7 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
+        let incoming = graph.incomingIncidencesForWeakTraversal()
         // Color map: 0 = uncolored, 1 = color A, 2 = color B
         var color = [Graph.VertexDescriptor: Int]()
         var isBipartite = true
@@ -94,9 +95,7 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
                 observation?.receive(.vertexExamined(currentVertex))
 
                 // Check all neighbors
-                for edge in graph.outgoingEdges(of: currentVertex) {
-                    guard let neighbor = graph.destination(of: edge) else { continue }
-
+                for (edge, neighbor) in graph.weakIncidences(of: currentVertex, incoming: incoming) {
                     observation?.receive(.edgeExamined(edge))
 
                     if color[neighbor] == nil {

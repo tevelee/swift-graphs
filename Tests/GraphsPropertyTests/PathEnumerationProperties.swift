@@ -1,0 +1,165 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import Graphs
+    import PropertyBased
+    import Testing
+
+    /// Route enumerations checked against an independent list of every loopless route.
+    ///
+    /// A route is a sequence of edges, so parallel edges give different routes through the same vertices.
+    @Suite(.replaySeed)
+    struct PathEnumerationProperties {
+        /// Yen's routes cost exactly as much as the cheapest `k` loopless routes.
+        @Test func yenReturnsTheCheapestLooplessRoutes() async {
+            let graphs = GraphGen.graph(edges: 0 ... 12)
+            let routeCount = Gen.int(in: 1 ... 8)
+            await propertyCheck(count: iterations, input: graphs, GraphGen.vertex, GraphGen.vertex, routeCount) { spec, a, b, k in
+                let s = a % spec.vertexCount
+                let t = b % spec.vertexCount
+                guard s != t else { return }
+                let built = Built(spec)
+                let paths = built.graph.kShortestPaths(from: built.vertices[s], to: built.vertices[t], k: k, using: .yen(weight: built.weight))
+                let routes = spec.looplessRoutes(from: s, to: t)
+                let expected = Array(routes.map { $0.reduce(0) { $0 + spec.arcs[$1].weight } }.sorted().prefix(k))
+                let actual = paths.map(built.cost)
+                let problems = paths.compactMap { path -> String? in
+                    if let problem = built.walkProblem(path, from: s, to: t) { return problem }
+                    let vertices = path.vertices.map(built.id)
+                    return Set(vertices).count == vertices.count ? nil : "route \(vertices) repeats a vertex"
+                }
+                let distinct = Set(paths.map { $0.edges.map(built.id) }).count == paths.count
+                verify(
+                    actual == expected && problems.isEmpty && distinct,
+                    else: Counterexample(
+                        summary: "Yen's routes are not the \(k) cheapest loopless routes",
+                        call: "graph.kShortestPaths(from: v[\(s)], to: v[\(t)], k: \(k), using: .yen(weight: .property(\\.weight)))",
+                        spec: spec,
+                        expected: "costs \(expected) out of \(routes.count) loopless routes",
+                        actual: "costs \(actual): " + paths.map(built.describe).joined(separator: "; ")
+                            + (problems.isEmpty ? "" : "; \(problems.joined(separator: "; "))") + (distinct ? "" : "; a route is repeated"),
+                        assertion: "result.count == \(expected.count)"
+                    )
+                )
+            }
+        }
+
+        /// Backtracking Dijkstra lists every loopless route of minimum cost once, and no other route. Weights
+        /// include 0, so ties and zero-cost cycles are common. From a vertex to itself the only such route is
+        /// the empty one, as `shortestPath` returns.
+        @Test func allShortestPathsListEveryCheapestLooplessRoute() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 12), GraphGen.vertex, GraphGen.vertex) { spec, a, b in
+                let s = a % spec.vertexCount
+                let t = b % spec.vertexCount
+                let built = Built(spec)
+                let paths = built.graph.allShortestPaths(from: built.vertices[s], to: built.vertices[t], weight: built.weight)
+                let cost = { (route: [Int]) in route.reduce(0) { $0 + spec.arcs[$1].weight } }
+                let routes = s == t ? [[]] : spec.looplessRoutes(from: s, to: t)
+                let cheapest = routes.map(cost).min()
+                let expected = routes.filter { cost($0) == cheapest }
+                let actual = paths.map { $0.edges.map(built.id) }
+                let problems = paths.compactMap { built.walkProblem($0, from: s, to: t) }
+                verify(
+                    actual.count == expected.count && Set(actual) == Set(expected) && problems.isEmpty,
+                    else: Counterexample(
+                        summary: "allShortestPaths does not list every cheapest loopless route exactly once",
+                        call: "graph.allShortestPaths(from: v[\(s)], to: v[\(t)], weight: .property(\\.weight))",
+                        spec: spec,
+                        expected: "\(expected.count) routes of cost \(cheapest.map(String.init) ?? "none") by edge: "
+                            + "\(expected.sorted { $0.lexicographicallyPrecedes($1) })",
+                        actual: "\(actual.count) routes by edge: \(actual.sorted { $0.lexicographicallyPrecedes($1) })"
+                            + (problems.isEmpty ? "" : "; \(problems.joined(separator: "; "))"),
+                        assertion: "result.count == \(expected.count)"
+                    )
+                )
+            }
+        }
+
+        /// With a condition, backtracking Dijkstra lists every loopless route of minimum cost that ends at a
+        /// vertex meeting the condition, as documented: the empty route when the source meets it.
+        @Test func allShortestPathsUntilListEveryCheapestRouteToAMatch() async {
+            let masks = Gen.int(in: 1 ... 127)
+            await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 12), GraphGen.vertex, masks) { spec, a, mask in
+                let s = a % spec.vertexCount
+                let matches = spec.vertices.filter { mask >> $0 & 1 == 1 }
+                let built = Built(spec)
+                let targets = Set(matches.map { built.vertices[$0] })
+                let paths = built.graph.allShortestPaths(from: built.vertices[s], until: { targets.contains($0) }, weight: built.weight)
+                let cost = { (route: [Int]) in route.reduce(0) { $0 + spec.arcs[$1].weight } }
+                let routes = matches.flatMap { t in t == s ? [[]] : spec.looplessRoutes(from: s, to: t) }
+                let cheapest = routes.map(cost).min()
+                let expected = routes.filter { cost($0) == cheapest }
+                let actual = paths.map { $0.edges.map(built.id) }
+                let ends = paths.map { $0.vertices.last.map(built.id) ?? s }
+                let wellFormed = paths.indices.allSatisfy { i in built.walkProblem(paths[i], from: s, to: ends[i]) == nil && matches.contains(ends[i]) }
+                verify(
+                    actual.count == expected.count && Set(actual) == Set(expected) && wellFormed,
+                    else: Counterexample(
+                        summary: "allShortestPaths(until:) does not list every cheapest loopless route to a match exactly once",
+                        call: "graph.allShortestPaths(from: v[\(s)], until: { \(matches.map { "v[\($0)]" }).contains($0) }, weight: .property(\\.weight))",
+                        spec: spec,
+                        expected: "\(expected.count) routes of cost \(cheapest.map(String.init) ?? "none") by edge: "
+                            + "\(expected.sorted { $0.lexicographicallyPrecedes($1) })",
+                        actual: "\(actual.count) routes by edge: \(actual.sorted { $0.lexicographicallyPrecedes($1) })"
+                            + (wellFormed ? "" : "; a route is not a walk from v[\(s)] to a match"),
+                        assertion: "result.count == \(expected.count)"
+                    )
+                )
+            }
+        }
+
+        /// Depth-first enumeration lists every loopless route once, and only those within `maxLength` edges when given.
+        /// From a vertex to itself it lists the cycles through the vertex.
+        @Test func allPathsListsEveryLooplessRouteOnce() async {
+            let limit = Gen.int(in: -1 ... 4)
+            await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 12), GraphGen.vertex, GraphGen.vertex, limit) { spec, a, b, pick in
+                let s = a % spec.vertexCount
+                let t = b % spec.vertexCount
+                let maxLength = pick < 0 ? nil : pick
+                let built = Built(spec)
+                let paths = Array(built.graph.allPaths(from: built.vertices[s], to: built.vertices[t], maxLength: maxLength))
+                let actual = paths.map { $0.edges.map(built.id) }
+                let expected = spec.looplessRoutes(from: s, to: t).filter { route in maxLength.map { route.count <= $0 } ?? true }
+                let problems = paths.compactMap { built.walkProblem($0, from: s, to: t) }
+                let call = "Array(graph.allPaths(from: v[\(s)], to: v[\(t)]" + (maxLength.map { ", maxLength: \($0)))" } ?? "))")
+                verify(
+                    actual.count == expected.count && Set(actual) == Set(expected) && problems.isEmpty,
+                    else: Counterexample(
+                        summary: "allPaths does not list every loopless route exactly once",
+                        call: call,
+                        spec: spec,
+                        expected: "\(expected.count) routes by edge: \(expected.sorted { $0.lexicographicallyPrecedes($1) })",
+                        actual: "\(actual.count) routes by edge: \(actual.sorted { $0.lexicographicallyPrecedes($1) })"
+                            + (problems.isEmpty ? "" : "; \(problems.joined(separator: "; "))"),
+                        assertion: "result.count == \(expected.count)"
+                    )
+                )
+            }
+        }
+    }
+
+    extension GraphSpec {
+        /// Every route from `source` to `target` with at least one edge that visits no vertex twice, as edge
+        /// indices. Routes end on first reaching `target`, so from a vertex to itself they are the cycles
+        /// through it, as `AllPathsTests` specifies for `allPaths`.
+        func looplessRoutes(from source: Int, to target: Int) -> [[Int]] {
+            var routes: [[Int]] = []
+            var visited = Set([source])
+            var route: [Int] = []
+            func extend(_ vertex: Int) {
+                for (index, arc) in arcs.enumerated() where arc.source == vertex {
+                    if arc.target == target {
+                        routes.append(route + [index])
+                        continue
+                    }
+                    guard !visited.contains(arc.target) else { continue }
+                    visited.insert(arc.target)
+                    route.append(index)
+                    extend(arc.target)
+                    route.removeLast()
+                    visited.remove(arc.target)
+                }
+            }
+            extend(source)
+            return routes
+        }
+    }
+#endif

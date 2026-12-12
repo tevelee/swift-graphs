@@ -147,21 +147,23 @@
                 unsigned.contains(where: isDigit) && unsigned.allSatisfy { isDigit($0) || $0 == "." }
                 && unsigned.filter { $0 == "." }.count <= 1
             if isPlainName || isNumber { return name }
-            let escaped =
-                name
-                .replacingOccurrences(of: "\\", with: "\\\\")
-                .replacingOccurrences(of: "\"", with: "\\\"")
-            return "\"\(escaped)\""
+            return quoted(name)
+        }
+
+        // DOT delimiters are individual scalars even when a combining mark follows one.
+        private static func quoted(_ text: String) -> String {
+            var result = "\""
+            for scalar in text.unicodeScalars {
+                if scalar == "\\" || scalar == "\"" { result.append("\\") }
+                result.unicodeScalars.append(scalar)
+            }
+            result.append("\"")
+            return result
         }
 
         private func formatAttributes(_ attrs: [String: String]) -> String {
             attrs.keys.sorted().map { key in
-                let value = attrs[key]!
-                let escapedValue =
-                    value
-                    .replacingOccurrences(of: "\\", with: "\\\\")
-                    .replacingOccurrences(of: "\"", with: "\\\"")
-                return "\(Self.identifier(key))=\"\(escapedValue)\""
+                "\(Self.identifier(key))=\(Self.quoted(attrs[key]!))"
             }.joined(separator: ", ")
         }
 
@@ -199,7 +201,7 @@
             guard let input = String(data: data, encoding: .utf8) else {
                 throw SerializationError.invalidFormat("DOT input is not valid UTF-8")
             }
-            let text = Self.removingComments(input)
+            let text = Self.removingComments(input).unicodeScalars
             guard let open = Self.unquotedIndices(of: "{", in: text[...]).first, let close = text.lastIndex(of: "}"), open < close else {
                 throw SerializationError.invalidFormat("DOT input missing a '{ … }' body")
             }
@@ -217,7 +219,7 @@
             }
 
             var statementStart = body.startIndex
-            var rawStatements: [Substring] = []
+            var rawStatements: [Substring.UnicodeScalarView] = []
             for separator in Self.unquotedIndices(of: ";", in: body, outsideBrackets: true) {
                 rawStatements.append(body[statementStart ..< separator])
                 statementStart = body.index(after: separator)
@@ -225,7 +227,7 @@
             rawStatements.append(body[statementStart...])
 
             for rawStatement in rawStatements {
-                let statement = rawStatement.trimmingCharacters(in: .whitespacesAndNewlines)
+                let statement = String(rawStatement).trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !statement.isEmpty else { continue }
                 let attributes = Self.parseAttributes(statement)
                 // Default-attribute statements: graph […], node […], edge […]. DOT keywords ignore case,
@@ -262,21 +264,21 @@
         /// and lines that start with `#`, which Graphviz treats as C preprocessor output.
         @usableFromInline
         static func removingComments(_ text: String) -> String {
-            let characters = Array(text)
+            let characters = Array(text.unicodeScalars)
             var result = ""
             var index = 0
             var inQuotes = false
             var atLineStart = true
             func skipToEndOfLine() {
-                while index < characters.count && !characters[index].isNewline { index += 1 }
+                while index < characters.count && !CharacterSet.newlines.contains(characters[index]) { index += 1 }
             }
             while index < characters.count {
                 let current = characters[index]
                 let next = index + 1 < characters.count ? characters[index + 1] : nil
                 if inQuotes {
-                    result.append(current)
+                    result.unicodeScalars.append(current)
                     if current == "\\", let next {
-                        result.append(next)
+                        result.unicodeScalars.append(next)
                         index += 1
                     } else if current == "\"" {
                         inQuotes = false
@@ -297,9 +299,9 @@
                     continue
                 } else {
                     if current == "\"" { inQuotes = true }
-                    result.append(current)
+                    result.unicodeScalars.append(current)
                 }
-                atLineStart = characters[index].isNewline
+                atLineStart = CharacterSet.newlines.contains(characters[index])
                 index += 1
             }
             return result
@@ -309,7 +311,7 @@
         /// With `outsideBrackets`, positions inside attribute blocks (`[…]`) are skipped too, since Graphviz
         /// separates attributes with `;` as well as `,`.
         @usableFromInline
-        static func unquotedIndices(of character: Character, in text: Substring, outsideBrackets: Bool = false) -> [String.Index] {
+        static func unquotedIndices(of character: Unicode.Scalar, in text: Substring.UnicodeScalarView, outsideBrackets: Bool = false) -> [String.Index] {
             var indices: [String.Index] = []
             var inQuotes = false
             var escaped = false
@@ -342,7 +344,7 @@
         @usableFromInline
         static func parseStatementIdentifiers(_ statement: String) -> [String] {
             var ids: [String] = []
-            let chars = Array(statement)
+            let chars = Array(statement.unicodeScalars)
             var i = 0
             while i < chars.count {
                 let c = chars[i]
@@ -365,7 +367,7 @@
                         if ch == "-" && i + 1 < chars.count && (chars[i + 1] == ">" || chars[i + 1] == "-") {
                             break
                         }
-                        value.append(ch)
+                        value.unicodeScalars.append(ch)
                         i += 1
                     }
                     if !value.isEmpty { ids.append(value) }
@@ -377,7 +379,7 @@
         /// Reads the quoted string that starts at `index` and moves `index` past its closing quote.
         ///
         /// - Parameter unescape: The text for a backslash followed by the given character.
-        private static func quotedText(in characters: [Character], at index: inout Int, unescape: (Character) -> String) -> String {
+        private static func quotedText(in characters: [Unicode.Scalar], at index: inout Int, unescape: (Unicode.Scalar) -> String) -> String {
             var text = ""
             index += 1
             while index < characters.count {
@@ -389,7 +391,7 @@
                 } else if character == "\"" {
                     break
                 } else {
-                    text.append(character)
+                    text.unicodeScalars.append(character)
                 }
             }
             return text
@@ -397,11 +399,11 @@
 
         /// The names and values in the attribute blocks (`[…]`) of a statement.
         private static func parseAttributes(_ statement: String) -> [String: SerializedValue] {
-            guard let start = unquotedIndices(of: "[", in: statement[...]).first else { return [:] }
-            let characters = Array(statement[start...])
+            guard let start = unquotedIndices(of: "[", in: statement.unicodeScalars[...]).first else { return [:] }
+            let characters = Array(statement.unicodeScalars[start...])
             var index = 0
 
-            func skip(while matches: (Character) -> Bool) {
+            func skip(while matches: (Unicode.Scalar) -> Bool) {
                 while index < characters.count, matches(characters[index]) { index += 1 }
             }
             func text() -> String {
@@ -416,19 +418,19 @@
                     }
                 }
                 let first = index
-                skip { !$0.isWhitespace && !"[],;=\"".contains($0) }
-                return String(characters[first ..< index])
+                skip { !$0.properties.isWhitespace && !"[],;=\"".unicodeScalars.contains($0) }
+                return String(String.UnicodeScalarView(characters[first ..< index]))
             }
 
             var attributes: [String: SerializedValue] = [:]
             while true {
-                skip { $0.isWhitespace || "[],;=".contains($0) }
+                skip { $0.properties.isWhitespace || "[],;=".unicodeScalars.contains($0) }
                 guard index < characters.count else { return attributes }
                 let name = text()
-                skip(while: \.isWhitespace)
+                skip(while: \.properties.isWhitespace)
                 guard index < characters.count, characters[index] == "=" else { continue }
                 index += 1
-                skip(while: \.isWhitespace)
+                skip(while: \.properties.isWhitespace)
                 attributes[name] = .text(text())
             }
         }

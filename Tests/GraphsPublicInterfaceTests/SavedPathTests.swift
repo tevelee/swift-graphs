@@ -57,6 +57,8 @@ struct SavedPathTests {
                 #expect(saved.path(to: "B", in: line)?.edges.count == 1)
                 #expect(saved.path(to: "A", in: line)?.vertices == ["A"])
                 #expect(saved.path(to: "D", in: line) == nil)
+                #expect(saved.path(from: "B", to: "C", in: line) == nil)
+                #expect(saved.path(from: "B", to: "B", in: line) == nil)
             }
             let cycle = Line(edges: [("A", "B"), ("B", "A")])
             let invalid = cycle.shortestPaths(from: "A", using: .bellmanFord(weight: .uniform(-1)))

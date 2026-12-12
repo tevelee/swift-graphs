@@ -24,9 +24,9 @@
 
         /// Whether the graph is directed.
         ///
-        /// This affects normalization. For undirected graphs stored as bidirectional
-        /// (each edge A→B has a reverse B→A), set this to `false` so the normalization
-        /// correctly accounts for the double-counting of each path.
+        /// Set this to `false` for an undirected graph stored as both directions (each edge A→B
+        /// has a reverse B→A). Brandes' algorithm then reaches every unordered pair twice, so raw
+        /// and normalized values are halved to count each pair once, as the undirected definition does.
         public let isDirected: Bool
 
         /// Creates a new betweenness centrality algorithm.
@@ -181,14 +181,17 @@
                 }
             }
 
-            // Normalize if requested
+            // The sums run over ordered pairs. An undirected graph stored as both directions reaches
+            // every unordered pair twice, so count each pair once by halving.
+            let pairWeight = isDirected ? 1.0 : 0.5
+            var factor = pairWeight
             if normalized {
                 let n = Double(vertices.count)
-                // Directed: (n-1)(n-2) ordered pairs; undirected: (n-1)(n-2)/2 unordered pairs.
-                // For undirected graphs stored as bidirectional, each path is counted twice
-                // (once per direction), so we apply an additional factor of 2 to compensate.
-                let denominator = isDirected ? (n - 1) * (n - 2) : (n - 1) * (n - 2) / 2.0
-                let factor = denominator > 0 ? 1.0 / denominator : 0.0
+                // Pairs that exclude a vertex: (n-1)(n-2) ordered, or (n-1)(n-2)/2 unordered.
+                let pairCount = isDirected ? (n - 1) * (n - 2) : (n - 1) * (n - 2) / 2.0
+                factor = pairCount > 0 ? pairWeight / pairCount : 0.0
+            }
+            if factor != 1.0 {
                 for vertex in vertices {
                     betweenness[vertex] = betweenness[vertex, default: 0.0] * factor
                 }

@@ -313,7 +313,11 @@ protocol AdjacencyGraph: Graph {
 }
 ```
 
-**Use case:** Simplified neighbor queries.
+The adjacency list and adjacency matrix report each neighbor once across both
+directions. An inline graph or directed graph family reports the destinations of
+outgoing edges. A memoized view preserves its base's adjacency sequence when
+available. Use `successors(of:)` for outgoing edges and `predecessors(of:)`
+for incoming edges when a query depends on direction.
 
 ### `MutableGraph`: Dynamic Modification
 

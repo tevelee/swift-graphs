@@ -112,6 +112,16 @@
             #expect(restored.edges == expectedEdges)
         }
 
+        @Test func dotKeepsAttributeDelimitersSeparateFromCombiningMarks() throws {
+            var graph = AdjacencyList()
+            let vertex = graph.addVertex { $0.city = "\u{0301}" }
+            graph.addEdge(from: vertex, to: vertex) { $0.distance = 2 }
+            let text = try GraphFormatter().string(from: graph, using: .dot(), vertexProperties: [City.self], edgeProperties: [Distance.self])
+            let restored = try contents(of: text, using: .dot())
+            #expect(restored.vertices == ["\u{0301}, no note"])
+            #expect(restored.edges == ["\u{0301} → \u{0301}: 2.0"])
+        }
+
         @Test func dotRestoresProperties() throws {
             let saved = try GraphFormatter().string(
                 from: cities(),

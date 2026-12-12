@@ -4,6 +4,16 @@ import Testing
 
 struct BipartitePropertyTests {
 
+    @Test func incomingEdgeConnectsOppositeColors() {
+        var graph = AdjacencyList()
+        let sink = graph.addVertex()
+        let source = graph.addVertex()
+        graph.addEdge(from: source, to: sink)
+
+        #expect(graph.isBipartite(using: .bfs()))
+        #expect(graph.isBipartite(using: .dfs()))
+    }
+
     @Test func singletonLoopConflictsWithBothBipartiteTraversals() {
         var graph = AdjacencyList()
         let vertex = graph.addVertex()

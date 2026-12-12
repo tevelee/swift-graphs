@@ -81,7 +81,8 @@
         /// Detects communities using the Louvain method.
         ///
         /// - Parameter observation: An optional algorithm observation.
-        /// - Returns: The community detection result
+        /// - Returns: The community detection result. Each community lists its vertices in the graph's vertex
+        ///   order, and communities are listed by their first vertex.
         @inlinable
         public func detectCommunities(
             observation: AlgorithmObservation<Event>? = nil
@@ -159,8 +160,9 @@
                 phase += 1
             } while improved && !graph.hasRunOut
 
-            let groups = Dictionary(grouping: vertices.indices) { membership[$0] }
-            return CommunityDetectionResult(communities: groups.values.map { $0.map { vertices[$0] } }, modularity: modularity)
+            // Dictionary order follows storage addresses, so communities are listed by their first vertex instead.
+            let groups = Dictionary(grouping: vertices.indices) { membership[$0] }.values.sorted { $0[0] < $1[0] }
+            return CommunityDetectionResult(communities: groups.map { $0.map { vertices[$0] } }, modularity: modularity)
         }
     }
 

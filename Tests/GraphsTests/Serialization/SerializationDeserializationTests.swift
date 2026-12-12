@@ -151,6 +151,25 @@
             #expect(graph.edgeCount == 1)
         }
 
+        /// A combining mark can form one Swift Character with a neighboring DOT delimiter.
+        @Test(arguments: ["\u{0301}", "\u{0600}", "\"\u{0301}", "\\\u{0301}", "\u{200D}//"])
+        func dotRoundTripsAUnicodeSelfLoop(name: String) throws {
+            let graph = InlineGraph<String, SimpleEdge<String>>(edges: [(name, name)])
+            let formatter = GraphFormatter()
+            let text = try formatter.string(from: graph, using: .dot(directed: true))
+            var restored = AdjacencyList()
+            try formatter.read(text, using: .dot(), into: &restored)
+            #expect(restored.vertexCount == 1)
+            #expect(restored.edgeCount == 1)
+        }
+
+        @Test func dotAcceptsWindowsLineBreaksBetweenEndpoints() throws {
+            var graph = AdjacencyList()
+            try GraphFormatter().read("digraph G { a;\r\nb;\r\na\r\n->\r\nb; }", using: .dot(), into: &graph)
+            #expect(graph.vertexCount == 2)
+            #expect(graph.edgeCount == 1)
+        }
+
         /// Comments in every DOT style are ignored, including separators and quotes inside them.
         @Test func dotReaderIgnoresComments() throws {
             let dot = #"""

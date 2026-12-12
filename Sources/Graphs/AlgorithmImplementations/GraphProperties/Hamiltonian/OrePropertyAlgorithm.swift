@@ -8,6 +8,12 @@ public struct StandardOrePropertyAlgorithm<Graph: IncidenceGraph & VertexListGra
 
     /// Checks if the graph satisfies Ore's theorem for Hamiltonian cycles.
     ///
+    /// Arcs keep their direction, so this is the directed form of the theorem (Woodall): wherever
+    /// the arc from u to v is missing, u's distinct successors plus v's distinct predecessors must
+    /// number at least n. Loops and parallel arcs do not count. On a graph that stores each
+    /// undirected edge in both directions, this is Ore's condition that the neighbor counts of any
+    /// two non-adjacent vertices sum to at least n.
+    ///
     /// - Parameters:
     ///   - graph: The graph to check
     ///   - observation: An optional observation of algorithm progress.
@@ -28,21 +34,20 @@ public struct StandardOrePropertyAlgorithm<Graph: IncidenceGraph & VertexListGra
         let vertices = Array(graph.vertices())
         observation?.receive(.vertexCountChecked(n))
 
-        // Check all pairs of non-adjacent vertices
+        let successors = vertices.map { Set(graph.successors(of: $0)).subtracting([$0]) }
+        let predecessorCounts = vertices.map { Set(graph.predecessors(of: $0)).subtracting([$0]).count }
+
+        // Check both directions of every pair; each missing arc needs enough distinct neighbors
         for i in 0 ..< vertices.count {
             for j in (i + 1) ..< vertices.count {
-                let u = vertices[i]
-                let v = vertices[j]
+                let forward = successors[i].contains(vertices[j])
+                let backward = successors[j].contains(vertices[i])
+                observation?.receive(.vertexPairChecked(vertices[i], vertices[j], adjacent: forward && backward))
 
-                // Check if u and v are adjacent
-                let areAdjacent = graph.outgoingEdges(of: u).contains { edge in
-                    graph.destination(of: edge) == v
-                }
-
-                observation?.receive(.vertexPairChecked(u, v, adjacent: areAdjacent))
-
-                if !areAdjacent {
-                    let degreeSum = graph.degree(of: u) + graph.degree(of: v)
+                for (from, to, joined) in [(i, j, forward), (j, i, backward)] where !joined {
+                    let u = vertices[from]
+                    let v = vertices[to]
+                    let degreeSum = successors[from].count + predecessorCounts[to]
                     observation?.receive(.degreeSumChecked(u, v, sum: degreeSum, required: n))
 
                     if degreeSum < n {

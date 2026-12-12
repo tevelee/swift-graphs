@@ -4,6 +4,36 @@
 
     struct CommunityDetectionTests {
 
+        /// Communities were listed in dictionary order, which follows storage addresses, so the same call
+        /// numbered them differently from call to call, and `communityIndex(for:)` with them. They are listed
+        /// by their first vertex in the graph's vertex list.
+        @Test func communitiesAreListedByTheirFirstVertex() {
+            var graph = AdjacencyList()
+            let v = (0 ..< 13).map { _ in graph.addVertex() }
+            for (a, b) in [(6, 7), (7, 8), (8, 6), (0, 1), (1, 2), (2, 0), (3, 4), (4, 5), (5, 3)] {
+                graph.addEdge(from: v[a], to: v[b])
+            }
+            let undirected = graph.undirected()
+            let expected = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9], [10], [11], [12]].map { $0.map { v[$0] } }
+            var ballast: [Set<Int>] = []
+            for size in 1 ... 10 {
+                ballast.append(Set(0 ..< size % 13 + 1))
+                let result = undirected.detectCommunities()
+                #expect(result.communities == expected)
+                #expect(result.communityIndex(for: v[9]) == 3)
+            }
+            #expect(ballast.count == 10)
+        }
+
+        @Test func modularityParticipatesInEqualityAtFullPrecision() {
+            let a = CommunityDetectionResult(communities: [[0]], modularity: 0)
+            let b = CommunityDetectionResult(communities: [[0]], modularity: 0.75e-9)
+            let c = CommunityDetectionResult(communities: [[0]], modularity: 1.5e-9)
+            #expect(a != b)
+            #expect(b != c)
+            #expect(a != c)
+        }
+
         @Test func modularityOfSingleEdgePartition() {
             var graph = AdjacencyList()
             let a = graph.addVertex()

@@ -12,7 +12,6 @@ on:
       - ".github/workflows/ci.yml"
       - ".github/actions/**"
   pull_request:
-    branches: [main]
     paths:
       - "Sources/**"
       - "Tests/**"

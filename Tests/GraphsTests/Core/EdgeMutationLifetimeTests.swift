@@ -106,6 +106,35 @@ struct EdgeMutationLifetimeTests {
         #expect(original[loop].label == "loop")
     }
 
+    @Test func matrixRemovalClearsOnlyRetiredPropertiesAndPreservesCopies() throws {
+        var graph = AdjacencyMatrix()
+        let a = graph.addVertex { $0.label = "a" }
+        let b = graph.addVertex { $0.label = "b" }
+        let incoming = try #require(graph.addEdge(from: a, to: b) { $0.label = "incoming" })
+        let outgoing = try #require(graph.addEdge(from: b, to: a) { $0.label = "outgoing" })
+        let loop = try #require(graph.addEdge(from: b, to: b) { $0.label = "loop" })
+        let other = try #require(graph.addEdge(from: a, to: a) { $0.label = "other" })
+        let original = graph
+
+        graph.remove(vertex: b)
+        #expect(graph.edgeCount == 1)
+        #expect(graph[a].label == "a")
+        #expect(graph[b].label.isEmpty)
+        #expect(graph[incoming].label.isEmpty)
+        #expect(graph[outgoing].label.isEmpty)
+        #expect(graph[loop].label.isEmpty)
+        #expect(graph[other].label == "other")
+        graph.remove(edge: other)
+        #expect(graph[other].label.isEmpty)
+        #expect(graph.edgeCount == 0)
+        #expect(original.edgeCount == 4)
+        #expect(original[b].label == "b")
+        #expect(original[loop].label == "loop")
+        #expect(original[incoming].label == "incoming")
+        #expect(original[outgoing].label == "outgoing")
+        #expect(original[other].label == "other")
+    }
+
     @Test func explicitCachedBaseEditsKeepIncidenceConsistent() {
         var storage = OrderedEdgeStorage<Int>().cacheInOutEdges()
         let first = storage.addEdge(from: 1, to: 2)

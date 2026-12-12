@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Exercise each independent SwiftPM trait in isolation, including the empty configuration."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+package = json.loads(subprocess.check_output(["swift", "package", "dump-package"], cwd=root))
+traits = sorted(t["name"] for t in package["traits"] if not t["enabledTraits"] and t["name"] != "default")
+if not traits:
+    sys.exit("No independent traits found. Run with Swift 6.2 or newer.")
+
+# Together with the all-traits CI run these rows cover every on/off combination of each pair.
+failed = []
+for options in [["--disable-default-traits"], *[["--traits", name] for name in traits]]:
+    command = ["swift", "test", *options]
+    print("+", *command, flush=True)
+    with tempfile.TemporaryFile(mode="w+") as log:
+        result = subprocess.run(command, cwd=root, stdout=log, stderr=subprocess.STDOUT)
+        log.seek(0)
+        if result.returncode:
+            failed.append(" ".join(command))
+            print(log.read(), flush=True)
+        else:
+            for line in log:
+                if "Test run with" in line:
+                    print(line.rstrip(), flush=True)
+if failed:
+    sys.exit("Failed configurations\n" + "\n".join(failed))

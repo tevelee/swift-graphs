@@ -4,7 +4,8 @@
     /// Bron-Kerbosch algorithm for finding all maximal cliques.
     ///
     /// This algorithm finds all maximal cliques using the Bron-Kerbosch algorithm
-    /// with pivoting for improved performance. Supply symmetric adjacency for an undirected graph.
+    /// with pivoting for improved performance. An edge joins its two ends whichever way it points, so on a
+    /// directed graph the cliques are those of its underlying undirected graph.
     /// Self-loops and parallel edges do not affect clique membership.
     ///
     /// - Complexity: O(3^(n/3)) in worst case, but typically much faster in practice
@@ -83,9 +84,11 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> CliqueDetectionResult<Vertex> {
             let vertices = OrderedSet(graph.vertices())
+            // An edge joins its ends in either direction, as in the colorings, so the relation is symmetric.
+            let adjacency = graph.incidentNeighbors()
             let neighbors = vertices.map { vertex in
                 Set(
-                    graph.successors(of: vertex).compactMap { next in
+                    (adjacency[vertex] ?? []).compactMap { next in
                         next == vertex ? nil : vertices.firstIndex(of: next)
                     }
                 )
@@ -108,7 +111,8 @@
 
                 var remaining = candidates
                 var explored = excluded
-                for index in candidates.subtracting(neighbors[pivot]) {
+                // Set order follows storage addresses; vertex-list order keeps the result the same on every call.
+                for index in candidates.subtracting(neighbors[pivot]).sorted() {
                     if graph.hasRunOut { return }
                     clique.append(vertices[index])
                     explore(candidates: remaining.intersection(neighbors[index]), excluded: explored.intersection(neighbors[index]))
@@ -125,7 +129,8 @@
 
         @usableFromInline
         static func choosePivot(from choices: Set<Int>, in candidates: Set<Int>, neighbors: [Set<Int>]) -> Int {
-            let scored = choices.lazy.map { vertex in
+            // Ties go to the earliest vertex in list order, so the search does not depend on set order.
+            let scored = choices.sorted().lazy.map { vertex in
                 let adjacent = neighbors[vertex]
                 let (smaller, larger) = adjacent.count < candidates.count ? (adjacent, candidates) : (candidates, adjacent)
                 let degree = smaller.reduce(0) { count, neighbor in count + (larger.contains(neighbor) ? 1 : 0) }
