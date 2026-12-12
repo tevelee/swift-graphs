@@ -14,8 +14,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
 // MARK: - Default Implementations
 
 extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
-    /// Checks if the graph is planar using Boyer-Myrvold algorithm as the default.
-    /// This is a well-known and efficient algorithm for planarity testing.
+    /// Decides planarity with the Left–Right test. Use `planarEmbedding()` for a witness.
     ///
     /// - Returns: `true` if the graph is planar, `false` otherwise
     @inlinable

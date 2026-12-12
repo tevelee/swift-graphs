@@ -1497,10 +1497,11 @@ let fitsSimpleBound = simpleGraph.satisfiesPlanarEdgeBound(assumingSimpleGraph: 
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(V) for Left-Right, Boyer-Myrvold, Hopcroft-Tarjan (linear)
-- **Space Complexity:** O(V)
-- **Algorithms:** Left-Right (default), Boyer-Myrvold, Hopcroft-Tarjan, Euler-formula bound with Left-Right fallback
-- **Optimal:** Exact for all planarity selectors. Use `satisfiesPlanarEdgeBound()` when only the necessary density condition is needed.
+All four selectors use the same Left–Right decision. Prefer `.leftRight()`. The Boyer–Myrvold
+and Hopcroft–Tarjan names retain their legacy event types, so agreement across those calls
+cannot independently verify a result. Euler's bound can reject dense graphs early. A graph
+such as K₃,₃ passes the bound and still requires the full decision. Use `planarEmbedding()`
+for a rotation system or obstruction, and a layout algorithm for drawing coordinates.
 
 **Use when:**
 - Circuit board / VLSI layout feasibility
@@ -1654,7 +1655,7 @@ read the view later.
 | Connected components | DFS (standard), Union-Find (incremental) |
 | Articulation points | Tarjan |
 | All simple paths | All Paths (DFS) |
-| Planarity testing | Left-Right (default), Boyer-Myrvold |
+| Planarity testing | Left-Right |
 | Planar layout | Chrobak-Payne straight-line drawing |
 | Vertex ordering | Smallest-Last (coloring), Reverse Cuthill-McKee (bandwidth) |
 | Vertex importance | Degree (fast), PageRank (link-based), Betweenness (bottlenecks) |

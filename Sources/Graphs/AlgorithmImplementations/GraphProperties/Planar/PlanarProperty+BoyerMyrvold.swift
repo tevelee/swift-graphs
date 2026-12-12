@@ -1,7 +1,6 @@
 extension PlanarPropertyAlgorithm {
-    /// Creates a Boyer-Myrvold planar property algorithm.
-    ///
-    /// - Returns: A new Boyer-Myrvold planar property algorithm
+    /// Selects the Left–Right decision with the legacy Boyer–Myrvold event types.
+    /// Prefer `.leftRight()` for new callers.
     @inlinable
     public static func boyerMyrvold<Graph>() -> Self where Self == BoyerMyrvoldPlanarPropertyAlgorithm<Graph> {
         .init()

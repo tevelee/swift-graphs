@@ -1,5 +1,5 @@
-/// Boyer-Myrvold algorithm for planar graph detection.
-/// This is the most efficient O(V) algorithm for planarity testing.
+/// Compatibility adapter for the Boyer–Myrvold selector and its event vocabulary.
+/// The Left–Right engine makes the decision. The phase names describe the adapter's progress.
 public struct BoyerMyrvoldPlanarPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
     public typealias Vertex = Graph.VertexDescriptor
     public typealias Edge = Graph.EdgeDescriptor
@@ -69,7 +69,7 @@ public struct BoyerMyrvoldPlanarPropertyAlgorithm<Graph: IncidenceGraph & Vertex
 
     /// Checks if the graph is planar.
     ///
-    /// The decision is delegated to the shared, correct `PlanarityCore` (Left-Right) engine;
+    /// The shared Left–Right engine makes the decision. Legacy
     /// observation events are emitted around the decision.
     ///
     /// - Parameters:
