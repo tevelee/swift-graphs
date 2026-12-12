@@ -34,7 +34,11 @@ Verify that the reduced input triggers the same check. Keep its smallest useful 
 
 ### FuzzReaders
 
-The first byte modulo four selects JSON, GraphML, DOT or a generated DOT identifier. The first three modes try to parse the remaining bytes. Rejection is allowed. Accepted graphs must survive writing and reading with stable vertex and edge counts and identical output on the next write.
+The first byte modulo four selects JSON, GraphML, DOT or a generated DOT identifier. JSON and DOT try to parse the remaining bytes. Rejection is allowed. Accepted graphs must survive writing and reading with identical outgoing incidences, including multiplicity, and identical output on the next write.
+
+GraphML generates a graph of one to eight vertices and up to 48 edges. The first payload byte chooses the order of the graph. The high and low nibbles of each following byte choose the endpoints. The same bytes supply Unicode identifiers restricted to XML 1.0 scalars. The writer and reader must reproduce the generated adjacency lists, including isolated vertices and loops. Outside Linux this mode also tries the bytes directly as XML.
+
+The [Linux smoke run](https://github.com/tevelee/swift-graphs/actions/runs/48968016160) stopped in Swift 6.3 FoundationXML parsing malformed attributes. On Linux the target exercises well-formed GraphML only, with the sanitizer defaults. This leaves raw malformed XML handling on Linux outside the campaign.
 
 The fourth mode turns the remaining bytes into a vertex name. It constructs two distinct vertices, a self-loop and two parallel edges, then checks every restored endpoint against the original graph. This catches a bad first parse even when reserialization of the damaged graph is stable. The seed `03 CC 81` places a combining accent immediately after a quote.
 
@@ -44,10 +48,8 @@ Byte zero selects 1–14 vertices. The second byte modulo the vertex count gives
 
 - An independent calculation on the raw arcs minimizes integer costs over walks of at most V − 1 edges. It checks distances from the selected source and validates path existence, endpoints, continuity and total cost for eight strategies. A* alternates exact and zero estimates to exercise reopening.
 - Path weights are capped at 2⁴⁰ to keep the tested integer sums exact in Double. Flow capacities can be as large as `Int.max >> 6`. The minimum-cost flow probe uses smaller bounds so the accumulated cost fits in Int.
-- The three maximum flow strategies must agree on flow value. The three spanning forest strategies must agree on weight. VF2 must find a self-isomorphism. Additional algorithms run to catch traps, timeouts and sanitizer errors.
+- The three maximum flow strategies must agree on flow value. The three spanning forest strategies must agree on weight. VF2 must find a self-isomorphism. Every oriented incidence is checked against the bridge list and the sides of the global minimum cut. Additional algorithms run to catch traps, timeouts and sanitizer errors.
 
 ## Continuous discovery
-
-On Linux, malformed XML can leak a diagnostic string in [Swift 6.3 FoundationXML](https://github.com/swiftlang/swift-corelibs-foundation/blob/swift-6.3.3-RELEASE/Sources/_CFXMLInterface/CFXMLInterface.c#L320-L322). The reader runner suppresses only that function in LeakSanitizer. Set `LSAN_OPTIONS=print_suppressions=1` to run with no project suppressions. The algorithm target uses the sanitizer defaults.
 
 [Graph fuzzing](../.github/workflows/fuzzing.yml) runs both targets for 15 seconds on changes to this package or workflow, and five minutes each on the nightly schedule. Manual runs accept a duration and optional seed. Successful scheduled runs cache both working corpora for later runs. The job summary lists input counts and new corpus entries. The `graph-fuzzing` artifact contains logs and any failing inputs for 30 days.
