@@ -46,6 +46,8 @@ Run these commands from the repository root on the current checkout. The [recipe
 | How many pairs can I form? | `swift run --traits Optimization MatchFriends` | [Match friends](Snippets/MatchFriends.swift) |
 | Can I draw K₃,₃ without crossings? | `swift run --traits GraphFamilies UtilityGraph` | [Test planarity](Snippets/UtilityGraph.swift) |
 
+For a complete SwiftPM app, open [the examples package](Examples/README.md) to solve a maze or assign work shifts. Both examples accept command-line arguments and include tests.
+
 ## Choose a graph
 
 | I have… | Start with |

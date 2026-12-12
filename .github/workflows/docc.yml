@@ -9,6 +9,7 @@ on:
       - "Sources/**"
       - "README.md"
       - "Snippets/**"
+      - "Examples/**"
       - ".github/workflows/docc.yml"
       - "Package*.swift"
 
@@ -45,6 +46,9 @@ jobs:
         run: |
           swift run --traits GraphFamilies -Xswiftc -warnings-as-errors UtilityGraph
           swift run --traits Optimization -Xswiftc -warnings-as-errors MatchFriends
+
+      - name: Test the standalone example applications
+        run: swift test --package-path Examples -Xswiftc -warnings-as-errors
 
       - name: Check out the release used by the quick start
         uses: actions/checkout@v7
