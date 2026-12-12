@@ -14,4 +14,6 @@ let isolated = Stop(index: 3)
 var hops = IndexedPropertyMap(count: connections.count, repeating: Int?.none, index: \Stop.index)
 
 routes.unweightedDistances(from: start, storingIn: &hops)
+if let steps = hops[end] { print(steps) }  // 1
+// snippet.hide
 precondition(hops[start] == 0 && hops[end] == 1 && hops[isolated] == nil)

@@ -12,15 +12,17 @@
     trains.addEdge(from: "Junction", to: "Airport", value: 15)
 
     let direct = trains.shortestPath(from: "Center", to: "Airport")
-    precondition(direct?.vertices == ["Center", "Airport"])
 
+    if let direct { print(direct.vertices) }
     let fastest = trains.shortestPath(from: "Center", to: "Airport", weight: .nonnegativeValue(\.self))
     if let fastest {
         print(fastest.vertices.joined(separator: " → "))
         let minutes = fastest.edges.reduce(0) { $0 + trains[$1] }
-        precondition(minutes == 25)
         print(minutes)
     }
+
+    // snippet.hide
+    precondition(direct?.vertices == ["Center", "Airport"])
     precondition(fastest?.vertices == ["Center", "Junction", "Airport"])
-// snippet.hide
+    precondition(fastest?.edges.reduce(0) { $0 + trains[$1] } == 25)
 #endif

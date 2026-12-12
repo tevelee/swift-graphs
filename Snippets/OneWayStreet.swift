@@ -8,16 +8,19 @@
     roads["B"] = ()
     roads.addEdge(from: "A", to: "B", value: ())
 
+    let trail = roads.undirected()
+    print(roads.isConnected())  // true
+    print(roads.stronglyConnectedComponents().componentCount)  // 2
+    if let walk = trail.shortestPath(from: "B", to: "A") {
+        print(walk.vertices)  // ["B", "A"]
+    }
+    // snippet.hide
     precondition(roads.shortestPath(from: "B", to: "A") == nil)
     precondition(Array(roads.predecessors(of: "B")) == ["A"])
     precondition(roads.isConnected() && roads.connectedComponents().componentCount == 1)
     precondition(roads.stronglyConnectedComponents().componentCount == 2)
-
-    let trail = roads.undirected()
     precondition(trail.shortestPath(from: "B", to: "A")?.vertices == ["B", "A"])
     precondition(trail.edgeCount == 1 && !trail.isCyclic())
     precondition(roads.reversed().shortestPath(from: "A", to: "B") == nil)
     precondition(roads.reachableVertices(from: "B") == ["B"])
-    print("Reachable from B on foot", trail.reachableVertices(from: "B").sorted())
-// snippet.hide
 #endif

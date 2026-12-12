@@ -27,10 +27,9 @@ How many train rides does it take to get from London to Rome? Each pair is a one
 import Graphs
 
 let trains = InlineGraph(edges: [("London", "Paris"), ("Paris", "Rome")])
-let rides = trains.unweightedDistance(from: "London", to: "Rome")
-precondition(rides == 2)
-print(rides ?? 0)
-precondition(trains.unweightedDistance(from: "Rome", to: "London") == nil)
+if let rides = trains.unweightedDistance(from: "London", to: "Rome") {
+    print(rides)  // 2
+}
 ```
 
 [Run this example](Snippets/QuickStart.swift) with `swift run QuickStart` in this checkout.
@@ -71,8 +70,10 @@ let trips = InlineGraph(edges: [
 
 let fewest = trips.shortestPath(from: "A", to: "C")
 let fastest = trips.shortestPath(from: "A", to: "C", weight: .nonnegativeEdge(\.minutes))
-precondition(fewest?.vertices == ["A", "C"])
-precondition(fastest?.vertices == ["A", "B", "C"])
+if let fewest, let fastest {
+    print(fewest.vertices)   // ["A", "C"]
+    print(fastest.vertices)  // ["A", "B", "C"]
+}
 ```
 
 [Run this example](Snippets/TrainCosts.swift) with `swift run TrainCosts` in this checkout.
