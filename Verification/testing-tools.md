@@ -1,6 +1,6 @@
 # Testing tools for Swift Graphs
 
-For new Swift properties, PropertyBased can take over input generation, shrinking and seed replay. For established graph algorithms, NetworkX can supply independent expected answers and a catalog of graph shapes. Swift Graphs still supplies the contracts for its own descriptors, costs and single-pass traversal. These local trials used disposable test drivers and the existing verification protocol. [Verifier workflow](README.md#finding-new-combinations)
+See [Unified graph verification](Overview.md) for the current architecture and commands. This page records how the tools were evaluated. PropertyBased runs in the root test target, and the standalone worker supports the NetworkX comparison. Hypothesis and the other exploratory tools below are optional experiments.
 
 ## Independent answers and graph shapes
 
@@ -18,7 +18,7 @@ A separate local trial used NetworkX 3.6.1 and the existing GraphProbe at `96307
 
 ## Properties in Swift Testing
 
-PropertyBased composes typed generators and shrinkers inside a Swift Testing test. The verification package already uses Swift 6.2 or newer. A test-only dependency there would also preserve the root library's older compiler matrix. [PropertyBased](https://github.com/x-sheep/swift-property-based/tree/2.1.0) · [CI matrix](../.github/workflows/ci.yml)
+PropertyBased composes typed generators and shrinkers inside a Swift Testing test. The [Swift 6.2 manifest](../Package@swift-6.2.swift) includes it only in the property test target. The verifier uses its own graph-aware reduction and JSON replay. [PropertyBased](https://github.com/x-sheep/swift-property-based/tree/2.1.0) · [CI matrix](../.github/workflows/ci.yml)
 
 A disposable SwiftPM test used PropertyBased 2.1.0 and Swift 6.3.3 on macOS. Its generator chose a list of destinations for the left factor's outgoing edges. The right factor had one vertex and returned its self-loop through a single-pass iterator. With exactly one choice on the right, the tensor product must emit one edge for every left edge.
 
@@ -28,6 +28,6 @@ SwiftCheck documents `Arbitrary`, custom shrinkers and XCTest integration. Swift
 
 ## Code coverage and source mutation
 
-**Coverage-guided inputs.** The current verifier counts graph-feature combinations. Swift-fuzz can use LLVM libFuzzer's instrumented control-flow coverage to choose inputs. A bounded byte-to-graph decoder feeding one algorithm and its independent contract in the same process would let the fuzzer observe that algorithm's branches. Swift-fuzz documents Swift 6.3+ and a libFuzzer runtime, available in official Swift Linux images or swift.org toolchains on macOS 26+. PropertyTestingKit offers typed inputs and a persistent corpus in Swift Testing on macOS or iOS 26+ with Swift 6.3+. Neither integration was run here. [swift-fuzz](https://github.com/brokenhandsio/swift-fuzz) · [LLVM libFuzzer](https://llvm.org/docs/LibFuzzer.html) · [PropertyTestingKit](https://github.com/doordash-oss/PropertyTestingKit)
+**Coverage-guided inputs.** The verifier counts graph-feature combinations. The [fuzz targets](https://github.com/tevelee/swift-graphs/pull/23) use libFuzzer and AddressSanitizer directly. As a separate option, Swift-fuzz can use LLVM libFuzzer's instrumented control-flow coverage to choose inputs. A bounded byte-to-graph decoder feeding one algorithm and its independent contract in the same process would let the fuzzer observe that algorithm's branches. Swift-fuzz documents Swift 6.3+ and a libFuzzer runtime, available in official Swift Linux images or swift.org toolchains on macOS 26+. PropertyTestingKit offers typed inputs and a persistent corpus in Swift Testing on macOS or iOS 26+ with Swift 6.3+. Neither integration was run here. [swift-fuzz](https://github.com/brokenhandsio/swift-fuzz) · [LLVM libFuzzer](https://llvm.org/docs/LibFuzzer.html) · [PropertyTestingKit](https://github.com/doordash-oss/PropertyTestingKit)
 
 **Mutation testing.** Muter changes Swift source and runs the test command. A focused experiment could change comparisons in shortest-path relaxation, then measure which source changes a selected suite detects. Start with a passing baseline and inspect surviving changes for equivalent behavior and missing assertions. The verifier's existing mutations change graph inputs, and its historical-worker option measures detection of real regressions. Muter was evaluated from its documentation. [Muter operators](https://github.com/muter-mutation-testing/muter/blob/17/Docs/mutation_operators.md) · [Historical worker replay](README.md#finding-new-combinations)

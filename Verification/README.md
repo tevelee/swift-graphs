@@ -1,27 +1,38 @@
 # Generated algorithm verification
 
-The standalone SwiftPM package runs public Graphs algorithms in isolated workers. It imports the same [GraphChecks](../Tests/GraphChecks/README.md) sources as Swift Testing and the algorithm fuzzer. Keep graph input IDs, reference calculations and common correctness checks there. The verifier adds targeted generation, crash isolation, reduction, JSON replay and reporting. NetworkX computes its own independent answers. Each **scenario** registers a stable replay ID, a Swift input type, a generator, and a correctness check. Each **worker operation** runs an algorithm with a fresh fixture. Several scenarios can exercise the same worker operation.
-
-| Target | Responsibility |
-|---|---|
-| [VerificationEngine](Sources/VerificationEngine) | Runs registered scenarios, seeds their generators, isolates worker processes, replays cases, and writes findings. The target depends only on the Swift standard library and system frameworks. |
-| [VerificationModel](Sources/VerificationModel) | Defines the graph wire types and the shared catalog of built-in algorithms and input profiles. |
-| [GraphVerification](Sources/GraphVerification) | Supplies graph generators, independent reference checks, graph reduction, and failure descriptions. |
-| [GraphProbe](Sources/GraphProbe) | Builds fixtures and calls the public Graphs APIs with the Full trait. |
-| [GraphVerifier](Sources/GraphVerifier/main.swift) | Selects the scenario registry, worker executable, and permanent case directory for the CLI. |
+See [Unified graph verification](Overview.md) to choose between Swift properties, isolated workers, NetworkX and coverage-guided fuzzing. Use the isolated verifier when you want to explore rare graph shapes, preserve a crash or replay a specific counterexample.
 
 ## Run locally
 
-With Swift 6.2 or newer, run the [common launcher](../PropertyTesting/README.md#one-launcher-for-verification) from the repository root. The default quick profile runs both properties and the isolated verifier. Use `--runner verifier` to run only the worker campaign. Worker-specific flags, including replay, go directly to the verifier.
+Run these commands from the repository root with Swift 6.2 or newer. The first runs only the verifier. The second runs the shared shortest-path regressions without generating inputs.
 
 ```sh
-Verification/run --profile quick
-Verification/run --only shortest-paths
 Verification/run --runner verifier --profile ci
-Verification/run --runner atlas
+Verification/run --replay Suites/shortest-paths.json
 ```
 
-The launcher builds both executables with SwiftPM. Relative replay paths passed to the launcher are resolved from `Verification/`. The runner replays the checked-in suites and corpus, plus any local discoveries in `results/`, then explores fresh inputs for each selected scenario. Each edge has its own ID, including parallel edges with identical endpoints. The default graph generator draws up to seven vertices. Guided mutations can add an eighth vertex. Authored suites can specify up to eight. Fresh sparse cases have up to 14 edges, and selected families also see dense simple graphs. Isolates, loops, capacities, costs, contraction orders and query endpoints are generated. Signed shortest-path inputs include both unrestricted weights for cycle detection and potential-adjusted weights for testing finite distances.
+The [launcher](run) delegates verifier arguments to [verify](verify), which builds `GraphVerifier` and `GraphProbe` with SwiftPM. The [package](Package.swift) uses the local Graphs library with the Full trait, GraphChecks and Swift Algorithms. Python is needed only for the [NetworkX comparison](#client-configurations-and-independent-answers).
+
+## How a query travels through the verifier
+
+A **scenario** registers a stable replay ID, an input type, a generator and a correctness check. Its **worker operation** calls a public Graphs API on a fresh fixture. Several scenarios can send different kinds of inputs to the same worker operation.
+
+| Component | Responsibility |
+|---|---|
+| [GraphVerifier](Sources/GraphVerifier/main.swift) | Select the profile and scenarios and locate the probe, saved cases and reports. |
+| [VerificationEngine](Sources/VerificationEngine) | Choose inputs, isolate workers, handle process failures, reduce semantic failures and write reports. The engine is independent of graph types. |
+| [VerificationModel](Sources/VerificationModel/Model.swift) | Encode the input and result as JSON. Keep query endpoints, heuristics and order alongside the graph. Use the shared `Arc` and `Route` types. |
+| [GraphProbe](Sources/GraphProbe) | Build a new graph, call the requested strategy and translate descriptors back to the original input IDs. |
+| [GraphVerification](Sources/GraphVerification) | Generate graph-specific cases, select a check for each operation and preserve the failing rule during reduction. |
+| [GraphChecks](../Tests/GraphChecks/README.md) | Compute reference answers over the original arcs and check returned results independently of Graphs. |
+
+For the [parallel-edge example](Overview.md#a-shortest-path-with-parallel-edges), [GraphSuite](Sources/GraphVerification/GraphSuite.swift) expands the shared query for both strategies in [shortest-paths.json](Suites/shortest-paths.json). The worker returns a route. [Reference.swift](Sources/GraphVerification/Reference.swift) computes the optimum through `Input.graph`. [PathContracts.swift](Sources/GraphVerification/PathContracts.swift) calls the shared validator and attaches the original vertex pair, route and any offending edge ID to a failure. The reducer can then preserve the same rule and query while deleting unrelated edges.
+
+A crash or timeout leaves the original request available for replay. The next request can start a new worker. A disagreement with NetworkX takes a separate path through [atlas.py](atlas.py), which prints the failing request and Atlas index.
+
+## Generated inputs
+
+A normal campaign replays the checked-in suites, corpus and local discoveries in `results/` before generating fresh inputs. Parallel edges keep distinct IDs. The default graph generator draws up to seven vertices. Guided mutations can add an eighth vertex. Authored suites can specify up to eight. Fresh sparse cases have up to 14 edges. Selected families also see dense simple graphs. The generator varies isolates, loops, capacities, costs, contraction orders and query endpoints. Signed shortest-path inputs include unrestricted weights for cycle detection and potential-adjusted weights for testing finite distances.
 
 ```sh
 Verification/run --list
@@ -56,7 +67,7 @@ The checked-in [profiles](Profiles) control run settings. `quick` runs eight inp
 }
 ```
 
-Load it with `Verification/run --profile MyProfile.json`. CLI values override profile values regardless of argument order. Repeated `--only` flags replace the profile selection. Repeated `--cases` flags add to its case paths. All relative paths use the launcher’s working directory, `Verification/`. Use `--quiet` for findings and totals or `--verbose` to see each evaluated input, its worker output and its outcome. `--help` lists all options.
+Load it with `Verification/run --profile MyProfile.json`. CLI values override profile values regardless of argument order. Repeated `--only` flags replace the profile selection. Repeated `--cases` flags add to its case paths. All relative paths use the launcher’s working directory, `Verification/`. Use `--quiet` for findings and totals or `--verbose` to see each evaluated input, its worker output and its outcome. `Verification/run --runner verifier --help` lists all worker options.
 
 A replay accepts a directory of JSON files, a suite, a version-1 replay record, a generated `report/findings.json`, or `-` for standard input. It runs only the concrete examples in those inputs. Use the same seed and candidate count to reproduce each scenario’s generated inputs even when using `--only`. Historical Hypothesis seeds select a different stream in Swift. The saved graph reproduces the original query with either generator. Swift hash iteration is deterministic within each probe process.
 
@@ -94,11 +105,10 @@ The [client configuration sweep](Tests/GraphProbeTests/ClientConfigurationTests.
 The [NetworkX comparison](atlas.py) exercises the real streaming worker on every [Graph Atlas](https://networkx.org/documentation/stable/reference/generated/networkx.generators.atlas.graph_atlas_g.html) topology through seven vertices. It assigns directions and weights deterministically and adds loops, parallel and reciprocal edges. It compares bridge IDs, cut vertices, maximal cliques, planarity decisions and distances from every source. This covers one directed multigraph per topology. The reference graph uses a distinct key for each stored edge so reciprocal arcs stay distinct in an undirected view.
 
 ```sh
-swift build --package-path Verification
 python3 -m venv Verification/.venv
 Verification/.venv/bin/python -m pip install 'networkx==3.6.1'
-Verification/.venv/bin/python Verification/atlas.py
-Verification/.venv/bin/python Verification/atlas.py --index 42
+PYTHON=Verification/.venv/bin/python Verification/run --runner atlas
+PYTHON=Verification/.venv/bin/python Verification/run --runner atlas --index 42
 ```
 
 This optional local comparison requires Python 3.11 or newer. CI runs it alongside the Swift verifier, skipping manual runs with a scenario or case filter. A mismatch prints the atlas index, operation, expected and actual output and the exact JSON request. Pass that JSON on standard input to `Verification/.build/debug/GraphProbe OPERATION` or rerun the index with `--probe PATH` to check a different worker. The Swift reducer and its corpus apply to native scenarios only.
@@ -245,7 +255,7 @@ These are bounded checks of the listed operations. Exact algorithms must attain 
 
 ## Continuous discovery
 
-Pull requests and pushes to main that change library sources, manifests, verification files or the workflow run the checked-in `ci` profile. The nightly schedule uses `nightly` with a fresh seed. In **Actions → Algorithm verification → Run workflow**, select a profile and optionally enter a family or scenario ID, case name, seed, example count or candidate count. A case-name filter runs fixed cases only. The same selection works locally, for example `Verification/run --profile ci --only path/dijkstra --examples 100 --seed 42`. [GitHub Actions workflow](../.github/workflows/verification.yml)
+Pull requests and pushes to main that change library sources, manifests, shared checks, verification files or the workflow run the checked-in `ci` profile. The nightly schedule uses `nightly` with a fresh seed. In **Actions → Algorithm verification → Run workflow**, select a profile and optionally enter a family or scenario ID, case name, seed, example count or candidate count. A case-name filter runs fixed cases only. The same selection works locally, for example `Verification/run --profile ci --only path/dijkstra --examples 100 --seed 42`. [GitHub Actions workflow](../.github/workflows/verification.yml)
 
 Discovery first tries simpler weights, capacities, parameters and ranks while preserving the failure. It then applies the graph reductions described above. The saved JSON includes the operation, reduced graph, seed, observed output and violated contract. A crashed or timed-out probe is isolated from other families and its concrete input is saved. The job fails on either a new finding or a previously saved case that still fails. During discovery, new violated contracts are reported throughout the budget. The last quarter also revisits a known failing contract so a different graph can expose the same symptom.
 
