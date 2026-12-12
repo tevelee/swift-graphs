@@ -930,6 +930,19 @@ let sorted = graph.topologicalSort(using: .dfs())
 - Already using DFS elsewhere
 - Memory efficient
 
+### Generations
+
+**Best for:** Running independent work in parallel
+
+```swift
+// Edges point from a module to what it depends on, so reverse them to build dependencies first.
+let batches = modules.reversed().topologicalGenerations()  // [["Log"], ["Core"], ["Net", "UI"], ["App"]]
+```
+
+Each vertex is in the earliest generation after all of its predecessors. The result is `nil` when the graph has a cycle.
+
+- **Time Complexity:** O(V + E)
+
 ## Cycle Detection
 
 Detect cycles in graphs.

@@ -121,6 +121,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Topological order**. An ordering of all **vertices** in a directed graph in which every **edge** goes from an earlier vertex to a later one. Such an order exists exactly when the graph has no directed cycle.
 
+**Topological generation**. A set of **vertices** that can be processed together because all of their predecessors are in earlier generations. If Net and UI both depend only on Core, they share the generation after Core.
+
 **Minimum spanning tree**. A set of **edges** of minimum total weight that connects every **vertex** of a connected undirected graph without a cycle. Giving Prim an explicit start vertex selects the tree for that vertex's component.
 
 **Minimum spanning forest**. One **minimum spanning tree** per connected component of an undirected graph. An isolated **vertex** contributes a tree with no edges.
