@@ -20,7 +20,9 @@
             guard let region = RouteRegion(in: self, from: source, to: destination), !region.order.isEmpty else { return nil }
             var search = LongestPathSearch<VertexDescriptor, EdgeDescriptor, Weight>()
             for vertex in region.order {
+                guard !hasRunOut else { return nil }
                 for (edge, next) in region.outgoing[vertex, default: []] {
+                    guard !hasRunOut else { return nil }
                     search.relax(edge, from: vertex, to: next, weight: weight.costToExplore(edge, self))
                 }
             }
@@ -49,6 +51,7 @@
             guard sort.isValid, var end = sort.sortedVertices.first else { return nil }
             var search = LongestPathSearch<VertexDescriptor, EdgeDescriptor, Weight>()
             for vertex in sort.sortedVertices {
+                guard !hasRunOut else { return nil }
                 // A path can start anywhere, so never extend one that costs more than it has gained.
                 search.restartIfNegative(at: vertex)
                 if search.total(at: vertex) > search.total(at: end) { end = vertex }

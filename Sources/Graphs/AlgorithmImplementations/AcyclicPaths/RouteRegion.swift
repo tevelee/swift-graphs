@@ -16,6 +16,7 @@
             var incoming: [Vertex: [Vertex]] = [:]
             var pending = [source]
             while let vertex = pending.popLast() {
+                guard !graph.hasRunOut else { return nil }
                 var edges: [(edge: Edge, destination: Vertex)] = []
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard let next = graph.destination(of: edge) else { continue }
@@ -36,17 +37,24 @@
             }
 
             let region = reachableVertices(from: destination) { vertex, visit in
+                guard !graph.hasRunOut else { return }
                 incoming[vertex]?.forEach(visit)
             }
-            outgoing = outgoing.filter { region.contains($0.key) }.mapValues { edges in edges.filter { region.contains($0.destination) } }
 
             // Every other vertex of the region has an incoming edge within it, so the source must come first.
-            var unprocessed = incoming.filter { region.contains($0.key) }.mapValues(\.count)
+            var unprocessed: [Vertex: Int] = [:]
+            var routes: [Vertex: [(edge: Edge, destination: Vertex)]] = [:]
+            for vertex in region {
+                guard !graph.hasRunOut else { return nil }
+                unprocessed[vertex] = incoming[vertex]?.count ?? 0
+                routes[vertex] = outgoing[vertex, default: []].filter { region.contains($0.destination) }
+            }
             guard unprocessed[source, default: 0] == 0 else { return nil }
             var order = [source]
             var next = 0
             while next < order.count {
-                for (_, destination) in outgoing[order[next], default: []] {
+                guard !graph.hasRunOut else { return nil }
+                for (_, destination) in routes[order[next], default: []] {
                     unprocessed[destination, default: 0] -= 1
                     if unprocessed[destination] == 0 { order.append(destination) }
                 }
@@ -54,7 +62,7 @@
             }
             guard order.count == region.count else { return nil }
             self.order = order
-            self.outgoing = outgoing
+            self.outgoing = routes
         }
     }
 #endif

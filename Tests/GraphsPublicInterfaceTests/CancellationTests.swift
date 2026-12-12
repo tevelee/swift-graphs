@@ -58,6 +58,55 @@ struct SelfCancellingGraph: VertexListGraph, EdgeListGraph, BidirectionalGraph {
 struct CancellationTests {
     private static let ring = (0 ..< 1_000).map { ($0, ($0 + 1) % 1_000) }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func cancellationInterruptsPathEnumeration() async {
+            let (cancelled, count, plainCount) = await Task {
+                let edges = (0 ..< 12).flatMap { [($0, $0 + 1), ($0, $0 + 1)] }
+                let base = SelfCancellingGraph(vertexCount: 13, edges: edges, limit: .max)
+                var count = 0
+                let result = try? base.withTaskCancellation { graph in
+                    graph.filterEdges { _ in true }.allShortestPaths(
+                        from: 0,
+                        to: 12,
+                        using: .backtrackingDijkstra(weight: .uniform(UInt(1))).observing { event in
+                            if case .pathFound = event {
+                                count += 1
+                                withUnsafeCurrentTask { $0?.cancel() }
+                            }
+                        }
+                    )
+                }
+                let complete = base.allShortestPaths(from: 0, to: 12, using: .backtrackingDijkstra(weight: .uniform(UInt(1))))
+                return (result == nil, count, complete.count)
+            }.value
+            #expect(cancelled)
+            #expect(count == 1)
+            #expect(plainCount == 4_096)
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+        @Test func cancellationInterruptsLongestPathAfterCopyingTheEdges() async {
+            let count = await Task {
+                var count = 0
+                let base = SelfCancellingGraph(vertexCount: 2, edges: Array(repeating: (0, 1), count: 100), limit: .max)
+                _ = try? base.withTaskCancellation { graph in
+                    graph.longestPath(
+                        from: 0,
+                        to: 1,
+                        weight: .init { _, _ in
+                            count += 1
+                            withUnsafeCurrentTask { $0?.cancel() }
+                            return 1
+                        }
+                    )
+                }
+                return count
+            }.value
+            #expect(count == 1)
+        }
+    #endif
+
     @Test func resultsPassThroughWhenNothingIsCancelled() async throws {
         let reached = try await Task {
             try SelfCancellingGraph(vertexCount: 1_000, edges: Self.ring, limit: .max).withTaskCancellation { graph in

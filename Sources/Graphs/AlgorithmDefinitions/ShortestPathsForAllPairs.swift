@@ -119,11 +119,11 @@ extension AllPairsShortestPaths {
     }
 
     @inlinable
-    internal init(vertices: [Vertex], rowAt: (Int, Vertex) -> Row) {
+    internal init(vertices: [Vertex], rowAt: (Int, Vertex) -> Row?) {
         var distances = [Vertex: [Vertex: Cost<Weight>]](minimumCapacity: vertices.count)
         var predecessors = [Vertex: [Vertex: Edge?]](minimumCapacity: vertices.count)
         for (index, source) in vertices.enumerated() {
-            let row = rowAt(index, source)
+            guard let row = rowAt(index, source) else { break }
             distances[source] = row.distances
             predecessors[source] = row.predecessors
         }

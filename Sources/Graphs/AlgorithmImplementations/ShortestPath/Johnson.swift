@@ -109,8 +109,8 @@
             let weight = createReweightedCostDefinition(reweightingValues: reweightingValues)
 
             return AllPairsShortestPaths(vertices: vertices) { _, source in
+                guard !graph.hasRunOut else { return nil }
                 var row = AllPairsShortestPaths<Vertex, Edge, Weight>.Row(source: source, unreachable: unreachable)
-                if graph.hasRunOut { return row }
                 let sourcePotential = reweightingValues[source] ?? .zero
                 observation?.receive(.dijkstraStarted(source))
                 for result in Dijkstra(on: graph, from: source, edgeWeight: weight) {
