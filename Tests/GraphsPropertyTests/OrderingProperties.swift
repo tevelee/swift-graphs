@@ -8,24 +8,41 @@
     struct OrderingProperties {
         /// Read backward, a Reverse Cuthill–McKee ordering is a breadth-first search of each connected component
         /// that starts from a vertex of minimum degree and enqueues neighbors in order of increasing degree, as
-        /// the algorithm documents. Graphs are undirected: each edge is a pair of opposite arcs.
+        /// the algorithm documents. Edges count in both directions, so a directed graph, its undirected view and
+        /// the same edges stored in both directions all meet this.
         @Test func reverseCuthillMcKeeSearchesFromMinimumDegreeVertices() async {
-            await propertyCheck(count: iterations, input: GraphGen.graph(loops: false, parallel: false)) { generated in
-                let spec = generated.symmetric
-                let built = Built(spec)
-                let result = built.graph.orderVerticesForBandwidthReduction().orderedVertices.map(built.id)
-                guard let problem = spec.cuthillMcKeeProblem(Array(result.reversed())) else { return }
-                verify(
-                    false,
-                    else: Counterexample(
-                        summary: "Reverse Cuthill–McKee " + problem.summary,
-                        call: "graph.orderVerticesForBandwidthReduction().orderedVertices",
-                        spec: spec,
-                        expected: problem.expected,
-                        actual: "[" + result.map { "v[\($0)]" }.joined(separator: ", ") + "]",
-                        assertion: problem.assertion
+            await propertyCheck(count: iterations, input: GraphGen.graph()) { generated in
+                let undirected = generated.symmetric
+                let directed = Built(generated)
+                let symmetric = Built(undirected)
+                let bandwidthOrders = [
+                    (
+                        "graph.orderVerticesForBandwidthReduction().orderedVertices", generated,
+                        directed.graph.orderVerticesForBandwidthReduction().orderedVertices.map(directed.id)
+                    ),
+                    (
+                        "graph.undirected().orderVerticesForBandwidthReduction().orderedVertices", generated,
+                        directed.graph.undirected().orderVerticesForBandwidthReduction().orderedVertices.map(directed.id)
+                    ),
+                    (
+                        "graph.orderVerticesForBandwidthReduction().orderedVertices", undirected,
+                        symmetric.graph.orderVerticesForBandwidthReduction().orderedVertices.map(symmetric.id)
+                    ),
+                ]
+                for (call, spec, result) in bandwidthOrders {
+                    guard let problem = undirected.cuthillMcKeeProblem(Array(result.reversed())) else { continue }
+                    verify(
+                        false,
+                        else: Counterexample(
+                            summary: "Reverse Cuthill–McKee " + problem.summary,
+                            call: call,
+                            spec: spec,
+                            expected: problem.expected,
+                            actual: "[" + result.map { "v[\($0)]" }.joined(separator: ", ") + "]",
+                            assertion: problem.assertion
+                        )
                     )
-                )
+                }
             }
         }
 

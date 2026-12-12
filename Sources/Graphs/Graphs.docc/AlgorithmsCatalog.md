@@ -1585,9 +1585,10 @@ let ordering2 = graph.orderVertices(using: .reverseCuthillMcKee())
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(V + E)
-- **Space Complexity:** O(V)
+- **Time Complexity:** O(V + E log D), where D is the largest number of neighbors
+- **Space Complexity:** O(V + E)
 - **Strategy:** BFS from a low-degree vertex, then reverse the order
+- **Edges:** Followed in both directions, so a directed graph and its undirected view get the same ordering
 - **Optimizes:** Bandwidth/profile of the adjacency matrix
 
 **Use when:**

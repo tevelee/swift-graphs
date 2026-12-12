@@ -186,11 +186,37 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
     public func inDegree(of vertex: VertexDescriptor) -> Int { incomingEdges(of: vertex).count }
 }
 
-/// A filtered undirected graph stays undirected, so algorithms still walk each of its edges once. An edge
-/// predicate should accept or reject both incidences of an edge alike.
+/// A filtered undirected graph stays undirected, so algorithms still walk each of its edges once, unless the
+/// edge predicate hides one of an edge's two incidences.
 extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
+    /// Returns the identity the base graph gives the edge.
     @inlinable
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+
+    /// Whether the filter keeps or hides the two incidences of each edge together.
+    ///
+    /// If the base graph cannot list its vertices, the edge predicate is assumed to treat both incidences alike.
+    ///
+    /// - Complexity: O(V + E) for a base graph that lists its vertices.
+    @inlinable
+    public var exposesBothIncidences: Bool {
+        // Open the base's optional conformance on runtimes predating constrained existential casts.
+        func listedVertices<G: VertexListGraph>(of graph: G) -> [VertexDescriptor]? { Array(graph.vertices()) as? [VertexDescriptor] }
+        guard let list = base as? any VertexListGraph, let vertices = listedVertices(of: list) else { return base.exposesBothIncidences }
+
+        // Pairing incidences hashes every edge, so skip it when the edge predicate hides none of them.
+        let hidesIncidence = vertices.contains { includeVertex($0) && base.outgoingEdges(of: $0).contains { !includeEdge($0) } }
+        guard hidesIncidence || !base.exposesBothIncidences else { return true }
+
+        var unpaired: Set<EdgeIdentity> = []
+        for vertex in vertices {
+            for edge in outgoingEdges(of: vertex) {
+                let identity = edgeIdentity(of: edge)
+                if unpaired.remove(identity) == nil { unpaired.insert(identity) }
+            }
+        }
+        return unpaired.isEmpty
+    }
 }
 
 // MARK: - Convenience Methods for Creating FilteredGraphView

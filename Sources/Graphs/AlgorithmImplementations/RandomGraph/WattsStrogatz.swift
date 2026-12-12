@@ -5,7 +5,8 @@
     /// ring lattice and randomly rewiring edges with a given probability.
     /// The lattice joins each vertex to its `averageDegree / 2` nearest vertices on each side,
     /// or to every other vertex when the ring is shorter. Rewiring moves an edge to a vertex its
-    /// source is not joined to, so the graph never joins a pair twice or has a self-loop.
+    /// source is not joined to, so the graph never joins a pair twice or has a self-loop. If the graph
+    /// refuses the moved edge, the edge stays where it was.
     ///
     /// - Complexity: O(V * k) where V is the number of vertices and k is the average degree
     public struct WattsStrogatz<
@@ -127,12 +128,14 @@
                 for j in stride(from: 1, through: k, by: 1) {
                     let targetIndex = (i + j) % vertexCount
                     // On a ring of at most 2k vertices, offsets wrap onto the vertex itself or onto a joined pair.
-                    guard targetIndex != i, joined.insert([min(i, targetIndex), max(i, targetIndex)]).inserted else { continue }
+                    let pair = [min(i, targetIndex), max(i, targetIndex)]
+                    guard targetIndex != i, !joined.contains(pair) else { continue }
                     let source = vertices[i]
                     let target = vertices[targetIndex]
                     if let edgeDescriptor = graph.addEdge(from: source, to: target) {
                         observation?.receive(.ringEdgeCreated(source: source, destination: target))
                         initialEdges.append((edgeDescriptor: edgeDescriptor, source: i, target: targetIndex))
+                        joined.insert(pair)
                         degrees[i] += 1
                         degrees[targetIndex] += 1
                     }
@@ -151,11 +154,17 @@
                             t = Int.random(in: 0 ..< vertexCount, using: &generator)
                         } while t == s || joined.contains([min(s, t), max(s, t)])
                         graph.remove(edge: initialEdge.edgeDescriptor)
+                        guard graph.addEdge(from: source, to: vertices[t]) != nil else {
+                            graph.addEdge(from: source, to: oldTarget)
+                            observation?.receive(
+                                .rewiringSkipped(source: source, destination: oldTarget, reason: "The graph refused the new edge")
+                            )
+                            continue
+                        }
                         joined.remove([min(s, initialEdge.target), max(s, initialEdge.target)])
                         joined.insert([min(s, t), max(s, t)])
                         degrees[initialEdge.target] -= 1
                         degrees[t] += 1
-                        graph.addEdge(from: source, to: vertices[t])
                         observation?.receive(.edgeRewired(source: source, oldDestination: oldTarget, newDestination: vertices[t]))
                     } else {
                         observation?.receive(

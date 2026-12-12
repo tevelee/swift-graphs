@@ -76,6 +76,9 @@ extension BipartiteGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
 extension BipartiteGraphView: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
     /// The underlying undirected edge identity.
     @inlinable public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+
+    /// Whether the base graph exposes both incidences of every edge.
+    @inlinable public var exposesBothIncidences: Bool { base.exposesBothIncidences }
 }
 
 extension BipartiteGraphView: VertexPropertyGraph where Base: VertexPropertyGraph {
