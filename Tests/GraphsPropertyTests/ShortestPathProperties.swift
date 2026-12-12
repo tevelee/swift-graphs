@@ -1,5 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     import Foundation
+    import GraphChecks
     import Graphs
     import PropertyBased
     import Testing
@@ -178,23 +179,32 @@
             await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.vertex, GraphGen.vertex) { spec, a, b in
                 let s = a % spec.vertexCount
                 let t = b % spec.vertexCount
-                let built = Built(spec)
-                let source = built.vertices[s]
-                let target = built.vertices[t]
-                let expected = spec.distances(from: s)[t]
-                let paths = [
-                    ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: built.weight))),
-                    ("A*", built.graph.shortestPath(from: source, to: target, using: .aStar(weight: built.weight, heuristic: .uniform(0)))),
-                    ("bidirectional Dijkstra", built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: built.weight))),
-                    ("Bellman–Ford", built.graph.shortestPath(from: source, to: target, using: .bellmanFord(weight: built.weight))),
-                ]
-                for (name, path) in paths {
-                    #expect((path != nil) == (expected != nil), "\(name) existence")
-                    if let path {
-                        let problem = built.walkProblem(path, from: s, to: t)
-                        #expect(problem == nil, "\(name) walk")
-                        #expect(built.cost(path) == expected, "\(name) cost")
-                    }
+                checkPointToPoint(spec, from: s, to: t)
+            }
+        }
+
+        @Test func sharedShortestPathRegressions() {
+            for example in PathExample.regressions {
+                checkPointToPoint(example.graph, from: example.source, to: example.target)
+            }
+        }
+
+        private func checkPointToPoint(_ spec: GraphSpec, from s: Int, to t: Int) {
+            let built = Built(spec)
+            let source = built.vertices[s]
+            let target = built.vertices[t]
+            let expected = spec.distances(from: s)[t]
+            let paths = [
+                ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: built.weight))),
+                ("A*", built.graph.shortestPath(from: source, to: target, using: .aStar(weight: built.weight, heuristic: .uniform(0)))),
+                ("bidirectional Dijkstra", built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: built.weight))),
+                ("Bellman–Ford", built.graph.shortestPath(from: source, to: target, using: .bellmanFord(weight: built.weight))),
+            ]
+            for (name, path) in paths {
+                do {
+                    try spec.validateShortestPath(path.map(built.route), from: s, to: t, optimum: expected.map(Double.init))
+                } catch {
+                    Issue.record("\(name) from \(s) to \(t) on \(spec.debugDescription): \(error)")
                 }
             }
         }

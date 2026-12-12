@@ -117,9 +117,11 @@ let package = Package(
                 .define("GRAPHS_GRAPH_FAMILIES", .when(traits: ["GraphFamilies"])),
             ]
         ),
+        .target(name: "GraphChecks", path: "Tests/GraphChecks/Sources/GraphChecks"),
         .testTarget(
             name: "GraphsPropertyTests",
             dependencies: [
+                "GraphChecks",
                 "Graphs",
                 .product(name: "PropertyBased", package: "swift-property-based"),
             ],

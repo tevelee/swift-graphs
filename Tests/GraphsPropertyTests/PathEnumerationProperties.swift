@@ -135,31 +135,4 @@
             }
         }
     }
-
-    extension GraphSpec {
-        /// Every route from `source` to `target` with at least one edge that visits no vertex twice, as edge
-        /// indices. Routes end on first reaching `target`, so from a vertex to itself they are the cycles
-        /// through it, as `AllPathsTests` specifies for `allPaths`.
-        func looplessRoutes(from source: Int, to target: Int) -> [[Int]] {
-            var routes: [[Int]] = []
-            var visited = Set([source])
-            var route: [Int] = []
-            func extend(_ vertex: Int) {
-                for (index, arc) in arcs.enumerated() where arc.source == vertex {
-                    if arc.target == target {
-                        routes.append(route + [index])
-                        continue
-                    }
-                    guard !visited.contains(arc.target) else { continue }
-                    visited.insert(arc.target)
-                    route.append(index)
-                    extend(arc.target)
-                    route.removeLast()
-                    visited.remove(arc.target)
-                }
-            }
-            extend(source)
-            return routes
-        }
-    }
 #endif

@@ -71,12 +71,7 @@
                 let built = Built(spec)
                 let undirected = built.graph.undirected()
                 let result = undirected.articulationPoints()
-                let baseline = spec.weakComponents.count
-                let expected = spec.arcs.indices.filter { id in
-                    var removed = spec
-                    removed.arcs.remove(at: id)
-                    return removed.weakComponents.count > baseline
-                }
+                let expected = spec.bridges
                 let actual = result.bridges.map { built.id($0.base) }.sorted()
                 #expect(actual == expected)
                 for vertex in built.vertices {
