@@ -48,11 +48,16 @@ public struct MinimumCutResult<Vertex: Hashable, Edge: Hashable, Weight: Numeric
     ///   - cutEdges: The edges crossing the cut
     @inlinable
     public init(cutWeight: Weight, partitionA: Set<Vertex>, partitionB: Set<Vertex>, cutEdges: [Edge]) {
+        self.init(cutWeight: cutWeight, partitionA: partitionA, partitionB: partitionB, cutEdges: cutEdges, members: cutEdges)
+    }
+
+    @usableFromInline
+    init(cutWeight: Weight, partitionA: Set<Vertex>, partitionB: Set<Vertex>, cutEdges: [Edge], members: [Edge]) {
         self.cutWeight = cutWeight
         self.partitionA = partitionA
         self.partitionB = partitionB
         self.cutEdges = cutEdges
-        self.cutEdgeSet = Set(cutEdges.lazy.map(edgeMembershipKey))
+        self.cutEdgeSet = Set(members)
     }
 
     /// Returns whether the given edge is a cut edge. Either orientation in an undirected view identifies the same cut edge.
@@ -61,7 +66,7 @@ public struct MinimumCutResult<Vertex: Hashable, Edge: Hashable, Weight: Numeric
     /// - Returns: True if the edge crosses the cut
     @inlinable
     public func isCutEdge(_ edge: Edge) -> Bool {
-        cutEdgeSet.contains(edgeMembershipKey(edge))
+        cutEdgeSet.contains(edge)
     }
 }
 

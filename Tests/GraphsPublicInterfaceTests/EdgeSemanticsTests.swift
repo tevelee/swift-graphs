@@ -60,3 +60,66 @@ struct EdgeSemanticsTests {
         #expect(Road().filterEdges { _ in true }.exposesBothIncidences)
     }
 }
+
+extension EdgeSemanticsTests {
+    private struct Road: UndirectedIncidenceGraph, VertexListGraph, EdgeListGraph {
+        typealias VertexDescriptor = Bool
+        typealias EdgeDescriptor = Bool
+        func vertices() -> [Bool] { [false, true] }
+        var vertexCount: Int { 2 }
+        func edges() -> [Bool] { [false] }
+        var edgeCount: Int { 1 }
+        func outgoingEdges(of vertex: Bool) -> [Bool] { [vertex] }
+        func outDegree(of vertex: Bool) -> Int { 1 }
+        func source(of edge: Bool) -> Bool? { edge }
+        func destination(of edge: Bool) -> Bool? { !edge }
+        func edgeIdentity(of edge: Bool) -> Int { 0 }
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+        @Test func aBridgeHasBothClientDescriptors() {
+            let result = Road().articulationPoints()
+            #expect(result.bridges.count == 1)
+            #expect(result.isBridge(false))
+            #expect(result.isBridge(true))
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        @Test func cutAndForestMembershipRespectClientIdentities() throws {
+            let cut = try #require(Road().minimumCut(weight: .uniform(1)))
+            #expect(cut.cutEdges.count == 1)
+            #expect(cut.isCutEdge(false))
+            #expect(cut.isCutEdge(true))
+
+            let graph = Road()
+            for tree in [
+                graph.minimumSpanningTree(using: .kruskal(weight: .uniform(1))),
+                graph.minimumSpanningTree(using: .prim(weight: .uniform(1))),
+                graph.minimumSpanningTree(using: .boruvka(weight: .uniform(1))),
+            ] {
+                #expect(tree.edgeCount == 1)
+                #expect(tree.contains(edge: false))
+                #expect(tree.contains(edge: true))
+            }
+        }
+
+        @Test func membershipRespectsParallelAndHiddenIncidences() throws {
+            var roads = AdjacencyList()
+            let a = roads.addVertex()
+            let b = roads.addVertex()
+            roads.addEdge(from: a, to: b)
+            roads.addEdge(from: a, to: b)
+            let graph = roads.undirected()
+            let forest = graph.minimumSpanningTree(weight: .uniform(1))
+            let selected = try #require(forest.edges.first)
+            for edge in graph.outgoingEdges(of: b) {
+                #expect(forest.contains(edge: edge) == (selected.base == edge.base))
+            }
+            let directed = graph.filterEdges { $0.flipped }
+            let cut = try #require(directed.minimumCut(weight: .uniform(1)))
+            for edge in graph.outgoingEdges(of: a) { #expect(!cut.isCutEdge(edge)) }
+            for edge in graph.outgoingEdges(of: b) { #expect(cut.isCutEdge(edge)) }
+        }
+    #endif
+}

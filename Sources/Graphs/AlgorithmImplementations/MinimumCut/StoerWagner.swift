@@ -206,7 +206,8 @@
                 cutWeight: actualCutWeight,
                 partitionA: partitionA,
                 partitionB: partitionB,
-                cutEdges: cutEdges
+                cutEdges: cutEdges,
+                members: graph.membershipDescriptors(for: cutEdges)
             )
         }
 

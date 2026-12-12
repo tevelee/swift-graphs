@@ -26,3 +26,39 @@ extension Graph {
     @inlinable
     var isUndirected: Bool { (self as? any UndirectedIncidenceGraph)?.exposesBothIncidences ?? false }
 }
+
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Record the visible descriptors of selected edges without retaining the graph in the result.
+    /// Search each destination once, including when many selected edges lead to the same vertex.
+    @usableFromInline
+    func membershipDescriptors(for selected: [EdgeDescriptor]) -> [EdgeDescriptor] {
+        guard !selected.isEmpty, let view = self as? any UndirectedIncidenceGraph, view.exposesBothIncidences else { return selected }
+
+        func reverse<G: PairedEdgeList>(_ graph: G) -> ((EdgeDescriptor) -> EdgeDescriptor)? {
+            graph.opposite(of:) as? (EdgeDescriptor) -> EdgeDescriptor
+        }
+        if let paired = self as? any PairedEdgeList, let opposite = reverse(paired) {
+            return selected + selected.lazy.map(opposite)
+        }
+
+        func includingReverse<G: UndirectedIncidenceGraph>(_ graph: G) -> [EdgeDescriptor] {
+            // Opening the existential keeps the client's concrete identity type and equality.
+            guard let identity = graph.edgeIdentity(of:) as? (EdgeDescriptor) -> G.EdgeIdentity else { return selected }
+            var missing: [VertexDescriptor: Set<G.EdgeIdentity>] = [:]
+            for edge in selected {
+                if let vertex = destination(of: edge) {
+                    missing[vertex, default: []].insert(identity(edge))
+                }
+            }
+            var members = selected
+            for (vertex, identities) in missing {
+                for edge in outgoingEdges(of: vertex) where identities.contains(identity(edge)) {
+                    members.append(edge)
+                }
+            }
+            return members
+        }
+
+        return includingReverse(view)
+    }
+}

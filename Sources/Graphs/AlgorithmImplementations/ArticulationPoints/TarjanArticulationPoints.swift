@@ -282,7 +282,7 @@
                 }
             }
 
-            return ArticulationPointsResult(cutVertices: cutVertices, bridges: bridges)
+            return ArticulationPointsResult(cutVertices: cutVertices, bridges: bridges, members: graph.membershipDescriptors(for: bridges))
         }
     }
 #endif

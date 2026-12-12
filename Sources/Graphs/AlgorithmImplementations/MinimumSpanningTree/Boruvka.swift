@@ -89,7 +89,8 @@
             return MinimumSpanningTree(
                 edges: mstEdges,
                 totalWeight: totalWeight,
-                vertices: Set(components.vertices)
+                vertices: Set(components.vertices),
+                members: graph.membershipDescriptors(for: mstEdges)
             )
 
         }

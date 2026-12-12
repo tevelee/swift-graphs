@@ -115,7 +115,8 @@
             return MinimumSpanningTree(
                 edges: mstEdges,
                 totalWeight: totalWeight,
-                vertices: inMST
+                vertices: inMST,
+                members: graph.membershipDescriptors(for: mstEdges)
             )
         }
     }
