@@ -18,7 +18,7 @@
             let isForward: Bool
             static func < (lhs: Self, rhs: Self) -> Bool { lhs.cost < rhs.cost }
             static func == (lhs: Self, rhs: Self) -> Bool {
-                lhs.cost == rhs.cost && lhs.vertex == rhs.vertex && lhs.isForward == rhs.isForward
+                lhs.cost == rhs.cost
             }
         }
 

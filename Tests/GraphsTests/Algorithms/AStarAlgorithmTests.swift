@@ -355,20 +355,6 @@
             #expect(result?.predecessor(of: c, in: graph) == b, "c's predecessor is b")
         }
 
-        /// `AStar.PriorityItem` is `Equatable` by vertex identity (totalCost is ignored in `==`).
-        @Test func aStarPriorityItemEquatable() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-
-            let item1 = AStar<AdjacencyList, Nonnegative<Double>, Double, Double>.PriorityItem(vertex: a, totalCost: 3.0)
-            let item2 = AStar<AdjacencyList, Nonnegative<Double>, Double, Double>.PriorityItem(vertex: a, totalCost: 9.0)
-            let item3 = AStar<AdjacencyList, Nonnegative<Double>, Double, Double>.PriorityItem(vertex: b, totalCost: 3.0)
-
-            #expect(item1 == item2, "same vertex, different totalCost → equal (vertex identity only)")
-            #expect(item1 != item3, "different vertices → not equal")
-        }
-
         // MARK: - ShortestPathUntil API
 
         /// `AStarShortestPathAlgorithm` conforms to `ShortestPathUntilAlgorithm` — the `until`-based

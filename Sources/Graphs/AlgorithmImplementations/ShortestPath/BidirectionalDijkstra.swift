@@ -427,7 +427,7 @@
     extension BidirectionalDijkstra.PriorityItem: Equatable {
         @inlinable
         public static func == (lhs: Self, rhs: Self) -> Bool {
-            lhs.vertex == rhs.vertex && lhs.direction == rhs.direction
+            lhs.cost == rhs.cost
         }
     }
 

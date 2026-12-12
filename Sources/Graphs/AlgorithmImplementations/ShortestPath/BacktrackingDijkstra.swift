@@ -269,7 +269,7 @@
     extension BacktrackingDijkstra.PriorityItem: Equatable {
         @inlinable
         public static func == (lhs: Self, rhs: Self) -> Bool {
-            lhs.vertex == rhs.vertex
+            lhs.cost == rhs.cost
         }
     }
 

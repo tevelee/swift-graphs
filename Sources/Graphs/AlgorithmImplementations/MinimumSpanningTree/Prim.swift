@@ -128,7 +128,7 @@
 
         @usableFromInline
         static func == (lhs: Self, rhs: Self) -> Bool {
-            lhs.weight == rhs.weight && lhs.edge == rhs.edge
+            lhs.weight == rhs.weight
         }
     }
 #endif

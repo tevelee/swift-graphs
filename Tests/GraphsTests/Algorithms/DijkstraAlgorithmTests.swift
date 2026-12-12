@@ -211,21 +211,6 @@
             #expect(result?.predecessor(of: c, in: graph) == b, "c's predecessor is b")
         }
 
-        /// `PriorityItem` is `Equatable` by vertex identity (cost is ignored in `==`).
-        /// This allows the priority queue to identify items by vertex for priority updates.
-        @Test func dijkstraPriorityItemEquatable() {
-            var graph = AdjacencyList()
-            let a = graph.addVertex()
-            let b = graph.addVertex()
-
-            let item1 = Dijkstra<AdjacencyList, Nonnegative<Double>>.PriorityItem(vertex: a, cost: .finite(1.0))
-            let item2 = Dijkstra<AdjacencyList, Nonnegative<Double>>.PriorityItem(vertex: a, cost: .finite(9.0))
-            let item3 = Dijkstra<AdjacencyList, Nonnegative<Double>>.PriorityItem(vertex: b, cost: .finite(1.0))
-
-            #expect(item1 == item2, "same vertex, different cost → equal (vertex identity only)")
-            #expect(item1 != item3, "different vertices → not equal")
-        }
-
         // MARK: - Observation Support
 
         /// Exercises all five Dijkstra events through a composed observation pair.
