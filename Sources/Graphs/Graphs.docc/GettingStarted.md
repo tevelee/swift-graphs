@@ -52,6 +52,7 @@ The first route goes straight to the airport. The faster route prints `Center â†
 
 ## Where to go next
 
+- <doc:Recipes> covers routes, build order, matching and planarity.
 - <doc:ChoosingGraphType> helps you reuse identifiers, store properties or generate neighbors as needed.
 - <doc:GraphConcepts> explains incoming edges, undirected views and connectivity.
 - <doc:AlgorithmsCatalog> compares strategies by problem.

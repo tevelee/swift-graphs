@@ -34,6 +34,18 @@ if let rides = trains.unweightedDistance(from: "London", to: "Rome") {
 
 [Run this example](Snippets/QuickStart.swift) with `swift run QuickStart` in this checkout.
 
+## Try a problem
+
+Run these commands from the repository root on the current checkout. The [recipe guide](Sources/Graphs/Graphs.docc/Recipes.md) explains the choices.
+
+| Question | Command | Source |
+| --- | --- | --- |
+| Which train is fastest? | `swift run TrainCosts` | [Compare two routes](Snippets/TrainCosts.swift) |
+| What needs rebuilding? | `swift run ModuleDependencies` | [Follow dependencies backward](Snippets/ModuleDependencies.swift) |
+| What can run in parallel? | `swift run BuildOrder` | [Schedule tasks](Snippets/BuildOrder.swift) |
+| How many pairs can I form? | `swift run --traits Optimization MatchFriends` | [Match friends](Snippets/MatchFriends.swift) |
+| Can I draw K₃,₃ without crossings? | `swift run --traits GraphFamilies UtilityGraph` | [Test planarity](Snippets/UtilityGraph.swift) |
+
 ## Choose a graph
 
 | I have… | Start with |
@@ -115,8 +127,6 @@ An explicit list replaces the defaults. Include `.defaults` to keep them, or sel
 | Advanced | Isomorphism, cliques, Eulerian and Hamiltonian routes |
 | Generation | Random graph models |
 | Serialization | DOT, GraphML and JSON readers and writers |
-
-Run [K₃,₃](Snippets/UtilityGraph.swift) with `swift run --traits GraphFamilies UtilityGraph` or [pair friends](Snippets/MatchFriends.swift) with `swift run --traits Optimization MatchFriends`.
 
 ## Going further
 

@@ -1,28 +1,14 @@
 # ``Graphs``
 
-A comprehensive, high-performance graph algorithms library for Swift, inspired by the Boost Graph Library.
+Find routes, schedule dependencies, match pairs and analyze networks in Swift.
 
-## Overview
+## Where to start
 
-Swift Graphs provides flexible graph representations with a small core API and extensive algorithm coverage, designed for maximum performance and type safety. Built on protocol-oriented design principles, it brings the proven patterns of the Boost Graph Library (BGL) to Swift's modern type system.
-
-### Key Features
-
-- **Protocol-Oriented Design** - Graph capabilities as composable protocols
-- **Pluggable Architecture** - Swap storage backends, property systems, and algorithms
-- **Compile-Time Safety** - Type system ensures algorithm compatibility
-- **Comprehensive Algorithms** - Shortest paths, traversals, coloring, MST, flow, and more
-- **BGL Heritage** - Decades of proven graph library design
-- **Modular Builds** - SPM traits (Swift 6.2+) for including only the features you need
-- **Platform Independent** - iOS, macOS, watchOS, tvOS, and visionOS
-
-## Getting Started
-
-New to Swift Graphs? Start here:
-
-- <doc:GettingStarted>
-- <doc:GraphConcepts>
-- <doc:ChoosingGraphType>
+- <doc:GettingStarted> takes you from package installation to a working train timetable.
+- <doc:Recipes> starts from a real problem and shows a runnable solution.
+- <doc:ChoosingGraphType> helps you select storage for your existing data.
+- <doc:GraphConcepts> explains capabilities, direction and connectivity.
+- <doc:AlgorithmsCatalog> compares algorithms by problem and lists the required traits.
 
 ## Core Concepts
 
@@ -46,7 +32,7 @@ Swift Graphs provides multiple graph implementations optimized for different use
 
 ### Primary Implementations
 
-- ``AdjacencyList`` - Most common, optimized for sparse graphs
+- ``AdjacencyList`` - Mutable sparse graphs with library-generated descriptors
 - ``KeyedGraph`` - Your own identifiers as vertices, with a value on every vertex and edge
 - ``InlineGraph`` - Vertices and edges that are the data themselves
 - ``AdjacencyMatrix`` - Dense graphs with O(1) edge lookup
@@ -56,7 +42,7 @@ Swift Graphs provides multiple graph implementations optimized for different use
 
 ### Graph Families
 
-Zero-storage generator graphs for standard graph-theory structures:
+On-demand generator graphs for standard graph-theory structures:
 
 - ``CompleteGraph`` - Complete graph Kₙ with `CompleteGraph(count: n)`, or K₃,₃ with `CompleteGraph(m: 3, n: 3)`
 - ``PathGraph`` - Directed path P_n: 0→1→2→…→(n-1)
@@ -66,7 +52,7 @@ Zero-storage generator graphs for standard graph-theory structures:
 - ``LadderGraph`` - 2×n ladder with rungs
 - ``HypercubeGraph`` - Boolean hypercube Q_n
 - ``CompleteBipartiteGraph`` - Complete bipartite K_{m,n}
-- ``PetersonGraph`` - The classic Petersen graph
+- ``PetersenGraph`` - The classic Petersen graph
 
 ### Graph Views
 
@@ -147,6 +133,7 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 ### Essentials
 
 - <doc:GettingStarted>
+- <doc:Recipes>
 - <doc:GraphConcepts>
 - <doc:ChoosingGraphType>
 
@@ -184,7 +171,7 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 - ``LadderGraph``
 - ``HypercubeGraph``
 - ``CompleteBipartiteGraph``
-- ``PetersonGraph``
+- ``PetersenGraph``
 
 ### Graph Product Views
 
