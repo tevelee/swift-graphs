@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
     /// Finds articulation points (cut vertices) and bridges (cut edges) using the specified algorithm.
     ///
     /// - Parameter algorithm: The articulation points algorithm to use
@@ -10,7 +10,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         algorithm.articulationPoints(in: self, observation: nil)
     }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
         /// Finds articulation points (cut vertices) and bridges (cut edges) using Tarjan's algorithm as the default.
         ///
         /// - Returns: The articulation points result containing cut vertices and bridges
@@ -18,8 +21,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         public func articulationPoints() -> ArticulationPointsResult<VertexDescriptor, EdgeDescriptor> {
             articulationPoints(using: .tarjan())
         }
-    #endif
-}
+    }
+#endif
 
 /// A protocol for articulation points algorithms.
 public protocol ArticulationPointsAlgorithm<Graph>: AlgorithmObserving {

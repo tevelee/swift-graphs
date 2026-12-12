@@ -1,4 +1,4 @@
-extension Graph where Self: IncidenceGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph {
     /// Performs a search using the specified algorithm.
     ///
     /// - Parameters:
@@ -31,10 +31,11 @@ extension Graph where Self: IncidenceGraph, VertexDescriptor: Hashable {
 ///
 /// Search algorithms explore a graph in a systematic way, typically looking for
 /// specific vertices or paths. This protocol provides a unified interface for
-/// different search strategies.
+/// different search strategies. Strategies that store visited vertices in a set
+/// require hashable descriptors. Other strategies may supply their own storage.
 public protocol SearchAlgorithm<Graph>: AlgorithmObserving {
     /// The type of graph this algorithm operates on.
-    associatedtype Graph: IncidenceGraph where Graph.VertexDescriptor: Hashable
+    associatedtype Graph: IncidenceGraph
 
     /// The type of sequence returned by the search.
     associatedtype SearchSequence: Sequence

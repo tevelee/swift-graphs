@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Finds connected components using the specified algorithm.
     ///
     /// - Parameter algorithm: The connected components algorithm to use

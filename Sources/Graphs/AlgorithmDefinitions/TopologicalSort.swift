@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Performs topological sort using the specified algorithm.
     ///
     /// - Parameter algorithm: The algorithm to use for topological sorting.
