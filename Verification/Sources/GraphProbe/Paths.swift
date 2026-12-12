@@ -144,14 +144,8 @@ extension Fixture {
 
     private func storedDistances<G: IncidenceGraph & MutableGraph>(in empty: G, from source: Int) throws -> [Double?]
     where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
-        var backend = empty
-        let labels = (0 ..< input.count).map { _ in backend.addVertex() }
-        var weights: [G.EdgeDescriptor: Double] = [:]
-        for arc in input.edges {
-            guard let edge = backend.addEdge(from: labels[arc.source], to: labels[arc.target]) else { throw ProbeError.invalidInput }
-            weights[edge] = Double(arc.weight)
-        }
-        let result = backend.shortestDistances(from: labels[source], using: .dijkstra(weight: .map(weights, default: .infinity)))
+        let (backend, labels, weight) = try weightedStorage(empty, count: input.count, arcs: input.edges)
+        let result = backend.shortestDistances(from: labels[source], using: .dijkstra(weight: weight))
         return labels.map { result[$0] }
     }
 }

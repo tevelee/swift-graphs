@@ -5,7 +5,7 @@ extension GraphOperation {
     /// Follow-ups edit a previously interesting multigraph. Recipes and specialized layouts
     /// retain their own generators so their structural constraints continue to hold.
     var graphDiscovery: Discovery<Input> {
-        let canMutate = (lane == .search || lane == .paths) && profile.layout == .multigraph && profile.weights == .nonnegative
+        let canMutate = (lane == .search || lane == .paths || lane == .relations) && profile.layout == .multigraph && profile.weights == .nonnegative
         return Discovery(classify: features, mutate: canMutate ? mutate : nil)
     }
 
@@ -25,7 +25,7 @@ extension GraphOperation {
             if edges.contains(where: { $0.capacity == 0 }) { labels.insert("zero capacity") }
             if edges.contains(where: { $0.target == graph.source }) { labels.insert("edge into source") }
         }
-        if lane == .paths || lane == .search || profile.query == .flow {
+        if lane == .paths || lane == .search || lane == .relations || profile.query == .flow {
             if edges.contains(where: { $0.weight == 0 }) { labels.insert("zero weight") }
             if edges.contains(where: { $0.weight < 0 }) { labels.insert("negative weight") }
             if pairs.count < edges.count {

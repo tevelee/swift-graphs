@@ -114,6 +114,10 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
     let edges = input.edges.enumerated().map { id, e in "#\(id) \(e.source) → \(e.target) (weight \(e.weight), capacity \(e.capacity))" }
     let summary = "Vertices `\(Array(input.vertices))`. Edges in insertion order · " + (edges.isEmpty ? "none" : edges.joined(separator: ", "))
     var details: [String] = []
+    if operation.lane == .relations, let relation = PathRelation(rawValue: operation.strategy) {
+        details.append("Compared the adjacency list with the " + relation.representation + ".")
+        if relation == .relabel { details.append("New vertex IDs in original vertex order · `\(input.order)`") }
+    }
     if op == "path/hierarchy" { details.append("Contraction ranks by vertex · `\(input.order)`") }
     if let h = input.heuristic { details.append("Heuristic estimates by vertex · `\(h)`") }
     if let grid = input.grid { details.append("Grid width \(grid.width), row-major cell IDs by vertex · `\(grid.cells)`") }

@@ -42,3 +42,15 @@ struct Fixture {
         Route(source: vertex(path.source), destination: vertex(path.destination), vertices: path.vertices.map(vertex), edges: path.edges.map(edge))
     }
 }
+
+func weightedStorage<G: IncidenceGraph & MutableGraph>(_ empty: G, count: Int, arcs: [Arc]) throws -> (G, [G.VertexDescriptor], CostDefinition<G, Double>)
+where G.EdgeDescriptor: Hashable {
+    var backend = empty
+    let labels = (0 ..< count).map { _ in backend.addVertex() }
+    var weights: [G.EdgeDescriptor: Double] = [:]
+    for arc in arcs {
+        guard let edge = backend.addEdge(from: labels[arc.source], to: labels[arc.target]) else { throw ProbeError.invalidInput }
+        weights[edge] = Double(arc.weight)
+    }
+    return (backend, labels, .map(weights, default: .infinity))
+}

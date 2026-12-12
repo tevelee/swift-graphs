@@ -127,3 +127,16 @@ private let branch = Input(
 @Test func eagerBFSReportsEdgesInExaminationOrder() {
     #expect(violation("traversal/bfs", branch, json(["vertices": [0, 1, 2, 3], "edges": [1, 0, 3, 2]]))?.rule == "incorrect BFS edge examination order")
 }
+
+@Test func subdivisionDetectsWrongHopCountAndSharedCostErrors() throws {
+    func measures(_ hops: Int, _ cost: Double) -> PathMeasures {
+        PathMeasures(hops: hops, reachesTarget: true, dijkstraCost: cost, aStarCost: cost, aStarRouteIsValid: true)
+    }
+    func check(_ before: PathMeasures, _ after: PathMeasures) -> VerificationEngine.Issue? {
+        violation("relations/subdivide", branch, json(PathRelationResult(original: before, transformed: after)))
+    }
+    #expect(check(measures(2, 4), measures(4, 4)) == nil)
+    let wrongHops = try #require(check(measures(2, 4), measures(2, 4)))
+    #expect(wrongHops.rule.contains("COO") && wrongHops.pair == [0, 3])
+    #expect(check(measures(2, 7), measures(4, 7))?.rule.contains("adjacency list") == true)
+}

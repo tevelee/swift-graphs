@@ -4,12 +4,13 @@ import VerificationModel
 /// Optional constraints on the operation's usual graph generator.
 struct GraphRecipe: Decodable {
     enum Topology: String, Decodable {
-        case chain, cycle, disconnected, edgeless, parallelEdges
+        case chain, cycle, diamondWithBypass, disconnected, edgeless, parallelEdges
 
         var minimumVertices: Int {
             switch self {
                 case .edgeless: 0
                 case .chain, .cycle: 1
+                case .diamondWithBypass: 4
                 case .disconnected, .parallelEdges: 2
             }
         }
@@ -79,8 +80,8 @@ struct GraphRecipe: Decodable {
                 switch profile.weightDomain {
                     case .nonnegative:
                         throw Usage("weights must be nonnegative")
-                    case .finiteSigned where topology != .chain && topology != .disconnected && topology != .parallelEdges:
-                        throw Usage("negative weights require chain, disconnected, or parallelEdges to guarantee finite distances")
+                    case .finiteSigned where ![.chain, .diamondWithBypass, .disconnected, .parallelEdges].contains(topology):
+                        throw Usage("negative weights require chain, diamondWithBypass, disconnected, or parallelEdges to guarantee finite distances")
                     default:
                         break
                 }

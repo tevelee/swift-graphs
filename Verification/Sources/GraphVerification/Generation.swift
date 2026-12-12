@@ -137,6 +137,10 @@ extension GraphRecipe.Topology {
                 return chain(vertices[...])
             case .cycle:
                 return chain(vertices[...]) + [[vertices.last!, vertices.first!]]
+            case .diamondWithBypass:
+                let start = vertices[0]
+                let goal = vertices.last!
+                return [[start, vertices[1]], [start, vertices[2]], [vertices[1], goal], [vertices[2], goal], [start, goal]]
             case .disconnected:
                 let middle = vertices.count / 2
                 return chain(vertices[..<middle]) + chain(vertices[middle...])

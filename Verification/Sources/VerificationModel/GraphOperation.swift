@@ -52,7 +52,7 @@ package struct GraphInputProfile: Sendable {
 
 /// Shared registration for a graph algorithm's probe, reference checks and input profile.
 package struct GraphOperation: Sendable {
-    package enum Lane: Sendable { case paths, search, networks, analysis }
+    package enum Lane: Sendable { case paths, search, networks, analysis, relations }
     package let family: String
     package let strategy: String
     package let lane: Lane
@@ -136,6 +136,7 @@ package struct GraphOperation: Sendable {
         group("paths", .paths, ["yen"], query: .endpoints, weights: .nonnegative, parameter: .k),
         group("planarity", .analysis, ["embedding"], layout: .mixedDensity),
         group("properties", .networks, ["bipartite", "bipartiteBFSDirected", "bipartiteDFSDirected", "connected", "cyclic", "tree"]),
+        group("relations", .relations, PathRelation.allCases.map(\.rawValue), query: .endpoints, weights: .nonnegative),
         group("search", .search, ["bfs", "dfs"], query: .singleSource),
         group("search", .search, ["depthLimited"], query: .singleSource, parameter: .maxDepth),
         group("search", .search, ["bfsFiltered", "dfsFiltered"], query: .singleSource, parameter: .maxEdgeWeight),

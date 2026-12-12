@@ -43,6 +43,7 @@ extension GraphOperation {
 
     func check(_ input: Input, output: JSON) throws {
         switch lane {
+            case .relations: try checkPathRelation(input, strategy, output)
             case .paths: try checkPaths(input, self, output)
             case .search: try checkSearch(input, family, strategy, output)
             case .networks: try checkNetworks(input, family, strategy, output)

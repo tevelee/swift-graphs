@@ -28,6 +28,9 @@ extension Input {
             throw Usage("\(op) requires a source vertex (from)")
         }
         if profile.needsEndpoints, target == nil { throw Usage("\(op) requires a target vertex (to)") }
+        if operation.lane == .relations, !edges.allSatisfy({ (0 ... Self.maximumEdgeValue).contains($0.weight) }) {
+            throw Usage("\(op) requires nonnegative edge weights within 0...\(Self.maximumEdgeValue)")
+        }
         if profile.query == .multiSource, sources == nil { throw Usage("\(op) needs a source list") }
         if profile.query == .multiGoal, goals == nil { throw Usage("\(op) needs a goal list") }
         if profile.layout == .grid, grid == nil { throw Usage("\(op) needs a grid layout") }
