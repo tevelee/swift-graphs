@@ -70,6 +70,7 @@ struct RepresentationProperties {
             for _ in 0 ..< 2 {
                 GraphLaws.incidence(memoized, vertices: built.vertices, arcs: arcs, "memoized")
                 GraphLaws.bidirectional(memoized, arcs: arcs, "memoized")
+                GraphLaws.neighborhood(memoized, "memoized")
             }
 
             let snapshot = graph.snapshot()
@@ -82,16 +83,13 @@ struct RepresentationProperties {
         }
     }
 
-    /// Found by the neighborhood law. PropertyBased treats a known issue as a failure, so this is a fixed example.
     @Test func memoizingKeepsTheNeighborhoodOfItsBase() {
         var graph = AdjacencyList()
         let a = graph.addVertex()
         let b = graph.addVertex()
         _ = graph.addEdge(from: a, to: b)
         GraphLaws.neighborhood(graph, "AdjacencyList")
-        withKnownIssue("MemoizedGraph.adjacentVertices drops predecessors that its base reports") {
-            GraphLaws.neighborhood(MemoizedGraph(graph), "memoized")
-        }
+        GraphLaws.neighborhood(MemoizedGraph(graph), "memoized")
     }
 
     @Test func reachableSnapshotsKeepExactlyTheReachablePart() async {
