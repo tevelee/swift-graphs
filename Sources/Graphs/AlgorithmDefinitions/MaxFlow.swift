@@ -1,4 +1,8 @@
 /// A protocol for maximum flow algorithms.
+///
+/// The built-in algorithms assign capacity to each directed edge in `edges()`. An undirected
+/// view lists only one representative of each road. Model independent capacities in opposite
+/// directions with two directed edges. Each flow and capacity total must fit in `Flow`.
 public protocol MaxFlowAlgorithm<Graph, Flow>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: IncidenceGraph & EdgeListGraph & VertexListGraph where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
@@ -37,10 +41,12 @@ public struct MaxFlowResult<Vertex: Hashable, Edge: Hashable, Flow: AdditiveArit
     /// The maximum flow value.
     public let flowValue: Flow
 
-    /// The flow through each edge.
+    /// The total flow for each distinct descriptor. Repeated occurrences of the same
+    /// descriptor contribute to one entry. Use distinct descriptors, as in `AdjacencyList`
+    /// or `KeyedGraph`, to address parallel edges independently.
     public let edgeFlows: [Edge: Flow]
 
-    /// The residual capacity of each edge.
+    /// The total residual capacity for each distinct descriptor, summed across occurrences.
     public let residualCapacities: [Edge: Flow]
 
     /// The minimum cut edges (edges that are saturated in the maximum flow).
@@ -151,7 +157,7 @@ extension IncidenceGraph {
         algorithm.maximumFlow(from: source, to: sink, in: self, observation: nil)
     }
 
-    /// Writes the final flow for every edge, including zero on unused edges.
+    /// Writes the total flow for each distinct descriptor, including zero on unused edges.
     @inlinable
     public func maximumFlow<Flow>(
         from source: VertexDescriptor,

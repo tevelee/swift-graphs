@@ -202,3 +202,29 @@ extension EdgeSemanticsTests {
         #expect(Array(copy.edges()) == graph.vertices().flatMap { graph.outgoingEdges(of: $0) })
     }
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    extension EdgeSemanticsTests {
+        @Test func repeatedDescriptorsContributeToTheSameFlowEntry() {
+            let graph = InlineGraph(edges: [(0, 1), (0, 1), (0, 2), (0, 2)])
+            let used = SimpleEdge(source: 0, destination: 1)
+            let unused = SimpleEdge(source: 0, destination: 2)
+            let result = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1))
+            #expect(result.flowValue == 2)
+            #expect(result.flow(through: used) == 2)
+            #expect(result.residualCapacity(of: unused) == 2)
+            var loads = DictionaryPropertyMap<SimpleEdge<Int>, Int>(defaultValue: -1)
+            _ = graph.maximumFlow(from: 0, to: 1, capacity: .uniform(1), storingEdgeFlowsIn: &loads)
+            #expect(loads[used] == 2)
+            #expect(loads[unused] == 0)
+        }
+    }
+#endif
+
+extension EdgeSemanticsTests {
+    @Test func inlineRemovalAppliesToAllEqualOccurrences() {
+        var graph = InlineGraph(edges: [(0, 1), (0, 1), (1, 0)])
+        graph.remove(edge: SimpleEdge(source: 0, destination: 1))
+        #expect(graph.edges() == [SimpleEdge(source: 1, destination: 0)])
+    }
+}
