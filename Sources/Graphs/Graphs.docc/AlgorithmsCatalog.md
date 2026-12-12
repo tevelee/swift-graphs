@@ -25,7 +25,15 @@ enum Toll: EdgeProperty { static let defaultValue = Nonnegative(0.0) }
 
 Either way, distances keep the original type.
 
-### Unweighted Distance
+### Unweighted routes and distances
+
+Use `shortestPath(from:to:)` to return the route with the fewest edges. Its vertices include both endpoints. The path from a vertex to itself has one vertex and no edges. An unreachable goal returns `nil`. Use `until:` to stop at the nearest vertex that satisfies a condition. Both calls support a configured `.bfs()` and require no optional traits.
+
+```swift
+let route = graph.shortestPath(from: start, to: goal)
+let detour = graph.shortestPath(from: start, until: isStation, using: .bfs().allowingTraversal { _, to in to != closed })
+```
+
 
 When each edge counts as one step, ask for the minimum number of steps between two vertices.
 

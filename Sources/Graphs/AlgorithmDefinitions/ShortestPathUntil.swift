@@ -108,3 +108,11 @@ extension ShortestPathUntilAlgorithm {
         shortestPath(from: source, until: condition, in: graph, observation: nil)
     }
 }
+
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Returns a path with the fewest edges to the first goal in breadth-first order, or nil if none is reachable.
+    @inlinable
+    public func shortestPath(from source: VertexDescriptor, until isGoal: @escaping (VertexDescriptor) -> Bool) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        shortestPath(from: source, until: isGoal, using: .bfs())
+    }
+}

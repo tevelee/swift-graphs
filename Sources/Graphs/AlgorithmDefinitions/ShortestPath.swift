@@ -96,3 +96,14 @@ extension ShortestPathAlgorithm {
         shortestPath(from: source, to: destination, in: graph, observation: nil)
     }
 }
+
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Returns a path with the fewest edges, or nil if the destination is unreachable.
+    ///
+    /// Both endpoints must belong to this graph. Each edge counts as one step, even
+    /// if it carries a weight. Pass `weight:` to minimize a cost instead.
+    @inlinable
+    public func shortestPath(from source: VertexDescriptor, to destination: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        shortestPath(from: source, to: destination, using: .bfs())
+    }
+}
