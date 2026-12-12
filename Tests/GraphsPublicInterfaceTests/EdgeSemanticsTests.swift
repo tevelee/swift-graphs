@@ -123,3 +123,19 @@ extension EdgeSemanticsTests {
         }
     #endif
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension EdgeSemanticsTests {
+        @Test func bellmanFordRelaxesAnUndirectedRoadInReverse() throws {
+            var roads = AdjacencyList()
+            let a = roads.addVertex()
+            let b = roads.addVertex()
+            roads.addEdge(from: a, to: b)
+            let graph = roads.undirected()
+            let path = try #require(graph.shortestPath(from: b, to: a, using: .bellmanFord(weight: .uniform(1))))
+            #expect(path.vertices == [b, a])
+            #expect(path.edges == Array(graph.outgoingEdges(of: b)))
+            #expect(graph.shortestPath(from: b, to: a, using: .bellmanFord(weight: .uniform(-1))) == nil)
+        }
+    }
+#endif

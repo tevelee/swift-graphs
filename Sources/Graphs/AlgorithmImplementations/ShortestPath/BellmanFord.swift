@@ -118,9 +118,19 @@
             }
             distances[source] = .finite(.zero)
 
-            let edges = graph.edges().compactMap { edge -> (Vertex, Edge, Vertex)? in
-                guard let from = graph.source(of: edge), let to = graph.destination(of: edge) else { return nil }
-                return (from, edge, to)
+            let edges: [(Vertex, Edge, Vertex)]
+            if graph.isUndirected {
+                // A listed road has one representative. Each orientation can have its own cost.
+                edges = graph.vertices().flatMap { from in
+                    graph.outgoingEdges(of: from).compactMap { edge in
+                        graph.destination(of: edge).map { (from, edge, $0) }
+                    }
+                }
+            } else {
+                edges = graph.edges().compactMap { edge in
+                    guard let from = graph.source(of: edge), let to = graph.destination(of: edge) else { return nil }
+                    return (from, edge, to)
+                }
             }
             let cycle = graph.relaxDistances(
                 &distances,
