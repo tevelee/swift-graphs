@@ -988,6 +988,20 @@ can go around a cycle.
 
 - **Time Complexity:** O(V + E)
 
+### Critical Path
+
+**Best for:** Finding what determines the length of a schedule
+
+```swift
+let critical = tasks.longestPath(weight: .value(\.days))
+let remaining = tasks.longestPath(from: "build", to: "ship", weight: .value(\.days))
+```
+
+The first form looks anywhere in an acyclic graph and returns `nil` when there is a cycle. The second only needs the routes
+between its endpoints to be acyclic, so it also works on a lazy graph.
+
+- **Time Complexity:** O(V + E)
+
 ## Cycle Detection
 
 Detect cycles in graphs.

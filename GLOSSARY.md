@@ -103,6 +103,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **All shortest paths**. Every **path** tied for minimum cost for the specified endpoints. Three equally cheap routes all qualify.
 
+**Longest path**. The **path** of greatest total weight under a given **cost definition** in a graph where no route repeats. When **edges** carry the days each step takes, it is the critical path that decides when the whole plan can finish.
+
 **K shortest paths**. Up to *k* distinct **paths** between two vertices, ordered by increasing cost with ties allowed. If only one route has minimum cost, the second result can be more expensive.
 
 **All-pairs shortest paths**. Shortest-distance and path information for every ordered pair of **vertices**. In a directed graph, A can have a finite **shortest distance** to B while B cannot reach A.
