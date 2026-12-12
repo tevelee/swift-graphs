@@ -115,8 +115,8 @@
             let expected = """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <graphml>
+                  <key id="d0" for="node" attr.name="Label" attr.type="string"/>
                   <graph edgedefault="directed">
-                    <key id="d0" for="node" attr.name="Label" attr.type="string"/>
                     <node id="v0">
                       <data key="d0">A</data>
                     </node>
@@ -148,8 +148,8 @@
             let expected = """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <graphml>
+                  <key id="d0" for="edge" attr.name="Weight" attr.type="string"/>
                   <graph edgedefault="directed">
-                    <key id="d0" for="edge" attr.name="Weight" attr.type="string"/>
                     <node id="v0">
                     </node>
                     <node id="v1">
@@ -184,10 +184,10 @@
             let expected = """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <graphml>
+                  <key id="d0" for="node" attr.name="Label" attr.type="string"/>
+                  <key id="d1" for="edge" attr.name="Label" attr.type="string"/>
+                  <key id="d2" for="edge" attr.name="Weight" attr.type="string"/>
                   <graph edgedefault="directed">
-                    <key id="d0" for="node" attr.name="Label" attr.type="string"/>
-                    <key id="d1" for="edge" attr.name="Label" attr.type="string"/>
-                    <key id="d2" for="edge" attr.name="Weight" attr.type="string"/>
                     <node id="v0">
                       <data key="d0">Start</data>
                     </node>
@@ -228,8 +228,8 @@
             let expected = """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <graphml>
+                  <key id="d0" for="node" attr.name="Label" attr.type="string"/>
                   <graph edgedefault="directed">
-                    <key id="d0" for="node" attr.name="Label" attr.type="string"/>
                     <node id="v0">
                       <data key="d0">A</data>
                     </node>
@@ -262,9 +262,9 @@
             let expected = """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <graphml>
+                  <key id="d0" for="node" attr.name="Label" attr.type="string"/>
+                  <key id="d1" for="edge" attr.name="Label" attr.type="string"/>
                   <graph edgedefault="directed">
-                    <key id="d0" for="node" attr.name="Label" attr.type="string"/>
-                    <key id="d1" for="edge" attr.name="Label" attr.type="string"/>
                     <node id="v0">
                       <data key="d0">A &amp; B</data>
                     </node>
@@ -328,8 +328,8 @@
             let expected = """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <graphml>
+                  <key id="d0" for="node" attr.name="Label" attr.type="string"/>
                   <graph edgedefault="directed">
-                    <key id="d0" for="node" attr.name="Label" attr.type="string"/>
                     <node id="v0">
                       <data key="d0">A</data>
                     </node>

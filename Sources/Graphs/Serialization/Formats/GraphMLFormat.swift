@@ -190,21 +190,21 @@
                 xml.append("<graphml>\n")
             }
 
-            let edgeDefaultValue = directed ? "directed" : "undirected"
-            xml.append("  <graph edgedefault=\"\(edgeDefaultValue)\">\n")
-
-            // Define keys for properties
+            // Keys come before the graph, as the GraphML schema requires.
             // GraphML key ids are unique in a document, so edge keys continue after the vertex keys.
             let vertexPropertyKeys = generatePropertyKeys(for: vertexProperties, startingAt: 0)
             let edgePropertyKeys = generatePropertyKeys(for: edgeProperties, startingAt: vertexProperties.count)
 
             for (keyId, name) in vertexPropertyKeys {
-                xml.append("    <key id=\"\(keyId)\" for=\"node\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
+                xml.append("  <key id=\"\(keyId)\" for=\"node\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
             }
 
             for (keyId, name) in edgePropertyKeys {
-                xml.append("    <key id=\"\(keyId)\" for=\"edge\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
+                xml.append("  <key id=\"\(keyId)\" for=\"edge\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
             }
+
+            let edgeDefaultValue = directed ? "directed" : "undirected"
+            xml.append("  <graph edgedefault=\"\(edgeDefaultValue)\">\n")
 
             // Vertices
             for vertex in graph.vertices() {
