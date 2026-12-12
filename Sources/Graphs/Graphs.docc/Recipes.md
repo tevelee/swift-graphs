@@ -10,6 +10,14 @@ Run `swift run TrainCosts` with default traits. The direct train takes 45 minute
 
 If you only display a number, use `unweightedDistance(from:to:)` or `shortestDistance(from:to:using:)`. For many destinations from one station, save `shortestPaths(from:using:)` and reconstruct each route with `path(to:in:)`. For many origins and destinations on a fixed network with incoming edges, prepare `contractionHierarchy(weight:)` once. The strategy passed to `shortestPath` prepares the graph again for each query.
 
+## Find a route on a grid
+
+Run `swift run --traits GridGraph,Pathfinding GridRoute`. Each step costs one. Moving from one corner to the other takes nine horizontal steps and nine vertical steps.
+
+@Snippet(path: "Graphs/Snippets/GridRoute")
+
+Manhattan distance ignores walls, so it remains a lower bound when you block cells with `GridGraph.cells(in:)`. Allowing unit-cost diagonal moves breaks this guarantee. A diagonal can cover two units of Manhattan distance in one step.
+
 ## Work out what to rebuild
 
 Run `swift run ModuleDependencies`. Each edge points from a module to its dependency. To find the clients of a changed module, reverse the edges and follow them from the change. The result includes the changed module itself.

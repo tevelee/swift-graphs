@@ -104,6 +104,27 @@ On Swift 6.2 and later the defaults include `Pathfinding` and `Connectivity` alo
 
 An explicit list replaces the defaults. Include `.defaults` to keep them, or select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
 
+### Find a route on a grid
+
+With `GridGraph` and `Pathfinding` enabled, A* can use Manhattan distance to estimate how many steps remain. The default grid allows four directions and `.unit` makes each step cost one.
+
+```swift
+import Graphs
+
+let grid = GridGraph(width: 10, height: 10)
+let goal = GridGraph.Vertex(x: 9, y: 9)
+let route = grid.shortestPath(
+    from: .init(x: 0, y: 0),
+    to: goal,
+    using: .aStar(weight: .unit, heuristic: .manhattanDistance(to: goal))
+)
+if let route {
+    print(route.edges.count)  // 18
+}
+```
+
+[Run this example](Snippets/GridRoute.swift) with `swift run --traits GridGraph,Pathfinding GridRoute`.
+
 ## Features
 
 **GraphFamilies trait** (edges generated on demand)

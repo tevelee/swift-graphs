@@ -128,8 +128,9 @@ let path = graph.shortestPath(
 An admissible heuristic can be inconsistent across an edge. In that case A* reopens a previously expanded vertex when it finds a cheaper route, and the same vertex can appear again in the search sequence.
 
 **Built-in heuristics:**
-- `.euclideanDistance(to:of:)` - Straight-line distance
-- `.manhattanDistance(to:of:)` - Grid-based distance
+- `.manhattanDistance(to: goal)` counts horizontal and vertical steps as a `UInt`. Pair it with `.unit` on a four-neighbor grid as in <doc:Recipes>.
+- `.euclideanDistance(to: goal)` gives the straight-line distance between grid cells as a `Double`. Use it when each move costs at least its geometric length.
+- `.euclideanDistance(to:of:)` and `.manhattanDistance(to:of:)` read floating-point SIMD coordinates from vertex properties on platforms with the `simd` module.
 - `.distance(to:using:)` - Any ``DistanceAlgorithm``
 - `.init { vertex, graph in ... }` - Your own estimate
 

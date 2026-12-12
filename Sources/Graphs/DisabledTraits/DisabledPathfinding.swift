@@ -238,3 +238,11 @@
         ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> { disabledTrait() }
     }
 #endif
+
+#if GRAPHS_USES_TRAITS && (!GRAPHS_PATHFINDING || !GRAPHS_GRID_GRAPH)
+    @available(*, unavailable, message: "Grid heuristics require the \"GridGraph\" and \"Pathfinding\" traits of swift-graphs.")
+    extension Heuristic where Graph.VertexDescriptor == GridGraph.Vertex {
+        public static func manhattanDistance(to destination: GridGraph.Vertex) -> Self where EstimatedCost == UInt { disabledTrait() }
+        public static func euclideanDistance(to destination: GridGraph.Vertex) -> Self where EstimatedCost == Double { disabledTrait() }
+    }
+#endif

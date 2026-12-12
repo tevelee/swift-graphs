@@ -169,6 +169,12 @@ private func serialization(graph: Network) throws {
 }
 
 @available(*, unavailable)
+private func gridHeuristics(to goal: GridGraph.Vertex) {
+    _ = Heuristic<GridGraph, UInt>.manhattanDistance(to: goal)
+    _ = Heuristic<GridGraph, Double>.euclideanDistance(to: goal)
+}
+
+@available(*, unavailable)
 private func graphTypes() {
     _ = GridGraph(width: 3, height: 3)
     _ = GridGraph.cells(in: ["..#"]) { $0 != "#" }

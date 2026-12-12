@@ -460,17 +460,18 @@ struct Heuristic<Graph: Graphs.Graph, EstimatedCost> {
 **Built-in heuristics for spatial graphs:**
 
 ```swift
-// Straight-line distance to the goal, from a SIMD property of your own
-.euclideanDistance(to: goal, of: \.coordinate)
+// A four-neighbor grid with unit edge costs
+.manhattanDistance(to: goal)
 
-// Manhattan distance
+// Straight-line distance between grid cells, as a Double
+.euclideanDistance(to: goal)
+
+// Coordinates stored in a SIMD vertex property of your own
+.euclideanDistance(to: goal, of: \.coordinate)
 .manhattanDistance(to: goal, of: \.coordinate)
 
-// Custom heuristic
-.init { vertex, graph in
-    let offset = graph[vertex].coordinate - graph[goal].coordinate
-    return abs(offset.x) + abs(offset.y)
-}
+// A custom lower bound
+.init { vertex, _ in minimumTravelTime[vertex] ?? 0 }
 ```
 
 ## Observation Integration

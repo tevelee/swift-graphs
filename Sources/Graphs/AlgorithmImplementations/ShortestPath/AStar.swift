@@ -410,6 +410,30 @@
         }
     }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+        extension Heuristic where Graph.VertexDescriptor == GridGraph.Vertex {
+            /// Counts the horizontal and vertical steps to the goal, ignoring obstacles.
+            /// Use with `.unit` on a four-neighbor grid. A unit-cost diagonal can make this an overestimate.
+            @inlinable
+            public static func manhattanDistance(to destination: GridGraph.Vertex) -> Self where EstimatedCost == UInt {
+                .init { cell, _ in
+                    (cell.x - destination.x).magnitude + (cell.y - destination.y).magnitude
+                }
+            }
+
+            /// Measures straight-line distance to the goal in grid units.
+            /// For A*, each move must cost at least the straight-line distance it covers.
+            @inlinable
+            public static func euclideanDistance(to destination: GridGraph.Vertex) -> Self where EstimatedCost == Double {
+                .init { cell, _ in
+                    let dx = Double(cell.x - destination.x)
+                    let dy = Double(cell.y - destination.y)
+                    return (dx * dx + dy * dy).squareRoot()
+                }
+            }
+        }
+    #endif
+
     #if canImport(simd)
         import simd
 
