@@ -324,6 +324,11 @@ outgoing edges. A memoized view preserves its base's adjacency sequence when
 available. Use `successors(of:)` for outgoing edges and `predecessors(of:)`
 for incoming edges when a query depends on direction.
 
+Use `weakNeighbors(of:)` on a bidirectional graph for distinct neighbors in both
+directions, with successors first. On a graph with a vertex list, `weakNeighborIndex()`
+indexes every vertex, including isolated vertices, in one scan. It orders neighbors by
+first encounter in the scan. Use the incidence sequences to count parallel edges.
+
 ### `MutableGraph`: Dynamic Modification
 
 Add and remove vertices and edges:

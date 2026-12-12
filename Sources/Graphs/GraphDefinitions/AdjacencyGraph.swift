@@ -5,7 +5,8 @@ import OrderedCollections
 /// The representation determines which neighbors are returned. Adjacency lists
 /// and matrices include predecessors and successors once each. Inline graphs
 /// and directed graph families list the destinations of outgoing edges.
-/// Use `successors(of:)` or `predecessors(of:)` when direction matters.
+/// Use `successors(of:)` or `predecessors(of:)` when direction or multiplicity matters.
+/// Use `weakNeighbors(of:)` or `weakNeighborIndex()` for distinct neighbors in either direction.
 public protocol AdjacencyGraph: Graph {
     associatedtype AdjacentVertices: Sequence<VertexDescriptor>
 
@@ -19,9 +20,18 @@ public protocol AdjacencyGraph: Graph {
 extension AdjacencyGraph where Self: BidirectionalGraph, VertexDescriptor: Hashable {
     @inlinable
     public func adjacentVertices(of vertex: VertexDescriptor) -> OrderedSet<VertexDescriptor> {
-        var result: OrderedSet<VertexDescriptor> = []
-        result.append(contentsOf: outgoingEdges(of: vertex).compactMap(destination))
-        result.append(contentsOf: incomingEdges(of: vertex).compactMap(source))
-        return result
+        weakNeighbors(of: vertex)
+    }
+}
+
+extension BidirectionalGraph where VertexDescriptor: Hashable {
+    /// Returns distinct neighbors in either direction, including the vertex itself for a loop.
+    /// Successors come first in outgoing order, then previously unseen predecessors in incoming order.
+    /// Use the incidence sequences directly to distinguish parallel edges.
+    @inlinable
+    public func weakNeighbors(of vertex: VertexDescriptor) -> OrderedSet<VertexDescriptor> {
+        var neighbors = OrderedSet(successors(of: vertex))
+        neighbors.formUnion(predecessors(of: vertex))
+        return neighbors
     }
 }

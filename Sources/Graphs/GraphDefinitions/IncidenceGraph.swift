@@ -1,4 +1,5 @@
 import Algorithms
+import OrderedCollections
 
 /// A protocol that defines the incidence structure of a graph.
 ///
@@ -61,15 +62,20 @@ extension IncidenceGraph {
 }
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// Indexes incident neighbors in both directions, retaining parallel edges and loop incidences.
+    /// Indexes the distinct neighbors of every vertex, including isolated vertices with no neighbors.
+    /// Each edge joins its two endpoints in both directions. A loop adds the vertex itself once.
+    /// Neighbor order follows first encounter while scanning each vertex's outgoing edges in vertex order.
+    /// For a single vertex of a bidirectional graph, use `weakNeighbors(of:)` to read only its incidences.
+    ///
+    /// - Complexity: O(V + E) expected time and space when enumerating outgoing edges is linear.
     @inlinable
-    func incidentNeighbors() -> [VertexDescriptor: [VertexDescriptor]] {
-        var neighbors: [VertexDescriptor: [VertexDescriptor]] = [:]
-        let isUndirected = isUndirected
+    public func weakNeighborIndex() -> [VertexDescriptor: OrderedSet<VertexDescriptor>] {
+        var neighbors: [VertexDescriptor: OrderedSet<VertexDescriptor>] = [:]
         for vertex in vertices() {
+            if neighbors[vertex] == nil { neighbors[vertex] = [] }
             for other in successors(of: vertex) {
                 neighbors[vertex, default: []].append(other)
-                if !isUndirected { neighbors[other, default: []].append(vertex) }
+                neighbors[other, default: []].append(vertex)
             }
         }
         return neighbors

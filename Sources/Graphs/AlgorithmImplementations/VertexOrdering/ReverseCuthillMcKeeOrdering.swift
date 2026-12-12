@@ -81,8 +81,7 @@
             let vertices = Array(graph.vertices())
             var neighbors: [Graph.VertexDescriptor: OrderedSet<Graph.VertexDescriptor>] = [:]
             for vertex in vertices {
-                var adjacent = OrderedSet(graph.successors(of: vertex))
-                adjacent.formUnion(graph.predecessors(of: vertex))
+                var adjacent = graph.weakNeighbors(of: vertex)
                 adjacent.remove(vertex)
                 neighbors[vertex] = adjacent
             }

@@ -228,3 +228,32 @@ extension EdgeSemanticsTests {
         #expect(graph.edges() == [SimpleEdge(source: 1, destination: 0)])
     }
 }
+
+extension EdgeSemanticsTests {
+    @Test func weakNeighborsSeparateDirectionFromMultiplicity() {
+        var graph = AdjacencyList()
+        let a = graph.addVertex()
+        let b = graph.addVertex()
+        let c = graph.addVertex()
+        graph.addEdge(from: c, to: a)
+        graph.addEdge(from: a, to: b)
+        graph.addEdge(from: a, to: b)
+        graph.addEdge(from: b, to: a)
+        graph.addEdge(from: a, to: a)
+        #expect(Array(graph.weakNeighbors(of: a)) == [b, a, c])
+        #expect(Array(graph.memoized().weakNeighbors(of: a)) == [b, a, c])
+        #expect(Array(graph.successors(of: a)) == [b, b, a])
+        #expect(Array(graph.predecessors(of: a)) == [c, b, a])
+        #expect(graph.outDegree(of: a) + graph.inDegree(of: a) == 6)
+    }
+
+    @Test func anOutgoingOnlyGraphIndexesDistinctWeakNeighborsInFirstEncounterOrder() {
+        var graph = InlineGraph(edges: [(2, 0), (0, 1), (0, 1), (1, 0), (0, 0)])
+        graph.addVertex(3)
+        let neighbors = graph.weakNeighborIndex()
+        #expect(Array(neighbors[0] ?? []) == [2, 1, 0])
+        #expect(neighbors[3]?.isEmpty == true)
+        #expect(Array(graph.adjacentVertices(of: 0)) == [1, 1, 0])
+        #expect(graph.memoized().weakNeighborIndex() == neighbors)
+    }
+}
