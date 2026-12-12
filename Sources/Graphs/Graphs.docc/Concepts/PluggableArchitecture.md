@@ -203,11 +203,9 @@ Storage types can be composed:
 // Basic storage
 let storage = OrderedEdgeStorage<Int>()
     .cacheInOutEdges()           // Add incoming edge cache
-    .withLocking()                // Add thread-safety
-    .withMetrics()                // Add performance tracking
 ```
 
-**Pattern:** Chain wrappers to add features.
+**Pattern:** Chain wrappers to add features. Your own storage can wrap another one in the same way, for example to add locking or metrics.
 
 ## Pluggable Property Systems
 
@@ -418,8 +416,8 @@ typealias ProdGraph = StorageBackedAdjacencyList<
 >
 
 // Same algorithm code works with both!
-func findPath<G: IncidenceGraph>(in graph: G, from: G.VertexDescriptor, to: G.VertexDescriptor) {
-    graph.shortestPath(from: from, to: to, using: .dijkstra())
+func findPath<G: IncidenceGraph>(in graph: G, from: G.VertexDescriptor, to: G.VertexDescriptor) where G.VertexDescriptor: Hashable {
+    graph.shortestPath(from: from, to: to, using: .dijkstra(weight: .uniform(1)))
 }
 ```
 

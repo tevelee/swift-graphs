@@ -299,7 +299,7 @@ let goal = GridGraph.Vertex(x: 9, y: 9)
 let path = grid.shortestPath(
     from: start,
     to: goal,
-    using: .aStar(heuristic: .manhattanDistance)
+    using: .aStar(weight: .uniform(1), heuristic: .init { cell, _ in abs(cell.x - goal.x) + abs(cell.y - goal.y) })
 )
 ```
 

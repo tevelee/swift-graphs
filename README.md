@@ -8,7 +8,7 @@
 
 A comprehensive, high-performance graph algorithms library for Swift, inspired by the [Boost Graph Library](https://www.boost.org/doc/libs/1_89_0/libs/graph/doc/table_of_contents.html). Built on protocol-oriented design for maximum flexibility, type safety, and performance across all Swift platforms.
 
-📖 **[Full Documentation](https://swiftpackageindex.com/tevelee/swift-graphs/0.4.0/documentation/graphs)**
+📖 **[Full Documentation](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)**
 
 ## Quick Start
 
@@ -57,6 +57,20 @@ Build a city transportation network and explore all available algorithms:
 ```swift
 import Graphs
 
+// Declare the data that vertices and edges carry
+enum Name: VertexProperty { static let defaultValue = "" }
+enum Population: VertexProperty { static let defaultValue = 0 }
+enum Weight: EdgeProperty { static let defaultValue = 0.0 }
+
+extension VertexPropertyValues {
+    var name: String { get { self[Name.self] } set { self[Name.self] = newValue } }
+    var population: Int { get { self[Population.self] } set { self[Population.self] = newValue } }
+}
+
+extension EdgePropertyValues {
+    var weight: Double { get { self[Weight.self] } set { self[Weight.self] = newValue } }
+}
+
 // Create a transportation network
 var cityNetwork = AdjacencyList()
 
@@ -83,7 +97,7 @@ cityNetwork.traverse(from: sanFrancisco, using: .bfs())
 cityNetwork.traverse(from: sanFrancisco, using: .dfs())
 cityNetwork.traverse(from: sanFrancisco, using: .dfs(order: .preorder))
 cityNetwork.traverse(from: sanFrancisco, using: .dfs(order: .postorder))
-cityNetwork.traverse(from: sanFrancisco, using: .bestFirst(heuristic: { _ in 0 }))
+cityNetwork.traverse(from: sanFrancisco, using: .bestFirst(heuristic: .uniform(0)))
 cityNetwork.traverse(from: sanFrancisco, using: .depthLimitedDFS(maxDepth: 3))
 cityNetwork.traverse(from: sanFrancisco, using: .iterativelyDeepeningDFS(maxDepth: 5))
 
@@ -94,7 +108,7 @@ cityNetwork.search(from: sanFrancisco, using: .bfs())
 
 // Shortest Paths - find optimal routes between cities
 cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .dijkstra(weight: .property(\.weight)))
-cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .aStar(weight: .property(\.weight), heuristic: { _, _ in 0 }))
+cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .aStar(weight: .property(\.weight), heuristic: .uniform(0)))
 cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .bellmanFord(weight: .property(\.weight)))
 cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .bidirectionalDijkstra(weight: .property(\.weight)))
 cityNetwork.shortestPaths(from: sanFrancisco, using: .spfa(weight: .property(\.weight)))
@@ -123,7 +137,7 @@ cityNetwork.maximumFlow(from: sanFrancisco, to: denver, using: .dinic(capacityCo
 
 // Minimum Cost Flow - cheapest way to route a given flow amount
 cityNetwork.minimumCostFlow(from: sanFrancisco, to: denver, capacity: .property(\.weight), unitCost: .uniform(1.0))
-cityNetwork.minimumCostFlow(from: sanFrancisco, to: denver, capacity: .property(\.capacity), unitCost: .property(\.cost), demand: 10.0)
+cityNetwork.minimumCostFlow(from: sanFrancisco, to: denver, capacity: .uniform(20.0), unitCost: .property(\.weight), demand: 10.0)
 cityNetwork.minimumCostFlow(from: sanFrancisco, to: denver, demand: nil, using: .successiveShortestPaths(capacity: .property(\.weight), unitCost: .uniform(1.0)))
 
 // Minimum Cut - find the cheapest way to disconnect a graph
@@ -172,7 +186,7 @@ cityNetwork.hamiltonianPath()
 cityNetwork.hamiltonianPath(using: .backtracking())
 cityNetwork.hamiltonianPath(using: .heuristic())
 cityNetwork.hamiltonianPath(from: sanFrancisco)
-cityNetwork.hamiltonianPath(from: sanFrancisco, to: denver)
+cityNetwork.hamiltonianPath(from: sanFrancisco, to: denver, using: .backtracking())
 cityNetwork.hamiltonianCycle()
 cityNetwork.hamiltonianCycle(using: .backtracking())
 cityNetwork.hamiltonianCycle(using: .heuristic())
@@ -202,8 +216,8 @@ cityNetwork.isIsomorphic(to: anotherNetwork, using: .weisfeilerLehman())
 
 // Random Graph Generation - create synthetic networks
 let randomNetwork = AdjacencyList.randomGraph(vertexCount: 50, using: .erdosRenyi(edgeProbability: 0.1))
-let scaleFreeNetwork = AdjacencyList.randomGraph(vertexCount: 50, using: .barabasiAlbert(edgesPerVertex: 3))
-let smallWorldNetwork = AdjacencyList.randomGraph(vertexCount: 50, using: .wattsStrogatz(neighbors: 4, rewiringProbability: 0.1))
+let scaleFreeNetwork = AdjacencyList.randomGraph(vertexCount: 50, using: .barabasiAlbert(averageDegree: 3))
+let smallWorldNetwork = AdjacencyList.randomGraph(vertexCount: 50, using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0.1))
 
 // Graph Products - zero-copy lazy views combining two graphs
 let cartesian = cityNetwork.cartesianProduct(with: anotherNetwork)   // G □ H
@@ -218,7 +232,7 @@ let cycle = CycleGraph(n: 6)                 // C₆: directed cycle
 let star = StarGraph(n: 4)                   // S₄: hub + 4 leaves
 let wheel = WheelGraph(n: 5)                 // W₅: hub connected to a cycle
 let ladder = LadderGraph(n: 4)               // 2×n grid with rungs
-let hypercube = HypercubeGraph(n: 3)         // Q₃: 8-vertex Boolean lattice
+let hypercube = HypercubeGraph(dimension: 3) // Q₃: 8-vertex Boolean lattice
 let completeBipartite = CompleteBipartiteGraph(m: 3, n: 4)  // K₃,₄
 let peterson = PetersonGraph()               // the classic Petersen graph
 ```
@@ -271,7 +285,13 @@ The `traits` argument needs `swift-tools-version: 6.2`. Without it, you get the 
 
 **Advanced** - Graph Isomorphism (VF2, Weisfeiler-Lehman), Clique Detection (Bron-Kerbosch), Community Detection (Louvain), Centrality Measures (PageRank, Betweenness, Closeness, Eigenvector, Degree), Random Graphs (Erdős-Rényi, Barabási-Albert, Watts-Strogatz)
 
+**Dependencies** - Cycle Finding, Parallel Generations, Transitive Reduction, Condensation, Path Counting, Critical Path
+
 **Graph Views** - Filtered, Reversed, Undirected, Complement, Graph Products (Cartesian, Tensor, Strong, Lexicographic)
+
+**Files** - DOT, GraphML and JSON, written and read back with vertex and edge properties
+
+**Cancellation** - `withTaskCancellation` lets a cancelled task stop any algorithm, including your own
 
 ## Design Philosophy
 
@@ -331,12 +351,13 @@ Algorithms work with any graph implementing the required protocols:
 
 ```swift
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    func shortestPath<Weight: AdditiveArithmetic & Comparable>(
+    func shortestPath(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
-        using algorithm: some ShortestPathAlgorithm<Self, Weight>
+        using algorithm: some ShortestPathAlgorithm<Self>
     ) -> Path<VertexDescriptor, EdgeDescriptor>? {
         // Works with ANY compatible graph
+        algorithm.shortestPath(from: source, to: destination, in: self)
     }
 }
 ```
@@ -424,7 +445,7 @@ let strong = g.strongProduct(with: h)
 let lexicographic = g.lexicographicProduct(with: h)
 
 // Products work with any graph and support traversal, shortest paths, etc.
-let path = cartesian.shortestPath(from: Pair(0, 0), to: Pair(2, 2), using: .dijkstra())
+let path = cartesian.shortestPath(from: Pair(0, 0), to: Pair(2, 2), using: .dijkstra(weight: .uniform(1)))
 ```
 
 ### Contraction Hierarchy
@@ -441,23 +462,23 @@ let path2 = ch.shortestPath(from: losAngeles, to: phoenix)
 
 // Alternatively, use the algorithm adapter for seamless integration
 // (preprocessing happens lazily on the first call and is cached)
-let lazyAlgorithm = ShortestPathAlgorithm.contractionHierarchy(weight: .property(\.weight))
+let lazyAlgorithm: ContractionHierarchyAlgorithm<AdjacencyList, Double> = .contractionHierarchy(weight: .property(\.weight))
 cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: lazyAlgorithm)
 
-// Custom contraction order (optional)
+// Custom contraction order (optional): lower ranks are contracted first
 let chOrdered = cityNetwork.contractionHierarchy(
     weight: .property(\.weight),
-    vertexRank: { myRankFor($0) }
+    vertexRank: { cityNetwork[$0].population }
 )
 ```
 
 ## Documentation
 
-📖 **[Full API Documentation](https://swiftpackageindex.com/tevelee/swift-graphs/0.4.0/documentation/graphs)**
+📖 **[Full API Documentation](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)**
 
-- [Getting Started Guide](https://swiftpackageindex.com/tevelee/swift-graphs/0.4.0/documentation/graphs/gettingstarted)
-- [Algorithms Catalog](https://swiftpackageindex.com/tevelee/swift-graphs/0.4.0/documentation/graphs/algorithmscatalog)
-- [Core Concepts](https://swiftpackageindex.com/tevelee/swift-graphs/0.4.0/documentation/graphs)
+- [Getting Started Guide](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs/gettingstarted)
+- [Algorithms Catalog](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs/algorithmscatalog)
+- [Core Concepts](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
 
 ## Contributing
 

@@ -475,13 +475,13 @@ Swap components without changing others:
 let sparse = AdjacencyList()
 let dense = AdjacencyMatrix()
 
-sparse.shortestPath(from: a, to: b, using: .dijkstra())  // Works
-dense.shortestPath(from: a, to: b, using: .dijkstra())   // Also works
+sparse.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))  // Works
+dense.shortestPath(from: c, to: d, using: .dijkstra(weight: .property(\.weight)))   // Also works
 
 // Same graph, different algorithms
-graph.shortestPath(from: a, to: b, using: .dijkstra())      // Dijkstra
-graph.shortestPath(from: a, to: b, using: .bellmanFord())   // Bellman-Ford
-graph.shortestPath(from: a, to: b, using: .aStar())         // A*
+graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
+graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))
+graph.shortestPath(from: a, to: b, using: .aStar(weight: .property(\.weight), heuristic: .uniform(0)))
 ```
 
 ### 3. Extensibility
@@ -522,7 +522,7 @@ Compiler enforces compatibility:
 
 ```swift
 // ✅ Valid: Graph implements required protocols
-graph.shortestPath(from: a, to: b, using: .dijkstra())
+graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .uniform(1)))
 
 // ❌ Compile error: Graph doesn't implement IncidenceGraph
 minimalistGraph.shortestPath(...)  // Error!
@@ -535,8 +535,9 @@ minimalistGraph.shortestPath(...)  // Error!
 Choose algorithm at runtime:
 
 ```swift
-let algorithm: some ShortestPathAlgorithm = hasNegativeWeights ? .bellmanFord() : .dijkstra()
-let path = graph.shortestPath(from: a, to: b, using: algorithm)
+let path = hasNegativeWeights
+    ? graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))
+    : graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
 ```
 
 ### Adapter Pattern (Storage)

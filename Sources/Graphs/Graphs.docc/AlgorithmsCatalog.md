@@ -77,7 +77,7 @@ let path = graph.shortestPath(
     to: goal,
     using: .aStar(
         weight: .property(\.weight),
-        heuristic: .euclidean
+        heuristic: .euclideanDistance(to: goal, of: \.coordinate)  // Your own SIMD2<Double> property
     )
 )
 ```
@@ -91,10 +91,10 @@ let path = graph.shortestPath(
 An admissible heuristic can be inconsistent across an edge. In that case A* reopens a previously expanded vertex when it finds a cheaper route, and the same vertex can appear again in the search sequence.
 
 **Built-in heuristics:**
-- `.euclidean` - Straight-line distance
-- `.manhattanDistance` - Grid-based distance
-- `.chebyshevDistance` - Diagonal distance
-- Custom heuristics supported
+- `.euclideanDistance(to:of:)` - Straight-line distance
+- `.manhattanDistance(to:of:)` - Grid-based distance
+- `.distance(to:using:)` - Any ``DistanceAlgorithm``
+- `.init { vertex, graph in ... }` - Your own estimate
 
 **Use when:**
 - Spatial/geometric graphs
@@ -252,7 +252,7 @@ let path = graph.shortestPath(
 // Custom contraction order (optional — edge-difference heuristic used by default)
 let ch2 = graph.contractionHierarchy(
     weight: .property(\.weight),
-    vertexRank: { vertex in myRank(vertex) }
+    vertexRank: { vertex in graph.outDegree(of: vertex) }  // Lower ranks are contracted first
 )
 ```
 
@@ -321,7 +321,7 @@ Systematically visit vertices in a specific order.
 let result = graph.traverse(from: start, using: .dfs())
 
 // Or with specific order
-let result = graph.traverse(from: start, using: .dfs(order: .preorder))
+let preorder = graph.traverse(from: start, using: .dfs(order: .preorder))
 ```
 
 **Characteristics:**
@@ -365,18 +365,16 @@ let result = graph.traverse(from: start, using: .bfs())
 **Best for:** Heuristic-guided exploration
 
 ```swift
-let result = graph.search(
+let result = graph.traverse(
     from: start,
-    using: .bestFirst(priority: { vertex, graph in
-        heuristicCost(vertex)
-    })
+    using: .bestFirst(heuristic: .euclideanDistance(to: goal, of: \.coordinate))
 )
 ```
 
 **Characteristics:**
 - **Time Complexity:** O((V + E) log V)
 - **Space Complexity:** O(V)
-- **Order:** By priority function
+- **Order:** By heuristic value, lowest first
 
 **Use when:**
 - Have heuristic information
@@ -388,8 +386,8 @@ let result = graph.search(
 **Best for:** Weighted graphs, early termination
 
 ```swift
-for vertex in graph.search(from: start, using: .uniformCost(weight: .property(\.weight))) {
-    if vertex == goal { break }
+for step in graph.search(from: start, using: .uniformCostSearch(edgeWeight: .property(\.weight))) {
+    if step.currentVertex == goal { break }
 }
 ```
 
@@ -783,7 +781,7 @@ Find the minimum total edge weight whose removal disconnects the graph, without 
 let result = graph.minimumCut(using: .stoerWagner(weight: .property(\.weight)))
 
 // Or use the convenience method (defaults to Stoer-Wagner)
-let result = graph.minimumCut(weight: .property(\.weight))
+let sameResult = graph.minimumCut(weight: .property(\.weight))
 
 // Access results
 if let cut = result {
@@ -1162,26 +1160,7 @@ if let path = graph.hamiltonianPath(using: .backtracking()) {
 **Use when:**
 - Small graphs (< 20 vertices)
 - Need exact solution
-- Traveling Salesman variants
-
-### Dynamic Programming (Held-Karp)
-
-**Best for:** Exact TSP solutions
-
-```swift
-let tour = graph.hamiltonianCycle(using: .heldKarp(weight: .property(\.weight)))
-```
-
-**Characteristics:**
-- **Time Complexity:** O(2^V × V²)
-- **Space Complexity:** O(2^V × V)
-- **Optimal:** Yes
-- **Faster:** Than backtracking for medium graphs
-
-**Use when:**
-- Need optimal TSP solution
-- Graph has 15-25 vertices
-- Can afford exponential time
+- Any tour will do. The search ignores edge weights.
 
 ## Path Enumeration
 
@@ -1241,22 +1220,21 @@ let isomorphic = graph1.isIsomorphic(to: graph2, using: .vf2())
 
 ### Weisfeiler-Lehman
 
-**Best for:** Quick isomorphism tests
+**Best for:** Graphs whose vertices have varied neighborhoods
 
 ```swift
-let areIsomorphic = graph1.weisfeilerLehmanTest(graph2, iterations: 3)
+let areIsomorphic = graph1.isIsomorphic(to: graph2, using: .weisfeilerLehman(maxIterations: 3))
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(E)
-- **Space Complexity:** O(V)
-- **Sufficient:** For many graph classes
-- **Not complete:** May have false negatives
+- **Strategy:** Sorts vertices into classes by their neighbors, then searches for an exact mapping within the classes
+- **Exact:** The refinement only narrows the search, so the answer is always correct
+- **Worst case:** Exponential, when refinement leaves most vertices in one class
+- `.enhancedWeisfeilerLehman()` also uses incoming neighbors
 
 **Use when:**
-- Fast test needed
-- Most graphs detected
-- Can accept occasional false negative
+- Graphs are often not isomorphic, which refinement alone can show
+- Vertices differ in their degrees or neighborhoods
 
 ## Random Graph Generation
 
@@ -1290,7 +1268,7 @@ let graph = AdjacencyList.randomGraph(
 ```swift
 let graph = AdjacencyList.randomGraph(
     vertexCount: 100,
-    using: .barabasiAlbert(edgesPerVertex: 3)
+    using: .barabasiAlbert(averageDegree: 3)
 )
 ```
 
@@ -1312,7 +1290,7 @@ let graph = AdjacencyList.randomGraph(
 ```swift
 let graph = AdjacencyList.randomGraph(
     vertexCount: 100,
-    using: .wattsStrogatz(neighbors: 4, rewiringProbability: 0.1)
+    using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0.1)
 )
 ```
 
@@ -1335,7 +1313,7 @@ Find complete subgraphs.
 **Best for:** Finding maximal cliques
 
 ```swift
-let cliques = graph.maximalCliques(using: .bronKerbosch())
+let cliques = graph.findCliques(using: .bronKerbosch())
 ```
 
 **Characteristics:**
