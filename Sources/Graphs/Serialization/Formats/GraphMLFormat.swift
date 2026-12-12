@@ -146,6 +146,11 @@
         private var openKey: (id: String, domain: String, key: Key)?
         private var text = ""
 
+        // The writer also supports GraphML without a namespace.
+        private static func isGraphML(_ namespace: String?) -> Bool {
+            (namespace ?? "").isEmpty || namespace == "http://graphml.graphdrawing.org/xmlns"
+        }
+
         func parser(
             _ parser: XMLParser,
             didStartElement elementName: String,
@@ -153,6 +158,7 @@
             qualifiedName qName: String?,
             attributes attributeDict: [String: String]
         ) {
+            guard Self.isGraphML(namespaceURI) else { return }
             switch elementName {
                 case "node":
                     if let id = attributeDict["id"] {
@@ -187,6 +193,7 @@
         }
 
         func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+            guard Self.isGraphML(namespaceURI) else { return }
             switch elementName {
                 case "node", "edge":
                     _ = openElements.popLast()
@@ -250,6 +257,7 @@
         ) throws {
             let parser = XMLParser(data: data)
             let delegate = GraphMLParserDelegate()
+            parser.shouldProcessNamespaces = true
             parser.delegate = delegate
             guard parser.parse() else {
                 let reason = parser.parserError.map { "\($0)" } ?? "unknown error"

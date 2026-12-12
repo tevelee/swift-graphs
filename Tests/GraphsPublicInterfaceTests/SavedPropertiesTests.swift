@@ -172,6 +172,23 @@
             #expect(dot.vertices().map { dot[$0].city } == names)
         }
 
+        @Test func graphMLRecognizesPrefixedNamesAndIgnoresForeignElements() throws {
+            let text = """
+                <g:graphml xmlns:g="http://graphml.graphdrawing.org/xmlns" xmlns:x="urn:extension">
+                  <g:key id="c" for="node" attr.name="City"><g:default>Vienna</g:default></g:key>
+                  <g:graph edgedefault="directed">
+                    <g:node id="a"><g:data key="c">Graz</g:data></g:node>
+                    <x:node id="extra"/>
+                    <g:node id="b"/>
+                    <g:edge source="a" target="b"/>
+                  </g:graph>
+                </g:graphml>
+                """
+            let restored = try contents(of: text, using: .graphML())
+            #expect(restored.vertices == ["Graz, no note", "Vienna, no note"])
+            #expect(restored.edges == ["Graz → Vienna: 0.0"])
+        }
+
         // MARK: - Files from other tools
 
         @Test(arguments: ["graph", "port", "hyperedge"])
