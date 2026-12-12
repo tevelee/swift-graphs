@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     /// Reverse Cuthill-McKee Ordering algorithm.
     ///
     /// This algorithm reorders the vertices of a graph to reduce the bandwidth of its adjacency matrix.
@@ -6,7 +8,10 @@
     /// vertices in order of increasing degree. The reverse ordering often produces better results
     /// with less fill-in during matrix operations.
     ///
-    /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
+    /// Bandwidth depends only on which vertices are joined, so edges are followed in both directions, and a
+    /// vertex's degree is its number of neighbors. Parallel edges and loops do not change the ordering.
+    ///
+    /// - Complexity: O(V + E log D), where D is the largest number of neighbors of a vertex.
     public struct ReverseCuthillMcKeeOrderingAlgorithm<
         Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph
     > where Graph.VertexDescriptor: Hashable {
@@ -17,7 +22,7 @@
             case componentStarted(Graph.VertexDescriptor)
             /// A vertex was examined.
             case vertexExamined(Graph.VertexDescriptor)
-            /// A vertex was enqueued with its degree.
+            /// A vertex was enqueued with its number of neighbors.
             case vertexEnqueued(vertex: Graph.VertexDescriptor, degree: Int)
             /// A vertex was dequeued.
             case vertexDequeued(Graph.VertexDescriptor)
@@ -73,20 +78,29 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> [Graph.VertexDescriptor] {
+            let vertices = Array(graph.vertices())
+            var neighbors: [Graph.VertexDescriptor: OrderedSet<Graph.VertexDescriptor>] = [:]
+            for vertex in vertices {
+                var adjacent = OrderedSet(graph.successors(of: vertex))
+                adjacent.formUnion(graph.predecessors(of: vertex))
+                adjacent.remove(vertex)
+                neighbors[vertex] = adjacent
+            }
+
             var visited = Set<Graph.VertexDescriptor>()
             var ordering: [Graph.VertexDescriptor] = []
 
-            // Process each connected component from a vertex of minimum degree in it. On a directed graph that
-            // start may not reach `vertex`, so the loop repeats until `vertex` is ordered.
-            for vertex in graph.vertices() {
+            // Process each connected component from a vertex of minimum degree in it. One pass orders `vertex`,
+            // unless the graph stopped listing edges partway and shows some of them at one end only.
+            for vertex in vertices {
                 while !visited.contains(vertex) {
-                    let componentOrdering = cuthillMcKeeForComponent(
-                        startingFrom: minimumDegreeVertex(reachableFrom: vertex, in: graph, excluding: visited),
-                        in: graph,
+                    let component = cuthillMcKeeForComponent(
+                        startingFrom: minimumDegreeVertex(connectedTo: vertex, neighbors: neighbors, excluding: visited),
+                        neighbors: neighbors,
                         visited: &visited,
                         observation: observation
                     )
-                    ordering.append(contentsOf: componentOrdering)
+                    ordering.append(contentsOf: component)
                 }
             }
 
@@ -94,69 +108,58 @@
             return ordering.reversed()
         }
 
-        /// The vertex of least degree among those `vertex` reaches without passing through `excluded`, the
-        /// first found breadth-first on ties.
-        @usableFromInline
+        /// The vertex of least degree among those joined to `vertex` outside `excluded`, the first found
+        /// breadth-first on ties.
+        @inlinable
         func minimumDegreeVertex(
-            reachableFrom vertex: Graph.VertexDescriptor,
-            in graph: Graph,
+            connectedTo vertex: Graph.VertexDescriptor,
+            neighbors: [Graph.VertexDescriptor: OrderedSet<Graph.VertexDescriptor>],
             excluding excluded: Set<Graph.VertexDescriptor>
         ) -> Graph.VertexDescriptor {
             var found: Set<Graph.VertexDescriptor> = [vertex]
             var queue = [vertex]
             var index = 0
-            var best = (vertex: vertex, degree: graph.outDegree(of: vertex))
+            var best = (vertex: vertex, degree: neighbors[vertex, default: []].count)
             while index < queue.count {
                 let current = queue[index]
                 index += 1
-                let degree = graph.outDegree(of: current)
-                if degree < best.degree { best = (current, degree) }
-                for neighbor in graph.successors(of: current) where !excluded.contains(neighbor) && found.insert(neighbor).inserted {
-                    queue.append(neighbor)
-                }
+                let adjacent = neighbors[current, default: []]
+                if adjacent.count < best.degree { best = (current, adjacent.count) }
+                for neighbor in adjacent where !excluded.contains(neighbor) && found.insert(neighbor).inserted { queue.append(neighbor) }
             }
             return best.vertex
         }
 
-        @usableFromInline
+        /// The component of `startVertex` in breadth-first order, with neighbors enqueued by increasing degree.
+        @inlinable
         func cuthillMcKeeForComponent(
             startingFrom startVertex: Graph.VertexDescriptor,
-            in graph: Graph,
+            neighbors: [Graph.VertexDescriptor: OrderedSet<Graph.VertexDescriptor>],
             visited: inout Set<Graph.VertexDescriptor>,
             observation: AlgorithmObservation<Event>?
         ) -> [Graph.VertexDescriptor] {
-            var ordering: [Graph.VertexDescriptor] = []
-            var queue: [Graph.VertexDescriptor] = [startVertex]
-            var queueIndex = 0
-
+            var queue = [startVertex]
+            var index = 0
+            visited.insert(startVertex)
             observation?.receive(.componentStarted(startVertex))
 
-            while queueIndex < queue.count {
-                let currentVertex = queue[queueIndex]
-                queueIndex += 1
+            while index < queue.count {
+                let current = queue[index]
+                index += 1
+                observation?.receive(.vertexExamined(current))
+                observation?.receive(.vertexDequeued(current))
 
-                if visited.contains(currentVertex) {
-                    continue
-                }
-
-                visited.insert(currentVertex)
-                ordering.append(currentVertex)
-                observation?.receive(.vertexExamined(currentVertex))
-                observation?.receive(.vertexDequeued(currentVertex))
-
-                // Get neighbors and sort by degree
-                let neighbors = graph.successors(of: currentVertex)
-                    .filter { !visited.contains($0) }
-                    .sorted { graph.outDegree(of: $0) < graph.outDegree(of: $1) }
-
-                // Add neighbors to queue in order of increasing degree
-                for neighbor in neighbors where !visited.contains(neighbor) && !queue.contains(neighbor) {
-                    queue.append(neighbor)
-                    observation?.receive(.vertexEnqueued(vertex: neighbor, degree: graph.outDegree(of: neighbor)))
+                let enqueued = neighbors[current, default: []]
+                    .filter { visited.insert($0).inserted }
+                    .map { (vertex: $0, degree: neighbors[$0, default: []].count) }
+                    .sorted { $0.degree < $1.degree }
+                for (vertex, degree) in enqueued {
+                    queue.append(vertex)
+                    observation?.receive(.vertexEnqueued(vertex: vertex, degree: degree))
                 }
             }
 
-            return ordering
+            return queue
         }
     }
 

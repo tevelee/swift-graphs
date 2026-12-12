@@ -168,6 +168,79 @@
             #expect(ordering == [v[2], v[0], v[1]])
         }
 
+        /// Bandwidth does not depend on the direction of an edge. Searches that followed only outgoing edges
+        /// started at each leaf of this tree in turn and returned an ordering of bandwidth 5.
+        @Test func reverseCuthillMcKeeIgnoresEdgeDirection() {
+            var tree = AdjacencyList()
+            let v = (0 ..< 7).map { _ in tree.addVertex() }
+            for child in 1 ..< 7 { tree.addEdge(from: v[(child - 1) / 2], to: v[child]) }
+
+            let ordering = tree.orderVerticesForBandwidthReduction()
+            let bandwidth = tree.edges().map { edge in
+                abs(ordering.vertexPositions[tree.source(of: edge)!]! - ordering.vertexPositions[tree.destination(of: edge)!]!)
+            }.max()
+
+            #expect(bandwidth == 2)
+            #expect(ordering.orderedVertices == tree.reversed().orderVerticesForBandwidthReduction().orderedVertices)
+            #expect(ordering.orderedVertices == tree.undirected().orderVerticesForBandwidthReduction().orderedVertices)
+        }
+
+        @Test func reverseCuthillMcKeeCountsNeighborsNotParallelEdgesOrLoops() {
+            var path = AdjacencyList()
+            let v = (0 ..< 3).map { _ in path.addVertex() }
+            path.addEdge(from: v[0], to: v[1])
+            path.addEdge(from: v[1], to: v[2])
+            let simple = path.orderVerticesForBandwidthReduction().orderedVertices
+            for _ in 0 ..< 2 { path.addEdge(from: v[0], to: v[1]) }
+            for _ in 0 ..< 2 { path.addEdge(from: v[0], to: v[0]) }
+
+            #expect(simple == [v[2], v[1], v[0]])
+            #expect(path.orderVerticesForBandwidthReduction().orderedVertices == simple)
+        }
+
+        /// Each search for a start read the whole star again and ordered a single leaf, so twice the leaves took
+        /// four times the work.
+        @Test func reverseCuthillMcKeeReadsEachEdgeAFixedNumberOfTimes() {
+            func edgesRead(leaves: Int) -> Int {
+                var star = AdjacencyList()
+                let center = star.addVertex()
+                for _ in 0 ..< leaves {
+                    let leaf = star.addVertex()
+                    star.addEdge(from: center, to: leaf)
+                }
+                var count = 0
+                let counted = star.filterEdges { _ in
+                    count += 1
+                    return true
+                }
+                _ = counted.orderVerticesForBandwidthReduction()
+                return count
+            }
+
+            let small = edgesRead(leaves: 50)
+            let large = edgesRead(leaves: 100)
+            #expect(large == 2 * small)
+        }
+
+        /// A graph that stops listing edges partway, as after a cancellation, can show an edge at one end only.
+        /// A search for a start could then return a vertex that was already ordered.
+        @Test func reverseCuthillMcKeeOrdersEachVertexOnceWhenEdgesRunOut() {
+            var ring = AdjacencyList()
+            let v = (0 ..< 6).map { _ in ring.addVertex() }
+            for i in v.indices { ring.addEdge(from: v[i], to: v[(i + 1) % 6]) }
+
+            for limit in 0 ... 60 {
+                var remaining = limit
+                let cutShort = ring.filterEdges { _ in
+                    remaining -= 1
+                    return remaining >= 0
+                }
+                let ordering = ReverseCuthillMcKeeOrderingAlgorithm().orderVertices(in: cutShort)
+                #expect(ordering.count == 6, "limit \(limit)")
+                #expect(Set(ordering) == Set(v), "limit \(limit)")
+            }
+        }
+
         @Test func reverseCuthillMcKeeOrderingPathGraph() {
             // Create a path graph: A-B-C-D
             var graph = AdjacencyList()
