@@ -47,6 +47,8 @@ Swift Graphs provides multiple graph implementations optimized for different use
 ### Primary Implementations
 
 - ``AdjacencyList`` - Most common, optimized for sparse graphs
+- ``KeyedGraph`` - Your own identifiers as vertices, with a value on every vertex and edge
+- ``InlineGraph`` - Vertices and edges that are the data themselves
 - ``AdjacencyMatrix`` - Dense graphs with O(1) edge lookup
 - ``BipartiteAdjacencyList`` - Two-colored graphs for matching problems
 - ``GridGraph`` - 2D spatial graphs for pathfinding
@@ -164,6 +166,8 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 ### Graph Implementations
 
 - ``AdjacencyList``
+- ``KeyedGraph``
+- ``InlineGraph``
 - ``AdjacencyMatrix``
 - ``BipartiteAdjacencyList``
 - ``GridGraph``

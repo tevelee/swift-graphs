@@ -238,6 +238,7 @@ dependencies: [
 ### 🏗️ Flexible Graph Types
 - **AdjacencyList** - Sparse graphs with property maps (most common)
 - **InlineGraph** - Vertices and edges directly contain their data
+- **KeyedGraph** - Your own identifiers as vertices, with a value on every vertex and edge
 - **AdjacencyMatrix** - Dense graphs, O(1) edge lookup
 - **GridGraph** - 2D pathfinding and spatial algorithms
 - **LazyIncidenceGraph** - Computed on-demand for large graphs

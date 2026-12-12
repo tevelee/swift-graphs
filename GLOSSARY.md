@@ -41,6 +41,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Oriented incidence**. One occurrence of a base **edge** at a **vertex** in an **undirected view**. Outgoing occurrences point away from the queried vertex and incoming occurrences point toward it, with both orientations identifying the same base edge.
 
+**Keyed graph**. A graph whose **vertices** are identified by the caller's own keys, with a value stored on every vertex and **edge**. Changing the value of a module named Core leaves the edges of Core in place, because only the key is its **descriptor**.
+
 **Lazy incidence graph**. A graph that supplies outgoing **edges** when a **vertex** is queried. Enumerating its vertices is a separate capability that requires a supplied vertex collection.
 
 **Incidence snapshot**. A fixed record of the outgoing **incidences** of a finite graph or of the part reachable from chosen roots. It retains the original **descriptors** and includes isolated roots, while separately stored properties stay with the base graph.

@@ -151,6 +151,47 @@ let workflow: InlineGraph<Task, SimpleEdge<Task>> = InlineGraph()
 | Flexibility | Less (fixed at type level) | More (add properties anytime) |
 | Code clarity | Direct access | Via property maps |
 
+### `KeyedGraph` - Your Own Identifiers
+
+**Best for:** Application data that already has identifiers and changes over time
+
+```swift
+var modules = KeyedGraph<String, Module, Dependency>()
+modules["App"] = Module(version: 1)
+modules["Core"] = Module(version: 4)
+modules.addEdge(from: "App", to: "Core", value: Dependency(kind: .build))
+
+modules["Core"]?.version = 5  // Keeps every edge of Core
+let affected = modules.reversed().reachableVertices(from: "Core")  // ["Core", "App"]
+```
+
+A key identifies a vertex, and your own types describe it. There is no separate index from
+names to descriptors to maintain, and no property keys to declare. Assigning `nil` to a key
+removes the vertex and its edges.
+
+Weighted algorithms read edge values through `.value`. A view adapts that cost with `costFromBase`.
+
+```swift
+let route = roads.shortestPath(from: "Oslo", to: "Bergen", using: .dijkstra(weight: .value(\.minutes)))
+```
+
+**Characteristics:**
+- **Space complexity:** O(V + E)
+- **Add vertex or edge:** O(1) on average
+- **Remove edge:** O(degree) of its endpoints
+- **Remove vertex:** O(V) plus the degrees of its neighbors
+- Incoming edges are stored, so `reversed()` and `predecessors(of:)` are available
+- Parallel edges are distinct and keep separate values
+- `Codable` when its keys and values are
+
+**Use when:**
+- Vertices have stable identifiers, such as names, UUIDs, or database keys
+- The attached data changes while the structure stays the same
+- The graph is loaded from and saved to application data
+
+Choose `InlineGraph` when the vertex is the whole value and edges only need to be followed forward.
+Choose `AdjacencyList` when algorithms or features should attach properties without knowing each other's types.
+
 ### `AdjacencyMatrix` - Dense Graphs
 
 **Best for:** Dense graphs, need O(1) edge lookup
@@ -376,6 +417,7 @@ let fractal = LazyIncidenceGraph { point in
 |----------------|-------|----------|
 | AdjacencyList | O(V + E) | Sparse graphs (E << V²) |
 | InlineGraph | O(V + E) | Vertices/edges are domain types |
+| KeyedGraph | O(V + E) | Identified data that changes |
 | AdjacencyMatrix | O(V²) | Dense graphs (E ≈ V²) |
 | BipartiteAdjacencyList | O(V + E) | Bipartite graphs |
 | GridGraph | O(1) | Regular 2D grids |
@@ -510,7 +552,9 @@ func convert(from list: AdjacencyList) -> AdjacencyMatrix {
 |----------|-------------|
 | Social network | `AdjacencyList` |
 | State machine | `InlineGraph` |
-| Knowledge graph | `InlineGraph` |
+| Knowledge graph | `KeyedGraph` |
+| Dependency graph | `KeyedGraph` |
+| Workflow editor | `KeyedGraph` |
 | Complete graph | `AdjacencyMatrix` |
 | Game map | `GridGraph` |
 | Job matching | `BipartiteAdjacencyList` |
@@ -585,5 +629,6 @@ Now that you've chosen a graph type:
 - <doc:PropertiesAndPropertyMaps>
 - ``AdjacencyList``
 - ``InlineGraph``
+- ``KeyedGraph``
 - ``AdjacencyMatrix``
 - ``GridGraph``
