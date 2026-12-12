@@ -1,0 +1,87 @@
+name: Graph fuzzing
+
+on:
+  pull_request:
+    paths:
+      - "Fuzzing/**"
+      - ".github/workflows/fuzzing.yml"
+  schedule:
+    - cron: "53 2 * * *"
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: Seconds per target
+        type: number
+        default: 300
+      seed:
+        description: Optional positive libFuzzer seed
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzzing-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        id: corpus
+        with:
+          path: Fuzzing/.fuzz/*/corpus
+          key: graph-fuzz-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            graph-fuzz-v1-
+      - name: Exercise both targets with AddressSanitizer
+        env:
+          SECONDS_PER_TARGET: ${{ inputs.seconds }}
+          SEED: ${{ inputs.seed }}
+        run: |
+          duration=${SECONDS_PER_TARGET:-300}
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then duration=15; fi
+          case "$SEED" in *[!0-9]*) echo "Seed must be an integer" >&2; exit 64 ;; esac
+          set --
+          if [ -n "$SEED" ]; then set -- "-seed=$SEED"; fi
+          mkdir -p reports
+          {
+            echo "## Coverage-guided checks"
+            echo '| Target | Inputs | New corpus entries | Result |'
+            echo '|---|---:|---:|---|'
+          } >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          for target in FuzzAlgorithms FuzzReaders; do
+            log="reports/$target.log"
+            if Fuzzing/run "$target" "$duration" "$@" > "$log" 2>&1; then
+              result=Passed
+            else
+              result=Failed
+              failed=1
+            fi
+            tail -40 "$log"
+            runs=$(awk '/^stat::number_of_executed_units:/ {print $2}' "$log")
+            added=$(awk '/^stat::new_units_added:/ {print $2}' "$log")
+            printf '| %s | %s | %s | %s |\n' "$target" "${runs:-—}" "${added:-—}" "$result" >> "$GITHUB_STEP_SUMMARY"
+            if [ -d "Fuzzing/.fuzz/$target/artifacts" ]; then
+              cp -R "Fuzzing/.fuzz/$target/artifacts" "reports/$target"
+            fi
+          done
+          exit "$failed"
+      - name: Publish logs and failing inputs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: graph-fuzzing
+          path: reports/
+          retention-days: 30
+      - name: Keep coverage inputs for the next scheduled run
+        if: ${{ success() && github.event_name == 'schedule' }}
+        uses: actions/cache/save@v6
+        with:
+          path: Fuzzing/.fuzz/*/corpus
+          key: ${{ steps.corpus.outputs.cache-primary-key }}
