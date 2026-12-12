@@ -601,6 +601,12 @@
 
         // MARK: - Result Utilities
 
+        @Test func normalizedValuesSpanTheFullFiniteRange() {
+            let maximum = Double.greatestFiniteMagnitude
+            let result = CentralityResult(values: [0: -maximum, 1: 0, 2: maximum])
+            #expect(result.normalizedValues == [0: 0, 1: 0.5, 2: 1])
+        }
+
         @Test func centralityResultNormalizedValues() {
             var graph = AdjacencyList()
             let center = graph.addVertex()
