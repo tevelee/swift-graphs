@@ -83,17 +83,15 @@
                 return GraphColoring<Graph.VertexDescriptor, Color>(vertexColors: [:], isProper: true)
             }
 
-            // Calculate degrees for all vertices
-            let degrees = Dictionary(
-                uniqueKeysWithValues: vertices.map { vertex in
-                    observation?.receive(.vertexExamined(vertex))
-                    return (vertex, graph.outDegree(of: vertex))
-                }
-            )
+            let adjacency = graph.incidentNeighbors()
+            for vertex in vertices {
+                observation?.receive(.vertexExamined(vertex))
+            }
 
             // Find vertex with maximum degree to start (break ties by vertex index for determinism)
             let startVertex = vertices.enumerated().max {
-                guard let deg0 = degrees[$0.element], let deg1 = degrees[$1.element] else { return false }
+                let deg0 = adjacency[$0.element]?.count ?? 0
+                let deg1 = adjacency[$1.element]?.count ?? 0
                 if deg0 != deg1 {
                     return deg0 < deg1
                 }
@@ -116,7 +114,7 @@
                 // Find vertex with maximum saturation degree
                 let nextVertex = findMaxSaturationVertex(
                     in: uncoloredVertices,
-                    graph: graph,
+                    adjacency: adjacency,
                     vertexColors: vertexColors,
                     vertices: vertices
                 )
@@ -124,7 +122,7 @@
                 observation?.receive(.vertexExamined(nextVertex))
 
                 // Find the smallest available color for this vertex
-                let neighbors = Set(graph.successors(of: nextVertex))
+                let neighbors = adjacency[nextVertex] ?? []
 
                 // Examine edges to neighbors
                 for edge in graph.outgoingEdges(of: nextVertex) {
@@ -167,7 +165,7 @@
         @usableFromInline
         func findMaxSaturationVertex(
             in uncoloredVertices: Set<Graph.VertexDescriptor>,
-            graph: Graph,
+            adjacency: [Graph.VertexDescriptor: [Graph.VertexDescriptor]],
             vertexColors: [Graph.VertexDescriptor: Color],
             vertices: [Graph.VertexDescriptor]
         ) -> Graph.VertexDescriptor {
@@ -182,14 +180,14 @@
             }
 
             for vertex in uncoloredVertices {
-                let neighbors = Set(graph.successors(of: vertex))
+                let neighbors = adjacency[vertex] ?? []
                 let saturationDegree = Set(
                     neighbors.compactMap { neighbor in
                         vertexColors[neighbor]
                     }
                 ).count
 
-                let degree = graph.outDegree(of: vertex)
+                let degree = neighbors.count
 
                 // Select vertex with maximum saturation degree, breaking ties by degree, then by vertex index
                 let shouldSelect: Bool

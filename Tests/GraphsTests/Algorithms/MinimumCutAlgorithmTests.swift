@@ -26,6 +26,26 @@
 
         // MARK: - Triangle
 
+        /// Each phase started from an arbitrary set member and broke connectivity ties in dictionary order,
+        /// so among equally light cuts the one returned changed from call to call. On the separate edges
+        /// 0–1 and 2–3, partitionA was {0, 1} on some calls and {2, 3} on others.
+        @Test func repeatedCallsReturnTheSameCut() {
+            var graph = AdjacencyList()
+            let v = (0 ..< 4).map { _ in graph.addVertex() }
+            graph.addEdge(from: v[0], to: v[1]) { $0.weight = 1 }
+            graph.addEdge(from: v[2], to: v[3]) { $0.weight = 1 }
+            let undirected = graph.undirected()
+            let weight = undirected.costFromBase(CostDefinition<AdjacencyList, Double>.property(\.weight))
+            var partitions = Set<Set<AdjacencyList.VertexDescriptor>>()
+            for size in 1 ... 20 {
+                _ = [Int](repeating: size, count: size * 7)
+                if let cut = undirected.minimumCut(using: .stoerWagner(weight: weight)) { partitions.insert(cut.partitionA) }
+                if let cut = graph.minimumCut(using: .stoerWagner(weight: .property(\.weight))) { partitions.insert(cut.partitionA) }
+            }
+
+            #expect(partitions.count == 1)
+        }
+
         @Test func triangleWithDifferentWeights() {
             var graph = AdjacencyList()
 

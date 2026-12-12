@@ -8,6 +8,11 @@ public struct StandardDiracPropertyAlgorithm<Graph: IncidenceGraph & VertexListG
 
     /// Checks if the graph satisfies Dirac's theorem for Hamiltonian cycles.
     ///
+    /// Arcs keep their direction, so this is the directed form of the theorem (Ghouila-Houri): every
+    /// vertex needs at least n/2 distinct successors and n/2 distinct predecessors. Loops and parallel
+    /// arcs do not count. On a graph that stores each undirected edge in both directions, this is
+    /// Dirac's condition that every vertex has at least n/2 neighbors.
+    ///
     /// - Parameters:
     ///   - graph: The graph to check
     ///   - observation: An optional observation of algorithm progress.
@@ -28,13 +33,14 @@ public struct StandardDiracPropertyAlgorithm<Graph: IncidenceGraph & VertexListG
         let minDegree = n / 2
         observation?.receive(.minimumDegreeComputed(minDegree))
 
-        // Check if every vertex has degree >= n/2
+        // Check if every vertex has at least n/2 distinct successors and n/2 distinct predecessors
         for vertex in graph.vertices() {
-            let degree = graph.degree(of: vertex)
+            let successors = Set(graph.successors(of: vertex)).subtracting([vertex]).count
+            let predecessors = Set(graph.predecessors(of: vertex)).subtracting([vertex]).count
+            let degree = min(successors, predecessors)
             observation?.receive(.vertexDegreeChecked(vertex: vertex, degree: degree, minimum: minDegree))
 
-            // Use proper comparison: degree must be >= n/2
-            // Since we can't have fractional degrees, we need degree >= (n+1)/2
+            // Compare without rounding: n/2 may be fractional, so check 2 × degree >= n
             if degree * 2 < n {
                 observation?.receive(.vertexDegreeTooLow(vertex: vertex, degree: degree, minimum: minDegree))
                 return false
