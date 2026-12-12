@@ -4,6 +4,16 @@
 
     struct DijkstraTests {
 
+        @Test func bidirectionalPathIncludesBothEndsOfOneEdge() throws {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let edge = graph.addEdge(from: a, to: b)!
+            let path = try #require(graph.shortestPath(from: a, to: b, using: .bidirectionalDijkstra(weight: .uniform(0))))
+            #expect(path.vertices == [a, b])
+            #expect(path.edges == [edge])
+        }
+
         // MARK: - Core Behavior
 
         @Test func findsShortestPathAndFinalCosts() {

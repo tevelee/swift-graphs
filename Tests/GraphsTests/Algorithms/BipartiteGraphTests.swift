@@ -89,6 +89,50 @@
             #expect(graph.rightPartition().count == 1)
         }
 
+        /// Found by `bipartiteAdjacencyListKeepsEdgesBetweenPartitions`: every neighbor of a vertex sits in
+        /// the other partition, so after a move each of the vertex's edges would join one partition.
+        @Test
+        func movingAVertexRemovesEdgesThatWouldJoinOnePartition() {
+            var graph = BipartiteAdjacencyList()
+            let left = graph.addVertex(to: .left)
+            let right = graph.addVertex(to: .right)
+            let other = graph.addVertex(to: .right)
+            graph.addEdge(from: right, to: left)
+            graph.addEdge(from: left, to: other)
+
+            graph.move(vertex: right, to: .left)
+
+            #expect(graph.partition(of: right) == .left)
+            #expect(graph.edgeCount == 1)
+            #expect(graph.edges().map { [graph.source(of: $0), graph.destination(of: $0)] } == [[left, other]])
+        }
+
+        @Test
+        func movingAVertexToItsOwnPartitionKeepsItsEdges() {
+            var graph = BipartiteAdjacencyList()
+            let left = graph.addVertex(to: .left)
+            let right = graph.addVertex(to: .right)
+            graph.addEdge(from: left, to: right)
+
+            graph.move(vertex: left, to: .left)
+
+            #expect(graph.edgeCount == 1)
+        }
+
+        @Test
+        func movingARemovedVertexChangesNoPartition() {
+            var graph = BipartiteAdjacencyList()
+            let kept = graph.addVertex(to: .left)
+            let removed = graph.addVertex(to: .left)
+            graph.remove(vertex: removed)
+
+            graph.move(vertex: removed, to: .right)
+
+            #expect(graph.partition(of: removed) == nil)
+            #expect(graph.leftPartition() == [kept])
+            #expect(graph.rightPartition().isEmpty)
+        }
+
         @Test
         func bipartiteGraphAllVertices() {
             var graph = BipartiteAdjacencyList()

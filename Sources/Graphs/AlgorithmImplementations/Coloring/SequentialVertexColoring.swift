@@ -94,30 +94,26 @@
             var vertexColors: [Graph.VertexDescriptor: Color] = [:]
             var usedColors: Set<Color> = []
 
-            // Get vertex ordering - we need to work around the existential type limitation
             observation?.receive(.orderingSelected)
-            let orderedVertices: [Graph.VertexDescriptor]
-
-            // Use type erasure to call the method
-            if let smallestLast = orderingAlgorithm as? SmallestLastVertexOrderingAlgorithm<Graph> {
-                orderedVertices = smallestLast.orderVertices(in: graph, observation: nil)
-            } else if let reverseCuthillMcKee = orderingAlgorithm as? ReverseCuthillMcKeeOrderingAlgorithm<Graph> {
-                orderedVertices = reverseCuthillMcKee.orderVertices(in: graph, observation: nil)
-            } else {
-                // Fallback to default ordering (just use vertices as-is)
-                orderedVertices = Array(graph.vertices())
+            // Opening the existential calls whichever ordering was supplied, custom or observed ones included.
+            func order(using ordering: some VertexOrderingAlgorithm<Graph>) -> [Graph.VertexDescriptor] {
+                ordering.orderVertices(in: graph, observation: nil)
             }
+            let orderedVertices = order(using: orderingAlgorithm)
 
             // If no vertices, return empty coloring
             guard !orderedVertices.isEmpty else {
                 return GraphColoring<Graph.VertexDescriptor, Color>(vertexColors: [:], isProper: true)
             }
 
+            // A one-way edge constrains both ends, so a vertex's neighbors include its predecessors.
+            let adjacency = graph.incidentNeighbors()
+
             // Color vertices in the specified order
             for vertex in orderedVertices {
                 observation?.receive(.vertexExamined(vertex))
 
-                let neighbors = Set(graph.successors(of: vertex))
+                let neighbors = Set(adjacency[vertex] ?? [])
 
                 // Examine edges to neighbors
                 for edge in graph.outgoingEdges(of: vertex) {

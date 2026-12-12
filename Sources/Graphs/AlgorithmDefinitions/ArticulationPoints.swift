@@ -71,7 +71,7 @@ public struct ArticulationPointsResult<Vertex: Hashable, Edge: Hashable> {
     public init(cutVertices: Set<Vertex>, bridges: [Edge]) {
         self.cutVertices = cutVertices
         self.bridges = bridges
-        self.bridgeSet = Set(bridges)
+        self.bridgeSet = Set(bridges.lazy.map(edgeMembershipKey))
     }
 
     /// Returns whether the given vertex is an articulation point.
@@ -80,10 +80,10 @@ public struct ArticulationPointsResult<Vertex: Hashable, Edge: Hashable> {
         cutVertices.contains(vertex)
     }
 
-    /// Returns whether the given edge is a bridge.
+    /// Returns whether the given edge is a bridge. Either orientation in an undirected view identifies the same bridge.
     @inlinable
     public func isBridge(_ edge: Edge) -> Bool {
-        bridgeSet.contains(edge)
+        bridgeSet.contains(edgeMembershipKey(edge))
     }
 }
 

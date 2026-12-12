@@ -157,7 +157,7 @@
             for vertex in graph.vertices() {
                 var vertexDict: [String: Any] = ["id": vertex.serializedIdentifier]
 
-                let props = extractVertexProperties(
+                let props = try extractVertexProperties(
                     from: graph,
                     vertex: vertex,
                     propertyTypes: vertexProperties
@@ -184,7 +184,7 @@
                     "target": destination.serializedIdentifier,
                 ]
 
-                let props = extractEdgeProperties(
+                let props = try extractEdgeProperties(
                     from: graph,
                     edge: edge,
                     propertyTypes: edgeProperties
@@ -208,7 +208,7 @@
             from graph: G,
             vertex: G.VertexDescriptor,
             propertyTypes: [any GraphProperty.Type]
-        ) -> [String: Any] {
+        ) throws -> [String: Any] {
             guard !propertyTypes.isEmpty else { return [:] }
 
             var result: [String: Any] = [:]
@@ -217,7 +217,7 @@
             for propertyType in propertyTypes {
                 let typeName = "\(propertyType)"
                 if let prop = propertyType as? any VertexProperty.Type {
-                    result[typeName] = props[prop]
+                    result[typeName] = try Self.jsonValue(props[prop], of: propertyType)
                 }
             }
 
@@ -228,7 +228,7 @@
             from graph: G,
             edge: G.EdgeDescriptor,
             propertyTypes: [any GraphProperty.Type]
-        ) -> [String: Any] {
+        ) throws -> [String: Any] {
             guard !propertyTypes.isEmpty else { return [:] }
 
             var result: [String: Any] = [:]
@@ -237,11 +237,30 @@
             for propertyType in propertyTypes {
                 let typeName = "\(propertyType)"
                 if let prop = propertyType as? any EdgeProperty.Type {
-                    result[typeName] = props[prop]
+                    result[typeName] = try Self.jsonValue(props[prop], of: propertyType)
                 }
             }
 
             return result
+        }
+
+        /// `value` as an object for `JSONSerialization`, encoded through `Codable`.
+        ///
+        /// `JSONSerialization` stops the process on values it cannot write, such as a struct or a NaN,
+        /// so every value passes through `JSONEncoder`, which throws instead.
+        ///
+        /// - Throws: `SerializationError.unsupportedPropertyType` when the value is not `Encodable`, and
+        ///   `SerializationError.encodingFailed` when encoding fails, as it does for NaN and infinite numbers.
+        private static func jsonValue(_ value: Any, of property: any GraphProperty.Type) throws -> Any {
+            guard let encodable = value as? any Encodable else {
+                throw SerializationError.unsupportedPropertyType("\(property)")
+            }
+            do {
+                let data = try JSONEncoder().encode(encodable)
+                return try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed)
+            } catch {
+                throw SerializationError.encodingFailed(error)
+            }
         }
     }
 #endif

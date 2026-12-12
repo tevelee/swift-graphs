@@ -92,25 +92,16 @@
 
         // MARK: - Shortcut Unpacking
 
-        /// Recursively unpacks a single shortcut edge (u → w via contracted vertex `via`)
-        /// into a sequence of original graph edges.
+        /// Expands shortcut halves in travel order. Each nested shortcut was created
+        /// before either endpoint was contracted, so its intermediate vertex has lower rank.
         private func unpackShortcutEdge(from u: Vertex, to w: Vertex, via: Vertex, into result: inout [Edge]) {
-            // Unpack left half: u → via
-            unpackHalf(from: u, to: via, into: &result)
-            // Unpack right half: via → w
-            unpackHalf(from: via, to: w, into: &result)
-        }
-
-        /// Expands a single directed segment (u → v) — either an original edge or a shortcut — into
-        /// original graph edges, appended to `result`.
-        private func unpackHalf(from u: Vertex, to v: Vertex, into result: inout [Edge]) {
-            if let sc = shortcutLookup[Pair(u, v)] {
-                // This is a shortcut — recurse
-                unpackShortcutEdge(from: u, to: v, via: sc.via, into: &result)
-            } else {
-                // This is an original edge
-                if let e = findOriginalEdge(from: u, to: v) {
-                    result.append(e)
+            var segments = [(via, w), (u, via)]
+            while let (source, target) = segments.popLast() {
+                if let shortcut = shortcutLookup[Pair(source, target)] {
+                    segments.append((shortcut.via, target))
+                    segments.append((source, shortcut.via))
+                } else if let edge = cheapestOriginalEdge(from: source, to: target) {
+                    result.append(edge)
                 }
             }
         }

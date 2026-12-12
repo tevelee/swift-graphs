@@ -130,39 +130,18 @@ struct AlgorithmOnViewsTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
 
-        /// ConnectedComponents on an undirected view finds weakly connected components.
-        ///
-        /// With directed edges `a → b` and `c → b`, in the directed graph:
-        /// - DFS from `a` visits `{a, b}` (one component)
-        /// - `c` is unvisited next, forming `{c}` (second component)
-        ///
-        /// On the undirected view, `b`'s incoming edges become outgoing too, so DFS from `a`
-        /// can now reach `c` via the reversed `c→b` edge: one single component `{a,b,c}`.
-        @Test func connectedComponentsOnUndirectedViewFindsWeakComponents() {
+        @Test func directedGraphAndUndirectedViewFindTheSameWeakComponent() {
             var graph = AdjacencyList()
-            let a = graph.addVertex { $0.label = "A" }
-            let b = graph.addVertex { $0.label = "B" }
-            let c = graph.addVertex { $0.label = "C" }
-            graph.addEdge(from: a, to: b)  // directed; b is only reachable from a
-            graph.addEdge(from: c, to: b)  // directed; b is also reachable from c, but c isn't from b
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let c = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            graph.addEdge(from: c, to: b)
 
-            // Directed: DFS from a reaches {a,b}; c starts its own component {c}
-            let directedCC = graph.connectedComponents(using: .dfs())
-            #expect(
-                directedCC.componentCount == 2,
-                "Directed graph has 2 weakly-connected components: {a,b} and {c}"
-            )
-
-            // Undirected: b's incoming edges become outgoing, linking a and c
-            let undirectedCC = graph.undirected().connectedComponents(using: .dfs())
-            #expect(
-                undirectedCC.componentCount == 1,
-                "Undirected view has 1 component: a, b, c are all weakly connected via b"
-            )
-            #expect(
-                undirectedCC.areInSameComponent(a, c),
-                "a and c must be in the same component in the undirected view"
-            )
+            let directed = graph.connectedComponents(using: .dfs())
+            let undirected = graph.undirected().connectedComponents(using: .dfs())
+            #expect(directed.components.map(Set.init) == [Set([a, b, c])])
+            #expect(undirected.components.map(Set.init) == directed.components.map(Set.init))
         }
 
         /// Topological sort on a reversed DAG produces the reverse of the original order.
@@ -240,6 +219,21 @@ struct AlgorithmOnViewsTests {
         let incoming = Array(u.incomingEdges(of: b))
         #expect(incoming.count == outgoingFromB.count, "incomingEdges mirrors outgoingEdges in undirected view")
         #expect(u.inDegree(of: b) == u.outDegree(of: b), "inDegree == outDegree in undirected view")
+    }
+
+    /// Filtering an undirected view dropped `UndirectedIncidenceGraph`, the marker that lets cycle detection
+    /// skip the reverse direction of a tree edge, so the single edge a–b counted as a cycle.
+    @Test func filteredUndirectedViewKeepsEachEdgeUndirected() {
+        var graph = AdjacencyList()
+        let a = graph.addVertex()
+        let b = graph.addVertex()
+        graph.addEdge(from: a, to: b)
+        let undirected = graph.undirected()
+        let filtered = undirected.filterVertices { _ in true }
+
+        #expect(!undirected.isCyclic())
+        #expect(!filtered.isCyclic())
+        #expect(filtered is any UndirectedIncidenceGraph)
     }
 
     @Test func undirectedIncidencesPreserveOrientationAndMultiplicity() {

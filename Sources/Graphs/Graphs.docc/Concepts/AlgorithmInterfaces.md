@@ -180,7 +180,7 @@ protocol ColoringAlgorithm<Graph, Color>: AlgorithmObserving {
 
 ```swift
 let coloring = graph.colorGraph(using: .dsatur())
-print("Chromatic number: \(coloring.chromaticNumber)")
+print("Colors used: \(coloring.colorCount)")
 ```
 
 ### Connected Components Algorithms

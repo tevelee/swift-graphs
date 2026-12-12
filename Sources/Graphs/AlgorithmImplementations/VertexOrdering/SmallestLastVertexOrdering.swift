@@ -68,8 +68,9 @@
 
             // Initialize degrees and create deterministic vertex ordering
             let vertexList = graph.vertices()
+            let isUndirected = graph is any UndirectedIncidenceGraph
             for vertex in vertexList {
-                degrees[vertex] = graph.degree(of: vertex)
+                degrees[vertex] = isUndirected ? graph.outDegree(of: vertex) : graph.degree(of: vertex)
             }
 
             // Process vertices in reverse order (smallest degree first)
@@ -94,11 +95,19 @@
                 ordering.append(vertexToRemove)
 
                 // Update degrees of neighbors
-                for neighbor in graph.successors(of: vertexToRemove) where remainingVertices.contains(neighbor) {
-                    let oldDegree = degrees[neighbor] ?? 0
+                func removeIncidence(at neighbor: Graph.VertexDescriptor) {
+                    guard let oldDegree = degrees[neighbor] else { return }
                     let newDegree = oldDegree - 1
                     degrees[neighbor] = newDegree
                     observation?.receive(.degreeUpdated(vertex: neighbor, oldDegree: oldDegree, newDegree: newDegree))
+                }
+                for neighbor in graph.successors(of: vertexToRemove) {
+                    removeIncidence(at: neighbor)
+                }
+                if !isUndirected {
+                    for neighbor in graph.predecessors(of: vertexToRemove) {
+                        removeIncidence(at: neighbor)
+                    }
                 }
             }
 

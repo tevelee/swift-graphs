@@ -85,7 +85,7 @@
 
         @inlinable
         public func outgoingEdges(of vertex: Int) -> OutgoingEdges {
-            OutgoingEdges(source: vertex, dimension: dimension)
+            OutgoingEdges(source: vertex, dimension: vertices().contains(vertex) ? dimension : 0)
         }
 
         @inlinable
@@ -149,7 +149,7 @@
 
         @inlinable
         public func incomingEdges(of vertex: Int) -> IncomingEdges {
-            IncomingEdges(destination: vertex, dimension: dimension)
+            IncomingEdges(destination: vertex, dimension: vertices().contains(vertex) ? dimension : 0)
         }
 
         @inlinable
@@ -256,7 +256,7 @@
 
         @inlinable
         public func adjacentVertices(of vertex: Int) -> AdjacentVertices {
-            AdjacentVertices(vertex: vertex, dimension: dimension)
+            AdjacentVertices(vertex: vertex, dimension: vertices().contains(vertex) ? dimension : 0)
         }
     }
 

@@ -141,12 +141,16 @@
             /// Original vertices contained in each super-vertex.
             @usableFromInline
             var members: [Vertex: Set<Vertex>]
+            /// Each vertex's position in the graph's vertex list, which breaks ties instead of set order.
+            @usableFromInline
+            let rank: [Vertex: Int]
 
             @usableFromInline
-            init(activeVertices: Set<Vertex>, adjacency: [Vertex: [Vertex: Weight]], members: [Vertex: Set<Vertex>]) {
+            init(activeVertices: Set<Vertex>, adjacency: [Vertex: [Vertex: Weight]], members: [Vertex: Set<Vertex>], rank: [Vertex: Int]) {
                 self.activeVertices = activeVertices
                 self.adjacency = adjacency
                 self.members = members
+                self.rank = rank
             }
         }
 
@@ -230,7 +234,8 @@
                 }
             }
 
-            return ContractedGraph(activeVertices: activeVertices, adjacency: adjacency, members: members)
+            let rank = Dictionary(vertices.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+            return ContractedGraph(activeVertices: activeVertices, adjacency: adjacency, members: members, rank: rank)
         }
 
         /// Performs one minimum cut phase: maximum adjacency ordering.
@@ -244,8 +249,13 @@
             let active = contracted.activeVertices
             var inOrdering = Set<Vertex>()
 
-            // Start with an arbitrary vertex
-            let current = active.first!
+            // Set and dictionary order follow storage addresses, so the earliest vertex in the list decides ties.
+            func precedes(_ lhs: Vertex, _ rhs: Vertex) -> Bool {
+                (contracted.rank[lhs] ?? .max) < (contracted.rank[rhs] ?? .max)
+            }
+
+            // Start with the earliest active vertex
+            let current = active.min(by: precedes)!
             inOrdering.insert(current)
             observation?.receive(.vertexAdded(.init(vertex: current, weight: Weight.zero)))
 
@@ -265,7 +275,8 @@
                 var bestWeight = Weight.zero
                 var first = true
 
-                for (vertex, weight) in connectivity where first || weight > bestWeight {
+                for (vertex, weight) in connectivity
+                where first || weight > bestWeight || (weight == bestWeight && precedes(vertex, bestVertex!)) {
                     bestVertex = vertex
                     bestWeight = weight
                     first = false

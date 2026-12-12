@@ -25,6 +25,11 @@
                 self.x = x
                 self.y = y
             }
+
+            @inlinable
+            func isInside(width: Int, height: Int) -> Bool {
+                x >= 0 && x < width && y >= 0 && y < height
+            }
         }
 
         /// An edge in the grid graph connecting two adjacent grid cells.
@@ -192,6 +197,7 @@
                     self.width = width
                     self.height = height
                     self.directions = directions
+                    if !vertex.isInside(width: width, height: height) { currentIndex = directions.count }
                 }
 
                 @inlinable
@@ -224,6 +230,7 @@
 
         @inlinable
         public func outDegree(of vertex: VertexDescriptor) -> Int {
+            guard vertex.isInside(width: width, height: height) else { return 0 }
             var degree = 0
             for direction in allowedDirections {
                 let (deltaX, deltaY) = GridGraph.delta(for: direction)
@@ -278,6 +285,7 @@
                     self.width = width
                     self.height = height
                     self.directions = directions
+                    if !vertex.isInside(width: width, height: height) { currentIndex = directions.count }
                 }
 
                 @inlinable
@@ -304,6 +312,7 @@
 
         @inlinable
         public func inDegree(of vertex: VertexDescriptor) -> Int {
+            guard vertex.isInside(width: width, height: height) else { return 0 }
             var degree = 0
             for direction in allowedDirections {
                 let (deltaX, deltaY) = GridGraph.delta(for: direction)
@@ -398,6 +407,7 @@
     extension GridGraph: EdgeLookupGraph {
         @inlinable
         public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+            guard source.isInside(width: width, height: height), destination.isInside(width: width, height: height) else { return nil }
             let deltaX = destination.x - source.x
             let deltaY = destination.y - source.y
             var isAllowed = false
@@ -409,8 +419,6 @@
                 }
             }
             if !isAllowed { return nil }
-            if destination.x < 0 || destination.x >= width { return nil }
-            if destination.y < 0 || destination.y >= height { return nil }
             return Edge(source: source, destination: destination)
         }
     }

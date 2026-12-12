@@ -2,6 +2,9 @@
     @testable import Graphs
     import Testing
     import Foundation
+    #if canImport(FoundationXML)
+        import FoundationXML
+    #endif
 
     struct GraphMLFormatTests {
         @Test func emptyGraphWithoutSchema() throws {
@@ -183,8 +186,8 @@
                 <graphml>
                   <graph edgedefault="directed">
                     <key id="d0" for="node" attr.name="Label" attr.type="string"/>
-                    <key id="d0" for="edge" attr.name="Label" attr.type="string"/>
-                    <key id="d1" for="edge" attr.name="Weight" attr.type="string"/>
+                    <key id="d1" for="edge" attr.name="Label" attr.type="string"/>
+                    <key id="d2" for="edge" attr.name="Weight" attr.type="string"/>
                     <node id="v0">
                       <data key="d0">Start</data>
                     </node>
@@ -192,8 +195,8 @@
                       <data key="d0">End</data>
                     </node>
                     <edge source="v0" target="v1">
-                      <data key="d0">connects</data>
-                      <data key="d1">2.5</data>
+                      <data key="d1">connects</data>
+                      <data key="d2">2.5</data>
                     </edge>
                   </graph>
                 </graphml>
@@ -261,7 +264,7 @@
                 <graphml>
                   <graph edgedefault="directed">
                     <key id="d0" for="node" attr.name="Label" attr.type="string"/>
-                    <key id="d0" for="edge" attr.name="Label" attr.type="string"/>
+                    <key id="d1" for="edge" attr.name="Label" attr.type="string"/>
                     <node id="v0">
                       <data key="d0">A &amp; B</data>
                     </node>
@@ -269,7 +272,7 @@
                       <data key="d0">X &lt; Y</data>
                     </node>
                     <edge source="v0" target="v1">
-                      <data key="d0">quote&quot;test</data>
+                      <data key="d1">quote&quot;test</data>
                     </edge>
                   </graph>
                 </graphml>
@@ -347,6 +350,103 @@
                 """
 
             #expect(result == expected)
+        }
+
+        /// Identifiers that XML reserves, including whitespace an attribute would normalize, parse back unchanged.
+        @Test func escapesIdentifiersThatXMLReserves() throws {
+            let names = ["a\"b", "<", "&", "'", "a\nb", "a b", "a\tb", "c\r"]
+            var graph = InlineGraph<String, SimpleEdge<String>>()
+            for name in names { graph.addVertex(name) }
+            graph.addEdge(from: "<", to: "a\nb")
+
+            let xml = try GraphFormatter().string(from: graph, using: .graphML())
+            let contents = try #require(GraphMLContents.parse(xml))
+
+            #expect(contents.nodeIDs == names)
+            #expect(contents.edges == [["<", "a\nb"]])
+        }
+
+        /// Property names and values that XML reserves parse back unchanged.
+        @Test func escapesPropertyNamesAndValuesThatXMLReserves() throws {
+            var graph = AdjacencyList()
+            graph.addVertex { $0.label = "x\r\ny & <z> \"q\"" }
+
+            let xml = try GraphFormatter().string(from: graph, using: .graphML(), vertexProperties: [Label.self, Tagged<Int>.self])
+            let contents = try #require(GraphMLContents.parse(xml))
+
+            #expect(contents.keyNames == ["Label", "Tagged<Int>"])
+            #expect(contents.data == ["x\r\ny & <z> \"q\"", "tag"])
+        }
+
+        /// XML 1.0 has no way to write most control characters, so writing one throws instead of producing malformed output.
+        @Test func rejectsCharactersXMLCannotHold() {
+            var graph = InlineGraph<String, SimpleEdge<String>>()
+            graph.addVertex("a\u{1}")
+
+            #expect(throws: SerializationError.self) { try GraphFormatter().string(from: graph, using: .graphML()) }
+        }
+
+        /// Key ids are unique across node and edge keys, so each data element names exactly one key.
+        @Test func keyIdsAreUniqueAcrossNodesAndEdges() throws {
+            var graph = AdjacencyList()
+            let a = graph.addVertex { $0.label = "A" }
+            graph.addEdge(from: a, to: a) { $0.weight = 2 }
+
+            let xml = try GraphFormatter().string(from: graph, using: .graphML(), vertexProperties: [Label.self], edgeProperties: [Weight.self])
+            let contents = try #require(GraphMLContents.parse(xml))
+
+            #expect(contents.keyIDs.count == 2)
+            #expect(Set(contents.keyIDs).count == contents.keyIDs.count)
+        }
+    }
+
+    private enum Tagged<T>: VertexProperty {
+        static var defaultValue: String { "tag" }
+    }
+
+    /// Node ids, edge endpoints, key names and data text, as Foundation's XML parser reads them.
+    private final class GraphMLContents: NSObject, XMLParserDelegate {
+        var nodeIDs: [String] = []
+        var edges: [[String]] = []
+        var keyNames: [String] = []
+        var keyIDs: [String] = []
+        var data: [String] = []
+        private var text: String?
+
+        static func parse(_ xml: String) -> GraphMLContents? {
+            let parser = XMLParser(data: Data(xml.utf8))
+            let contents = GraphMLContents()
+            parser.delegate = contents
+            return parser.parse() ? contents : nil
+        }
+
+        func parser(
+            _ parser: XMLParser,
+            didStartElement elementName: String,
+            namespaceURI: String?,
+            qualifiedName qName: String?,
+            attributes: [String: String] = [:]
+        ) {
+            switch elementName {
+                case "node": nodeIDs.append(attributes["id"] ?? "")
+                case "edge": edges.append([attributes["source"] ?? "", attributes["target"] ?? ""])
+                case "key":
+                    keyNames.append(attributes["attr.name"] ?? "")
+                    keyIDs.append(attributes["id"] ?? "")
+                case "data": text = ""
+                default: break
+            }
+        }
+
+        func parser(_ parser: XMLParser, foundCharacters string: String) {
+            text?.append(string)
+        }
+
+        func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+            if elementName == "data", let text {
+                data.append(text)
+                self.text = nil
+            }
         }
     }
 #endif

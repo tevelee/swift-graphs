@@ -38,13 +38,11 @@ struct HamiltonianPropertyTests {
         let c = graph.addVertex { $0.label = "C" }
         let d = graph.addVertex { $0.label = "D" }
 
-        // Complete graph K4 - each vertex has degree 3, min required is 4/2 = 2
-        graph.addEdge(from: a, to: b)
-        graph.addEdge(from: a, to: c)
-        graph.addEdge(from: a, to: d)
-        graph.addEdge(from: b, to: c)
-        graph.addEdge(from: b, to: d)
-        graph.addEdge(from: c, to: d)
+        // Complete graph K4, each edge stored in both directions - each vertex has 3 neighbors, min required is 4/2 = 2
+        for (u, v) in [(a, b), (a, c), (a, d), (b, c), (b, d), (c, d)] {
+            graph.addEdge(from: u, to: v)
+            graph.addEdge(from: v, to: u)
+        }
 
         #expect(graph.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
     }
@@ -57,16 +55,11 @@ struct HamiltonianPropertyTests {
         let d = graph.addVertex { $0.label = "D" }
         let e = graph.addVertex { $0.label = "E" }
 
-        // Each vertex has degree 3, min required is 5/2 = 2.5 (rounded down to 2)
-        graph.addEdge(from: a, to: b)
-        graph.addEdge(from: a, to: c)
-        graph.addEdge(from: a, to: d)
-        graph.addEdge(from: b, to: c)
-        graph.addEdge(from: b, to: d)
-        graph.addEdge(from: c, to: d)
-        graph.addEdge(from: d, to: e)
-        graph.addEdge(from: e, to: a)
-        graph.addEdge(from: e, to: b)
+        // Each edge stored in both directions - every vertex has at least 3 neighbors, min required is 5/2 = 2.5
+        for (u, v) in [(a, b), (a, c), (a, d), (b, c), (b, d), (c, d), (d, e), (e, a), (e, b)] {
+            graph.addEdge(from: u, to: v)
+            graph.addEdge(from: v, to: u)
+        }
 
         #expect(graph.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
     }
@@ -114,13 +107,11 @@ struct HamiltonianPropertyTests {
         let c = graph.addVertex { $0.label = "C" }
         let d = graph.addVertex { $0.label = "D" }
 
-        // Complete graph K4 - all vertices are adjacent, so Ore's condition is trivially satisfied
-        graph.addEdge(from: a, to: b)
-        graph.addEdge(from: a, to: c)
-        graph.addEdge(from: a, to: d)
-        graph.addEdge(from: b, to: c)
-        graph.addEdge(from: b, to: d)
-        graph.addEdge(from: c, to: d)
+        // Complete graph K4, each edge stored in both directions - all vertices are adjacent, so Ore's condition is trivially satisfied
+        for (u, v) in [(a, b), (a, c), (a, d), (b, c), (b, d), (c, d)] {
+            graph.addEdge(from: u, to: v)
+            graph.addEdge(from: v, to: u)
+        }
 
         #expect(graph.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
     }
@@ -132,15 +123,12 @@ struct HamiltonianPropertyTests {
         let c = graph.addVertex { $0.label = "C" }
         let d = graph.addVertex { $0.label = "D" }
 
-        // Graph where non-adjacent pairs have degree sum >= 4
-        // A(3) - B(2) - C(3) - D(2)
-        // A and C are non-adjacent, degree sum = 3 + 3 = 6 >= 4 ✓
-        // B and D are non-adjacent, degree sum = 2 + 2 = 4 >= 4 ✓
-        graph.addEdge(from: a, to: b)
-        graph.addEdge(from: a, to: d)
-        graph.addEdge(from: a, to: c)
-        graph.addEdge(from: b, to: c)
-        graph.addEdge(from: c, to: d)
+        // Each edge stored in both directions: A(3) - B(2) - C(3) - D(2), plus A - C
+        // B and D are the only non-adjacent pair, with 2 + 2 = 4 >= 4 neighbors ✓
+        for (u, v) in [(a, b), (a, d), (a, c), (b, c), (c, d)] {
+            graph.addEdge(from: u, to: v)
+            graph.addEdge(from: v, to: u)
+        }
 
         #expect(graph.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
     }
@@ -176,6 +164,37 @@ struct HamiltonianPropertyTests {
         #expect(!graph.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
     }
 
+    // MARK: - Distinct Neighbors and Arc Direction
+
+    /// The path 1–0–2 stored in both directions. Vertex 1 has one neighbor, fewer than 3/2.
+    @Test func diracCountsEachNeighborOnce() {
+        let path = undirectedGraph(vertexCount: 3, edges: [(1, 0), (0, 2)])
+        #expect(!path.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
+    }
+
+    /// The disjoint edges 0–3 and 1–2 stored in both directions. Non-adjacent vertices have 1 + 1 < 4 neighbors.
+    @Test func oreCountsEachNeighborOnce() {
+        let edges = undirectedGraph(vertexCount: 4, edges: [(0, 3), (1, 2)])
+        #expect(!edges.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+    }
+
+    /// The path 0–1–2 with every edge stored twice in each direction and a loop at every vertex.
+    @Test func degreeChecksIgnoreLoopsAndParallelArcs() {
+        var graph = undirectedGraph(vertexCount: 3, edges: [(0, 1), (1, 2), (0, 1), (1, 2)])
+        for vertex in Array(graph.vertices()) {
+            graph.addEdge(from: vertex, to: vertex)
+        }
+        #expect(!graph.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
+        #expect(!graph.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+    }
+
+    /// One arc per pair of K4, always from the earlier vertex to the later one: an acyclic tournament.
+    @Test func degreeChecksFollowArcDirection() {
+        let tournament = transitiveTournament()
+        #expect(!tournament.satisfiesDirac(using: StandardDiracPropertyAlgorithm<AdjacencyList>()))
+        #expect(!tournament.satisfiesOre(using: StandardOrePropertyAlgorithm<AdjacencyList>()))
+    }
+
     // MARK: - Core Behavior (Hybrid)
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
@@ -186,13 +205,11 @@ struct HamiltonianPropertyTests {
             let c = graph.addVertex { $0.label = "C" }
             let d = graph.addVertex { $0.label = "D" }
 
-            // Complete graph K4 - satisfies Dirac's theorem
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: a, to: c)
-            graph.addEdge(from: a, to: d)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: b, to: d)
-            graph.addEdge(from: c, to: d)
+            // Complete graph K4, each edge stored in both directions - satisfies Dirac's theorem
+            for (u, v) in [(a, b), (a, c), (a, d), (b, c), (b, d), (c, d)] {
+                graph.addEdge(from: u, to: v)
+                graph.addEdge(from: v, to: u)
+            }
 
             #expect(graph.hasHamiltonianCycle())
         }
@@ -204,13 +221,11 @@ struct HamiltonianPropertyTests {
             let c = graph.addVertex { $0.label = "C" }
             let d = graph.addVertex { $0.label = "D" }
 
-            // Complete graph K4 - satisfies Dirac's theorem, so has both cycle and path
-            graph.addEdge(from: a, to: b)
-            graph.addEdge(from: a, to: c)
-            graph.addEdge(from: a, to: d)
-            graph.addEdge(from: b, to: c)
-            graph.addEdge(from: b, to: d)
-            graph.addEdge(from: c, to: d)
+            // Complete graph K4, each edge stored in both directions - satisfies Dirac's theorem, so has both cycle and path
+            for (u, v) in [(a, b), (a, c), (a, d), (b, c), (b, d), (c, d)] {
+                graph.addEdge(from: u, to: v)
+                graph.addEdge(from: v, to: u)
+            }
 
             #expect(graph.hasHamiltonianPath())
         }
@@ -239,6 +254,18 @@ struct HamiltonianPropertyTests {
             #expect(graph.hasHamiltonianPath())
             // Linear graph A-B-C doesn't have a Hamiltonian cycle (needs to return to start)
             #expect(!graph.hasHamiltonianCycle())
+        }
+
+        @Test func hybridFindsNoCycleWhereNeighborsAreCountedOnce() {
+            #expect(!undirectedGraph(vertexCount: 3, edges: [(1, 0), (0, 2)]).hasHamiltonianCycle())
+            #expect(!undirectedGraph(vertexCount: 4, edges: [(0, 3), (1, 2)]).hasHamiltonianPath())
+            #expect(!undirectedGraph(vertexCount: 4, edges: [(1, 0), (2, 0), (2, 1)]).hasHamiltonianPath())
+        }
+
+        @Test func hybridFollowsArcDirection() {
+            let tournament = transitiveTournament()
+            #expect(!tournament.hasHamiltonianCycle())
+            #expect(tournament.hasHamiltonianPath())
         }
 
         @Test func hybridNoHamiltonianPath() {
@@ -386,4 +413,27 @@ struct HamiltonianPropertyTests {
         #expect(checkCount == checkCount2)
         #expect(checkDegSum == checkDegSum2)
     }
+}
+
+/// Builds a graph that stores every undirected edge as two opposite arcs.
+private func undirectedGraph(vertexCount: Int, edges: [(Int, Int)]) -> AdjacencyList {
+    var graph = AdjacencyList()
+    let vertices = (0 ..< vertexCount).map { _ in graph.addVertex() }
+    for (u, v) in edges {
+        graph.addEdge(from: vertices[u], to: vertices[v])
+        graph.addEdge(from: vertices[v], to: vertices[u])
+    }
+    return graph
+}
+
+/// K4 with one arc per pair, from the earlier vertex to the later one. It has a Hamiltonian path but no cycle.
+private func transitiveTournament() -> AdjacencyList {
+    var graph = AdjacencyList()
+    let vertices = (0 ..< 4).map { _ in graph.addVertex() }
+    for i in vertices.indices {
+        for j in vertices.indices where i < j {
+            graph.addEdge(from: vertices[i], to: vertices[j])
+        }
+    }
+    return graph
 }

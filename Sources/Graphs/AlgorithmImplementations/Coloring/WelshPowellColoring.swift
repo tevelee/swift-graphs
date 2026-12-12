@@ -83,10 +83,11 @@
             }
 
             // Sort vertices by degree in descending order
+            let adjacency = graph.incidentNeighbors()
             let sortedVertices = vertices.sorted { v1, v2 in
                 observation?.receive(.vertexExamined(v1))
                 observation?.receive(.vertexExamined(v2))
-                return graph.outDegree(of: v1) > graph.outDegree(of: v2)
+                return (adjacency[v1]?.count ?? 0) > (adjacency[v2]?.count ?? 0)
             }
 
             var currentColor = Color(integerValue: 0)
@@ -115,7 +116,7 @@
                     observation?.receive(.vertexExamined(otherVertex))
 
                     // Check if this vertex can be colored with the current color
-                    let neighbors = Set(graph.successors(of: otherVertex))
+                    let neighbors = adjacency[otherVertex] ?? []
 
                     // Examine edges to neighbors
                     for edge in graph.outgoingEdges(of: otherVertex) {

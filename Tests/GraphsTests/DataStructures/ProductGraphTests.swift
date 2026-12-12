@@ -495,6 +495,25 @@ struct ProductGraphTests {
         #expect(IteratorSequence(lexIterator).map(\.destination) == [Pair(b, b), Pair(b, a), Pair(b, b)])
     }
 
+    @Test func resumedTensorIteratorFinishesItsPartialRowBeforeReplayingTheWholeRow() {
+        let (g, a, b, c) = makeFan()
+        let row = g.outgoingEdges(of: a)
+        var left = row.makeIterator()
+        var right = row.makeIterator()
+        _ = left.next()
+        _ = right.next()
+        let iterator = TensorProductGraph<AdjacencyList, AdjacencyList>.OutgoingEdges.Iterator(
+            vertex: Pair(a, a),
+            leftIter: left,
+            currentLeftDest: b,
+            rightOutgoing: row,
+            rightIter: right,
+            left: g,
+            right: g
+        )
+        #expect(IteratorSequence(iterator).map(\.destination) == [Pair(b, c), Pair(c, b), Pair(c, c)])
+    }
+
     // MARK: - Integration
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING

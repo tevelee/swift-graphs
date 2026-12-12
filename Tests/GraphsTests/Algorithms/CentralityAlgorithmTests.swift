@@ -353,6 +353,25 @@
             #expect(result.centrality(for: c) == 0.0)
         }
 
+        /// With `isDirected: false`, a graph that stores each edge in both directions counts each
+        /// unordered pair once. On the path A–B–C–D, B lies on the routes of two of the three pairs
+        /// that exclude it: A–C and A–D.
+        @Test func undirectedBetweennessCountsEachPairOnce() {
+            var graph = AdjacencyList()
+            let vertices = (0 ..< 4).map { _ in graph.addVertex() }
+            for i in 0 ..< 3 {
+                graph.addEdge(from: vertices[i], to: vertices[i + 1])
+                graph.addEdge(from: vertices[i + 1], to: vertices[i])
+            }
+            let raw = graph.centrality(using: BetweennessCentralityAlgorithm(normalized: false, isDirected: false))
+            let normalized = graph.centrality(using: BetweennessCentralityAlgorithm(normalized: true, isDirected: false))
+
+            #expect(raw.centrality(for: vertices[0]) == 0.0)
+            #expect(raw.centrality(for: vertices[1]) == 2.0)
+            #expect(raw.centrality(for: vertices[2]) == 2.0)
+            #expect(abs(normalized.centrality(for: vertices[1]) - 2.0 / 3.0) < 1e-12)
+        }
+
         @Test func betweennessObservation() {
             var examinedVertices: Set<AdjacencyList.VertexDescriptor> = []
             var foundPaths: [(AdjacencyList.VertexDescriptor, AdjacencyList.VertexDescriptor, Int)] = []

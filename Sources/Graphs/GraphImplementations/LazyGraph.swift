@@ -111,7 +111,9 @@ extension LazyIncidenceGraph {
     /// This function traverses the lazy graph starting from the given source vertex
     /// to discover all reachable vertices and edges, then creates a concrete
     /// AdjacencyList that implements VertexListGraph for use with algorithms
-    /// like Floyd-Warshall that require vertex enumeration.
+    /// like Floyd-Warshall that require vertex enumeration. The list holds each vertex the
+    /// traversal visits and each outgoing edge between two of them, once, whichever edges the
+    /// traversal itself reports.
     ///
     /// - Parameters:
     ///   - source: The starting vertex for traversal to discover the graph structure
@@ -133,14 +135,14 @@ extension LazyIncidenceGraph {
             vertexMapping[vertex] = graph.addVertex()
         }
 
-        for edge in result.edges {
-            guard let sourceVertex = self.source(of: edge),
-                let destinationVertex = self.destination(of: edge),
-                let mappedSource = vertexMapping[sourceVertex],
-                let mappedDestination = vertexMapping[destinationVertex]
-            else { continue }
-
-            graph.addEdge(from: mappedSource, to: mappedDestination)
+        // Traversals differ in which edges they report, so take each outgoing edge between discovered vertices.
+        for vertex in uniqueVertices {
+            guard let mappedSource = vertexMapping[vertex] else { continue }
+            for edge in outgoingEdges(of: vertex) {
+                guard let destinationVertex = self.destination(of: edge), let mappedDestination = vertexMapping[destinationVertex]
+                else { continue }
+                graph.addEdge(from: mappedSource, to: mappedDestination)
+            }
         }
 
         return graph

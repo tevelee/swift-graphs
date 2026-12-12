@@ -29,6 +29,9 @@
             public let via: Vertex
         }
 
+        // Earlier snapshots may omit required shortcuts or include a shortcut through its own endpoint.
+        fileprivate let version: Int?
+
         /// Contraction levels for all vertices.
         public let vertexLevels: [VertexLevel]
         /// All shortcut edges added during preprocessing.
@@ -58,10 +61,11 @@
                     )
                 }
             }
-            return ContractionHierarchySnapshot(vertexLevels: levels, shortcuts: scs)
+            return ContractionHierarchySnapshot(version: 2, vertexLevels: levels, shortcuts: scs)
         }
 
         /// Restores a `ContractionHierarchy` from a previously created snapshot.
+        /// Unversioned snapshots are rebuilt in their saved contraction order to recover missing shortcuts.
         ///
         /// - Parameters:
         ///   - snapshot: The snapshot produced by `snapshot()` and decoded from storage.
@@ -78,6 +82,10 @@
                 uniquingKeysWith: { _, new in new }
             )
 
+            guard snapshot.version == 2 else {
+                return prepare(graph: graph, weight: weight, vertexRank: { vertexLevel[$0, default: 0] })
+            }
+
             var shortcuts: [Vertex: [Shortcut]] = [:]
             var shortcutsByTarget: [Vertex: [IncomingShortcut]] = [:]
             var shortcutLookup: [Pair<Vertex, Vertex>: Shortcut] = [:]
@@ -85,7 +93,10 @@
             for entry in snapshot.shortcuts {
                 let sc = Shortcut(target: entry.target, weight: entry.weight, via: entry.via)
                 shortcuts[entry.source, default: []].append(sc)
-                shortcutLookup[Pair(entry.source, entry.target)] = sc
+                let key = Pair(entry.source, entry.target)
+                if shortcutLookup[key].map({ sc.weight < $0.weight }) ?? true {
+                    shortcutLookup[key] = sc
+                }
                 shortcutsByTarget[entry.target, default: []].append(
                     IncomingShortcut(source: entry.source, weight: entry.weight, via: entry.via)
                 )

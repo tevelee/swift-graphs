@@ -5,6 +5,68 @@
 
     struct ContractionHierarchyTests {
 
+        @Test func shortcutKeepsCheapestParallelEdgeAfterRestore() throws {
+            var graph = G()
+            let middle = graph.addVertex()
+            let source = graph.addVertex()
+            let target = graph.addVertex()
+            graph.addEdge(from: middle, to: target) { $0.weight = 1 }
+            let cheap = try #require(graph.addEdge(from: middle, to: target) { $0.weight = 0 })
+            let first = try #require(graph.addEdge(from: source, to: middle) { $0.weight = 0 })
+            let ranks = [middle: 0, source: 1, target: 2]
+            let hierarchy = graph.contractionHierarchy(weight: .property(\.weight), vertexRank: { ranks[$0]! })
+            let restored = ContractionHierarchy.restore(from: hierarchy.snapshot(), graph: graph, weight: .property(\.weight))
+            for ch in [hierarchy, restored] {
+                #expect(ch.shortestDistance(from: source, to: target) == 0)
+                #expect(ch.shortestPath(from: source, to: target)?.edges == [first, cheap])
+            }
+        }
+
+        @Test func witnessMustSurviveEarlierContractions() throws {
+            var graph = G()
+            let v = (0 ..< 4).map { _ in graph.addVertex() }
+            for (a, b) in [(0, 2), (1, 0), (3, 0), (3, 1)] {
+                graph.addEdge(from: v[a], to: v[b])
+            }
+            let ranks = Dictionary(uniqueKeysWithValues: zip(v, v.indices))
+            let ch = graph.contractionHierarchy(weight: .uniform(0), vertexRank: { ranks[$0]! })
+            #expect(ch.shortestDistance(from: v[3], to: v[2]) == 0)
+            let path = ch.shortestPath(from: v[3], to: v[2])
+            #expect(path?.vertices.first == v[3])
+            #expect(path?.vertices.last == v[2])
+
+            // An unversioned index for this graph could omit the shortcut from 3 to 2.
+            // Restore the saved rank order against the original graph to recover it.
+            let snapshot = ch.snapshot()
+            let legacy = ContractionHierarchySnapshot<G.VertexDescriptor, Double>.EncodedShortcut(source: v[1], target: v[2], weight: 0, via: v[0])
+            let encoder = JSONEncoder()
+            let data = try JSONSerialization.data(withJSONObject: [
+                "vertexLevels": try JSONSerialization.jsonObject(with: encoder.encode(snapshot.vertexLevels)),
+                "shortcuts": try JSONSerialization.jsonObject(with: encoder.encode([legacy])),
+            ])
+            let decoded = try JSONDecoder().decode(ContractionHierarchySnapshot<G.VertexDescriptor, Double>.self, from: data)
+            let restored = ContractionHierarchy.restore(from: decoded, graph: graph, weight: .uniform(0))
+            #expect(restored.shortestDistance(from: v[3], to: v[2]) == 0)
+            #expect(restored.shortestPath(from: v[3], to: v[2])?.vertices.last == v[2])
+        }
+
+        @Test func shortcutsBypassOnlyLowerRankedVertices() {
+            var graph = G()
+            let v = (0 ..< 3).map { _ in graph.addVertex() }
+            for (a, b) in [(0, 0), (1, 0), (0, 2)] {
+                graph.addEdge(from: v[a], to: v[b])
+            }
+            let ranks = Dictionary(uniqueKeysWithValues: zip(v, v.indices))
+            let ch = graph.contractionHierarchy(weight: .uniform(1), vertexRank: { ranks[$0]! })
+            for (source, shortcuts) in ch.shortcuts {
+                for shortcut in shortcuts {
+                    #expect(ranks[shortcut.via]! < ranks[source]!)
+                    #expect(ranks[shortcut.via]! < ranks[shortcut.target]!)
+                }
+            }
+            #expect(ch.shortestPath(from: v[1], to: v[2])?.vertices == [v[1], v[0], v[2]])
+        }
+
         // MARK: - Helpers
 
         typealias G = AdjacencyList

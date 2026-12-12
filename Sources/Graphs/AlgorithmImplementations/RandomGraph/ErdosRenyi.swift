@@ -111,7 +111,7 @@
             for i in 0 ..< newVertices.count {
                 for j in (i + 1) ..< newVertices.count {
                     observation?.receive(.vertexPairExamined(newVertices[i], newVertices[j]))
-                    if Double.random(in: 0 ... 1, using: &generator) < edgeProbability {
+                    if Double.random(in: 0 ..< 1, using: &generator) < edgeProbability {
                         graph.addEdge(from: newVertices[i], to: newVertices[j])
                         observation?.receive(.edgeAdded(source: newVertices[i], destination: newVertices[j]))
                     } else {

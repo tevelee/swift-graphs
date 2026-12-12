@@ -6,11 +6,12 @@ public struct OreProperty<Graph: IncidenceGraph & VertexListGraph & Bidirectiona
         case insufficientVertexCount(Int)
         /// The graph's vertex count is about to be used.
         case vertexCountChecked(Int)
-        /// A vertex pair was checked for adjacency.
+        /// A vertex pair was checked for adjacency: whether arcs join it in both directions.
         case vertexPairChecked(Graph.VertexDescriptor, Graph.VertexDescriptor, adjacent: Bool)
-        /// A non-adjacent pair's degree sum was checked.
+        /// The arc from the first vertex to the second is missing, and the first's distinct successors
+        /// plus the second's distinct predecessors were counted.
         case degreeSumChecked(Graph.VertexDescriptor, Graph.VertexDescriptor, sum: Int, required: Int)
-        /// A non-adjacent pair failed the degree-sum condition.
+        /// A missing arc's degree sum fell short of the vertex count.
         case degreeSumTooLow(Graph.VertexDescriptor, Graph.VertexDescriptor, sum: Int, required: Int)
     }
 

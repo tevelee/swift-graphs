@@ -3,6 +3,7 @@
     ///
     /// This algorithm generates scale-free networks using preferential attachment.
     /// New vertices are more likely to connect to vertices with higher degrees.
+    /// Each new vertex connects to distinct earlier vertices.
     ///
     /// - Complexity: O(V * k) where V is the number of vertices and k is the average degree
     public struct BarabasiAlbert<
@@ -109,15 +110,17 @@
                 // Calculate number of edges to add for this vertex
                 let targetEdges = max(1, min(vertices.count - 1, Int(averageDegree)))
 
-                // Preferential attachment among existing vertices (excluding the new one)
+                // Preferential attachment among existing vertices (excluding the new one), each at most once
                 if vertices.count > 1 {
+                    var candidates = Array(vertices.dropLast())
                     for _ in 0 ..< targetEdges {
                         if let target = selectVertexByPreferentialAttachment(
-                            from: vertices.dropLast(),
+                            from: candidates[...],
                             using: &generator,
                             observation: observation,
                             graph: graph
                         ) {
+                            candidates.removeAll { $0 == target }
                             graph.addEdge(from: newVertex, to: target)
                             observation?.receive(.edgeAdded(source: newVertex, destination: target))
                             observation?.receive(.degreeUpdated(target, degree: graph.degree(of: target)))
