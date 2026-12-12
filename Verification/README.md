@@ -84,6 +84,22 @@ Verification/run --profile ci --generate-only --probe /path/to/old/GraphProbe --
 Verification/run --replay results/history/report/findings.json --case 'finding ·'
 ```
 
+### Client configurations and independent answers
+
+The [client configuration sweep](Tests/GraphProbeTests/ClientConfigurationTests.swift) runs with `swift test --package-path Verification`. It checks all five sources in 84 configurations of the same graph. The choices are adjacency list, matrix, CSR or COO storage, base, reversed or undirected incidence, complete or defaulted cost maps, edge insertion order and parallel edges. Only the matrix excludes parallel edges. A bounded walk calculation over the transformed arcs supplies the expected distances.
+
+The [NetworkX comparison](atlas.py) exercises the real streaming worker on every [Graph Atlas](https://networkx.org/documentation/stable/reference/generated/networkx.generators.atlas.graph_atlas_g.html) topology through seven vertices. It assigns directions and weights deterministically and adds loops, parallel and reciprocal edges. It compares bridge IDs, cut vertices, maximal cliques, planarity decisions and distances from every source. This covers one directed multigraph per topology. The reference graph uses a distinct key for each stored edge so reciprocal arcs stay distinct in an undirected view.
+
+```sh
+swift build --package-path Verification
+python3 -m venv Verification/.venv
+Verification/.venv/bin/python -m pip install 'networkx==3.6.1'
+Verification/.venv/bin/python Verification/atlas.py
+Verification/.venv/bin/python Verification/atlas.py --index 42
+```
+
+This optional local comparison requires Python 3.11 or newer. CI runs it alongside the Swift verifier, skipping manual runs with a scenario or case filter. A mismatch prints the atlas index, operation, expected and actual output and the exact JSON request. Pass that JSON on standard input to `Verification/.build/debug/GraphProbe OPERATION` or rerun the index with `--probe PATH` to check a different worker. The Swift reducer and its corpus apply to native scenarios only.
+
 ### Stateful and bounded checks
 
 - `edits` builds histories of 5–24 enabled operations on five reusable vertex labels. The same simple directed graph model applies to the adjacency list, matrix, CSR and COO backends. Each step checks the live edges, vertices, degrees, minimum hops from the lowest live label and the lifetime of graph-owned properties. A failure reports the first affected step and compares the same trace across backends. Reduction drops operations and dependent uses while preserving the failed rule. [State model](Sources/GraphVerification/EditTrace.swift)

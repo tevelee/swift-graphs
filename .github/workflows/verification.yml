@@ -87,6 +87,18 @@ jobs:
           if [ -n "$CANDIDATES" ]; then set -- "$@" --candidates "$CANDIDATES"; fi
           if [ -n "$SEED" ]; then set -- "$@" --seed "$SEED"; fi
           ./run "$@"
+      - name: Cross-check the Graph Atlas with NetworkX
+        if: github.event_name != 'workflow_dispatch' || (inputs.only == '' && inputs.case_name == '')
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3-venv
+          python3 -m venv "$RUNNER_TEMP/atlas"
+          "$RUNNER_TEMP/atlas/bin/python" -m pip install --disable-pip-version-check 'networkx==3.6.1'
+          "$RUNNER_TEMP/atlas/bin/python" Verification/atlas.py > Verification/results/atlas.txt 2>&1 || {
+            cat Verification/results/atlas.txt
+            exit 1
+          }
+          cat Verification/results/atlas.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve examples for subsequent runs
         if: ${{ !cancelled() && hashFiles('Verification/results/*.json') != '' }}
         uses: actions/cache/save@v6
