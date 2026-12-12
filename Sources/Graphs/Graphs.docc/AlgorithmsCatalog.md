@@ -974,6 +974,20 @@ a cycle, in which case you can reduce its `condensation()`.
 
 - **Time Complexity:** O(V × (V + E)) in the worst case
 
+### Counting Paths
+
+**Best for:** Measuring how many ways lead from one vertex to another
+
+```swift
+let routes = wiring.pathCount(from: "in", to: "out")
+let many = wiring.pathCount(from: "in", to: "out", as: Double.self)
+```
+
+Routes are counted without being listed. The result is zero when the destination is unreachable and `nil` when a route
+can go around a cycle.
+
+- **Time Complexity:** O(V + E)
+
 ## Cycle Detection
 
 Detect cycles in graphs.
