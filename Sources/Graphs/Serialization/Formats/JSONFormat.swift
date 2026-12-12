@@ -133,6 +133,7 @@
 
             let vertices = try entries("vertices")
             let edges = try entries("edges")
+            try validateVertexIDs(vertices.lazy.compactMap { $0["id"] as? String })
             var idMap: [String: G.VertexDescriptor] = [:]
             for vertex in vertices {
                 guard let id = vertex["id"] as? String else {

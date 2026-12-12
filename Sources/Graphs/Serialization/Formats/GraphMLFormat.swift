@@ -273,6 +273,7 @@
 
             if let error = delegate.error { throw error }
 
+            try validateVertexIDs(delegate.nodes.lazy.map { $0.id })
             var idMap: [String: G.VertexDescriptor] = [:]
             for node in delegate.nodes {
                 let vertex = graph.addVertex()

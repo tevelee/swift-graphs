@@ -41,6 +41,16 @@
         func deserialize(_ data: Data, into graph: inout G) throws
     }
 
+    extension DeserializationFormat {
+        /// Check the correspondence before adding vertices. Repeated IDs would redirect every edge to the last occurrence.
+        func validateVertexIDs(_ ids: some Sequence<String>) throws {
+            var seen: Set<String> = []
+            for id in ids where !seen.insert(id).inserted {
+                throw SerializationError.invalidFormat("duplicate vertex id '\(id)'")
+            }
+        }
+    }
+
     /// A protocol for deserialization formats that restore the properties of vertices and edges.
     ///
     /// This is the inverse of ``PropertySerializationFormat``. Pass the same property types for reading as for writing.

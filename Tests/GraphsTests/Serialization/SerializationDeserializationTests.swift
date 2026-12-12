@@ -69,6 +69,20 @@
             #expect(graph.vertexCount == 0)
         }
 
+        @Test func duplicateVertexIDsCannotRedirectEdges() {
+            var graph = AdjacencyList()
+            let formatter = GraphFormatter()
+            let json = #"{"vertices":[{"id":"a"},{"id":"a"}],"edges":[{"source":"a","target":"a"}]}"#
+            let xml = """
+                <graphml><graph edgedefault="directed">
+                  <node id="a"/><node id="a"/><edge source="a" target="a"/>
+                </graph></graphml>
+                """
+            #expect(throws: SerializationError.self) { try formatter.read(json, using: .json(), into: &graph) }
+            #expect(throws: SerializationError.self) { try formatter.read(xml, using: .graphML(), into: &graph) }
+            #expect(graph.vertexCount == 0)
+        }
+
         // MARK: - GraphML
 
         /// GraphML structural round-trip: serialize → read → re-serialize must reproduce the original.
