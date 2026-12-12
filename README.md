@@ -458,7 +458,7 @@ let chOrdered = cityNetwork.contractionHierarchy(
 
 ## Contributing
 
-Contributions are welcome!
+See the [contributing guide](CONTRIBUTING.md) for builds and tests. The [verification guide](Verification/Overview.md) explains how to generate graphs, check algorithm results and replay failures.
 
 ### Development
 
