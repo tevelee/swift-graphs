@@ -61,7 +61,8 @@ extension Graph {
     /// Return finished results from the closure. The view and lazy sequences that read it can end early without an error
     /// when they are used after the closure returns. A closure that builds its own child tasks has to check them itself.
     ///
-    /// An algorithm that copies the graph before it starts computing only stops where it reads the graph again.
+    /// The algorithms in this library also stop while they compute on data they have already read. An algorithm of your
+    /// own that copies the graph first only stops where it reads the graph again.
     ///
     /// - Parameter body: The work to perform on the view. Adapt a cost for the original graph with
     ///   ``CancellableGraphView/costFromBase(_:)``.
