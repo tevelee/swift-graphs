@@ -108,7 +108,7 @@
 
             // Check if all vertices were processed
             let hasCycle = sortedVertices.count != graph.vertexCount
-            let cycleVertices = hasCycle ? Array(inDegree.keys.filter { inDegree[$0, default: 0] > 0 }) : []
+            let cycleVertices = hasCycle ? cycle(among: inDegree.keys.filter { inDegree[$0, default: 0] > 0 }, in: graph) : []
 
             if hasCycle {
                 observation?.receive(.cycleDetected(cycleVertices))
@@ -119,6 +119,29 @@
                 hasCycle: hasCycle,
                 cycleVertices: cycleVertices
             )
+        }
+
+        /// Finds a cycle among the vertices that the sort could not process.
+        ///
+        /// Each of them has an edge from another one, so following those edges backward must revisit a vertex.
+        @usableFromInline
+        func cycle(among unprocessed: [Vertex], in graph: Graph) -> [Vertex] {
+            let remaining = Set(unprocessed)
+            var predecessors: [Vertex: Vertex] = [:]
+            for vertex in unprocessed {
+                for successor in graph.successors(of: vertex) where remaining.contains(successor) && predecessors[successor] == nil {
+                    predecessors[successor] = vertex
+                }
+            }
+
+            var backward: OrderedSet<Vertex> = []
+            var current = unprocessed.first
+            while let vertex = current {
+                let (inserted, start) = backward.append(vertex)
+                if !inserted { return backward[start...].reversed() }
+                current = predecessors[vertex]
+            }
+            return []
         }
     }
 
