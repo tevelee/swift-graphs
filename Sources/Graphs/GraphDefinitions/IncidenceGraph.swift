@@ -1,3 +1,5 @@
+import Algorithms
+
 /// A protocol that defines the incidence structure of a graph.
 ///
 /// An incidence graph provides access to the edges incident to each vertex and allows
@@ -59,6 +61,47 @@ extension IncidenceGraph {
 }
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Indexes incident neighbors in both directions, retaining parallel edges and loop incidences.
+    @inlinable
+    func incidentNeighbors() -> [VertexDescriptor: [VertexDescriptor]] {
+        var neighbors: [VertexDescriptor: [VertexDescriptor]] = [:]
+        let isUndirected = self is any UndirectedIncidenceGraph
+        for vertex in vertices() {
+            for other in successors(of: vertex) {
+                neighbors[vertex, default: []].append(other)
+                if !isUndirected { neighbors[other, default: []].append(vertex) }
+            }
+        }
+        return neighbors
+    }
+
+    /// Incoming incidences needed to visit both endpoints of a directed edge.
+    /// Undirected graphs already supply both orientations through outgoingEdges.
+    @inlinable
+    func incomingIncidencesForWeakTraversal() -> [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] {
+        guard !(self is any UndirectedIncidenceGraph) else { return [:] }
+        var incoming: [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] = [:]
+        for vertex in vertices() {
+            for edge in outgoingEdges(of: vertex) {
+                guard let neighbor = destination(of: edge), neighbor != vertex else { continue }
+                incoming[neighbor, default: []].append((edge, vertex))
+            }
+        }
+        return incoming
+    }
+
+    /// Visits the neighboring endpoint while retaining the original edge for observations.
+    @inlinable
+    func weakIncidences(
+        of vertex: VertexDescriptor,
+        incoming: [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]]
+    ) -> some Sequence<(edge: EdgeDescriptor, neighbor: VertexDescriptor)> {
+        let outgoing = outgoingEdges(of: vertex).lazy.compactMap { edge in
+            self.destination(of: edge).map { (edge: edge, neighbor: $0) }
+        }
+        return chain(outgoing, incoming[vertex, default: []])
+    }
+
     /// Indexes incoming neighbors for algorithms that also accept outgoing-only graphs.
     @inlinable
     func predecessorIndex() -> [VertexDescriptor: [VertexDescriptor]] {

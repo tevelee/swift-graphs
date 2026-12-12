@@ -186,6 +186,13 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
     public func inDegree(of vertex: VertexDescriptor) -> Int { incomingEdges(of: vertex).count }
 }
 
+/// A filtered undirected graph stays undirected, so algorithms still walk each of its edges once. An edge
+/// predicate should accept or reject both incidences of an edge alike.
+extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
+    @inlinable
+    public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+}
+
 // MARK: - Convenience Methods for Creating FilteredGraphView
 
 extension IncidenceGraph {

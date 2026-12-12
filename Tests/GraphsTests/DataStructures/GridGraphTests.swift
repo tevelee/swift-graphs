@@ -24,6 +24,19 @@
             #expect(degree == 4)
         }
 
+        @Test func outsideCellsHaveNoIncidenceEvenAtIntegerLimits() {
+            let grid = GridGraph(width: 1, height: 1, allowedDirections: .all)
+            let origin = GridGraph.Vertex(x: 0, y: 0)
+            for cell in [GridGraph.Vertex(x: -1, y: -1), .init(x: 1, y: 0), .init(x: .min, y: .max)] {
+                #expect(grid.edge(from: cell, to: origin) == nil)
+                #expect(grid.edge(from: origin, to: cell) == nil)
+                #expect(grid.inDegree(of: cell) == 0)
+                #expect(grid.outDegree(of: cell) == 0)
+                #expect(Array(grid.incomingEdges(of: cell)).isEmpty)
+                #expect(Array(grid.outgoingEdges(of: cell)).isEmpty)
+            }
+        }
+
         // MARK: - Edge enumeration
 
         @Test func edgeCount_orthogonal3x3() {
