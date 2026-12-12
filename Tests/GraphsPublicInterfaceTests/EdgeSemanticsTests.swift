@@ -186,3 +186,19 @@ extension EdgeSemanticsTests {
         #expect(roads.undirected().filterEdges { $0.flipped }.degree(of: a) == 3)
     }
 }
+
+extension EdgeSemanticsTests {
+    @Test func snapshotsRetainEachDirectedStepOfAnUndirectedRoad() {
+        var roads = AdjacencyList()
+        let a = roads.addVertex()
+        let b = roads.addVertex()
+        roads.addEdge(from: a, to: b)
+        let graph = roads.undirected()
+        let copy = graph.snapshot()
+        #expect(graph.isTree())
+        #expect(copy.edgeCount == 2)
+        #expect(copy.isCyclic())
+        #expect(!copy.isTree())
+        #expect(Array(copy.edges()) == graph.vertices().flatMap { graph.outgoingEdges(of: $0) })
+    }
+}
