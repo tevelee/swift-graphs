@@ -131,7 +131,11 @@ struct KeyedGraphTests {
         #expect(decoded.vertices().map { decoded[$0] } == modules.vertices().map { modules[$0] })
         #expect(decoded.edges().map { [$0.source, $0.destination] } == modules.edges().map { [$0.source, $0.destination] })
         #expect(decoded.edges().map { decoded[$0] } == modules.edges().map { modules[$0] })
-        #expect(decoded.predecessors(of: "Core").sorted() == ["App", "UI"])
+        for vertex in modules.vertices() {
+            #expect(Array(decoded.predecessors(of: vertex)) == Array(modules.predecessors(of: vertex)))
+            #expect(Array(decoded.successors(of: vertex)) == Array(modules.successors(of: vertex)))
+            #expect(decoded.incomingEdges(of: vertex).map { decoded[$0] } == modules.incomingEdges(of: vertex).map { modules[$0] })
+        }
 
         decoded.addEdge(from: "Core", to: "App", value: Dependency())
         #expect(Set(decoded.edges()).count == decoded.edgeCount)

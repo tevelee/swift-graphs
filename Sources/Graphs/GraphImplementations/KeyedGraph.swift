@@ -290,7 +290,8 @@ extension KeyedGraph {
 }
 
 extension KeyedGraph: Encodable where Key: Encodable, VertexValue: Encodable, EdgeValue: Encodable {
-    /// Encodes the keys and values of the vertices, and the endpoints and values of the edges, in graph order.
+    /// Encodes live vertices and edges in insertion order, preserving both incoming and outgoing order on decoding.
+    /// Decoded edges receive fresh descriptors. Sorting live edges by insertion takes O(E log E) time.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         var vertexList = container.nestedUnkeyedContainer(forKey: .vertices)
@@ -300,7 +301,7 @@ extension KeyedGraph: Encodable where Key: Encodable, VertexValue: Encodable, Ed
             try entry.encode(vertex.value, forKey: .value)
         }
         var edgeList = container.nestedUnkeyedContainer(forKey: .edges)
-        for edge in edges() {
+        for edge in edgeValues.keys.sorted(by: { $0.id < $1.id }) {
             var entry = edgeList.nestedContainer(keyedBy: EdgeKeys.self)
             try entry.encode(edge.source, forKey: .source)
             try entry.encode(edge.destination, forKey: .destination)
