@@ -315,7 +315,9 @@
     @Suite(.replaySeed)
     struct PropertyValueProperties {
         /// Extreme numbers, then small integers. NaN and the infinities come up for about one vertex in thirteen.
-        static let numbers: [Double] = [.nan, .infinity, -.infinity, -0.0, 0.1, -1.5, 1e300, -1e-300, 5e-324, .greatestFiniteMagnitude, 123_456_789.125]
+        static let numbers: [Double] = [
+            .nan, .infinity, -.infinity, -0.0, 0.1, -1.5, 1e300, -1e-300, .leastNonzeroMagnitude, .greatestFiniteMagnitude, 123_456_789.125,
+        ]
 
         /// Read the actual stored values back through the public graph API, including empty
         /// strings, escaped separators, combining marks and parallel edges with different weights.

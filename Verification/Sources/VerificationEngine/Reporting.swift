@@ -302,9 +302,10 @@ struct Report {
         let markdown = lines.joined(separator: "\n") + "\n"
         try Data(markdown.utf8).write(to: directory.appendingPathComponent("summary.md"), options: .atomic)
         if let jobSummary {
-            let path = jobSummary.path
-            if !fm.fileExists(atPath: path) { fm.createFile(atPath: path, contents: nil) }
-            let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: path))
+            if !fm.fileExists(atPath: jobSummary.path) {
+                try Data().write(to: jobSummary, options: .withoutOverwriting)
+            }
+            let handle = try FileHandle(forWritingTo: jobSummary)
             defer { try? handle.close() }
             try handle.seekToEnd()
             let brief =

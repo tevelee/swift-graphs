@@ -24,7 +24,8 @@ import Testing
     #expect(document.revision == sha)
 }
 
-@Test func reportsCountAllInputsAndIdentifyCasesAcrossFormats() throws {
+@Test(arguments: [false, true])
+func reportsCountAllInputsAndIdentifyCasesAcrossFormats(existingSummary: Bool) throws {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: dir) }
@@ -42,7 +43,7 @@ import Testing
         NamedCase(name: "second", record: Record(operation: scenario.id, input: .integer(2))),
     ])
     let job = dir.appendingPathComponent("job.md")
-    try Data("Earlier step\n".utf8).write(to: job)
+    if existingSummary { try Data("Earlier step\n".utf8).write(to: job) }
     let status = try run(
         Options(["--cases", file.path, "--examples", "8", "--seed", "42", "--timeout-ms", "12"]),
         directory: dir,
@@ -57,7 +58,7 @@ import Testing
     let md = try String(contentsOf: report.appendingPathComponent("summary.md"), encoding: .utf8)
     #expect(md.contains("10 inputs · 1 passed · 9 failed") && md.contains("branches &#124; &lt;left&gt; &amp;"))
     #expect(md.contains("--timeout-ms 12 --replay -"))
-    #expect(try String(contentsOf: job, encoding: .utf8) == "Earlier step\n" + md)
+    #expect(try String(contentsOf: job, encoding: .utf8) == (existingSummary ? "Earlier step\n" : "") + md)
     struct Counts: Decodable {
         struct Operation: Decodable {
             struct Result: Decodable { let name, outcome: String }

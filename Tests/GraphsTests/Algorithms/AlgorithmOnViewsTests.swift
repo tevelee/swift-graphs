@@ -233,7 +233,7 @@ struct AlgorithmOnViewsTests {
 
         #expect(!undirected.isCyclic())
         #expect(!filtered.isCyclic())
-        #expect(filtered is any UndirectedIncidenceGraph)
+        #expect(filtered.exposesBothIncidences)
     }
 
     @Test func undirectedIncidencesPreserveOrientationAndMultiplicity() {
