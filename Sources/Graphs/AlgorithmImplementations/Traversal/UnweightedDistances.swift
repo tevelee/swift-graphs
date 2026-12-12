@@ -18,15 +18,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         using algorithm: Algorithm
     ) -> Int? where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
         if source == destination { return 0 }
-        if let bfs = algorithm as? BFSSearch<Self>, case .endpoints(let allows) = bfs.policy {
-            var distances = SparsePropertyMap<VertexDescriptor, Int>()
-            recordDistances(
-                from: source,
-                storingIn: &distances,
-                allowingStep: allows,
-                until: { $0 == destination }
-            )
-            return distances[destination]
+        if let bfs = algorithm as? BFSSearch<Self> {
+            return bfs.shortestDistance(from: source, until: { $0 == destination }, in: self, observation: nil)
         }
         for visit in search(from: source, using: algorithm) where visit.currentVertex == destination {
             return Int(visit.depth())
@@ -214,6 +207,50 @@ extension Sequence {
         for visit in self {
             distances[visit.currentVertex] = Int(visit.depth())
         }
+    }
+}
+
+extension ShortestDistanceAlgorithm {
+    /// Counts edges to the nearest goal using breadth-first search, optionally restricted by a traversal policy.
+    @_disfavoredOverload
+    @inlinable
+    public static func bfs<Graph>() -> Self where Self == BFSSearch<Graph> {
+        .init()
+    }
+}
+
+extension BFSSearch: ShortestDistanceAlgorithm {
+    /// Stops at discovery for an unobserved, endpoint-only policy and otherwise when the search yields a goal.
+    @inlinable
+    public func shortestDistance(
+        from source: Graph.VertexDescriptor,
+        until isGoal: (Graph.VertexDescriptor) -> Bool,
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> Int? {
+        func distance(allowingStep: (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Int? {
+            if isGoal(source) { return 0 }
+            var distances = SparsePropertyMap<Graph.VertexDescriptor, Int>()
+            var goal: Graph.VertexDescriptor?
+            graph.recordDistances(from: source, storingIn: &distances, allowingStep: allowingStep) { vertex in
+                guard isGoal(vertex) else { return false }
+                goal = vertex
+                return true
+            }
+            return goal.flatMap { distances[$0] }
+        }
+
+        if observation == nil {
+            switch policy {
+                case nil: return distance { _, _ in true }
+                case .endpoints(let allows): return distance(allowingStep: allows)
+                case .contextual: break
+            }
+        }
+        for visit in search(from: source, in: graph, observation: observation) where isGoal(visit.currentVertex) {
+            return Int(visit.depth())
+        }
+        return nil
     }
 }
 

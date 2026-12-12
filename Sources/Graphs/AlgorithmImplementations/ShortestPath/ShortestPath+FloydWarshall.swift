@@ -2,6 +2,9 @@
     extension ShortestPathAlgorithm {
         /// Creates a Floyd-Warshall shortest path algorithm.
         ///
+        /// This point query computes the entire all-pairs table. Use `shortestPathsForAllPairs(using:)`
+        /// to reuse that work across queries.
+        ///
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A Floyd-Warshall shortest path algorithm instance.
         @inlinable

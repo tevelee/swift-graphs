@@ -35,6 +35,7 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.shortestDistance(from: a, to: b, using: .aStar(weight: .unit, heuristic: .uniform(0), calculateTotalCost: +))
     _ = graph.shortestDistances(from: a, using: .dijkstra(weight: .unit))
     _ = graph.shortestDistances(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
+    _ = graph.shortestPaths(from: a, using: .dijkstra(weight: .unit))
     _ = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.distance)))
     _ = graph.kShortestPaths(from: a, to: b, k: 3, weight: .nonnegative(.property(\.distance)))
     _ = graph.kShortestPaths(from: a, to: b, k: 3, using: .yen(weight: .nonnegative(.property(\.distance))))
