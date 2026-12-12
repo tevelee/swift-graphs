@@ -80,11 +80,11 @@
                         guard scanner.skip("{") else { throw scanner.error("A subgraph has no '{ … }' body") }
                         scopes.append(name.flatMap { subgraphs[$0] } ?? Scope(name: name))
                     case "graph" where !isEdgeOpen:
-                        _ = try scanner.attributes()
+                        _ = try scanner.attributes(required: true)
                     case "node" where !isEdgeOpen:
-                        scopes[scopes.count - 1].vertexDefaults.merge(try scanner.attributes()) { $1 }
+                        scopes[scopes.count - 1].vertexDefaults.merge(try scanner.attributes(required: true)) { $1 }
                     case "edge" where !isEdgeOpen:
-                        scopes[scopes.count - 1].edgeDefaults.merge(try scanner.attributes()) { $1 }
+                        scopes[scopes.count - 1].edgeDefaults.merge(try scanner.attributes(required: true)) { $1 }
                     case .some:
                         throw scanner.error("'\(name.text)' is a keyword")
                     case nil where !isEdgeOpen && scanner.skip("="):
@@ -228,13 +228,16 @@
         }
 
         /// Reads the attribute blocks (`[…]`) that come next, if any. A later value replaces an earlier one.
-        mutating func attributes() throws -> [String: SerializedValue] {
+        mutating func attributes(required: Bool = false) throws -> [String: SerializedValue] {
+            if required, index == characters.count || characters[index] != "[" {
+                throw error("Expected an attribute block")
+            }
             var attributes: [String: SerializedValue] = [:]
             while skip("[") {
                 while !skip("]") {
                     if skip(",") || skip(";") { continue }
                     guard let name = try self.name(in: .attribute) else { throw unexpected("An attribute block has no end") }
-                    guard skip("=") else { continue }
+                    guard skip("=") else { throw error("'\(name.text)' has no '='") }
                     guard let value = try self.name(in: .attribute) else { throw error("'\(name.text)' has no value") }
                     attributes[name.text] = .text(value.text)
                 }
