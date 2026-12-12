@@ -2,6 +2,17 @@
 # With the full run in CI these configurations cover every on/off combination of each pair.
 set -eu
 cd "$(dirname "$0")/.."
+usage() { echo "Usage: $0 [SHARD COUNT]" >&2; exit 64; }
+[ "$#" -eq 0 ] || [ "$#" -eq 2 ] || usage
+shard=${1-1}
+total=${2-1}
+for number in "$shard" "$total"; do
+    case "$number" in ''|0*|*[!0-9]*) usage ;; esac
+done
+[ "$shard" -le "$total" ] || usage
+
+# The dollar signs below belong to Swift closure arguments.
+# shellcheck disable=SC2016
 traits=$(swift package dump-package | swift -e '
 import Foundation
 struct Manifest: Decodable {
@@ -20,9 +31,14 @@ for trait in package.traits.sorted(by: { $0.name < $1.name }) where trait.enable
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 failed=
+index=0
 check_configuration() {
+    # Round-robin assignment includes the minimal configuration.
+    index=$((index % total + 1))
+    [ "$index" -eq "$shard" ] || return 0
     set -- -Xswiftc -warnings-as-errors "$@"
     echo "+ swift test $*"
+    started=$(date +%s)
     if swift test "$@" > "$log" 2>&1; then
         grep 'Test run with' "$log" || tail -5 "$log"
     else
@@ -30,6 +46,7 @@ check_configuration() {
         failed="$failed
 swift test $*"
     fi
+    echo "Elapsed $(( $(date +%s) - started ))s"
 }
 check_configuration --disable-default-traits
 for trait in $traits; do

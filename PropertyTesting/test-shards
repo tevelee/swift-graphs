@@ -1,0 +1,50 @@
+#!/bin/sh
+# Exercise the real manifest reader and partitioner without compiling the package.
+set -eu
+cd "$(dirname "$0")/.."
+fixture=$(mktemp -d)
+trap 'rm -rf "$fixture"' EXIT
+export fixture
+export real_swift
+real_swift=$(command -v swift)
+cat > "$fixture/swift" <<'STUB'
+#!/bin/sh
+case "$1" in
+    package)
+        echo '{"traits":[{"name":"C","enabledTraits":[]},{"name":"Full","enabledTraits":["A","B","C","D"]},{"name":"A","enabledTraits":[]},{"name":"default","enabledTraits":[]},{"name":"B","enabledTraits":[]},{"name":"D","enabledTraits":[]}]}'
+        ;;
+    test)
+        echo "$*" >> "$fixture/calls"
+        [ "$*" != "${fail_on:-}" ]
+        ;;
+    *) exec "$real_swift" "$@" ;;
+esac
+STUB
+chmod +x "$fixture/swift"
+export PATH="$fixture:$PATH"
+check=PropertyTesting/check-traits
+flags="test -Xswiftc -warnings-as-errors"
+cat > "$fixture/expected" <<EOF_CASES
+$flags --disable-default-traits
+$flags --traits A
+$flags --traits B
+$flags --traits C
+$flags --traits D
+EOF_CASES
+"$check" >/dev/null
+diff -u "$fixture/expected" "$fixture/calls"
+: > "$fixture/calls"
+for shard in 1 2 3 4; do
+    "$check" "$shard" 4 >/dev/null
+done
+sort "$fixture/calls" > "$fixture/sorted"
+diff -u "$fixture/expected" "$fixture/sorted"
+
+# A failed configuration must still run the rest of its shard and fail the job.
+: > "$fixture/calls"
+if fail_on="$flags --disable-default-traits" "$check" 1 4 >/dev/null 2>&1; then exit 1; fi
+test "$(cat "$fixture/calls")" = "$flags --disable-default-traits
+$flags --traits D"
+for shard in 0 5 invalid; do
+    if "$check" "$shard" 4 >/dev/null 2>&1; then exit 1; fi
+done

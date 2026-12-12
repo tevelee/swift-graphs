@@ -23,6 +23,10 @@ The [property workflow](../.github/workflows/properties.yml) sets the standard b
 
 See [additional discovery techniques](Discovery.md) for result laws, event reconstruction, client configurations and external solvers.
 
+## Reproduce a trait job
+
+CI distributes the minimal configuration and the alphabetically sorted independent traits across four parallel jobs in round-robin order. For example, `PropertyTesting/check-traits 2 4` runs the second job’s configurations. Omit both numbers to run the whole sweep. Each job reports elapsed time per configuration and has its own SwiftPM build cache. The all-traits property suite runs independently with a separate cache.
+
 ## Reproduce a failure
 
 A property that reports through `verify(_:else:)` prints a counterexample: the library type, the call, the shrunk input, the expected and actual answers, the seed, a replay command and a regression test. This report came from the bidirectional Dijkstra mutant that only the certificate checks catch, injected for the demonstration:
