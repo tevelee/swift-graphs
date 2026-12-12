@@ -31,15 +31,18 @@ Insertion-ordered, hash-indexed vertex set. Use unless you have a specific reaso
 
 ## Edge storage
 
-The library ships four edge backends, each optimized for a different workload.
+The library ships four edge backends. Enable the `SpecializedStorage` trait for
+CSR, COO and binary storage when using SwiftPM traits.
 
 ### OrderedEdgeStorage *(default)*
 
-General-purpose `OrderedSet`-based storage. Good for mixed read/write workloads on graphs that grow and shrink over time. Insertion-ordered edge iteration.
+An ordered dictionary maps each edge to its endpoints. Iteration follows insertion order.
+The uncached store scans all live edges for either incidence direction.
 
 ### CSREdgeStorage
 
-Compressed Sparse Row: edges grouped by source vertex in flat arrays with row offsets. Excellent cache locality for outgoing-edge iteration — the dominant access pattern for shortest-path, traversal, and centrality algorithms.
+Compressed sparse row storage groups outgoing edges by source in a flat array with row offsets.
+It also maintains incoming buckets. Each direction builds its result from the corresponding row or bucket in time proportional to its degree.
 
 **Use when:**
 - The graph is mostly read after construction (analytics, batch algorithms).
@@ -50,7 +53,8 @@ Compressed Sparse Row: edges grouped by source vertex in flat arrays with row of
 
 ### COOEdgeStorage
 
-Coordinate format: parallel `(source, destination)` arrays with tombstones for deletes. The simplest backend; serves well as an interchange format and for builders that ingest edge lists.
+Coordinate storage keeps parallel source and destination arrays with tombstones for deletes.
+Both incidence queries scan all allocated records, including tombstones.
 
 **Use when:** you are bulk-loading from an edge list, exporting to a tabular format, or you want the absolute minimum per-edge overhead and don't need ordered incoming-edge lookups.
 
@@ -71,9 +75,16 @@ precondition(tree.leftNeighbor(of: root) == nil)
 
 **Use when:** modelling binary trees or any structure where every vertex has at most two outgoing edges with positional meaning.
 
-## Adding incoming-edge caching
+## Caching incoming and outgoing edges
 
-``BidirectionalGraph`` (queries like `incomingEdges(of:)`) is not free for every backend — `OrderedEdgeStorage` and `CSREdgeStorage` only track outgoing edges natively. Wrap any compatible edge store with ``CacheInOutEdges`` to add O(1) reverse lookups, paid for by extra memory and write cost:
+``CacheInOutEdges`` maintains an ordered set for each incidence direction. Fetching
+a bucket takes O(1) expected time, and iterating it takes time proportional to
+its degree. The extra memory and write cost can pay off for repeated queries
+on ordered and COO storage. CSR already maintains indexes in both directions.
+For a binary tree, retrieving children is constant time but finding incoming
+edges scans the store.
+
+The default adjacency list uses the following configuration.
 
 ```swift
 let graph = StorageBackedAdjacencyList(
@@ -81,7 +92,7 @@ let graph = StorageBackedAdjacencyList(
 )
 ```
 
-The default adjacency list uses this wrapper. A client store can also keep its own full-edge sequence. For example, if `ArrayEdgeStore.edges()` returns `[Int]`, the cached graph still returns that array.
+A client store can also keep its own full-edge sequence. For example, if `ArrayEdgeStore.edges()` returns `[Int]`, the cached graph still returns that array.
 
 ```swift
 var graph = StorageBackedAdjacencyList(edgeStorage: ArrayEdgeStore().cacheInOutEdges())
@@ -128,7 +139,7 @@ By default, properties are stored in `DictionaryPropertyMap<Key, Values>`. The s
 | Workload                                  | Recommended edge store                            |
 |-------------------------------------------|---------------------------------------------------|
 | General-purpose, mixed read/write         | `OrderedEdgeStorage().cacheInOutEdges()` (default)|
-| Static graph, heavy traversal workload    | `CSREdgeStorage` (+ `cacheInOutEdges` if needed)  |
+| Static graph, heavy traversal workload    | `CSREdgeStorage`  |
 | Bulk loading from edge list / interchange | `COOEdgeStorage`                                  |
 | Binary trees                              | `BinaryEdgeStore`                                 |
 
