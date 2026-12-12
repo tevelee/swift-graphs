@@ -82,6 +82,32 @@
             }
         }
 
+        @Test func oneWayEdgesMatchUndirectedDeletion() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
+                // Orient every edge toward the lower endpoint, keeping parallel occurrences.
+                let pairs = spec.arcs.map { (max($0.source, $0.target), min($0.source, $0.target)) }
+                var graph = InlineGraph<Int, SimpleEdge<Int>>()
+                for v in spec.vertices { _ = graph.addVertex(v) }
+                for (u, v) in pairs { _ = graph.addEdge(from: u, to: v) }
+                let result = graph.articulationPoints()
+                let expected = spec.bridges.map { SimpleEdge(source: pairs[$0].0, destination: pairs[$0].1) }
+                #expect(Set(result.bridges) == Set(expected))
+                let cuts = spec.vertices.filter { v in
+                    var removed = spec
+                    removed.arcs.removeAll { $0.source == v || $0.target == v }
+                    return removed.weakComponents.count > spec.weakComponents.count + 1
+                }
+                #expect(result.cutVertices == Set(cuts))
+            }
+        }
+
+        @Test func aSinkCanBeACutVertexBetweenParallelEdgesAndABridge() {
+            let graph = InlineGraph(edges: [(0, 1), (0, 1), (2, 1)])
+            let result = graph.articulationPoints()
+            #expect(result.cutVertices == [1])
+            #expect(result.bridges == [SimpleEdge(source: 2, destination: 1)])
+        }
+
         /// A vertex is a cut vertex when deleting it splits its weak component.
         @Test func articulationPointsMatchVertexDeletion() async {
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in

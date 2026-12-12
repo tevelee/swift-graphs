@@ -4,6 +4,10 @@
     /// Uses a single depth-first search tracking discovery times and low-link values
     /// to identify cut vertices and bridge edges in linear time.
     ///
+    /// On a directed graph, reciprocal arcs are paired one for one, and unmatched
+    /// arcs can be traversed from either endpoint. Use an undirected view to treat
+    /// every stored arc as a distinct undirected edge.
+    ///
     /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
     public struct TarjanArticulationPoints<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
         /// The vertex type of the graph.
@@ -109,8 +113,8 @@
             @usableFromInline var isRoot: Bool
             /// The tree edge that was used to reach this vertex (nil for root).
             @usableFromInline var treeEdgeFromParent: Edge?
-            /// Outgoing edges from this vertex.
-            @usableFromInline var edges: [Edge]
+            /// Incidences at this vertex, retaining the original descriptor.
+            @usableFromInline var edges: [(edge: Edge, neighbor: Vertex)]
             /// Current index into the edges array.
             @usableFromInline var edgeIndex: Int
             /// Number of DFS tree children discovered so far.
@@ -119,7 +123,7 @@
             @usableFromInline var skippedParentEdge: Bool
 
             @usableFromInline
-            init(vertex: Vertex, parentVertex: Vertex?, isRoot: Bool, treeEdgeFromParent: Edge?, edges: [Edge]) {
+            init(vertex: Vertex, parentVertex: Vertex?, isRoot: Bool, treeEdgeFromParent: Edge?, edges: [(edge: Edge, neighbor: Vertex)]) {
                 self.vertex = vertex
                 self.parentVertex = parentVertex
                 self.isRoot = isRoot
@@ -156,6 +160,26 @@
             let discoveryTimeProperty = DiscoveryTimeProperty.self
             let lowProperty = LowProperty.self
 
+            let incoming = graph.incomingIncidencesForWeakTraversal()
+            func incidences(at vertex: Vertex) -> [(edge: Edge, neighbor: Vertex)] {
+                var entries = graph.outgoingEdges(of: vertex).compactMap { edge in
+                    graph.destination(of: edge).map { (edge: edge, neighbor: $0) }
+                }
+                guard let reverse = incoming[vertex] else { return entries }
+
+                // Preserve paired representations without losing unmatched parallel edges.
+                var available: [Vertex: Int] = [:]
+                for entry in entries { available[entry.neighbor, default: 0] += 1 }
+                for entry in reverse {
+                    if available[entry.neighbor, default: 0] > 0 {
+                        available[entry.neighbor, default: 0] -= 1
+                    } else {
+                        entries.append(entry)
+                    }
+                }
+                return entries
+            }
+
             var timer: UInt = 0
             var cutVertices: Set<Vertex> = []
             var bridges: [Edge] = []
@@ -176,7 +200,7 @@
                         parentVertex: nil,
                         isRoot: true,
                         treeEdgeFromParent: nil,
-                        edges: Array(graph.outgoingEdges(of: startVertex))
+                        edges: incidences(at: startVertex)
                     )
                 )
 
@@ -184,12 +208,10 @@
                     let frameIndex = frameStack.count - 1
 
                     if frameStack[frameIndex].edgeIndex < frameStack[frameIndex].edges.count {
-                        let edge = frameStack[frameIndex].edges[frameStack[frameIndex].edgeIndex]
+                        let (edge, destination) = frameStack[frameIndex].edges[frameStack[frameIndex].edgeIndex]
                         frameStack[frameIndex].edgeIndex += 1
 
                         observation?.receive(.edgeExamined(edge))
-
-                        guard let destination = graph.destination(of: edge) else { continue }
 
                         let currentVertex = frameStack[frameIndex].vertex
                         let destinationColor = propertyMap[destination][colorProperty]
@@ -212,7 +234,7 @@
                                         parentVertex: currentVertex,
                                         isRoot: false,
                                         treeEdgeFromParent: edge,
-                                        edges: Array(graph.outgoingEdges(of: destination))
+                                        edges: incidences(at: destination)
                                     )
                                 )
 
