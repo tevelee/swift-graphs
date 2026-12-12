@@ -145,18 +145,20 @@
         /// - Parameter reweightingValues: The reweighting values for vertices.
         /// - Returns: A cost definition that applies reweighting.
         @usableFromInline
-        func createReweightedCostDefinition(reweightingValues: [Vertex: Weight]) -> CostDefinition<Graph, Weight> {
+        func createReweightedCostDefinition(reweightingValues: [Vertex: Weight]) -> CostDefinition<Graph, Nonnegative<Weight>> {
             return CostDefinition { edge, graph in
                 guard let source = graph.source(of: edge),
                     let destination = graph.destination(of: edge)
                 else {
-                    return .zero
+                    return Nonnegative(.zero)
                 }
 
                 let originalWeight = self.edgeWeight.costToExplore(edge, graph)
                 let sourceReweighting = reweightingValues[source] ?? .zero
                 let destinationReweighting = reweightingValues[destination] ?? .zero
-                return originalWeight + sourceReweighting - destinationReweighting
+                // The sum comes first, as in the relaxation that found these values. It is then at least `destinationReweighting`
+                // after rounding too, while subtracting first could leave a floating-point number just below zero.
+                return Nonnegative(originalWeight + sourceReweighting - destinationReweighting)
             }
         }
     }

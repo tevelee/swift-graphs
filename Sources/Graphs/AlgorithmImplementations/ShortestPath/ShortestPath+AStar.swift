@@ -8,11 +8,11 @@
         ///   - calculateTotalCost: A function to combine g-score and h-score
         /// - Returns: An A* shortest path algorithm
         @inlinable
-        public static func aStar<Graph: IncidenceGraph, Weight: AdditiveArithmetic, HScore, FScore>(
-            weight: CostDefinition<Graph, Weight>,
+        public static func aStar<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight, HScore, FScore>(
+            weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, HScore>,
-            calculateTotalCost: @escaping (Weight, HScore) -> FScore
-        ) -> Self where Self == AStarShortestPathAlgorithm<Graph, Weight, HScore, FScore> {
+            calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore
+        ) -> Self where Self == AStarShortestPathAlgorithm<Graph, EdgeWeight, HScore, FScore> {
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
@@ -23,10 +23,10 @@
         ///   - heuristic: The heuristic function for estimating remaining cost
         /// - Returns: An A* shortest path algorithm
         @inlinable
-        public static func aStar<Graph: IncidenceGraph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>,
-            heuristic: Heuristic<Graph, Weight>
-        ) -> Self where Self == AStarShortestPathAlgorithm<Graph, Weight, Weight, Weight> {
+        public static func aStar<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, EdgeWeight>,
+            heuristic: Heuristic<Graph, EdgeWeight.Distance>
+        ) -> Self where Self == AStarShortestPathAlgorithm<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: +)
         }
     }
@@ -35,19 +35,22 @@
         /// Uses nonnegative costs and a consistent heuristic that is zero at every goal.
         @_disfavoredOverload
         @inlinable
-        public static func aStar<Graph, Weight>(weight: CostDefinition<Graph, Weight>, heuristic: Heuristic<Graph, Weight>) -> Self
-        where Self == AStarShortestPathAlgorithm<Graph, Weight, Weight, Weight> {
+        public static func aStar<Graph, EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, EdgeWeight>,
+            heuristic: Heuristic<Graph, EdgeWeight.Distance>
+        ) -> Self
+        where Self == AStarShortestPathAlgorithm<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: +)
         }
 
         /// Orders the frontier with a caller-provided total score and returns the travel cost to the goal.
         @_disfavoredOverload
         @inlinable
-        public static func aStar<Graph, Weight, HScore, FScore>(
-            weight: CostDefinition<Graph, Weight>,
+        public static func aStar<Graph, EdgeWeight: NonnegativeWeight, HScore, FScore>(
+            weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, HScore>,
-            calculateTotalCost: @escaping (Weight, HScore) -> FScore
-        ) -> Self where Self == AStarShortestPathAlgorithm<Graph, Weight, HScore, FScore> {
+            calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore
+        ) -> Self where Self == AStarShortestPathAlgorithm<Graph, EdgeWeight, HScore, FScore> {
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
     }
@@ -61,11 +64,11 @@
         ///   - calculateTotalCost: A function to combine g-score and h-score
         /// - Returns: An A* shortest path algorithm
         @inlinable
-        public static func aStar<Graph: IncidenceGraph, Weight: AdditiveArithmetic, HScore, FScore>(
-            weight: CostDefinition<Graph, Weight>,
+        public static func aStar<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight, HScore, FScore>(
+            weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, HScore>,
-            calculateTotalCost: @escaping (Weight, HScore) -> FScore
-        ) -> Self where Self == AStarShortestPathAlgorithm<Graph, Weight, HScore, FScore> {
+            calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore
+        ) -> Self where Self == AStarShortestPathAlgorithm<Graph, EdgeWeight, HScore, FScore> {
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
@@ -76,10 +79,10 @@
         ///   - heuristic: The heuristic function for estimating remaining cost
         /// - Returns: An A* shortest path algorithm
         @inlinable
-        public static func aStar<Graph: IncidenceGraph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>,
-            heuristic: Heuristic<Graph, Weight>
-        ) -> Self where Self == AStarShortestPathAlgorithm<Graph, Weight, Weight, Weight> {
+        public static func aStar<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, EdgeWeight>,
+            heuristic: Heuristic<Graph, EdgeWeight.Distance>
+        ) -> Self where Self == AStarShortestPathAlgorithm<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: +)
         }
     }
@@ -92,18 +95,21 @@
     /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
     public struct AStarShortestPathAlgorithm<
         Graph: IncidenceGraph,
-        Weight: AdditiveArithmetic & Comparable,
+        EdgeWeight: NonnegativeWeight,
         HScore: AdditiveArithmetic,
         FScore: Comparable
     >: ShortestPathUntilAlgorithm
     where
         Graph.VertexDescriptor: Hashable
     {
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
+
         /// The event type emitted by the core algorithm.
-        public typealias Event = AStar<Graph, Weight, HScore, FScore>.Event
+        public typealias Event = AStar<Graph, EdgeWeight, HScore, FScore>.Event
 
         /// The cost definition for edge weights.
-        public let weight: CostDefinition<Graph, Weight>
+        public let weight: CostDefinition<Graph, EdgeWeight>
         /// The heuristic function for estimating remaining cost.
         public let heuristic: Heuristic<Graph, HScore>
         /// The function to combine g-score and h-score.
@@ -117,7 +123,7 @@
         ///   - calculateTotalCost: A function to combine g-score and h-score
         @inlinable
         public init(
-            weight: CostDefinition<Graph, Weight>,
+            weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight, HScore) -> FScore
         ) {
@@ -151,7 +157,7 @@
             until isGoal: (Graph.VertexDescriptor) -> Bool,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> AStar<Graph, Weight, HScore, FScore>.Result? {
+        ) -> AStar<Graph, EdgeWeight, HScore, FScore>.Result? {
             let search = AStar(on: graph, from: source, edgeWeight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
             return IteratorSequence(search.makeIterator(observation: observation)).first { isGoal($0.currentVertex) }
         }
@@ -175,34 +181,36 @@
     // MARK: - Destination-specific A* with HeuristicToDestination
 
     extension ShortestPathAlgorithm {
-        static func aStar<Graph: IncidenceGraph, Weight: AdditiveArithmetic, HScore, FScore>(
-            weight: CostDefinition<Graph, Weight>,
+        static func aStar<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight, HScore, FScore>(
+            weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: HeuristicToDestination<Graph, HScore>,
-            calculateTotalCost: @escaping (Weight, HScore) -> FScore
-        ) -> Self where Self == AStarShortestPathToDestination<Graph, Weight, HScore, FScore> {
+            calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore
+        ) -> Self where Self == AStarShortestPathToDestination<Graph, EdgeWeight, HScore, FScore> {
             .init(weight: weight, heuristicForDestination: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
-        static func aStar<Graph: IncidenceGraph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>,
-            heuristic: HeuristicToDestination<Graph, Weight>
-        ) -> Self where Self == AStarShortestPathToDestination<Graph, Weight, Weight, Weight> {
+        static func aStar<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, EdgeWeight>,
+            heuristic: HeuristicToDestination<Graph, EdgeWeight.Distance>
+        ) -> Self where Self == AStarShortestPathToDestination<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
             .init(weight: weight, heuristicForDestination: heuristic, calculateTotalCost: +)
         }
     }
 
     struct AStarShortestPathToDestination<
         Graph: IncidenceGraph,
-        Weight: AdditiveArithmetic & Comparable,
+        EdgeWeight: NonnegativeWeight,
         HScore: AdditiveArithmetic,
         FScore: Comparable
     >: ShortestPathAlgorithm
     where
         Graph.VertexDescriptor: Hashable
     {
-        typealias Event = AStar<Graph, Weight, HScore, FScore>.Event
+        /// The type in which weights add up to the distance of a route.
+        typealias Weight = EdgeWeight.Distance
+        typealias Event = AStar<Graph, EdgeWeight, HScore, FScore>.Event
 
-        let weight: CostDefinition<Graph, Weight>
+        let weight: CostDefinition<Graph, EdgeWeight>
         let heuristicForDestination: HeuristicToDestination<Graph, HScore>
         let calculateTotalCost: (Weight, HScore) -> FScore
 

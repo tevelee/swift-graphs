@@ -9,7 +9,7 @@
             let a = graph.addVertex()
             let b = graph.addVertex()
             let edge = graph.addEdge(from: a, to: b)!
-            let path = try #require(graph.shortestPath(from: a, to: b, using: .bidirectionalDijkstra(weight: .uniform(0))))
+            let path = try #require(graph.shortestPath(from: a, to: b, using: .bidirectionalDijkstra(weight: .nonnegative(.uniform(0)))))
             #expect(path.vertices == [a, b])
             #expect(path.edges == [edge])
         }
@@ -22,9 +22,9 @@
             let b = graph.addVertex()
             let e = graph.addEdge(from: a, to: b) { $0.weight = 2 }!
 
-            #expect(graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))?.vertices == [a, b])
+            #expect(graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))?.vertices == [a, b])
 
-            let res = Dijkstra(on: graph, from: a, edgeWeight: .property(\.weight)).reduce(into: nil) { $0 = $1 }
+            let res = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
             #expect(res?.distance(of: b) == 2.0)
             #expect(res?.vertices(to: b, in: graph) == [a, b])
             #expect(graph[e].weight == 2)
@@ -44,7 +44,7 @@
                 graph.addEdge(from: a, to: b) { $0.weight = 1 }
                 graph.addEdge(from: a, to: c) { $0.weight = 10 }
                 graph.addEdge(from: b, to: c) { $0.weight = 1 }
-                let path = graph.shortestPath(from: a, to: c, using: .dijkstra(weight: .property(\.weight)))
+                let path = graph.shortestPath(from: a, to: c, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
                 #expect(path?.vertices.count == 3, "[\(backend)] expected A→B→C (3 vertices)")
             }
             var g1 = AdjacencyList()
@@ -67,7 +67,7 @@
             {
                 let a = graph.addVertex { $0.label = "A" }
                 let b = graph.addVertex { $0.label = "B" }
-                let path = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
+                let path = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
                 #expect(path == nil, "[\(backend)] expected nil for unreachable vertex")
             }
             var g1 = AdjacencyList()
@@ -89,7 +89,7 @@
                 G.VertexDescriptor: Hashable
             {
                 let a = graph.addVertex { $0.label = "A" }
-                let path = graph.shortestPath(from: a, to: a, using: .dijkstra(weight: .property(\.weight)))
+                let path = graph.shortestPath(from: a, to: a, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
                 #expect(path?.vertices == [a], "[\(backend)] trivial path from vertex to itself")
             }
             var g1 = AdjacencyList()
@@ -115,7 +115,7 @@
                 let c = graph.addVertex { $0.label = "C" }
                 graph.addEdge(from: a, to: b) { $0.weight = 3.0 }
                 graph.addEdge(from: b, to: c) { $0.weight = 4.0 }
-                let result = Dijkstra(on: graph, from: a, edgeWeight: .property(\.weight)).reduce(into: nil) { $0 = $1 }
+                let result = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
                 #expect(result?.distance(of: a) == .finite(0.0), "[\(backend)]")
                 #expect(result?.distance(of: b) == .finite(3.0), "[\(backend)]")
                 #expect(result?.distance(of: c) == .finite(7.0), "[\(backend)]")
@@ -143,7 +143,7 @@
                 let c = graph.addVertex()
                 graph.addEdge(from: a, to: b) { $0.weight = 1 }
                 graph.addEdge(from: b, to: c) { $0.weight = 1 }
-                let path = graph.shortestPath(from: a, to: c, using: .dijkstra(weight: .property(\.weight)))
+                let path = graph.shortestPath(from: a, to: c, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
                 #expect(path?.vertices.count == 3, "[\(backend)]")
                 #expect(path?.edges.count == 2, "[\(backend)]")
             }
@@ -174,7 +174,7 @@
 
             var pathLengths: [Int] = []
             var edgeLengths: [Int] = []
-            for result in Dijkstra(on: graph, from: a, edgeWeight: .property(\.weight)) {
+            for result in Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))) {
                 pathLengths.append(result.vertices(in: graph).count)
                 edgeLengths.append(result.edges(in: graph).count)
                 _ = result.path(in: graph)
@@ -200,7 +200,7 @@
             graph.addEdge(from: a, to: b) { $0.weight = 1.0 }
             graph.addEdge(from: b, to: c) { $0.weight = 2.0 }
 
-            let result = Dijkstra(on: graph, from: a, edgeWeight: .property(\.weight)).reduce(into: nil) { $0 = $1 }
+            let result = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
             #expect(result?.hasPath(to: a) == true, "source is always reachable")
             #expect(result?.hasPath(to: b) == true, "b reachable via a→b")
             #expect(result?.hasPath(to: c) == true, "c reachable via a→b→c")
@@ -218,9 +218,9 @@
             let a = graph.addVertex()
             let b = graph.addVertex()
 
-            let item1 = Dijkstra<AdjacencyList, Double>.PriorityItem(vertex: a, cost: .finite(1.0))
-            let item2 = Dijkstra<AdjacencyList, Double>.PriorityItem(vertex: a, cost: .finite(9.0))
-            let item3 = Dijkstra<AdjacencyList, Double>.PriorityItem(vertex: b, cost: .finite(1.0))
+            let item1 = Dijkstra<AdjacencyList, Nonnegative<Double>>.PriorityItem(vertex: a, cost: .finite(1.0))
+            let item2 = Dijkstra<AdjacencyList, Nonnegative<Double>>.PriorityItem(vertex: a, cost: .finite(9.0))
+            let item3 = Dijkstra<AdjacencyList, Nonnegative<Double>>.PriorityItem(vertex: b, cost: .finite(1.0))
 
             #expect(item1 == item2, "same vertex, different cost → equal (vertex identity only)")
             #expect(item1 != item3, "different vertices → not equal")
@@ -258,7 +258,7 @@
             var finished2 = 0
             var observationOrder: [Int] = []
 
-            Dijkstra(on: graph, from: a, edgeWeight: .property(\.weight))
+            Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)))
                 .observing { event in
                     observationOrder.append(1)
                     switch event {
@@ -314,11 +314,11 @@
             graph.addEdge(from: a, to: a) { $0.weight = 0.0 }  // self-loop with weight 0
             graph.addEdge(from: a, to: b) { $0.weight = 5.0 }
 
-            let path = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
+            let path = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
             #expect(path?.vertices == [a, b], "Dijkstra must find a→b, not be confused by the self-loop a→a")
             #expect(path?.vertices.count == 2)
 
-            let result = Dijkstra(on: graph, from: a, edgeWeight: .property(\.weight)).reduce(into: nil) { $0 = $1 }
+            let result = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
             #expect(result?.distance(of: a) == .finite(0.0), "Source distance must always be 0")
             #expect(result?.distance(of: b) == .finite(5.0), "Distance to b must be 5, not affected by self-loop")
         }
@@ -336,7 +336,7 @@
             graph.addEdge(from: a, to: b) { $0.weight = 1.0 }  // cheaper parallel edge
             graph.addEdge(from: b, to: c) { $0.weight = 1.0 }
 
-            let result = Dijkstra(on: graph, from: a, edgeWeight: .property(\.weight)).reduce(into: nil) { $0 = $1 }
+            let result = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
             #expect(result?.distance(of: b) == .finite(1.0), "Dijkstra must select the cheaper (weight=1) edge to b")
             #expect(result?.distance(of: c) == .finite(2.0), "Dijkstra must route a→b (w=1) → c (w=1) for total 2")
         }
@@ -359,7 +359,7 @@
 
             // From the first vertex, all others must be reachable at distance 1
             let source = vertices[0]
-            let result = Dijkstra(on: graph, from: source, edgeWeight: .property(\.weight)).reduce(into: nil) { $0 = $1 }
+            let result = Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
             #expect(result?.distance(of: source) == .finite(0.0), "Source distance must be 0")
             for v in vertices.dropFirst() {
                 #expect(result?.distance(of: v) == .finite(1.0), "All K4 neighbors are one direct hop away")
@@ -385,7 +385,7 @@
             let path = graph.shortestPath(
                 from: a,
                 until: { graph[$0].label.hasPrefix("C") },
-                using: .dijkstra(weight: .property(\.weight))
+                using: .dijkstra(weight: .nonnegative(.property(\.weight)))
             )
             #expect(path != nil, "Dijkstra must find path to first vertex satisfying the condition")
             #expect(path?.destination == c, "first vertex satisfying 'label starts with C' is c")
@@ -402,7 +402,7 @@
             let path = graph.shortestPath(
                 from: a,
                 until: { graph[$0].label == "Z" },
-                using: .dijkstra(weight: .property(\.weight))
+                using: .dijkstra(weight: .nonnegative(.property(\.weight)))
             )
             #expect(path == nil, "shortestPath(until:) must return nil when no vertex satisfies the condition")
         }
@@ -417,7 +417,7 @@
             graph.addEdge(from: b, to: c) { $0.weight = 3.0 }
 
             // Convenience method without explicit algorithm — uses Dijkstra by default
-            let path = graph.shortestPath(from: a, until: { $0 == c }, weight: .property(\.weight))
+            let path = graph.shortestPath(from: a, until: { $0 == c }, weight: .nonnegative(.property(\.weight)))
             #expect(path != nil, "convenience shortestPath(until:weight:) must find a path")
             #expect(path?.destination == c)
             #expect(path?.vertices.count == 3, "a→b→c path includes all 3 vertices")

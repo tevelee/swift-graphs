@@ -104,7 +104,7 @@ struct ShortestDistancesInterfaceTests {
         let breadthFirst: BFSSearch<Routes> = .bfs()
         #expect(graph.unweightedDistance(from: "A", to: "B", using: breadthFirst) == 1)
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-            let dijkstra: DijkstraShortestPathAlgorithm<Routes, Double> = .dijkstra(weight: .uniform(0.5))
+            let dijkstra: DijkstraShortestPathAlgorithm<Routes, Nonnegative<Double>> = .dijkstra(weight: .nonnegative(.uniform(0.5)))
             #expect(graph.shortestDistances(from: "A", using: dijkstra) == ["A": 0, "B": 0.5])
         #endif
     }
@@ -132,7 +132,7 @@ struct ShortestDistancesInterfaceTests {
             #expect(dialDistances == expected)
             #expect(settled == ["A", "C", "B", "D"])
             #expect(improvements == [4, 1, 2, 3])
-            #expect(distances(in: graph, using: .dijkstra(weight: weight)) == expected)
+            #expect(distances(in: graph, using: .dijkstra(weight: .nonnegative(weight))) == expected)
         }
 
         @Test func dijkstraAcceptsNonnegativeAdditiveDomainCosts() {
@@ -144,7 +144,7 @@ struct ShortestDistancesInterfaceTests {
                 static func - (lhs: Self, rhs: Self) -> Self { Self(value: lhs.value - rhs.value) }
             }
             let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-            let times = graph.shortestDistances(from: 0, using: .dijkstra(weight: .uniform(Minutes(value: 3))))
+            let times = graph.shortestDistances(from: 0, using: .dijkstra(weight: .nonnegative(.uniform(Minutes(value: 3)))))
             #expect(times == [0: .zero, 1: Minutes(value: 3), 2: Minutes(value: 6)])
         }
 
@@ -176,14 +176,16 @@ struct ShortestDistancesInterfaceTests {
                 from: Station(index: 0),
                 storingIn: &distances,
                 using: .dijkstra(
-                    weight: .init { edge, _ in
-                        switch (edge.source.index, edge.destination.index) {
-                            case (0, 1): 8
-                            case (0, 2): 2
-                            case (1, 1): 0
-                            default: 1
+                    weight: .nonnegative(
+                        .init { edge, _ in
+                            switch (edge.source.index, edge.destination.index) {
+                                case (0, 1): 8
+                                case (0, 2): 2
+                                case (1, 1): 0
+                                default: 1
+                            }
                         }
-                    }
+                    )
                 ).observing(.vertexExamined) { settled.append($0.index) }
             )
             #expect(distances.entries == [0, 3, 2, nil])

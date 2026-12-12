@@ -40,7 +40,7 @@ struct AlgorithmGraphBindingTests {
             let b = graph.addVertex()
             let weight = CostDefinition<AdjacencyList, Double>.uniform(4)
             let bellman = BellmanFord(on: graph, edgeWeight: weight)
-            let bidirectional = BidirectionalDijkstra(on: graph, edgeWeight: weight)
+            let bidirectional = BidirectionalDijkstra(on: graph, edgeWeight: .nonnegative(weight))
             let floyd = FloydWarshall(on: graph, edgeWeight: weight)
             let edge = graph.addEdge(from: a, to: b)!
             var examined = false

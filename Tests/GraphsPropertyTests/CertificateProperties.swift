@@ -265,7 +265,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
                 let s = pick % spec.vertexCount
                 let built = Built(spec)
                 let source = built.vertices[s]
-                let dijkstra = built.graph.shortestDistances(from: source, using: .dijkstra(weight: built.weight))
+                let dijkstra = built.graph.shortestDistances(from: source, using: .dijkstra(weight: .nonnegative(built.weight)))
                 let bellmanFord = built.graph.shortestPaths(from: source, using: .bellmanFord(weight: built.weight))
                 let spfa = built.graph.shortestPaths(from: source, using: .spfa(weight: built.weight))
                 let results = [
@@ -304,21 +304,23 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
                 let built = Built(spec)
                 let source = built.vertices[s]
                 let target = built.vertices[t]
-                let reference = integral(built.vertices.map { built.graph.shortestDistances(from: source, using: .dijkstra(weight: built.weight))[$0] })
+                let reference = integral(
+                    built.vertices.map { built.graph.shortestDistances(from: source, using: .dijkstra(weight: .nonnegative(built.weight)))[$0] }
+                )
                 let certified = Certificates.distances(spec, from: s, reference) == nil
                 #expect(certified, "Dijkstra's distances carry no certificate")
                 let paths = [
                     (
-                        "A*", ".aStar(weight: .property(\\.weight), heuristic: .uniform(0))",
-                        built.graph.shortestPath(from: source, to: target, using: .aStar(weight: built.weight, heuristic: .uniform(0)))
+                        "A*", ".aStar(weight: .nonnegative(.property(\\.weight)), heuristic: .uniform(0))",
+                        built.graph.shortestPath(from: source, to: target, using: .aStar(weight: .nonnegative(built.weight), heuristic: .uniform(0)))
                     ),
                     (
-                        "bidirectional Dijkstra", ".bidirectionalDijkstra(weight: .property(\\.weight))",
-                        built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: built.weight))
+                        "bidirectional Dijkstra", ".bidirectionalDijkstra(weight: .nonnegative(.property(\\.weight)))",
+                        built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: .nonnegative(built.weight)))
                     ),
                     (
-                        "Dijkstra", ".dijkstra(weight: .property(\\.weight))",
-                        built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: built.weight))
+                        "Dijkstra", ".dijkstra(weight: .nonnegative(.property(\\.weight)))",
+                        built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: .nonnegative(built.weight)))
                     ),
                 ]
                 for (name, algorithm, path) in paths {

@@ -46,12 +46,12 @@ struct GoalDistanceTests {
             let price = rides.shortestDistance(
                 from: "A",
                 until: { $0 == "far" || $0 == "C" },
-                using: .dijkstra(weight: fare).observing(.vertexExamined) { examined.append($0) }
+                using: .dijkstra(weight: .nonnegative(fare)).observing(.vertexExamined) { examined.append($0) }
             )
             #expect(price == 2)
             #expect(examined == ["A", "B", "C"])
-            #expect(rides.shortestDistance(from: "C", to: "A", using: .dijkstra(weight: fare)) == nil)
-            #expect(rides.shortestDistance(from: "A", to: "A", using: .dijkstra(weight: fare)) == 0)
+            #expect(rides.shortestDistance(from: "C", to: "A", using: .dijkstra(weight: .nonnegative(fare))) == nil)
+            #expect(rides.shortestDistance(from: "A", to: "A", using: .dijkstra(weight: .nonnegative(fare))) == 0)
         }
 
         @Test func aStarReturnsTheTravelCostAndForwardsObservations() {
@@ -60,18 +60,20 @@ struct GoalDistanceTests {
             let distance = graph.shortestDistance(
                 from: 0,
                 to: 2,
-                using: .aStar(weight: .uniform(3), heuristic: .init { vertex, _ in 2 - vertex })
+                using: .aStar(weight: .nonnegative(.uniform(3)), heuristic: .init { vertex, _ in 2 - vertex })
                     .observing(.vertexExamined) { examined.append($0) }
             )
             let customScore = graph.shortestDistance(
                 from: 0,
                 to: 2,
-                using: .aStar(weight: .uniform(3), heuristic: .init { _, _ in 0 }, calculateTotalCost: { cost, estimate in 2 * cost + estimate })
+                using: .aStar(weight: .nonnegative(.uniform(3)), heuristic: .init { _, _ in 0 }, calculateTotalCost: { cost, estimate in 2 * cost + estimate })
             )
             #expect(customScore == 6)
             #expect(distance == 6)
             #expect(examined == [0, 1, 2])
-            #expect(graph.shortestDistance(from: 2, until: { $0 == 0 }, using: .aStar(weight: .uniform(3), heuristic: .init { _, _ in 0 })) == nil)
+            #expect(
+                graph.shortestDistance(from: 2, until: { $0 == 0 }, using: .aStar(weight: .nonnegative(.uniform(3)), heuristic: .init { _, _ in 0 })) == nil
+            )
         }
     #endif
 }

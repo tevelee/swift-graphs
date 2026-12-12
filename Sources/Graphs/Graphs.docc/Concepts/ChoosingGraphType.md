@@ -172,7 +172,7 @@ removes the vertex and its edges.
 Weighted algorithms read edge values through `.value`. A view adapts that cost with `costFromBase`.
 
 ```swift
-let route = roads.shortestPath(from: "Oslo", to: "Bergen", using: .dijkstra(weight: .value(\.minutes)))
+let route = roads.shortestPath(from: "Oslo", to: "Bergen", using: .dijkstra(weight: .nonnegative(.value(\.minutes))))
 ```
 
 **Characteristics:**
@@ -299,7 +299,7 @@ let goal = GridGraph.Vertex(x: 9, y: 9)
 let path = grid.shortestPath(
     from: start,
     to: goal,
-    using: .aStar(weight: .uniform(1), heuristic: .init { cell, _ in abs(cell.x - goal.x) + abs(cell.y - goal.y) })
+    using: .aStar(weight: .nonnegative(.uniform(1)), heuristic: .init { cell, _ in abs(cell.x - goal.x) + abs(cell.y - goal.y) })
 )
 ```
 

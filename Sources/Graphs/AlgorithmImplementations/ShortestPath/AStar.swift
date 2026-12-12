@@ -6,13 +6,15 @@
     /// Dijkstra's algorithm for finding shortest paths in many cases.
     public struct AStar<
         Graph: IncidenceGraph,
-        Weight: AdditiveArithmetic & Comparable,
+        EdgeWeight: NonnegativeWeight,
         HScore: AdditiveArithmetic,
         FScore: Comparable
     >
     where
         Graph.VertexDescriptor: Hashable
     {
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
         public typealias Vertex = Graph.VertexDescriptor
         public typealias Edge = Graph.EdgeDescriptor
         public typealias GScore = Cost<Weight>
@@ -79,6 +81,8 @@
         public struct Result {
             public typealias Vertex = Graph.VertexDescriptor
             public typealias Edge = Graph.EdgeDescriptor
+            /// The type in which weights add up to the distance of a route.
+            public typealias Weight = EdgeWeight.Distance
             public typealias GScore = AStar.GScore
 
             public let source: Vertex
@@ -135,7 +139,7 @@
         @usableFromInline
         let source: Vertex
         @usableFromInline
-        let edgeWeight: CostDefinition<Graph, Weight>
+        let edgeWeight: CostDefinition<Graph, EdgeWeight>
         @usableFromInline
         let heuristic: Heuristic<Graph, HScore>
         @usableFromInline
@@ -145,7 +149,7 @@
         public init(
             on graph: Graph,
             from source: Vertex,
-            edgeWeight: CostDefinition<Graph, Weight>,
+            edgeWeight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight, HScore) -> FScore
         ) {
@@ -188,7 +192,7 @@
             @usableFromInline
             let source: Vertex
             @usableFromInline
-            let edgeWeight: CostDefinition<Graph, Weight>
+            let edgeWeight: CostDefinition<Graph, EdgeWeight>
             @usableFromInline
             let heuristic: Heuristic<Graph, HScore>
             @usableFromInline
@@ -207,7 +211,7 @@
             public init(
                 graph: Graph,
                 source: Vertex,
-                edgeWeight: CostDefinition<Graph, Weight>,
+                edgeWeight: CostDefinition<Graph, EdgeWeight>,
                 heuristic: Heuristic<Graph, HScore>,
                 calculateTotalCost: @escaping (GScore, HScore) -> FScore,
                 observation: AlgorithmObservation<Event>? = nil
@@ -250,7 +254,7 @@
 
                     guard let neighbor = graph.destination(of: edge) else { continue }
 
-                    let weight = edgeWeight.costToExplore(edge, graph)
+                    let weight = edgeWeight.costToExplore(edge, graph).distance
                     let tentativeG = currentG + weight
 
                     let neighborG = labels.distance(to: neighbor)

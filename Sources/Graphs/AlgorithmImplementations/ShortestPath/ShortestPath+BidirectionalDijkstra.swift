@@ -5,9 +5,9 @@
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A bidirectional Dijkstra shortest path algorithm instance.
         @inlinable
-        public static func bidirectionalDijkstra<Graph: IncidenceGraph & BidirectionalGraph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == BidirectionalDijkstraShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable {
+        public static func bidirectionalDijkstra<Graph: IncidenceGraph & BidirectionalGraph, EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, EdgeWeight>
+        ) -> Self where Self == BidirectionalDijkstraShortestPath<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
     }
@@ -20,22 +20,25 @@
     /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
     public struct BidirectionalDijkstraShortestPath<
         Graph: IncidenceGraph & BidirectionalGraph,
-        Weight: AdditiveArithmetic & Comparable
+        EdgeWeight: NonnegativeWeight
     >: ShortestPathAlgorithm
     where
         Graph.VertexDescriptor: Hashable
     {
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
+
         /// The event type emitted by the core algorithm.
-        public typealias Event = BidirectionalDijkstra<Graph, Weight>.Event
+        public typealias Event = BidirectionalDijkstra<Graph, EdgeWeight>.Event
 
         /// The cost definition for edge weights.
-        public let weight: CostDefinition<Graph, Weight>
+        public let weight: CostDefinition<Graph, EdgeWeight>
 
         /// Creates a new bidirectional Dijkstra shortest path algorithm.
         ///
         /// - Parameter weight: The cost definition for edge weights.
         @inlinable
-        public init(weight: CostDefinition<Graph, Weight>) {
+        public init(weight: CostDefinition<Graph, EdgeWeight>) {
             self.weight = weight
         }
 

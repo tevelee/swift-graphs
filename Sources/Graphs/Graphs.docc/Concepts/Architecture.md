@@ -427,7 +427,7 @@ graph.addEdge(from: a, to: b) { $0.weight = 5.0 }
 let path = graph.shortestPath(
     from: a,
     to: b,
-    using: .dijkstra(weight: .property(\.weight))  // concrete algorithm
+    using: .dijkstra(weight: .nonnegative(.property(\.weight)))  // concrete algorithm
 )
 
 // 3. Protocol extension dispatches to algorithm
@@ -475,13 +475,13 @@ Swap components without changing others:
 let sparse = AdjacencyList()
 let dense = AdjacencyMatrix()
 
-sparse.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))  // Works
-dense.shortestPath(from: c, to: d, using: .dijkstra(weight: .property(\.weight)))   // Also works
+sparse.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))  // Works
+dense.shortestPath(from: c, to: d, using: .dijkstra(weight: .nonnegative(.property(\.weight))))   // Also works
 
 // Same graph, different algorithms
-graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
+graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
 graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))
-graph.shortestPath(from: a, to: b, using: .aStar(weight: .property(\.weight), heuristic: .uniform(0)))
+graph.shortestPath(from: a, to: b, using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0)))
 ```
 
 ### 3. Extensibility
@@ -522,7 +522,7 @@ Compiler enforces compatibility:
 
 ```swift
 // ✅ Valid: Graph implements required protocols
-graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .uniform(1)))
+graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.uniform(1))))
 
 // ❌ Compile error: Graph doesn't implement IncidenceGraph
 minimalistGraph.shortestPath(...)  // Error!
@@ -537,7 +537,7 @@ Choose algorithm at runtime:
 ```swift
 let path = hasNegativeWeights
     ? graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))
-    : graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
+    : graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
 ```
 
 ### Adapter Pattern (Storage)

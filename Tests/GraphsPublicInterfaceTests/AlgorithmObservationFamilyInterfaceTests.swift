@@ -33,7 +33,7 @@ struct AlgorithmObservationFamilyInterfaceTests {
             let path = graph.shortestPath(
                 from: source,
                 to: destination,
-                using: .dijkstra(weight: .property(\.familyWeight))
+                using: .dijkstra(weight: .nonnegative(.property(\.familyWeight)))
                     .observing(.vertexExamined) { vertex in
                         if vertex == source { searchedSource = true }
                     }

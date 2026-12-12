@@ -163,7 +163,7 @@ struct AlgorithmObservationTests {
             let path = graph.shortestPath(
                 from: a,
                 to: c,
-                using: DijkstraShortestPathAlgorithm<AdjacencyList, Double>(weight: .property(\.weight))
+                using: DijkstraShortestPathAlgorithm<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
                     .observing(.vertexExamined) {
                         examined.append($0)
                     }

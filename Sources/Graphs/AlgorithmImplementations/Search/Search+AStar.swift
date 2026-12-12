@@ -8,11 +8,11 @@
         ///   - calculateTotalCost: A function to combine g-score and h-score
         /// - Returns: An A* search algorithm
         @inlinable
-        public static func aStar<Graph, Weight, HScore, FScore>(
-            edgeWeight: CostDefinition<Graph, Weight>,
+        public static func aStar<Graph, EdgeWeight: NonnegativeWeight, HScore, FScore>(
+            edgeWeight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, HScore>,
-            calculateTotalCost: @escaping (Weight, HScore) -> FScore
-        ) -> Self where Self == AStarSearch<Graph, Weight, HScore, FScore> {
+            calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore
+        ) -> Self where Self == AStarSearch<Graph, EdgeWeight, HScore, FScore> {
             .init(edgeWeight: edgeWeight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
@@ -23,10 +23,10 @@
         ///   - heuristic: The heuristic function for estimating remaining cost
         /// - Returns: An A* search algorithm
         @inlinable
-        public static func aStar<Graph, Weight>(
-            edgeWeight: CostDefinition<Graph, Weight>,
-            heuristic: Heuristic<Graph, Weight>
-        ) -> Self where Self == AStarSearch<Graph, Weight, Weight, Weight> {
+        public static func aStar<Graph, EdgeWeight: NonnegativeWeight>(
+            edgeWeight: CostDefinition<Graph, EdgeWeight>,
+            heuristic: Heuristic<Graph, EdgeWeight.Distance>
+        ) -> Self where Self == AStarSearch<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
             .init(edgeWeight: edgeWeight, heuristic: heuristic, calculateTotalCost: +)
         }
     }
@@ -37,19 +37,21 @@
     /// making it easy to use A* as a general search algorithm.
     public struct AStarSearch<
         Graph: IncidenceGraph,
-        Weight: AdditiveArithmetic & Comparable,
+        EdgeWeight: NonnegativeWeight,
         HScore: AdditiveArithmetic,
         FScore: Comparable
     >: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
-        public typealias Event = AStar<Graph, Weight, HScore, FScore>.Event
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
+        public typealias Event = AStar<Graph, EdgeWeight, HScore, FScore>.Event
 
-        public let edgeWeight: CostDefinition<Graph, Weight>
+        public let edgeWeight: CostDefinition<Graph, EdgeWeight>
         public let heuristic: Heuristic<Graph, HScore>
         public let calculateTotalCost: (Weight, HScore) -> FScore
 
         @inlinable
         public init(
-            edgeWeight: CostDefinition<Graph, Weight>,
+            edgeWeight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight, HScore) -> FScore
         ) {
@@ -63,7 +65,7 @@
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> ObservedAlgorithm<AStar<Graph, Weight, HScore, FScore>> {
+        ) -> ObservedAlgorithm<AStar<Graph, EdgeWeight, HScore, FScore>> {
             AStar(
                 on: graph,
                 from: source,

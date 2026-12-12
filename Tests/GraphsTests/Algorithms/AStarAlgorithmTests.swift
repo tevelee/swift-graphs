@@ -17,7 +17,7 @@
         let result = graph.shortestPath(
             from: source,
             to: goal,
-            using: .aStar(weight: .property(\.weight), heuristic: .init { v, _ in v == detour ? 10 : 0 })
+            using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .init { v, _ in v == detour ? 10 : 0 })
         )
         #expect(result?.vertices == [source, detour, junction, goal])
     }
@@ -45,7 +45,7 @@
                     from: a,
                     to: d,
                     using: .aStar(
-                        weight: .property(\.weight),
+                        weight: .nonnegative(.property(\.weight)),
                         heuristic: .euclideanDistance(of: \.coordinates)
                     )
                 )
@@ -54,7 +54,7 @@
                 let res = AStar(
                     on: graph,
                     from: a,
-                    edgeWeight: .property(\.weight),
+                    edgeWeight: .nonnegative(.property(\.weight)),
                     heuristic: .uniform(0),
                     calculateTotalCost: +
                 ).first { $0.currentVertex == d }
@@ -78,7 +78,7 @@
                     let path = graph.shortestPath(
                         from: a,
                         to: c,
-                        using: .aStar(weight: .property(\.weight), heuristic: .uniform(0))
+                        using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0))
                     )
                     #expect(path?.vertices.count == 3, "[\(backend)] expected 3-vertex path A→B→C")
                 }
@@ -105,7 +105,7 @@
                     let path = graph.shortestPath(
                         from: a,
                         to: b,
-                        using: .aStar(weight: .property(\.weight), heuristic: .uniform(0))
+                        using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0))
                     )
                     #expect(path == nil, "[\(backend)] expected nil for unreachable vertex")
                 }
@@ -137,9 +137,9 @@
                     let astar = graph.shortestPath(
                         from: a,
                         to: b,
-                        using: .aStar(weight: .property(\.weight), heuristic: .uniform(0))
+                        using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0))
                     )
-                    let dijkstra = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
+                    let dijkstra = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
                     #expect(astar?.vertices.count == dijkstra?.vertices.count, "[\(backend)] A* with zero heuristic should match Dijkstra path length")
                 }
                 var g1 = AdjacencyList()
@@ -188,7 +188,7 @@
                 var finished2 = 0
                 var observationOrder: [Int] = []
 
-                AStar(on: graph, from: a, edgeWeight: .property(\.weight), heuristic: .uniform(0), calculateTotalCost: +)
+                AStar(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +)
                     .observing { event in
                         observationOrder.append(1)
                         switch event {
@@ -287,7 +287,7 @@
                 let path = graph.shortestPath(
                     from: a,
                     to: d,
-                    using: .aStar(weight: .property(\.weight), heuristic: .manhattanDistance(of: \.coordinates))
+                    using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .manhattanDistance(of: \.coordinates))
                 )
                 #expect(path?.vertices == [a, b, d], "Manhattan heuristic prefers a→b→d (cost 2) over a→c→d (cost 6)")
             }
@@ -311,7 +311,7 @@
 
             var pathLengths: [Int] = []
             var edgeLengths: [Int] = []
-            for result in AStar(on: graph, from: a, edgeWeight: .property(\.weight), heuristic: .uniform(0), calculateTotalCost: +) {
+            for result in AStar(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +) {
                 pathLengths.append(result.vertices(in: graph).count)
                 edgeLengths.append(result.edges(in: graph).count)
                 _ = result.path(in: graph)
@@ -338,7 +338,7 @@
             graph.addEdge(from: a, to: b) { $0.weight = 3.0 }
             graph.addEdge(from: b, to: c) { $0.weight = 4.0 }
 
-            let result = AStar(on: graph, from: a, edgeWeight: .property(\.weight), heuristic: .uniform(0), calculateTotalCost: +)
+            let result = AStar(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +)
                 .reduce(into: nil) { $0 = $1 }
 
             #expect(result?.gScore(of: a) == .finite(0.0), "g-score of source is 0")
@@ -361,9 +361,9 @@
             let a = graph.addVertex()
             let b = graph.addVertex()
 
-            let item1 = AStar<AdjacencyList, Double, Double, Double>.PriorityItem(vertex: a, totalCost: 3.0)
-            let item2 = AStar<AdjacencyList, Double, Double, Double>.PriorityItem(vertex: a, totalCost: 9.0)
-            let item3 = AStar<AdjacencyList, Double, Double, Double>.PriorityItem(vertex: b, totalCost: 3.0)
+            let item1 = AStar<AdjacencyList, Nonnegative<Double>, Double, Double>.PriorityItem(vertex: a, totalCost: 3.0)
+            let item2 = AStar<AdjacencyList, Nonnegative<Double>, Double, Double>.PriorityItem(vertex: a, totalCost: 9.0)
+            let item3 = AStar<AdjacencyList, Nonnegative<Double>, Double, Double>.PriorityItem(vertex: b, totalCost: 3.0)
 
             #expect(item1 == item2, "same vertex, different totalCost → equal (vertex identity only)")
             #expect(item1 != item3, "different vertices → not equal")
@@ -387,7 +387,7 @@
             let path = graph.shortestPath(
                 from: a,
                 until: { graph[$0].label == "C" },
-                using: .aStar(weight: .property(\.weight), heuristic: .uniform(0))
+                using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0))
             )
             #expect(path != nil, "A* must find path to first vertex satisfying the condition")
             #expect(path?.destination == c, "the first vertex satisfying 'label == C' is c")
@@ -410,8 +410,8 @@
             graph.addEdge(from: c, to: d) { $0.weight = 5.0 }  // long path: a→c→d cost 7 — not relaxed
 
             var notRelaxedCount = 0
-            AStar(on: graph, from: a, edgeWeight: .property(\.weight), heuristic: .uniform(0), calculateTotalCost: +)
-                .observing(AStar<AdjacencyList, Double, Double, Double>.EventCases.edgeNotRelaxed) { _ in
+            AStar(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +)
+                .observing(AStar<AdjacencyList, Nonnegative<Double>, Double, Double>.EventCases.edgeNotRelaxed) { _ in
                     notRelaxedCount += 1
                 }
                 .forEach { _ in }
@@ -438,8 +438,8 @@
             graph.addEdge(from: b, to: c) { $0.weight = 5.0 }  // b→c costs 6 total; c already at 1
 
             var notRelaxedCount = 0
-            AStar(on: graph, from: a, edgeWeight: .property(\.weight), heuristic: .uniform(0), calculateTotalCost: +)
-                .observing(AStar<AdjacencyList, Double, Double, Double>.EventCases.edgeNotRelaxed) { _ in
+            AStar(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight)), heuristic: .uniform(0), calculateTotalCost: +)
+                .observing(AStar<AdjacencyList, Nonnegative<Double>, Double, Double>.EventCases.edgeNotRelaxed) { _ in
                     notRelaxedCount += 1
                 }
                 .forEach { _ in }

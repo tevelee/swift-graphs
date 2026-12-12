@@ -8,6 +8,23 @@ Swift Graphs provides a rich collection of graph algorithms organized by problem
 
 ## Shortest Path Algorithms
 
+### Nonnegative weights
+
+Dijkstra, uniform cost search, A*, Yen and contraction hierarchies can return a wrong route when a weight is negative. They accept only a ``NonnegativeWeight``, so the compiler rejects a plain `Int` or `Double`. Unsigned integers work as they are. Mark any other weight with `.nonnegative(…)`:
+
+```swift
+graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
+graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))  // Accepts negative weights
+```
+
+The mark is your promise that no weight is negative. It checks each weight that the search reads, and a negative one stops the program. A search that reaches its goal first does not read the remaining weights, so a broken promise can still give a wrong route. To check every weight, store ``Nonnegative`` values on the edges. They need no mark:
+
+```swift
+enum Toll: EdgeProperty { static let defaultValue = Nonnegative(0.0) }
+```
+
+Either way, distances keep the original type.
+
 ### Unweighted Distance
 
 When each edge counts as one step, ask for the minimum number of steps between two vertices.
@@ -33,12 +50,12 @@ The one-argument form of `allowingTraversal` also provides the edge and the curr
 
 ### Distances from one source
 
-Use `shortestDistances(from:using:)` to compute costs to all reachable vertices. BFS counts edges. Dial accepts integer weights in a small range, and Dijkstra accepts nonnegative costs that support addition and comparison.
+Use `shortestDistances(from:using:)` to compute costs to all reachable vertices. BFS counts edges. Dial accepts integer weights in a small range, and Dijkstra accepts any ``NonnegativeWeight``.
 
 ```swift
 let stops = routes.shortestDistances(from: depot, using: .bfs())
 let minutes = routes.shortestDistances(from: depot, using: .dial(maximumEdgeWeight: 15, weight: travelTime))
-let sameMinutes = routes.shortestDistances(from: depot, using: .dijkstra(weight: travelTime))
+let sameMinutes = routes.shortestDistances(from: depot, using: .dijkstra(weight: .nonnegative(travelTime)))
 ```
 
 Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The dictionary includes the source at zero. Pass an initially nil vertex map with `storingIn: &distances` to read results from `distances` after the call. Custom distance strategies conform to ``ShortestDistancesAlgorithm``. A custom breadth-first search can also supply ``BreadthFirstVisit`` results to `unweightedDistances(from:using:)`.
@@ -51,7 +68,7 @@ Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The d
 let path = graph.shortestPath(
     from: source,
     to: destination,
-    using: .dijkstra(weight: .property(\.weight))
+    using: .dijkstra(weight: .nonnegative(.property(\.weight)))
 )
 ```
 
@@ -76,7 +93,7 @@ let path = graph.shortestPath(
     from: start,
     to: goal,
     using: .aStar(
-        weight: .property(\.weight),
+        weight: .nonnegative(.property(\.weight)),
         heuristic: .euclideanDistance(to: goal, of: \.coordinate)  // Your own SIMD2<Double> property
     )
 )
@@ -215,7 +232,7 @@ let paths = graph.kShortestPaths(
     from: source,
     to: destination,
     k: 5,
-    using: .yen(weight: .property(\.weight))
+    using: .yen(weight: .nonnegative(.property(\.weight)))
 )
 ```
 
@@ -236,7 +253,7 @@ let paths = graph.kShortestPaths(
 
 ```swift
 // One-time preprocessing — build the hierarchy
-let ch = graph.contractionHierarchy(weight: .property(\.weight))
+let ch = graph.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
 
 // Many fast queries reuse the same preprocessed hierarchy
 let path1 = ch.shortestPath(from: a, to: b)
@@ -246,12 +263,12 @@ let path2 = ch.shortestPath(from: c, to: d)
 let path = graph.shortestPath(
     from: a,
     to: b,
-    using: .contractionHierarchy(weight: .property(\.weight))
+    using: .contractionHierarchy(weight: .nonnegative(.property(\.weight)))
 )
 
 // Custom contraction order (optional — edge-difference heuristic used by default)
 let ch2 = graph.contractionHierarchy(
-    weight: .property(\.weight),
+    weight: .nonnegative(.property(\.weight)),
     vertexRank: { vertex in graph.outDegree(of: vertex) }  // Lower ranks are contracted first
 )
 ```
@@ -386,7 +403,7 @@ let result = graph.traverse(
 **Best for:** Weighted graphs, early termination
 
 ```swift
-for step in graph.search(from: start, using: .uniformCostSearch(edgeWeight: .property(\.weight))) {
+for step in graph.search(from: start, using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\.weight)))) {
     if step.currentVertex == goal { break }
 }
 ```

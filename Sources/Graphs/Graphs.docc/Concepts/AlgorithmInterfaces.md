@@ -77,7 +77,7 @@ protocol ShortestPathAlgorithm<Graph, Weight>: AlgorithmObserving {
 let path = graph.shortestPath(
     from: start,
     to: goal,
-    using: .dijkstra(weight: .property(\.weight))
+    using: .dijkstra(weight: .nonnegative(.property(\.weight)))
 )
 ```
 
@@ -85,12 +85,12 @@ When only the cost is needed, use `shortestDistance`. Dijkstra stops at the firs
 
 ```swift
 let trains = InlineGraph(edges: [("Depot", "Junction"), ("Junction", "Terminal")])
-let fare = trains.shortestDistance(from: "Depot", to: "Terminal", using: .dijkstra(weight: .uniform(3)))
+let fare = trains.shortestDistance(from: "Depot", to: "Terminal", using: .dijkstra(weight: .nonnegative(.uniform(3))))
 // fare == 6
 
 let nearest = trains.shortestDistance(
     from: "Depot", until: { $0 == "Junction" || $0 == "Terminal" },
-    using: .dijkstra(weight: .uniform(3))
+    using: .dijkstra(weight: .nonnegative(.uniform(3)))
 )
 // nearest == 3
 ```
@@ -287,11 +287,11 @@ Conform to appropriate protocol:
 
 ```swift
 /// Custom bidirectional Dijkstra
-struct BidirectionalDijkstra<G: BidirectionalGraph, W: AdditiveArithmetic & Comparable>:
+struct BidirectionalDijkstra<G: BidirectionalGraph, W: NonnegativeWeight>:
     ShortestPathAlgorithm
 {
     typealias Graph = G
-    typealias Weight = W
+    typealias Weight = W.Distance
     enum Event {
         case vertexExamined(G.VertexDescriptor)
     }
@@ -315,16 +315,16 @@ extension BidirectionalDijkstra {
         observation: AlgorithmObservation<Event>?
     ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
         // Search from both source and destination simultaneously
-        var forwardDist: [G.VertexDescriptor: W] = [source: .zero]
-        var backwardDist: [G.VertexDescriptor: W] = [destination: .zero]
+        var forwardDist: [G.VertexDescriptor: Weight] = [source: .zero]
+        var backwardDist: [G.VertexDescriptor: Weight] = [destination: .zero]
         
-        var forwardQueue = PriorityQueue<(G.VertexDescriptor, W)>()
-        var backwardQueue = PriorityQueue<(G.VertexDescriptor, W)>()
+        var forwardQueue = PriorityQueue<(G.VertexDescriptor, Weight)>()
+        var backwardQueue = PriorityQueue<(G.VertexDescriptor, Weight)>()
         
         forwardQueue.push((source, .zero))
         backwardQueue.push((destination, .zero))
         
-        var bestPath: W? = nil
+        var bestPath: Weight? = nil
         var meetingVertex: G.VertexDescriptor? = nil
         
         while !forwardQueue.isEmpty && !backwardQueue.isEmpty {
@@ -334,7 +334,7 @@ extension BidirectionalDijkstra {
                 
                 for edge in graph.outgoingEdges(of: u) {
                     guard let v = graph.destination(of: edge) else { continue }
-                    let edgeWeight = weight.costToExplore(edge, graph)
+                    let edgeWeight = weight.costToExplore(edge, graph).distance
                     let newDist = distU + edgeWeight
                     
                     if forwardDist[v] == nil || newDist < forwardDist[v]! {
@@ -370,8 +370,8 @@ extension BidirectionalDijkstra {
 ### Step 3: Add Convenience Factory
 
 ```swift
-extension ShortestPathAlgorithm where Self == BidirectionalDijkstra<some BidirectionalGraph, some AdditiveArithmetic & Comparable> {
-    static func bidirectionalDijkstra<G: BidirectionalGraph, W: AdditiveArithmetic & Comparable>(
+extension ShortestPathAlgorithm where Self == BidirectionalDijkstra<some BidirectionalGraph, some NonnegativeWeight> {
+    static func bidirectionalDijkstra<G: BidirectionalGraph, W: NonnegativeWeight>(
         weight: CostDefinition<G, W>
     ) -> BidirectionalDijkstra<G, W> {
         BidirectionalDijkstra(weight: weight)
@@ -386,7 +386,7 @@ extension ShortestPathAlgorithm where Self == BidirectionalDijkstra<some Bidirec
 let path = graph.shortestPath(
     from: start,
     to: goal,
-    using: .bidirectionalDijkstra(weight: .property(\.weight))
+    using: .bidirectionalDijkstra(weight: .nonnegative(.property(\.weight)))
 )
 ```
 
@@ -401,7 +401,7 @@ func route(in graph: AdjacencyList, from start: Vertex, to goal: Vertex, hasNega
     if hasNegativeWeights {
         graph.shortestPath(from: start, to: goal, using: .bellmanFord(weight: .property(\.weight)))
     } else {
-        graph.shortestPath(from: start, to: goal, using: .dijkstra(weight: .property(\.weight)))
+        graph.shortestPath(from: start, to: goal, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
     }
 }
 
@@ -491,8 +491,8 @@ protocol ShortestPathAlgorithm: AlgorithmObserving {
 let path = graph.shortestPath(
     from: start,
     to: goal,
-    using: DijkstraShortestPathAlgorithm<AdjacencyList, Double>(
-        weight: .property(\.weight)
+    using: DijkstraShortestPathAlgorithm<AdjacencyList, Nonnegative<Double>>(
+        weight: .nonnegative(.property(\.weight))
     )
     .observing(.vertexExamined) {
         print("Examining \($0)")

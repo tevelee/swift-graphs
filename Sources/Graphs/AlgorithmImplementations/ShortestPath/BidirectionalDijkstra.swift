@@ -1,18 +1,21 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     /// Bidirectional Dijkstra's algorithm for finding shortest paths between two vertices.
     ///
-    /// Bidirectional Dijkstra's algorithm searches from both the source and destination
-    /// simultaneously, meeting in the middle. This can be more efficient than standard
-    /// Dijkstra's algorithm for point-to-point shortest path queries.
+    /// Searches from the source and from the destination at once, and stops as soon as no route
+    /// between the two searches can be cheaper than the best one found. Each search covers about half
+    /// the distance, so together they examine fewer vertices than one search from the source.
     ///
     /// - Complexity: O(E log V) where E is the number of edges and V is the number of vertices
     public struct BidirectionalDijkstra<
         Graph: IncidenceGraph & BidirectionalGraph,
-        Weight: AdditiveArithmetic & Comparable
+        EdgeWeight: NonnegativeWeight
     >
     where
         Graph.VertexDescriptor: Hashable
     {
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
+
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
@@ -139,7 +142,7 @@
         @usableFromInline
         let graph: Graph
         @usableFromInline
-        let edgeWeight: CostDefinition<Graph, Weight>
+        let edgeWeight: CostDefinition<Graph, EdgeWeight>
 
         /// A priority queue item for bidirectional Dijkstra.
         public struct PriorityItem {
@@ -167,7 +170,7 @@
         @inlinable
         public init(
             on graph: Graph,
-            edgeWeight: CostDefinition<Graph, Weight>
+            edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) {
             self.graph = graph
             self.edgeWeight = edgeWeight
@@ -208,6 +211,10 @@
                 let currentCost = item.cost
                 let direction = item.direction
 
+                // A route not seen yet runs beyond the vertices each search has settled, so each of its halves costs at
+                // least `cost`. Subtracting cannot overflow the way doubling a large cost can.
+                if case .finite(let best) = bestDistance, case .finite(let cost) = currentCost, cost >= best || best - cost <= cost { break }
+
                 if direction == .forward && forwardVisited.contains(currentVertex) { continue }
                 if direction == .backward && backwardVisited.contains(currentVertex) { continue }
 
@@ -222,42 +229,14 @@
 
                 observation?.receive(.vertexExamined(.init(vertex: currentVertex, direction: direction)))
 
-                if direction == .forward && backwardVisited.contains(currentVertex) {
-                    let backwardCost = backwardDistances[currentVertex] ?? .infinite
-                    if case .finite(let currentWeight) = currentCost,
-                        case .finite(let backwardWeight) = backwardCost
-                    {
-                        let totalCost = currentWeight + backwardWeight
-                        if case .finite(let bestWeight) = bestDistance {
-                            if totalCost < bestWeight {
-                                bestDistance = .finite(totalCost)
-                                meetingVertex = currentVertex
-                                observation?.receive(.meetingFound(.init(vertex: currentVertex, distance: bestDistance)))
-                            }
-                        } else {
-                            bestDistance = .finite(totalCost)
-                            meetingVertex = currentVertex
-                            observation?.receive(.meetingFound(.init(vertex: currentVertex, distance: bestDistance)))
-                        }
-                    }
-                } else if direction == .backward && forwardVisited.contains(currentVertex) {
-                    let forwardCost = forwardDistances[currentVertex] ?? .infinite
-                    if case .finite(let currentWeight) = currentCost,
-                        case .finite(let forwardWeight) = forwardCost
-                    {
-                        let totalCost = forwardWeight + currentWeight
-                        if case .finite(let bestWeight) = bestDistance {
-                            if totalCost < bestWeight {
-                                bestDistance = .finite(totalCost)
-                                meetingVertex = currentVertex
-                                observation?.receive(.meetingFound(.init(vertex: currentVertex, distance: bestDistance)))
-                            }
-                        } else {
-                            bestDistance = .finite(totalCost)
-                            meetingVertex = currentVertex
-                            observation?.receive(.meetingFound(.init(vertex: currentVertex, distance: bestDistance)))
-                        }
-                    }
+                // The other search can have reached this vertex without settling it. Its distance still describes a route,
+                // and checking only settled vertices would miss a cheapest route whose middle is an edge.
+                let otherCost = direction == .forward ? backwardDistances[currentVertex] : forwardDistances[currentVertex]
+                let totalCost = currentCost + (otherCost ?? .infinite)
+                if totalCost < bestDistance {
+                    bestDistance = totalCost
+                    meetingVertex = currentVertex
+                    observation?.receive(.meetingFound(.init(vertex: currentVertex, distance: bestDistance)))
                 }
 
                 if direction == .forward {
@@ -321,7 +300,7 @@
 
                 observation?.receive(.edgeExamined(.init(edge: edge, direction: .forward)))
 
-                let weight = edgeWeight.costToExplore(edge, graph)
+                let weight = edgeWeight.costToExplore(edge, graph).distance
                 let newCost = currentCost + weight
 
                 let currentBestCost = distances[neighbor] ?? .infinite
@@ -364,7 +343,7 @@
 
                 observation?.receive(.edgeExamined(.init(edge: edge, direction: .backward)))
 
-                let weight = edgeWeight.costToExplore(edge, graph)
+                let weight = edgeWeight.costToExplore(edge, graph).distance
                 let newCost = currentCost + weight
 
                 let currentBestCost = distances[neighbor] ?? .infinite

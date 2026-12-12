@@ -24,7 +24,7 @@ let roads = [("s", "a", 3), ("s", "b", 5), ("a", "c", 2),
              ("b", "c", 1), ("c", "d", 4)]
 let graph = InlineGraph(edges: roads.map(Road.init))
 
-if let path = graph.shortestPath(from: "s", to: "d", using: .dijkstra(weight: .edge(\.cost))) {
+if let path = graph.shortestPath(from: "s", to: "d", using: .dijkstra(weight: .nonnegative(.edge(\.cost)))) {
     print(path.vertices) // ["s", "a", "c", "d"]
     print(path.edges.map(\.cost).reduce(0, +)) // 9
 }
@@ -43,7 +43,7 @@ let goal = GridGraph.Vertex(x: 9, y: 9)
 let gridPath = grid.shortestPath(
     from: .init(x: 0, y: 0),
     to: goal,
-    using: .aStar(weight: .uniform(1), heuristic: .init { cell, _ in
+    using: .aStar(weight: .nonnegative(.uniform(1)), heuristic: .init { cell, _ in
         abs(cell.x - goal.x) + abs(cell.y - goal.y)
     })
 )
@@ -107,19 +107,20 @@ cityNetwork.search(from: sanFrancisco, using: .dfs())
 cityNetwork.search(from: sanFrancisco, using: .bfs())
 
 // Shortest Paths - find optimal routes between cities
-cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .dijkstra(weight: .property(\.weight)))
-cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .aStar(weight: .property(\.weight), heuristic: .uniform(0)))
+// Dijkstra and its relatives need weights that are never negative, so signed types are marked with `.nonnegative`
+cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
+cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0)))
 cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .bellmanFord(weight: .property(\.weight)))
-cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .bidirectionalDijkstra(weight: .property(\.weight)))
+cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .bidirectionalDijkstra(weight: .nonnegative(.property(\.weight))))
 cityNetwork.shortestPaths(from: sanFrancisco, using: .spfa(weight: .property(\.weight)))
 
 // K Shortest Paths - find multiple alternative routes
-cityNetwork.kShortestPaths(from: sanFrancisco, to: denver, k: 3, using: .yen(weight: .property(\.weight)))
+cityNetwork.kShortestPaths(from: sanFrancisco, to: denver, k: 3, using: .yen(weight: .nonnegative(.property(\.weight))))
 
 // Contraction Hierarchy - preprocess once for repeated fast queries on large graphs
-let ch = cityNetwork.contractionHierarchy(weight: .property(\.weight))
+let ch = cityNetwork.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
 ch.shortestPath(from: sanFrancisco, to: denver)
-cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .contractionHierarchy(weight: .property(\.weight)))
+cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: .contractionHierarchy(weight: .nonnegative(.property(\.weight))))
 
 // All-Pairs Shortest Paths - distances between all city pairs
 cityNetwork.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
@@ -445,7 +446,7 @@ let strong = g.strongProduct(with: h)
 let lexicographic = g.lexicographicProduct(with: h)
 
 // Products work with any graph and support traversal, shortest paths, etc.
-let path = cartesian.shortestPath(from: Pair(0, 0), to: Pair(2, 2), using: .dijkstra(weight: .uniform(1)))
+let path = cartesian.shortestPath(from: Pair(0, 0), to: Pair(2, 2), using: .dijkstra(weight: .nonnegative(.uniform(1))))
 ```
 
 ### Contraction Hierarchy
@@ -454,7 +455,7 @@ Contraction Hierarchy preprocesses a graph once for very fast repeated shortest-
 
 ```swift
 // One-time preprocessing — build the hierarchy
-let ch = cityNetwork.contractionHierarchy(weight: .property(\.weight))
+let ch = cityNetwork.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
 
 // Many fast queries on the same hierarchy
 let path1 = ch.shortestPath(from: sanFrancisco, to: denver)
@@ -462,12 +463,12 @@ let path2 = ch.shortestPath(from: losAngeles, to: phoenix)
 
 // Alternatively, use the algorithm adapter for seamless integration
 // (preprocessing happens lazily on the first call and is cached)
-let lazyAlgorithm: ContractionHierarchyAlgorithm<AdjacencyList, Double> = .contractionHierarchy(weight: .property(\.weight))
+let lazyAlgorithm: ContractionHierarchyAlgorithm<AdjacencyList, Nonnegative<Double>> = .contractionHierarchy(weight: .nonnegative(.property(\.weight)))
 cityNetwork.shortestPath(from: sanFrancisco, to: denver, using: lazyAlgorithm)
 
 // Custom contraction order (optional): lower ranks are contracted first
 let chOrdered = cityNetwork.contractionHierarchy(
-    weight: .property(\.weight),
+    weight: .nonnegative(.property(\.weight)),
     vertexRank: { cityNetwork[$0].population }
 )
 ```

@@ -37,6 +37,8 @@ public struct MyShortestPath<
 
 Use ``CostDefinition`` for edge weights instead of taking a raw `KeyPath` or closure — that gives callers `.property(\.weight)`, `.uniform(1)`, or a fully custom closure for free.
 
+An algorithm that is only correct without negative weights takes an `EdgeWeight: NonnegativeWeight` instead, declares `typealias Weight = EdgeWeight.Distance`, and reads `weight.costToExplore(edge, graph).distance`. Callers then cannot pass an `Int` or `Double` weight unless they mark it. See ``NonnegativeWeight``.
+
 ## Step 2 — Implement the algorithm's logic
 
 Provide the protocol's required method(s), publishing typed events at the state transitions an observer would care about:

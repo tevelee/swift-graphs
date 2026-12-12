@@ -95,16 +95,19 @@ import Testing
                 }
             ),
             (
-                "shortestPath(from: source, to: target, using: .dijkstra(weight: weight))?.edges",
-                { "\(graph.shortestPath(from: source, to: target, using: .dijkstra(weight: built.weight))?.edges.map(built.id) ?? [])" }
+                "shortestPath(from: source, to: target, using: .dijkstra(weight: .nonnegative(weight)))?.edges",
+                { "\(graph.shortestPath(from: source, to: target, using: .dijkstra(weight: .nonnegative(built.weight)))?.edges.map(built.id) ?? [])" }
             ),
             (
-                "shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: weight))?.edges",
-                { "\(graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: built.weight))?.edges.map(built.id) ?? [])" }
+                "shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: .nonnegative(weight)))?.edges",
+                {
+                    let path = graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: .nonnegative(built.weight)))
+                    return "\(path?.edges.map(built.id) ?? [])"
+                }
             ),
             (
-                "kShortestPaths(from: source, to: target, k: 4, using: .yen(weight: weight))",
-                { "\(graph.kShortestPaths(from: source, to: target, k: 4, using: .yen(weight: built.weight)).map { $0.edges.map(built.id) })" }
+                "kShortestPaths(from: source, to: target, k: 4, using: .yen(weight: .nonnegative(weight)))",
+                { "\(graph.kShortestPaths(from: source, to: target, k: 4, using: .yen(weight: .nonnegative(built.weight))).map { $0.edges.map(built.id) })" }
             ),
             (
                 "allPaths(from: source, to: target, maxLength: 4)",

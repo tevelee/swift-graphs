@@ -15,17 +15,19 @@
 
     /// The queue and relaxation state for a single lazy, nonnegative-weight search.
     @usableFromInline
-    struct WeightedSearchState<G: IncidenceGraph, Weight: AdditiveArithmetic & Comparable>
+    struct WeightedSearchState<G: IncidenceGraph, EdgeWeight: NonnegativeWeight>
     where G.VertexDescriptor: Hashable {
+        @usableFromInline typealias Weight = EdgeWeight.Distance
+
         @usableFromInline let graph: G
         @usableFromInline let source: G.VertexDescriptor
-        @usableFromInline let weight: CostDefinition<G, Weight>
-        @usableFromInline var queue = PriorityQueue<Dijkstra<G, Weight>.PriorityItem>()
+        @usableFromInline let weight: CostDefinition<G, EdgeWeight>
+        @usableFromInline var queue = PriorityQueue<Dijkstra<G, EdgeWeight>.PriorityItem>()
         @usableFromInline var settled = Set<G.VertexDescriptor>()
         @usableFromInline var labels = WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
 
         @inlinable
-        init(graph: G, source: G.VertexDescriptor, weight: CostDefinition<G, Weight>, initialDistance: Weight = .zero) {
+        init(graph: G, source: G.VertexDescriptor, weight: CostDefinition<G, EdgeWeight>, initialDistance: Weight = .zero) {
             self.graph = graph
             self.source = source
             self.weight = weight
@@ -49,7 +51,7 @@
                     guard let next = graph.destination(of: edge) else { continue }
                     if skippingSettledDestinations && settled.contains(next) { continue }
 
-                    let cost = item.cost + weight.costToExplore(edge, graph)
+                    let cost = item.cost + weight.costToExplore(edge, graph).distance
                     if cost < labels.distance(to: next), case .finite(let value) = cost {
                         labels.record(value, at: next, via: edge)
                         queue.enqueue(.init(vertex: next, cost: cost))

@@ -8,11 +8,11 @@
         /// - Parameter weight: The cost definition for edge weights
         /// - Returns: A backtracking Dijkstra algorithm instance
         @inlinable
-        public static func backtrackingDijkstra<Graph: IncidenceGraph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
+        public static func backtrackingDijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, EdgeWeight>
         ) -> Self
         where
-            Self == BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, Weight>,
+            Self == BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight>,
             Graph.VertexDescriptor: Hashable
         {
             .init(weight: weight)
@@ -28,11 +28,11 @@
         /// - Parameter weight: The cost definition for edge weights
         /// - Returns: A backtracking Dijkstra algorithm instance
         @inlinable
-        public static func backtrackingDijkstra<Graph: IncidenceGraph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
+        public static func backtrackingDijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, EdgeWeight>
         ) -> Self
         where
-            Self == BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, Weight>,
+            Self == BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight>,
             Graph.VertexDescriptor: Hashable
         {
             .init(weight: weight)
@@ -42,22 +42,25 @@
     /// An all shortest paths algorithm based on backtracking Dijkstra.
     public struct BacktrackingDijkstraAllShortestPathsAlgorithm<
         Graph: IncidenceGraph,
-        Weight: AdditiveArithmetic & Comparable
+        EdgeWeight: NonnegativeWeight
     >: AllShortestPathsUntilAlgorithm
     where
         Graph.VertexDescriptor: Hashable
     {
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
+
         /// The event type for observing algorithm progress.
-        public typealias Event = BacktrackingDijkstra<Graph, Weight>.Event
+        public typealias Event = BacktrackingDijkstra<Graph, EdgeWeight>.Event
 
         /// The cost definition for edge weights.
-        public let weight: CostDefinition<Graph, Weight>
+        public let weight: CostDefinition<Graph, EdgeWeight>
 
         /// Creates a backtracking Dijkstra all shortest paths algorithm.
         ///
         /// - Parameter weight: The cost definition for edge weights
         @inlinable
-        public init(weight: CostDefinition<Graph, Weight>) {
+        public init(weight: CostDefinition<Graph, EdgeWeight>) {
             self.weight = weight
         }
 

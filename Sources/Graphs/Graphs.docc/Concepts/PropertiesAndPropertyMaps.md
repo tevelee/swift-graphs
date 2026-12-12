@@ -56,13 +56,13 @@ struct Fares: PropertyMap {
 
 var fares = IndexedPropertyMap(count: connections.count, repeating: Int?.none, index: \Stop.index)
 routes.shortestDistances(
-    from: start, storingIn: &fares, using: .dijkstra(weight: .map(Fares()))
+    from: start, storingIn: &fares, using: .dijkstra(weight: .nonnegative(.map(Fares())))
 )
 precondition(fares[end] == 2 && fares[isolated] == nil)
 ```
 
 When an edge descriptor already carries the cost, pass its field directly with
-`.dijkstra(weight: .edge(\.minutes))`. The same factory accepts a closure that
+`.dijkstra(weight: .nonnegative(.edge(\.minutes)))`. The same factory accepts a closure that
 computes a cost from the descriptor.
 
 Use ``IndexedPropertyMap`` when you can assign each key a stable slot in
@@ -83,7 +83,7 @@ unit costs in algorithms that accept those inputs.
 ```swift
 let transit = InlineGraph(edges: [(0, 2), (0, 1), (1, 2)])
 let tariffs = [SimpleEdge(source: 0, destination: 2): 9]
-let prices = transit.shortestDistances(from: 0, using: .dijkstra(weight: .map(tariffs, default: 1)))
+let prices = transit.shortestDistances(from: 0, using: .dijkstra(weight: .nonnegative(.map(tariffs, default: 1))))
 precondition(prices[2] == 2)
 ```
 
@@ -98,7 +98,7 @@ and uses the original rates for the rest.
 let standard = DictionaryPropertyMap(tariffs, defaultValue: 1)
 let express = SimpleEdge(source: 0, destination: 2)
 let discounted = standard.overriding([express: 1])
-let salePrices = transit.shortestDistances(from: 0, using: .dijkstra(weight: .map(discounted)))
+let salePrices = transit.shortestDistances(from: 0, using: .dijkstra(weight: .nonnegative(.map(discounted))))
 precondition(salePrices[2] == 1 && standard[express] == 9)
 ```
 
@@ -144,7 +144,7 @@ let b = roads.addVertex()
 if let road = roads.addEdge(from: a, to: b) {
     let fare = CostDefinition<AdjacencyList, Int>.map([road: 7], default: 1)
     let walk = roads.undirected()
-    let distances = walk.shortestDistances(from: b, using: .dijkstra(weight: walk.costFromBase(fare)))
+    let distances = walk.shortestDistances(from: b, using: .dijkstra(weight: .nonnegative(walk.costFromBase(fare))))
     precondition(distances[a] == 7)
 }
 ```

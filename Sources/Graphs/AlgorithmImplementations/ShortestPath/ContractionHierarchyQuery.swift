@@ -13,7 +13,7 @@
         // MARK: - Priority Queue Item
 
         struct CHQueryItem: Comparable {
-            let cost: W
+            let cost: Weight
             let vertex: Vertex
             let isForward: Bool
             static func < (lhs: Self, rhs: Self) -> Bool { lhs.cost < rhs.cost }
@@ -37,18 +37,18 @@
                 return Path(source: source, destination: destination, vertices: [source], edges: [])
             }
 
-            var fwdDist: [Vertex: W] = [source: W.zero]
-            var bwdDist: [Vertex: W] = [destination: W.zero]
+            var fwdDist: [Vertex: Weight] = [source: Weight.zero]
+            var bwdDist: [Vertex: Weight] = [destination: Weight.zero]
             var fwdPred: [Vertex: CHEdge] = [:]  // edge arriving at key vertex (forward)
             var bwdPred: [Vertex: CHEdge] = [:]  // edge departing key vertex toward destination (backward)
             var fwdSettled: Set<Vertex> = []
             var bwdSettled: Set<Vertex> = []
 
             var queue = PriorityQueue<CHQueryItem>()
-            queue.enqueue(CHQueryItem(cost: W.zero, vertex: source, isForward: true))
-            queue.enqueue(CHQueryItem(cost: W.zero, vertex: destination, isForward: false))
+            queue.enqueue(CHQueryItem(cost: Weight.zero, vertex: source, isForward: true))
+            queue.enqueue(CHQueryItem(cost: Weight.zero, vertex: destination, isForward: false))
 
-            var bestCost: W?
+            var bestCost: Weight?
             var meetingVertex: Vertex?
 
             while let item = queue.dequeue() {
@@ -109,19 +109,19 @@
         /// map allocation and shortcut unpacking.
         ///
         /// - Returns: The minimum cost, or `nil` if `destination` is unreachable from `source`.
-        public func shortestDistance(from source: Vertex, to destination: Vertex) -> W? {
-            guard source != destination else { return W.zero }
+        public func shortestDistance(from source: Vertex, to destination: Vertex) -> Weight? {
+            guard source != destination else { return Weight.zero }
 
-            var fwdDist: [Vertex: W] = [source: W.zero]
-            var bwdDist: [Vertex: W] = [destination: W.zero]
+            var fwdDist: [Vertex: Weight] = [source: Weight.zero]
+            var bwdDist: [Vertex: Weight] = [destination: Weight.zero]
             var fwdSettled: Set<Vertex> = []
             var bwdSettled: Set<Vertex> = []
 
             var queue = PriorityQueue<CHQueryItem>()
-            queue.enqueue(CHQueryItem(cost: W.zero, vertex: source, isForward: true))
-            queue.enqueue(CHQueryItem(cost: W.zero, vertex: destination, isForward: false))
+            queue.enqueue(CHQueryItem(cost: Weight.zero, vertex: source, isForward: true))
+            queue.enqueue(CHQueryItem(cost: Weight.zero, vertex: destination, isForward: false))
 
-            var bestCost: W?
+            var bestCost: Weight?
 
             while let item = queue.dequeue() {
                 let v = item.vertex
@@ -162,15 +162,15 @@
 
         private func expandForward(
             from v: Vertex,
-            cost d: W,
-            fwdDist: inout [Vertex: W],
+            cost d: Weight,
+            fwdDist: inout [Vertex: Weight],
             fwdPred: inout [Vertex: CHEdge],
             queue: inout PriorityQueue<CHQueryItem>
         ) {
             let vLevel = vertexLevel[v, default: -1]
             for e in graph.outgoingEdges(of: v) {
                 guard let nb = graph.destination(of: e), vertexLevel[nb, default: -1] > vLevel else { continue }
-                let nc = d + weight.costToExplore(e, graph)
+                let nc = d + weight.costToExplore(e, graph).distance
                 if fwdDist[nb].map({ nc < $0 }) ?? true {
                     fwdDist[nb] = nc
                     fwdPred[nb] = .original(e)
@@ -190,15 +190,15 @@
 
         private func expandBackward(
             from v: Vertex,
-            cost d: W,
-            bwdDist: inout [Vertex: W],
+            cost d: Weight,
+            bwdDist: inout [Vertex: Weight],
             bwdPred: inout [Vertex: CHEdge],
             queue: inout PriorityQueue<CHQueryItem>
         ) {
             let vLevel = vertexLevel[v, default: -1]
             for e in graph.incomingEdges(of: v) {
                 guard let nb = graph.source(of: e), vertexLevel[nb, default: -1] > vLevel else { continue }
-                let nc = d + weight.costToExplore(e, graph)
+                let nc = d + weight.costToExplore(e, graph).distance
                 if bwdDist[nb].map({ nc < $0 }) ?? true {
                     bwdDist[nb] = nc
                     bwdPred[nb] = .original(e)
@@ -218,14 +218,14 @@
 
         private func expandForward(
             from v: Vertex,
-            cost d: W,
-            fwdDist: inout [Vertex: W],
+            cost d: Weight,
+            fwdDist: inout [Vertex: Weight],
             queue: inout PriorityQueue<CHQueryItem>
         ) {
             let vLevel = vertexLevel[v, default: -1]
             for e in graph.outgoingEdges(of: v) {
                 guard let nb = graph.destination(of: e), vertexLevel[nb, default: -1] > vLevel else { continue }
-                let nc = d + weight.costToExplore(e, graph)
+                let nc = d + weight.costToExplore(e, graph).distance
                 if fwdDist[nb].map({ nc < $0 }) ?? true {
                     fwdDist[nb] = nc
                     queue.enqueue(CHQueryItem(cost: nc, vertex: nb, isForward: true))
@@ -243,14 +243,14 @@
 
         private func expandBackward(
             from v: Vertex,
-            cost d: W,
-            bwdDist: inout [Vertex: W],
+            cost d: Weight,
+            bwdDist: inout [Vertex: Weight],
             queue: inout PriorityQueue<CHQueryItem>
         ) {
             let vLevel = vertexLevel[v, default: -1]
             for e in graph.incomingEdges(of: v) {
                 guard let nb = graph.source(of: e), vertexLevel[nb, default: -1] > vLevel else { continue }
-                let nc = d + weight.costToExplore(e, graph)
+                let nc = d + weight.costToExplore(e, graph).distance
                 if bwdDist[nb].map({ nc < $0 }) ?? true {
                     bwdDist[nb] = nc
                     queue.enqueue(CHQueryItem(cost: nc, vertex: nb, isForward: false))

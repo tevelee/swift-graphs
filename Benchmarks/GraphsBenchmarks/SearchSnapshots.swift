@@ -8,9 +8,9 @@ func registerSearchSnapshotBenchmarks() {
 
     for count in [1_000, 4_000] {
         let corridor = GridGraph(width: count, height: 1, allowedDirections: [.right])
-        let dijkstra = Dijkstra(on: corridor, from: source, edgeWeight: weight)
-        let aStar = AStar(on: corridor, from: source, edgeWeight: weight, heuristic: .uniform(UInt.zero), calculateTotalCost: +)
-        let uniform = UniformCostSearch(on: corridor, from: source, edgeWeight: weight)
+        let dijkstra = Dijkstra(on: corridor, from: source, edgeWeight: .nonnegative(weight))
+        let aStar = AStar(on: corridor, from: source, edgeWeight: .nonnegative(weight), heuristic: .uniform(UInt.zero), calculateTotalCost: +)
+        let uniform = UniformCostSearch(on: corridor, from: source, edgeWeight: .nonnegative(weight))
         let dfs = DepthFirstSearch(on: corridor, from: source)
 
         Benchmark("Snapshots/Dijkstra/previous-\(count)", configuration: configuration) { _ in keepPreviousVisit(dijkstra) }

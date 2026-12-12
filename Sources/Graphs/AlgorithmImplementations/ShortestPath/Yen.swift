@@ -9,19 +9,22 @@
     /// - Complexity: O(K * V * (E + V log V)) where K is the number of paths, V is the number of vertices, and E is the number of edges
     public struct Yen<
         Graph: IncidenceGraph,
-        Weight: AdditiveArithmetic & Comparable
+        EdgeWeight: NonnegativeWeight
     >
     where
         Graph.VertexDescriptor: Hashable,
         Graph.EdgeDescriptor: Hashable
     {
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
+
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
         @usableFromInline
-        let edgeWeight: CostDefinition<Graph, Weight>
+        let edgeWeight: CostDefinition<Graph, EdgeWeight>
 
         /// A priority queue item for Yen's algorithm.
         public struct PriorityItem {
@@ -93,7 +96,7 @@
         /// - Parameter edgeWeight: The cost definition for edge weights.
         @inlinable
         public init(
-            edgeWeight: CostDefinition<Graph, Weight>
+            edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) {
             self.edgeWeight = edgeWeight
         }
@@ -142,7 +145,7 @@
                     )
                     // Seed the spur with its prefix cost so floating-point weights accumulate
                     // in the same order as the edges of the complete path.
-                    let iterator = Dijkstra<FilteredGraphView<Graph>, Weight>.Iterator(
+                    let iterator = Dijkstra<FilteredGraphView<Graph>, EdgeWeight>.Iterator(
                         graph: view,
                         source: spur,
                         edgeWeight: view.costFromBase(edgeWeight),
@@ -159,7 +162,7 @@
 
                     let rootEdge = previous.edges[index]
                     rootVertices.insert(spur)
-                    rootCost += edgeWeight.costToExplore(rootEdge, graph)
+                    rootCost += edgeWeight.costToExplore(rootEdge, graph).distance
                     matchingPrefix.removeAll { $0.edges[index] != rootEdge || $0.edges.count == index + 1 }
                 }
 

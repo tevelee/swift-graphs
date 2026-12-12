@@ -5,9 +5,9 @@
         /// - Parameter edgeWeight: The cost definition for edge weights.
         /// - Returns: A uniform cost search algorithm instance.
         @inlinable
-        public static func uniformCostSearch<Graph, Weight>(
-            edgeWeight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == UniformCostSearchAlgorithm<Graph, Weight> {
+        public static func uniformCostSearch<Graph, EdgeWeight: NonnegativeWeight>(
+            edgeWeight: CostDefinition<Graph, EdgeWeight>
+        ) -> Self where Self == UniformCostSearchAlgorithm<Graph, EdgeWeight> {
             .init(edgeWeight: edgeWeight)
         }
     }
@@ -20,21 +20,23 @@
     /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
     public struct UniformCostSearchAlgorithm<
         Graph: IncidenceGraph,
-        Weight: AdditiveArithmetic & Comparable
+        EdgeWeight: NonnegativeWeight
     >: SearchAlgorithm
     where
         Graph.VertexDescriptor: Hashable
     {
-        public typealias Event = UniformCostSearch<Graph, Weight>.Event
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
+        public typealias Event = UniformCostSearch<Graph, EdgeWeight>.Event
 
         /// The cost definition for edge weights.
-        public let edgeWeight: CostDefinition<Graph, Weight>
+        public let edgeWeight: CostDefinition<Graph, EdgeWeight>
 
         /// Creates a new uniform cost search algorithm.
         ///
         /// - Parameter edgeWeight: The cost definition for edge weights.
         @inlinable
-        public init(edgeWeight: CostDefinition<Graph, Weight>) {
+        public init(edgeWeight: CostDefinition<Graph, EdgeWeight>) {
             self.edgeWeight = edgeWeight
         }
 
@@ -50,7 +52,7 @@
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> ObservedAlgorithm<UniformCostSearch<Graph, Weight>> {
+        ) -> ObservedAlgorithm<UniformCostSearch<Graph, EdgeWeight>> {
             UniformCostSearch(on: graph, from: source, edgeWeight: edgeWeight)
                 .observing { event in observation?.receive(event) }
         }

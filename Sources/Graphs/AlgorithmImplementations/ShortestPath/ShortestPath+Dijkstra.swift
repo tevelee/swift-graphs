@@ -5,9 +5,9 @@
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A Dijkstra shortest path algorithm instance.
         @inlinable
-        public static func dijkstra<Graph: IncidenceGraph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DijkstraShortestPathAlgorithm<Graph, Weight>, Graph.VertexDescriptor: Hashable {
+        public static func dijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, EdgeWeight>
+        ) -> Self where Self == DijkstraShortestPathAlgorithm<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
     }
@@ -16,8 +16,8 @@
         /// Searches for the closest goal using nonnegative edge costs.
         @_disfavoredOverload
         @inlinable
-        public static func dijkstra<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self
-        where Self == DijkstraShortestPathAlgorithm<Graph, Weight>, Graph.VertexDescriptor: Hashable {
+        public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
+        where Self == DijkstraShortestPathAlgorithm<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
     }
@@ -28,9 +28,9 @@
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A Dijkstra shortest path algorithm instance.
         @inlinable
-        public static func dijkstra<Graph: IncidenceGraph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DijkstraShortestPathAlgorithm<Graph, Weight>, Graph.VertexDescriptor: Hashable {
+        public static func dijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, EdgeWeight>
+        ) -> Self where Self == DijkstraShortestPathAlgorithm<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
     }
@@ -43,8 +43,11 @@
     /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
     public struct DijkstraShortestPathAlgorithm<
         Graph: IncidenceGraph,
-        Weight: AdditiveArithmetic & Comparable
+        EdgeWeight: NonnegativeWeight
     > {
+        /// The type in which weights add up to the distance of a route.
+        public typealias Weight = EdgeWeight.Distance
+
         /// An event emitted while Dijkstra's algorithm runs.
         public enum Event {
             /// A vertex was removed from the priority queue for examination.
@@ -60,13 +63,13 @@
         }
 
         /// The cost definition for edge weights.
-        public let weight: CostDefinition<Graph, Weight>
+        public let weight: CostDefinition<Graph, EdgeWeight>
 
         /// Creates a new Dijkstra shortest path algorithm.
         ///
         /// - Parameter weight: The cost definition for edge weights.
         @inlinable
-        public init(weight: CostDefinition<Graph, Weight>) {
+        public init(weight: CostDefinition<Graph, EdgeWeight>) {
             self.weight = weight
         }
     }
@@ -97,7 +100,7 @@
             until isGoal: (Graph.VertexDescriptor) -> Bool,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> Dijkstra<Graph, Weight>.Result? {
+        ) -> Dijkstra<Graph, EdgeWeight>.Result? {
             let search = Dijkstra(on: graph, from: source, edgeWeight: weight)
             return IteratorSequence(search.makeIterator(observation: observation)).first { isGoal($0.currentVertex) }
         }
@@ -122,8 +125,8 @@
         /// Computes distances for nonnegative edge weights using Dijkstra's algorithm.
         @_disfavoredOverload
         @inlinable
-        public static func dijkstra<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self
-        where Self == DijkstraShortestPathAlgorithm<Graph, Weight> {
+        public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
+        where Self == DijkstraShortestPathAlgorithm<Graph, EdgeWeight> {
             .init(weight: weight)
         }
     }
@@ -131,8 +134,7 @@
     extension DijkstraShortestPathAlgorithm: ShortestDistancesAlgorithm {
         public typealias Distance = Weight
 
-        /// Uses the supplied map for tentative and final distances. Each reachable edge must
-        /// have nonnegative cost. Initially every vertex must map to nil.
+        /// Uses the supplied map for tentative and final distances. Initially every vertex must map to nil.
         @inlinable
         public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Weight?>>(
             from source: Graph.VertexDescriptor,
@@ -163,9 +165,7 @@
                 for edge in graph.outgoingEdges(of: entry.vertex) {
                     observation?.receive(.edgeExamined(edge))
                     guard let next = graph.destination(of: edge) else { continue }
-                    let cost = weight.costToExplore(edge, graph)
-                    precondition(cost >= .zero, "Dijkstra requires nonnegative edge weights")
-                    let candidate = entry.distance + cost
+                    let candidate = entry.distance + weight.costToExplore(edge, graph).distance
                     if let known = distances[next], known <= candidate {
                         observation?.receive(.edgeNotRelaxed(edge))
                         continue
@@ -210,7 +210,7 @@
 
         /// Returns a successful edge relaxation carried by the event.
         @inlinable
-        public static func relaxation(from event: Self) -> EdgeRelaxation<Graph.EdgeDescriptor, Weight>? {
+        public static func relaxation(from event: Self) -> EdgeRelaxation<Graph.EdgeDescriptor, EdgeWeight.Distance>? {
             guard case .edgeRelaxed(let relaxation) = event else { return nil }
             return relaxation
         }

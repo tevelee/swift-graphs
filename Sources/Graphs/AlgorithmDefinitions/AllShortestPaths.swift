@@ -129,7 +129,7 @@ extension IncidenceGraph {
         ///   - weight: The cost definition for edge weights
         /// - Returns: An array of all paths with the minimum cost
         @inlinable
-        public func allShortestPaths<Weight: AdditiveArithmetic & Comparable>(
+        public func allShortestPaths<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
             until condition: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>
@@ -146,7 +146,7 @@ extension IncidenceGraph {
         ///   - weight: The cost definition for edge weights
         /// - Returns: An array of all paths with the minimum cost
         @inlinable
-        public func allShortestPaths<Weight: AdditiveArithmetic & Comparable>(
+        public func allShortestPaths<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>

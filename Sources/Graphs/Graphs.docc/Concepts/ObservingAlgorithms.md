@@ -13,7 +13,7 @@ var examinedVertices: [AdjacencyList.VertexDescriptor] = []
 let path = graph.shortestPath(
     from: source,
     to: destination,
-    using: .dijkstra(weight: .property(\.weight))
+    using: .dijkstra(weight: .nonnegative(.property(\.weight)))
         .observing(.vertexExamined) { vertex in
             examinedVertices.append(vertex)
         }

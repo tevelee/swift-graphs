@@ -41,7 +41,7 @@ struct PropertyCostTests {
             roads.addEdge(from: start, to: detour) { $0.toll = 2 }
             roads.addEdge(from: detour, to: end) { $0.toll = 3 }
 
-            let path = roads.shortestPath(from: start, to: end, using: .dijkstra(weight: .property(\.toll)))
+            let path = roads.shortestPath(from: start, to: end, using: .dijkstra(weight: .nonnegative(.property(\.toll))))
 
             #expect(path?.vertices == [start, detour, end])
         }

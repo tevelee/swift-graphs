@@ -26,7 +26,7 @@
     where
         Graph.VertexDescriptor: Hashable
     {
-        public typealias Event = AStar<Graph, Int, HScore, HScore>.Event
+        public typealias Event = AStar<Graph, UInt, HScore, HScore>.Event
 
         /// The heuristic function used to guide the traversal.
         public let heuristic: Heuristic<Graph, HScore>

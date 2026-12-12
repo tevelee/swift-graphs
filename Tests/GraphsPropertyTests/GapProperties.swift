@@ -31,7 +31,11 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
                 let built = Built(spec)
                 let ids = built.vertexIDs
                 let heuristic = Heuristic<AdjacencyList, Double> { vertex, _ in estimates[ids[vertex]!] }
-                let path = built.graph.shortestPath(from: built.vertices[s], to: built.vertices[t], using: .aStar(weight: built.weight, heuristic: heuristic))
+                let path = built.graph.shortestPath(
+                    from: built.vertices[s],
+                    to: built.vertices[t],
+                    using: .aStar(weight: .nonnegative(built.weight), heuristic: heuristic)
+                )
                 let expected = spec.distances(from: s)[t]
                 #expect((path != nil) == (expected != nil), "existence")
                 if let path {

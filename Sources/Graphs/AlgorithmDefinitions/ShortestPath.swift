@@ -23,8 +23,8 @@ extension IncidenceGraph {
         /// Finds the shortest path between two vertices using Dijkstra's algorithm as the default.
         /// This is the most commonly used and efficient algorithm for non-negative edge weights.
         ///
-        /// - Important: All edge weights must be non-negative. For graphs with negative edge weights,
-        ///   use `.bellmanFord` or `.spfa` instead; passing negative weights here produces incorrect results.
+        /// - Important: The weight type cannot hold negative values. Mark weights of a signed type with
+        ///   ``CostDefinition/nonnegative(_:)``. For graphs with negative edge weights, use `.bellmanFord` or `.spfa` instead.
         ///
         /// - Parameters:
         ///   - source: The starting vertex
@@ -32,7 +32,7 @@ extension IncidenceGraph {
         ///   - weight: The cost definition for edge weights
         /// - Returns: The shortest path, or `nil` if no path exists
         @inlinable
-        public func shortestPath<Weight: AdditiveArithmetic & Comparable>(
+        public func shortestPath<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
