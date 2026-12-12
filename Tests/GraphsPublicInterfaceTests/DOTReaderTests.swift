@@ -234,6 +234,7 @@
         @Test(arguments: [
             "digraph { a -> b", "digraph { { a }", "a -> b", "digraph a -> b }", "digraph { a -> }", "digraph { a -> ; b }", "digraph { -> a }",
             "digraph { a [label=x }", "digraph { a [label=\"x] }", "digraph { a [label=<x] }", "digraph { a ] }", "digraph { a b = }",
+            "digraph { a } /* unfinished",
             "digraph { a } }", "digraph { a } digraph { b }", "digraph { subgraph s }", "digraph { a: -> b }", "digraph { a /* b }",
         ])
         func malformedTextIsRefused(dot: String) {

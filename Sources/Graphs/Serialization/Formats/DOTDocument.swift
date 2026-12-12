@@ -292,9 +292,11 @@
                 } else if isPair("/", "/", at: index) || (characters[index] == "#" && isAtLineStart) {
                     while index < characters.count, !isLineBreak(characters[index]) { index += 1 }
                 } else if isPair("/", "*", at: index) {
-                    index += 2
-                    while index < characters.count, !isPair("*", "/", at: index) { index += 1 }
-                    index = min(index + 2, characters.count)
+                    var end = index + 2
+                    while end < characters.count, !isPair("*", "/", at: end) { end += 1 }
+                    // Leave an unfinished comment at its opening slash so the parser rejects it.
+                    guard end < characters.count else { return }
+                    index = end + 2
                 } else {
                     return
                 }
