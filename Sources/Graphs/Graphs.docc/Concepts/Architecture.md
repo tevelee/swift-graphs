@@ -621,22 +621,29 @@ Sources/Graphs/
 │   ├── AdjacencyList.swift
 │   ├── AdjacencyMatrix.swift
 │   ├── GridGraph.swift
+│   ├── Views/                  # Wrappers and products
 │   └── Storage/
-│       ├── VertexStorage.swift
-│       └── EdgeStorage.swift
+│       ├── OrderedVertexStorage.swift
+│       └── OrderedEdgeStorage.swift
 ├── AlgorithmDefinitions/       # Layer 3
 │   ├── ShortestPath.swift
 │   ├── Traversal.swift
 │   ├── Coloring.swift
-│   └── ...
+│   ├── Condensation.swift
+│   └── Utils/
+│       ├── AlgorithmObservation.swift
+│       ├── Cost.swift
+│       └── CostDefinition.swift
 └── AlgorithmImplementations/   # Layer 4
     ├── ShortestPath/
     │   ├── Dijkstra.swift
     │   ├── AStar.swift
     │   └── BellmanFord.swift
+    ├── ShortestPathsForAllPairs/
+    ├── Orbit/
     ├── Traversal/
-    │   ├── BFS.swift
-    │   └── DFS.swift
+    │   ├── BreadthFirstSearch.swift
+    │   └── DepthFirstSearch.swift
     └── ...
 ```
 
