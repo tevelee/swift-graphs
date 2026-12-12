@@ -939,7 +939,7 @@ Detect cycles in graphs.
 **Best for:** Directed graphs
 
 ```swift
-let hasCycle = graph.hasCycle(using: .dfs())
+let hasCycle = graph.isCyclic(using: .dfs())
 ```
 
 **Characteristics:**
@@ -953,7 +953,7 @@ let hasCycle = graph.hasCycle(using: .dfs())
 **Best for:** Undirected graphs
 
 ```swift
-let hasCycle = graph.hasCycle(using: .unionFind())
+let hasCycle = graph.isCyclic(using: .unionFind())
 ```
 
 **Characteristics:**
@@ -961,6 +961,19 @@ let hasCycle = graph.hasCycle(using: .unionFind())
 - **Space Complexity:** O(V)
 - **Efficient:** For undirected graphs
 - **Online:** Can detect during edge addition
+
+### Finding a Cycle
+
+When a cycle is a mistake in the data, show which edges close it. The path starts and ends at the same vertex.
+
+```swift
+if let cycle = modules.findCycle() {
+    print(cycle.vertices.joined(separator: " → "))  // App → Feed → App
+}
+```
+
+On an undirected view, going back along the same edge does not count as a cycle. A failed
+`topologicalSort()` reports the vertices of one cycle in `cycleVertices`.
 
 ## Structural Properties
 
