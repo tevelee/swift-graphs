@@ -526,6 +526,22 @@ let sccs = graph.stronglyConnectedComponents(using: .kosaraju())
 - Prefer simple implementation
 - Performance difference negligible
 
+### Condensation
+
+**Best for:** Working with a graph that has cycles as if it had none
+
+```swift
+let clusters = imports.condensation()
+for key in clusters.topologicalSort().sortedVertices {
+    print(clusters[key] ?? [])  // The modules that import each other
+}
+```
+
+Each component becomes one vertex of an acyclic ``KeyedGraph``, whose value lists the members. The value of an edge
+lists every original edge between the two components. Pass `using:` to choose how the components are found.
+
+- **Time Complexity:** O(V + E)
+
 ## Articulation Points & Bridges
 
 Find critical vertices (cut vertices) and edges (bridges) whose removal disconnects the graph.

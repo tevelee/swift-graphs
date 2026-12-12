@@ -115,6 +115,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Strongly connected component**. A maximal set of **vertices** in which each can reach every other by following directed **edges**. With only A → B, A and B belong to separate strongly connected components.
 
+**Condensation**. The graph obtained by collapsing every **strongly connected component** into one **vertex**. It never has a cycle, so modules that import each other can be ordered as a group.
+
 **Articulation point**. A **vertex** whose removal, together with its incident **edges**, increases the number of connected components in an undirected graph. In A–B–C, B is the articulation point.
 
 **Bridge**. An **edge** whose removal increases the number of connected components in an undirected graph. Either of two **parallel edges** can be removed while the other still connects their endpoints.
