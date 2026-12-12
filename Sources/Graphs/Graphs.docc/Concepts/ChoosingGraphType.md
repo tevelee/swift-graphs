@@ -22,16 +22,7 @@ If you already own the storage, you can implement ``IncidenceGraph` to expose ou
 
 Use ``InlineGraph` when equality of a vertex means identity. A pair of strings is enough to get started. To preserve an isolated vertex, supply the vertices separately.
 
-```swift
-// Swift Graphs checkout, default traits
-import Graphs
-
-let departures = ["A": ["B", "C"], "B": ["C"]]
-let graph = InlineGraph(vertices: ["A", "B", "C", "D"]) { departures[$0, default: []] }
-precondition(graph.vertexCount == 4)
-precondition(graph.shortestPath(from: "A", to: "C")?.vertices == ["A", "C"])
-precondition(graph.shortestPath(from: "A", to: "D") == nil)
-```
+@Snippet(path: "Graphs/Snippets/IsolatedStation")
 
 Vertices must be hashable. Custom edges conform to ``EdgeProtocol` and can carry fields such as travel time. The edge-list initializer accepts edges without a hashing conformance. Adding a custom edge later requires equality. Equal edges share one descriptor, even when they occur multiple times. Give services unique IDs or use a keyed graph when you need to remove individual parallel services.
 
@@ -39,19 +30,7 @@ Vertices must be hashable. Custom edges conform to ``EdgeProtocol` and can carry
 
 Use ``KeyedGraph` when a name or ID stays the same while the record changes. Each vertex and edge has a value. Use `Void` and `()` when you need only identity. Each parallel edge has a distinct descriptor.
 
-```swift
-// Swift Graphs checkout, default traits
-import Graphs
-
-struct Module { var version: Int }
-var modules = KeyedGraph<String, Module, Void>()
-modules["App"] = Module(version: 1)
-modules["Core"] = Module(version: 4)
-modules.addEdge(from: "App", to: "Core", value: ())
-modules["Core"]?.version = 5
-let affected = modules.reversed().reachableVertices(from: "Core")
-precondition(affected == ["Core", "App"])
-```
+@Snippet(path: "Graphs/Snippets/ModuleDependencies")
 
 Updating a record preserves its edges. Assigning `nil` to a key removes the vertex and its incident edges. Incoming edges are indexed. To minimize the value stored on a keyed edge, use `weight: .nonnegativeValue(\.self)` when every cost is nonnegative.
 
@@ -59,17 +38,7 @@ Updating a record preserves its edges. Assigning `nil` to a key removes the vert
 
 Use ``AdjacencyList` when the library should allocate descriptors. Store them with your application records. Keep descriptors with the graph that created them.
 
-```swift
-// Swift Graphs checkout, default traits
-import Graphs
-
-var flights = AdjacencyList()
-let home = flights.addVertex()
-let hub = flights.addVertex()
-flights.addEdge(from: home, to: hub)
-flights.addEdge(from: home, to: hub)
-precondition(flights.edgeCount == 2 && flights.outDegree(of: home) == 2)
-```
+@Snippet(path: "Graphs/Snippets/ParallelFlights")
 
 The default list caches incoming and outgoing edges and stores typed properties. Use <doc:PropertiesAndPropertyMaps> to attach data. The configurable ``StorageBackedAdjacencyList` lets you change the storage while retaining the same graph operations. See <doc:ChoosingStorageBackend>.
 
@@ -79,17 +48,7 @@ The list, inline and keyed representations take O(V + E) storage. For a dense gr
 
 Use ``LazyIncidenceGraph` when you can compute successors cheaply or the search space is too large to enumerate. Limit searches on an infinite space to reachable goals or a finite region.
 
-```swift
-// Swift Graphs checkout, default traits
-import Graphs
-
-let tasks = LazyIncidenceGraph { (task: String) in task == "compile" ? ["link"] : [] }
-precondition(tasks.unweightedDistance(from: "compile", to: "link") == 1)
-
-let project = tasks.withVertices(["link", "lint", "compile"])
-let order = project.topologicalSort()
-precondition(order.isValid && order.sortedVertices.count == 3)
-```
+@Snippet(path: "Graphs/Snippets/LazyTasks")
 
 The Connectivity trait supplies topological sorting. Supply each vertex once, including isolated tasks. The view relies on you to provide a complete list.
 

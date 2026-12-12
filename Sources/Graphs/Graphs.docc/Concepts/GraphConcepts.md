@@ -415,19 +415,7 @@ Core operations require no optional traits. The default installation also includ
 
 A graph of dependencies can compute outgoing edges without knowing every task. For a build order, supply the finite vertex list. For Bellman–Ford, also capture the edges.
 
-```swift
-// Swift Graphs checkout, default traits
-import Graphs
-
-let next = LazyIncidenceGraph { (v: String) in v == "compile" ? ["link"] : [] }
-let tasks = next.withVertices(["compile", "link", "lint"])
-precondition(tasks.topologicalSort().isValid)
-let groups = tasks.stronglyConnectedComponents(using: .tarjan())
-precondition(groups.componentCount == 3)
-let listed = tasks.snapshot()
-let path = listed.shortestPath(from: "compile", to: "link", using: .bellmanFord(weight: .uniform(1)))
-precondition(path?.edges.count == 1)
-```
+@Snippet(path: "Graphs/Snippets/ListDependencies")
 
 An `InlineGraph` can also use Tarjan directly. If you need `reversed()` or `undirected()`, choose a keyed graph or adjacency list when constructing the network. A snapshot provides enumeration and retains outgoing direction. Filtering preserves vertex lists, edge lists and incoming access when the base supplies them. A Cartesian product needs incoming access in both factors to provide it on the product.
 

@@ -24,15 +24,16 @@ In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package depende
 How many train rides does it take to get from London to Rome? Each pair is a one-way connection.
 
 ```swift
-// Swift Graphs 0.8.0 and checkout, default traits
 import Graphs
 
 let trains = InlineGraph(edges: [("London", "Paris"), ("Paris", "Rome")])
-if let rides = trains.unweightedDistance(from: "London", to: "Rome") {
-    print(rides)  // 2
-}
+let rides = trains.unweightedDistance(from: "London", to: "Rome")
+precondition(rides == 2)
+print(rides ?? 0)
 precondition(trains.unweightedDistance(from: "Rome", to: "London") == nil)
 ```
+
+[Run this example](Snippets/QuickStart.swift) with `swift run QuickStart` in this checkout.
 
 ## Choose a graph
 
@@ -53,7 +54,6 @@ Compare [identity, mutation and storage](Sources/Graphs/Graphs.docc/Concepts/Cho
 **Using this checkout** gives you the new path conveniences. These examples target the source in this repository. For a local SwiftPM dependency use `.package(path: "../swift-graphs")` with the same product. The remaining programs use APIs introduced after 0.8.0.
 
 ```swift
-// Swift Graphs checkout, default traits
 import Graphs
 
 struct Train: EdgeProtocol {
@@ -72,6 +72,8 @@ let fastest = trips.shortestPath(from: "A", to: "C", weight: .nonnegativeEdge(\.
 precondition(fewest?.vertices == ["A", "C"])
 precondition(fastest?.vertices == ["A", "B", "C"])
 ```
+
+[Run this example](Snippets/TrainCosts.swift) with `swift run TrainCosts` in this checkout.
 
 With no weight, breadth-first search minimizes the number of edges. With a nonnegative weight, Dijkstra minimizes total cost. The weight reader checks each value it reads. Only use it when **all** weights are nonnegative. For negative weights, see [Bellman–Ford](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md#bellman-ford-algorithm).
 

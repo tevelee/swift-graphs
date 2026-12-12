@@ -8,7 +8,7 @@ on:
     paths:
       - "Sources/**"
       - "README.md"
-      - "Verification/check-examples"
+      - "Snippets/**"
       - ".github/workflows/docc.yml"
       - "Package*.swift"
 
@@ -26,8 +26,6 @@ jobs:
     runs-on: macos-15
     outputs:
       artifact_name: github-pages-${{ github.run_attempt }}
-    env:
-      GENERATING_DOCS: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/swift-build-env
@@ -35,17 +33,34 @@ jobs:
           xcode-version: "26.0"
           configuration: docs
 
-      - name: Run README and DocC programs with their advertised dependencies
-        run: Verification/check-examples
+      - name: Build and run the snippets with default traits
+        run: |
+          swift build -Xswiftc -warnings-as-errors
+          for snippet in Snippets/*.swift; do
+            swift run --skip-build "$(basename "$snippet" .swift)"
+          done
+
+      - name: Check out the release used by the quick start
+        uses: actions/checkout@v7
+        with:
+          ref: "0.8.0"
+          path: .build/quick-start-release
+
+      - name: Run the same quick start against the release
+        run: |
+          release=.build/quick-start-release
+          mkdir -p "$release/Snippets"
+          cp Snippets/QuickStart.swift "$release/Snippets/"
+          swift run --package-path "$release" -Xswiftc -warnings-as-errors QuickStart
 
       - name: Resolve swift-docc-plugin
-        run: swift package resolve
+        run: GENERATING_DOCS=1 swift package resolve
 
       - name: Build documentation
         # All traits are enabled via the manifest when GENERATING_DOCS is set — the docc
         # plugin does not accept --enable-all-traits on the command line.
         run: |
-          swift package \
+          GENERATING_DOCS=1 swift package \
             --allow-writing-to-directory docs \
             generate-documentation \
             --target Graphs \

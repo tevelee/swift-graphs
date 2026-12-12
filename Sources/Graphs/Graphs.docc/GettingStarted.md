@@ -28,15 +28,7 @@ let package = Package(
 
 Paste this program into the generated Swift source file and run `swift run Trip`.
 
-```swift
-// Swift Graphs 0.8.0 and checkout, default traits
-import Graphs
-
-let trains = InlineGraph(edges: [("London", "Paris"), ("Paris", "Rome")])
-let rides = trains.unweightedDistance(from: "London", to: "Rome")
-precondition(rides == 2)
-print(rides ?? 0)
-```
+@Snippet(path: "Graphs/Snippets/QuickStart")
 
 The result is `2`. A station name is a vertex. Each pair is a directed edge from its first station to its second. The first pair also adds both stations to the graph. The reverse trip returns `nil` because the timetable has no return service. A trip from London to itself takes zero rides.
 
@@ -50,28 +42,7 @@ With Swift 6.2 or newer, traversal and unweighted routes are always available. D
 
 The airport express takes 45 minutes. A local train with one change takes 25. Replace the previous program with this one and run it again.
 
-```swift
-// Swift Graphs checkout, default traits
-import Graphs
-
-var trains = KeyedGraph<String, Void, Int>()
-for station in ["Center", "Junction", "Airport"] {
-    trains[station] = ()
-}
-trains.addEdge(from: "Center", to: "Airport", value: 45)
-trains.addEdge(from: "Center", to: "Junction", value: 10)
-trains.addEdge(from: "Junction", to: "Airport", value: 15)
-
-let direct = trains.shortestPath(from: "Center", to: "Airport")
-precondition(direct?.vertices == ["Center", "Airport"])
-
-let fastest = trains.shortestPath(from: "Center", to: "Airport", weight: .nonnegativeValue(\.self))
-if let fastest {
-    print(fastest.vertices.joined(separator: " → "))
-    print(fastest.edges.reduce(0) { $0 + trains[$1] })
-}
-precondition(fastest?.vertices == ["Center", "Junction", "Airport"])
-```
+@Snippet(path: "Graphs/Snippets/FastestTrip")
 
 The program prints `Center → Junction → Airport` and `25`. The graph uses station names as keys, `Void` for station data and an `Int` travel time on every edge. Each edge in the returned path identifies the exact service taken, even when two services have the same endpoints.
 

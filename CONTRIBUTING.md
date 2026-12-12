@@ -108,7 +108,7 @@ Every public declaration must have a `///` doc comment — this is enforced by `
 
 Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API.
 
-Run `Verification/check-examples` with Swift 6.2 or newer to build and execute every standalone Swift program in the README and DocC as a SwiftPM client. Start each complete program with a version and trait comment followed by `import Graphs`. For example, use `// Swift Graphs checkout, default traits` or `// Swift Graphs checkout, default, GridGraph traits`. A program labeled `// Swift Graphs 0.8.0 and checkout, default traits` runs against both the exact release and local source. Match the version in the installation instructions. Use `precondition` for expected results. Short excerpts that depend on the surrounding text omit the import.
+Write runnable examples as SwiftPM snippets in `Snippets/`. Run one with `swift run QuickStart`. Embed it in DocC with `@Snippet(path: "Graphs/Snippets/QuickStart")` and link to the Swift source from the README. Use `precondition` for expected results. SwiftPM also builds snippets with traits disabled, so use the package trait name in a compiler guard and hide the guard from readers with `// snippet.hide` and `// snippet.show` (see [FastestTrip](Snippets/FastestTrip.swift)). The documentation workflow runs every snippet and checks QuickStart against the release pinned in the README. Update the release checkout in that workflow together with the installation instructions.
 
 Define new domain terms in the [glossary](GLOSSARY.md) when they clarify how callers talk about the library.
 
