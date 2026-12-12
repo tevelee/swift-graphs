@@ -4,6 +4,15 @@
 
     struct ConnectedComponentsTests {
 
+        @Test func incomingEdgeJoinsBothVerticesInOneWeakComponent() {
+            var graph = AdjacencyList()
+            let sink = graph.addVertex()
+            let source = graph.addVertex()
+            graph.addEdge(from: source, to: sink)
+
+            #expect(graph.connectedComponents().components.map(Set.init) == [Set([source, sink])])
+        }
+
         // MARK: - Core Behavior
 
         /// Union–find grouped vertices in a dictionary keyed by root and listed the groups in dictionary

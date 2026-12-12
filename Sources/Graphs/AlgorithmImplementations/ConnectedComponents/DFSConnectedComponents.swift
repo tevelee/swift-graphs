@@ -4,7 +4,7 @@
     /// DFS-based connected components algorithm.
     ///
     /// This algorithm finds connected components using depth-first search.
-    /// It visits all vertices reachable from each unvisited vertex to form components.
+    /// Each component includes vertices joined by edges in either direction.
     ///
     /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
     public struct DFSConnectedComponents<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
@@ -78,6 +78,7 @@
         public func connectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> ConnectedComponentsResult<Vertex> {
+            let incoming = graph.incomingIncidencesForWeakTraversal()
             var propertyMap = graph.makeVertexPropertyMap()
             let colorProperty = ColorProperty.self
             var components: [[Vertex]] = []
@@ -90,9 +91,8 @@
                 while let current = stack.popLast() {
                     observation?.receive(.vertexDiscovered(current))
                     component.append(current)
-                    for edge in graph.outgoingEdges(of: current) {
+                    for (edge, destination) in graph.weakIncidences(of: current, incoming: incoming) {
                         observation?.receive(.edgeExamined(edge))
-                        guard let destination = graph.destination(of: edge) else { continue }
                         if propertyMap[destination][colorProperty] == .white {
                             propertyMap[destination][colorProperty] = .gray
                             stack.append(destination)

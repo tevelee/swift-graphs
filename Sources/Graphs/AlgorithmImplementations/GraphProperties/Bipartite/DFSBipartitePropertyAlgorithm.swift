@@ -74,6 +74,7 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
+        let incoming = graph.incomingIncidencesForWeakTraversal()
         // Color map: 0 = uncolored, 1 = color A, 2 = color B
         var color = [Graph.VertexDescriptor: Int]()
         var isBipartite = true
@@ -87,6 +88,7 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
             isBipartite = dfsBipartiteCheck(
                 from: vertex,
                 in: graph,
+                incoming: incoming,
                 color: &color,
                 observation: observation
             )
@@ -99,6 +101,7 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
     func dfsBipartiteCheck(
         from vertex: Graph.VertexDescriptor,
         in graph: Graph,
+        incoming: [Vertex: [(edge: Edge, neighbor: Vertex)]],
         color: inout [Graph.VertexDescriptor: Int],
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
@@ -108,9 +111,7 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         observation?.receive(.vertexExamined(vertex))
 
         // Check all neighbors
-        for edge in graph.outgoingEdges(of: vertex) {
-            guard let neighbor = graph.destination(of: edge) else { continue }
-
+        for (edge, neighbor) in graph.weakIncidences(of: vertex, incoming: incoming) {
             observation?.receive(.edgeExamined(edge))
 
             if color[neighbor] == nil {
@@ -121,6 +122,7 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
                 if !dfsBipartiteCheck(
                     from: neighbor,
                     in: graph,
+                    incoming: incoming,
                     color: &color,
                     observation: observation
                 ) {
