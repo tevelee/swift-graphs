@@ -34,9 +34,23 @@ if let rides = trains.unweightedDistance(from: "London", to: "Rome") {
 precondition(trains.unweightedDistance(from: "Rome", to: "London") == nil)
 ```
 
+## Choose a graph
+
+| I have… | Start with |
+| --- | --- |
+| Edges or pairs of values | `InlineGraph` |
+| Stable IDs with editable records | `KeyedGraph` |
+| A mutable graph that should allocate IDs | `AdjacencyList` |
+| A function that returns neighbors | `LazyIncidenceGraph` |
+| A board or map | `GridGraph` (GridGraph trait) |
+| A dense graph with one edge per ordered pair | `AdjacencyMatrix` |
+| Two known groups to match | `BipartiteAdjacencyList` (BipartiteGraph trait) |
+
+Compare [identity, mutation and storage](Sources/Graphs/Graphs.docc/Concepts/ChoosingGraphType.md) before choosing a backend.
+
 ## Get the route and compare costs
 
-**Using this checkout** gives you the new path conveniences. These examples target the source in this repository. For a local SwiftPM dependency use `.package(path: "../swift-graphs")` with the same product. The examples below the quick start use APIs introduced after 0.8.0.
+**Using this checkout** gives you the new path conveniences. These examples target the source in this repository. For a local SwiftPM dependency use `.package(path: "../swift-graphs")` with the same product. The remaining programs use APIs introduced after 0.8.0.
 
 ```swift
 // Swift Graphs checkout, default traits
@@ -73,16 +87,7 @@ An explicit list replaces the defaults. Include `.defaults` to keep them, or sel
 
 ## Features
 
-### 🏗️ Flexible Graph Types
-- **AdjacencyList** - Sparse graphs with property maps (most common)
-- **InlineGraph** - Vertices and edges directly contain their data
-- **KeyedGraph** - Your own identifiers as vertices, with a value on every vertex and edge
-- **AdjacencyMatrix** - Dense graphs, O(1) edge lookup
-- **GridGraph** - 2D pathfinding and spatial algorithms
-- **LazyIncidenceGraph** - Computed on-demand for large graphs
-- **BipartiteAdjacencyList** - Two-colored graphs
-
-**Graph Families** (zero-storage generator graphs):
+**Graph Families** (edges generated on demand):
 - **CompleteGraph** - Complete graph Kₙ or complete bipartite graph Kₘ,ₙ
 - **PathGraph** - Directed path P_n
 - **CycleGraph** - Directed cycle C_n
