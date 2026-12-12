@@ -143,6 +143,21 @@ private func graph(_ count: Int, _ arcs: [(Int, Int, Int)], source: Int? = nil, 
     #expect(violation("cut/stoerWagner", g, json(Cut(left: [2], right: [0, 1], edges: [2, 3], weight: 3))) == nil)
 }
 
+@Test func reverseCuthillMcKeeRanksSiblingsByDistinctNeighbors() {
+    let id = "ordering/reverseCuthillMcKee"
+    let triangle = [(0, 2, 0), (1, 2, 0), (0, 1, 0)]
+    // Read backwards, the search starts at 0. Both siblings have two neighbors.
+    for extra in [(0, 2, 0), (2, 0, 0), (2, 2, 0)] {
+        let input = graph(3, triangle + [extra])
+        #expect(violation(id, input, json([1, 2, 0])) == nil)
+    }
+
+    // Vertex 1 has three neighbors and must follow vertex 4, which has only two.
+    let cycle = graph(5, [(0, 1, 0), (1, 2, 0), (2, 3, 0), (3, 4, 0), (4, 0, 0), (1, 3, 0)])
+    #expect(violation(id, cycle, json([2, 3, 1, 4, 0])) == nil)
+    #expect(violation(id, cycle, json([3, 2, 4, 1, 0]))?.rule == "RCM violates parent or sibling degree order")
+}
+
 @Test func planarityChecksExistenceAndTheWitnessIndependently() {
     let k33 = graph(6, (0 ..< 3).flatMap { a in (3 ..< 6).map { (a, $0, 1) } })
     let edges = k33.edges.map { [$0.source, $0.target] }

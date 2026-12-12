@@ -131,7 +131,6 @@ func checkAnalysis(_ g: Input, _ family: String, _ strategy: String, _ output: J
 private func checkOrdering(_ g: Input, _ strategy: String, _ order: [Int]) throws {
     try require(order.sorted() == Array(g.vertices), "ordering must be a permutation", Array(g.vertices), order)
     let removal = Array(order.reversed())
-    func degree(_ v: Int) -> Int { g.neighbors(v, undirected: true).count }
     if strategy == "smallestLast" {
         var remaining = Set(g.vertices)
         for (i, v) in removal.enumerated() {
@@ -156,8 +155,10 @@ private func checkOrdering(_ g: Input, _ strategy: String, _ order: [Int]) throw
             let distances = block.map { levels[$0]! }
             try require(distances == distances.sorted(), "RCM violates BFS levels", distances.sorted(), distances)
             let siblings = block.dropFirst().map { v in
-                let parent = block.firstIndex { u in levels[u]! + 1 == levels[v]! && g.neighbors(v, undirected: true).contains(u) }!
-                return [parent, degree(v)]
+                // Bandwidth depends on distinct neighbors, regardless of parallel edges or loops.
+                let neighbors = Set(g.neighbors(v, undirected: true)).subtracting([v])
+                let parent = block.firstIndex { u in levels[u]! + 1 == levels[v]! && neighbors.contains(u) }!
+                return [parent, neighbors.count]
             }
             try require(
                 siblings == siblings.sorted(by: { $0.lexicographicallyPrecedes($1) }),
