@@ -49,6 +49,8 @@ precondition(trains.unweightedDistance(from: "Rome", to: "London") == nil)
 
 Compare [identity, mutation and storage](Sources/Graphs/Graphs.docc/Concepts/ChoosingGraphType.md) and check [which algorithms work with each representation](Sources/Graphs/Graphs.docc/Concepts/GraphConcepts.md#when-to-use-which-protocol).
 
+A connection is directed. `isConnected()` asks whether the network holds together when direction is ignored. A route follows the arrows. For two-way travel over a single stored link, use `undirected()` on a graph with incoming access, such as `KeyedGraph`. See [the one-way street example](Snippets/OneWayStreet.swift).
+
 ## Get the route and compare costs
 
 **Using this checkout** gives you the new path conveniences. These examples target the source in this repository. For a local SwiftPM dependency use `.package(path: "../swift-graphs")` with the same product. The remaining programs use APIs introduced after 0.8.0.

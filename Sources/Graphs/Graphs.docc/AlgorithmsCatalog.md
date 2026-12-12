@@ -475,7 +475,7 @@ let result = graph.search(from: start, using: .iterativelyDeepeningDFS())
 
 ## Connected Components
 
-Identify disconnected subgraphs.
+Group vertices by weak connectivity. Both DFS and union–find ignore edge direction. Use `reachableVertices(from:)` to follow outgoing edges or strongly connected components to require paths in both directions.
 
 ### DFS-Based Connected Components
 
@@ -843,7 +843,7 @@ if let cut = result {
 - Partitioning graphs into balanced communities
 - VLSI circuit design and image segmentation
 
-> Note: Stoer-Wagner operates on undirected graphs. For directed graphs, apply the `.undirected()` view first. The library represents undirected edges as bidirectional directed edges — Stoer-Wagner handles this naturally.
+> Note: Stoer-Wagner operates on undirected graphs. For directed graphs, apply the `.undirected()` view first. Store one edge per physical link. The view preserves parallel and reciprocal edges, each of which contributes its own cost.
 
 ## Graph Coloring
 

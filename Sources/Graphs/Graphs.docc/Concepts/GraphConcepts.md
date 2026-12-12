@@ -22,8 +22,8 @@ A graph consists of two main components:
 var graph = AdjacencyList()
 
 // Add vertices
-let alice = graph.addVertex { $0.label = "Alice" }
-let bob = graph.addVertex { $0.label = "Bob" }
+let alice = graph.addVertex()
+let bob = graph.addVertex()
 ```
 
 ### Edges (Links)
@@ -41,51 +41,31 @@ graph.addEdge(from: alice, to: bob)
 
 ## Directed vs. Undirected Graphs
 
-### Directed Graphs (Digraphs)
+For a single edge `A → B`, asking whether the network is connected and asking whether you can return from B to A give different answers.
 
-In a **directed graph**, edges have direction - they go **from** one vertex **to** another:
+| Question about A → B | Operation | Answer |
+| --- | --- | --- |
+| Can I travel from B to A? | `shortestPath(from: "B", to: "A")` | No |
+| Can I inspect roads entering B? | `predecessors(of: "B")` on a bidirectional graph | A |
+| Are A and B in the same weak component? | `isConnected()` | Yes |
+| Can both reach each other by following the arrows? | `stronglyConnectedComponents()` | Two components |
+| Can I walk back along the same road? | `undirected().shortestPath(from: "B", to: "A")` | Yes |
 
-```
-A → B  (A to B, but not B to A)
-```
+@Snippet(path: "Graphs/Snippets/OneWayStreet")
 
-**Examples:**
-- Twitter following (Alice follows Bob ≠ Bob follows Alice)
-- One-way streets
-- Dependencies (Task A must complete before Task B)
+### Choose the edge identity
 
-```swift
-var digraph = AdjacencyList()
-let a = digraph.addVertex { $0.label = "A" }
-let b = digraph.addVertex { $0.label = "B" }
+Use one stored edge and `undirected()` for a single trail you can walk both ways. A loop contributes two incidences and one edge. Two separately stored services, A → B and B → A, remain **two** distinct edges in the undirected view. They can have different costs and form a two-edge cycle. Use `reversed()` to exchange the origin and destination of each service instead.
 
-// Directed edge: A → B
-digraph.addEdge(from: a, to: b)
-```
+### Choose the connectivity question
 
-### Undirected Graphs
+- **Directed reachability** follows outgoing edges from a specified start. `reachableVertices(from:)` includes the start.
+- **Weak connectivity** ignores direction while grouping vertices. `isConnected()` considers the empty graph connected. `connectedComponents()` returns zero components for it.
+- **Strong connectivity** groups vertices that can reach one another in both directions. Use `stronglyConnectedComponents(using: .tarjan())` when your graph lists vertices but lacks incoming edges.
 
-In an **undirected graph**, edges are bidirectional:
+Both component queries use the Connectivity trait. Checking weak connectivity leaves subsequent route queries directed. A snapshot of an undirected view records each outgoing incidence as a separate directed edge. Run undirected cycle checks before taking the snapshot.
 
-```
-A — B  (connection goes both ways)
-```
-
-**Examples:**
-- Facebook friendships (mutual)
-- Undirected roads
-- Chemical bonds
-
-```swift
-var ugraph = AdjacencyList()
-let a = ugraph.addVertex { $0.label = "A" }
-let b = ugraph.addVertex { $0.label = "B" }
-
-ugraph.addEdge(from: a, to: b)
-let trail = ugraph.undirected()
-let cached = trail.memoized()
-assert(!cached.isCyclic())
-```
+### Filtering and composing views
 
 A graph conforming to ``UndirectedIncidenceGraph`` gives both oriented incidences of an edge the same identity. Memoization, reversal and computed properties preserve that identity. Filter the directed base before calling `undirected()` to select the same roads in both directions. An edge predicate on an already oriented view can select a single direction. Algorithms then follow that view as a directed graph, because ``UndirectedIncidenceGraph/exposesBothIncidences`` is `false` for it.
 
@@ -105,7 +85,7 @@ Two vertices are **adjacent** (neighbors) if they're connected by an edge:
 ```swift
 // Find neighbors of a vertex
 for neighbor in graph.successors(of: alice) {
-    print("Alice is connected to \(graph[neighbor].label)")
+    print("Alice is connected to \(neighbor)")
 }
 ```
 
@@ -123,9 +103,9 @@ For directed graphs:
 - **In-degree**: Number of edges entering the vertex
 
 ```swift
-let outDegree = digraph.outDegree(of: alice)
-let inDegree = digraph.inDegree(of: alice)
-let totalDegree = digraph.degree(of: alice)  // in + out
+let outDegree = graph.outDegree(of: alice)
+let inDegree = graph.inDegree(of: alice)
+let totalDegree = graph.degree(of: alice)  // in + out
 ```
 
 ### Paths
@@ -157,17 +137,6 @@ A → B → C → A
 let hasCycle = graph.isCyclic()
 ```
 
-### Connected Graphs
-
-A nonempty graph is **weakly connected** when every pair of vertices is connected by a path ignoring edge direction.
-
-```swift
-let components = graph.connectedComponents()
-if components.componentCount == 1 {
-    print("Graph is connected")
-}
-```
-
 ### Weighted Graphs
 
 Graphs can have **weights** (costs, distances) on edges:
@@ -188,7 +157,7 @@ A `VertexDescriptor` is a type-safe reference to a vertex:
 
 ```swift
 // alice is a VertexDescriptor
-let alice = graph.addVertex { $0.label = "Alice" }
+let alice = graph.addVertex()
 
 // Use the descriptor to reference the vertex
 print(graph[alice].label)  // Access properties
@@ -248,7 +217,7 @@ protocol IncidenceGraph: Graph {
 // Find all vertices reachable from alice
 for edge in graph.outgoingEdges(of: alice) {
     if let neighbor = graph.destination(of: edge) {
-        print("Can reach: \(graph[neighbor].label)")
+        print("Can reach: \(neighbor)")
     }
 }
 ```
@@ -480,17 +449,15 @@ Vertices can be divided into two disjoint sets:
 - Important for matching problems
 
 ```swift
-if let partition = graph.bipartition() {
-    print("Left set: \(partition.left.count)")
-    print("Right set: \(partition.right.count)")
+if let pairs = graph.bipartiteView() {
+    print(Array(pairs.leftPartition()))
+    print(Array(pairs.rightPartition()))
 }
 ```
 
 ### Complete Graphs
 
-Every pair of vertices is connected:
-- K₅ = complete graph on 5 vertices
-- Maximum number of edges: V(V-1)/2
+For the GraphFamilies trait, `CompleteGraph(count: 5)` produces K₅ with 20 directed edges. Keep one orientation per pair before calling `undirected()` to obtain the 10 edges of simple undirected K₅. In contrast, `CompleteGraph(m: 3, n: 3)` already emits just one edge per cross-partition pair.
 
 ## Properties and Property Maps
 
