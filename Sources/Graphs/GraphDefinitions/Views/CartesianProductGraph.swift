@@ -316,9 +316,9 @@ extension CartesianProductGraph: EdgeListGraph where G: EdgeListGraph & VertexLi
         Edges(product: self, pairs: vertices().pairs)
     }
 
-    /// The total number of edges: |E(G)| × |V(H)| + |E(H)| × |V(G)|.
+    /// Counting E as directed steps, the total number of edges: |E(G)| × |V(H)| + |E(H)| × |V(G)|.
     @inlinable public var edgeCount: Int {
-        left.edgeCount * right.vertexCount + right.edgeCount * left.vertexCount
+        left.productStepCount * right.vertexCount + right.productStepCount * left.vertexCount
     }
 }
 

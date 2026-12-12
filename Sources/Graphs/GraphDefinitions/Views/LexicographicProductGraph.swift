@@ -400,10 +400,10 @@ extension LexicographicProductGraph: EdgeListGraph where G: EdgeListGraph & Vert
         Edges(product: self, pairs: vertices().pairs)
     }
 
-    /// The total number of edges equals |E(G)| × |V(H)|² + |V(G)| × |E(H)|.
+    /// Counting E as directed steps, the total number of edges equals |E(G)| × |V(H)|² + |V(G)| × |E(H)|.
     @inlinable public var edgeCount: Int {
         let hv = right.vertexCount
-        return left.edgeCount * hv * hv + left.vertexCount * right.edgeCount
+        return left.productStepCount * hv * hv + left.vertexCount * right.productStepCount
     }
 }
 
