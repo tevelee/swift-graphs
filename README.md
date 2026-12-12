@@ -92,7 +92,7 @@ An explicit list replaces the defaults. Include `.defaults` to keep them, or sel
 
 ## Features
 
-**Graph Families** (edges generated on demand):
+**GraphFamilies trait** (edges generated on demand)
 - **CompleteGraph** - Complete graph Kₙ or complete bipartite graph Kₘ,ₙ
 - **PathGraph** - Directed path P_n
 - **CycleGraph** - Directed cycle C_n
@@ -103,27 +103,20 @@ An explicit list replaces the defaults. Include `.defaults` to keep them, or sel
 - **CompleteBipartiteGraph** - Complete bipartite K_{m,n}
 - **PetersenGraph** - The Petersen graph with both directions for every pair
 
-### 🚀 Comprehensive Algorithms
+### Algorithms by trait
 
-**Shortest Paths** - Dijkstra, Bidirectional Dijkstra, A*, Bellman-Ford, SPFA, Floyd-Warshall, Johnson, Yen (K-shortest), Contraction Hierarchy (fast repeated queries)
+| Trait | What it adds |
+| --- | --- |
+| Core (always included) | BFS, DFS, unweighted routes, orbit, structural tests, planarity, views and cancellation |
+| Pathfinding (default) | Dijkstra, A*, Bellman–Ford, Dial, SPFA, Johnson, Floyd–Warshall, Yen and contraction hierarchies |
+| Connectivity (default) | Components, articulation points, bridges, build order, critical path and transitive reduction |
+| Optimization | Spanning forests, flow, cuts, general and bipartite matching, assignment |
+| Analysis | Coloring, vertex ordering, communities and centrality |
+| Advanced | Isomorphism, cliques, Eulerian and Hamiltonian routes |
+| Generation | Random graph models |
+| Serialization | DOT, GraphML and JSON readers and writers |
 
-**Traversal & Search** - DFS (preorder/postorder), BFS, Best-First, Depth-Limited DFS, Iterative Deepening DFS
-
-**Connectivity** - Connected Components (DFS, Union-Find), Strongly Connected Components (Tarjan, Kosaraju), Articulation Points & Bridges (Tarjan)
-
-**Graph Properties** - Tree Detection, Cycle Detection, Bipartiteness, Connectivity, Eulerian Paths/Cycles, Hamiltonian Paths/Cycles (Backtracking, Heuristic)
-
-**Optimization** - Minimum Spanning Tree (Kruskal, Prim, Borůvka), Maximum Flow (Ford-Fulkerson, Edmonds-Karp, Dinic), Minimum Cost Flow (Successive Shortest Paths), Minimum Cut (Stoer-Wagner), Graph Coloring (Greedy, DSatur, Welsh-Powell, Sequential), Matching (Edmonds’ blossom, Hopcroft–Karp, Hungarian), Topological Sort (DFS, Kahn)
-
-**Advanced** - Graph Isomorphism (VF2, Weisfeiler-Lehman), Clique Detection (Bron-Kerbosch), Community Detection (Louvain), Centrality Measures (PageRank, Betweenness, Closeness, Eigenvector, Degree), Random Graphs (Erdős-Rényi, Barabási-Albert, Watts-Strogatz)
-
-**Dependencies** - Cycle Finding, Parallel Generations, Transitive Reduction, Condensation, Path Counting, Critical Path
-
-**Graph Views** - Filtered, Reversed, Undirected, Complement, Graph Products (Cartesian, Tensor, Strong, Lexicographic)
-
-**Files** - DOT, GraphML and JSON, written and read back with vertex and edge properties
-
-**Cancellation** - `withTaskCancellation` lets a cancelled task stop any algorithm, including your own
+Run [K₃,₃](Snippets/UtilityGraph.swift) with `swift run --traits GraphFamilies UtilityGraph` or [pair friends](Snippets/MatchFriends.swift) with `swift run --traits Optimization MatchFriends`.
 
 ## Going further
 

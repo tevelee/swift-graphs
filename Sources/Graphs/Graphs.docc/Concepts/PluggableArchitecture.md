@@ -281,13 +281,13 @@ Choose algorithm when calling:
 let path = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
 
 // Choose A* with heuristic
-let path = graph.shortestPath(from: a, to: b, using: .aStar(
+let estimated = graph.shortestPath(from: a, to: b, using: .aStar(
     weight: .nonnegative(.property(\.weight)),
-    heuristic: .manhattanDistance
+    heuristic: .manhattanDistance(to: b, of: \.coordinate)
 ))
 
 // Choose Bellman-Ford for negative weights
-let path = graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))
+let signed = graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))
 ```
 
 ### Multiple Implementations, Same Interface
@@ -372,7 +372,7 @@ let graph = DatabaseGraph(
 )
 
 // Works with all algorithms!
-let path = graph.shortestPath(from: uuid1, to: uuid2, using: .dijkstra())
+let path = graph.shortestPath(from: uuid1, to: uuid2, using: .dijkstra(weight: .unit))
 ```
 
 ### Graph with Computed Properties

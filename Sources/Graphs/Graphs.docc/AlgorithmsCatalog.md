@@ -4,9 +4,13 @@ A comprehensive guide to all graph algorithms available in Swift Graphs.
 
 ## Overview
 
-Swift Graphs provides a rich collection of graph algorithms organized by problem domain. Each algorithm is available through a protocol-based interface, allowing you to choose the best implementation for your specific use case.
+The headings below give the SwiftPM trait for each group of examples. Core operations are always available. Pathfinding and Connectivity are enabled by default on Swift 6.2 and later. The graph itself may also need a trait, such as GridGraph. See <doc:Architecture> to enable features and <doc:GraphConcepts> to check representation requirements.
+
+The examples use the current checkout. Short excerpts share values from the surrounding text. For a graph with stored properties such as `weight`, declare the fields in your app as shown in <doc:PropertiesAndPropertyMaps>.
 
 ## Shortest Path Algorithms
+
+Unweighted queries are core. Enable Pathfinding for weighted strategies, including Dial and Dijkstra. Grid examples also use GridGraph.
 
 ### Nonnegative weights
 
@@ -304,6 +308,8 @@ let ch2 = graph.contractionHierarchy(
 
 ## Graph Traversal
 
+BFS, DFS and orbit queries are core. Best-first and uniform-cost search use Pathfinding.
+
 ### Reachable vertices
 
 `reachableVertices(fromAnyOf:)` expands each reachable vertex once across all sources. To apply a traversal policy, pass a ``TraversalAlgorithm``. A depth limit applies independently at each distinct source.
@@ -475,6 +481,8 @@ let result = graph.search(from: start, using: .iterativelyDeepeningDFS())
 
 ## Connected Components
 
+Uses the **Connectivity** trait (enabled by default).
+
 Group vertices by weak connectivity. Both DFS and union–find ignore edge direction. Use `reachableVertices(from:)` to follow outgoing edges or strongly connected components to require paths in both directions.
 
 ### DFS-Based Connected Components
@@ -516,6 +524,8 @@ let components = graph.connectedComponents(using: .unionFind())
 - Kruskal's MST (uses internally)
 
 ## Strongly Connected Components
+
+Uses the **Connectivity** trait (enabled by default).
 
 Find maximal strongly connected subgraphs in directed graphs.
 
@@ -575,6 +585,8 @@ lists every original edge between the two components. Pass `using:` to choose ho
 
 ## Articulation Points & Bridges
 
+Uses the **Connectivity** trait (enabled by default).
+
 Find critical vertices (cut vertices) and edges (bridges) whose removal disconnects the graph.
 
 ### Tarjan's Algorithm
@@ -611,6 +623,8 @@ print(result.bridges)      // Array of bridge edges
 - Graph decomposition into biconnected components
 
 ## Minimum Spanning Tree
+
+Uses the **Optimization** trait.
 
 Find minimum-weight tree connecting all vertices.
 
@@ -674,6 +688,8 @@ let mst = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))
 - Theoretical interest
 
 ## Maximum Flow
+
+Uses the **Optimization** trait.
 
 Compute maximum flow in flow networks.
 
@@ -750,6 +766,8 @@ let maxFlow = graph.maximumFlow(
 
 ## Minimum Cost Flow
 
+Uses the **Optimization** trait.
+
 Find the cheapest way to route flow through a network, given per-edge capacities and unit costs.
 
 ### Successive Shortest Paths
@@ -804,6 +822,8 @@ let flow = graph.minimumCostFlow(
 
 ## Minimum Cut
 
+Uses the **Optimization** trait.
+
 Find the minimum total edge weight whose removal disconnects the graph, without specifying source or sink vertices.
 
 ### Stoer-Wagner Algorithm
@@ -846,6 +866,8 @@ if let cut = result {
 > Note: Stoer-Wagner operates on undirected graphs. For directed graphs, apply the `.undirected()` view first. Store one edge per physical link. The view preserves parallel and reciprocal edges, each of which contributes its own cost.
 
 ## Graph Coloring
+
+Uses the **Analysis** trait.
 
 Assign colors to vertices so adjacent vertices differ.
 
@@ -913,17 +935,15 @@ let coloring = graph.colorGraph(using: .welshPowell())
 
 Use the Optimization trait to form as many disjoint pairs as possible, even when three people can all pair with one another. Each directed edge allows a pair in either direction. A loop cannot pair a person with themselves. Parallel edges contribute a single choice. The result retains one original edge per pair.
 
-```swift
-let friends = InlineGraph(edges: [("Ana", "Bo"), ("Bo", "Cam"), ("Cam", "Ana"), ("Bo", "Dee")])
-let pairs = friends.maximumMatching(using: .blossom())
-precondition(pairs.matchingSize == 2 && pairs.partner(of: "Ana") == "Cam")
-```
+@Snippet(path: "Graphs/Snippets/MatchFriends")
 
 On general graphs `maximumMatching()` selects Edmonds' blossom algorithm. It contracts odd cycles during a search and expands the matching along an augmenting path. The worst-case running time is O(V³ + E) with expected constant-time hashing. Use `maximumMatching(storingPartnersIn:using:)` to write the partners to a vertex map.
 
 On a type conforming to ``BipartiteGraph``, the default remains Hopcroft–Karp and the result includes left and right partitions. If you have two distinct groups or need to optimize costs, use the bipartite operations below.
 
 ## Bipartite Matching
+
+Uses the **Optimization** trait.
 
 Find maximum matching in bipartite graphs.
 
@@ -979,6 +999,8 @@ if let shifts = shifts.bipartiteView() {
 
 
 ## Topological Sort
+
+Uses the **Connectivity** trait (enabled by default).
 
 Order vertices in directed acyclic graph.
 
@@ -1079,6 +1101,8 @@ between its endpoints to be acyclic, so it also works on a lazy graph.
 
 ## Cycle Detection
 
+Cycle tests are core. The path returned by `findCycle()` uses Connectivity.
+
 Detect cycles in graphs.
 
 ### DFS-Based Cycle Detection
@@ -1124,6 +1148,8 @@ On an undirected view, going back along the same edge does not count as a cycle.
 
 ## Structural Properties
 
+Core operations.
+
 Test high-level structural characteristics of a graph. Each predicate has a sensible default and an algorithm-selectable form.
 
 ```swift
@@ -1153,6 +1179,8 @@ let bipartite = graph.isBipartite()
 > Note: Eulerian, Hamiltonian, and planarity predicates have their own dedicated sections (see *Eulerian Paths and Cycles*, *Hamiltonian Paths and Cycles*, and *Planarity*).
 
 ## Eulerian Paths and Cycles
+
+Uses the **Advanced** trait.
 
 An Eulerian trail visits every stored edge exactly once. On a directed graph, degree balance determines the start of an open trail. On an undirected view, either endpoint of odd degree can be the start. All vertices incident to an edge must belong to one connected region. Isolated vertices can be skipped. A nonempty edgeless graph has a zero-edge trail at its first vertex, and an empty graph has no trail.
 
@@ -1186,6 +1214,8 @@ if let path = graph.eulerianPath(using: .hierholzer()) {
 
 ## Hamiltonian Paths and Cycles
 
+Uses the **Advanced** trait.
+
 Visit every vertex exactly once.
 
 ### Backtracking Algorithm
@@ -1210,6 +1240,8 @@ if let path = graph.hamiltonianPath(using: .backtracking()) {
 - Any tour will do. The search ignores edge weights.
 
 ## Path Enumeration
+
+Uses the **Pathfinding** trait (enabled by default).
 
 Enumerate every simple path between two vertices, not just the shortest one.
 
@@ -1243,6 +1275,8 @@ let paths = graph.allPaths(from: source, to: destination, using: .dfs())
 - Combine with `maxLength` to keep the search tractable
 
 ## Graph Isomorphism
+
+Uses the **Advanced** trait.
 
 Determine if two graphs are structurally identical.
 
@@ -1284,6 +1318,8 @@ let areIsomorphic = graph1.isIsomorphic(to: graph2, using: .weisfeilerLehman(max
 - Vertices differ in their degrees or neighborhoods
 
 ## Random Graph Generation
+
+Uses the **Generation** trait.
 
 Generate random graphs with specific properties.
 
@@ -1353,6 +1389,8 @@ let graph = AdjacencyList.randomGraph(
 
 ## Clique Detection
 
+Uses the **Advanced** trait.
+
 Find complete subgraphs.
 
 ### Bron-Kerbosch Algorithm
@@ -1375,6 +1413,8 @@ let cliques = graph.findCliques(using: .bronKerbosch())
 - Finding communities
 
 ## Community Detection
+
+Uses the **Analysis** trait.
 
 Identify densely connected groups.
 
@@ -1400,6 +1440,8 @@ let communities = graph.detectCommunities(using: .louvain())
 - Most popular method
 
 ## Centrality Measures
+
+Uses the **Analysis** trait.
 
 Measure the importance or influence of vertices in a graph.
 
@@ -1505,9 +1547,15 @@ let centrality = graph.centrality(using: .eigenvector())
 
 ## Planarity
 
+Core algorithms. Generator examples use GraphFamilies.
+
 Test whether a graph can be drawn in the plane without edge crossings, and compute embeddings and drawings when it can.
 
 ### Planarity Testing
+
+Can three utilities each reach three houses without crossings? Use the GraphFamilies trait to build K₃,₃. Run this example with `swift run --traits GraphFamilies UtilityGraph`.
+
+@Snippet(path: "Graphs/Snippets/UtilityGraph")
 
 **Best for:** Deciding whether a graph is planar
 
@@ -1598,6 +1646,8 @@ let drawing2 = graph.planarDrawing(using: .chrobakPayne())
 
 ## Vertex Ordering
 
+Uses the **Analysis** trait.
+
 Compute a linear ordering of vertices to optimize downstream algorithms.
 
 ### Smallest-Last Ordering
@@ -1645,6 +1695,8 @@ let ordering2 = graph.orderVertices(using: .reverseCuthillMcKee())
 - Reducing fill-in for matrix factorization
 
 ## Cancelling an Algorithm
+
+Cancellation is core. The betweenness example uses Analysis.
 
 Algorithms are synchronous, so cancelling a task has no effect on one that is running. Run it through
 `withTaskCancellation` to let the cancellation stop it.

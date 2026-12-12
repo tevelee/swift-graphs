@@ -354,7 +354,7 @@ struct DatabaseBackedGraph: Graph, IncidenceGraph, VertexListGraph {
 }
 
 // ✅ Works with all IncidenceGraph algorithms
-let path = dbGraph.shortestPath(from: a, to: b, using: .dijkstra())
+let path = dbGraph.shortestPath(from: a, to: b, using: .dijkstra(weight: .unit))
 ```
 
 ### 4. Testability

@@ -36,9 +36,15 @@ jobs:
       - name: Build and run the snippets with default traits
         run: |
           swift build -Xswiftc -warnings-as-errors
+          bin=$(swift build --show-bin-path)
           for snippet in Snippets/*.swift; do
-            swift run --skip-build "$(basename "$snippet" .swift)"
+            "$bin/$(basename "$snippet" .swift)"
           done
+
+      - name: Run optional snippets with only the documented trait
+        run: |
+          swift run --traits GraphFamilies -Xswiftc -warnings-as-errors UtilityGraph
+          swift run --traits Optimization -Xswiftc -warnings-as-errors MatchFriends
 
       - name: Check out the release used by the quick start
         uses: actions/checkout@v7

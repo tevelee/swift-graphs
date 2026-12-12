@@ -137,14 +137,14 @@ Concrete data structures implementing the protocols:
 
 ### `AdjacencyList`
 
-Most common implementation for sparse graphs:
+For sparse graphs with properties, the ready-made alias uses these stores.
 
 ```swift
 typealias AdjacencyList = StorageBackedAdjacencyList<
     OrderedVertexStorage,
-    CacheInOutEdges<OrderedEdgeStorage<Int>>,
-    DictionaryPropertyMap<Int, VertexPropertyValues>,
-    DictionaryPropertyMap<Int, EdgePropertyValues>
+    CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>>,
+    DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>,
+    DictionaryPropertyMap<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>
 >
 
 struct StorageBackedAdjacencyList<VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore>:
@@ -561,6 +561,8 @@ let properties = DictionaryPropertyMap<Int, Properties>()
 
 ## Modular Builds with SPM Traits
 
+Traversal, unweighted routes, planarity and the standard list, matrix, inline, keyed and lazy representations are part of the core. Trait names are case-sensitive. To try the examples in this checkout, run `swift run QuickStart`, `swift run --traits GraphFamilies UtilityGraph` or `swift run --traits Optimization MatchFriends`.
+
 Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compilation. Traits let you include only the algorithm families and graph types your project needs, reducing compile time and binary size.
 
 ### Available Traits
@@ -577,7 +579,7 @@ Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compil
 | **GridGraph** | 2D grid-based graphs | No |
 | **BipartiteGraph** | Two-partitioned graphs | No |
 | **SpecializedStorage** | CSR, COO, Binary storage backends | No |
-| **GraphFamilies** | Complete, cycle, path, star, wheel, ladder, hypercube and Petersen graphs | No |
+| **GraphFamilies** | Complete, complete bipartite, cycle, path, star, wheel, ladder, hypercube and Petersen graphs | No |
 | **Full** | All of the above | No |
 
 ### Usage
@@ -587,7 +589,7 @@ Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compil
 dependencies: [
     .package(
         url: "https://github.com/tevelee/swift-graphs.git",
-        from: "0.8.0",
+        exact: "0.8.0",
         traits: [.defaults, "GridGraph", "Optimization"]
     )
 ]
