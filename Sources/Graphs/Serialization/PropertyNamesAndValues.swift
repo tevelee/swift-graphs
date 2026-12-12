@@ -14,10 +14,12 @@
 
     /// Lets an optional be recognized when only its dynamic type is known.
     protocol OptionalValue {
+        static var wrappedType: Any.Type { get }
         var wrappedValue: Any? { get }
     }
 
     extension Optional: OptionalValue {
+        static var wrappedType: Any.Type { Wrapped.self }
         var wrappedValue: Any? { self }
     }
 #endif

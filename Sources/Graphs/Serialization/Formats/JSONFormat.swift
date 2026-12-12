@@ -96,9 +96,23 @@
         ///
         /// Reads the `vertices` and `edges` arrays, creating a vertex per `id` and an edge per
         /// `source`/`target` pair. Vertex ids serve only as a correspondence map; the reconstructed
-        /// graph assigns its own descriptors. Properties, if present, are ignored by structural
-        /// deserialization.
+        /// graph assigns its own descriptors. Properties, if present, are ignored. To restore them, use
+        /// ``deserialize(_:into:vertexProperties:edgeProperties:)``.
         public func deserialize(_ data: Data, into graph: inout G) throws {
+            try read(data, into: &graph, addedVertex: { _, _, _ in }, addedEdge: { _, _, _ in })
+        }
+
+        /// Adds the vertices and edges in `data`, handing over the stored properties of each one after adding it.
+        private func read(
+            _ data: Data,
+            into graph: inout G,
+            addedVertex: (inout G, G.VertexDescriptor, [String: SerializedValue]) throws -> Void,
+            addedEdge: (inout G, G.EdgeDescriptor, [String: SerializedValue]) throws -> Void
+        ) throws {
+            func properties(of element: [String: Any]) -> [String: SerializedValue] {
+                (element["properties"] as? [String: Any] ?? [:]).mapValues { .json($0) }
+            }
+
             let object: Any
             do {
                 object = try JSONSerialization.jsonObject(with: data)
@@ -115,7 +129,9 @@
                 guard let id = vertex["id"] as? String else {
                     throw SerializationError.invalidFormat("vertex entry missing string 'id'")
                 }
-                idMap[id] = graph.addVertex()
+                let descriptor = graph.addVertex()
+                idMap[id] = descriptor
+                try addedVertex(&graph, descriptor, properties(of: vertex))
             }
 
             let edges = root["edges"] as? [[String: Any]] ?? []
@@ -131,8 +147,29 @@
                 guard let target = idMap[targetId] else {
                     throw SerializationError.unknownVertexReference(targetId)
                 }
-                _ = graph.addEdge(from: source, to: target)
+                if let descriptor = graph.addEdge(from: source, to: target) {
+                    try addedEdge(&graph, descriptor, properties(of: edge))
+                }
             }
+        }
+    }
+
+    extension JSONFormat: PropertyDeserializationFormat where G: MutableGraph & MutablePropertyGraph {
+        /// Reconstructs a graph and its properties from JSON produced by ``serialize(_:vertexProperties:edgeProperties:)``.
+        ///
+        /// Values are decoded through `Codable`, so every type that can be written can be read back.
+        public func deserialize(
+            _ data: Data,
+            into graph: inout G,
+            vertexProperties: [any GraphProperty.Type],
+            edgeProperties: [any GraphProperty.Type]
+        ) throws {
+            try read(
+                data,
+                into: &graph,
+                addedVertex: { graph, vertex, values in try graph[vertex].read(vertexProperties, from: values) },
+                addedEdge: { graph, edge, values in try graph[edge].read(edgeProperties, from: values) }
+            )
         }
     }
 
