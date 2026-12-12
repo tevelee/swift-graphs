@@ -133,6 +133,7 @@
             case other
         }
 
+        private(set) var error: SerializationError?
         var nodes: [(id: String, values: Values)] = []
         var edges: [(source: String, target: String, values: Values)] = []
 
@@ -164,15 +165,19 @@
             guard Self.isGraphML(namespaceURI) else { return }
             switch elementName {
                 case "node":
-                    if let id = attributeDict["id"] {
-                        element = .node(nodes.count)
-                        nodes.append((id, [:]))
+                    guard let id = attributeDict["id"] else {
+                        error = .invalidFormat("GraphML node missing 'id'")
+                        return
                     }
+                    element = .node(nodes.count)
+                    nodes.append((id, [:]))
                 case "edge":
-                    if let source = attributeDict["source"], let target = attributeDict["target"] {
-                        element = .edge(edges.count)
-                        edges.append((source, target, [:]))
+                    guard let source = attributeDict["source"], let target = attributeDict["target"] else {
+                        error = .invalidFormat("GraphML edge missing 'source' or 'target'")
+                        return
                     }
+                    element = .edge(edges.count)
+                    edges.append((source, target, [:]))
                 case "key":
                     if let id = attributeDict["id"] {
                         openKey = (id, attributeDict["for"] ?? "all", Key(name: attributeDict["attr.name"] ?? id))
@@ -265,6 +270,8 @@
                 let reason = parser.parserError.map { "\($0)" } ?? "unknown error"
                 throw SerializationError.invalidFormat("malformed GraphML: \(reason)")
             }
+
+            if let error = delegate.error { throw error }
 
             var idMap: [String: G.VertexDescriptor] = [:]
             for node in delegate.nodes {

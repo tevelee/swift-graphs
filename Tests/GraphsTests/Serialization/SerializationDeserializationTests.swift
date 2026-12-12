@@ -93,6 +93,20 @@
             #expect(reserialized == xml, "GraphML round-trip must reproduce the original serialization")
         }
 
+        @Test(arguments: [
+            #"<node/>"#,
+            #"<node id="a"/><edge source="a"/>"#,
+            #"<node id="a"/><edge target="a"/>"#,
+        ])
+        func graphMLRejectsIncompleteElements(elements: String) {
+            var graph = AdjacencyList()
+            let text = #"<graphml><graph edgedefault="directed">\#(elements)</graph></graphml>"#
+            #expect(throws: SerializationError.self) {
+                try GraphFormatter().read(text, using: .graphML(), into: &graph)
+            }
+            #expect(graph.vertexCount == 0)
+        }
+
         /// Reading malformed XML must throw.
         /// Linux Foundation's XMLParser accepts some truncated inputs without reporting a parse
         /// error, so this test is macOS-only.
