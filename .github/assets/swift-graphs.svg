@@ -1,52 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="256" viewBox="-384 0 1024 256">
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <title>Swift Graphs</title>
-  <desc>A path from orange to red traces an S through a teal network.</desc>
+  <desc>A network of five vertices cut into the silhouette of a swift.</desc>
   <defs>
-    <linearGradient id="route" x1="128" y1="8" x2="128" y2="248" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#ffab23"/>
-      <stop offset=".48" stop-color="#ff6022"/>
-      <stop offset="1" stop-color="#f42e50"/>
+    <linearGradient id="sunset" x2="0" y2="1">
+      <stop stop-color="#f98a31"/>
+      <stop offset=".5" stop-color="#ff6526"/>
+      <stop offset="1" stop-color="#fa301a"/>
     </linearGradient>
-    <linearGradient id="net" x1="32" y1="48" x2="210" y2="208" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#22c8bd"/>
-      <stop offset="1" stop-color="#087ba2"/>
-    </linearGradient>
-    <linearGradient id="fade" x1="-376" y1="0" x2="40" y2="0" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#128cbb" stop-opacity=".12"/>
-      <stop offset="1" stop-color="#13b8a6"/>
-    </linearGradient>
-    <g id="branch" fill="url(#fade)">
-      <path fill="none" stroke="url(#fade)" stroke-width="3.5" opacity=".65"
-            d="M40 77 -48 128 -136 77 -224 128 -312 77 -368 109
-               M40 179 -48 128 -136 179 -224 128 -312 179
-               M-48 128V26L-136 77V179 M-136 77 -224 26 -312 77 M-224 128V230L-136 179"/>
-      <circle cx="-48" cy="128" r="13"/>
-      <circle cx="-48" cy="26" r="8"/>
-      <circle cx="-136" cy="77" r="10"/>
-      <circle cx="-136" cy="179" r="9"/>
-      <circle cx="-224" cy="26" r="6"/>
-      <circle cx="-224" cy="128" r="9"/>
-      <circle cx="-224" cy="230" r="8"/>
-      <circle cx="-312" cy="77" r="7"/>
-      <circle cx="-312" cy="179" r="6"/>
-      <circle cx="-368" cy="109" r="5"/>
-    </g>
+    <mask id="graph">
+      <rect width="256" height="256" fill="white"/>
+      <path d="M109 197 163 174 132 138M163 174 202 132 211 183Z" stroke="black" stroke-width="5.5" fill="none"/>
+      <circle cx="109" cy="197" r="10"/>
+      <circle cx="132" cy="138" r="9"/>
+      <circle cx="163" cy="174" r="13"/>
+      <circle cx="202" cy="132" r="10"/>
+      <circle cx="211" cy="183" r="9"/>
+    </mask>
   </defs>
-  <use href="#branch"/>
-  <use href="#branch" transform="rotate(180 128 128)"/>
-  <g fill="url(#net)" stroke-linejoin="round">
-    <path d="M40 77V179L216 77V179 M128 26V230 M40 77H216 M40 179H216" fill="none" stroke="url(#net)" stroke-width="8"/>
-    <circle cx="128" cy="77" r="13"/>
-    <circle cx="128" cy="179" r="13"/>
-  </g>
-  <path d="M216 77 128 26 40 77 216 179 128 230 40 179" fill="none" stroke="url(#route)" stroke-width="18" stroke-linejoin="round"/>
-  <g fill="white" stroke="url(#route)" stroke-width="11">
-    <circle cx="216" cy="77" r="16" stroke-width="12"/>
-    <circle cx="128" cy="26" r="12"/>
-    <circle cx="40" cy="77" r="12"/>
-    <circle cx="128" cy="128" r="12"/>
-    <circle cx="216" cy="179" r="12"/>
-    <circle cx="128" cy="230" r="12"/>
-    <circle cx="40" cy="179" r="16" stroke-width="12"/>
-  </g>
+  <path fill="url(#sunset)" mask="url(#graph)"
+        d="M154 28C206 60 236 114 221 165Q248 199 239 227C235 206 215 200 194 210
+           C128 243 48 211 12 152Q92 202 139 166Q79 119 35 58Q83 98 131 127
+           Q90 86 62 47Q145 113 172 127Q190 83 154 28Z"/>
 </svg>

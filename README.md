@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/swift-graphs.svg" width="480" alt="An orange path traces an S through a teal network">
+<img src=".github/assets/swift-graphs.svg" width="148" alt="An orange swift with a five-vertex graph cut into its wings and body">
 
 # Swift Graphs
 
