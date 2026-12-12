@@ -81,7 +81,7 @@ extension ObservedAlgorithm: ShortestPathAlgorithm where Base: ShortestPathAlgor
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
-        base.shortestPath(from: source, to: destination, in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.shortestPath(from: source, to: destination, in: graph, observation: combined) }
     }
 }
 

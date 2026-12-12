@@ -54,7 +54,7 @@ where Base: StronglyConnectedComponentsAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> StronglyConnectedComponentsResult<Base.Graph.VertexDescriptor> {
-        base.stronglyConnectedComponents(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.stronglyConnectedComponents(in: graph, observation: combined) }
     }
 }
 

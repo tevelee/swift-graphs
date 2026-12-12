@@ -157,7 +157,7 @@ where Base: ShortestPathsForAllPairsAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> AllPairsShortestPaths<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Weight> {
-        base.shortestPathsForAllPairs(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.shortestPathsForAllPairs(in: graph, observation: combined) }
     }
 }
 

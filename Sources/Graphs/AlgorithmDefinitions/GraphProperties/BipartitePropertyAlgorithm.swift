@@ -50,7 +50,7 @@ where Base: BipartitePropertyAlgorithm {
 
     @inlinable
     public func isBipartite(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> Bool {
-        base.isBipartite(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.isBipartite(in: graph, observation: combined) }
     }
 }
 

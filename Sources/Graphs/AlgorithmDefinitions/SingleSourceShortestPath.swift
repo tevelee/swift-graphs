@@ -121,7 +121,9 @@ where Base: SingleSourceShortestPathAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> SingleSourceShortestPaths<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Weight> {
-        base.shortestPaths(from: source, in: graph, observation: self.observation.followed(by: observation)).rooted(at: source)
+        withObservation(observation) { base, combined in
+            base.shortestPaths(from: source, in: graph, observation: combined).rooted(at: source)
+        }
     }
 }
 

@@ -60,7 +60,7 @@ extension MemoizedGraph {
     /// Adapts a cost of the underlying graph without caching its values.
     @inlinable
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        .init { edge, view in cost.costToExplore(edge, view.base) }
+        cost.lifted { $0.base }
     }
 }
 

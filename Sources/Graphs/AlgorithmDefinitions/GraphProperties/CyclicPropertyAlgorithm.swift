@@ -49,7 +49,7 @@ extension ObservedAlgorithm: CyclicPropertyAlgorithm where Base: CyclicPropertyA
 
     @inlinable
     public func isCyclic(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> Bool {
-        base.isCyclic(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.isCyclic(in: graph, observation: combined) }
     }
 }
 

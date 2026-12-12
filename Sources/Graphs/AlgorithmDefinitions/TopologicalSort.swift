@@ -54,7 +54,7 @@ where Base: TopologicalSortAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> TopologicalSortResult<Base.Graph.VertexDescriptor> {
-        base.topologicalSort(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.topologicalSort(in: graph, observation: combined) }
     }
 }
 

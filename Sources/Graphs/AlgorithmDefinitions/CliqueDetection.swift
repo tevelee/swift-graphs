@@ -53,7 +53,7 @@ extension ObservedAlgorithm: CliqueDetectionAlgorithm where Base: CliqueDetectio
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> CliqueDetectionResult<Base.Graph.VertexDescriptor> {
-        base.findCliques(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.findCliques(in: graph, observation: combined) }
     }
 }
 

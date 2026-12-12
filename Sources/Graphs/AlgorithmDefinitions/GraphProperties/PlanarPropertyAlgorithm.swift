@@ -48,7 +48,7 @@ extension ObservedAlgorithm: PlanarPropertyAlgorithm where Base: PlanarPropertyA
 
     @inlinable
     public func isPlanar(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> Bool {
-        base.isPlanar(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.isPlanar(in: graph, observation: combined) }
     }
 }
 

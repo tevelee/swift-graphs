@@ -49,7 +49,7 @@ extension ObservedAlgorithm: TreePropertyAlgorithm where Base: TreePropertyAlgor
 
     @inlinable
     public func isTree(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> Bool {
-        base.isTree(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.isTree(in: graph, observation: combined) }
     }
 }
 

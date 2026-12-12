@@ -129,6 +129,6 @@ extension ReversedGraphView {
     /// The cost sees the original source and destination of the edge.
     @inlinable
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        .init { edge, view in cost.costToExplore(edge, view.base) }
+        cost.lifted { $0.base }
     }
 }

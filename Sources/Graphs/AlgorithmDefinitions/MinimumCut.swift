@@ -87,7 +87,7 @@ extension ObservedAlgorithm: MinimumCutAlgorithm where Base: MinimumCutAlgorithm
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> MinimumCutResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Weight>? {
-        base.minimumCut(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.minimumCut(in: graph, observation: combined) }
     }
 }
 

@@ -52,7 +52,7 @@ where Base: ArticulationPointsAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> ArticulationPointsResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor> {
-        base.articulationPoints(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.articulationPoints(in: graph, observation: combined) }
     }
 }
 

@@ -182,7 +182,7 @@ extension ObservedAlgorithm: MatchingAlgorithm where Base: MatchingAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> MatchingResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor> {
-        base.maximumMatching(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.maximumMatching(in: graph, observation: combined) }
     }
 
     @inlinable
@@ -191,7 +191,7 @@ extension ObservedAlgorithm: MatchingAlgorithm where Base: MatchingAlgorithm {
         storingPartnersIn partners: inout some MutablePropertyMap<Base.Graph.VertexDescriptor, Base.Graph.VertexDescriptor?>,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Int {
-        base.maximumMatching(in: graph, storingPartnersIn: &partners, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.maximumMatching(in: graph, storingPartnersIn: &partners, observation: combined) }
     }
 }
 

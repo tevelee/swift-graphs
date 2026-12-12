@@ -102,7 +102,7 @@ extension ObservedAlgorithm: ShortestDistancesAlgorithm where Base: ShortestDist
         storingIn emptyMap: Map,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Map {
-        base.shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: combined) }
     }
 
     @inlinable
@@ -112,6 +112,8 @@ extension ObservedAlgorithm: ShortestDistancesAlgorithm where Base: ShortestDist
         storingIn distances: inout Map,
         observation: AlgorithmObservation<Base.Event>?
     ) {
-        base.shortestDistances(from: source, in: graph, storingIn: &distances, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in
+            base.shortestDistances(from: source, in: graph, storingIn: &distances, observation: combined)
+        }
     }
 }

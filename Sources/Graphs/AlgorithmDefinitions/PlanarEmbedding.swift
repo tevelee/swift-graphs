@@ -51,7 +51,7 @@ where Base: PlanarEmbeddingAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> PlanarEmbeddingResult<Base.Graph.VertexDescriptor> {
-        base.planarEmbedding(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.planarEmbedding(in: graph, observation: combined) }
     }
 }
 

@@ -53,7 +53,7 @@ where Base: ConnectedComponentsAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> ConnectedComponentsResult<Base.Graph.VertexDescriptor> {
-        base.connectedComponents(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.connectedComponents(in: graph, observation: combined) }
     }
 }
 

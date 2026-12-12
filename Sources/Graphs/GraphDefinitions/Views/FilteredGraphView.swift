@@ -388,6 +388,6 @@ extension FilteredGraphView {
     /// The cost sees the base graph, including vertices and edges hidden by the filter.
     @inlinable
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        .init { edge, view in cost.costToExplore(edge, view.base) }
+        cost.lifted { $0.base }
     }
 }

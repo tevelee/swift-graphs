@@ -20,12 +20,11 @@
         public func condensation(
             using algorithm: some StronglyConnectedComponentsAlgorithm<Self>
         ) -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> {
-            let components = algorithm.stronglyConnectedComponents(in: self).components
+            let result = algorithm.stronglyConnectedComponents(in: self)
             var condensed = KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]>()
-            var component: [VertexDescriptor: Int] = [:]
-            for (key, members) in components.enumerated() {
+            let component = result.vertexToComponent
+            for (key, members) in result.components.enumerated() {
                 condensed[key] = members
-                for vertex in members { component[vertex] = key }
             }
 
             var connections: [Pair<Int, Int>: KeyedEdge<Int>] = [:]

@@ -90,7 +90,7 @@ where Base: MinimumSpanningTreeAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> MinimumSpanningTree<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Weight> {
-        base.minimumSpanningTree(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.minimumSpanningTree(in: graph, observation: combined) }
     }
 }
 

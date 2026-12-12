@@ -11,6 +11,22 @@
             check(graph)
         }
 
+        @Test func componentHandlersRunInAttachmentOrderBeforeTheInvocationHandler() {
+            var graph = AdjacencyList()
+            graph.addVertex()
+            var handlers: [Int] = []
+            let strategy = DFSConnectedComponentsAlgorithm<AdjacencyList>()
+                .observing(.vertexDiscovered) { _ in handlers.append(1) }
+                .observing(.vertexDiscovered) { _ in handlers.append(2) }
+            _ = strategy.connectedComponents(
+                in: graph,
+                observation: .init { event in
+                    if case .vertexDiscovered = event { handlers.append(3) }
+                }
+            )
+            #expect(handlers == [1, 2, 3])
+        }
+
         private func check<G: BidirectionalGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor: Hashable {
             var visits = 0
             let dfs = DFSConnectedComponentsAlgorithm<G>.dfs().observing(.vertexDiscovered) { _ in visits += 1 }

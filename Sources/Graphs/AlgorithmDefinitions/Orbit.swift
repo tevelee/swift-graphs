@@ -82,7 +82,7 @@ extension ObservedAlgorithm: OrbitAlgorithm where Base: OrbitAlgorithm {
         successor: (Base.Vertex) throws -> Base.Vertex,
         observation: AlgorithmObservation<Base.Event>?
     ) rethrows -> Orbit<Base.Vertex> {
-        try base.orbit(from: start, successor: successor, observation: self.observation.followed(by: observation))
+        try withObservation(observation) { base, combined in try base.orbit(from: start, successor: successor, observation: combined) }
     }
 }
 

@@ -17,6 +17,13 @@ public struct CostDefinition<Graph: Graphs.Graph, Cost> {
 }
 
 extension CostDefinition {
+    /// Reuse a base cost when a view preserves the original edge descriptors.
+    @inlinable
+    func lifted<View: Graphs.Graph>(through base: @escaping (View) -> Graph) -> CostDefinition<View, Cost>
+    where View.EdgeDescriptor == Graph.EdgeDescriptor {
+        .init { edge, view in costToExplore(edge, base(view)) }
+    }
+
     /// Reads the cost directly from an edge descriptor, using a closure or key path.
     @inlinable
     public static func edge(_ cost: @escaping (Graph.EdgeDescriptor) -> Cost) -> Self {

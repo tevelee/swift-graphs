@@ -59,7 +59,7 @@ where Base: ConnectedPropertyAlgorithm {
 
     @inlinable
     public func isConnected(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> Bool {
-        base.isConnected(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.isConnected(in: graph, observation: combined) }
     }
     /// Forwards the rooted connectivity check and combines its observations.
     public func areIncidentVerticesConnected(
@@ -68,7 +68,9 @@ where Base: ConnectedPropertyAlgorithm {
         count: Int,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Bool {
-        base.areIncidentVerticesConnected(in: graph, from: start, count: count, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in
+            base.areIncidentVerticesConnected(in: graph, from: start, count: count, observation: combined)
+        }
     }
 
 }

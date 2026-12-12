@@ -51,7 +51,7 @@ where Base: PlanarDrawingAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> PlanarDrawing<Base.Graph.VertexDescriptor>? {
-        base.planarDrawing(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.planarDrawing(in: graph, observation: combined) }
     }
 }
 

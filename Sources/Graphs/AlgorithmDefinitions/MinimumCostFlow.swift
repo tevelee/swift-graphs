@@ -92,13 +92,15 @@ extension ObservedAlgorithm: MinCostFlowAlgorithm where Base: MinCostFlowAlgorit
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> MinCostFlowResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Value> {
-        base.minimumCostFlow(
-            from: source,
-            to: sink,
-            demand: demand,
-            in: graph,
-            observation: self.observation.followed(by: observation)
-        )
+        withObservation(observation) { base, combined in
+            base.minimumCostFlow(
+                from: source,
+                to: sink,
+                demand: demand,
+                in: graph,
+                observation: combined
+            )
+        }
     }
 }
 

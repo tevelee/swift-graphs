@@ -125,7 +125,7 @@ extension ObservedAlgorithm: MaxFlowAlgorithm where Base: MaxFlowAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> MaxFlowResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Flow> {
-        base.maximumFlow(from: source, to: sink, in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.maximumFlow(from: source, to: sink, in: graph, observation: combined) }
     }
 
     @inlinable
@@ -136,7 +136,9 @@ extension ObservedAlgorithm: MaxFlowAlgorithm where Base: MaxFlowAlgorithm {
         storingEdgeFlowsIn flows: inout some MutablePropertyMap<Base.Graph.EdgeDescriptor, Base.Flow>,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Base.Flow {
-        base.maximumFlow(from: source, to: sink, in: graph, storingEdgeFlowsIn: &flows, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in
+            base.maximumFlow(from: source, to: sink, in: graph, storingEdgeFlowsIn: &flows, observation: combined)
+        }
     }
 }
 

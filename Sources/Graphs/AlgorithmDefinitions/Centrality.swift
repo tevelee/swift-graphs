@@ -27,7 +27,7 @@ extension ObservedAlgorithm: CentralityAlgorithm where Base: CentralityAlgorithm
 
     @inlinable
     public func centrality(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> CentralityResult<Base.Graph.VertexDescriptor> {
-        base.centrality(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.centrality(in: graph, observation: combined) }
     }
 }
 

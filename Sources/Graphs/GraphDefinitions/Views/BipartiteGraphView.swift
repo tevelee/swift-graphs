@@ -106,6 +106,6 @@ extension BipartiteGraphView {
     /// Adapts a cost of the underlying graph for use on this view.
     @inlinable
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        .init { edge, view in cost.costToExplore(edge, view.base) }
+        cost.lifted { $0.base }
     }
 }
