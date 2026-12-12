@@ -556,6 +556,19 @@ print(routes.edge(from: origin, to: destination) != nil)  // true
 
 ## Puzzles, build tools and matching
 
+### Solve Advent of Code with one clique search
+
+Which computers are all connected to each other? In [Advent of Code 2024, Day 23](https://adventofcode.com/2024/day/23), each cable gives you a pair of names. The [LANParty app](Examples/Sources/LANParty/LANParty.swift) feeds those pairs to `InlineGraph(edges: links).findCliques()` and uses the result twice.
+
+- **Part 1** counts distinct triangles containing a computer whose name starts with `t`, including triangles inside larger cliques.
+- **Part 2** uses `maximumCliques` to find the largest party and sorts its names to get the password.
+
+Try the [five-computer demo](Examples/README.md#solve-lan-party) or pass a path to your own puzzle input.
+
+```sh
+swift run --package-path Examples LANParty
+```
+
 ### Change one letter at a time
 
 Can you turn **cold** into **warm** in four moves? Each move changes one letter and must produce another four-letter word in the list. `LazyIncidenceGraph` asks for neighbors only when the search needs them.
