@@ -3,7 +3,22 @@
 
     /// A rectangular grid whose cells are connected to their neighbors.
     @available(*, unavailable, message: "Enable the \"GridGraph\" trait of swift-graphs in Package.swift.")
-    public struct GridGraph {
+    public struct GridGraph: IncidenceGraph {
+        public struct Vertex: Hashable {}
+        public struct Edge: Hashable {}
+        public typealias VertexDescriptor = Vertex
+        public typealias EdgeDescriptor = Edge
+        public func outgoingEdges(of vertex: Vertex) -> [Edge] { disabledTrait() }
+        public func source(of edge: Edge) -> Vertex? { disabledTrait() }
+        public func destination(of edge: Edge) -> Vertex? { disabledTrait() }
+        public func outDegree(of vertex: Vertex) -> Int { disabledTrait() }
+
+        public static func cells<Rows: Sequence>(
+            in rows: Rows,
+            allowedDirections: OrderedSet<GridDirection> = .orthogonal,
+            where includeCell: @escaping (Rows.Element.Element) -> Bool
+        ) -> FilteredGraphView<GridGraph> where Rows.Element: Sequence { disabledTrait() }
+
         public init(width: Int, height: Int, allowedDirections: OrderedSet<GridDirection> = []) {}
     }
 
@@ -91,6 +106,12 @@
     @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
     public struct HypercubeGraph {
         public init(dimension d: Int) {}
+    }
+
+    /// The Petersen graph, with ten vertices and fifteen edges.
+    @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
+    public struct PetersenGraph {
+        public init() {}
     }
 
     /// The Petersen graph, with ten vertices and fifteen edges.

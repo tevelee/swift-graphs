@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Performs topological sort using the specified algorithm.
     ///
     /// - Parameter algorithm: The algorithm to use for topological sorting.
@@ -54,7 +54,7 @@ where Base: TopologicalSortAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> TopologicalSortResult<Base.Graph.VertexDescriptor> {
-        base.topologicalSort(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.topologicalSort(in: graph, observation: combined) }
     }
 }
 
@@ -75,6 +75,9 @@ public struct TopologicalSortResult<Vertex: Hashable> {
     public let cycleVertices: [Vertex]
 
     /// Creates a new result with the given sorted vertices.
+    ///
+    /// - Precondition: A nonempty cycle witness requires `hasCycle` to be true. The closing vertex is implicit.
+    ///   For a closed path including the exact edges, use `findCycle()` on the graph.
     public init(sortedVertices: [Vertex], hasCycle: Bool = false, cycleVertices: [Vertex] = []) {
         self.sortedVertices = sortedVertices
         self.hasCycle = hasCycle

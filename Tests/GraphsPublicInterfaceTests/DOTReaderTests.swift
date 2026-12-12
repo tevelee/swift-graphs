@@ -85,6 +85,37 @@
             )
         }
 
+        @Test(arguments: [
+            "digraph{rankdir=LR}",
+            "strict graph name{rankdir=LR;}",
+            "digraph{subgraph cluster_0{rank=same}}",
+            "graph{{rank=same}}",
+        ])
+        func aBareAssignmentCanEndAtAClosingBrace(dot: String) throws {
+            var graph = AdjacencyList()
+            try GraphFormatter().read(dot, using: .dot(), into: &graph)
+            #expect(graph.edgeCount == 0)
+            #expect(graph.vertexCount == 0)
+        }
+
+        @Test(arguments: [
+            "\nnonsense { a -> b }",
+            "\nstrict strict digraph { }",
+            "\ndigraph name extra { }",
+            "digraph {\n a -- b }",
+            "graph {\n a -- {b c} -> d }",
+            "strict graph {\n a -> b }",
+        ])
+        func refusesInvalidHeadersAndMismatchedEdgeOperatorsOnTheirLine(dot: String) {
+            var graph = AdjacencyList()
+            do {
+                try GraphFormatter().read(dot, using: .dot(), into: &graph)
+                Issue.record("Expected to reject \(dot)")
+            } catch {
+                #expect("\(error)".contains("line 2"), "\(error)")
+            }
+        }
+
         @Test func graphAttributesAreNotVertices() throws {
             try expect(
                 "digraph { rankdir=LR\n label = \"a -> b\"; ratio=.5 a -> b }",
@@ -167,7 +198,7 @@
 
         @Test func everyFormOfNameIsRead() throws {
             try expect(
-                "digraph { -1.5 -> .5 -> été->a_1--b }",
+                "digraph { -1.5 -> .5 -> été->a_1->b }",
                 vertices: ["-1.5", ".5", "a_1", "b", "été"],
                 edges: [
                     "-1.5>.5", ".5>été", "a_1>b", "été>a_1",

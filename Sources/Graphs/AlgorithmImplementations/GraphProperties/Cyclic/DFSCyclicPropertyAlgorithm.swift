@@ -17,20 +17,8 @@ public struct DFSCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        let firstIncidence = graph.unusedUndirectedEdgeFilter()
         var hasCycle = false
-        let tracking = AlgorithmObservation<Event> { event in
-            switch event {
-                case .treeEdgeTraversed(let edge):
-                    _ = firstIncidence?(edge)
-                case .backEdgeTraversed(let edge):
-                    guard firstIncidence?(edge) != false else { return }
-                    hasCycle = true
-                default:
-                    break
-            }
-            observation?.receive(event)
-        }
+        let tracking = graph.observingCycleEdges(observation) { _ in hasCycle = true }
         var forest = DepthFirstSearch<Graph>.Forest(graph: graph, observation: tracking)
         for root in graph.vertices() {
             if forest.startTree(at: root) {
@@ -39,5 +27,29 @@ public struct DFSCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph
             if hasCycle { break }
         }
         return hasCycle
+    }
+}
+
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Pass each tree edge through the identity filter before classifying a later
+    /// back edge. Returning along a tree edge does not close an undirected cycle.
+    @inlinable
+    func observingCycleEdges(
+        _ observation: AlgorithmObservation<DepthFirstSearch<Self>.Event>? = nil,
+        onCycle: @escaping (EdgeDescriptor) -> Void
+    ) -> AlgorithmObservation<DepthFirstSearch<Self>.Event> {
+        let firstIncidence = unusedUndirectedEdgeFilter()
+        return .init { event in
+            switch event {
+                case .treeEdgeTraversed(let edge):
+                    _ = firstIncidence?(edge)
+                case .backEdgeTraversed(let edge):
+                    guard firstIncidence?(edge) != false else { return }
+                    onCycle(edge)
+                default:
+                    break
+            }
+            observation?.receive(event)
+        }
     }
 }

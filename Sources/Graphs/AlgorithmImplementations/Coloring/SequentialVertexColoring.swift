@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     /// Sequential Vertex Coloring algorithm that uses vertex ordering.
     ///
     /// This algorithm assigns colors to vertices in a specific order, ensuring that no two
@@ -107,13 +109,13 @@
             }
 
             // A one-way edge constrains both ends, so a vertex's neighbors include its predecessors.
-            let adjacency = graph.incidentNeighbors()
+            let adjacency = graph.weakNeighborIndex()
 
             // Color vertices in the specified order
             for vertex in orderedVertices {
                 observation?.receive(.vertexExamined(vertex))
 
-                let neighbors = Set(adjacency[vertex] ?? [])
+                let neighbors = adjacency[vertex] ?? []
 
                 // Examine edges to neighbors
                 for edge in graph.outgoingEdges(of: vertex) {

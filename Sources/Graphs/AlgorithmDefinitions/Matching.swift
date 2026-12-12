@@ -52,7 +52,28 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     @usableFromInline
     let partnerMap: [Vertex: Vertex]
 
-    /// Creates a new matching result.
+    /// Creates a matching from graph edges, deriving the partitions and partner map.
+    ///
+    /// The edges may point in either direction. Returns nil if an endpoint cannot be resolved,
+    /// two endpoints belong to the same partition or a vertex appears in more than one pair.
+    /// This checks the matching's structure. It does not check maximality or optimality.
+    public init?<Graph: BipartiteGraph & IncidenceGraph>(matchingEdges: [Edge], in graph: Graph)
+    where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
+        var pairs: [(left: Vertex, right: Vertex, edge: Edge)] = []
+        var used = Set<Vertex>()
+        for edge in matchingEdges {
+            guard let source = graph.source(of: edge), let destination = graph.destination(of: edge),
+                let side = graph.partition(of: source), graph.partition(of: destination) == side.opposite,
+                used.insert(source).inserted, used.insert(destination).inserted
+            else { return nil }
+            pairs.append(side == .left ? (source, destination, edge) : (destination, source, edge))
+        }
+        self.init(pairs: pairs, in: graph)
+    }
+
+    /// Creates a matching result from precomputed fields. Prefer `init(matchingEdges:in:)` when the graph is available.
+    ///
+    /// - Precondition: All fields describe the same matching, and the partner map, when supplied, includes both directions of each pair.
     ///
     /// - Parameters:
     ///   - matchingSize: The maximum matching size
@@ -63,7 +84,8 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     ///   - matchedRightVertices: The right partition vertices that are matched
     ///   - unmatchedLeftVertices: The left partition vertices that are unmatched
     ///   - unmatchedRightVertices: The right partition vertices that are unmatched
-    ///   - partnerMap: Optional mapping from vertex to its matching partner. If nil, will be computed from matchingEdges when possible.
+    ///   - partnerMap: Both directions of each pair. With one pair the two matched partitions identify each other.
+    ///     With multiple pairs and no map, `partner(of:)` returns nil because a descriptor alone does not identify its endpoints.
     @inlinable
     public init(
         matchingSize: Int,
@@ -85,9 +107,13 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
         self.unmatchedLeftVertices = unmatchedLeftVertices
         self.unmatchedRightVertices = unmatchedRightVertices
 
-        // Use provided partner map, or build empty map if not provided
-        // Algorithms should provide the partner map for efficient lookup
-        self.partnerMap = partnerMap ?? [:]
+        if let partnerMap {
+            self.partnerMap = partnerMap
+        } else if matchingSize == 1, let left = matchedLeftVertices.first, let right = matchedRightVertices.first, left != right {
+            self.partnerMap = [left: right, right: left]
+        } else {
+            self.partnerMap = [:]
+        }
     }
 
     /// Check if a vertex is matched.
@@ -111,7 +137,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     /// Get the matching partner of a vertex.
     ///
     /// - Parameter vertex: The vertex to get the partner for
-    /// - Returns: The matching partner, or nil if the vertex is unmatched
+    /// - Returns: The matching partner, or nil if the vertex is unmatched or no partner information was supplied.
     @inlinable
     public func partner(of vertex: Vertex) -> Vertex? {
         guard isMatched(vertex) else { return nil }
@@ -156,7 +182,7 @@ extension ObservedAlgorithm: MatchingAlgorithm where Base: MatchingAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> MatchingResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor> {
-        base.maximumMatching(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.maximumMatching(in: graph, observation: combined) }
     }
 
     @inlinable
@@ -165,7 +191,7 @@ extension ObservedAlgorithm: MatchingAlgorithm where Base: MatchingAlgorithm {
         storingPartnersIn partners: inout some MutablePropertyMap<Base.Graph.VertexDescriptor, Base.Graph.VertexDescriptor?>,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Int {
-        base.maximumMatching(in: graph, storingPartnersIn: &partners, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.maximumMatching(in: graph, storingPartnersIn: &partners, observation: combined) }
     }
 }
 

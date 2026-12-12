@@ -1,17 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// Finds strongly connected components using the specified algorithm.
-    ///
-    /// - Parameter algorithm: The SCC algorithm to use
-    /// - Returns: The strongly connected components result
-    @inlinable
-    public func stronglyConnectedComponents(
-        using algorithm: some StronglyConnectedComponentsAlgorithm<Self>
-    ) -> StronglyConnectedComponentsResult<VertexDescriptor> {
-        algorithm.stronglyConnectedComponents(in: self, observation: nil)
-    }
-}
-
-extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Finds strongly connected components using the specified algorithm.
     ///
     /// - Parameter algorithm: The SCC algorithm to use
@@ -67,7 +54,7 @@ where Base: StronglyConnectedComponentsAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> StronglyConnectedComponentsResult<Base.Graph.VertexDescriptor> {
-        base.stronglyConnectedComponents(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.stronglyConnectedComponents(in: graph, observation: combined) }
     }
 }
 

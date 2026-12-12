@@ -8,7 +8,8 @@ public struct ReversedGraphView<Base: IncidenceGraph>: Graph {
     public typealias EdgeDescriptor = Base.EdgeDescriptor
     public let base: Base
 
-    /// Creates a new reversed graph view.
+    /// Creates a reversed view. Prefer `graph.reversed()` to check at the call site
+    /// that the base supplies the incoming incidences needed to traverse this view.
     ///
     /// - Parameter base: The underlying graph to reverse
     @inlinable
@@ -128,6 +129,6 @@ extension ReversedGraphView {
     /// The cost sees the original source and destination of the edge.
     @inlinable
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        .init { edge, view in cost.costToExplore(edge, view.base) }
+        cost.lifted { $0.base }
     }
 }

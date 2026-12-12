@@ -235,7 +235,7 @@ let wheel = WheelGraph(n: 5)                 // W₅: hub connected to a cycle
 let ladder = LadderGraph(n: 4)               // 2×n grid with rungs
 let hypercube = HypercubeGraph(dimension: 3) // Q₃: 8-vertex Boolean lattice
 let completeBipartite = CompleteBipartiteGraph(m: 3, n: 4)  // K₃,₄
-let peterson = PetersonGraph()               // the classic Petersen graph
+let petersen = PetersenGraph()               // the classic Petersen graph
 ```
 
 ## Installation
@@ -270,7 +270,7 @@ The `traits` argument needs `swift-tools-version: 6.2`. Without it, you get the 
 - **LadderGraph** - 2×n ladder graph
 - **HypercubeGraph** - Boolean hypercube Q_n
 - **CompleteBipartiteGraph** - Complete bipartite K_{m,n}
-- **PetersonGraph** - The classic Petersen graph
+- **PetersenGraph** - The Petersen graph with both directions for every pair
 
 ### 🚀 Comprehensive Algorithms
 

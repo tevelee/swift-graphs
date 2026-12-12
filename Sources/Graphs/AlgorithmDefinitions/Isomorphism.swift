@@ -31,7 +31,7 @@ extension ObservedAlgorithm: IsomorphismAlgorithm where Base: IsomorphismAlgorit
 
     @inlinable
     public func areIsomorphic(_ graph1: Base.Graph, _ graph2: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> Bool {
-        base.areIsomorphic(graph1, graph2, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.areIsomorphic(graph1, graph2, observation: combined) }
     }
 
     @inlinable
@@ -40,7 +40,7 @@ extension ObservedAlgorithm: IsomorphismAlgorithm where Base: IsomorphismAlgorit
         _ graph2: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> [Base.Graph.VertexDescriptor: Base.Graph.VertexDescriptor]? {
-        base.findIsomorphism(graph1, graph2, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.findIsomorphism(graph1, graph2, observation: combined) }
     }
 }
 

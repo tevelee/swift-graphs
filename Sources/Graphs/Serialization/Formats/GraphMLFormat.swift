@@ -136,6 +136,7 @@
         var edges: [(source: String, target: String, values: Values)] = []
 
         /// Keys are stored per kind of element, because files can number node keys and edge keys separately.
+        private var declaredKeys: Set<String> = []
         var nodeKeys: [String: Key] = [:]
         var edgeKeys: [String: Key] = [:]
 
@@ -191,8 +192,15 @@
                     _ = openElements.popLast()
                 case "key":
                     guard let (id, domain, key) = openKey else { return }
-                    if domain != "edge" { nodeKeys[id] = key }
-                    if domain != "node" { edgeKeys[id] = key }
+                    declaredKeys.insert(id)
+                    switch domain {
+                        case "all":
+                            nodeKeys[id] = key
+                            edgeKeys[id] = key
+                        case "node": nodeKeys[id] = key
+                        case "edge": edgeKeys[id] = key
+                        default: break
+                    }
                     openKey = nil
                 case "default":
                     openKey?.key.defaultValue = text
@@ -210,12 +218,15 @@
         }
 
         /// The values of an element by property name, including the defaults of keys it has no value for.
-        static func properties(_ values: Values, keys: [String: Key]) -> [String: SerializedValue] {
+        func properties(_ values: Values, keys: [String: Key]) -> [String: SerializedValue] {
             var properties: [String: SerializedValue] = [:]
             for key in keys.values {
                 if let value = key.defaultValue { properties[key.name] = .text(value) }
             }
-            for (id, value) in values { properties[keys[id]?.name ?? id] = .text(value) }
+            // Some files use raw property names without key declarations.
+            for (id, value) in values where keys[id] != nil || !declaredKeys.contains(id) {
+                properties[keys[id]?.name ?? id] = .text(value)
+            }
             return properties
         }
     }
@@ -249,7 +260,7 @@
             for node in delegate.nodes {
                 let vertex = graph.addVertex()
                 idMap[node.id] = vertex
-                try addedVertex(&graph, vertex, GraphMLParserDelegate.properties(node.values, keys: delegate.nodeKeys))
+                try addedVertex(&graph, vertex, delegate.properties(node.values, keys: delegate.nodeKeys))
             }
             for edge in delegate.edges {
                 guard let source = idMap[edge.source] else {
@@ -259,7 +270,7 @@
                     throw SerializationError.unknownVertexReference(edge.target)
                 }
                 if let descriptor = graph.addEdge(from: source, to: target) {
-                    try addedEdge(&graph, descriptor, GraphMLParserDelegate.properties(edge.values, keys: delegate.edgeKeys))
+                    try addedEdge(&graph, descriptor, delegate.properties(edge.values, keys: delegate.edgeKeys))
                 }
             }
         }

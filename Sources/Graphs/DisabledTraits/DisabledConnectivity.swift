@@ -58,6 +58,9 @@
         public func topologicalSort() -> TopologicalSortResult<VertexDescriptor> { disabledTrait() }
         public func topologicalGenerations() -> [[VertexDescriptor]]? { disabledTrait() }
         public func findCycle() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        public func condensation(
+            using algorithm: some StronglyConnectedComponentsAlgorithm<Self>
+        ) -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> { disabledTrait() }
         public func condensation() -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> { disabledTrait() }
         public func longestPath<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>

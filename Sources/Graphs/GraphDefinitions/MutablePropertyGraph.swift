@@ -46,9 +46,9 @@ extension MutableEdgePropertyGraph {
 ///
 /// Mutable property graphs combine vertex and edge mutable property capabilities,
 /// providing complete flexibility for modifying graph data during operations.
-public protocol MutablePropertyGraph: MutableVertexPropertyGraph, MutableEdgePropertyGraph {}
+public protocol MutablePropertyGraph: MutableGraph, PropertyGraph, MutableVertexPropertyGraph, MutableEdgePropertyGraph {}
 
-extension MutablePropertyGraph where Self: VertexPropertyGraph {
+extension MutablePropertyGraph {
     /// Adds multiple edges to the graph by creating vertices from labels.
     ///
     /// Vertices with the same label are automatically deduplicated.
@@ -94,7 +94,7 @@ extension MutablePropertyGraph where Self: VertexPropertyGraph {
     }
 }
 
-extension MutablePropertyGraph where Self: VertexPropertyGraph & EdgePropertyGraph {
+extension MutablePropertyGraph {
     /// Adds multiple edges to the graph by creating vertices from labels, with edge property configuration.
     ///
     /// Vertices with the same label are automatically deduplicated.

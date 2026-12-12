@@ -18,18 +18,9 @@
         /// - Complexity: O(V + E).
         @inlinable
         public func findCycle() -> Path<VertexDescriptor, EdgeDescriptor>? {
-            let firstIncidence = unusedUndirectedEdgeFilter()
             var closingEdge: EdgeDescriptor?
-            let tracking = AlgorithmObservation<DepthFirstSearch<Self>.Event> { event in
-                switch event {
-                    case .treeEdgeTraversed(let edge):
-                        _ = firstIncidence?(edge)
-                    case .backEdgeTraversed(let edge):
-                        guard firstIncidence?(edge) != false, closingEdge == nil else { return }
-                        closingEdge = edge
-                    default:
-                        break
-                }
+            let tracking = observingCycleEdges { edge in
+                if closingEdge == nil { closingEdge = edge }
             }
 
             var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: tracking)

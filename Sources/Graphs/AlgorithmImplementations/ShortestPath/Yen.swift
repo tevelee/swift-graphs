@@ -179,7 +179,7 @@
     extension Yen.PriorityItem: Equatable {
         @inlinable
         public static func == (lhs: Self, rhs: Self) -> Bool {
-            lhs.path.vertices == rhs.path.vertices
+            lhs.cost == rhs.cost
         }
     }
 

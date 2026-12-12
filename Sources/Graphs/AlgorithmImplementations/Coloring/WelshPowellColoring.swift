@@ -1,8 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     /// A Welsh-Powell graph coloring algorithm.
     ///
     /// This algorithm sorts vertices by degree in descending order and then colors them,
     /// trying to assign the same color to as many non-adjacent vertices as possible.
+    ///
+    /// Degree counts distinct neighbors in either direction. Parallel edges add a single coloring constraint.
     ///
     /// - Complexity: O(V^2) where V is the number of vertices
     public struct WelshPowellColoringAlgorithm<
@@ -83,7 +87,7 @@
             }
 
             // Sort vertices by degree in descending order
-            let adjacency = graph.incidentNeighbors()
+            let adjacency = graph.weakNeighborIndex()
             let sortedVertices = vertices.sorted { v1, v2 in
                 observation?.receive(.vertexExamined(v1))
                 observation?.receive(.vertexExamined(v2))

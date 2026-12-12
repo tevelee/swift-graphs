@@ -53,7 +53,7 @@ extension ObservedAlgorithm: CommunityDetectionAlgorithm where Base: CommunityDe
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> CommunityDetectionResult<Base.Graph.VertexDescriptor> {
-        base.detectCommunities(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.detectCommunities(in: graph, observation: combined) }
     }
 }
 

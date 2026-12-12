@@ -114,8 +114,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ConnectedComponentsResult<Graph.VertexDescriptor> {
-            DFSConnectedComponentsAlgorithm<Graph>()
-                .connectedComponents(in: graph, observation: observation)
+            Self(on: graph).connectedComponents(observation: observation)
         }
     }
 #endif

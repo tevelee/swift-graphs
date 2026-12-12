@@ -101,7 +101,6 @@ public struct DFSTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph &
         }
 
         // Single DFS pass to check both connectivity and acyclicity
-        let firstIncidence = graph.unusedUndirectedEdgeFilter()
         var hasCycle = false
         var verticesVisited = 0
 
@@ -112,24 +111,19 @@ public struct DFSTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph &
                     observation?.receive(.vertexDiscovered(vertex))
                 case .edgeExamined(let edge):
                     observation?.receive(.edgeExamined(edge))
-                case .treeEdgeTraversed(let edge):
-                    _ = firstIncidence?(edge)
-                case .backEdgeTraversed(let edge):
-                    guard firstIncidence?(edge) != false else { return }
-                    hasCycle = true
-                    observation?.receive(.backEdgeTraversed(edge))
                 default:
                     break
             }
         }
 
-        // Start DFS from the first vertex
-        guard let firstVertex = graph.vertices().first(where: { _ in true }) else {
-            return true
+        let tracking = graph.observingCycleEdges(treeObservation) { edge in
+            hasCycle = true
+            observation?.receive(.backEdgeTraversed(edge))
         }
+        guard let root = graph.treeRoot() else { return false }
 
-        var iterator = DepthFirstSearch(on: graph, from: firstVertex)
-            .makeIterator(observation: treeObservation)
+        var iterator = DepthFirstSearch(on: graph, from: root)
+            .makeIterator(observation: tracking)
         while iterator.next() != nil {}
 
         observation?.receive(.connectivityDetermined(verticesVisited == graph.vertexCount))

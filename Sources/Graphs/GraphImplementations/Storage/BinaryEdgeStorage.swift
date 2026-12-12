@@ -7,6 +7,10 @@
     /// can have at most two children (left and right). This is optimized for binary tree
     /// algorithms and provides O(1) access to left and right edges.
     public struct BinaryEdgeStore<Vertex: Hashable> {
+        /// Creates an empty store with independent left and right child positions.
+        @inlinable
+        public init() {}
+
         /// An edge descriptor for binary tree edges.
         public struct Edge: Identifiable, Hashable {
             public let id: Int
@@ -69,39 +73,27 @@
         @discardableResult
         @inlinable
         public mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge {
-            if leftEdgeMap[source] == nil {
-                let e = Edge(id: nextEdgeId)
-                nextEdgeId &+= 1
-                leftEdgeMap[source] = e
-                edgesStore[e] = (source, destination)
-                return e
-            } else if rightEdgeMap[source] == nil {
-                let e = Edge(id: nextEdgeId)
-                nextEdgeId &+= 1
-                rightEdgeMap[source] = e
-                edgesStore[e] = (source, destination)
-                return e
-            } else {
-                // Third child: replace right by policy; adjust as needed
-                let e = Edge(id: nextEdgeId)
-                nextEdgeId &+= 1
-                if let old = rightEdgeMap[source] {
-                    edgesStore.removeValue(forKey: old)
-                }
-                rightEdgeMap[source] = e
-                edgesStore[e] = (source, destination)
-                return e
-            }
+            addEdgeWithChanges(from: source, to: destination).edge
         }
 
-        /// Inserts a child edge and reports the previous right edge when replaced.
+        /// Fills the left slot first, then the right slot, replacing an existing right child.
         @inlinable
         public mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge> {
-            var removed: [(edge: Edge, source: Vertex, destination: Vertex)] = []
-            if leftEdgeMap[source] != nil, let old = rightEdgeMap[source], let endpoints = edgesStore[old] {
-                removed.append((old, endpoints.source, endpoints.destination))
+            insertChild(of: source, at: leftEdgeMap[source] == nil ? .left : .right, to: destination)
+        }
+
+        @inlinable
+        mutating func insertChild(of parent: Vertex, at position: BinaryChildPosition, to child: Vertex) -> EdgeInsertion<Vertex, Edge> {
+            let edge = Edge(id: nextEdgeId)
+            nextEdgeId &+= 1
+            let previous: Edge?
+            switch position {
+                case .left: previous = leftEdgeMap.updateValue(edge, forKey: parent)
+                case .right: previous = rightEdgeMap.updateValue(edge, forKey: parent)
             }
-            return EdgeInsertion(edge: addEdge(from: source, to: destination), removedEdges: removed)
+            edgesStore[edge] = (parent, child)
+            guard let previous, let endpoints = edgesStore.removeValue(forKey: previous) else { return EdgeInsertion(edge: edge) }
+            return EdgeInsertion(edge: edge, removedEdges: [(previous, endpoints.source, endpoints.destination)])
         }
 
         #if swift(>=6.2)
@@ -132,6 +124,12 @@
     }
 
     extension BinaryEdgeStore: BinaryEdgeStorage {
+        /// Installs a child without touching the opposite position, even when it is empty.
+        @inlinable
+        public mutating func setChild(of parent: Vertex, at position: BinaryChildPosition, to child: Vertex) -> EdgeInsertion<Vertex, Edge>? {
+            insertChild(of: parent, at: position, to: child)
+        }
+
         @inlinable
         public func leftEdge(of v: Vertex) -> Edge? {
             leftEdgeMap[v]

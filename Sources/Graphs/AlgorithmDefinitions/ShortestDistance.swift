@@ -47,6 +47,6 @@ extension ObservedAlgorithm: ShortestDistanceAlgorithm where Base: ShortestDista
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Base.Distance? {
-        base.shortestDistance(from: source, until: isGoal, in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.shortestDistance(from: source, until: isGoal, in: graph, observation: combined) }
     }
 }

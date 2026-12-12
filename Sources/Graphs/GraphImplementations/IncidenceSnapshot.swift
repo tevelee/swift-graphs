@@ -1,6 +1,10 @@
 import OrderedCollections
 
-/// A stored copy of a finite graph's outgoing incidences, using the original vertex and edge descriptors.
+/// A directed copy of a finite graph's outgoing incidences, using its original vertex and edge descriptors.
+///
+/// Each outgoing incidence becomes an edge. A single undirected road therefore becomes two directed
+/// edges and forms a directed cycle. Run undirected algorithms on the original view to retain the
+/// shared identity of the two incidences.
 /// Subsequent queries read only the snapshot. Properties stored separately on the base graph stay on the base.
 public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGraph, VertexListGraph, EdgeListGraph {
     public typealias VertexDescriptor = Vertex
@@ -51,7 +55,7 @@ public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGrap
 extension IncidenceSnapshot: Sendable where Vertex: Sendable, Edge: Sendable {}
 
 extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
-    /// Captures the finite subgraph reachable from the roots, including isolated roots.
+    /// Captures the directed incidences reachable from the roots, including isolated roots.
     ///
     /// Reads each discovered vertex's outgoing sequence once in breadth-first order. Each
     /// sequence keeps its iteration order and multiplicity. Edges without a destination are skipped.
@@ -64,6 +68,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hasha
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
     /// Captures every component in vertex iteration order, including isolated vertices.
+    /// The snapshot records the two orientations of an undirected edge as separate directed edges.
     @inlinable
     public func snapshot() -> IncidenceSnapshot<VertexDescriptor, EdgeDescriptor> {
         snapshot(reachableFrom: vertices())

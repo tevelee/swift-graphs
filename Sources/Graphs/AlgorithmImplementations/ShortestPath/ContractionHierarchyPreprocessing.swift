@@ -51,7 +51,7 @@
             let hops: Int
             static func < (lhs: Self, rhs: Self) -> Bool { lhs.cost < rhs.cost }
             static func == (lhs: Self, rhs: Self) -> Bool {
-                lhs.cost == rhs.cost && lhs.vertex == rhs.vertex
+                lhs.cost == rhs.cost
             }
         }
 
@@ -61,7 +61,7 @@
             let vertex: Vertex
             static func < (lhs: Self, rhs: Self) -> Bool { lhs.importance < rhs.importance }
             static func == (lhs: Self, rhs: Self) -> Bool {
-                lhs.importance == rhs.importance && lhs.vertex == rhs.vertex
+                lhs.importance == rhs.importance
             }
         }
 

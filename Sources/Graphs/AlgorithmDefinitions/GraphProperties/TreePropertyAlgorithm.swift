@@ -14,8 +14,8 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
 // MARK: - Default Implementations
 
 extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
-    /// Checks if the graph is a tree using DFS-based algorithm as the default.
-    /// A graph is a tree if it's connected and has no cycles.
+    /// Checks for an undirected tree or a directed tree pointing away from its unique root.
+    /// The empty graph is also accepted.
     ///
     /// - Returns: `true` if the graph is a tree, `false` otherwise
     @inlinable
@@ -49,7 +49,7 @@ extension ObservedAlgorithm: TreePropertyAlgorithm where Base: TreePropertyAlgor
 
     @inlinable
     public func isTree(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> Bool {
-        base.isTree(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.isTree(in: graph, observation: combined) }
     }
 }
 
@@ -58,5 +58,18 @@ extension TreePropertyAlgorithm {
     @inlinable
     public func isTree(in graph: Graph) -> Bool {
         isTree(in: graph, observation: nil)
+    }
+}
+
+extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable {
+    /// Called after checking that the graph has V - 1 edges. Each non-root needs exactly one parent.
+    @inlinable
+    func treeRoot() -> VertexDescriptor? {
+        if isUndirected { return vertices().first(where: { _ in true }) }
+        var children: Set<VertexDescriptor> = []
+        for edge in edges() {
+            guard let child = destination(of: edge), children.insert(child).inserted else { return nil }
+        }
+        return vertices().first { !children.contains($0) }
     }
 }

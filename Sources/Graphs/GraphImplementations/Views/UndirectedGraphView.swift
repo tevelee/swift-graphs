@@ -88,6 +88,17 @@ extension UndirectedGraphView: EdgeListGraph where Base: EdgeListGraph {
     public var edgeCount: Int { base.edgeCount }
 }
 
+/// A stored representative has a second visible incidence that can be obtained in constant time.
+protocol PairedEdgeList: EdgeListGraph & UndirectedIncidenceGraph {
+    func opposite(of edge: EdgeDescriptor) -> EdgeDescriptor
+}
+
+extension UndirectedGraphView: PairedEdgeList where Base: EdgeListGraph {
+    func opposite(of edge: EdgeDescriptor) -> EdgeDescriptor {
+        .init(base: edge.base, flipped: !edge.flipped)
+    }
+}
+
 extension UndirectedGraphView: IncidenceGraph {
     public struct OutgoingEdges: Sequence {
         @usableFromInline
@@ -239,21 +250,4 @@ extension UndirectedGraphView {
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
         .init { edge, view in cost.costToExplore(edge.base, view.base) }
     }
-}
-
-// Results retain descriptors without retaining the graph. Use the same key for the two
-// incidences of a stored edge, while keeping their direction in paths and event payloads.
-@usableFromInline
-protocol OrientedEdgeDescriptor {
-    var canonicalOrientation: Self { get }
-}
-
-extension UndirectedGraphView.EdgeDescriptor: OrientedEdgeDescriptor {
-    @usableFromInline
-    var canonicalOrientation: Self { Self(base: base, flipped: false) }
-}
-
-@usableFromInline
-func edgeMembershipKey<Edge>(_ edge: Edge) -> Edge {
-    (edge as? any OrientedEdgeDescriptor)?.canonicalOrientation as? Edge ?? edge
 }

@@ -38,7 +38,7 @@ public struct ColoringSummary: Sendable {
 extension ObservedAlgorithm: ColoringAlgorithm where Base: ColoringAlgorithm {
     @inlinable
     public func color(graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> GraphColoring<Base.Graph.VertexDescriptor, Base.Color> {
-        base.color(graph: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.color(graph: graph, observation: combined) }
     }
 
     @inlinable
@@ -47,7 +47,7 @@ extension ObservedAlgorithm: ColoringAlgorithm where Base: ColoringAlgorithm {
         storingIn colors: inout some MutablePropertyMap<Base.Graph.VertexDescriptor, Base.Color?>,
         observation: AlgorithmObservation<Base.Event>?
     ) -> ColoringSummary {
-        base.color(graph: graph, storingIn: &colors, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.color(graph: graph, storingIn: &colors, observation: combined) }
     }
 }
 

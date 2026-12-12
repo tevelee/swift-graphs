@@ -165,7 +165,7 @@ where Base: AllShortestPathsUntilAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> [Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>] {
-        base.allShortestPaths(from: source, until: condition, in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.allShortestPaths(from: source, until: condition, in: graph, observation: combined) }
     }
 }
 
@@ -180,7 +180,7 @@ where Base: AllShortestPathsAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> [Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>] {
-        base.allShortestPaths(from: source, to: destination, in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.allShortestPaths(from: source, to: destination, in: graph, observation: combined) }
     }
 }
 

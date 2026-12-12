@@ -31,6 +31,26 @@ private struct ArrayEdgeStore: EdgeStorage {
 }
 
 struct EdgeStorageCompositionTests {
+    @Test func genericClientsCanReturnEachIncidenceSequenceWithoutConvertingIt() {
+        func outgoing<S: EdgeStorage>(_ store: S, at vertex: S.Vertex) -> S.OutgoingEdges {
+            store.outgoingEdges(of: vertex)
+        }
+        func incoming<S: EdgeStorage>(_ store: S, at vertex: S.Vertex) -> S.IncomingEdges {
+            store.incomingEdges(of: vertex)
+        }
+
+        var vertices = OrderedVertexStorage()
+        let a = vertices.addVertex()
+        let b = vertices.addVertex()
+        var store = ArrayEdgeStore()
+        let edge = store.addEdge(from: a, to: b)
+        let fromA: [Int] = outgoing(store, at: a)
+        let toB: ArraySlice<Int> = incoming(store, at: b)
+        #expect(fromA == [edge])
+        #expect(Array(toB) == fromA)
+        #expect(Array(incoming(store.cacheInOutEdges(), at: b)) == fromA)
+    }
+
     @Test func cachedAndUncachedClientStoresPreserveOrderAndReusedDescriptors() throws {
         func exercise<S: EdgeStorage>(_ storage: S) throws where S.Vertex == OrderedVertexStorage.Vertex, S.Edge == Int {
             var graph = StorageBackedAdjacencyList(edgeStorage: storage)

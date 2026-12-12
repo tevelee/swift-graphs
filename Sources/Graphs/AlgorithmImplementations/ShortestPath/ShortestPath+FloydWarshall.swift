@@ -2,6 +2,9 @@
     extension ShortestPathAlgorithm {
         /// Creates a Floyd-Warshall shortest path algorithm.
         ///
+        /// This point query computes the entire all-pairs table. Use `shortestPathsForAllPairs(using:)`
+        /// to reuse that work across queries.
+        ///
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A Floyd-Warshall shortest path algorithm instance.
         @inlinable
@@ -57,52 +60,7 @@
             let floydWarshall = FloydWarshall(on: graph, edgeWeight: weight)
             let allPairs = floydWarshall.shortestPathsForAllPairs(observation: observation)
 
-            // Check if destination is reachable
-            guard case .finite = allPairs.distance(from: source, to: destination) else { return nil }
-
-            // Reconstruct path
-            return reconstructPath(from: source, to: destination, predecessors: allPairs.predecessors, in: graph)
-        }
-
-        /// Reconstructs the shortest path from predecessors.
-        ///
-        /// - Parameters:
-        ///   - source: The source vertex
-        ///   - destination: The destination vertex
-        ///   - predecessors: The predecessor map from Floyd-Warshall
-        ///   - graph: The graph to reconstruct the path in
-        /// - Returns: The reconstructed path, if one exists
-        @usableFromInline
-        func reconstructPath(
-            from source: Graph.VertexDescriptor,
-            to destination: Graph.VertexDescriptor,
-            predecessors: [Graph.VertexDescriptor: [Graph.VertexDescriptor: Graph.EdgeDescriptor?]],
-            in graph: Graph
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            var path: [Graph.VertexDescriptor] = [destination]
-            var edges: [Graph.EdgeDescriptor] = []
-            var current = destination
-
-            while current != source {
-                guard let edge = predecessors[source]?[current] else { return nil }
-                guard let unwrappedEdge = edge else { return nil }
-                edges.append(unwrappedEdge)
-
-                // Find the source vertex of this edge
-                guard let sourceVertex = graph.source(of: unwrappedEdge) else { return nil }
-                path.append(sourceVertex)
-                current = sourceVertex
-            }
-
-            path.reverse()
-            edges.reverse()
-
-            return Path(
-                source: source,
-                destination: destination,
-                vertices: path,
-                edges: edges
-            )
+            return allPairs.path(from: source, to: destination, in: graph)
         }
     }
 

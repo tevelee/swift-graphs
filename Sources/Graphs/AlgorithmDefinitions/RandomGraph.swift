@@ -28,7 +28,9 @@ extension ObservedAlgorithm: RandomGraphAlgorithm where Base: RandomGraphAlgorit
         using generator: inout RNG,
         observation: AlgorithmObservation<Base.Event>?
     ) {
-        base.appendRandomGraph(into: &graph, vertexCount: vertexCount, using: &generator, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in
+            base.appendRandomGraph(into: &graph, vertexCount: vertexCount, using: &generator, observation: combined)
+        }
     }
 }
 

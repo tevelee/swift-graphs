@@ -1,3 +1,11 @@
+extension EdgeListGraph where Self: IncidenceGraph {
+    /// Product rows follow outgoing incidences. Each listed undirected edge contributes
+    /// two of them, including a loop. A directed list already enumerates each step.
+    @inlinable var productStepCount: Int {
+        isUndirected ? 2 * edgeCount : edgeCount
+    }
+}
+
 /// The default traversal walks a grid of factor vertices. The public edge sequence
 /// initializers also accept an explicit sequence of pairs, including repeats.
 @usableFromInline

@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
     /// Finds articulation points (cut vertices) and bridges (cut edges) using the specified algorithm.
     ///
     /// - Parameter algorithm: The articulation points algorithm to use
@@ -10,7 +10,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         algorithm.articulationPoints(in: self, observation: nil)
     }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
         /// Finds articulation points (cut vertices) and bridges (cut edges) using Tarjan's algorithm as the default.
         ///
         /// - Returns: The articulation points result containing cut vertices and bridges
@@ -18,8 +21,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         public func articulationPoints() -> ArticulationPointsResult<VertexDescriptor, EdgeDescriptor> {
             articulationPoints(using: .tarjan())
         }
-    #endif
-}
+    }
+#endif
 
 /// A protocol for articulation points algorithms.
 public protocol ArticulationPointsAlgorithm<Graph>: AlgorithmObserving {
@@ -49,7 +52,7 @@ where Base: ArticulationPointsAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> ArticulationPointsResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor> {
-        base.articulationPoints(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.articulationPoints(in: graph, observation: combined) }
     }
 }
 
@@ -69,9 +72,14 @@ public struct ArticulationPointsResult<Vertex: Hashable, Edge: Hashable> {
 
     /// Creates a new result with the given cut vertices and bridges.
     public init(cutVertices: Set<Vertex>, bridges: [Edge]) {
+        self.init(cutVertices: cutVertices, bridges: bridges, members: bridges)
+    }
+
+    @usableFromInline
+    init(cutVertices: Set<Vertex>, bridges: [Edge], members: [Edge]) {
         self.cutVertices = cutVertices
         self.bridges = bridges
-        self.bridgeSet = Set(bridges.lazy.map(edgeMembershipKey))
+        self.bridgeSet = Set(members)
     }
 
     /// Returns whether the given vertex is an articulation point.
@@ -83,7 +91,7 @@ public struct ArticulationPointsResult<Vertex: Hashable, Edge: Hashable> {
     /// Returns whether the given edge is a bridge. Either orientation in an undirected view identifies the same bridge.
     @inlinable
     public func isBridge(_ edge: Edge) -> Bool {
-        bridgeSet.contains(edgeMembershipKey(edge))
+        bridgeSet.contains(edge)
     }
 }
 

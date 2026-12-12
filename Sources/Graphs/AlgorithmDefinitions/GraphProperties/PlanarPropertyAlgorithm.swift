@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where Self: EdgeListGraph, VertexDescriptor: Hashable {
     /// Checks if the graph is planar using the specified algorithm.
     ///
     /// - Parameter algorithm: The planar property algorithm to use
@@ -14,8 +14,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
 // MARK: - Default Implementations
 
 extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
-    /// Checks if the graph is planar using Boyer-Myrvold algorithm as the default.
-    /// This is a well-known and efficient algorithm for planarity testing.
+    /// Decides planarity with the Left–Right test. Use `planarEmbedding()` for a witness.
     ///
     /// - Returns: `true` if the graph is planar, `false` otherwise
     @inlinable
@@ -49,7 +48,7 @@ extension ObservedAlgorithm: PlanarPropertyAlgorithm where Base: PlanarPropertyA
 
     @inlinable
     public func isPlanar(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> Bool {
-        base.isPlanar(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.isPlanar(in: graph, observation: combined) }
     }
 }
 

@@ -1,3 +1,10 @@
+/// The minimum-cost flow strategy, spelled consistently with the graph operation.
+public typealias MinimumCostFlowAlgorithm = MinCostFlowAlgorithm
+
+/// The flow, cost and per-edge assignments of a minimum-cost flow strategy.
+public typealias MinimumCostFlowResult<Vertex: Hashable, Edge: Hashable, Value: AdditiveArithmetic & Comparable> =
+    MinCostFlowResult<Vertex, Edge, Value>
+
 /// A protocol for minimum cost flow algorithms.
 ///
 /// Minimum cost flow finds a flow from source to sink that minimizes the total cost,
@@ -85,13 +92,15 @@ extension ObservedAlgorithm: MinCostFlowAlgorithm where Base: MinCostFlowAlgorit
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> MinCostFlowResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Value> {
-        base.minimumCostFlow(
-            from: source,
-            to: sink,
-            demand: demand,
-            in: graph,
-            observation: self.observation.followed(by: observation)
-        )
+        withObservation(observation) { base, combined in
+            base.minimumCostFlow(
+                from: source,
+                to: sink,
+                demand: demand,
+                in: graph,
+                observation: combined
+            )
+        }
     }
 }
 

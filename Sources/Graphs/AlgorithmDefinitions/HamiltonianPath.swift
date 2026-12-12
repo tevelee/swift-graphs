@@ -163,7 +163,7 @@ where Base: HamiltonianPathAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
-        base.hamiltonianPath(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.hamiltonianPath(in: graph, observation: combined) }
     }
 
     @inlinable
@@ -172,7 +172,7 @@ where Base: HamiltonianPathAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
-        base.hamiltonianPath(from: source, in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.hamiltonianPath(from: source, in: graph, observation: combined) }
     }
 
     @inlinable
@@ -182,7 +182,7 @@ where Base: HamiltonianPathAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
-        base.hamiltonianPath(from: source, to: destination, in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.hamiltonianPath(from: source, to: destination, in: graph, observation: combined) }
     }
 }
 
@@ -195,7 +195,7 @@ where Base: HamiltonianCycleAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
-        base.hamiltonianCycle(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.hamiltonianCycle(in: graph, observation: combined) }
     }
 }
 

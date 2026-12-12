@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Finds connected components using the specified algorithm.
     ///
     /// - Parameter algorithm: The connected components algorithm to use
@@ -53,7 +53,7 @@ where Base: ConnectedComponentsAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> ConnectedComponentsResult<Base.Graph.VertexDescriptor> {
-        base.connectedComponents(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.connectedComponents(in: graph, observation: combined) }
     }
 }
 

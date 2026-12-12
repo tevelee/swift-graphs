@@ -5,6 +5,11 @@ import OrderedCollections
 /// Unlike `AdjacencyList` which uses storage descriptors and property maps,
 /// `InlineGraph` uses vertex and edge types directly as both descriptors and data.
 ///
+/// Equal edge values repeat in iteration but share one descriptor. Removing a descriptor
+/// removes every equal occurrence, and a property map has one entry for all of them.
+/// Include a unique identifier in an edge value or use `AdjacencyList` or `KeyedGraph`
+/// to address individual parallel edges.
+///
 /// For simple graphs with `SimpleEdge`, use the convenience initializer:
 ///
 /// ```swift
@@ -100,7 +105,7 @@ extension InlineGraph where Edge: Equatable {
     }
 
     #if swift(>=6.2)
-        /// Removes an edge from the graph.
+        /// Removes every occurrence of this edge descriptor from the graph.
         ///
         /// - Parameter edge: The edge to remove
         @inlinable
@@ -110,7 +115,7 @@ extension InlineGraph where Edge: Equatable {
             }
         }
     #else
-        /// Removes an edge from the graph.
+        /// Removes every occurrence of this edge descriptor from the graph.
         ///
         /// - Parameter edge: The edge to remove
         @inlinable

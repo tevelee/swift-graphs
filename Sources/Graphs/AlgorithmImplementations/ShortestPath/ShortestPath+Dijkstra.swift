@@ -91,7 +91,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             guard let result = firstGoal(from: source, until: condition, in: graph, observation: observation) else { return nil }
-            return result.reconstructedPath(to: result.currentVertex, in: graph)
+            return result.shortestPath(to: result.currentVertex, in: graph)
         }
 
         @inlinable
@@ -120,6 +120,38 @@
     }
 
     extension DijkstraShortestPathAlgorithm: AlgorithmObserving {}
+
+    extension SingleSourceShortestPathAlgorithm {
+        /// Saves Dijkstra's distances and predecessor edges for repeated path queries from one source.
+        @_disfavoredOverload
+        @inlinable
+        public static func dijkstra<Graph: IncidenceGraph & VertexListGraph, EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, EdgeWeight>
+        ) -> Self where Self == DijkstraShortestPathAlgorithm<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
+
+    extension DijkstraShortestPathAlgorithm: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
+        /// Saves a distance for every listed vertex and the incoming edge of each reachable vertex except the source.
+        /// Unreachable vertices have infinite distance. For a sparse distance map use `shortestDistances(from:using:)`.
+        @inlinable
+        public func shortestPaths(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
+            var distances = Dictionary(uniqueKeysWithValues: graph.vertices().lazy.map { ($0, Cost<Weight>.infinite) })
+            var predecessors: [Graph.VertexDescriptor: Graph.EdgeDescriptor?] = [:]
+            let search = Dijkstra(on: graph, from: source, edgeWeight: weight)
+            for visit in IteratorSequence(search.makeIterator(observation: observation)) {
+                let vertex = visit.currentVertex
+                distances[vertex] = visit.distance(of: vertex)
+                predecessors[vertex] = visit.predecessorEdge(of: vertex)
+            }
+            return SingleSourceShortestPaths(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: false)
+        }
+    }
 
     extension ShortestDistancesAlgorithm {
         /// Computes distances for nonnegative edge weights using Dijkstra's algorithm.

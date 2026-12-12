@@ -1,8 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     /// A DSatur (Degree of Saturation) graph coloring algorithm.
     ///
     /// This algorithm colors vertices based on their saturation degree (number of different colors
     /// used by adjacent vertices) and degree. It tends to produce better colorings than greedy algorithms.
+    ///
+    /// Degree counts distinct neighbors in either direction. Parallel edges add a single coloring constraint.
     ///
     /// - Complexity: O(V^2) where V is the number of vertices
     public struct DSaturColoringAlgorithm<
@@ -83,7 +87,7 @@
                 return GraphColoring<Graph.VertexDescriptor, Color>(vertexColors: [:], isProper: true)
             }
 
-            let adjacency = graph.incidentNeighbors()
+            let adjacency = graph.weakNeighborIndex()
             for vertex in vertices {
                 observation?.receive(.vertexExamined(vertex))
             }
@@ -165,7 +169,7 @@
         @usableFromInline
         func findMaxSaturationVertex(
             in uncoloredVertices: Set<Graph.VertexDescriptor>,
-            adjacency: [Graph.VertexDescriptor: [Graph.VertexDescriptor]],
+            adjacency: [Graph.VertexDescriptor: OrderedSet<Graph.VertexDescriptor>],
             vertexColors: [Graph.VertexDescriptor: Color],
             vertices: [Graph.VertexDescriptor]
         ) -> Graph.VertexDescriptor {

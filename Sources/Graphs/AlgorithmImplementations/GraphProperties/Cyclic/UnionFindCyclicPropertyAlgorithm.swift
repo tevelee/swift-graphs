@@ -62,15 +62,6 @@ public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        // Handle empty graphs and single vertex graphs
-        guard graph.vertexCount > 1 else {
-            return false
-        }
-
-        // Union-Find only works for undirected graphs
-        // For directed graphs, we need to convert to undirected first
-        // by treating each directed edge as an undirected edge
-
         var parent = [Graph.VertexDescriptor: Graph.VertexDescriptor]()
         var rank = [Graph.VertexDescriptor: Int]()
 
@@ -125,9 +116,21 @@ public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
             observation?.receive(.rootsFound(.init(first: rootSource, second: rootDestination)))
 
             if rootSource == rootDestination {
-                // Cycle detected - both vertices are already in the same set
-                observation?.receive(.cycleDetected(edge))
-                return true
+                // Union-find proves a cycle in the undirected projection. A directed
+                // cycle also needs a back edge along the original orientations.
+                if graph.isUndirected || source == destination {
+                    observation?.receive(.cycleDetected(edge))
+                    return true
+                }
+                var reported = false
+                return DFSCyclicPropertyAlgorithm<Graph>().isCyclic(
+                    in: graph,
+                    observation: .init { event in
+                        guard !reported, case .backEdgeTraversed(let backEdge) = event else { return }
+                        reported = true
+                        observation?.receive(.cycleDetected(backEdge))
+                    }
+                )
             }
 
             union(source, destination)

@@ -30,7 +30,7 @@ public struct StandardDiracPropertyAlgorithm<Graph: IncidenceGraph & VertexListG
             return false
         }
 
-        let minDegree = n / 2
+        let minDegree = n / 2 + n % 2
         observation?.receive(.minimumDegreeComputed(minDegree))
 
         // Check if every vertex has at least n/2 distinct successors and n/2 distinct predecessors
@@ -40,8 +40,7 @@ public struct StandardDiracPropertyAlgorithm<Graph: IncidenceGraph & VertexListG
             let degree = min(successors, predecessors)
             observation?.receive(.vertexDegreeChecked(vertex: vertex, degree: degree, minimum: minDegree))
 
-            // Compare without rounding: n/2 may be fractional, so check 2 × degree >= n
-            if degree * 2 < n {
+            if degree < minDegree {
                 observation?.receive(.vertexDegreeTooLow(vertex: vertex, degree: degree, minimum: minDegree))
                 return false
             }

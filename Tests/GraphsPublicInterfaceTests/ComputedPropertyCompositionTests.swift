@@ -6,6 +6,54 @@ struct ComputedPropertyCompositionTests {
     private enum Tax: VertexProperty, EdgeProperty { static let defaultValue = 0 }
     private enum Discount: VertexProperty, EdgeProperty { static var defaultValue: Int? { 1 } }
 
+    private struct ClientGraph: MutablePropertyGraph {
+        typealias VertexDescriptor = AdjacencyList.VertexDescriptor
+        typealias EdgeDescriptor = AdjacencyList.EdgeDescriptor
+        var graph = AdjacencyList()
+
+        mutating func addVertex() -> VertexDescriptor { graph.addVertex() }
+        mutating func remove(vertex: VertexDescriptor) { graph.remove(vertex: vertex) }
+        mutating func addEdge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+            graph.addEdge(from: source, to: destination)
+        }
+        mutating func remove(edge: EdgeDescriptor) { graph.remove(edge: edge) }
+        subscript(vertex: VertexDescriptor) -> VertexPropertyValues {
+            get { graph[vertex] }
+            set { graph[vertex] = newValue }
+        }
+        subscript(edge: EdgeDescriptor) -> EdgePropertyValues {
+            get { graph[edge] }
+            set { graph[edge] = newValue }
+        }
+    }
+
+    @Test func mutablePropertiesImplyBothAggregateCapabilities() {
+        func addPair<G: MutableGraph>(to graph: inout G) -> G.VertexDescriptor {
+            let vertex = graph.addVertex()
+            let other = graph.addVertex()
+            graph.addEdge(from: vertex, to: other)
+            return vertex
+        }
+        func properties<G: PropertyGraph>(of graph: G, at vertex: G.VertexDescriptor) -> G.VertexProperties {
+            graph[vertex]
+        }
+        func populate<G: MutablePropertyGraph>(_ graph: inout G) -> G.VertexProperties {
+            let vertex = addPair(to: &graph)
+            return properties(of: graph, at: vertex)
+        }
+
+        var client = ClientGraph()
+        let defaults = populate(&client)
+        #expect(defaults[Fare.self] == 0)
+        let graph = client.graph
+        var vertices = graph.withVertexProperty(for: Tax.self) { _, _ in 3 }
+        var edges = graph.withEdgeProperty(for: Tax.self) { _, _ in 4 }
+        let vertex = addPair(to: &vertices)
+        _ = addPair(to: &edges)
+        #expect(vertices[vertex][Tax.self] == 3)
+        #expect(edges.edgeCount == 2)
+    }
+
     @Test func stackedEdgePropertiesForwardStoredAndComputedValues() throws {
         var graph = AdjacencyList()
         let start = graph.addVertex()

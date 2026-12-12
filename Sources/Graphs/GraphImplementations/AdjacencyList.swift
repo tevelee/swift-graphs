@@ -176,6 +176,11 @@ extension StorageBackedAdjacencyList: MutableGraph {
     public mutating func addEdge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
         guard vertexStorage.contains(source), vertexStorage.contains(destination) else { return nil }
         let insertion = edgeStorage.addEdgeWithChanges(from: source, to: destination)
+        return apply(insertion)
+    }
+
+    @inlinable
+    mutating func apply(_ insertion: EdgeInsertion<VertexDescriptor, EdgeDescriptor>) -> EdgeDescriptor {
         for removed in insertion.removedEdges {
             edgePropertyStorage.removeValue(forKey: removed.edge, defaultValue: .init())
         }
@@ -266,7 +271,29 @@ extension StorageBackedAdjacencyList: BinaryIncidenceGraph where EdgeStore: Bina
         edgeStorage.rightEdge(of: vertex)
     }
 }
-extension StorageBackedAdjacencyList: MutableBinaryIncidenceGraph where EdgeStore: BinaryEdgeStorage {}
+extension StorageBackedAdjacencyList: MutableBinaryIncidenceGraph where EdgeStore: BinaryEdgeStorage {
+    /// Sets the left child when both vertices are live.
+    @discardableResult
+    @inlinable
+    public mutating func setLeftNeighbor(of parent: VertexDescriptor, to child: VertexDescriptor) -> EdgeDescriptor? {
+        setNeighbor(of: parent, at: .left, to: child)
+    }
+
+    /// Sets the right child when both vertices are live.
+    @discardableResult
+    @inlinable
+    public mutating func setRightNeighbor(of parent: VertexDescriptor, to child: VertexDescriptor) -> EdgeDescriptor? {
+        setNeighbor(of: parent, at: .right, to: child)
+    }
+
+    @inlinable
+    mutating func setNeighbor(of parent: VertexDescriptor, at position: BinaryChildPosition, to child: VertexDescriptor) -> EdgeDescriptor? {
+        guard vertexStorage.contains(parent), vertexStorage.contains(child),
+            let insertion = edgeStorage.setChild(of: parent, at: position, to: child)
+        else { return nil }
+        return apply(insertion)
+    }
+}
 
 extension StorageBackedAdjacencyList: Sendable
 where

@@ -126,10 +126,9 @@ struct CyclicPropertyTests {
         // DFS correctly detects this as acyclic
         #expect(!graph.isCyclic(using: .dfs()))
 
-        // Union-Find treats directed graphs as undirected, so it detects
-        // a cycle in the underlying undirected graph (v2-v4-v3-v1-v2)
-        // This is expected behavior for Union-Find on directed graphs
-        #expect(graph.isCyclic(using: .unionFind()))
+        // A cycle in the undirected projection does not close a directed path.
+        #expect(!graph.isCyclic(using: .unionFind()))
+        #expect(graph.undirected().isCyclic(using: .unionFind()))
     }
 
     @Test func complexCyclicGraph() {

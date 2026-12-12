@@ -11,10 +11,10 @@
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension MatchingAlgorithm {
         public static func hopcroftKarp<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
-        public static func hungarian<Graph, Cost>(
+        public static func hungarian<Graph, Cost: Numeric & Comparable>(
             minimizing cost: CostDefinition<Graph, Cost>
         ) -> Self where Self == DisabledAlgorithm<Graph, Cost> { disabledTrait() }
-        public static func hungarian<Graph, Value: SignedNumeric>(
+        public static func hungarian<Graph, Value: Numeric & Comparable>(
             maximizing value: CostDefinition<Graph, Value>
         ) -> Self where Self == DisabledAlgorithm<Graph, Value> { disabledTrait() }
     }
@@ -63,10 +63,19 @@
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension MaxFlowAlgorithm {
         public static func dinic<Graph, Flow>(
+            capacity: CostDefinition<Graph, Flow>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        public static func dinic<Graph, Flow>(
             capacityCost: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
         public static func edmondsKarp<Graph, Flow>(
+            capacity: CostDefinition<Graph, Flow>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        public static func edmondsKarp<Graph, Flow>(
             capacityCost: CostDefinition<Graph, Flow>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        public static func fordFulkerson<Graph, Flow>(
+            capacity: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
         public static func fordFulkerson<Graph, Flow>(
             capacityCost: CostDefinition<Graph, Flow>

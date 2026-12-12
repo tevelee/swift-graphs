@@ -19,7 +19,7 @@ extension ObservedAlgorithm: VertexOrderingAlgorithm where Base: VertexOrderingA
 
     @inlinable
     public func orderVertices(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> [Base.Graph.VertexDescriptor] {
-        base.orderVertices(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.orderVertices(in: graph, observation: combined) }
     }
 }
 

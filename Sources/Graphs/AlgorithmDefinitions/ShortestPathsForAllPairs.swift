@@ -74,23 +74,8 @@ public struct AllPairsShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArit
     public func path(from source: Vertex, to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
         guard hasPath(from: source, to: destination) else { return nil }
 
-        var current = destination
-        var vertices = [destination]
-        var edges: [Edge] = []
-        let row = predecessors[source]
-        while current != source {
-            // A simple predecessor chain can use each entry at most once.
-            guard let row, edges.count < row.count,
-                let edge = row[current, default: nil], graph.destination(of: edge) == current,
-                let previous = graph.source(of: edge)
-            else { return nil }
-            edges.append(edge)
-            vertices.append(previous)
-            current = previous
-        }
-        vertices.reverse()
-        edges.reverse()
-        return Path(source: source, destination: destination, vertices: vertices, edges: edges)
+        let row = predecessors[source] ?? [:]
+        return Path(from: source, to: destination, in: graph, limit: row.count) { row[$0, default: nil] }
     }
 }
 
@@ -119,11 +104,11 @@ extension AllPairsShortestPaths {
     }
 
     @inlinable
-    internal init(vertices: [Vertex], rowAt: (Int, Vertex) -> Row) {
+    internal init(vertices: [Vertex], rowAt: (Int, Vertex) -> Row?) {
         var distances = [Vertex: [Vertex: Cost<Weight>]](minimumCapacity: vertices.count)
         var predecessors = [Vertex: [Vertex: Edge?]](minimumCapacity: vertices.count)
         for (index, source) in vertices.enumerated() {
-            let row = rowAt(index, source)
+            guard let row = rowAt(index, source) else { break }
             distances[source] = row.distances
             predecessors[source] = row.predecessors
         }
@@ -172,7 +157,7 @@ where Base: ShortestPathsForAllPairsAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> AllPairsShortestPaths<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Weight> {
-        base.shortestPathsForAllPairs(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.shortestPathsForAllPairs(in: graph, observation: combined) }
     }
 }
 

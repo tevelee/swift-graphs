@@ -115,7 +115,8 @@
             return MinimumSpanningTree(
                 edges: mstEdges,
                 totalWeight: totalWeight,
-                vertices: inMST
+                vertices: inMST,
+                members: graph.membershipDescriptors(for: mstEdges)
             )
         }
     }
@@ -128,7 +129,7 @@
 
         @usableFromInline
         static func == (lhs: Self, rhs: Self) -> Bool {
-            lhs.weight == rhs.weight && lhs.edge == rhs.edge
+            lhs.weight == rhs.weight
         }
     }
 #endif

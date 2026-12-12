@@ -5,6 +5,29 @@ struct BipartiteViewTests {
     private enum Capacity: EdgeProperty { static let defaultValue = 0 }
     private enum Name: VertexProperty { static let defaultValue = "" }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
+        @Test func completeBipartiteGraphsPreserveTheirDeclaredIsolates() {
+            let rightOnly = CompleteBipartiteGraph(m: 0, n: 3)
+            #expect(rightOnly.leftPartition().isEmpty)
+            #expect(rightOnly.rightPartition() == 0 ..< 3)
+            #expect(rightOnly.partition(of: 0) == .right)
+            #expect(rightOnly.partition(of: -1) == nil)
+            #expect(rightOnly.partition(of: 3) == nil)
+            let leftOnly = CompleteBipartiteGraph(m: 3, n: 0)
+            #expect(leftOnly.leftPartition() == 0 ..< 3)
+            #expect(leftOnly.rightPartition().isEmpty)
+            let graph = CompleteBipartiteGraph(m: 2, n: 3)
+            #expect(graph.partition(of: 1) == .left)
+            #expect(graph.partition(of: 2) == .right)
+            #expect(Array(graph.allVertices()) == Array(graph.vertices()))
+            #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+                #expect(graph.maximumMatching().matchingEdges.count == 2)
+                #expect(rightOnly.maximumMatching().unmatchedRightVertices == [0, 1, 2])
+                #expect(leftOnly.maximumMatching().unmatchedLeftVertices == [0, 1, 2])
+            #endif
+        }
+    #endif
+
     @Test func incomingFirstAndIsolatedVerticesHaveConsistentPartitions() throws {
         var graph = AdjacencyList()
         let slot = graph.addVertex()

@@ -107,11 +107,12 @@ enum GraphLaws {
         check(matches, "\(name): edges() \(listed) ≠ \(arcs)", sourceLocation)
     }
 
-    /// `BidirectionalGraph`: incoming edges end at their vertex, cover `arcs`, and degrees add up.
+    /// `BidirectionalGraph`: incoming edges end at their vertex, cover `arcs`, and degree counts each incidence once.
     static func bidirectional<G: BidirectionalGraph & VertexListGraph>(
         _ graph: G,
         arcs: [Endpoints<G.VertexDescriptor>],
         _ name: String,
+        undirected: Bool = false,
         sourceLocation: SourceLocation = #_sourceLocation
     ) where G.VertexDescriptor: Hashable {
         var incoming: [Endpoints<G.VertexDescriptor>] = []
@@ -119,8 +120,12 @@ enum GraphLaws {
             let edges = Array(graph.incomingEdges(of: vertex))
             let inDegree = graph.inDegree(of: vertex)
             check(inDegree == edges.count, "\(name): inDegree(\(vertex)) \(inDegree) ≠ \(edges.count)", sourceLocation)
-            let total = graph.degree(of: vertex) == inDegree + graph.outDegree(of: vertex)
-            check(total, "\(name): degree(\(vertex)) ≠ inDegree + outDegree", sourceLocation)
+            // The input to this law already contains both orientations of each undirected edge.
+            let expected =
+                arcs.lazy.filter { $0.source == vertex }.count
+                + (undirected ? 0 : arcs.lazy.filter { $0.destination == vertex }.count)
+            check(graph.degree(of: vertex) == expected, "\(name): expected degree \(expected) at \(vertex)", sourceLocation)
+            check(graph.isLeaf(vertex: vertex) == (expected == 1), "\(name): wrong leaf status at \(vertex)", sourceLocation)
             for edge in edges {
                 let destination = graph.destination(of: edge)
                 guard let source = graph.source(of: edge) else {

@@ -121,7 +121,7 @@
                             graph: graph
                         ) {
                             candidates.removeAll { $0 == target }
-                            graph.addEdge(from: newVertex, to: target)
+                            guard graph.addEdge(from: newVertex, to: target) != nil else { continue }
                             observation?.receive(.edgeAdded(source: newVertex, destination: target))
                             observation?.receive(.degreeUpdated(target, degree: graph.degree(of: target)))
                         }

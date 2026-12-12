@@ -58,6 +58,11 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
                 _incomingEdges[destination, default: []].updateOrAppend(edge)
             }
         }
+        if Base.self is any BinaryEdgeStorage.Type {
+            for source in _outgoingEdges.keys {
+                _outgoingEdges[source] = OrderedSet(_base.outgoingEdges(of: source))
+            }
+        }
     }
 
     @usableFromInline
@@ -116,12 +121,22 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
     @inlinable
     public mutating func addEdgeWithChanges(from source: Vertex, to destination: Vertex) -> EdgeInsertion<Vertex, Edge> {
         let insertion = _base.addEdgeWithChanges(from: source, to: destination)
+        cache(insertion, from: source, to: destination)
+        return insertion
+    }
+
+    @inlinable
+    mutating func cache(_ insertion: EdgeInsertion<Vertex, Edge>, from source: Vertex, to destination: Vertex) {
         for removed in insertion.removedEdges {
             removeCachedEdge(removed.edge, from: removed.source, to: removed.destination)
         }
-        _outgoingEdges[source, default: []].updateOrAppend(insertion.edge)
+        // Inorder traversal requires left before right, even when the right edge was inserted first.
+        if Base.self is any BinaryEdgeStorage.Type {
+            _outgoingEdges[source] = OrderedSet(_base.outgoingEdges(of: source))
+        } else {
+            _outgoingEdges[source, default: []].updateOrAppend(insertion.edge)
+        }
         _incomingEdges[destination, default: []].updateOrAppend(insertion.edge)
-        return insertion
     }
 
     /// Removes an edge from storage.
@@ -184,6 +199,14 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
 extension CacheInOutEdges: Sendable where Base: Sendable, Base.Vertex: Sendable, Base.Edge: Sendable {}
 
 extension CacheInOutEdges: BinaryEdgeStorage where Base: BinaryEdgeStorage {
+    /// Forwards a positional write and updates both cached incidence directions.
+    @inlinable
+    public mutating func setChild(of parent: Vertex, at position: BinaryChildPosition, to child: Vertex) -> EdgeInsertion<Vertex, Edge>? {
+        guard let insertion = _base.setChild(of: parent, at: position, to: child) else { return nil }
+        cache(insertion, from: parent, to: child)
+        return insertion
+    }
+
     /// Returns the wrapped binary storage's left child edge.
     @inlinable
     public func leftEdge(of vertex: Vertex) -> Edge? { _base.leftEdge(of: vertex) }

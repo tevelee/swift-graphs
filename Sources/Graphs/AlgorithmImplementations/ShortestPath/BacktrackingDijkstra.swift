@@ -190,7 +190,7 @@
             var destinations: [Vertex] = []
             var optimalCost: Weight?
 
-            while let item = queue.dequeue() {
+            while let item = queue.dequeue(), !graph.hasRunOut {
                 if let optimalCost, item.cost > .finite(optimalCost) { break }
                 let vertex = item.vertex
                 guard case .finite(let cost) = item.cost, costs[vertex] == cost else { continue }
@@ -226,6 +226,7 @@
 
             var paths: [Path<Vertex, Edge>] = []
             for target in destinations {
+                if graph.hasRunOut { break }
                 enumeratePaths(from: source, to: target, predecessors: predecessors) { path in
                     paths.append(path)
                     observation?.receive(.pathFound(.init(vertices: path.vertices, edges: path.edges)))
@@ -246,7 +247,7 @@
             var arrivals: [(vertex: Vertex, edge: Edge)] = []
             var active: Set<Vertex> = [target]
             var stack = [(vertex: target, incoming: (predecessors[target] ?? []).makeIterator())]
-            while !stack.isEmpty {
+            while !stack.isEmpty, !graph.hasRunOut {
                 let index = stack.count - 1
                 let vertex = stack[index].vertex
                 if vertex == source {
@@ -268,7 +269,7 @@
     extension BacktrackingDijkstra.PriorityItem: Equatable {
         @inlinable
         public static func == (lhs: Self, rhs: Self) -> Bool {
-            lhs.vertex == rhs.vertex
+            lhs.cost == rhs.cost
         }
     }
 

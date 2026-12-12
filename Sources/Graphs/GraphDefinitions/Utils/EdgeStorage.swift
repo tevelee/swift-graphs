@@ -88,7 +88,35 @@ extension EdgeStorage {
     }
 }
 
+/// The position of a child in a binary graph.
+public enum BinaryChildPosition: Sendable {
+    /// The child visited before its parent in an inorder traversal.
+    case left
+    /// The child visited after its parent in an inorder traversal.
+    case right
+}
+
+/// Edge storage with separate left and right child positions.
 public protocol BinaryEdgeStorage: EdgeStorage {
     func leftEdge(of v: Vertex) -> Edge?
     func rightEdge(of v: Vertex) -> Edge?
+
+    /// Installs a child in the requested position and reports any displaced edge.
+    /// Returns `nil` without changes when the store cannot fill that position.
+    mutating func setChild(of parent: Vertex, at position: BinaryChildPosition, to child: Vertex) -> EdgeInsertion<Vertex, Edge>?
+}
+
+extension BinaryEdgeStorage {
+    /// Supports existing stores that fill the left position first. Override to support
+    /// a right child with an empty left position, or a different insertion policy.
+    @inlinable
+    public mutating func setChild(of parent: Vertex, at position: BinaryChildPosition, to child: Vertex) -> EdgeInsertion<Vertex, Edge>? {
+        if position == .right && leftEdge(of: parent) == nil { return nil }
+        let previous = position == .left ? leftEdge(of: parent) : rightEdge(of: parent)
+        guard let previous, let endpoints = removeEdgeWithEndpoints(previous) else {
+            return addEdgeWithChanges(from: parent, to: child)
+        }
+        let insertion = addEdgeWithChanges(from: parent, to: child)
+        return EdgeInsertion(edge: insertion.edge, removedEdges: [(previous, endpoints.source, endpoints.destination)] + insertion.removedEdges)
+    }
 }

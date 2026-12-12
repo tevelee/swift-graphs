@@ -132,8 +132,10 @@
 
         @inlinable
         func writeFlows(to flows: inout some MutablePropertyMap<Edge, Flow>) {
+            // The caller can supply a prepopulated map or a nonzero default.
+            for edge in originals { flows[edge] = .zero }
             for (index, edge) in originals.enumerated() {
-                flows[edge] = capacity[2 * index + 1]
+                flows[edge] += capacity[2 * index + 1]
             }
         }
 
@@ -159,8 +161,8 @@
             var crossing: [Edge] = []
             for (index, edge) in originals.enumerated() {
                 let forward = 2 * index
-                flows[edge] = capacity[forward + 1]
-                residuals[edge] = capacity[forward]
+                flows[edge, default: .zero] += capacity[forward + 1]
+                residuals[edge, default: .zero] += capacity[forward]
                 if reachable[destination[forward + 1]] && !reachable[destination[forward]] { crossing.append(edge) }
             }
             let sourceSide = Set(queue.map { vertices[$0] })

@@ -51,7 +51,7 @@ struct RepresentationProperties {
             let undirected = graph.undirected()
             let incidences = arcs + reversed
             GraphLaws.incidence(undirected, vertices: built.vertices, arcs: incidences, "undirected")
-            GraphLaws.bidirectional(undirected, arcs: incidences, "undirected")
+            GraphLaws.bidirectional(undirected, arcs: incidences, "undirected", undirected: true)
             let undirectedEdges = undirected.edgeCount == spec.arcs.count && Array(undirected.edges()).count == spec.arcs.count
             #expect(undirectedEdges, "undirected: edges() must list each stored edge once")
 

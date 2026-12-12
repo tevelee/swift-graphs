@@ -415,10 +415,10 @@ extension StrongProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListG
         Edges(product: self, pairs: vertices().pairs)
     }
 
-    /// The total number of edges equals |E(G)| × |V(H)| + |E(H)| × |V(G)| + |E(G)| × |E(H)|.
+    /// Counting E as directed steps, the total number of edges equals |E(G)| × |V(H)| + |E(H)| × |V(G)| + |E(G)| × |E(H)|.
     @inlinable public var edgeCount: Int {
-        let ge = left.edgeCount
-        let he = right.edgeCount
+        let ge = left.productStepCount
+        let he = right.productStepCount
         let gv = left.vertexCount
         let hv = right.vertexCount
         return ge * hv + he * gv + ge * he

@@ -32,6 +32,8 @@ public struct MinimumSpanningTree<Vertex: Hashable, Edge, Weight: AdditiveArithm
     /// All covered vertices, including singleton trees with no selected edge.
     public let vertices: Set<Vertex>
 
+    @usableFromInline let members: [Edge]
+
     /// Creates a new minimum spanning tree result.
     ///
     /// - Parameters:
@@ -40,6 +42,12 @@ public struct MinimumSpanningTree<Vertex: Hashable, Edge, Weight: AdditiveArithm
     ///   - vertices: The vertices in the MST
     @inlinable
     public init(edges: [Edge], totalWeight: Weight, vertices: Set<Vertex>) {
+        self.init(edges: edges, totalWeight: totalWeight, vertices: vertices, members: edges)
+    }
+
+    @usableFromInline
+    init(edges: [Edge], totalWeight: Weight, vertices: Set<Vertex>, members: [Edge]) {
+        self.members = members
         self.edges = edges
         self.totalWeight = totalWeight
         self.vertices = vertices
@@ -82,12 +90,13 @@ where Base: MinimumSpanningTreeAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> MinimumSpanningTree<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Weight> {
-        base.minimumSpanningTree(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.minimumSpanningTree(in: graph, observation: combined) }
     }
 }
 
 extension IncidenceGraph {
     /// Computes the minimum spanning tree using the specified algorithm.
+    /// For disconnected graphs, the built-in algorithms return a minimum spanning forest.
     ///
     /// - Parameter algorithm: The MST algorithm to use
     /// - Returns: The minimum spanning tree result
@@ -102,13 +111,13 @@ extension IncidenceGraph {
 // MARK: - Conditional Edge Comparison
 
 extension MinimumSpanningTree where Edge: Equatable {
-    /// Checks if the MST contains a specific edge.
+    /// Checks whether an edge belongs to the forest. Algorithms accept either incidence of an undirected edge.
     ///
     /// - Parameter edge: The edge to check
     /// - Returns: True if the edge is in the MST
     @inlinable
     public func contains(edge: Edge) -> Bool {
-        edges.contains(edge)
+        members.contains(edge)
     }
 }
 

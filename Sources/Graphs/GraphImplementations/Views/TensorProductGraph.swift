@@ -334,8 +334,8 @@ extension TensorProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListG
         Edges(product: self, pairs: vertices().pairs)
     }
 
-    /// The total number of edges equals |E(G)| × |E(H)|.
-    @inlinable public var edgeCount: Int { left.edgeCount * right.edgeCount }
+    /// Counting E as directed steps, the total number of edges equals |E(G)| × |E(H)|.
+    @inlinable public var edgeCount: Int { left.productStepCount * right.productStepCount }
 }
 
 // MARK: - Sendable

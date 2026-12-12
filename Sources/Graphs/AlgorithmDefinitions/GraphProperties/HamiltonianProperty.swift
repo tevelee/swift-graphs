@@ -169,7 +169,7 @@ extension ObservedAlgorithm: DiracPropertyAlgorithm where Base: DiracPropertyAlg
 
     @inlinable
     public func satisfiesDirac(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> Bool {
-        base.satisfiesDirac(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.satisfiesDirac(in: graph, observation: combined) }
     }
 }
 
@@ -178,7 +178,7 @@ extension ObservedAlgorithm: OrePropertyAlgorithm where Base: OrePropertyAlgorit
 
     @inlinable
     public func satisfiesOre(in graph: Base.Graph, observation: AlgorithmObservation<Base.Event>?) -> Bool {
-        base.satisfiesOre(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.satisfiesOre(in: graph, observation: combined) }
     }
 }
 

@@ -65,7 +65,7 @@ extension ObservedAlgorithm: KShortestPathsAlgorithm where Base: KShortestPathsA
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> [Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>] {
-        base.kShortestPaths(from: source, to: destination, k: k, in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.kShortestPaths(from: source, to: destination, k: k, in: graph, observation: combined) }
     }
 }
 

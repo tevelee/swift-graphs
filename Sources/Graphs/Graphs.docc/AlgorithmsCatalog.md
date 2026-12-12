@@ -60,6 +60,14 @@ let sameMinutes = routes.shortestDistances(from: depot, using: .dijkstra(weight:
 
 Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The dictionary includes the source at zero. Pass an initially nil vertex map with `storingIn: &distances` to read results from `distances` after the call. Custom distance strategies conform to ``ShortestDistancesAlgorithm``. A custom breadth-first search can also supply ``BreadthFirstVisit`` results to `unweightedDistances(from:using:)`.
 
+Use `shortestDistance(from:to:using:)` for a single goal. A graph with a vertex list can also save Dijkstra's predecessor edges for repeated queries from one source. A listed but unreachable vertex has infinite distance. A missing vertex has no entry.
+
+```swift
+let hops = routes.shortestDistance(from: depot, to: school, using: .bfs())
+let saved = routes.shortestPaths(from: depot, using: .dijkstra(weight: .nonnegative(travelTime)))
+let route = saved.path(to: school, in: routes)
+```
+
 ### Dijkstra's Algorithm
 
 **Best for:** Single-source shortest paths with non-negative edge weights
@@ -207,7 +215,7 @@ let allPaths = graph.shortestPathsForAllPairs(
 
 ```swift
 let allPaths = graph.shortestPathsForAllPairs(
-    using: .johnson(edgeWeight: .property(\.weight))
+    using: .johnson(weight: .property(\.weight))
 )
 ```
 
@@ -259,7 +267,7 @@ let ch = graph.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
 let path1 = ch.shortestPath(from: a, to: b)
 let path2 = ch.shortestPath(from: c, to: d)
 
-// Or use the lazy algorithm adapter (preprocesses on the first call)
+// The strategy prepares the receiving graph on every call, so edits to edges and weights take effect
 let path = graph.shortestPath(
     from: a,
     to: b,
@@ -403,7 +411,7 @@ let result = graph.traverse(
 **Best for:** Weighted graphs, early termination
 
 ```swift
-for step in graph.search(from: start, using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\.weight)))) {
+for step in graph.search(from: start, using: .uniformCostSearch(weight: .nonnegative(.property(\.weight)))) {
     if step.currentVertex == goal { break }
 }
 ```
@@ -669,7 +677,7 @@ Compute maximum flow in flow networks.
 let maxFlow = graph.maximumFlow(
     from: source,
     to: sink,
-    using: .fordFulkerson(capacityCost: .property(\.capacity))
+    using: .fordFulkerson(capacity: .property(\.capacity))
 )
 ```
 
@@ -692,7 +700,7 @@ let maxFlow = graph.maximumFlow(
 let maxFlow = graph.maximumFlow(
     from: source,
     to: sink,
-    using: .edmondsKarp(capacityCost: .property(\.capacity))
+    using: .edmondsKarp(capacity: .property(\.capacity))
 )
 ```
 
@@ -717,7 +725,7 @@ let maxFlow = graph.maximumFlow(
 let maxFlow = graph.maximumFlow(
     from: source,
     to: sink,
-    using: .dinic(capacityCost: .property(\.capacity))
+    using: .dinic(capacity: .property(\.capacity))
 )
 ```
 
@@ -940,7 +948,7 @@ if let shifts = shifts.bipartiteView() {
 - **Time Complexity:** O(V × E log V) at worst
 - **Space Complexity:** O(V + E)
 - **Finds:** A matching with as many pairs as possible, and the least total cost among those
-- Costs can be negative. Use `.hungarian(maximizing:)` for scores instead of costs.
+- Costs can be signed or unsigned. Use `.hungarian(maximizing:)` for scores. Choose a numeric type whose magnitude can hold all intermediate sums and differences, including vertex potentials.
 - The two sets can have different sizes, and pairs without an edge are not allowed
 
 **Use when:**
@@ -1100,10 +1108,10 @@ Test high-level structural characteristics of a graph. Each predicate has a sens
 // Is there a cycle?
 let cyclic = graph.isCyclic()
 
-// Is the graph a tree (connected and acyclic, V-1 edges)?
+// Is this an undirected tree or a directed tree pointing away from one root?
 let tree = graph.isTree()
 
-// Is the graph connected (every vertex reachable)?
+// Are all vertices connected when edge direction is ignored?
 let connected = graph.isConnected()
 
 // Is the graph 2-colorable (no odd cycles)?
@@ -1497,10 +1505,11 @@ let fitsSimpleBound = simpleGraph.satisfiesPlanarEdgeBound(assumingSimpleGraph: 
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(V) for Left-Right, Boyer-Myrvold, Hopcroft-Tarjan (linear)
-- **Space Complexity:** O(V)
-- **Algorithms:** Left-Right (default), Boyer-Myrvold, Hopcroft-Tarjan, Euler-formula bound with Left-Right fallback
-- **Optimal:** Exact for all planarity selectors. Use `satisfiesPlanarEdgeBound()` when only the necessary density condition is needed.
+All four selectors use the same Left–Right decision. Prefer `.leftRight()`. The Boyer–Myrvold
+and Hopcroft–Tarjan names retain their legacy event types, so agreement across those calls
+cannot independently verify a result. Euler's bound can reject dense graphs early. A graph
+such as K₃,₃ passes the bound and still requires the full decision. Use `planarEmbedding()`
+for a rotation system or obstruction, and a layout algorithm for drawing coordinates.
 
 **Use when:**
 - Circuit board / VLSI layout feasibility
@@ -1654,7 +1663,7 @@ read the view later.
 | Connected components | DFS (standard), Union-Find (incremental) |
 | Articulation points | Tarjan |
 | All simple paths | All Paths (DFS) |
-| Planarity testing | Left-Right (default), Boyer-Myrvold |
+| Planarity testing | Left-Right |
 | Planar layout | Chrobak-Payne straight-line drawing |
 | Vertex ordering | Smallest-Last (coloring), Reverse Cuthill-McKee (bandwidth) |
 | Vertex importance | Degree (fast), PageRank (link-based), Betweenness (bottlenecks) |

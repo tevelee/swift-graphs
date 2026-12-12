@@ -24,7 +24,9 @@ extension IncidenceGraph {
         /// This is the most commonly used and efficient algorithm for non-negative edge weights.
         ///
         /// - Important: The weight type cannot hold negative values. Mark weights of a signed type with
-        ///   ``CostDefinition/nonnegative(_:)``. For graphs with negative edge weights, use `.bellmanFord` or `.spfa` instead.
+        ///   ``CostDefinition/nonnegative(_:)``. For negative edges, use `.bellmanFord(weight:)` on a graph
+        ///   with vertex and edge lists. For single-source queries, use
+        ///   `graph.shortestPaths(from: a, using: .spfa(weight: weight)).path(to: b, in: graph)`.
         ///
         /// - Parameters:
         ///   - source: The starting vertex
@@ -79,7 +81,7 @@ extension ObservedAlgorithm: ShortestPathAlgorithm where Base: ShortestPathAlgor
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
-        base.shortestPath(from: source, to: destination, in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.shortestPath(from: source, to: destination, in: graph, observation: combined) }
     }
 }
 

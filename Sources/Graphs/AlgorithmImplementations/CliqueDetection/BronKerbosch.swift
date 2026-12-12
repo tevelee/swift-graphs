@@ -85,7 +85,7 @@
         ) -> CliqueDetectionResult<Vertex> {
             let vertices = OrderedSet(graph.vertices())
             // An edge joins its ends in either direction, as in the colorings, so the relation is symmetric.
-            let adjacency = graph.incidentNeighbors()
+            let adjacency = graph.weakNeighborIndex()
             let neighbors = vertices.map { vertex in
                 Set(
                     (adjacency[vertex] ?? []).compactMap { next in

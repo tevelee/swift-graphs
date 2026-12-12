@@ -2,6 +2,8 @@
     extension SingleSourceShortestPathAlgorithm {
         /// Creates an SPFA single-source shortest path algorithm.
         ///
+        /// Call `shortestPaths(from:using:)`, then `path(to:in:)` on its result to recover an individual route.
+        ///
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: An SPFA shortest path algorithm instance.
         @inlinable

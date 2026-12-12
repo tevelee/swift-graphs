@@ -64,32 +64,84 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
 
 extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
     public struct Edges: Sequence {
-        @usableFromInline
-        let baseEdges: Base.Edges
-        @usableFromInline
-        let predicate: (Base.EdgeDescriptor) -> Bool
+        private let baseEdges: Base.Edges?
+        private let predicate: (EdgeDescriptor) -> Bool
+        private let projected: [EdgeDescriptor]?
 
-        @inlinable
-        public init(baseEdges: Base.Edges, predicate: @escaping (Base.EdgeDescriptor) -> Bool) {
+        public init(baseEdges: Base.Edges, predicate: @escaping (EdgeDescriptor) -> Bool) {
             self.baseEdges = baseEdges
             self.predicate = predicate
+            projected = nil
         }
-        public func makeIterator() -> Iterator { Iterator(baseIterator: baseEdges.makeIterator(), predicate: predicate) }
+
+        fileprivate init(projected: [EdgeDescriptor]) {
+            baseEdges = nil
+            predicate = { _ in true }
+            self.projected = projected
+        }
+
+        public func makeIterator() -> Iterator {
+            Iterator(baseIterator: baseEdges?.makeIterator(), predicate: predicate, projected: projected?.makeIterator())
+        }
+
         public struct Iterator: IteratorProtocol {
-            var baseIterator: Base.Edges.Iterator
-            let predicate: (Base.EdgeDescriptor) -> Bool
-            public mutating func next() -> Base.EdgeDescriptor? {
-                while let e = baseIterator.next() {
-                    if predicate(e) { return e }
+            var baseIterator: Base.Edges.Iterator?
+            let predicate: (EdgeDescriptor) -> Bool
+            var projected: IndexingIterator<[EdgeDescriptor]>?
+
+            public mutating func next() -> EdgeDescriptor? {
+                if projected != nil { return projected?.next() }
+                while let edge = baseIterator?.next() {
+                    if predicate(edge) { return edge }
                 }
                 return nil
             }
         }
     }
-    @inlinable
-    public func edges() -> Edges { .init(baseEdges: base.edges(), predicate: { visibleEndpoints(of: $0) != nil }) }
-    @inlinable
-    public var edgeCount: Int { edges().reduce(0) { acc, _ in acc + 1 } }
+
+    /// Lists one representative per edge of a symmetric view. Once a filter splits a pair,
+    /// all surviving orientations become directed edges, including any pairs still intact.
+    public func edges() -> Edges {
+        if let paired = self as? any FilteredIncidences, let edges = paired.projectedEdges() as? [EdgeDescriptor] {
+            return Edges(projected: edges)
+        }
+        return Edges(baseEdges: base.edges(), predicate: { visibleEndpoints(of: $0) != nil })
+    }
+
+    public var edgeCount: Int {
+        if let pairs = pairCounts() { return pairs.edgeCount }
+        return edges().reduce(0) { count, _ in count + 1 }
+    }
+}
+
+// A plain undirected view can check a pair directly, without hashing identities,
+// indexing vertices or building an array of the retained incidences.
+extension FilteredGraphView {
+    private func pairCounts() -> (symmetric: Bool, edgeCount: Int)? {
+        func count<G: PairedEdgeList>(_ graph: G) -> (Bool, Int)? {
+            guard let keepVertex = includeVertex as? (G.VertexDescriptor) -> Bool,
+                let keepEdge = includeEdge as? (G.EdgeDescriptor) -> Bool
+            else { return nil }
+
+            var pairs = 0
+            var singles = 0
+            for edge in graph.edges() {
+                let forward = keepEdge(edge)
+                let backward = keepEdge(graph.opposite(of: edge))
+                guard forward || backward, let source = graph.source(of: edge), keepVertex(source),
+                    let destination = graph.destination(of: edge), keepVertex(destination)
+                else { continue }
+                if forward && backward {
+                    pairs += 1
+                } else {
+                    singles += 1
+                }
+            }
+            return (singles == 0, singles == 0 ? pairs : 2 * pairs + singles)
+        }
+        guard let paired = base as? any PairedEdgeList else { return nil }
+        return count(paired)
+    }
 }
 
 extension FilteredGraphView: IncidenceGraph {
@@ -194,28 +246,59 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
 
     /// Whether the filter keeps or hides the two incidences of each edge together.
-    ///
-    /// If the base graph cannot list its vertices, the edge predicate is assumed to treat both incidences alike.
-    ///
-    /// - Complexity: O(V + E) for a base graph that lists its vertices.
-    @inlinable
+    /// Without a vertex list or edge list there is no way to verify symmetry.
     public var exposesBothIncidences: Bool {
-        // Open the base's optional conformance on runtimes predating constrained existential casts.
-        func listedVertices<G: VertexListGraph>(of graph: G) -> [VertexDescriptor]? { Array(graph.vertices()) as? [VertexDescriptor] }
-        guard let list = base as? any VertexListGraph, let vertices = listedVertices(of: list) else { return base.exposesBothIncidences }
-
-        // Pairing incidences hashes every edge, so skip it when the edge predicate hides none of them.
-        let hidesIncidence = vertices.contains { includeVertex($0) && base.outgoingEdges(of: $0).contains { !includeEdge($0) } }
-        guard hidesIncidence || !base.exposesBothIncidences else { return true }
-
+        if let pairs = pairCounts() { return pairs.symmetric }
         var unpaired: Set<EdgeIdentity> = []
-        for vertex in vertices {
-            for edge in outgoingEdges(of: vertex) {
-                let identity = edgeIdentity(of: edge)
-                if unpaired.remove(identity) == nil { unpaired.insert(identity) }
-            }
+        let listed = visitIncidences { edge in
+            let identity = edgeIdentity(of: edge)
+            if unpaired.remove(identity) == nil { unpaired.insert(identity) }
         }
-        return unpaired.isEmpty
+        return listed && unpaired.isEmpty
+    }
+
+    /// Visit both ends even if the edge list only gives us one representative.
+    private func visitIncidences(_ visit: (EdgeDescriptor) -> Void) -> Bool {
+        func vertices<G: VertexListGraph>(_ graph: G) -> [VertexDescriptor]? { Array(graph.vertices()) as? [VertexDescriptor] }
+        if let list = base as? any VertexListGraph, let vertices = vertices(list) {
+            for vertex in vertices where includeVertex(vertex) {
+                for edge in outgoingEdges(of: vertex) { visit(edge) }
+            }
+            return true
+        }
+
+        func edges<G: EdgeListGraph>(_ graph: G) -> [EdgeDescriptor]? { Array(graph.edges()) as? [EdgeDescriptor] }
+        guard let list = base as? any EdgeListGraph, let edges = edges(list) else { return false }
+        let paired = base.exposesBothIncidences
+        for edge in edges {
+            if paired, let destination = base.destination(of: edge) {
+                let identity = edgeIdentity(of: edge)
+                let others = base.outgoingEdges(of: destination).filter { edgeIdentity(of: $0) == identity }
+                for other in others where visibleEndpoints(of: other) != nil { visit(other) }
+                if others.count == 2 { continue }  // Both incidences of a loop belong to its destination.
+            }
+            if visibleEndpoints(of: edge) != nil { visit(edge) }
+        }
+        return true
+    }
+}
+
+// Only an undirected base may need a different edge list after filtering.
+private protocol FilteredIncidences {
+    associatedtype Edge
+    func projectedEdges() -> [Edge]?
+}
+
+extension FilteredGraphView: FilteredIncidences where Base: UndirectedIncidenceGraph {
+    fileprivate func projectedEdges() -> [EdgeDescriptor]? {
+        let symmetric = exposesBothIncidences
+        if symmetric == base.exposesBothIncidences { return nil }
+        var edges: [EdgeDescriptor] = []
+        var seen: Set<EdgeIdentity> = []
+        _ = visitIncidences { edge in
+            if !symmetric || seen.insert(edgeIdentity(of: edge)).inserted { edges.append(edge) }
+        }
+        return edges
     }
 }
 
@@ -305,6 +388,6 @@ extension FilteredGraphView {
     /// The cost sees the base graph, including vertices and edges hidden by the filter.
     @inlinable
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
-        .init { edge, view in cost.costToExplore(edge, view.base) }
+        cost.lifted { $0.base }
     }
 }

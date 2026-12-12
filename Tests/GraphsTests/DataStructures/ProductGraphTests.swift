@@ -537,7 +537,7 @@ struct ProductGraphTests {
         }
     #endif
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_COMPLETE_GRAPH
+    #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
         @Test func hypercubeVertexAndEdgeCount() {
             // 3-dimensional hypercube Q₃ = K₂ □ K₂ □ K₂
             // K₂ = CompleteGraph(count: 2): 2 vertices, 2 directed edges (0→1 and 1→0)

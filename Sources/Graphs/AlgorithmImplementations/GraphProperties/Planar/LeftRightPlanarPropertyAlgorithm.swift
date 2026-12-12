@@ -1,5 +1,5 @@
 /// Left-Right Planarity Test algorithm for planar graph detection.
-/// This is a simpler O(V²) algorithm that uses DFS to attempt a planar embedding.
+/// Tests whether the underlying simple graph admits a planar embedding.
 public struct LeftRightPlanarPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
     public typealias Vertex = Graph.VertexDescriptor
     public typealias Edge = Graph.EdgeDescriptor

@@ -174,6 +174,43 @@
 
         // MARK: - Files from other tools
 
+        @Test(arguments: ["graph", "port", "hyperedge"])
+        func graphMLDefaultsStayWithinTheirDomain(domain: String) throws {
+            let text = """
+                <graphml>
+                  <key id="k" for="\(domain)" attr.name="distance in km"><default>9</default></key>
+                  <key id="c" for="\(domain)" attr.name="City"><default>Wrong</default></key>
+                  <key id="n" attr.name="Note"><default>OK</default></key>
+                  <graph edgedefault="directed">
+                    <node id="a"/>
+                    <edge source="a" target="a"/>
+                  </graph>
+                </graphml>
+                """
+            let restored = try contents(of: text, using: .graphML())
+            #expect(restored.vertices == [", OK"])
+            #expect(restored.edges == [" → : 0.0"])
+        }
+
+        @Test func graphMLSharedPropertyNamesUseTheCurrentElementDomain() throws {
+            enum Value: VertexProperty, EdgeProperty { static let defaultValue = 0 }
+            let text = """
+                <graphml>
+                  <key id="Value" for="graph" attr.name="Value"><default>9</default></key>
+                  <key id="v" for="node" attr.name="Value"><default>2</default></key>
+                  <key id="e" for="edge" attr.name="Value"><default>3</default></key>
+                  <graph edgedefault="directed">
+                    <node id="a"><data key="Value">7</data></node>
+                    <edge source="a" target="a"/>
+                  </graph>
+                </graphml>
+                """
+            var graph = AdjacencyList()
+            try GraphFormatter().read(text, using: .graphML(), into: &graph, vertexProperties: [Value.self], edgeProperties: [Value.self])
+            #expect(graph.vertices().map { graph[$0][Value.self] } == [2])
+            #expect(graph.edges().map { graph[$0][Value.self] } == [3])
+        }
+
         @Test func graphMLDefaultsAndLateKeysApply() throws {
             let text = """
                 <graphml>

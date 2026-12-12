@@ -87,7 +87,7 @@ extension ObservedAlgorithm: EulerianPathAlgorithm where Base: EulerianPathAlgor
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
-        base.eulerianPath(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.eulerianPath(in: graph, observation: combined) }
     }
 }
 
@@ -99,7 +99,7 @@ extension ObservedAlgorithm: EulerianCycleAlgorithm where Base: EulerianCycleAlg
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
-        base.eulerianCycle(in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.eulerianCycle(in: graph, observation: combined) }
     }
 }
 

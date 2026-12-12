@@ -54,6 +54,8 @@ swift test --enable-all-traits
 
 Keep the graph-facing operation and its strategy protocol in `Sources/Graphs/AlgorithmDefinitions/`. Add a strategy beside existing implementations of that operation in `Sources/Graphs/AlgorithmImplementations/`. See the [algorithm implementation guide](Sources/Graphs/Graphs.docc/Concepts/AddingAnAlgorithm.md).
 
+A derived query can expose a direct graph operation when it reuses existing algorithms and has no independent strategy choice or event contract. For example, `condensation(using:)` accepts the strongly connected components strategy and reuses its result. Keep the public query in `AlgorithmDefinitions` and place internal search state and reusable helpers under `AlgorithmImplementations`. Introduce a new strategy protocol when callers need to vary the algorithm or observe its own events.
+
 For a trait-gated feature, choose a trait in [Package@swift-6.2.swift](Package@swift-6.2.swift) and use the same `#if !GRAPHS_USES_TRAITS || GRAPHS_<CATEGORY>` condition on its implementation, factories, convenience overloads, and tests. The first clause keeps the feature available on toolchains that use the earlier manifests. Verify the default and all-traits builds when changing guards.
 
 ---

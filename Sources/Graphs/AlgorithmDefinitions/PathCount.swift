@@ -24,8 +24,12 @@
             guard let region = RouteRegion(in: self, from: source, to: destination) else { return nil }
             var counts: [VertexDescriptor: Count] = [source: 1]
             for vertex in region.order {
+                guard !hasRunOut else { return nil }
                 let count = counts[vertex, default: 0]
-                for (_, next) in region.outgoing[vertex, default: []] { counts[next, default: 0] += count }
+                for (_, next) in region.outgoing[vertex, default: []] {
+                    guard !hasRunOut else { return nil }
+                    counts[next, default: 0] += count
+                }
             }
             return region.order.isEmpty ? 0 : counts[destination, default: 0]
         }

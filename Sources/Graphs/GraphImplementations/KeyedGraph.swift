@@ -19,6 +19,9 @@ import OrderedCollections
 /// Edges are stored with both endpoints, so the graph can be followed backward. Parallel edges are
 /// distinct and keep separate values. Vertices and the edges of each vertex keep their insertion order.
 ///
+/// Use saved paths with the graph that produced them. Removing an edge invalidates its descriptor.
+/// Adding edges or changing costs can change the shortest path even when every saved edge is still live.
+///
 /// - Complexity: Adding a vertex or an edge takes constant time on average. Removing an edge is linear in the
 ///   degrees of its endpoints. Removing a vertex is linear in the vertex count plus the degrees of its neighbors.
 public struct KeyedGraph<Key: Hashable, VertexValue, EdgeValue> {
@@ -193,16 +196,16 @@ extension KeyedGraph: IncidenceGraph {
         storage[vertex]?.outgoing ?? []
     }
 
-    /// Returns the key of the vertex the edge leaves.
+    /// Returns the source key, or `nil` for a removed edge. The descriptor retains its original source.
     @inlinable
     public func source(of edge: KeyedEdge<Key>) -> Key? {
-        edge.source
+        contains(edge: edge) ? edge.source : nil
     }
 
-    /// Returns the key of the vertex the edge enters.
+    /// Returns the destination key, or `nil` for a removed edge. The descriptor retains its original destination.
     @inlinable
     public func destination(of edge: KeyedEdge<Key>) -> Key? {
-        edge.destination
+        contains(edge: edge) ? edge.destination : nil
     }
 
     /// Returns the number of edges leaving a vertex.
@@ -287,7 +290,8 @@ extension KeyedGraph {
 }
 
 extension KeyedGraph: Encodable where Key: Encodable, VertexValue: Encodable, EdgeValue: Encodable {
-    /// Encodes the keys and values of the vertices, and the endpoints and values of the edges, in graph order.
+    /// Encodes live vertices and edges in insertion order, preserving both incoming and outgoing order on decoding.
+    /// Decoded edges receive fresh descriptors. Sorting live edges by insertion takes O(E log E) time.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         var vertexList = container.nestedUnkeyedContainer(forKey: .vertices)
@@ -297,7 +301,7 @@ extension KeyedGraph: Encodable where Key: Encodable, VertexValue: Encodable, Ed
             try entry.encode(vertex.value, forKey: .value)
         }
         var edgeList = container.nestedUnkeyedContainer(forKey: .edges)
-        for edge in edges() {
+        for edge in edgeValues.keys.sorted(by: { $0.id < $1.id }) {
             var entry = edgeList.nestedContainer(keyedBy: EdgeKeys.self)
             try entry.encode(edge.source, forKey: .source)
             try entry.encode(edge.destination, forKey: .destination)
