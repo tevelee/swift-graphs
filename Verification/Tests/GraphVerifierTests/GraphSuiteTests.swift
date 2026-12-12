@@ -81,3 +81,23 @@ struct GraphSuiteTests {
         }
     }
 }
+
+@Test func sharedExamplesUseTheSameWorkerAndFailureRulesAsGeneratedGraphs() throws {
+    let registry = try ScenarioRegistry(graphScenarios())
+    let data = Data(#"{"algorithms":["path/dijkstra"],"regressions":"shortest-paths"}"#.utf8)
+    let suite = try GraphSuite.load(from: data, registry: registry)
+    let sample = try #require(suite.cases.first { $0.name.contains("cheaper parallel") })
+    let input = try sample.record.input.decode(Input.self)
+    #expect(input.count == 4 && input.edges.map(\.weight) == [9, 1, 1])
+    let output = Route(source: 0, destination: 2, vertices: [0, 1, 2], edges: [2, 1])
+    let issue = try #require(violation(sample.record.operation, input, json(output)))
+    #expect(issue.rule == "edge does not join consecutive vertices")
+    #expect(issue.witness["edge ID"] == .integer(2))
+    #expect(issue.context["pair"] == json([0, 2]))
+}
+
+@Test func sharedExamplesRejectIncompatibleOperations() throws {
+    let registry = try ScenarioRegistry(graphScenarios())
+    let data = Data(#"{"algorithms":["properties/cyclic"],"regressions":"shortest-paths"}"#.utf8)
+    #expect(throws: Usage.self) { _ = try GraphSuite.load(from: data, registry: registry) }
+}

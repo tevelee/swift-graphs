@@ -1,25 +1,24 @@
 import VerificationEngine
 import VerificationModel
 
-func routeCost(_ g: Input, _ path: Route, from a: Int, to b: Int) throws -> Double {
-    let pair = [a, b]
-    try require([path.source, path.destination] == pair, "wrong declared endpoints", pair, [path.source, path.destination], pair: pair)
-    try require(
-        path.vertices.first == a && path.vertices.last == b,
-        "wrong vertex endpoints",
-        ["first": a, "last": b],
-        path.vertices,
-        ["returned edge IDs": json(path.edges)],
-        pair: pair
+import struct GraphChecks.PathIssue
+
+// Keep evidence and ordered-pair reduction in the verifier. Shared checks know only the original graph.
+private func pathIssue(_ failure: PathIssue, path: Route?, from a: Int, to b: Int) -> Issue {
+    var issue = Issue(
+        rule: failure.rule,
+        expected: json(failure.expected),
+        actual: json(failure.actual),
+        context: ["pair": json([a, b])],
+        checker: "Tests/GraphChecks/Sources/GraphChecks/ShortestPaths.swift"
     )
-    try require(path.vertices.count == path.edges.count + 1, "path vertex/edge counts disagree", path.edges.count + 1, path.vertices.count, pair: pair)
-    for (i, id) in path.edges.enumerated() {
-        try require(g.edges.indices.contains(id), "edge descriptor outside input", Array(g.edges.indices), id, pair: pair)
-        let e = g.edges[id]
-        let ends = Array(path.vertices[i ... i + 1])
-        try require(ends == [e.source, e.target], "edge does not join consecutive vertices", ends, [e.source, e.target], ["edge ID": json(id)], pair: pair)
-    }
-    return g.cost(path.edges)
+    if let id = failure.edgeID { issue.witness["edge ID"] = json(id) }
+    if let path { issue.witness["returned route"] = json(path) }
+    return issue
+}
+
+func routeCost(_ g: Input, _ path: Route, from a: Int, to b: Int) throws -> Double {
+    do { return try g.graph.walkCost(path, from: a, to: b) } catch { throw pathIssue(error, path: path, from: a, to: b) }
 }
 
 func shortest(_ g: Input, _ entry: DistanceAndPath, from a: Int, to b: Int, optimum: Double?, reportsDistance: Bool) throws {
@@ -27,11 +26,7 @@ func shortest(_ g: Input, _ entry: DistanceAndPath, from a: Int, to b: Int, opti
         if reportsDistance {
             try require(entry.distance == optimum, "incorrect distance", optimum, entry.distance, pair: [a, b])
         }
-        try require((entry.path != nil) == (optimum != nil), "wrong reachability", optimum != nil, entry.path != nil, pair: [a, b])
-        if let route = entry.path {
-            let cost = try routeCost(g, route, from: a, to: b)
-            try require(cost == optimum, "path costs differ", optimum, cost, ["returned route": json(route)], pair: [a, b])
-        }
+        do { try g.graph.validateShortestPath(entry.path, from: a, to: b, optimum: optimum) } catch { throw pathIssue(error, path: entry.path, from: a, to: b) }
     } catch var issue as Issue {
         if reportsDistance { issue.witness["reported distance"] = json(entry.distance) }
         if let optimum, let ids = g.routes(from: a, to: b).first(where: { g.cost($0) == optimum }) {

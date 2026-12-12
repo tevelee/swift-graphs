@@ -69,7 +69,7 @@ In [GraphsPublicInterfaceTests](Tests/GraphsPublicInterfaceTests), exercise new 
 - Every new public function, algorithm, or graph type needs at least one test.
 - Cover edge cases: empty graphs, single-vertex graphs, disconnected components.
 
-The [generated verification suite](Verification/README.md) checks public algorithm outputs on new graphs, shrinks failing inputs, and replays previously discovered counterexamples.
+Add common correctness checks to [GraphChecks](Tests/GraphChecks/README.md) and run [verification profiles](PropertyTesting/README.md#one-launcher-for-verification) from the repository root. The [generated verification suite](Verification/README.md) checks public algorithm outputs on new graphs, shrinks failing inputs, and replays previously discovered counterexamples.
 
 **Running specific tests:**
 ```bash

@@ -1,6 +1,6 @@
 # Generated algorithm verification
 
-The standalone SwiftPM package checks public Graphs algorithms against independent reference calculations. Each **scenario** registers a stable replay ID, a Swift input type, a generator, and a correctness check. Each **worker operation** runs an algorithm with a fresh fixture. Several scenarios can exercise the same worker operation.
+The standalone SwiftPM package runs public Graphs algorithms in isolated workers. It imports the same [GraphChecks](../Tests/GraphChecks/README.md) sources as Swift Testing and the algorithm fuzzer. Keep graph input IDs, reference calculations and common correctness checks there. The verifier adds targeted generation, crash isolation, reduction, JSON replay and reporting. NetworkX computes its own independent answers. Each **scenario** registers a stable replay ID, a Swift input type, a generator, and a correctness check. Each **worker operation** runs an algorithm with a fresh fixture. Several scenarios can exercise the same worker operation.
 
 | Target | Responsibility |
 |---|---|
@@ -12,10 +12,13 @@ The standalone SwiftPM package checks public Graphs algorithms against independe
 
 ## Run locally
 
-With Swift 6.2 or newer, run the launcher from the repository root.
+With Swift 6.2 or newer, run the [common launcher](../PropertyTesting/README.md#one-launcher-for-verification) from the repository root. The default quick profile runs both properties and the isolated verifier. Use `--runner verifier` to run only the worker campaign. Worker-specific flags, including replay, go directly to the verifier.
 
 ```sh
-Verification/run
+Verification/run --profile quick
+Verification/run --only shortest-paths
+Verification/run --runner verifier --profile ci
+Verification/run --runner atlas
 ```
 
 The launcher builds both executables with SwiftPM. Relative replay paths passed to the launcher are resolved from `Verification/`. The runner replays the checked-in suites and corpus, plus any local discoveries in `results/`, then explores fresh inputs for each selected scenario. Each edge has its own ID, including parallel edges with identical endpoints. The default graph generator draws up to seven vertices. Guided mutations can add an eighth vertex. Authored suites can specify up to eight. Fresh sparse cases have up to 14 edges, and selected families also see dense simple graphs. Isolates, loops, capacities, costs, contraction orders and query endpoints are generated. Signed shortest-path inputs include both unrestricted weights for cycle detection and potential-adjusted weights for testing finite distances.
@@ -111,6 +114,8 @@ The design draws on rule-based state machines, exhaustive enumeration of small d
 Two other tools address related needs. SwiftCheck supplies generators and shrinking for Swift properties. Muter changes Swift source and runs tests to see which changes survive. The verifier’s input mutations exercise the library as built. Historical worker binaries can be checked with `--probe` to measure whether a generator exposes a known defect. [SwiftCheck](https://github.com/typelift/SwiftCheck) · [Muter](https://github.com/muter-mutation-testing/muter)
 
 ## Writing graph suites
+
+For shared shortest-path cases, use `"regressions": "shortest-paths"` as in [the shortest-path suite](Suites/shortest-paths.json). The loader expands [the same fixed queries](../Tests/GraphChecks/Sources/GraphChecks/PathExample.swift) for each selected path algorithm. They support case filtering, replay and reduction like inline cases. Keep inputs specific to worker failures in `Corpus/`.
 
 Add a JSON file to `Verification/Suites/` to include it in local and CI runs. List the algorithms once, then describe one or more named cases or generators. Each listed algorithm runs every declaration against its own independent correctness check. Use `Verification/run --list` to find algorithm IDs.
 

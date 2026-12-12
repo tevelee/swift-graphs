@@ -2,6 +2,8 @@ import Foundation
 import VerificationEngine
 import VerificationModel
 
+import struct GraphChecks.PathExample
+
 /// A human-authored suite shares its examples and generation recipes across algorithms.
 package struct GraphSuite: Decodable {
     private struct Example: Decodable {
@@ -28,14 +30,18 @@ package struct GraphSuite: Decodable {
         }
     }
 
+    private enum Regressions: String, Decodable { case shortestPaths = "shortest-paths" }
+
+    private let regressions: Regressions?
     private let algorithms: [String]
     private let cases: [Example]
     private let generators: [Distribution]
 
-    private enum CodingKeys: String, CodingKey { case algorithms, cases, generators }
+    private enum CodingKeys: String, CodingKey { case algorithms, cases, generators, regressions }
 
     package init(from decoder: Decoder) throws {
         let fields = try decoder.graphFields(CodingKeys.self)
+        regressions = try fields.decodeIfPresent(Regressions.self, forKey: .regressions)
         algorithms = try fields.decode([String].self, forKey: .algorithms)
         cases = try fields.decodeIfPresent([Example].self, forKey: .cases) ?? []
         generators = try fields.decodeIfPresent([Distribution].self, forKey: .generators) ?? []
@@ -43,7 +49,7 @@ package struct GraphSuite: Decodable {
 
     private func compile(catalog: [GraphOperation], registry: ScenarioRegistry) throws -> VerificationSuite {
         guard !algorithms.isEmpty, Set(algorithms).count == algorithms.count else { throw Usage("list each algorithm once and include at least one") }
-        guard !cases.isEmpty || !generators.isEmpty else { throw Usage("a graph suite needs at least one case or generator") }
+        guard regressions != nil || !cases.isEmpty || !generators.isEmpty else { throw Usage("a graph suite needs at least one case or generator") }
         guard Set(cases.map(\.name)).count == cases.count else { throw Usage("case names must be unique within a suite") }
         guard Set(generators.map(\.id)).count == generators.count else { throw Usage("generator IDs must be unique within a suite") }
         let operations = try algorithms.map { id in
@@ -51,13 +57,31 @@ package struct GraphSuite: Decodable {
             guard let scenario = registry[id] else { throw Usage("missing verification scenario for \(id)") }
             return (operation, scenario)
         }
-        let records = try cases.flatMap { example in
+        var records = try cases.flatMap { example in
             guard !example.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw Usage("a case needs a name") }
             return try operations.map { operation, _ in
                 do {
                     let input = try example.graph.materialize(for: operation)
                     return try NamedCase(name: example.name, record: Record(operation: operation.id, input: JSON(encoding: input)))
                 } catch { throw Usage("case '\(example.name)' for \(operation.id): \(error)") }
+            }
+        }
+        if regressions == .shortestPaths {
+            for example in PathExample.regressions {
+                guard !cases.contains(where: { $0.name == example.name }) else { throw Usage("duplicate regression name") }
+                for (operation, _) in operations {
+                    guard operation.family == "path" else { throw Usage("shortest-path regressions require a path operation") }
+                    let input = Input(
+                        count: example.graph.vertexCount,
+                        edges: example.graph.arcs,
+                        order: Array(example.graph.vertices),
+                        source: example.source,
+                        target: example.target,
+                        parameter: 0
+                    )
+                    try input.validate(for: operation)
+                    records.append(try NamedCase(name: example.name, record: Record(operation: operation.id, input: JSON(encoding: input))))
+                }
             }
         }
         let scenarios = try generators.flatMap { distribution in

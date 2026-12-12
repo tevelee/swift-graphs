@@ -11,7 +11,7 @@ func checkNetworks(_ g: Input, _ family: String, _ strategy: String, _ output: J
             try require(sortedGroups(actual) == sortedGroups(expected), "incorrect component partition", expected, actual)
         case "properties", "topology":
             // An arc closes a directed cycle precisely when its target can reach its source.
-            let cyclic = g.edges.contains { g.levels(from: $0.target)[$0.source] != nil }
+            let cyclic = g.graph.hasDirectedCycle
             if family == "topology" {
                 let result = try output.decode(Topology.self)
                 try require(result.cyclic == cyclic, "incorrect cycle decision", cyclic, result.cyclic)
@@ -43,11 +43,7 @@ func checkNetworks(_ g: Input, _ family: String, _ strategy: String, _ output: J
             let actual = try output.decode([String: [Int]].self)
             let count = g.components().count
             let points = g.vertices.filter { g.components(excluding: [$0]).count > count }
-            let bridges = g.edges.indices.filter { id in
-                var arcs = g.edges
-                arcs.remove(at: id)
-                return g.withEdges(arcs).components().count > count
-            }
+            let bridges = g.graph.bridges
             try require(actual["vertices"]?.sorted() == points, "wrong articulation points", points, actual["vertices"])
             try require(actual["edges"]?.sorted() == bridges, "wrong bridge descriptors", bridges, actual["edges"])
         case "forest":
@@ -77,7 +73,7 @@ func checkNetworks(_ g: Input, _ family: String, _ strategy: String, _ output: J
                 }
             }
             let ids = crossing(result.left.reduce(0) { $0 | (1 << $1) })
-            let optimum = (1 ..< (1 << (g.count - 1))).map { g.cost(crossing($0)) }.min()!
+            let optimum = g.graph.minimumCutWeight { Double($0.weight) }
             try require(result.edges.sorted() == ids, "incorrect cut witness", ids, result.edges)
             try require(result.weight == optimum && g.cost(ids) == optimum, "incorrect cut weight", optimum, [result.weight, g.cost(ids)])
         case "matching":
@@ -126,9 +122,7 @@ private func checkFlow(_ g: Input, _ strategy: String, _ r: Flow) throws {
             if f > 0 { residual.append((e.target, e.source, -weight)) }
         }
     }
-    let cut = g.subsets.filter { g.contains($0, source) && !g.contains($0, target) }.map { mask in
-        g.edges.filter { g.contains(mask, $0.source) && !g.contains(mask, $0.target) }.reduce(Decimal.zero) { $0 + Decimal($1.capacity) }
-    }.min()!
+    let cut = g.graph.minimumCutCapacity(from: source, to: target) { Decimal($0.capacity) }
     let demand = strategy == "minCost" && g.parameter != 4 ? Decimal(g.parameter) : nil
     let amount = min(cut, demand ?? cut)
     try require(Decimal(r.value) == amount, "wrong delivered flow", amount, r.value)

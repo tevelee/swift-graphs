@@ -22,16 +22,9 @@ func checkAnalysis(_ g: Input, _ family: String, _ strategy: String, _ output: J
             try require(r.proper == (conflict == nil), "incorrect coloring status", conflict == nil, r.proper)
             try require(r.count == Set(r.colors).count, "incorrect color count", Set(r.colors).count, r.count)
         case "cliques":
-            let adj = vertices.map { Set(g.neighbors($0, undirected: true)) }
-            let maximal = g.subsets.dropFirst().compactMap { mask -> [Int]? in
-                let members = vertices.filter { g.contains(mask, $0) }
-                guard members.allSatisfy({ v in members.allSatisfy { $0 == v || adj[v].contains($0) } }),
-                    !vertices.contains(where: { v in !g.contains(mask, v) && members.allSatisfy(adj[v].contains) })
-                else { return nil }
-                return members
-            }
+            let maximal = sortedGroups(g.graph.maximalCliques.map(Array.init))
             let actual = try output.decode([[Int]].self)
-            try require(sortedGroups(actual) == sortedGroups(maximal), "incorrect collection of maximal cliques", maximal, actual)
+            try require(sortedGroups(actual) == maximal, "incorrect collection of maximal cliques", maximal, actual)
         case "communities":
             let r = try output.decode(Communities.self)
             try g.partition(r.groups)

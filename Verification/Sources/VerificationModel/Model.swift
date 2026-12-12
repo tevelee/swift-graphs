@@ -1,16 +1,7 @@
-package struct Arc: Codable, Hashable, Sendable {
-    package var source: Int
-    package var target: Int
-    package var weight: Int
-    package var capacity: Int
+import GraphChecks
 
-    package init(source: Int, target: Int, weight: Int, capacity: Int) {
-        self.source = source
-        self.target = target
-        self.weight = weight
-        self.capacity = capacity
-    }
-}
+package typealias Arc = GraphChecks.Arc
+package typealias Route = GraphChecks.Route
 
 package struct Input: Codable, Hashable, Sendable {
     package var count: Int
@@ -35,6 +26,8 @@ package struct Input: Codable, Hashable, Sendable {
 }
 
 extension Input {
+    package var graph: GraphSpec { GraphSpec(vertexCount: count, arcs: edges) }
+
     package var isWellFormed: Bool {
         guard (0 ... 8).contains(count), edges.count <= 64, (0 ... 32).contains(parameter) else { return false }
         let vertices = 0 ..< count
@@ -70,20 +63,6 @@ package struct TraversalTrace: Codable {
     package let edges: [Int]
 
     package init(vertices: [Int], edges: [Int]) {
-        self.vertices = vertices
-        self.edges = edges
-    }
-}
-
-package struct Route: Codable, Hashable, Sendable {
-    package var source: Int
-    package var destination: Int
-    package var vertices: [Int]
-    package var edges: [Int]
-
-    package init(source: Int, destination: Int, vertices: [Int], edges: [Int]) {
-        self.source = source
-        self.destination = destination
         self.vertices = vertices
         self.edges = edges
     }
