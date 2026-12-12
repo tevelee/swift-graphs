@@ -96,6 +96,7 @@ where Base: MinimumSpanningTreeAlgorithm {
 
 extension IncidenceGraph {
     /// Computes the minimum spanning tree using the specified algorithm.
+    /// For disconnected graphs, the built-in algorithms return a minimum spanning forest.
     ///
     /// - Parameter algorithm: The MST algorithm to use
     /// - Returns: The minimum spanning tree result

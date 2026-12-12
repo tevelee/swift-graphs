@@ -17,6 +17,9 @@ public struct Path<Vertex, Edge> {
 
     /// Creates a new path.
     ///
+    /// - Precondition: The vertex sequence starts with `source`, ends with `destination`, and has one more entry than
+    ///   the edge sequence. Each edge joins the corresponding consecutive vertices in traversal order.
+    ///
     /// - Parameters:
     ///   - source: The starting vertex
     ///   - destination: The ending vertex

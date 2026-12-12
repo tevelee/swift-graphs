@@ -75,6 +75,9 @@ public struct TopologicalSortResult<Vertex: Hashable> {
     public let cycleVertices: [Vertex]
 
     /// Creates a new result with the given sorted vertices.
+    ///
+    /// - Precondition: A nonempty cycle witness requires `hasCycle` to be true. The closing vertex is implicit.
+    ///   For a closed path including the exact edges, use `findCycle()` on the graph.
     public init(sortedVertices: [Vertex], hasCycle: Bool = false, cycleVertices: [Vertex] = []) {
         self.sortedVertices = sortedVertices
         self.hasCycle = hasCycle
