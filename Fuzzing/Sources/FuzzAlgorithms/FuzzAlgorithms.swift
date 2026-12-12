@@ -154,14 +154,24 @@ public func fuzzAlgorithms(_ start: UnsafeRawPointer?, _ count: Int) -> CInt {
     _ = graph.stronglyConnectedComponents(using: .kosaraju())
     _ = graph.topologicalSort(using: .kahn())
     _ = undirected.connectedComponents(using: .unionFind())
-    _ = undirected.articulationPoints()
+    let bridges = undirected.articulationPoints()
+    let bridgeIDs = Set(bridges.bridges.map(\.base))
     let forests = [
         undirected.minimumSpanningTree(using: .kruskal(weight: undirected.costFromBase(weight))).totalWeight,
         undirected.minimumSpanningTree(using: .prim(weight: undirected.costFromBase(weight))).totalWeight,
         undirected.minimumSpanningTree(using: .boruvka(weight: undirected.costFromBase(weight))).totalWeight,
     ]
     precondition(Set(forests).count == 1, "spanning forest weights disagree: \(forests)")
-    _ = undirected.minimumCut(using: .stoerWagner(weight: undirected.costFromBase(weight)))
+    let cut = undirected.minimumCut(using: .stoerWagner(weight: undirected.costFromBase(weight)))
+    for vertex in vertices {
+        for edge in undirected.outgoingEdges(of: vertex) {
+            precondition(bridges.isBridge(edge) == bridgeIDs.contains(edge.base), "bridge lookup disagrees with bridge list")
+            if let cut, let neighbor = undirected.destination(of: edge) {
+                let crosses = cut.partitionA.contains(vertex) != cut.partitionA.contains(neighbor)
+                precondition(cut.isCutEdge(edge) == crosses, "cut lookup disagrees with partition")
+            }
+        }
+    }
     _ = graph.colorGraph(using: .dsatur())
     _ = graph.colorGraph(using: .welshPowell())
     _ = undirected.findCliques()
