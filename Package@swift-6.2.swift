@@ -73,7 +73,6 @@ let package = Package(
                 .define("GRAPHS_GRID_GRAPH", .when(traits: ["GridGraph"])),
                 .define("GRAPHS_BIPARTITE_GRAPH", .when(traits: ["BipartiteGraph"])),
                 .define("GRAPHS_SPECIALIZED_STORAGE", .when(traits: ["SpecializedStorage"])),
-                .define("GRAPHS_COMPLETE_GRAPH", .when(traits: ["GraphFamilies"])),
                 .define("GRAPHS_GRAPH_FAMILIES", .when(traits: ["GraphFamilies"])),
             ]
         ),
@@ -93,7 +92,6 @@ let package = Package(
                 .define("GRAPHS_GRID_GRAPH", .when(traits: ["GridGraph"])),
                 .define("GRAPHS_BIPARTITE_GRAPH", .when(traits: ["BipartiteGraph"])),
                 .define("GRAPHS_SPECIALIZED_STORAGE", .when(traits: ["SpecializedStorage"])),
-                .define("GRAPHS_COMPLETE_GRAPH", .when(traits: ["GraphFamilies"])),
                 .define("GRAPHS_GRAPH_FAMILIES", .when(traits: ["GraphFamilies"])),
             ]
         ),
@@ -113,7 +111,6 @@ let package = Package(
                 .define("GRAPHS_GRID_GRAPH", .when(traits: ["GridGraph"])),
                 .define("GRAPHS_BIPARTITE_GRAPH", .when(traits: ["BipartiteGraph"])),
                 .define("GRAPHS_SPECIALIZED_STORAGE", .when(traits: ["SpecializedStorage"])),
-                .define("GRAPHS_COMPLETE_GRAPH", .when(traits: ["GraphFamilies"])),
                 .define("GRAPHS_GRAPH_FAMILIES", .when(traits: ["GraphFamilies"])),
             ]
         ),
@@ -136,7 +133,6 @@ let package = Package(
                 .define("GRAPHS_GRID_GRAPH", .when(traits: ["GridGraph"])),
                 .define("GRAPHS_BIPARTITE_GRAPH", .when(traits: ["BipartiteGraph"])),
                 .define("GRAPHS_SPECIALIZED_STORAGE", .when(traits: ["SpecializedStorage"])),
-                .define("GRAPHS_COMPLETE_GRAPH", .when(traits: ["GraphFamilies"])),
                 .define("GRAPHS_GRAPH_FAMILIES", .when(traits: ["GraphFamilies"])),
             ]
         ),

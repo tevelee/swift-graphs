@@ -30,6 +30,11 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.shortestPath(from: a, to: b, using: .johnson(weight: .property(\.distance)))
     _ = graph.shortestPath(from: a, to: b, using: .yen(weight: .nonnegative(.property(\.distance))))
     _ = graph.shortestPaths(from: a, using: .bellmanFord(weight: .property(\.distance)))
+    let _: Double? = graph.shortestDistance(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.distance))))
+    _ = graph.shortestDistance(from: a, until: { $0 == b }, using: .aStar(weight: .unit, heuristic: .uniform(0)))
+    _ = graph.shortestDistance(from: a, to: b, using: .aStar(weight: .unit, heuristic: .uniform(0), calculateTotalCost: +))
+    _ = graph.shortestDistances(from: a, using: .dijkstra(weight: .unit))
+    _ = graph.shortestDistances(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
     _ = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.distance)))
     _ = graph.kShortestPaths(from: a, to: b, k: 3, weight: .nonnegative(.property(\.distance)))
     _ = graph.kShortestPaths(from: a, to: b, k: 3, using: .yen(weight: .nonnegative(.property(\.distance))))
@@ -59,6 +64,7 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.topologicalGenerations()
     _ = graph.findCycle()
     _ = graph.condensation()
+    _ = graph.condensation(using: .tarjan())
     _ = graph.transitiveReduction()
     _ = graph.pathCount(from: a, to: b)
     _ = graph.longestPath(weight: .property(\.distance))
@@ -155,6 +161,7 @@ private func serialization(graph: Network) throws {
 @available(*, unavailable)
 private func graphTypes() {
     _ = GridGraph(width: 3, height: 3)
+    _ = GridGraph.cells(in: ["..#"]) { $0 != "#" }
     _ = GridGraph(width: 3, height: 3, allowedDirections: .all)
     _ = BipartiteAdjacencyList()
     _ = CSREdgeStorage<Int>()
@@ -169,4 +176,5 @@ private func graphTypes() {
     _ = LadderGraph(n: 3)
     _ = HypercubeGraph(dimension: 3)
     _ = PetersonGraph()
+    _ = PetersenGraph()
 }
