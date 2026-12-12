@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "Fuzzing/**"
+      - "Tests/GraphChecks/**"
+      - "Verification/run"
       - ".github/workflows/fuzzing.yml"
   schedule:
     - cron: "53 2 * * *"
@@ -38,6 +40,8 @@ jobs:
           key: graph-fuzz-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             graph-fuzz-v1-
+      - name: Check graph decoding and edge IDs
+        run: swift test --package-path Fuzzing
       - name: Exercise both targets with AddressSanitizer
         env:
           SECONDS_PER_TARGET: ${{ inputs.seconds }}
@@ -57,7 +61,7 @@ jobs:
           failed=0
           for target in FuzzAlgorithms FuzzReaders; do
             log="reports/$target.log"
-            if Fuzzing/run "$target" "$duration" "$@" > "$log" 2>&1; then
+            if Verification/run --runner fuzz "$target" "$duration" "$@" > "$log" 2>&1; then
               result=Passed
             else
               result=Failed

@@ -6,10 +6,13 @@ let package = Package(
     name: "GraphFuzzing",
     platforms: [.macOS(.v13)],
     dependencies: [
+        .package(path: "../Tests/GraphChecks"),
         .package(name: "swift-graphs", path: "..", traits: ["Full"])
     ],
     targets: [
-        .executableTarget(name: "FuzzReaders", dependencies: [.product(name: "Graphs", package: "swift-graphs")]),
-        .executableTarget(name: "FuzzAlgorithms", dependencies: [.product(name: "Graphs", package: "swift-graphs")]),
+        .target(name: "FuzzInputs", dependencies: ["GraphChecks"]),
+        .testTarget(name: "FuzzInputsTests", dependencies: ["FuzzInputs"]),
+        .executableTarget(name: "FuzzReaders", dependencies: ["FuzzInputs", .product(name: "Graphs", package: "swift-graphs")]),
+        .executableTarget(name: "FuzzAlgorithms", dependencies: ["GraphChecks", "FuzzInputs", .product(name: "Graphs", package: "swift-graphs")]),
     ]
 )

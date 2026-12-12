@@ -28,7 +28,7 @@ else
     [ "$seconds" -gt 0 ] || usage
 fi
 cd "$here"
-"${SWIFT:-swift}" build -c release -Xswiftc -sanitize=fuzzer,address -Xswiftc -parse-as-library -Xswiftc -g
+"${SWIFT:-swift}" build -c release -Xswiftc -DGRAPH_FUZZING -Xswiftc -sanitize=fuzzer,address -Xswiftc -parse-as-library -Xswiftc -g
 binary="$here/.build/release/$target"
 work="$here/.fuzz/$target"
 mkdir -p "$work/corpus" "$work/artifacts"
@@ -36,5 +36,6 @@ cd "$work"
 if [ -n "$replay" ]; then
     exec "$binary" -timeout=10 "$replay"
 fi
+if [ "$target" = FuzzAlgorithms ]; then "$binary" --check-regressions; fi
 exec "$binary" corpus "$here/Corpus/$seeds" "$option" \
     -max_total_time="$seconds" -timeout=10 -print_final_stats=1 -artifact_prefix=artifacts/ "$@"

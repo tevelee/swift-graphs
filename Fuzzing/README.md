@@ -2,6 +2,8 @@
 
 [libFuzzer](https://llvm.org/docs/LibFuzzer.html) mutates inputs and retains those that reach new code. This SwiftPM package builds the library with the Full trait and AddressSanitizer. The root package has no dependency on the fuzz targets.
 
+The [common launcher](../PropertyTesting/README.md#one-launcher-for-verification) accepts `Verification/run --runner fuzz` followed by the same arguments as `Fuzzing/run`. Use `swift test --package-path Fuzzing` for the decoder tests. The uninstrumented executables accept a single file for quick replay. Use the launcher for coverage and sanitizer checks.
+
 Use the official Swift 6.3 Linux image or a [swift.org toolchain](https://www.swift.org/install/) with the libFuzzer runtime. On macOS, set `SWIFT` to the swift.org compiler path if the default compiler is from Xcode.
 
 ```sh
@@ -44,11 +46,13 @@ The fourth mode turns the remaining bytes into a vertex name. It constructs two 
 
 ### FuzzAlgorithms
 
+The algorithm target runs [the shared path examples](../Tests/GraphChecks/Sources/GraphChecks/PathExample.swift) before starting a campaign. A single-file replay runs only the supplied bytes. The decoder adapts the existing corpus layout to [GraphChecks](../Tests/GraphChecks/README.md). Validation uses original edge IDs so parallel edges remain distinct.
+
 Byte zero selects 1–14 vertices. The second byte modulo the vertex count gives the source, and its upper nibble modulo that count gives the goal. Up to 48 triples select a source, destination and index into the magnitude table. Loops, isolated vertices, zero weights and parallel edges are valid.
 
 - An independent calculation on the raw arcs minimizes integer costs over walks of at most V − 1 edges. It checks distances from the selected source and validates path existence, endpoints, continuity and total cost for eight strategies. A* alternates exact and zero estimates to exercise reopening.
 - Path weights are capped at 2⁴⁰ to keep the tested integer sums exact in Double. Flow capacities can be as large as `Int.max >> 6`. The minimum-cost flow probe uses smaller bounds so the accumulated cost fits in Int.
-- The three maximum flow strategies must agree on flow value. The three spanning forest strategies must agree on weight. VF2 must find a self-isomorphism. Every oriented incidence is checked against the bridge list and the sides of the global minimum cut. Additional algorithms run to catch traps, timeouts and sanitizer errors.
+- The three maximum flow strategies must agree on flow value. Up to seven vertices, independent enumeration also checks the optimum flow and global cut weight. All three spanning forest weights must match the independent reference. Deleting each input edge in turn determines the expected bridges. Breadth-first search over the original arcs supplies the expected hop counts. VF2 must find a self-isomorphism. Every oriented incidence is checked against the bridge list and the sides of the global minimum cut. Additional algorithms run to catch traps, timeouts and sanitizer errors.
 
 ## Continuous discovery
 

@@ -1,4 +1,5 @@
 import Foundation
+import FuzzInputs
 import Graphs
 
 /// The first byte selects JSON, GraphML, DOT or a generated DOT identifier.
@@ -99,20 +100,7 @@ where W.G == AdjacencyList, R.G == AdjacencyList {
     precondition(again == text, "rendering is not a fixed point:\n\(text)\n---\n\(again ?? "<error>")")
 }
 
-/// SwiftPM renames an executable's entry point, so libFuzzer's own `main` is never linked.
-/// This entry point hands the arguments to libFuzzer's driver instead.
 @main
 enum FuzzReadersMain {
-    static func main() {
-        var argc = CommandLine.argc
-        var argv = CommandLine.unsafeArgv
-        exit(runFuzzerDriver(&argc, &argv) { data, size in fuzzReaders(UnsafeRawPointer(data), size) })
-    }
+    static func main() { runFuzzer(fuzzReaders) }
 }
-
-@_silgen_name("LLVMFuzzerRunDriver")
-func runFuzzerDriver(
-    _ argc: UnsafeMutablePointer<CInt>,
-    _ argv: UnsafeMutablePointer<UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>>,
-    _ callback: @convention(c) (UnsafePointer<UInt8>?, Int) -> CInt
-) -> CInt
