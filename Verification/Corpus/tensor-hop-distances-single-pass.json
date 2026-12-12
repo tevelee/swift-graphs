@@ -1,0 +1,98 @@
+{
+  "failure": "product hop distances",
+  "input": {
+    "left": [
+      [
+        2
+      ],
+      [],
+      [
+        2,
+        1
+      ]
+    ],
+    "right": [
+      [
+        0
+      ]
+    ],
+    "rightAccess": "singlePass"
+  },
+  "operation": "products/tensor",
+  "output": {
+    "edgeCount": 3,
+    "edges": [
+      {
+        "from": 0,
+        "to": 2
+      },
+      {
+        "from": 2,
+        "to": 2
+      }
+    ],
+    "rows": [
+      {
+        "hops": [
+          0,
+          null,
+          1
+        ],
+        "inDegree": 0,
+        "incoming": [],
+        "outDegree": 1,
+        "outgoing": [
+          {
+            "from": 0,
+            "to": 2
+          }
+        ]
+      },
+      {
+        "hops": [
+          null,
+          0,
+          null
+        ],
+        "inDegree": 1,
+        "incoming": [
+          {
+            "from": 2,
+            "to": 1
+          }
+        ],
+        "outDegree": 0,
+        "outgoing": []
+      },
+      {
+        "hops": [
+          null,
+          null,
+          0
+        ],
+        "inDegree": 2,
+        "incoming": [
+          {
+            "from": 0,
+            "to": 2
+          }
+        ],
+        "outDegree": 2,
+        "outgoing": [
+          {
+            "from": 2,
+            "to": 2
+          }
+        ]
+      }
+    ],
+    "vertexCount": 3,
+    "vertices": [
+      0,
+      1,
+      2
+    ]
+  },
+  "seed": 731,
+  "version": 1
+}

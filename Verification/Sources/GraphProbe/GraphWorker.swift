@@ -19,6 +19,8 @@ extension GraphOperation {
 /// The rest of the graph catalog uses the shared adjacency-list fixture.
 func graphWorkers(custom: [WorkerOperation] = []) throws -> WorkerRegistry {
     let customIDs = Set(custom.map(\.id))
-    let standard = GraphOperation.all.map(\.worker) + NeighborhoodQuery.allCases.map(\.worker) + EditBackend.allCases.map(\.worker) + [FamilyQuery.worker]
+    let standard =
+        GraphOperation.all.map(\.worker) + NeighborhoodQuery.allCases.map(\.worker) + EditBackend.allCases.map(\.worker) + GraphProduct.allCases.map(\.worker)
+        + [FamilyQuery.worker]
     return try WorkerRegistry(standard.filter { !customIDs.contains($0.id) } + custom)
 }

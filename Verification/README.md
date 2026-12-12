@@ -23,6 +23,7 @@ The launcher builds both executables with SwiftPM. Relative replay paths passed 
 ```sh
 Verification/run --list
 Verification/run --only path --only paths --only distance --only search --only traversal --examples 500 --seed 42
+Verification/run --only relations --only products --examples 500 --candidates 8 --seed 731
 Verification/run --replay results
 Verification/run --replay Corpus
 ```
@@ -160,6 +161,8 @@ A generator can inherit all the algorithm's defaults with `"generate": {}`, or o
 | `weights`, `capacities` | Per-edge integer values. The suite format accepts weights from −65,535 through 65,535 and flow capacities from 0 through 65,535. Grid weights start at 1. For a finite-distance algorithm, negative weights can be generated with a chain, a diamond with a bypass, separate chains or parallel edges. |
 | Query limits | The same names as in a concrete graph. For example, `"k": [1, 4]` varies the number of paths requested from Yen. |
 
+A product scenario accepts a pair of adjacency lists. For example, `{"left":[[1],[0]],"right":[[1],[0]]}` describes two directed two-cycles. In their tensor product, starting at `(0,0)` reaches `(1,1)`, while `(0,1)` is unreachable because both coordinates change at every step. An empty row is a sink, an empty factor has no vertices, and repeated destinations are parallel edges. Set `rightAccess` to `"stored"` to use an adjacency list or `"singlePass"` (the default) to return a fresh, consumable cursor from each graph query. Randomized runs and the bounded enumeration exercise both. A failure shrinks by deleting vertices or individual edges from either factor. [Replayable parity case](Suites/product-parity.json)
+
 The grid suite shows how a fixed case can also supply the fixture for a Swift test of the checker itself. [One-way weighted grid](Suites/weighted-grid.json)
 
 The loader checks declarations against every selected algorithm. For example, a parallel-edge recipe is incompatible with adjacency-matrix distances, and a negative edge is incompatible with Dijkstra. A saved finding contains the concrete input, the generator ID, and the base algorithm for replay after the suite has moved or been removed. Keep minimized findings as version-1 records in `Corpus/` to preserve their original output and seed.
@@ -202,6 +205,7 @@ For operations with compatible strategies, the reporter runs alternatives on the
 | Point-to-point, predicate goals and weighted grids | Cheapest original-edge route to the destination or any matching goal. A* runs with zero, consistent and admissible but inconsistent heuristics. Filtered orthogonal `GridGraph` cases exercise walls, one-way passages and weighted movement with Dijkstra and Manhattan A*. |
 | Distances, all pairs, contraction hierarchies and orbits | Hop, weighted and filtered endpoint distances, matrix, CSR and COO storage, reversed and undirected views, reachable negative cycles, saved Bellman–Ford and SPFA paths queried from every possible source, all-pairs distance and path reconstruction, successor iteration and cycle bounds |
 | All paths, all shortest paths and k shortest paths | Independent enumeration of vertex-simple routes by original edge ID. Valid ties are interchangeable at the k-th cost boundary. Same-endpoint behavior follows the public operation. |
+| Graph products | Generate two independent directed multigraphs of up to four vertices each. For Cartesian, tensor, strong and lexicographic products, compute each ordered pair’s multiplicity from the two factor adjacency matrices. Check vertex and edge enumeration, incoming and outgoing incidence, degrees and BFS distances from every product vertex. The verifier tests also enumerate all 361 pairs of directed factors with zero through two labeled vertices and optional loops for each product. |
 | Path relations across representations | Measure BFS hops, DFS reachability, Dijkstra distance and the cost and continuity of an A* path on both the original adjacency list and a transformed graph. Reversing all edges and exchanging endpoints, relabeling into CSR, and coalescing parallel edges by minimum weight into a matrix preserve all four results. Subdividing each edge in COO preserves cost and doubles minimum hops. Independent reference distances check both sides, so a shared implementation error can also be detected. |
 | Components, graph properties and topological order | Weak and strong partitions, caller-owned component labels, weak components and bipartiteness on both directed graphs and undirected views, cycles, tree and connectivity decisions, topological order as a permutation satisfying every arc |
 | Articulation points, bridges, spanning forests and global cut | Cut vertices and original bridge IDs, component-spanning acyclic forest of minimum weight, enumeration of all nontrivial cuts and their crossing edges |

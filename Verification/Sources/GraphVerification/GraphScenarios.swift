@@ -5,7 +5,8 @@ import VerificationModel
 package func graphScenarios(custom: [VerificationScenario] = []) -> [VerificationScenario] {
     let customIDs = Set(custom.map(\.id))
     let standard =
-        GraphOperation.all.map { $0.scenario() } + NeighborhoodQuery.allCases.map(\.scenario) + EditBackend.allCases.map(\.scenario) + [FamilyQuery.scenario]
+        GraphOperation.all.map { $0.scenario() } + NeighborhoodQuery.allCases.map(\.scenario) + EditBackend.allCases.map(\.scenario)
+        + GraphProduct.allCases.map(\.scenario) + [FamilyQuery.scenario]
     return standard.filter { !customIDs.contains($0.id) } + custom
 }
 
