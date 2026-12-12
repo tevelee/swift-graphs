@@ -419,7 +419,7 @@
         /// - `edgeExamined` is emitted for each edge examined in either direction.
         /// - `edgeRelaxed` is emitted when an edge improves a tentative distance.
         /// - `edgeNotRelaxed` is emitted for edges pointing to already-settled vertices.
-        /// - `meetingFound` is emitted when the forward and backward frontiers share a settled vertex.
+        /// - `meetingFound` is emitted when a search settles a vertex that the other has reached on a cheaper route.
         @Test func bidirectionalDijkstraComposedObservationsReceiveAllEvents() {
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
