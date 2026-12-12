@@ -326,6 +326,7 @@ struct CancellationTests {
         return [
             ("floydWarshall", { graph, step in _ = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: one).observing { _ in step() }) }),
             ("johnson", { graph, step in _ = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: one).observing { _ in step() }) }),
+            ("blossom", { graph, step in _ = graph.maximumMatching(using: .blossom().observing { _ in step() }) }),
             ("stoerWagner", { graph, step in _ = graph.minimumCut(using: .stoerWagner(weight: one).observing { _ in step() }) }),
             ("dsatur", { graph, step in _ = graph.colorGraph(using: .dsatur().observing { _ in step() }) }),
             ("smallestLastVertex", { graph, step in _ = graph.orderVertices(using: .smallestLastVertex().observing { _ in step() }) }),
@@ -371,6 +372,8 @@ struct CancellationTests {
             },
             .init(name: "shortestPaths bellmanFord") { _ = $0.shortestPaths(from: 0, using: .bellmanFord(weight: one)) },
             .init(name: "shortestPaths spfa") { _ = $0.shortestPaths(from: 0, using: .spfa(weight: one)) },
+            .init(name: "blossom") { _ = $0.maximumMatching(using: .blossom()) },
+            .init(name: "shortestPath bfs") { _ = $0.shortestPath(from: 0, to: 5) },
             .init(name: "shortestDistances bfs") { _ = $0.shortestDistances(from: 0, using: .bfs()) },
             .init(name: "shortestDistances dial") { _ = $0.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 1, weight: one)) },
             .init(name: "allPaths") { _ = $0.allPaths(from: 0, to: 5) },

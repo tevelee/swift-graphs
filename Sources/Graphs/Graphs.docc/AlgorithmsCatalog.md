@@ -909,6 +909,20 @@ let coloring = graph.colorGraph(using: .welshPowell())
 - Want balance of speed/quality
 - Practical applications
 
+## Matching without partitions
+
+Use the Optimization trait to form as many disjoint pairs as possible, even when three people can all pair with one another. Each directed edge allows a pair in either direction. A loop cannot pair a person with themselves. Parallel edges contribute a single choice. The result retains one original edge per pair.
+
+```swift
+let friends = InlineGraph(edges: [("Ana", "Bo"), ("Bo", "Cam"), ("Cam", "Ana"), ("Bo", "Dee")])
+let pairs = friends.maximumMatching(using: .blossom())
+precondition(pairs.matchingSize == 2 && pairs.partner(of: "Ana") == "Cam")
+```
+
+On general graphs `maximumMatching()` selects Edmonds' blossom algorithm. It contracts odd cycles during a search and expands the matching along an augmenting path. The worst-case running time is O(V³ + E) with expected constant-time hashing. Use `maximumMatching(storingPartnersIn:using:)` to write the partners to a vertex map.
+
+On a type conforming to ``BipartiteGraph``, the default remains Hopcroft–Karp and the result includes left and right partitions. If you have two distinct groups or need to optimize costs, use the bipartite operations below.
+
 ## Bipartite Matching
 
 Find maximum matching in bipartite graphs.
@@ -1665,6 +1679,7 @@ read the view later.
 | Minimum cost flow | Successive Shortest Paths |
 | Global minimum cut | Stoer-Wagner |
 | Graph coloring | Greedy (fast), DSatur (quality) |
+| Maximum matching with possible odd cycles | Edmonds’ blossom |
 | Bipartite matching | Hopcroft-Karp |
 | Assignment at the lowest cost | Hungarian |
 | Topological sort | Kahn or DFS |

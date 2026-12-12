@@ -1,6 +1,24 @@
 #if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
     // MARK: - Matching
 
+    extension DisabledAlgorithm: GeneralMatchingAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {
+        public func maximumMatching(
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> GeneralMatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    extension GeneralMatchingAlgorithm {
+        public static func blossom<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        @_disfavoredOverload
+        public func maximumMatching() -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
+    }
+
     extension DisabledAlgorithm: MatchingAlgorithm where Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {
         public func maximumMatching(
             in graph: Graph,

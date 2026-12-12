@@ -78,6 +78,8 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
 
 @available(*, unavailable)
 private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, from a: Vertex, to b: Vertex) {
+    _ = graph.maximumMatching()
+    _ = graph.maximumMatching(using: .blossom())
     _ = pairs.maximumMatching()
     _ = pairs.maximumMatching(using: .hopcroftKarp())
     _ = pairs.maximumMatching(using: .hungarian(minimizing: .uniform(1)))
@@ -175,6 +177,7 @@ private func graphTypes() {
     _ = CSREdgeStorage<Int>()
     _ = COOEdgeStorage<Int>()
     _ = CompleteGraph(count: 3)
+    _ = CompleteGraph(m: 3, n: 3)
     _ = CompleteGraph(vertices: ["a", "b"])
     _ = CompleteBipartiteGraph(m: 2, n: 3)
     _ = CycleGraph(n: 3)

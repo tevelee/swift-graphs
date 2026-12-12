@@ -1,0 +1,90 @@
+/// Finds the largest number of disjoint vertex pairs without assuming a bipartition.
+public protocol GeneralMatchingAlgorithm<Graph>: AlgorithmObserving {
+    /// The graph whose edges define eligible pairs.
+    associatedtype Graph: IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable
+
+    /// Returns a maximum-cardinality matching. Each edge can pair its endpoints in either direction.
+    func maximumMatching(
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> GeneralMatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor>
+}
+
+/// The selected original edges and the two-way partner relation, without left or right partitions.
+public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
+    /// One original edge per matched pair.
+    public let matchingEdges: [Edge]
+    /// Vertices left without partners, including isolated vertices.
+    public let unmatchedVertices: Set<Vertex>
+    private let partners: [Vertex: Vertex]
+
+    /// Creates a result from the vertex list and selected pairs.
+    /// - Precondition: Each endpoint belongs to the graph and appears at most once. Each edge connects its two endpoints.
+    public init(vertices: some Sequence<Vertex>, pairs: [(first: Vertex, second: Vertex, edge: Edge)]) {
+        var remaining = Set(vertices)
+        var partners = [Vertex: Vertex]()
+        for (u, v, _) in pairs {
+            let first = remaining.remove(u)
+            let second = remaining.remove(v)
+            precondition(first != nil && second != nil, "Pairs must use distinct vertices of the graph")
+            partners[u] = v
+            partners[v] = u
+        }
+        self.partners = partners
+        self.matchingEdges = pairs.map(\.edge)
+        self.unmatchedVertices = remaining
+    }
+
+    /// The number of pairs.
+    public var matchingSize: Int { matchingEdges.count }
+    /// The vertices covered by the matching. Takes O(V) time.
+    public var matchedVertices: Set<Vertex> { Set(partners.keys) }
+    /// Returns the other endpoint of the selected edge, or nil if unpaired.
+    public func partner(of vertex: Vertex) -> Vertex? { partners[vertex] }
+}
+
+extension GeneralMatchingResult: Sendable where Vertex: Sendable, Edge: Sendable {}
+
+extension GeneralMatchingAlgorithm {
+    /// Finds a maximum matching without observing events.
+    public func maximumMatching(in graph: Graph) -> GeneralMatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
+        maximumMatching(in: graph, observation: nil)
+    }
+}
+
+extension ObservedAlgorithm: GeneralMatchingAlgorithm where Base: GeneralMatchingAlgorithm {
+    public typealias Graph = Base.Graph
+
+    public func maximumMatching(
+        in graph: Base.Graph,
+        observation: AlgorithmObservation<Base.Event>?
+    ) -> GeneralMatchingResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor> {
+        withObservation(observation) { base, combined in base.maximumMatching(in: graph, observation: combined) }
+    }
+}
+
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Finds disjoint pairs, treating directed edges as eligibility in either direction and ignoring loops.
+    public func maximumMatching(using algorithm: some GeneralMatchingAlgorithm<Self>) -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> {
+        algorithm.maximumMatching(in: self)
+    }
+
+    /// Writes each pairing in both directions and clears unmatched vertices. Returns the number of pairs.
+    public func maximumMatching(
+        storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>,
+        using algorithm: some GeneralMatchingAlgorithm<Self>
+    ) -> Int {
+        let result = maximumMatching(using: algorithm)
+        for vertex in result.unmatchedVertices { partners[vertex] = nil }
+        for vertex in result.matchedVertices { partners[vertex] = result.partner(of: vertex) }
+        return result.matchingSize
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        /// Finds a maximum matching with Edmonds' blossom algorithm. Bipartite graphs default to Hopcroft–Karp.
+        @_disfavoredOverload
+        public func maximumMatching() -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> {
+            maximumMatching(using: .blossom())
+        }
+    #endif
+}

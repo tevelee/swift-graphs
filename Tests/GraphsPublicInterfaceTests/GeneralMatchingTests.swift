@@ -1,0 +1,85 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import Graphs
+    import Testing
+
+    struct GeneralMatchingTests {
+        @Test func contractsAnOddCycleAndKeepsOriginalEdges() {
+            let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (3, 1), (3, 1), (4, 4)])
+            var sizes: [Int] = []
+            var blossoms = 0
+            let result = graph.maximumMatching(
+                using: .blossom().observing { event in
+                    switch event {
+                        case .matchingAugmented(let size): sizes.append(size)
+                        case .blossomContracted: blossoms += 1
+                        case .vertexExamined: break
+                    }
+                }
+            )
+            #expect(blossoms > 0)
+            #expect(sizes == [1, 2])
+            #expect(result.matchingSize == 2)
+            #expect(result.unmatchedVertices == [4])
+            #expect(result.matchedVertices == [0, 1, 2, 3])
+            #expect(result.partner(of: 3) == 1)
+            #expect(result.partner(of: 1) == 3)
+            #expect(result.partner(of: 4) == nil)
+            #expect(Set(result.matchingEdges) == [SimpleEdge(source: 2, destination: 0), SimpleEdge(source: 3, destination: 1)])
+            var map = IndexedPropertyMap(count: 5, repeating: Int?.some(99))
+            let size = graph.maximumMatching(storingPartnersIn: &map, using: .blossom())
+            #expect(size == 2)
+            #expect(graph.vertices().allSatisfy { map[$0] == result.partner(of: $0) })
+        }
+
+        @Test func preservesBipartiteDispatch() throws {
+            let graph = InlineGraph(edges: [(1, 0), (2, 1), (3, 2)])
+            let pairs = try #require(graph.bipartiteView())
+            let original = pairs.maximumMatching()
+            #expect(original.matchedLeftVertices.count == 2)
+            #expect(pairs.maximumMatching(using: .blossom()).matchingSize == original.matchingSize)
+            let direct = EdmondsBlossom<InlineGraph<Int, SimpleEdge<Int>>>().maximumMatching(in: graph)
+            #expect(direct.matchingSize == 2)
+        }
+
+        @Test func emptyAndSingleton() {
+            for n in 0 ... 1 {
+                let graph = InlineGraph(vertices: 0 ..< n) { _ in [Int]() }
+                let result = graph.maximumMatching()
+                #expect(result.matchingSize == 0)
+                #expect(result.unmatchedVertices == Set(0 ..< n))
+            }
+        }
+
+        @Test func everySixVertexGraphAgreesWithExhaustivePairing() {
+            let edges = (0 ..< 6).flatMap { u in ((u + 1) ..< 6).map { v in (u, v) } }
+            for mask in 0 ..< (1 << edges.count) {
+                var adjacency = [[Int]](repeating: [], count: 6)
+                for (i, pair) in edges.enumerated() where mask & (1 << i) != 0 {
+                    adjacency[pair.0].append(pair.1)
+                }
+                let graph = InlineGraph(vertices: 0 ..< 6) { adjacency[$0] }
+                let result = graph.maximumMatching()
+                let expected = bestSize(remaining: 63, neighbors: adjacency)
+                let endpoints = result.matchingEdges.flatMap { [$0.source, $0.destination] }
+                guard result.matchingSize == expected, Set(endpoints).count == 2 * expected,
+                    result.matchingEdges.allSatisfy({ adjacency[$0.source].contains($0.destination) })
+                else {
+                    Issue.record("Incorrect matching for edge mask \(mask)")
+                    return
+                }
+            }
+        }
+
+        // Try leaving the least remaining vertex single and pairing it with each available larger neighbor.
+        private func bestSize(remaining: Int, neighbors: [[Int]]) -> Int {
+            guard remaining != 0 else { return 0 }
+            let u = remaining.trailingZeroBitCount
+            let rest = remaining & (remaining - 1)
+            var best = bestSize(remaining: rest, neighbors: neighbors)
+            for v in neighbors[u] where rest & (1 << v) != 0 {
+                best = max(best, 1 + bestSize(remaining: rest ^ (1 << v), neighbors: neighbors))
+            }
+            return best
+        }
+    }
+#endif
