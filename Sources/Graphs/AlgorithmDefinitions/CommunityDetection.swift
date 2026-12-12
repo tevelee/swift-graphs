@@ -111,8 +111,9 @@ public struct CommunityDetectionResult<Vertex: Hashable> {
 extension CommunityDetectionResult: Sendable where Vertex: Sendable {}
 
 extension CommunityDetectionResult: Equatable where Vertex: Equatable {
+    /// Compares the community assignment and exact modularity, matching the fields used for hashing.
     public static func == (lhs: CommunityDetectionResult<Vertex>, rhs: CommunityDetectionResult<Vertex>) -> Bool {
-        lhs.vertexToCommunity == rhs.vertexToCommunity && abs(lhs.modularity - rhs.modularity) < 1e-9
+        lhs.vertexToCommunity == rhs.vertexToCommunity && lhs.modularity == rhs.modularity
     }
 }
 
