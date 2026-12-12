@@ -1,3 +1,7 @@
+<div align="center">
+
+<img src=".github/assets/swift-graphs.svg" width="480" alt="An orange path traces an S through a teal network">
+
 # Swift Graphs
 
 [![CI](https://github.com/tevelee/swift-graphs/actions/workflows/ci.yml/badge.svg)](https://github.com/tevelee/swift-graphs/actions/workflows/ci.yml)
@@ -5,6 +9,8 @@
 [![Swift Package Index](https://img.shields.io/endpoint?url=https://swiftpackageindex.com/api/packages/tevelee/swift-graphs/badge?type=swift-versions)](https://swiftpackageindex.com/tevelee/swift-graphs)
 [![Swift Package Index](https://img.shields.io/endpoint?url=https://swiftpackageindex.com/api/packages/tevelee/swift-graphs/badge?type=platforms)](https://swiftpackageindex.com/tevelee/swift-graphs)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
+
+</div>
 
 **Graph algorithms for the Swift types you already use.** Turn pairs of values into routes, pick a cost with a key path, or describe the next move in a puzzle with a closure.
 
