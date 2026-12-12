@@ -19,6 +19,9 @@ let package = Package(
         .executableTarget(name: "GraphVerifier", dependencies: ["VerificationEngine", "GraphVerification"]),
         .testTarget(name: "GraphVerifierTests", dependencies: ["GraphVerification", "VerificationEngine", "VerificationModel"]),
         .executableTarget(name: "GraphProbe", dependencies: ["VerificationEngine", "VerificationModel", .product(name: "Graphs", package: "swift-graphs")]),
-        .testTarget(name: "GraphProbeTests", dependencies: ["GraphProbe", "GraphVerification", "VerificationEngine", "VerificationModel"]),
+        .testTarget(
+            name: "GraphProbeTests",
+            dependencies: ["GraphProbe", "GraphVerification", "VerificationEngine", "VerificationModel", .product(name: "Graphs", package: "swift-graphs")]
+        ),
     ]
 )
