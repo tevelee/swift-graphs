@@ -359,5 +359,56 @@
             let edges = try #require(json["edges"] as? [[String: Any]])
             #expect(edges.count == 1)
         }
+
+        /// `SerializableProperty` values are `Codable`, so a struct value is written as a JSON object.
+        @Test func writesCodableValuesAsJSON() throws {
+            var graph = AdjacencyList()
+            graph.addVertex { $0[PointProperty.self] = Point(x: 1.5, y: -2) }
+
+            let json = try GraphFormatter().string(from: graph, using: .json(prettyPrint: false), vertexProperties: [PointProperty.self])
+            let root = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+            let vertices = try #require(root["vertices"] as? [[String: Any]])
+            let properties = try #require(vertices.first?["properties"] as? [String: Any])
+            let point = try JSONDecoder().decode(Point.self, from: JSONSerialization.data(withJSONObject: try #require(properties["PointProperty"])))
+
+            #expect(point == Point(x: 1.5, y: -2))
+        }
+
+        /// JSON has no NaN or infinity, so writing one throws instead of stopping the process.
+        @Test func rejectsNumbersJSONCannotHold() {
+            for value in [Double.nan, .infinity, -.infinity] {
+                var graph = AdjacencyList()
+                graph.addVertex { $0.weight = value }
+
+                #expect(throws: SerializationError.self) {
+                    try GraphFormatter().string(from: graph, using: .json(), vertexProperties: [Weight.self])
+                }
+            }
+        }
+
+        /// A property whose value is not `Codable` is reported by name.
+        @Test func rejectsValuesThatAreNotCodable() {
+            var graph = AdjacencyList()
+            graph.addVertex()
+
+            #expect(throws: SerializationError.self) {
+                try GraphFormatter().string(from: graph, using: .json(), vertexProperties: [OpaqueProperty.self])
+            }
+        }
+    }
+
+    private struct Point: Codable, Equatable, Sendable {
+        var x: Double
+        var y: Double
+    }
+
+    private enum PointProperty: VertexProperty, SerializableProperty {
+        static let defaultValue = Point(x: 0, y: 0)
+    }
+
+    private struct Opaque: Sendable {}
+
+    private enum OpaqueProperty: VertexProperty {
+        static let defaultValue = Opaque()
     }
 #endif
