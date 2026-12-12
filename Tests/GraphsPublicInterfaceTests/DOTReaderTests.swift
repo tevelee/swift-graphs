@@ -216,6 +216,16 @@
             )
         }
 
+        @Test(arguments: [
+            #"<B TITLE="x>y">z</B>"#,
+            "<B TITLE='x>y'>z</B>",
+            "<!-- x>y -->z",
+            "<!-- x<y -->z",
+        ])
+        func formattedLabelsKeepBracketsInsideMarkup(label: String) throws {
+            try expect("digraph { a -> b [label=<\(label)>] }", vertices: ["a", "b"], edges: ["a>b \(label)"])
+        }
+
         @Test func aByteOrderMarkIsNotPartOfTheText() throws {
             try expect("\u{FEFF}# made elsewhere\r\ndigraph {\r\na -> b\r\n}\r\n", vertices: ["a", "b"], edges: ["a>b"])
         }

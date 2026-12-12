@@ -337,6 +337,22 @@
             let start = index
             var depth = 0
             while index < characters.count {
+                // Angle brackets in XML comments or quoted tag attributes are literal text.
+                if characters[index...].starts(with: "<!--".unicodeScalars) {
+                    index += 4
+                    while index < characters.count, !characters[index...].starts(with: "-->".unicodeScalars) { index += 1 }
+                    guard index < characters.count else { break }
+                    index += 3
+                    continue
+                }
+                if depth > 1, characters[index] == "\"" || characters[index] == "'" {
+                    let quote = characters[index]
+                    index += 1
+                    while index < characters.count, characters[index] != quote { index += 1 }
+                    guard index < characters.count else { break }
+                    index += 1
+                    continue
+                }
                 if characters[index] == "<" { depth += 1 }
                 if characters[index] == ">" { depth -= 1 }
                 index += 1
