@@ -1,0 +1,26 @@
+{
+  "failure" : "incoming agrees with directed grid geometry",
+  "input" : {
+    "cell" : {
+      "x" : 1,
+      "y" : 0
+    },
+    "directions" : [
+      "right"
+    ],
+    "height" : 1,
+    "width" : 1
+  },
+  "operation" : "gridNeighborhood/incoming",
+  "output" : {
+    "degree" : 1,
+    "neighbors" : [
+      {
+        "x" : 0,
+        "y" : 0
+      }
+    ]
+  },
+  "seed" : 72601,
+  "version" : 1
+}

@@ -31,7 +31,7 @@ import VerificationModel
 
 @Test func followUpsKeepValidQueriesAndRepeatAcrossRuns() throws {
     for id in [
-        "path/astarAdmissible", "path/astarConsistent", "path/astarUntilAny", "traversal/multiSourceDepthLimited", "edits/list",
+        "path/astarAdmissible", "path/astarConsistent", "path/astarUntilAny", "traversal/multiSourceDepthLimited", "edits/list", "gridNeighborhood/lookup",
     ] {
         let scenario = try #require(graphScenarios().first { $0.id == id })
         func stream() throws -> [JSON] {

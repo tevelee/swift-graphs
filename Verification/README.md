@@ -65,7 +65,7 @@ The runner sends one graph at a time to an isolated worker using newline-delimit
 ```sh
 Verification/run --only path --only search --examples 50 --candidates 8 --seed 72601
 Verification/run --replay results/report/findings.json --case 'tied minimum cost' --verbose
-Verification/run --only edits --profile ci
+Verification/run --only edits --only gridNeighborhood --only families --profile ci
 ```
 
 Each scenario labels inputs with properties such as a cheaper detour, an inconsistent heuristic or a later parallel edge with lower cost. The engine scores a candidate by counting new labels and new unordered pairs of labels within that scenario. When scores tie, a previously unseen set of labels wins. Remaining ties favor the first proposal. A separate seeded stream supplies the extra proposals. The engine counts only executed inputs and starts a fresh coverage table for each run. Pair counts measure combinations of the declared input features. They provide no estimate of source coverage or the probability of finding a defect.
@@ -81,9 +81,11 @@ Verification/run --profile ci --generate-only --probe /path/to/old/GraphProbe --
 Verification/run --replay results/history/report/findings.json --case 'finding ·'
 ```
 
-### Stateful checks
+### Stateful and bounded checks
 
 - `edits` builds histories of 5–24 enabled operations on five reusable vertex labels. The same simple directed graph model applies to the adjacency list, matrix, CSR and COO backends. Each step checks the live edges, vertices, degrees, minimum hops from the lowest live label and the lifetime of graph-owned properties. A failure reports the first affected step and compares the same trace across backends. Reduction drops operations and dependent uses while preserving the failed rule. [State model](Sources/GraphVerification/EditTrace.swift)
+- `gridNeighborhood` checks directed edge lookup, incoming and outgoing incidence and degrees against independent coordinate geometry. The test suite also exhausts every subset of eight directions on rectangles with width and height from 0 through 2, at every cell and one cell beyond each boundary. [Grid sweep](Tests/GraphProbeTests/GridNeighborhoodTests.swift)
+- `families/incidence` derives neighborhoods and hop distances from the full edge sequence for nine graph families. It compares these to the graph’s adjacency, incidence, lookup, degree and distance APIs. The tests sweep every supported small size and query vertex, with two extra nonmember queries for neighborhood operations. [Family sweep](Tests/GraphProbeTests/FamilyQueryTests.swift)
 
 The design draws on rule-based state machines, exhaustive enumeration of small domains and combinatorial testing. The verifier implements these techniques in Swift to reuse the existing isolated worker, deterministic streams and replay records. [Hypothesis stateful tests](https://hypothesis.readthedocs.io/en/latest/stateful.html) · [SmallCheck](https://doi.org/10.1145/1543134.1411292) · [NIST combinatorial testing](https://csrc.nist.gov/projects/automated-combinatorial-testing-for-software)
 
