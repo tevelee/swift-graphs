@@ -2,7 +2,7 @@
 
 `Tests/GraphsPropertyTests` checks the public algorithms against generated graphs with [PropertyBased](https://github.com/x-sheep/swift-property-based) 2.1, a Swift Testing library with shrinking. The target runs inside `swift test`, so it needs no separate package or process. It is declared only in `Package@swift-6.2.swift`, because PropertyBased requires Swift 6.2 or newer.
 
-This branch evaluates the library. It sits beside the generated verification in [`Verification/`](../Verification/README.md), which it does not replace.
+Run these tests with `swift test` for fast feedback on library changes. The [standalone verifier](https://github.com/tevelee/swift-graphs/pull/22) runs algorithms in isolated processes and saves reduced inputs for replay.
 
 ## Run locally
 
