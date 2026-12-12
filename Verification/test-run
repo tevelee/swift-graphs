@@ -1,0 +1,22 @@
+#!/bin/sh
+# Exercise the dispatch logic independently of installed compilers, optional tools and network access.
+set -eu
+fixture=$(mktemp -d)
+trap 'rm -rf "$fixture"' EXIT
+mkdir "$fixture/Verification" "$fixture/Fuzzing"
+cp "$(dirname "$0")/run" "$fixture/Verification/"
+cd "$fixture"
+export PATH="$fixture:$PATH"
+for command in swift Verification/verify Fuzzing/run; do
+    printf '%s\n' '#!/bin/sh' 'echo "$(basename "$0") $*"' >"$command"
+    chmod +x "$command"
+done
+test "$(Verification/run --profile quick)" = "swift test --enable-all-traits --filter GraphsPropertyTests
+verify --profile quick"
+test "$(Verification/run --replay 'cases/a b.json')" = "verify --replay cases/a b.json"
+test "$(Verification/run --runner fuzz FuzzReaders --replay seed)" = "run FuzzReaders --replay seed"
+test "$(Verification/run --profile ci --only shortest-paths | tail -1)" = "verify --profile ci --only path --only paths --only distance"
+if Verification/run --runner unknown 2>/dev/null; then exit 1; fi
+if Verification/run --runner properties --profile invalid 2>/dev/null; then exit 1; fi
+printf '%s\n' '#!/bin/sh' 'exit 9' >swift
+if Verification/run --profile quick; then exit 1; else test "$?" = 9; fi
