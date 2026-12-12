@@ -59,3 +59,43 @@ where Vertices.Element == Product.VertexDescriptor {
         }
     }
 }
+
+/// Replays the right factor's incidence row for each edge of the left factor.
+/// A Sequence can be single-pass. Buffer only elements that traversal actually consumes.
+@usableFromInline
+struct ProductEdgeRow<Edges: Sequence> {
+    @usableFromInline let edges: Edges
+    @usableFromInline var iterator: Edges.Iterator?
+    @usableFromInline var cache: [Edges.Element]?
+    @usableFromInline var position = 0
+
+    /// A caller constructing a partially advanced product iterator can supply the rest of its current row.
+    @inlinable init(_ edges: Edges, continuing iterator: Edges.Iterator? = nil) {
+        self.edges = edges
+        self.iterator = iterator
+    }
+
+    @inlinable mutating func restart() {
+        if edges is any Collection {
+            iterator = edges.makeIterator()
+        } else if cache == nil {
+            cache = []
+            iterator = edges.makeIterator()
+        }
+        position = 0
+    }
+
+    @inlinable mutating func next() -> Edges.Element? {
+        if let cache, position < cache.count {
+            defer { position += 1 }
+            return cache[position]
+        }
+        guard let edge = iterator?.next() else {
+            iterator = nil
+            return nil
+        }
+        cache?.append(edge)
+        position += 1
+        return edge
+    }
+}
