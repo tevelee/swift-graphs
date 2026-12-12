@@ -169,7 +169,7 @@ Measured on an Apple M4 Pro (14 cores) with Xcode 26.6 (Swift 6.3.3). The first 
 | 100 | all 114 | 8,840, plus 1,356 enumerated graphs | 3.2 s |
 | 10,000 | all 114 | 884,000, plus 1,356 enumerated graphs | 267 s |
 
-All runs passed on the current library, apart from the known issues below. At 100 inputs the certificate checks take most of the time. At 10,000 the slowest is `hamiltonianDefaultsMatchExhaustiveSearch` (225 s): the library's backtracking search explores a neighbor once per parallel arc, and the property's dense graphs have many. Stoer–Wagner and all-pairs distances on large graphs follow (150 to 175 s, in parallel). `EXHAUSTIVE=full` adds about half a minute. The package's whole `swift test --enable-all-traits` goes from 3.8 s to 5.6 s with this target.
+These runs predate the adjacency fixes described below. At 100 inputs the certificate checks take most of the time. At 10,000 the slowest is `hamiltonianDefaultsMatchExhaustiveSearch` (225 s): the library's backtracking search explores a neighbor once per parallel arc, and the property's dense graphs have many. Stoer–Wagner and all-pairs distances on large graphs follow (150 to 175 s, in parallel). `EXHAUSTIVE=full` adds about half a minute. The package's whole `swift test --enable-all-traits` goes from 3.8 s to 5.6 s with this target.
 
 ## Historical bug replay
 
@@ -197,7 +197,7 @@ Notes on the misses and the crash:
 
 ## Defects found
 
-The suite found twenty-six defects, one documentation error and two inconsistencies. The defects are fixed on this branch, each in its own commit with a regression test in `Tests/GraphsTests`. The inconsistencies need a decision about intended behavior, so the suite records them as known issues with `withKnownIssue`. Those pass today and fail once fixed, so a fix shows up as a test to update.
+The initial campaign found 26 defects and a documentation error. Further checks exercised Unicode and Windows line breaks in DOT and compared adjacency before and after memoization. The examples below are covered by native regression tests.
 
 | Area | Finding | Found by | Status |
 |---|---|---|---|
@@ -227,7 +227,8 @@ The suite found twenty-six defects, one documentation error and two inconsistenc
 | Louvain | Communities were collected with `Dictionary(grouping:)` and listed in dictionary order, so the same call numbered them differently between calls, and `communityIndex(for:)` with them. | Repeated calls, 1 graph in about 15,000 | Fixed in `1aa7a83`: communities listed by their first vertex |
 | Union–find components | Components were grouped in a dictionary keyed by root and listed in dictionary order: two vertices with a loop at 1 gave `[[1], [0]]`, then `[[0], [1]]`. | Repeated calls, when run beside the other suites | Fixed in `7af8eb8`: components listed by their first vertex |
 | `MemoizedGraph` | One edge 0 → 1 lost the predecessor of 1 after memoization. Two parallel edges repeated the neighbor of 0. | Representation laws | Fixed by caching the base adjacency sequence and clearing it on invalidation. |
-| Graph families | Path, cycle, star, wheel, hypercube, ladder and complete bipartite graphs conform to `BidirectionalGraph` but list only successors as adjacent vertices, unlike the protocol default. The documentation does not say which is intended. | Representation laws | Known issue |
+| Directed graph families | The original law required both successors alone and neighbors in both directions. A single edge 0 → 1 makes those expectations conflict. | Representation laws | Check adjacent vertices against successors. Check predecessors and successors independently against the family's definition. |
+| DOT identifiers and line breaks | A combining accent alone as the name of a vertex with a loop produced three vertices. A CRLF inside a two-vertex graph produced four. | Serialization properties | Fixed by reading delimiters as Unicode scalars. |
 
 Areas checked without finding a defect: planarity and planar drawings, minimum-cost flow, isomorphism on look-alike pairs, Yen and `allPaths`, BFS, DFS and depth-bounded traversals, closeness and personalized PageRank, orbits, backtracking Dijkstra, searches until a condition, uniform-cost search, Dial's distances, heuristic Hamiltonian search and contraction hierarchy snapshots. Each of those properties was confirmed by injecting a bug into the library, watching the property fail on a small graph, and reverting.
 
@@ -236,7 +237,7 @@ Five behaviors need a decision, so the properties follow the library:
 - `allPaths(from: v, to: v)` lists the cycles through `v` and not the empty route, as `AllPathsTests` specifies, while `shortestPath(from: v, to: v)` returns the empty route and Yen returns no routes.
 - `TraversalResult.edges` means something different per strategy. On the arcs 0→1, 1→2, 0→2 from 0, BFS and DFS list every examined edge `[0→1, 0→2, 1→2]`, depth-limited DFS lists tree edges including re-opened ones, best-first lists tree edges `[0→1, 0→2]`, and iterative deepening lists the tree edges of every pass, `[0→1, 0→2, 0→1, 1→2, 0→2]`. Unit tests fix the DFS and depth-limited meanings; the repeats from iterative deepening are not tested and are likely unintended. `materialize(from:using:)` no longer depends on them.
 - Barabási–Albert's `averageDegree` is documented as the target average degree, but each new vertex attaches to that many earlier vertices and each edge counts toward two degrees, so graphs have about twice the target. At average degree 4, 50 vertices get 190 edges, an average degree of 7.6. Watts–Strogatz meets its target exactly, and both count degree as `degree(of:)` does.
-- On a directed graph the connectivity checks disagree. `connectedComponents()` (DFS) and `isConnected()` follow edges forward from the earliest unvisited vertex, while `connectedComponents(using: .unionFind())` finds weak components. With 0 ← 1, DFS gives `[[0], [1]]` and `isConnected()` is `false`; with 0 → 1 both say connected; union–find gives one component either way. The properties compare them on undirected views only.
+- Both connected component strategies now find weak components. The traversal-based `isConnected(using:)` checks reachability from a start vertex. With vertices [0, 1] and edge 1 → 0, the default traversal starting at 0 cannot reach 1.
 - `GraphColoring.chromaticNumber` now documents that it is the coloring's own count, an upper bound on the chromatic number. The name still promises the minimum; deprecating it in favor of `colorCount` would make that explicit.
 
 ## Mutation survivors

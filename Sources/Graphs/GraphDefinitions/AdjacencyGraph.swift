@@ -2,13 +2,14 @@ import OrderedCollections
 
 /// A protocol for graphs that provide direct access to adjacent vertices.
 ///
-/// Adjacency graphs allow efficient access to all vertices that are directly
-/// connected to a given vertex, without needing to traverse through edges.
-/// This is useful for algorithms that need to work with vertex neighborhoods.
+/// The representation determines which neighbors are returned. Adjacency lists
+/// and matrices include predecessors and successors once each. Inline graphs
+/// and directed graph families list the destinations of outgoing edges.
+/// Use `successors(of:)` or `predecessors(of:)` when direction matters.
 public protocol AdjacencyGraph: Graph {
     associatedtype AdjacentVertices: Sequence<VertexDescriptor>
 
-    /// Returns all vertices adjacent to the specified vertex.
+    /// Returns the representation's sequence of adjacent vertices.
     ///
     /// - Parameter vertex: The vertex to query
     /// - Returns: A sequence of adjacent vertex descriptors
