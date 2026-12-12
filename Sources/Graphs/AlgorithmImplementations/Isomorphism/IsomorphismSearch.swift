@@ -215,28 +215,38 @@
             var forward = Array(repeating: -1, count: left.vertices.count)
             var reverse = forward
 
-            func search(_ source: Int) -> Bool {
-                guard source < forward.count else { return true }
+            // The vertices before `source` are mapped. `nextCandidate` is where each of them continues after a dead end.
+            var nextCandidate = Array(repeating: 0, count: forward.count)
+            var source = 0
+            if let vertex = left.vertices.first { observation?.receive(.vertexExamined(vertex)) }
+            while source < forward.count {
+                if graph.hasRunOut { return nil }
                 let vertex = left.vertices[source]
-                observation?.receive(.vertexExamined(vertex))
-                for target in candidates[leftColors[source]] where reverse[target] < 0 {
-                    if graph.hasRunOut { return false }
-                    observation?.receive(.mappingTried(.init(first: vertex, second: right.vertices[target])))
-                    guard preservesMappedNeighbors(left.outgoing[source], right.outgoing[target], forward, reverse),
-                        preservesMappedNeighbors(left.incoming[source], right.incoming[target], forward, reverse)
-                    else { continue }
-
-                    forward[source] = target
-                    reverse[target] = source
-                    if search(source + 1) { return true }
+                let choices = candidates[leftColors[source]]
+                guard nextCandidate[source] < choices.count else {
+                    // Every candidate failed, so the vertex before this one tries its next candidate.
+                    nextCandidate[source] = 0
+                    guard source > 0 else { return nil }
+                    source -= 1
+                    let target = forward[source]
                     forward[source] = -1
                     reverse[target] = -1
-                    observation?.receive(.mappingBacktracked(.init(first: vertex, second: right.vertices[target])))
+                    observation?.receive(.mappingBacktracked(.init(first: left.vertices[source], second: right.vertices[target])))
+                    continue
                 }
-                return false
-            }
+                let target = choices[nextCandidate[source]]
+                nextCandidate[source] += 1
+                guard reverse[target] < 0 else { continue }
+                observation?.receive(.mappingTried(.init(first: vertex, second: right.vertices[target])))
+                guard preservesMappedNeighbors(left.outgoing[source], right.outgoing[target], forward, reverse),
+                    preservesMappedNeighbors(left.incoming[source], right.incoming[target], forward, reverse)
+                else { continue }
 
-            guard search(0) else { return nil }
+                forward[source] = target
+                reverse[target] = source
+                source += 1
+                if source < forward.count { observation?.receive(.vertexExamined(left.vertices[source])) }
+            }
             let mapping = Dictionary(uniqueKeysWithValues: zip(left.vertices, forward.map { right.vertices[$0] }))
             observation?.receive(.mappingFound(mapping))
             return mapping

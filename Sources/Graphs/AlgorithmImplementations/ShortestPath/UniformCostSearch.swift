@@ -7,11 +7,10 @@
     /// - Complexity: O(E + V log V) where E is the number of edges and V is the number of vertices
     public struct UniformCostSearch<
         Graph: IncidenceGraph,
-        Weight: Numeric & Comparable
+        Weight: AdditiveArithmetic & Comparable
     >
     where
-        Graph.VertexDescriptor: Hashable,
-        Weight.Magnitude == Weight
+        Graph.VertexDescriptor: Hashable
     {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor

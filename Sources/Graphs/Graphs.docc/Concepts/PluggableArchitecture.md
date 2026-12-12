@@ -322,7 +322,7 @@ Implement your own:
 
 ```swift
 /// Custom bidirectional Dijkstra
-struct BidirectionalDijkstra<G: BidirectionalGraph, W: Numeric & Comparable>: ShortestPathAlgorithm {
+struct BidirectionalDijkstra<G: BidirectionalGraph, W: AdditiveArithmetic & Comparable>: ShortestPathAlgorithm {
     typealias Graph = G
     typealias Weight = W
     enum Event {

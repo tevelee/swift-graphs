@@ -8,11 +8,10 @@
     /// - Complexity: O(E log V) where E is the number of edges and V is the number of vertices
     public struct BidirectionalDijkstra<
         Graph: IncidenceGraph & BidirectionalGraph,
-        Weight: Numeric & Comparable
+        Weight: AdditiveArithmetic & Comparable
     >
     where
-        Graph.VertexDescriptor: Hashable,
-        Weight.Magnitude == Weight
+        Graph.VertexDescriptor: Hashable
     {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor

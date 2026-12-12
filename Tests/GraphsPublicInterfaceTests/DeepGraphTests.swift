@@ -1,0 +1,101 @@
+import Foundation
+import Graphs
+import Testing
+
+/// Searches must not call themselves once per vertex of a path. A task runs on a thread with a small stack,
+/// which a graph of a few hundred vertices could overflow. An overflow ends the whole test process.
+struct DeepGraphTests {
+    private static let vertexCount = 2_000
+
+    /// Runs `body` on a thread with as much stack as a task gets on Apple platforms.
+    private func onSmallStack<Value: Sendable>(_ body: @escaping @Sendable () -> Value) async -> Value {
+        await withCheckedContinuation { continuation in
+            let thread = Thread { continuation.resume(returning: body()) }
+            thread.stackSize = 512 * 1_024
+            thread.start()
+        }
+    }
+
+    /// A path that a search from its first vertex follows to the end.
+    /// `stride` edges join each vertex to the next ones, so 2 gives a triangulated strip.
+    private static func path(stride: Int = 1) -> (graph: AdjacencyList, vertices: [OrderedVertexStorage.Vertex]) {
+        var graph = AdjacencyList()
+        let vertices = (0 ..< vertexCount).map { _ in graph.addVertex() }
+        for step in 1 ... stride {
+            for index in vertices.indices.dropLast(step) { graph.addEdge(from: vertices[index], to: vertices[index + step]) }
+        }
+        return (graph, vertices)
+    }
+
+    @Test func bipartiteChecksFollowLongPaths() async {
+        let answers = await onSmallStack {
+            let graph = Self.path().graph
+            return [graph.isBipartite(), graph.reversed().isBipartite(), graph.undirected().isBipartite()]
+        }
+        #expect(answers == [true, true, true])
+        #expect(await onSmallStack { Self.path(stride: 2).graph.isBipartite() } == false)
+    }
+
+    @Test func planarityChecksFollowLongPaths() async {
+        #expect(await onSmallStack { Self.path(stride: 2).graph.isPlanar() })
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+        @Test func planarEmbeddingsFollowLongPaths() async {
+            let isEmbedded = await onSmallStack {
+                if case .planar = Self.path(stride: 2).graph.planarEmbedding() { true } else { false }
+            }
+            #expect(isEmbedded)
+        }
+
+        @Test func planarDrawingsFollowLongPaths() async {
+            #expect(await onSmallStack { Self.path(stride: 2).graph.planarDrawing() != nil })
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+        @Test func hamiltonianSearchesFollowLongPaths() async {
+            let lengths = await onSmallStack {
+                let (graph, vertices) = Self.path()
+                return [
+                    graph.hamiltonianPath(from: vertices[0], using: .backtracking()),
+                    graph.hamiltonianPath(from: vertices[0], using: .heuristic()),
+                    graph.hamiltonianPath(from: vertices[0], to: vertices[Self.vertexCount - 1], using: .backtracking()),
+                    graph.hamiltonianPath(from: vertices[0], to: vertices[Self.vertexCount - 1], using: .heuristic()),
+                ].map { $0?.edges.count }
+            }
+            #expect(lengths == Array(repeating: Self.vertexCount - 1, count: 4))
+        }
+
+        @Test func hamiltonianCyclesFollowLongRings() async {
+            let lengths = await onSmallStack {
+                var (graph, vertices) = Self.path()
+                graph.addEdge(from: vertices[Self.vertexCount - 1], to: vertices[0])
+                return [graph.hamiltonianCycle(using: .backtracking()), graph.hamiltonianCycle(using: .heuristic())].map { $0?.edges.count }
+            }
+            #expect(lengths == [Self.vertexCount, Self.vertexCount])
+        }
+
+        @Test func isomorphismSearchesMatchLongPaths() async {
+            let answers = await onSmallStack {
+                let (graph, _) = Self.path()
+                // The same path with its vertices listed from the other end, so the first guess does not match.
+                var relabeled = AdjacencyList()
+                let vertices = (0 ..< Self.vertexCount).map { _ in relabeled.addVertex() }
+                for index in vertices.indices.dropFirst() { relabeled.addEdge(from: vertices[index], to: vertices[index - 1]) }
+                return [graph.isIsomorphic(to: relabeled, using: .vf2()), graph.isIsomorphic(to: relabeled, using: .weisfeilerLehman())]
+            }
+            #expect(answers == [true, true])
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        @Test func dinicSendsFlowAlongLongPaths() async {
+            let flow = await onSmallStack {
+                let (graph, vertices) = Self.path()
+                return graph.maximumFlow(from: vertices[0], to: vertices[Self.vertexCount - 1], using: .dinic(capacityCost: .uniform(3.0))).flowValue
+            }
+            #expect(flow == 3)
+        }
+    #endif
+}

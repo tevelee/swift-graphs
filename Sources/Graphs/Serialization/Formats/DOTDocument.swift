@@ -1,0 +1,341 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_SERIALIZATION
+    import Foundation
+    import OrderedCollections
+
+    /// The vertices and edges that a DOT text describes, each with the attributes that apply to it.
+    ///
+    /// Follows the [DOT grammar](https://graphviz.org/doc/info/lang.html). Names that Graphviz would want quoted,
+    /// such as `a.b`, are accepted as they are.
+    struct DOTDocument {
+        struct Edge {
+            let source: Int
+            let destination: Int
+            var attributes: [String: SerializedValue]
+        }
+
+        /// The attributes of each vertex, in the order the text first names them. Edges refer to these positions.
+        private(set) var vertices: [[String: SerializedValue]] = []
+        private(set) var edges: [Edge] = []
+
+        private var positions: [String: Int] = [:]
+        private var isStrict = false
+        private var isDirected = true
+        /// The edge between two vertices of a strict graph, which has at most one.
+        private var strictEdges: [[Int]: Int] = [:]
+
+        /// The statements between two braces.
+        private struct Scope {
+            var name: String?
+            var vertices: OrderedSet<Int> = []
+            var vertexDefaults: [String: SerializedValue] = [:]
+            var edgeDefaults: [String: SerializedValue] = [:]
+            /// The statement being read: one group of vertices for each side of an edge operator.
+            var statement: [OrderedSet<Int>] = []
+        }
+
+        /// The open scopes, from the whole graph to the innermost subgraph. Nesting uses no call stack.
+        private var scopes: [Scope] = []
+        private var subgraphs: [String: Scope] = [:]
+
+        /// - Throws: ``SerializationError/invalidFormat(_:)`` when the text does not follow the grammar.
+        init(parsing text: String) throws {
+            var scanner = DOTScanner(text)
+            while !scanner.skip("{") {
+                guard let word = try scanner.name() else { throw scanner.error("The graph has no '{ … }' body") }
+                switch word.keyword {
+                    case "strict": isStrict = true
+                    case "graph": isDirected = false
+                    default: break
+                }
+            }
+            scopes.append(Scope())
+            while !scopes.isEmpty { try readStatementPart(from: &scanner) }
+            guard scanner.isAtEnd else { throw scanner.error("The text continues after the end of the graph") }
+        }
+
+        /// Reads one brace, separator, default or attribute statement, or one side of an edge statement.
+        private mutating func readStatementPart(from scanner: inout DOTScanner) throws {
+            let isEdgeOpen = !scopes[scopes.count - 1].statement.isEmpty
+            if scanner.skip("{") {
+                scopes.append(Scope())
+            } else if !isEdgeOpen, scanner.skip(";") {
+                return
+            } else if !isEdgeOpen, scanner.skip("}") {
+                let closed = scopes.removeLast()
+                if let name = closed.name { subgraphs[name] = closed }
+                if !scopes.isEmpty { try finishSide(closed.vertices, isSubgraph: true, scanner: &scanner) }
+            } else if let name = try scanner.name() {
+                switch name.keyword {
+                    case "subgraph":
+                        let name = try scanner.name()?.text
+                        guard scanner.skip("{") else { throw scanner.error("A subgraph has no '{ … }' body") }
+                        scopes.append(name.flatMap { subgraphs[$0] } ?? Scope(name: name))
+                    case "graph" where !isEdgeOpen:
+                        _ = try scanner.attributes()
+                    case "node" where !isEdgeOpen:
+                        scopes[scopes.count - 1].vertexDefaults.merge(try scanner.attributes()) { $1 }
+                    case "edge" where !isEdgeOpen:
+                        scopes[scopes.count - 1].edgeDefaults.merge(try scanner.attributes()) { $1 }
+                    case .some:
+                        throw scanner.error("'\(name.text)' is a keyword")
+                    case nil where !isEdgeOpen && scanner.skip("="):
+                        // An attribute of the graph or subgraph, such as `rankdir=LR`.
+                        guard try scanner.name(in: .attribute) != nil else { throw scanner.error("'\(name.text)' has no value") }
+                    case nil:
+                        var side: OrderedSet = [try vertex(named: name.text, scanner: &scanner)]
+                        while scanner.skip(",") {
+                            guard let next = try scanner.name(), next.keyword == nil else { throw scanner.error("A name is missing after ','") }
+                            side.append(try vertex(named: next.text, scanner: &scanner))
+                        }
+                        try finishSide(side, isSubgraph: false, scanner: &scanner)
+                }
+            } else {
+                throw scanner.unexpected(isEdgeOpen ? "An edge has no end" : nil)
+            }
+        }
+
+        /// The vertex with the given name, after its port. A new one gets the defaults of the open scopes.
+        private mutating func vertex(named name: String, scanner: inout DOTScanner) throws -> Int {
+            while scanner.skip(":") {
+                guard try scanner.name() != nil else { throw scanner.error("A port has no name") }
+            }
+            if let position = positions[name] { return position }
+            positions[name] = vertices.count
+            vertices.append(scopes.reduce(into: [:]) { $0.merge($1.vertexDefaults) { $1 } })
+            return vertices.count - 1
+        }
+
+        /// Adds one side to the open statement, and completes the statement unless an edge operator follows.
+        private mutating func finishSide(_ side: OrderedSet<Int>, isSubgraph: Bool, scanner: inout DOTScanner) throws {
+            let scope = scopes.count - 1
+            scopes[scope].vertices.formUnion(side)
+            scopes[scope].statement.append(side)
+            if scanner.skipEdgeOperator() { return }
+
+            let attributes = try scanner.attributes()
+            let statement = scopes[scope].statement
+            scopes[scope].statement = []
+            if statement.count == 1 {
+                // Attributes after a subgraph alone describe the subgraph.
+                if !isSubgraph { for vertex in side { vertices[vertex].merge(attributes) { $1 } } }
+                return
+            }
+            let defaults = scopes.reduce(into: [:]) { $0.merge($1.edgeDefaults) { $1 } }
+            // Each vertex on one side connects to each vertex on the next.
+            for (sources, destinations) in zip(statement, statement.dropFirst()) {
+                for source in sources {
+                    for destination in destinations { addEdge(from: source, to: destination, attributes, defaults: defaults) }
+                }
+            }
+        }
+
+        private mutating func addEdge(
+            from source: Int,
+            to destination: Int,
+            _ attributes: [String: SerializedValue],
+            defaults: [String: SerializedValue]
+        ) {
+            if isStrict {
+                let ends = isDirected ? [source, destination] : [min(source, destination), max(source, destination)]
+                if let existing = strictEdges[ends] {
+                    edges[existing].attributes.merge(attributes) { $1 }
+                    return
+                }
+                strictEdges[ends] = edges.count
+            }
+            edges.append(Edge(source: source, destination: destination, attributes: defaults.merging(attributes) { $1 }))
+        }
+    }
+
+    /// Reads the names and symbols of a DOT text one after another, without the white space and comments between them.
+    ///
+    /// Works on Unicode scalars, because a combining mark can join a delimiter in one `Character`.
+    private struct DOTScanner {
+        enum Position {
+            case statement
+            case attribute
+        }
+
+        struct Name {
+            let text: String
+            var isQuoted = false
+
+            /// The keyword this is, in lower case. A quoted name is never a keyword.
+            var keyword: String? {
+                let word = text.lowercased()
+                return !isQuoted && DOTKeywords.all.contains(word) ? word : nil
+            }
+        }
+
+        private let characters: [Unicode.Scalar]
+        private var index = 0
+
+        init(_ text: String) {
+            characters = Array(text.unicodeScalars)
+            skipSpace()
+        }
+
+        var isAtEnd: Bool { index == characters.count }
+
+        /// Moves past `symbol` if it comes next.
+        mutating func skip(_ symbol: Unicode.Scalar) -> Bool {
+            guard index < characters.count, characters[index] == symbol else { return false }
+            index += 1
+            skipSpace()
+            return true
+        }
+
+        mutating func skipEdgeOperator() -> Bool {
+            guard isEdgeOperator(at: index) else { return false }
+            index += 2
+            skipSpace()
+            return true
+        }
+
+        /// Reads the name that comes next, or returns `nil` before a symbol and at the end of the text.
+        mutating func name(in position: Position = .statement) throws -> Name? {
+            guard index < characters.count else { return nil }
+            defer { skipSpace() }
+            switch characters[index] {
+                case "\"":
+                    var text = try quotedText(in: position)
+                    skipSpace()
+                    while skip("+") {
+                        guard index < characters.count, characters[index] == "\"" else { throw error("A quoted string is missing after '+'") }
+                        text += try quotedText(in: position)
+                        skipSpace()
+                    }
+                    return Name(text: text, isQuoted: true)
+                case "<":
+                    return Name(text: try formattedText(), isQuoted: true)
+                default:
+                    let start = index
+                    while index < characters.count, !endsBareName(at: index, in: position) { index += 1 }
+                    return start == index ? nil : Name(text: text(start ..< index))
+            }
+        }
+
+        /// Reads the attribute blocks (`[…]`) that come next, if any. A later value replaces an earlier one.
+        mutating func attributes() throws -> [String: SerializedValue] {
+            var attributes: [String: SerializedValue] = [:]
+            while skip("[") {
+                while !skip("]") {
+                    if skip(",") || skip(";") { continue }
+                    guard let name = try self.name(in: .attribute) else { throw unexpected("An attribute block has no end") }
+                    guard skip("=") else { continue }
+                    guard let value = try self.name(in: .attribute) else { throw error("'\(name.text)' has no value") }
+                    attributes[name.text] = .text(value.text)
+                }
+            }
+            return attributes
+        }
+
+        func error(_ message: String) -> SerializationError {
+            let line = characters[..<index].reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
+            return .invalidFormat("DOT input, line \(line): \(message)")
+        }
+
+        /// The error for a symbol that cannot come next.
+        func unexpected(_ message: String? = nil) -> SerializationError {
+            if let message { return error(message) }
+            return error(isAtEnd ? "The text ends before its last '}'" : "Unexpected '\(characters[index])'")
+        }
+
+        private func text(_ range: Range<Int>) -> String {
+            String(String.UnicodeScalarView(characters[range]))
+        }
+
+        private func isPair(_ first: Unicode.Scalar, _ second: Unicode.Scalar, at index: Int) -> Bool {
+            index + 1 < characters.count && characters[index] == first && characters[index + 1] == second
+        }
+
+        private func isEdgeOperator(at index: Int) -> Bool {
+            isPair("-", ">", at: index) || isPair("-", "-", at: index)
+        }
+
+        private func endsBareName(at index: Int, in position: Position) -> Bool {
+            let character = characters[index]
+            if Self.isSpace(character) || isPair("/", "/", at: index) || isPair("/", "*", at: index) { return true }
+            switch character {
+                case "[", "]", ",", ";", "=", "\"": return true
+                case "{", "}", ":": return position == .statement
+                default: return position == .statement && isEdgeOperator(at: index)
+            }
+        }
+
+        /// White space, including the byte order mark that some editors put at the start of a file.
+        private static func isSpace(_ character: Unicode.Scalar) -> Bool {
+            character.properties.isWhitespace || character == "\u{FEFF}"
+        }
+
+        /// Moves past white space and comments: `//` to the end of the line, `/* … */`, and lines that start with `#`,
+        /// which Graphviz treats as C preprocessor output.
+        private mutating func skipSpace() {
+            func isLineBreak(_ character: Unicode.Scalar) -> Bool { character == "\n" || character == "\r" }
+            while index < characters.count {
+                let isAtLineStart = index == 0 || isLineBreak(characters[index - 1]) || characters[index - 1] == "\u{FEFF}"
+                if Self.isSpace(characters[index]) {
+                    index += 1
+                } else if isPair("/", "/", at: index) || (characters[index] == "#" && isAtLineStart) {
+                    while index < characters.count, !isLineBreak(characters[index]) { index += 1 }
+                } else if isPair("/", "*", at: index) {
+                    index += 2
+                    while index < characters.count, !isPair("*", "/", at: index) { index += 1 }
+                    index = min(index + 2, characters.count)
+                } else {
+                    return
+                }
+            }
+        }
+
+        /// Reads the quoted string that comes next. A backslash before a line break continues the text on the next line.
+        private mutating func quotedText(in position: Position) throws -> String {
+            let start = index
+            var text = ""
+            index += 1
+            while index < characters.count {
+                let character = characters[index]
+                index += 1
+                if character == "\"" { return text }
+                guard character == "\\", index < characters.count else {
+                    text.unicodeScalars.append(character)
+                    continue
+                }
+                let escaped = characters[index]
+                index += 1
+                switch escaped {
+                    case "\"": text += "\""
+                    case "\n": break
+                    case "\r": if index < characters.count, characters[index] == "\n" { index += 1 }
+                    case "\\" where position == .attribute: text += "\\"
+                    // Graphviz breaks the line at each of these and differs only in how it aligns the text.
+                    case "n" where position == .attribute, "l" where position == .attribute, "r" where position == .attribute: text += "\n"
+                    default:
+                        text += "\\"
+                        text.unicodeScalars.append(escaped)
+                }
+            }
+            index = start
+            throw error("A quoted string has no end")
+        }
+
+        /// Reads the text between the angle brackets that come next, which can hold further pairs of them.
+        private mutating func formattedText() throws -> String {
+            let start = index
+            var depth = 0
+            while index < characters.count {
+                if characters[index] == "<" { depth += 1 }
+                if characters[index] == ">" { depth -= 1 }
+                index += 1
+                if depth == 0 { return text(start + 1 ..< index - 1) }
+            }
+            index = start
+            throw error("Formatted text has no end")
+        }
+    }
+
+    /// Words that DOT reads as syntax unless quoted, compared without case.
+    enum DOTKeywords {
+        static let all: Set<String> = ["node", "edge", "graph", "digraph", "subgraph", "strict"]
+    }
+#endif

@@ -5,9 +5,9 @@
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A Yen shortest path algorithm instance.
         @inlinable
-        public static func yen<Graph: IncidenceGraph, Weight: Numeric>(
+        public static func yen<Graph: IncidenceGraph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == YenShortestPath<Graph, Weight>, Weight.Magnitude == Weight, Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
+        ) -> Self where Self == YenShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
             .init(weight: weight)
         }
     }
@@ -20,12 +20,11 @@
     /// - Complexity: O(k * V * (E + V log V)) where k is the number of paths, V is vertices, E is edges
     public struct YenShortestPath<
         Graph: IncidenceGraph,
-        Weight: Numeric & Comparable
+        Weight: AdditiveArithmetic & Comparable
     >: ShortestPathAlgorithm
     where
         Graph.VertexDescriptor: Hashable,
-        Graph.EdgeDescriptor: Hashable,
-        Weight.Magnitude == Weight
+        Graph.EdgeDescriptor: Hashable
     {
         /// The event type for observing algorithm progress.
         public typealias Event = Yen<Graph, Weight>.Event

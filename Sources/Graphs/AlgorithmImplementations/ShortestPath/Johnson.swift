@@ -12,8 +12,7 @@
     >
     where
         Graph.VertexDescriptor: Hashable,
-        Weight: Numeric,
-        Weight.Magnitude == Weight
+        Weight: AdditiveArithmetic
     {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor

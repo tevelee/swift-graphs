@@ -8,12 +8,11 @@
         /// - Parameter weight: The cost definition for edge weights
         /// - Returns: A backtracking Dijkstra algorithm instance
         @inlinable
-        public static func backtrackingDijkstra<Graph: IncidenceGraph, Weight: Numeric>(
+        public static func backtrackingDijkstra<Graph: IncidenceGraph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self
         where
             Self == BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, Weight>,
-            Weight.Magnitude == Weight,
             Graph.VertexDescriptor: Hashable
         {
             .init(weight: weight)
@@ -29,12 +28,11 @@
         /// - Parameter weight: The cost definition for edge weights
         /// - Returns: A backtracking Dijkstra algorithm instance
         @inlinable
-        public static func backtrackingDijkstra<Graph: IncidenceGraph, Weight: Numeric>(
+        public static func backtrackingDijkstra<Graph: IncidenceGraph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self
         where
             Self == BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, Weight>,
-            Weight.Magnitude == Weight,
             Graph.VertexDescriptor: Hashable
         {
             .init(weight: weight)
@@ -44,11 +42,10 @@
     /// An all shortest paths algorithm based on backtracking Dijkstra.
     public struct BacktrackingDijkstraAllShortestPathsAlgorithm<
         Graph: IncidenceGraph,
-        Weight: Numeric & Comparable
+        Weight: AdditiveArithmetic & Comparable
     >: AllShortestPathsUntilAlgorithm
     where
-        Graph.VertexDescriptor: Hashable,
-        Weight.Magnitude == Weight
+        Graph.VertexDescriptor: Hashable
     {
         /// The event type for observing algorithm progress.
         public typealias Event = BacktrackingDijkstra<Graph, Weight>.Event
