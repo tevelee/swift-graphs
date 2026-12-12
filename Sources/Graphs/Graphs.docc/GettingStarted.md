@@ -19,7 +19,7 @@ import PackageDescription
 let package = Package(
     name: "MyProject",
     dependencies: [
-        .package(url: "https://github.com/tevelee/swift-graphs.git", from: "1.0.0")
+        .package(url: "https://github.com/tevelee/swift-graphs.git", from: "0.8.0")
     ],
     targets: [
         .target(
@@ -31,6 +31,16 @@ let package = Package(
     ]
 )
 ```
+
+### Traits
+
+With Swift 6.2 or later, only pathfinding and connectivity algorithms are included at first. Enable more with traits, or everything with `"Full"`:
+
+```swift
+.package(url: "https://github.com/tevelee/swift-graphs.git", from: "0.8.0", traits: ["Full"])
+```
+
+See <doc:Architecture> for the list of traits. Some examples in this documentation need more than the default ones.
 
 ### Xcode
 

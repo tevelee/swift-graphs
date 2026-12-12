@@ -229,9 +229,11 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/tevelee/swift-graphs.git", from: "0.4.0")
+    .package(url: "https://github.com/tevelee/swift-graphs.git", from: "0.8.0", traits: ["Full"])
 ]
 ```
+
+The `traits` argument needs `swift-tools-version: 6.2`. Without it, you get the default traits, `Pathfinding` and `Connectivity`. Replace `"Full"` with the [traits you need](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#modular-builds-with-spm-traits) to compile less. Older Swift versions always include everything.
 
 ## Features
 

@@ -1,0 +1,155 @@
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    // MARK: - Matching
+
+    extension DisabledAlgorithm: MatchingAlgorithm where Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable {
+        public func maximumMatching(
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> MatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    extension MatchingAlgorithm {
+        public static func hopcroftKarp<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func hungarian<Graph, Cost>(
+            minimizing cost: CostDefinition<Graph, Cost>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Cost> { disabledTrait() }
+        public static func hungarian<Graph, Value: SignedNumeric>(
+            maximizing value: CostDefinition<Graph, Value>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Value> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
+        public func maximumMatching() -> MatchingResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
+        public func maximumMatching(
+            storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>
+        ) -> Int { disabledTrait() }
+    }
+
+    // MARK: - Flow
+
+    extension DisabledAlgorithm: MaxFlowAlgorithm
+    where
+        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Graph.VertexDescriptor: Hashable,
+        Graph.EdgeDescriptor: Hashable,
+        Value: AdditiveArithmetic & Comparable
+    {
+        public func maximumFlow(
+            from source: Graph.VertexDescriptor,
+            to sink: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> MaxFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
+    }
+
+    extension DisabledAlgorithm: MinCostFlowAlgorithm
+    where
+        Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
+        Graph.VertexDescriptor: Hashable,
+        Graph.EdgeDescriptor: Hashable,
+        Value: AdditiveArithmetic & Comparable & SignedNumeric
+    {
+        public func minimumCostFlow(
+            from source: Graph.VertexDescriptor,
+            to sink: Graph.VertexDescriptor,
+            demand: Value?,
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> MinCostFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    extension MaxFlowAlgorithm {
+        public static func dinic<Graph, Flow>(
+            capacityCost: CostDefinition<Graph, Flow>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        public static func edmondsKarp<Graph, Flow>(
+            capacityCost: CostDefinition<Graph, Flow>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        public static func fordFulkerson<Graph, Flow>(
+            capacityCost: CostDefinition<Graph, Flow>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    extension MinCostFlowAlgorithm {
+        public static func successiveShortestPaths<Graph, Value>(
+            capacity: CostDefinition<Graph, Value>,
+            unitCost: CostDefinition<Graph, Value>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Value> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+        public func maximumFlow<Flow: AdditiveArithmetic & Comparable>(
+            from source: VertexDescriptor,
+            to sink: VertexDescriptor,
+            capacity: CostDefinition<Self, Flow>
+        ) -> MaxFlowResult<VertexDescriptor, EdgeDescriptor, Flow> { disabledTrait() }
+
+        public func minimumCostFlow<Value: AdditiveArithmetic & Comparable & SignedNumeric>(
+            from source: VertexDescriptor,
+            to sink: VertexDescriptor,
+            capacity: CostDefinition<Self, Value>,
+            unitCost: CostDefinition<Self, Value>,
+            demand: Value? = nil
+        ) -> MinCostFlowResult<VertexDescriptor, EdgeDescriptor, Value> { disabledTrait() }
+
+        public func minimumCut<Weight: Numeric & Comparable>(
+            weight: CostDefinition<Self, Weight>
+        ) -> MinimumCutResult<VertexDescriptor, EdgeDescriptor, Weight>? { disabledTrait() }
+    }
+
+    // MARK: - Cuts and spanning trees
+
+    extension DisabledAlgorithm: MinimumCutAlgorithm
+    where
+        Graph: IncidenceGraph & VertexListGraph,
+        Graph.VertexDescriptor: Hashable,
+        Graph.EdgeDescriptor: Hashable,
+        Value: Numeric & Comparable
+    {
+        public func minimumCut(
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> MinimumCutResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value>? { disabledTrait() }
+    }
+
+    extension DisabledAlgorithm: MinimumSpanningTreeAlgorithm
+    where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
+        public func minimumSpanningTree(
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> MinimumSpanningTree<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    extension MinimumCutAlgorithm {
+        public static func stoerWagner<Graph, Weight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    extension MinimumSpanningTreeAlgorithm {
+        public static func boruvka<Graph, Weight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func kruskal<Graph, Weight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func prim<Graph, Weight>(
+            weight: CostDefinition<Graph, Weight>,
+            startVertex: Graph.VertexDescriptor? = nil
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable {
+        public func minimumSpanningTree<Weight: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<Self, Weight>
+        ) -> MinimumSpanningTree<VertexDescriptor, EdgeDescriptor, Weight> { disabledTrait() }
+    }
+#endif
