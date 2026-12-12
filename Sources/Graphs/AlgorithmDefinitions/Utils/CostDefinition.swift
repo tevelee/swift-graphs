@@ -61,7 +61,7 @@ extension CostDefinition where Graph: EdgePropertyGraph {
     /// - Parameter extract: A function that extracts the cost from edge properties
     /// - Returns: A cost definition that uses edge properties to determine cost
     @inlinable
-    public static func property(_ extract: @escaping (EdgeProperties) -> Cost) -> Self {
+    public static func property(_ extract: @escaping (Graph.EdgeProperties) -> Cost) -> Self {
         .init { edge, graph in
             extract(graph[edge])
         }

@@ -110,7 +110,7 @@
             uncoloredVertices.remove(startVertex)
 
             // Color remaining vertices using DSatur heuristic
-            while !uncoloredVertices.isEmpty {
+            while !uncoloredVertices.isEmpty && !graph.hasRunOut {
                 // Find vertex with maximum saturation degree
                 let nextVertex = findMaxSaturationVertex(
                     in: uncoloredVertices,

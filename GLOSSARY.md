@@ -39,7 +39,11 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Undirected view**. A **graph view** in which each base **edge** can be followed in either direction. A loop contributes two incidences at its **vertex** but appears once in the edge list.
 
+**Cancellable view**. A **graph view** whose **vertices** and **edges** run out once the current task is cancelled, so that any algorithm reading it stops. What the algorithm returns then is incomplete and is replaced by an error.
+
 **Oriented incidence**. One occurrence of a base **edge** at a **vertex** in an **undirected view**. Outgoing occurrences point away from the queried vertex and incoming occurrences point toward it, with both orientations identifying the same base edge.
+
+**Keyed graph**. A graph whose **vertices** are identified by the caller's own keys, with a value stored on every vertex and **edge**. Changing the value of a module named Core leaves the edges of Core in place, because only the key is its **descriptor**.
 
 **Lazy incidence graph**. A graph that supplies outgoing **edges** when a **vertex** is queried. Enumerating its vertices is a separate capability that requires a supplied vertex collection.
 
@@ -101,6 +105,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **All shortest paths**. Every **path** tied for minimum cost for the specified endpoints. Three equally cheap routes all qualify.
 
+**Longest path**. The **path** of greatest total weight under a given **cost definition** in a graph where no route repeats. When **edges** carry the days each step takes, it is the critical path that decides when the whole plan can finish.
+
 **K shortest paths**. Up to *k* distinct **paths** between two vertices, ordered by increasing cost with ties allowed. If only one route has minimum cost, the second result can be more expensive.
 
 **All-pairs shortest paths**. Shortest-distance and path information for every ordered pair of **vertices**. In a directed graph, A can have a finite **shortest distance** to B while B cannot reach A.
@@ -113,11 +119,17 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Strongly connected component**. A maximal set of **vertices** in which each can reach every other by following directed **edges**. With only A → B, A and B belong to separate strongly connected components.
 
+**Condensation**. The graph obtained by collapsing every **strongly connected component** into one **vertex**. It never has a cycle, so modules that import each other can be ordered as a group.
+
 **Articulation point**. A **vertex** whose removal, together with its incident **edges**, increases the number of connected components in an undirected graph. In A–B–C, B is the articulation point.
 
 **Bridge**. An **edge** whose removal increases the number of connected components in an undirected graph. Either of two **parallel edges** can be removed while the other still connects their endpoints.
 
 **Topological order**. An ordering of all **vertices** in a directed graph in which every **edge** goes from an earlier vertex to a later one. Such an order exists exactly when the graph has no directed cycle.
+
+**Topological generation**. A set of **vertices** that can be processed together because all of their predecessors are in earlier generations. If Net and UI both depend only on Core, they share the generation after Core.
+
+**Transitive reduction**. The fewest **edges** of an acyclic graph that keep the same **vertices** reachable from each other. If App depends on UI and UI depends on Core, a direct edge from App to Core is left out.
 
 **Minimum spanning tree**. A set of **edges** of minimum total weight that connects every **vertex** of a connected undirected graph without a cycle. Giving Prim an explicit start vertex selects the tree for that vertex's component.
 
@@ -145,7 +157,11 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Matching**. A set of **edges** with no shared **vertex**. A maximum matching contains as many pairs as possible, and either vertex in a pair has the other as its partner.
 
+**Assignment**. A maximum **matching** with the least total edge cost, or the greatest total score, among all maximum matchings. The number of pairs always counts before their cost.
+
 **Augmenting path**. In a **residual network**, a source-to-sink **path** whose arcs all have positive residual capacity. For a **matching**, it joins two unmatched vertices and alternates between unmatched and matched edges, so exchanging them adds one pair.
+
+**Alternating path**. A **path** whose edges are in turn outside and inside a **matching**. Exchanging them adds a pair if the path is also an **augmenting path**. Otherwise, the partner of one vertex moves to another.
 
 ### Graph properties and analysis
 

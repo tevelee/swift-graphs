@@ -1,0 +1,172 @@
+import Collections
+import Graphs
+
+// These functions never run. They are compiled with every combination of traits, against the real declarations when a trait is
+// enabled and against the ones in DisabledTraits otherwise. A signature that differs fails to compile in one of them, so a
+// disabled trait is always reported by name. Unavailable functions may use unavailable declarations.
+
+private typealias Network = AdjacencyList
+private typealias Vertex = Network.VertexDescriptor
+
+private enum Distance: EdgeProperty { static let defaultValue = 1.0 }
+
+extension EdgePropertyValues {
+    fileprivate var distance: Double {
+        get { self[Distance.self] }
+        set { self[Distance.self] = newValue }
+    }
+}
+
+@available(*, unavailable)
+private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
+    _ = graph.shortestPath(from: a, to: b, weight: .property(\.distance))
+    _ = graph.shortestPath(from: a, until: { $0 == b }, weight: .property(\.distance))
+    _ = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.distance)))
+    _ = graph.shortestPath(from: a, to: b, using: .aStar(weight: .property(\.distance), heuristic: .uniform(0)))
+    _ = graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.distance)))
+    _ = graph.shortestPath(from: a, to: b, using: .bidirectionalDijkstra(weight: .property(\.distance)))
+    _ = graph.shortestPath(from: a, to: b, using: .contractionHierarchy(weight: .property(\.distance)))
+    _ = graph.shortestPath(from: a, to: b, using: .floydWarshall(weight: .property(\.distance)))
+    _ = graph.shortestPath(from: a, to: b, using: .johnson(weight: .property(\.distance)))
+    _ = graph.shortestPath(from: a, to: b, using: .yen(weight: .property(\.distance)))
+    _ = graph.shortestPaths(from: a, using: .bellmanFord(weight: .property(\.distance)))
+    _ = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.distance)))
+    _ = graph.kShortestPaths(from: a, to: b, k: 3, weight: .property(\.distance))
+    _ = graph.kShortestPaths(from: a, to: b, k: 3, using: .yen(weight: .property(\.distance)))
+    _ = graph.shortestPathsForAllPairs(weight: .property(\.distance))
+    _ = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.distance)))
+    _ = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .property(\.distance)))
+    _ = graph.allShortestPaths(from: a, to: b, weight: .property(\.distance))
+    _ = graph.allPaths(from: a, to: b, maxLength: 3)
+    _ = graph.search(from: a, using: .dijkstra(edgeWeight: .property(\.distance)))
+    _ = graph.search(from: a, using: .aStar(edgeWeight: .property(\.distance), heuristic: .uniform(0)))
+    _ = graph.search(from: a, using: .uniformCostSearch(edgeWeight: .property(\.distance)))
+}
+
+@available(*, unavailable)
+private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
+    _ = graph.connectedComponents()
+    _ = graph.connectedComponents(using: .dfs())
+    _ = graph.connectedComponents(using: .unionFind())
+    _ = graph.stronglyConnectedComponents()
+    _ = graph.stronglyConnectedComponents(using: .kosaraju())
+    _ = graph.stronglyConnectedComponents(using: .tarjan())
+    _ = graph.articulationPoints()
+    _ = graph.articulationPoints(using: .tarjan())
+    _ = graph.topologicalSort()
+    _ = graph.topologicalSort(using: .dfs())
+    _ = graph.topologicalSort(using: .kahn())
+    _ = graph.topologicalGenerations()
+    _ = graph.findCycle()
+    _ = graph.condensation()
+    _ = graph.transitiveReduction()
+    _ = graph.pathCount(from: a, to: b)
+    _ = graph.longestPath(weight: .property(\.distance))
+    _ = graph.longestPath(from: a, to: b, weight: .property(\.distance))
+}
+
+@available(*, unavailable)
+private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, from a: Vertex, to b: Vertex) {
+    _ = pairs.maximumMatching()
+    _ = pairs.maximumMatching(using: .hopcroftKarp())
+    _ = pairs.maximumMatching(using: .hungarian(minimizing: .uniform(1)))
+    _ = pairs.maximumMatching(using: .hungarian(maximizing: .uniform(1)))
+    _ = graph.maximumFlow(from: a, to: b, capacity: .property(\.distance))
+    _ = graph.maximumFlow(from: a, to: b, using: .dinic(capacityCost: .property(\.distance)))
+    _ = graph.maximumFlow(from: a, to: b, using: .edmondsKarp(capacityCost: .property(\.distance)))
+    _ = graph.maximumFlow(from: a, to: b, using: .fordFulkerson(capacityCost: .property(\.distance)))
+    _ = graph.minimumCostFlow(from: a, to: b, capacity: .uniform(1), unitCost: .property(\.distance))
+    _ = graph.minimumCostFlow(from: a, to: b, using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .property(\.distance)))
+    _ = graph.minimumCut(weight: .property(\.distance))
+    _ = graph.minimumCut(using: .stoerWagner(weight: .property(\.distance)))
+    _ = graph.minimumSpanningTree(weight: .property(\.distance))
+    _ = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.distance)))
+    _ = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.distance)))
+    _ = graph.minimumSpanningTree(using: .prim(weight: .property(\.distance)))
+}
+
+@available(*, unavailable)
+private func analysis(graph: Network) {
+    _ = graph.centrality()
+    _ = graph.centrality(using: .betweenness())
+    _ = graph.centrality(using: .closeness())
+    _ = graph.centrality(using: .degree())
+    _ = graph.centrality(using: .eigenvector())
+    _ = graph.centrality(using: .pageRank())
+    _ = graph.colorGraph()
+    _ = graph.colorGraph(using: .dsatur())
+    _ = graph.colorGraph(using: .greedy())
+    _ = graph.colorGraph(using: .sequential(orderUsing: .smallestLastVertex()))
+    _ = graph.colorGraph(using: .welshPowell())
+    _ = graph.detectCommunities()
+    _ = graph.detectCommunities(using: .louvain())
+    _ = graph.orderVertices()
+    _ = graph.orderVertices(using: .smallestLastVertex())
+    _ = graph.orderVertices(using: .reverseCuthillMcKee())
+    _ = graph.planarEmbedding()
+    _ = graph.planarDrawing()
+}
+
+@available(*, unavailable)
+private func advanced(graph: Network, from a: Vertex) {
+    _ = graph.findCliques()
+    _ = graph.findCliques(using: .bronKerbosch())
+    _ = graph.eulerianPath()
+    _ = graph.eulerianPath(using: .hierholzer())
+    _ = graph.eulerianCycle()
+    _ = graph.eulerianCycle(using: .hierholzer())
+    _ = graph.hamiltonianPath()
+    _ = graph.hamiltonianPath(from: a)
+    _ = graph.hamiltonianPath(using: .backtracking())
+    _ = graph.hamiltonianPath(using: .heuristic())
+    _ = graph.hamiltonianCycle()
+    _ = graph.hamiltonianCycle(using: .backtracking())
+    _ = graph.hamiltonianCycle(using: .heuristic())
+    _ = graph.hasHamiltonianPath()
+    _ = graph.hasHamiltonianCycle()
+    _ = graph.isIsomorphic(to: graph)
+    _ = graph.isIsomorphic(to: graph, using: .vf2())
+    _ = graph.isIsomorphic(to: graph, using: .weisfeilerLehman())
+    _ = graph.isIsomorphic(to: graph, using: .enhancedWeisfeilerLehman())
+    _ = graph.findIsomorphism(to: graph)
+}
+
+@available(*, unavailable)
+private func generation() {
+    _ = Network.randomGraph(vertexCount: 10)
+    _ = Network.randomScaleFreeGraph(vertexCount: 10)
+    _ = Network.randomSmallWorldGraph(vertexCount: 10)
+    _ = Network.randomGraph(vertexCount: 10, using: .erdosRenyi(edgeProbability: 0.5))
+    _ = Network.randomGraph(vertexCount: 10, using: .barabasiAlbert(averageDegree: 2))
+    _ = Network.randomGraph(vertexCount: 10, using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0.1))
+}
+
+@available(*, unavailable)
+private func serialization(graph: Network) throws {
+    var copy = graph
+    let formatter = GraphFormatter()
+    _ = try formatter.string(from: graph, using: .dot())
+    _ = try formatter.string(from: graph, using: .graphML())
+    _ = try formatter.string(from: graph, using: .json(prettyPrint: true))
+    _ = try formatter.format(graph, using: .json(), vertexProperties: [], edgeProperties: [])
+    try formatter.read("{}", using: .json(), into: &copy)
+}
+
+@available(*, unavailable)
+private func graphTypes() {
+    _ = GridGraph(width: 3, height: 3)
+    _ = GridGraph(width: 3, height: 3, allowedDirections: .all)
+    _ = BipartiteAdjacencyList()
+    _ = CSREdgeStorage<Int>()
+    _ = COOEdgeStorage<Int>()
+    _ = CompleteGraph(count: 3)
+    _ = CompleteGraph(vertices: ["a", "b"])
+    _ = CompleteBipartiteGraph(m: 2, n: 3)
+    _ = CycleGraph(n: 3)
+    _ = PathGraph(n: 3)
+    _ = StarGraph(n: 3)
+    _ = WheelGraph(n: 3)
+    _ = LadderGraph(n: 3)
+    _ = HypercubeGraph(dimension: 3)
+    _ = PetersonGraph()
+}

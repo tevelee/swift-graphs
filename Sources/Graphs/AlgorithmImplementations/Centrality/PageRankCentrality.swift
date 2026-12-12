@@ -194,6 +194,7 @@
 
             var next = Array(repeating: 0.0, count: rank.count)
             for iteration in 0 ..< maxIterations {
+                if graph.hasRunOut { break }
                 observation?.receive(.iterationStarted(iteration))
                 var dangling = 0.0
                 for i in rank.indices where offsets[i] == offsets[i + 1] { dangling += rank[i] }

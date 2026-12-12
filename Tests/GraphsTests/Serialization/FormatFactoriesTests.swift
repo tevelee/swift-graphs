@@ -90,8 +90,8 @@
             let expected = """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <graphml>
+                  <key id="d0" for="node" attr.name="Label" attr.type="string"/>
                   <graph edgedefault="undirected">
-                    <key id="d0" for="node" attr.name="Label" attr.type="string"/>
                     <node id="v0">
                       <data key="d0">A</data>
                     </node>

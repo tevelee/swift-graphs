@@ -184,8 +184,20 @@
         /// Parses node statements (`a;`) and edge statements (`a -> b;` or `a -- b;`), including
         /// quoted identifiers containing spaces. Identifiers serve only as a correspondence map;
         /// the reconstructed graph assigns its own descriptors. Attribute blocks (`[…]`), default
-        /// `graph`/`node`/`edge` statements, and comments are ignored.
+        /// `graph`/`node`/`edge` statements, and comments are ignored. To restore attributes as
+        /// properties, use ``deserialize(_:into:vertexProperties:edgeProperties:)``.
         public func deserialize(_ data: Data, into graph: inout G) throws {
+            try read(data, into: &graph, vertexAttributes: { _, _, _ in }, edgeAttributes: { _, _, _ in })
+        }
+
+        /// Adds the vertices and edges in `data`, handing over attributes as they apply to a vertex or an edge.
+        /// A vertex can receive attributes several times: the defaults when it is added, then those of its own statements.
+        private func read(
+            _ data: Data,
+            into graph: inout G,
+            vertexAttributes: (inout G, G.VertexDescriptor, [String: SerializedValue]) throws -> Void,
+            edgeAttributes: (inout G, G.EdgeDescriptor, [String: SerializedValue]) throws -> Void
+        ) throws {
             guard let input = String(data: data, encoding: .utf8) else {
                 throw SerializationError.invalidFormat("DOT input is not valid UTF-8")
             }
@@ -195,11 +207,14 @@
             }
             let body = text[text.index(after: open) ..< close]
 
+            var nodeDefaults: [String: SerializedValue] = [:]
+            var edgeDefaults: [String: SerializedValue] = [:]
             var idMap: [String: G.VertexDescriptor] = [:]
-            func vertex(for id: String) -> G.VertexDescriptor {
+            func vertex(for id: String) throws -> G.VertexDescriptor {
                 if let existing = idMap[id] { return existing }
                 let descriptor = graph.addVertex()
                 idMap[id] = descriptor
+                try vertexAttributes(&graph, descriptor, nodeDefaults)
                 return descriptor
             }
 
@@ -214,18 +229,32 @@
             for rawStatement in rawStatements {
                 let statement = String(rawStatement).trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !statement.isEmpty else { continue }
-                // Skip default-attribute statements: graph […], node […], edge […]. DOT keywords ignore case,
-                // and the attribute block may follow without a space.
-                let keyword = statement.prefix { $0.isLetter || $0.isNumber || $0 == "_" }.lowercased()
-                if keyword == "graph" || keyword == "node" || keyword == "edge" { continue }
+                let attributes = Self.parseAttributes(statement)
+                // Default-attribute statements: graph […], node […], edge […]. DOT keywords ignore case,
+                // and the attribute block may follow without a space. Defaults apply to what is added later.
+                switch statement.prefix(while: { $0.isLetter || $0.isNumber || $0 == "_" }).lowercased() {
+                    case "graph": continue
+                    case "node":
+                        nodeDefaults.merge(attributes) { $1 }
+                        continue
+                    case "edge":
+                        edgeDefaults.merge(attributes) { $1 }
+                        continue
+                    default: break
+                }
                 let ids = Self.parseStatementIdentifiers(statement)
                 guard !ids.isEmpty else { continue }
                 if ids.count == 1 {
-                    _ = vertex(for: ids[0])
+                    let descriptor = try vertex(for: ids[0])
+                    try vertexAttributes(&graph, descriptor, attributes)
                 } else {
                     // Chains (a -> b -> c) connect consecutive identifiers.
                     for index in 0 ..< (ids.count - 1) {
-                        _ = graph.addEdge(from: vertex(for: ids[index]), to: vertex(for: ids[index + 1]))
+                        let source = try vertex(for: ids[index])
+                        let destination = try vertex(for: ids[index + 1])
+                        if let edge = graph.addEdge(from: source, to: destination) {
+                            try edgeAttributes(&graph, edge, edgeDefaults.merging(attributes) { $1 })
+                        }
                     }
                 }
             }
@@ -326,23 +355,7 @@
                 } else if c == "-" && i + 1 < chars.count && (chars[i + 1] == ">" || chars[i + 1] == "-") {
                     i += 2  // edge operator
                 } else if c == "\"" {
-                    // quoted identifier with escape handling
-                    var value = ""
-                    i += 1
-                    while i < chars.count {
-                        let ch = chars[i]
-                        if ch == "\\" && i + 1 < chars.count {
-                            value.unicodeScalars.append(chars[i + 1])
-                            i += 2
-                        } else if ch == "\"" {
-                            i += 1
-                            break
-                        } else {
-                            value.unicodeScalars.append(ch)
-                            i += 1
-                        }
-                    }
-                    ids.append(value)
+                    ids.append(quotedText(in: chars, at: &i) { String($0) })
                 } else {
                     // bare identifier
                     var value = ""
@@ -361,6 +374,88 @@
                 }
             }
             return ids
+        }
+
+        /// Reads the quoted string that starts at `index` and moves `index` past its closing quote.
+        ///
+        /// - Parameter unescape: The text for a backslash followed by the given character.
+        private static func quotedText(in characters: [Unicode.Scalar], at index: inout Int, unescape: (Unicode.Scalar) -> String) -> String {
+            var text = ""
+            index += 1
+            while index < characters.count {
+                let character = characters[index]
+                index += 1
+                if character == "\\" && index < characters.count {
+                    text += unescape(characters[index])
+                    index += 1
+                } else if character == "\"" {
+                    break
+                } else {
+                    text.unicodeScalars.append(character)
+                }
+            }
+            return text
+        }
+
+        /// The names and values in the attribute blocks (`[…]`) of a statement.
+        private static func parseAttributes(_ statement: String) -> [String: SerializedValue] {
+            guard let start = unquotedIndices(of: "[", in: statement.unicodeScalars[...]).first else { return [:] }
+            let characters = Array(statement.unicodeScalars[start...])
+            var index = 0
+
+            func skip(while matches: (Unicode.Scalar) -> Bool) {
+                while index < characters.count, matches(characters[index]) { index += 1 }
+            }
+            func text() -> String {
+                if index < characters.count, characters[index] == "\"" {
+                    return quotedText(in: characters, at: &index) { escaped in
+                        switch escaped {
+                            case "\"", "\\": return String(escaped)
+                            // Graphviz breaks the line at each of these and differs only in how it aligns the text.
+                            case "n", "l", "r": return "\n"
+                            default: return "\\\(escaped)"
+                        }
+                    }
+                }
+                let first = index
+                skip { !$0.properties.isWhitespace && !"[],;=\"".unicodeScalars.contains($0) }
+                return String(String.UnicodeScalarView(characters[first ..< index]))
+            }
+
+            var attributes: [String: SerializedValue] = [:]
+            while true {
+                skip { $0.properties.isWhitespace || "[],;=".unicodeScalars.contains($0) }
+                guard index < characters.count else { return attributes }
+                let name = text()
+                skip(while: \.properties.isWhitespace)
+                guard index < characters.count, characters[index] == "=" else { continue }
+                index += 1
+                skip(while: \.properties.isWhitespace)
+                attributes[name] = .text(text())
+            }
+        }
+    }
+
+    extension DOTFormat: PropertyDeserializationFormat where G: MutableGraph & MutablePropertyGraph {
+        /// Reconstructs a graph and its properties from DOT text.
+        ///
+        /// A property is matched to the attribute with its name. `node […]` and `edge […]` statements set the values of
+        /// vertices and edges that are added after them.
+        ///
+        /// DOT stores text, so a value is readable when its type is `LosslessStringConvertible` or is coded as its
+        /// description, like `UUID`. Use ``JSONFormat`` for structured values.
+        public func deserialize(
+            _ data: Data,
+            into graph: inout G,
+            vertexProperties: [any GraphProperty.Type],
+            edgeProperties: [any GraphProperty.Type]
+        ) throws {
+            try read(
+                data,
+                into: &graph,
+                vertexAttributes: { graph, vertex, values in try graph[vertex].read(vertexProperties, from: values) },
+                edgeAttributes: { graph, edge, values in try graph[edge].read(edgeProperties, from: values) }
+            )
         }
     }
 
@@ -457,9 +552,9 @@
             let props = graph[vertex]
 
             for propertyType in propertyTypes {
-                let typeName = "\(propertyType)"
+                let name = propertyType.serializedName
                 if let prop = propertyType as? any VertexProperty.Type {
-                    result[typeName] = "\(props[prop])"
+                    result[name] = serializedText(of: props[prop])
                 }
             }
 
@@ -477,9 +572,9 @@
             let props = graph[edge]
 
             for propertyType in propertyTypes {
-                let typeName = "\(propertyType)"
+                let name = propertyType.serializedName
                 if let prop = propertyType as? any EdgeProperty.Type {
-                    result[typeName] = "\(props[prop])"
+                    result[name] = serializedText(of: props[prop])
                 }
             }
 

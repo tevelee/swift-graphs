@@ -113,6 +113,7 @@
                 var explored = excluded
                 // Set order follows storage addresses; vertex-list order keeps the result the same on every call.
                 for index in candidates.subtracting(neighbors[pivot]).sorted() {
+                    if graph.hasRunOut { return }
                     clique.append(vertices[index])
                     explore(candidates: remaining.intersection(neighbors[index]), excluded: explored.intersection(neighbors[index]))
                     clique.removeLast()

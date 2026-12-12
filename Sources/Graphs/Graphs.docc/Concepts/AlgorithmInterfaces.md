@@ -392,50 +392,30 @@ let path = graph.shortestPath(
 
 ## Algorithm Selection Strategies
 
+Each strategy has its own type, so a function cannot return one or the other as `some ShortestPathAlgorithm`. Choose around the call instead.
+
 ### Based on Graph Properties
 
 ```swift
-func chooseShortestPathAlgorithm<G: IncidenceGraph>(
-    graph: G,
-    hasNegativeWeights: Bool
-) -> some ShortestPathAlgorithm<G, Double> {
+func route(in graph: AdjacencyList, from start: Vertex, to goal: Vertex, hasNegativeWeights: Bool) -> Route? {
     if hasNegativeWeights {
-        return .bellmanFord(weight: .property(\.weight))
+        graph.shortestPath(from: start, to: goal, using: .bellmanFord(weight: .property(\.weight)))
     } else {
-        return .dijkstra(weight: .property(\.weight))
+        graph.shortestPath(from: start, to: goal, using: .dijkstra(weight: .property(\.weight)))
     }
 }
+
+typealias Vertex = AdjacencyList.VertexDescriptor
+typealias Route = Path<Vertex, AdjacencyList.EdgeDescriptor>
 ```
 
 ### Based on Performance Requirements
 
 ```swift
-func chooseMSTAlgorithm<G: IncidenceGraph>(
-    graph: G
-) -> some MinimumSpanningTreeAlgorithm<G, Double> {
-    if graph.edgeCount < graph.vertexCount * graph.vertexCount / 4 {
-        // Sparse: use Kruskal
-        return .kruskal(weight: .property(\.weight))
-    } else {
-        // Dense: use Prim
-        return .prim(weight: .property(\.weight))
-    }
-}
-```
-
-### Based on Available Heuristics
-
-```swift
-func choosePathfinding<G: IncidenceGraph>(
-    graph: G,
-    hasHeuristic: Bool
-) -> some ShortestPathAlgorithm<G, Double> {
-    if hasHeuristic {
-        return .aStar(weight: .property(\.weight), heuristic: .euclidean)
-    } else {
-        return .dijkstra(weight: .property(\.weight))
-    }
-}
+let isSparse = graph.edgeCount < graph.vertexCount * graph.vertexCount / 4
+let tree = isSparse
+    ? graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight)))
+    : graph.minimumSpanningTree(using: .prim(weight: .property(\.weight)))
 ```
 
 ## Advanced: Parameterized Algorithms
@@ -472,28 +452,24 @@ struct CostDefinition<Graph: Graphs.Graph, Cost> {
 A* and best-first search use heuristics:
 
 ```swift
-struct Heuristic<Graph: Graphs.Graph, Cost> {
-    let estimate: (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph) -> Cost
+struct Heuristic<Graph: Graphs.Graph, EstimatedCost> {
+    let estimatedCost: (Graph.VertexDescriptor, Graph) -> EstimatedCost
 }
 ```
 
 **Built-in heuristics for spatial graphs:**
 
 ```swift
-// Euclidean distance
-.euclidean
+// Straight-line distance to the goal, from a SIMD property of your own
+.euclideanDistance(to: goal, of: \.coordinate)
 
 // Manhattan distance
-.manhattanDistance
-
-// Chebyshev distance
-.chebyshevDistance
+.manhattanDistance(to: goal, of: \.coordinate)
 
 // Custom heuristic
-.init { from, to, graph in
-    let fromPos = graph[from]
-    let toPos = graph[to]
-    return abs(fromPos.x - toPos.x) + abs(fromPos.y - toPos.y)
+.init { vertex, graph in
+    let offset = graph[vertex].coordinate - graph[goal].coordinate
+    return abs(offset.x) + abs(offset.y)
 }
 ```
 

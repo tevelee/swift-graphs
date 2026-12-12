@@ -158,7 +158,7 @@
                 observation?.receive(.iterationCompleted(phase: phase, modularity: modularity))
                 if improved { observation?.receive(.modularityImproved(modularity)) }
                 phase += 1
-            } while improved
+            } while improved && !graph.hasRunOut
 
             // Dictionary order follows storage addresses, so communities are listed by their first vertex instead.
             let groups = Dictionary(grouping: vertices.indices) { membership[$0] }.values.sorted { $0[0] < $1[0] }

@@ -65,14 +65,11 @@
         ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
             // Note: not thread-safe — concurrent first calls may race on cache.hierarchy.
             // Single-threaded repeated use (the intended pattern) is safe.
-            if cache.hierarchy == nil {
-                cache.hierarchy = ContractionHierarchy.prepare(
-                    graph: graph,
-                    weight: weight,
-                    vertexRank: vertexRank
-                )
-            }
-            guard let hierarchy = cache.hierarchy else { return nil }
+            if let hierarchy = cache.hierarchy { return hierarchy.shortestPath(from: source, to: destination) }
+            let hierarchy = ContractionHierarchy.prepare(graph: graph, weight: weight, vertexRank: vertexRank)
+            // A cancelled preparation is incomplete and must not serve later queries.
+            if graph.hasRunOut { return nil }
+            cache.hierarchy = hierarchy
             return hierarchy.shortestPath(from: source, to: destination)
         }
     }

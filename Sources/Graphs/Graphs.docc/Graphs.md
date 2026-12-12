@@ -47,6 +47,8 @@ Swift Graphs provides multiple graph implementations optimized for different use
 ### Primary Implementations
 
 - ``AdjacencyList`` - Most common, optimized for sparse graphs
+- ``KeyedGraph`` - Your own identifiers as vertices, with a value on every vertex and edge
+- ``InlineGraph`` - Vertices and edges that are the data themselves
 - ``AdjacencyMatrix`` - Dense graphs with O(1) edge lookup
 - ``BipartiteAdjacencyList`` - Two-colored graphs for matching problems
 - ``GridGraph`` - 2D spatial graphs for pathfinding
@@ -72,6 +74,7 @@ Lazy, zero-copy views that wrap an existing graph:
 
 - **Product views** - ``CartesianProductGraph``, ``TensorProductGraph``, ``StrongProductGraph``, ``LexicographicProductGraph``
 - **Structural views** - Filtered, Reversed, Undirected, Complement
+- **Cancellation** - ``CancellableGraphView`` lets a cancelled task stop any algorithm
 
 ### Choosing a Graph Type
 
@@ -116,7 +119,7 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 - **Minimum Cut** - Stoer-Wagner global minimum cut
 - **Graph Coloring** - Greedy, DSatur, Welsh-Powell algorithms
 - **Topological Sort** - DAG ordering
-- **Matching** - Maximum cardinality matching (Hopcroft-Karp)
+- **Matching** - Maximum cardinality matching (Hopcroft-Karp), minimum-cost assignment (Hungarian)
 
 ### Special Paths
 
@@ -164,6 +167,8 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 ### Graph Implementations
 
 - ``AdjacencyList``
+- ``KeyedGraph``
+- ``InlineGraph``
 - ``AdjacencyMatrix``
 - ``BipartiteAdjacencyList``
 - ``GridGraph``

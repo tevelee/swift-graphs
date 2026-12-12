@@ -127,7 +127,7 @@
                     )
                     if cycle {
                         hasCycle = true
-                        cycleVertices.append(contentsOf: cycleNodes)
+                        if cycleVertices.isEmpty { cycleVertices = cycleNodes }
                     }
                 }
             }
@@ -158,6 +158,8 @@
             var hasCycle = false
             var cycleVertices: [Vertex] = []
             var stack: [Vertex] = []
+            // The gray vertices in discovery order, each with an edge to the next.
+            var path: [Vertex] = []
 
             stack.push(vertex)
 
@@ -169,6 +171,7 @@
                     case .white:
                         // Mark as discovered
                         propertyMap[current][colorProperty] = .gray
+                        path.append(current)
                         observation?.receive(.vertexDiscovered(current))
 
                         // Push back for processing after neighbors
@@ -188,7 +191,9 @@
                                     // Back edge detected - cycle found
                                     observation?.receive(.backEdgeDetected(edge))
                                     hasCycle = true
-                                    cycleVertices.append(destination)
+                                    if cycleVertices.isEmpty, let start = path.lastIndex(of: destination) {
+                                        cycleVertices = Array(path[start...])
+                                    }
                                 case .black:
                                     observation?.receive(.crossEdgeTraversed(edge))
                             }
@@ -197,6 +202,7 @@
                     case .gray:
                         // Mark as finished and add to sorted list
                         propertyMap[current][colorProperty] = .black
+                        path.removeLast()
                         observation?.receive(.vertexFinished(current))
                         sortedVertices.append(current)  // Appended in finish order; reversed after all DFS visits
 

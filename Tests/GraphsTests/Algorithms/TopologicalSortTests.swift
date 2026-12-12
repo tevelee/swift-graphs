@@ -720,6 +720,70 @@
             #expect(!result.cycleVertices.isEmpty, "cycleVertices must be non-empty when a cycle is detected")
         }
 
+        // MARK: - Reported cycle
+
+        /// The vertices before and after the cycle, and the dead end beside it, are not part of it.
+        @Test func reportedCycleExcludesVerticesOutsideIt() {
+            let graph = InlineGraph(edges: [
+                ("lead-in", "x"), ("x", "dead end"), ("x", "y"), ("y", "z"), ("z", "x"), ("z", "tail"), ("tail", "end"),
+            ])
+
+            for cycle in reportedCycles(in: graph) {
+                #expect(Set(cycle) == ["x", "y", "z"])
+                #expect(isCycle(cycle, in: graph), "\(cycle) is not in edge order")
+            }
+        }
+
+        @Test func reportedCycleOfASelfLoopIsItsVertex() {
+            let graph = InlineGraph(edges: [("a", "b"), ("b", "b"), ("b", "c")])
+
+            #expect(reportedCycles(in: graph) == [["b"], ["b"]])
+        }
+
+        @Test func observersReceiveTheReportedCycle() {
+            let graph = InlineGraph(edges: [("x", "y"), ("y", "x"), ("y", "tail")])
+            typealias Roads = InlineGraph<String, SimpleEdge<String>>
+            var observed: [[String]] = []
+
+            let dfs = graph.topologicalSort(
+                using: DFSTopologicalSort().observing(DFSTopologicalSort<Roads>.EventCases.cycleDetected) { observed.append($0) }
+            )
+            let kahn = graph.topologicalSort(
+                using: Kahn().observing(Kahn<Roads>.EventCases.cycleDetected) { observed.append($0) }
+            )
+
+            #expect(observed == [dfs.cycleVertices, kahn.cycleVertices])
+            #expect(observed.allSatisfy { Set($0) == ["x", "y"] })
+        }
+
+        /// Covers every directed graph on three vertices, including loops.
+        @Test func everySmallGraphReportsACycleExactlyWhenItHasOne() {
+            let pairs = (0 ..< 3).flatMap { source in (0 ..< 3).map { (source: source, destination: $0) } }
+            for mask in 0 ..< (1 << pairs.count) {
+                let edges = pairs.indices.filter { mask & (1 << $0) != 0 }.map { pairs[$0] }
+                let graph = InlineGraph(vertices: 0 ..< 3) { vertex in
+                    edges.filter { $0.source == vertex }.map(\.destination)
+                }
+                let cyclic = graph.isCyclic()
+                for cycle in reportedCycles(in: graph) {
+                    let isExpected = cyclic ? isCycle(cycle, in: graph) : cycle.isEmpty
+                    #expect(isExpected, "reported \(cycle) for edges \(edges)")
+                }
+            }
+        }
+
+        private func reportedCycles<Vertex: Hashable>(in graph: InlineGraph<Vertex, SimpleEdge<Vertex>>) -> [[Vertex]] {
+            [graph.topologicalSort(using: .dfs()).cycleVertices, graph.topologicalSort(using: .kahn()).cycleVertices]
+        }
+
+        /// Whether each vertex has an edge to the next and the last has an edge to the first, without repeats.
+        private func isCycle<Vertex: Hashable>(_ vertices: [Vertex], in graph: InlineGraph<Vertex, SimpleEdge<Vertex>>) -> Bool {
+            guard let first = vertices.first, Set(vertices).count == vertices.count else { return false }
+            return zip(vertices, vertices.dropFirst() + [first]).allSatisfy { source, destination in
+                graph.successors(of: source).contains(destination)
+            }
+        }
+
         /// `TopologicalSortResult` is `Equatable` — two identical sorts on the same graph are equal.
         @Test func resultEquatableConformance() {
             var graph = AdjacencyList()

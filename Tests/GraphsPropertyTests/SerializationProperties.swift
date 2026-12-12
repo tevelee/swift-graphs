@@ -309,6 +309,18 @@
         /// Extreme numbers, then small integers. NaN and the infinities come up for about one vertex in thirteen.
         static let numbers: [Double] = [.nan, .infinity, -.infinity, -0.0, 0.1, -1.5, 1e300, -1e-300, 5e-324, .greatestFiniteMagnitude, 123_456_789.125]
 
+        /// Read the actual stored values back through the public graph API, including empty
+        /// strings, escaped separators, combining marks and parallel edges with different weights.
+        @Test func graphReadersRestoreGeneratedProperties() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(), NameGen.names) { spec, labels in
+                let weights = spec.vertices.map { Double($0) - 0.5 }
+                let input = ValuedGraph(spec: spec, labels: labels, weights: weights)
+                input.roundTrip(DOTFormat<AdjacencyList>())
+                input.roundTrip(GraphMLFormat<AdjacencyList>())
+                input.roundTrip(JSONFormat<AdjacencyList>())
+            }
+        }
+
         /// Vertex labels with DOT and XML syntax and vertex weights with extreme values must read back
         /// unchanged from JSON and GraphML, or the write must throw a `SerializationError`.
         /// Vertices list `Label` then `Weight`, edges the reverse, so mixed-up keys show.
@@ -388,6 +400,25 @@
                 edgeLabels: spec.arcs.map { labels[$0.target] },
                 edgeWeights: spec.arcs.map { Double($0.weight) }
             )
+        }
+
+        func roundTrip<F: PropertySerializationFormat & PropertyDeserializationFormat>(_ format: F) where F.G == AdjacencyList {
+            let formatter = GraphFormatter()
+            let properties: [any GraphProperty.Type] = [Label.self, Weight.self]
+            do {
+                let text = try formatter.string(from: graph, using: format, vertexProperties: properties, edgeProperties: properties)
+                var restored = AdjacencyList()
+                try formatter.read(text, using: format, into: &restored, vertexProperties: properties, edgeProperties: properties)
+                let actual = Values(
+                    vertexLabels: restored.vertices().map { restored[$0].label },
+                    vertexWeights: restored.vertices().map { restored[$0].weight },
+                    edgeLabels: restored.edges().map { restored[$0].label },
+                    edgeWeights: restored.edges().map { restored[$0].weight }
+                )
+                #expect(actual == expected, "\(F.self) restored properties")
+            } catch {
+                Issue.record("\(F.self) round trip threw \(error)")
+            }
         }
 
         func check(

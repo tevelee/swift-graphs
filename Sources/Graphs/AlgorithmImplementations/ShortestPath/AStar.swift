@@ -419,7 +419,7 @@
             @inlinable
             public static func euclideanDistance<Coordinate: SIMD>(
                 to destination: Graph.VertexDescriptor,
-                of coordinates: @escaping (VertexProperties) -> Coordinate
+                of coordinates: @escaping (Graph.VertexProperties) -> Coordinate
             ) -> Self where EstimatedCost == Coordinate.Scalar, Coordinate.Scalar: FloatingPoint {
                 .init { vertex, graph in
                     DistanceAlgorithm.euclidean { coordinates(graph[$0]) }.calculateDistance(vertex, destination)
@@ -435,7 +435,7 @@
             @inlinable
             public static func manhattanDistance<Coordinate: SIMD>(
                 to destination: Graph.VertexDescriptor,
-                of coordinates: @escaping (VertexProperties) -> Coordinate
+                of coordinates: @escaping (Graph.VertexProperties) -> Coordinate
             ) -> Self where EstimatedCost == Coordinate.Scalar, Coordinate.Scalar: FloatingPoint {
                 .init { vertex, graph in
                     DistanceAlgorithm.manhattan { coordinates(graph[$0]) }.calculateDistance(vertex, destination)
