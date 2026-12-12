@@ -65,6 +65,28 @@
             }
         }
 
+        /// Delete one base edge at a time, keeping parallel and reciprocal edges distinct.
+        @Test func bridgesMatchEdgeDeletion() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
+                let built = Built(spec)
+                let undirected = built.graph.undirected()
+                let result = undirected.articulationPoints()
+                let baseline = spec.weakComponents.count
+                let expected = spec.arcs.indices.filter { id in
+                    var removed = spec
+                    removed.arcs.remove(at: id)
+                    return removed.weakComponents.count > baseline
+                }
+                let actual = result.bridges.map { built.id($0.base) }.sorted()
+                #expect(actual == expected)
+                for vertex in built.vertices {
+                    for edge in undirected.outgoingEdges(of: vertex) {
+                        #expect(result.isBridge(edge) == expected.contains(built.id(edge.base)))
+                    }
+                }
+            }
+        }
+
         /// A vertex is a cut vertex when deleting it splits its weak component.
         @Test func articulationPointsMatchVertexDeletion() async {
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
