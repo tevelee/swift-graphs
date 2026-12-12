@@ -2,13 +2,13 @@
 
 Pick a question, run the example from the repository root and adapt its data to your app.
 
-## Find the fewest stops or the fastest train
+## Compare the fewest rides, fastest train and lowest fare
 
-Run `swift run TrainCosts` with default traits. The direct train takes 45 minutes. Changing trains gets you there in 25. The two calls to `shortestPath` differ only in how they measure a route.
+Run `swift run TrainCosts` with default traits. The direct train takes 45 minutes. Change at Junction to save 20 minutes or at Harbor to save $4. Pass a key path to `shortestPath` to choose which cost to minimize.
 
 @Snippet(path: "Graphs/Snippets/TrainCosts")
 
-When Junction closes for the weekend, `filterVertices` creates a view that excludes the station. The observer prints the stations Dijkstra examines. The original timetable still includes Junction.
+When Junction closes for the weekend, `filterVertices` creates a view that excludes the station. The observer prints Center, Harbor and Airport as Dijkstra examines them. The 45-minute direct train wins. The original timetable still includes Junction.
 
 If you only display a number, use `unweightedDistance(from:to:)` or `shortestDistance(from:to:using:)`. For many destinations from one station, save `shortestPaths(from:using:)` and reconstruct each route with `path(to:in:)`. For many origins and destinations on a fixed network with incoming edges, prepare `contractionHierarchy(weight:)` once. The strategy passed to `shortestPath` prepares the graph again for each query.
 

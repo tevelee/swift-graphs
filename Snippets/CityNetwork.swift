@@ -38,11 +38,26 @@
     print(inbound.reachableVertices(from: "Denver").count)  // 6
     print(twoWay.isConnected())  // true
 
+    // Stop at the first available charger
+    let chargers: Set = ["Vegas", "San Diego"]
+    let chargingStop = roads.shortestPath(
+        from: "SF",
+        until: chargers.contains,
+        using: .bfs().allowingTraversal { _, city in city != "Vegas" }
+    )
+    if let chargingStop {
+        print(chargingStop.vertices)  // ["SF", "LA", "San Diego"]
+    }
+
     // One destination
     let fewestStops = roads.shortestPath(from: "SF", to: "Denver")
     let shortest = roads.shortestPath(from: "SF", to: "Denver", weight: miles)
     let distance = roads.shortestDistance(from: "SF", to: "Denver", using: .dijkstra(weight: miles))
-    let bidirectional = roads.shortestPath(from: "SF", to: "Denver", using: .bidirectionalDijkstra(weight: miles))
+    let bidirectional = roads.shortestPath(
+        from: "SF",
+        to: "Denver",
+        using: .bidirectionalDijkstra(weight: miles)
+    )
     let options = roads.kShortestPaths(from: "SF", to: "Denver", k: 3, using: .yen(weight: miles))
 
     for route in options {
@@ -98,8 +113,16 @@
     // Flow and shipping costs
     let capacity = CostDefinition<Network, Int>.uniform(10)
     let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacityCost: capacity))
-    let edmondsKarp = roads.maximumFlow(from: "SF", to: "Denver", using: .edmondsKarp(capacityCost: capacity))
-    let fordFulkerson = roads.maximumFlow(from: "SF", to: "Denver", using: .fordFulkerson(capacityCost: capacity))
+    let edmondsKarp = roads.maximumFlow(
+        from: "SF",
+        to: "Denver",
+        using: .edmondsKarp(capacityCost: capacity)
+    )
+    let fordFulkerson = roads.maximumFlow(
+        from: "SF",
+        to: "Denver",
+        using: .fordFulkerson(capacityCost: capacity)
+    )
     print(trucks.flowValue, trucks.minCutEdges.count)  // 10 1
 
     let shipment = roads.minimumCostFlow(
@@ -132,6 +155,7 @@
     precondition(breadth.vertices == ["SF", "LA", "Vegas", "San Diego", "Phoenix", "Denver"])
     precondition(inbound.reachableVertices(from: "Denver").count == 6 && twoWay.isConnected())
     precondition(open.vertexCount == 5 && shortLegs.edgeCount == 5)
+    precondition(chargingStop?.vertices == ["SF", "LA", "San Diego"])
     precondition(fewestStops?.vertices == ["SF", "Vegas", "Phoenix", "Denver"])
     precondition(distance == 1455 && shortest?.vertices == bidirectional?.vertices)
     precondition(options.map { path in path.edges.reduce(0) { $0 + roads[$1] } } == [1455, 1470, 1550])

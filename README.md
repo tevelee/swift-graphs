@@ -6,9 +6,9 @@
 [![Swift Package Index](https://img.shields.io/endpoint?url=https://swiftpackageindex.com/api/packages/tevelee/swift-graphs/badge?type=platforms)](https://swiftpackageindex.com/tevelee/swift-graphs)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
 
-Find the fastest train, schedule a parallel build, or solve a maze in Swift. Start with pairs of values, use your own types, or generate neighbors on demand. The same `shortestPath` call works on a timetable, a grid and a set of game rules.
+**Graph algorithms for the Swift types you already use.** Turn pairs of values into routes, pick a cost with a key path, or describe the next move in a puzzle with a closure.
 
-[Quick start](#quick-start) · [API showcase](#api-showcase) · [Graph models](#graph-models-and-products) · [Choose a graph](#choose-a-graph) · [Algorithm catalog](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md) · [API reference](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
+[Install](#installation) · [Compare routes](#one-timetable-three-routes) · [API showcase](#api-showcase) · [Choose a graph](#choose-a-graph) · [Algorithm catalog](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md) · [API reference](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
 
 ## Quick start
 
@@ -23,53 +23,70 @@ if let rides = trains.unweightedDistance(from: "London", to: "Rome") {
 }
 ```
 
-In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package dependency and select the **Graphs** product. With Swift Package Manager, add these entries to your package and target dependencies.
+This example works with **0.8.0**. In the [current checkout](#using-optional-features), run [`swift run QuickStart`](Snippets/QuickStart.swift) and try the examples below.
+
+## What can you do with a graph?
+
+| Start with a question | Ask it in Swift |
+| --- | --- |
+| [How do I skip a closed station?](#close-a-station-and-watch-the-search) | `trips.filterVertices { $0 != "Junction" }` |
+| [Which cells can I walk on?](#navigate-a-maze) | `GridGraph.cells(in: map) { $0 != "#" }` |
+| [What if Core changes?](#build-independent-modules-in-parallel) | `modules.reversed().reachableVertices(from: "Core")` |
+| [Which tasks can run together?](#build-independent-modules-in-parallel) | `build.topologicalGenerations()` |
+| [How do I turn cold into warm?](#change-one-letter-at-a-time) | `ladder.shortestPath(from: "cold", to: "warm")` |
+| [Can everyone find a partner?](#pair-up-the-whole-group) | `friends.maximumMatching(using: .blossom())` |
+| [Which roads are bridges?](#connectivity-and-dependencies) | `roads.undirected().articulationPoints().bridges` |
+| [Can I draw K₃,₃ without crossings?](#graph-families-and-bipartite-matching) | `CompleteGraph(m: 3, n: 3).isPlanar()` |
+
+## One timetable, three routes
+
+You’re heading to the airport. **Go direct, save 20 minutes, or pay half the fare?** On [the same timetable](Snippets/TrainCosts.swift), only the `weight` argument changes.
 
 ```swift
-// Package dependencies
-.package(url: "https://github.com/tevelee/swift-graphs.git", exact: "0.8.0")
-// Target dependencies
-.product(name: "Graphs", package: "swift-graphs")
+let fewest = trips.shortestPath(from: "Center", to: "Airport")
+let fastest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.minutes))
+let cheapest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.fare))
 ```
 
-This example works with **0.8.0**. [Follow the installation guide](Sources/Graphs/Graphs.docc/GettingStarted.md) or run [`swift run QuickStart`](Snippets/QuickStart.swift) from the repository root.
+| Goal | Route | Time | Fare |
+| --- | --- | ---: | ---: |
+| Fewest rides | Center → Airport | 45 min | $8 |
+| Fastest | Center → Junction → Airport | **25 min** | $12 |
+| Cheapest | Center → Harbor → Airport | 55 min | **$4** |
 
-## Routes and pathfinding
+### Use your own edge type
 
-The rest of the README uses the **current checkout**, including APIs added after 0.8.0. Run the linked snippets from the repository root. To use the checkout in another package, see [optional features](#using-optional-features).
-
-### Save 20 minutes with one transfer
-
-The direct train takes **45 minutes**. Going via Junction takes **25**. One key path changes the question from “How few rides?” to “How fast?”
+Put this timetable above the three calls, or run the complete example with `swift run TrainCosts`. `EdgeProtocol` needs a source and a destination. The other fields are yours.
 
 ```swift
 import Graphs
 
 struct Train: EdgeProtocol {
     let source, destination: String
-    let minutes: UInt
+    let minutes, fare: UInt
 }
 
 let trips = InlineGraph(edges: [
-    Train(source: "Center", destination: "Airport", minutes: 45),
-    Train(source: "Center", destination: "Junction", minutes: 10),
-    Train(source: "Junction", destination: "Airport", minutes: 15),
+    Train(source: "Center", destination: "Airport", minutes: 45, fare: 8),
+    Train(source: "Center", destination: "Junction", minutes: 10, fare: 5),
+    Train(source: "Junction", destination: "Airport", minutes: 15, fare: 7),
+    Train(source: "Center", destination: "Harbor", minutes: 30, fare: 2),
+    Train(source: "Harbor", destination: "Airport", minutes: 25, fare: 2),
 ])
+```
 
-let fewest = trips.shortestPath(from: "Center", to: "Airport")
-let fastest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.minutes))
-if let fewest, let fastest {
-    print(fewest.vertices)  // ["Center", "Airport"]
-    print(fastest.vertices)  // ["Center", "Junction", "Airport"]
+Without a weight, `shortestPath` uses breadth-first search. Pass a nonnegative cost and it uses Dijkstra. Both fields are `UInt`, so the compiler can guarantee that neither is negative. The path gives you the stations **and the original trains**.
+
+```swift
+if let fastest {
+    print(fastest.vertices.joined(separator: " → "))  // Center → Junction → Airport
+    print(fastest.edges.reduce(0) { $0 + $1.minutes })  // 25
 }
 ```
 
-The first call uses breadth-first search. The second uses Dijkstra. A `UInt` travel time guarantees a nonnegative cost. See [choosing a cost](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md#choose-a-cost-by-where-the-data-lives) for signed values and property maps.
+### Close a station and watch the search
 
-<details>
-<summary><strong>What if Junction closes for the weekend?</strong></summary>
-
-Filter out the station for this query and watch which stops Dijkstra examines. The original timetable stays intact.
+Junction closes for the weekend. Filter it out for this query, then attach an observer to see which stops Dijkstra examines.
 
 ```swift
 let weekend = trips.filterVertices { $0 != "Junction" }
@@ -82,15 +99,13 @@ let minutes = weekend.shortestDistance(
 if let minutes { print(minutes) }  // 45
 ```
 
-The observer prints `Center` and `Airport`. Use [algorithm events](Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md) to trace a search or collect metrics.
+The observer prints `Center`, `Harbor`, then `Airport`. The direct train wins. The original timetable still includes Junction.
 
-</details>
+[More ways to read costs](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md#choose-a-cost-by-where-the-data-lives) · [Observe algorithm events](Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md)
 
-[`swift run TrainCosts`](Snippets/TrainCosts.swift)
+## Navigate a maze
 
-### Find a way around walls
-
-Walk from `S` to `E` in four directions. The corners are nine steps apart on an empty board. Here, the walls force a detour. `GridGraph.cells` skips the walls and A* uses Manhattan distance to estimate the remaining steps.
+Turn an array of strings into a walkable grid. A closure excludes the walls. A* uses the built-in Manhattan distance to estimate how many steps remain when you can move up, down, left or right.
 
 ```swift
 import Graphs
@@ -108,26 +123,40 @@ if let route {
 }
 ```
 
-[`swift run --traits GridGraph,Pathfinding GridRoute`](Snippets/GridRoute.swift)
-
-The [TrailMap app](Examples/Sources/TrailMap/TrailMap.swift) draws the route. Run `swift run --package-path Examples TrailMap` or pass your own map as one argument per row.
+The corners are nine steps apart on an empty board. The walls add four steps. The [TrailMap app](Examples/README.md#find-a-walk-around-blocked-cells) marks the shortest route with stars.
 
 ```text
-S**#..
-##*#..
-***#..
-*###.#
-*****E
-13 steps
+Map        Shortest route
+S..#..     S**#..
+##.#..     ##*#..
+...#..     ***#..
+.###.#     *###.#
+.....E     *****E
 ```
+
+[Run A*](Snippets/GridRoute.swift) · `swift run --traits GridGraph,Pathfinding GridRoute`
+
+[Draw your own maze](Examples/Sources/TrailMap/TrailMap.swift) · `swift run --package-path Examples TrailMap 'S#E' '...'`
 
 ## API showcase
 
-Six cities, seven one-way roads, and three ways to get from San Francisco to Denver. Use the same network to plan a trip, find a bottleneck, or estimate shipping costs.
+**Which way would you drive from San Francisco to Denver?** The highlighted route saves 15 miles over the route with the fewest stops. Every route shares the same bottleneck. The numbers on the roads are miles.
 
-[Traversal](#traversal-and-views) · [Shortest paths](#shortest-paths-and-alternatives) · [Connectivity](#connectivity-and-dependencies) · [Spanning trees and flow](#spanning-trees-cuts-and-flow) · [Network analysis](#coloring-cliques-and-centrality)
+```mermaid
+flowchart LR
+    SF([SF]) -->|380| LA([LA])
+    SF -->|570| V([Vegas])
+    LA -->|120| SD([San Diego])
+    LA -->|270| V
+    SD -->|355| P([Phoenix])
+    V -->|300| P
+    P -->|600| D([Denver])
+    linkStyle 0,2,4,6 stroke:#0d9488,stroke-width:3px
+```
 
-Run [`swift run --traits Full CityNetwork`](Snippets/CityNetwork.swift) for the complete example. The following blocks share the same `roads` graph. City names are the vertex IDs. Each edge stores its length in miles as a `UInt`.
+[Traversal and views](#traversal-and-views) · [Shortest paths](#shortest-paths-and-alternatives) · [Connectivity](#connectivity-and-dependencies) · [Spanning trees and flow](#spanning-trees-cuts-and-flow) · [Network analysis](#coloring-cliques-and-centrality) · [Graph models](#graph-models-and-products)
+
+[Run the full network](Snippets/CityNetwork.swift) with `swift run --traits Full CityNetwork`. The following blocks share the same `roads` graph. City names are the vertex IDs. Each one-way road stores its length in miles.
 
 ```swift
 import Graphs
@@ -174,6 +203,22 @@ print(inbound.reachableVertices(from: "Denver").count)  // 6
 print(twoWay.isConnected())  // true
 ```
 
+### Search for a condition
+
+You need a charging station, and the roads into Vegas are closed. Pass a predicate in place of a fixed destination. Breadth-first search finds an available charger in the fewest hops.
+
+```swift
+let chargers: Set = ["Vegas", "San Diego"]
+let chargingStop = roads.shortestPath(
+    from: "SF",
+    until: chargers.contains,
+    using: .bfs().allowingTraversal { _, city in city != "Vegas" }
+)
+if let chargingStop {
+    print(chargingStop.vertices)  // ["SF", "LA", "San Diego"]
+}
+```
+
 ### Shortest paths and alternatives
 
 The route with the fewest stops goes through Vegas. The shortest route adds a stop and saves 15 miles. Yen’s algorithm returns all three options in order.
@@ -183,7 +228,11 @@ The route with the fewest stops goes through Vegas. The shortest route adds a st
 let fewestStops = roads.shortestPath(from: "SF", to: "Denver")
 let shortest = roads.shortestPath(from: "SF", to: "Denver", weight: miles)
 let distance = roads.shortestDistance(from: "SF", to: "Denver", using: .dijkstra(weight: miles))
-let bidirectional = roads.shortestPath(from: "SF", to: "Denver", using: .bidirectionalDijkstra(weight: miles))
+let bidirectional = roads.shortestPath(
+    from: "SF",
+    to: "Denver",
+    using: .bidirectionalDijkstra(weight: miles)
+)
 let options = roads.kShortestPaths(from: "SF", to: "Denver", k: 3, using: .yen(weight: miles))
 
 for route in options {
@@ -269,8 +318,16 @@ Now give each road capacity for ten trucks per day. All traffic into Denver shar
 // Flow and shipping costs
 let capacity = CostDefinition<Network, Int>.uniform(10)
 let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacityCost: capacity))
-let edmondsKarp = roads.maximumFlow(from: "SF", to: "Denver", using: .edmondsKarp(capacityCost: capacity))
-let fordFulkerson = roads.maximumFlow(from: "SF", to: "Denver", using: .fordFulkerson(capacityCost: capacity))
+let edmondsKarp = roads.maximumFlow(
+    from: "SF",
+    to: "Denver",
+    using: .edmondsKarp(capacityCost: capacity)
+)
+let fordFulkerson = roads.maximumFlow(
+    from: "SF",
+    to: "Denver",
+    using: .fordFulkerson(capacityCost: capacity)
+)
 print(trucks.flowValue, trucks.minCutEdges.count)  // 10 1
 
 let shipment = roads.minimumCostFlow(
@@ -308,7 +365,9 @@ if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
 
 ## Graph models and products
 
-Run [`swift run --traits Full GraphModels`](Snippets/GraphModels.swift) for the second program. It generates graphs, combines them, and saves an adjacency list with custom properties.
+[Run the graph models](Snippets/GraphModels.swift) with `swift run --traits Full GraphModels`. Start with a familiar graph, combine it with another one, then use the same search APIs on the result.
+
+[Families and matching](#graph-families-and-bipartite-matching) · [Products](#graph-products) · [Tours](#eulerian-and-hamiltonian-tours) · [Isomorphism](#isomorphism-and-random-graphs) · [Custom properties and JSON](#custom-properties-and-serialization)
 
 ### Graph families and bipartite matching
 
@@ -425,7 +484,7 @@ try formatter.read(
 print(copy.edges().map { copy[$0][Miles.self] })  // [380]
 ```
 
-## More examples
+## Puzzles, build tools and matching
 
 ### Change one letter at a time
 
@@ -471,7 +530,20 @@ UI + Network
 App
 ```
 
-Try adding `("App", "Core")` to see the cycle. If you already store module imports in the opposite direction, [reverse the graph to find what needs rebuilding](Snippets/ModuleDependencies.swift).
+Try adding `("App", "Core")` to see the cycle. If your edges point from a module to its imports, reverse the graph to see who depends on Core. Here’s the [complete rebuild example](Snippets/ModuleDependencies.swift).
+
+```swift
+import Graphs
+
+struct Module { var version: Int }
+var modules = KeyedGraph<String, Module, Void>()
+modules["App"] = Module(version: 1)
+modules["Core"] = Module(version: 4)
+modules.addEdge(from: "App", to: "Core", value: ())
+modules["Core"]?.version = 5
+let affected = modules.reversed().reachableVertices(from: "Core")
+print(affected.sorted())  // ["App", "Core"]
+```
 
 [`swift run BuildOrder`](Snippets/BuildOrder.swift)
 
@@ -510,9 +582,23 @@ Compare [identity, mutation and storage](Sources/Graphs/Graphs.docc/Concepts/Cho
 
 A connection is directed. `isConnected()` asks whether the network holds together when direction is ignored. A route follows the arrows. For two-way travel over a single stored link, use `undirected()` on a graph with incoming access, such as `KeyedGraph`. See [the one-way street example](Snippets/OneWayStreet.swift).
 
+
+## Installation
+
+In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package dependency and select the **Graphs** product. With Swift Package Manager, add these entries to your package and target dependencies.
+
+```swift
+// Package dependencies
+.package(url: "https://github.com/tevelee/swift-graphs.git", exact: "0.8.0")
+// Target dependencies
+.product(name: "Graphs", package: "swift-graphs")
+```
+
+[Follow the getting started guide](Sources/Graphs/Graphs.docc/GettingStarted.md) for a complete package manifest.
+
 ## Using optional features
 
-On Swift 6.2 and later the defaults include `Pathfinding` and `Connectivity` alongside the core graph types and traversal APIs. A caller with a Swift 6.2 package manifest can opt in to more.
+Run the examples from the root of this checkout. For a local dependency, use a Swift 6.2 or newer manifest to choose traits. This adds grids to the default `Pathfinding` and `Connectivity` traits.
 
 ```swift
 .package(name: "swift-graphs", path: "../swift-graphs", traits: [.defaults, "GridGraph"])
