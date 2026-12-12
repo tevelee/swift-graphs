@@ -2,7 +2,7 @@
     extension MaxFlowAlgorithm {
         /// Creates a Dinic's maximum flow algorithm.
         ///
-        /// - Parameter capacity: The capacity cost definition for edge capacities.
+        /// - Parameter capacityCost: The capacity cost definition for edge capacities.
         /// - Returns: A Dinic's maximum flow algorithm instance.
         @inlinable
         public static func dinic<Graph, Flow>(

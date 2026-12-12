@@ -2,7 +2,7 @@
     extension SearchAlgorithm {
         /// Creates a Dijkstra search algorithm.
         ///
-        /// - Parameter weight: The cost definition for edge weights.
+        /// - Parameter edgeWeight: The cost definition for edge weights.
         /// - Returns: A Dijkstra search algorithm instance.
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(

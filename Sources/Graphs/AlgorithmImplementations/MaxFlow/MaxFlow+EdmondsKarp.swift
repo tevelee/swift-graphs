@@ -2,7 +2,7 @@
     extension MaxFlowAlgorithm {
         /// Creates an Edmonds-Karp maximum flow algorithm.
         ///
-        /// - Parameter capacity: The capacity cost definition for edge capacities.
+        /// - Parameter capacityCost: The capacity cost definition for edge capacities.
         /// - Returns: An Edmonds-Karp maximum flow algorithm instance.
         @inlinable
         public static func edmondsKarp<Graph, Flow>(

@@ -2,7 +2,7 @@
     extension ShortestPathsForAllPairsAlgorithm {
         /// Creates a Johnson algorithm for computing all-pairs shortest paths.
         ///
-        /// - Parameter weight: The cost definition for edge weights.
+        /// - Parameter edgeWeight: The cost definition for edge weights.
         /// - Returns: A Johnson algorithm instance.
         @inlinable
         public static func johnson<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(

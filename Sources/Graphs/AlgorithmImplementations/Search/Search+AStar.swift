@@ -3,7 +3,7 @@
         /// Creates an A* search algorithm with custom cost calculation.
         ///
         /// - Parameters:
-        ///   - weight: The cost definition for edge weights
+        ///   - edgeWeight: The cost definition for edge weights
         ///   - heuristic: The heuristic function for estimating remaining cost
         ///   - calculateTotalCost: A function to combine g-score and h-score
         /// - Returns: An A* search algorithm
@@ -29,7 +29,7 @@
         /// Creates an A* search algorithm with simple addition for cost calculation.
         ///
         /// - Parameters:
-        ///   - weight: The cost definition for edge weights
+        ///   - edgeWeight: The cost definition for edge weights
         ///   - heuristic: The heuristic function for estimating remaining cost
         /// - Returns: An A* search algorithm
         @inlinable

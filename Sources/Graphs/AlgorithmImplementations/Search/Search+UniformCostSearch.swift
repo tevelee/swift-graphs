@@ -2,7 +2,7 @@
     extension SearchAlgorithm {
         /// Creates a uniform cost search algorithm.
         ///
-        /// - Parameter weight: The cost definition for edge weights.
+        /// - Parameter edgeWeight: The cost definition for edge weights.
         /// - Returns: A uniform cost search algorithm instance.
         @inlinable
         public static func uniformCostSearch<Graph, EdgeWeight: NonnegativeWeight>(
