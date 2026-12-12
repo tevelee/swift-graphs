@@ -94,11 +94,13 @@ final class LeftRightPlanarity {
             }
         }
 
-        // Phase 1 - orientation.
+        // Phase 1 - orientation. Each phase keeps its path in an array and, for each vertex, the position of the
+        // next edge to follow, so a long path does not overflow the call stack.
+        var next = Array(repeating: 0, count: n)
         for v in 0 ..< n where height[v] == -1 {
             height[v] = 0
             roots.append(v)
-            orient(v)
+            orient(from: v, next: &next)
         }
 
         // Order each vertex's outgoing darts by nesting depth.
@@ -107,7 +109,8 @@ final class LeftRightPlanarity {
         }
 
         // Phase 2 - testing.
-        for root in roots where !test(root) {
+        next = Array(repeating: 0, count: n)
+        for root in roots where !test(from: root, next: &next) {
             planarResult = false
             return false
         }
@@ -123,12 +126,20 @@ final class LeftRightPlanarity {
         return (0 ..< n).map { rotation(of: $0) }
     }
 
-    private func orient(_ v: Int) {
-        let parent = parentEdge[v]
-        for w in adj[v] {
-            let key = pairKey(v, w)
-            if orientedPairs.contains(key) { continue }
-            orientedPairs.insert(key)
+    /// Visits everything joined to `root` depth-first, directs each edge the way it is first followed,
+    /// and records how far up the search tree each one leads back.
+    private func orient(from root: Int, next: inout [Int]) {
+        var path = [root]
+        while let v = path.last {
+            guard next[v] < adj[v].count else {
+                path.removeLast()
+                // The tree edge into v now knows the low points of everything below it.
+                if let e = parentEdge[v] { recordNesting(of: e) }
+                continue
+            }
+            let w = adj[v][next[v]]
+            next[v] += 1
+            guard orientedPairs.insert(pairKey(v, w)).inserted else { continue }
 
             let vw = Dart(v, w)
             orientedAdj[v].append(vw)
@@ -138,66 +149,86 @@ final class LeftRightPlanarity {
             if height[w] == -1 {  // tree edge
                 parentEdge[w] = vw
                 height[w] = height[v] + 1
-                orient(w)
+                path.append(w)
             } else {  // back edge
                 lowpt[vw] = height[w]
-            }
-
-            nestingDepth[vw] = 2 * lowpt[vw]!
-            if lowpt2[vw]! < height[v] {  // chordal
-                nestingDepth[vw]! += 1
-            }
-
-            if let e = parent {
-                if lowpt[vw]! < lowpt[e]! {
-                    lowpt2[e] = min(lowpt[e]!, lowpt2[vw]!)
-                    lowpt[e] = lowpt[vw]!
-                } else if lowpt[vw]! > lowpt[e]! {
-                    lowpt2[e] = min(lowpt2[e]!, lowpt[vw]!)
-                } else {
-                    lowpt2[e] = min(lowpt2[e]!, lowpt2[vw]!)
-                }
+                recordNesting(of: vw)
             }
         }
     }
 
-    private func test(_ v: Int) -> Bool {
-        let parent = parentEdge[v]
-        let firstEdge = orderedAdj[v].first
-        for ei in orderedAdj[v] {
+    /// Sets the nesting depth of an oriented edge and passes its low points on to the tree edge above it.
+    private func recordNesting(of vw: Dart) {
+        let v = vw.u
+        nestingDepth[vw] = 2 * lowpt[vw]!
+        if lowpt2[vw]! < height[v] {  // chordal
+            nestingDepth[vw]! += 1
+        }
+
+        if let e = parentEdge[v] {
+            if lowpt[vw]! < lowpt[e]! {
+                lowpt2[e] = min(lowpt[e]!, lowpt2[vw]!)
+                lowpt[e] = lowpt[vw]!
+            } else if lowpt[vw]! > lowpt[e]! {
+                lowpt2[e] = min(lowpt2[e]!, lowpt[vw]!)
+            } else {
+                lowpt2[e] = min(lowpt2[e]!, lowpt2[vw]!)
+            }
+        }
+    }
+
+    /// Follows the oriented edges from `root` in nesting order. Returns `false` at the first unavoidable crossing.
+    private func test(from root: Int, next: inout [Int]) -> Bool {
+        var path = [root]
+        while let v = path.last {
+            guard next[v] < orderedAdj[v].count else {
+                path.removeLast()
+                if let e = parentEdge[v] {
+                    finishSubtree(below: e)
+                    if !mergeReturnEdges(of: e) { return false }
+                }
+                continue
+            }
+            let ei = orderedAdj[v][next[v]]
+            next[v] += 1
             stackBottom[ei] = stack.count
 
             if ei == parentEdge[ei.v] {  // tree edge
-                if !test(ei.v) { return false }
+                path.append(ei.v)
             } else {  // back edge
                 lowptEdge[ei] = ei
                 stack.append(ConflictPair(left: Interval(), right: Interval(low: ei, high: ei)))
-            }
-
-            if lowpt[ei]! < height[v] {
-                if ei == firstEdge {
-                    if let e = parent { lowptEdge[e] = lowptEdge[ei]! }
-                } else if !addConstraints(ei, parent!) {
-                    return false
-                }
-            }
-        }
-
-        if let e = parent {
-            let u = e.u
-            trimBackEdges(u)
-            if lowpt[e]! < height[u] {
-                let top = stack[stack.count - 1]
-                let hl = top.left.high
-                let hr = top.right.high
-                if let hl, hr == nil || lowpt[hl]! > lowpt[hr!]! {
-                    ref[e] = hl
-                } else {
-                    ref[e] = hr
-                }
+                if !mergeReturnEdges(of: ei) { return false }
             }
         }
         return true
+    }
+
+    /// Drops the return edges that end at the upper end of tree edge `e`, and decides on which side `e` lies.
+    private func finishSubtree(below e: Dart) {
+        let u = e.u
+        trimBackEdges(u)
+        if lowpt[e]! < height[u] {
+            let top = stack[stack.count - 1]
+            let hl = top.left.high
+            let hr = top.right.high
+            if let hl, hr == nil || lowpt[hl]! > lowpt[hr!]! {
+                ref[e] = hl
+            } else {
+                ref[e] = hr
+            }
+        }
+    }
+
+    /// Combines the return edges of `ei` with those of the edges tested before it at the same vertex.
+    private func mergeReturnEdges(of ei: Dart) -> Bool {
+        let v = ei.u
+        guard lowpt[ei]! < height[v] else { return true }
+        if ei == orderedAdj[v].first {
+            if let e = parentEdge[v] { lowptEdge[e] = lowptEdge[ei]! }
+            return true
+        }
+        return addConstraints(ei, parentEdge[v]!)
     }
 
     private func conflicting(_ interval: Interval, _ b: Dart) -> Bool {
@@ -326,19 +357,28 @@ final class LeftRightPlanarity {
             }
         }
 
+        var next = Array(repeating: 0, count: n)
         for root in roots {
-            embed(root)
+            embed(from: root, next: &next)
         }
     }
 
-    private func embed(_ v: Int) {
-        for ei in orderedAdj[v] {
+    /// Adds the incoming half-edges of everything below `root`, depth-first in signed nesting order.
+    private func embed(from root: Int, next: inout [Int]) {
+        var path = [root]
+        while let v = path.last {
+            guard next[v] < orderedAdj[v].count else {
+                path.removeLast()
+                continue
+            }
+            let ei = orderedAdj[v][next[v]]
+            next[v] += 1
             let w = ei.v
             if ei == parentEdge[w] {  // tree edge
                 addHalfEdgeFirst(w, v)
                 leftRef[v] = w
                 rightRef[v] = w
-                embed(w)
+                path.append(w)
             } else {  // back edge
                 if (side[ei] ?? 1) == 1 {
                     addHalfEdgeCW(w, v, after: rightRef[w])

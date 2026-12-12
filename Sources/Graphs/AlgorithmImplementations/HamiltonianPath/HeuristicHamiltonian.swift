@@ -161,23 +161,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            var path: [Graph.VertexDescriptor] = [source]
-            var visited: Set<Graph.VertexDescriptor> = [source]
-            observation?.receive(.vertexAddedToPath(source))
-
-            if backtrackPathWithHeuristic(
-                current: source,
-                path: &path,
-                visited: &visited,
-                target: nil,
-                in: graph,
-                observation: observation
-            ) {
-                let dest = path.last ?? source
-                return buildPath(from: path, source: source, destination: dest, in: graph)
-            }
-
-            return nil
+            search(for: .path, in: graph, observation: observation).run(from: source)
         }
 
         @usableFromInline
@@ -187,22 +171,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            var path: [Graph.VertexDescriptor] = [source]
-            var visited: Set<Graph.VertexDescriptor> = [source]
-            observation?.receive(.vertexAddedToPath(source))
-
-            if backtrackPathWithHeuristic(
-                current: source,
-                path: &path,
-                visited: &visited,
-                target: destination,
-                in: graph,
-                observation: observation
-            ) {
-                return buildPath(from: path, source: source, destination: destination, in: graph)
-            }
-
-            return nil
+            search(for: .pathEnding(at: destination), in: graph, observation: observation).run(from: source)
         }
 
         @usableFromInline
@@ -211,140 +180,32 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            var path: [Graph.VertexDescriptor] = [source]
-            var visited: Set<Graph.VertexDescriptor> = [source]
-            observation?.receive(.vertexAddedToPath(source))
-
-            if backtrackCycleWithHeuristic(
-                current: source,
-                path: &path,
-                visited: &visited,
-                start: source,
-                in: graph,
-                observation: observation
-            ) {
-                // Add the starting vertex at the end to complete the cycle
-                path.append(source)
-                observation?.receive(.vertexAddedToPath(source))
-                return buildPath(from: path, source: source, destination: source, in: graph)
-            }
-
-            return nil
+            search(for: .cycle, in: graph, observation: observation).run(from: source)
         }
 
-        private func backtrackPathWithHeuristic(
-            current: Graph.VertexDescriptor,
-            path: inout [Graph.VertexDescriptor],
-            visited: inout Set<Graph.VertexDescriptor>,
-            target: Graph.VertexDescriptor?,
+        private func search(
+            for goal: HamiltonianSearch<Graph>.Goal,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> Bool {
-            let vertices = Array(graph.vertices())
-
-            // If we have a target and reached it, check if all vertices are visited
-            if let target = target, current == target {
-                return visited.count == vertices.count
-            }
-
-            // If no target, check if all vertices are visited
-            if target == nil && visited.count == vertices.count {
-                return true
-            }
-
-            // Get unvisited neighbors and apply heuristic
-            let unvisitedNeighbors = graph.successors(of: current).filter { !visited.contains($0) }
-            let orderedNeighbors = applyHeuristic(to: unvisitedNeighbors, in: graph)
-
-            // Try neighbors in heuristic order
-            for neighbor in orderedNeighbors {
-                observation?.receive(.vertexExamined(neighbor))
-
-                // Examine edges to neighbors
-                for edge in graph.outgoingEdges(of: current) {
-                    if graph.destination(of: edge) == neighbor {
-                        observation?.receive(.edgeExamined(edge))
+        ) -> HamiltonianSearch<Graph> {
+            HamiltonianSearch(
+                graph: graph,
+                goal: goal,
+                choices: { vertex, visited in
+                    applyHeuristic(to: graph.successors(of: vertex).filter { !visited.contains($0) }, in: graph)
+                },
+                receive: observation.map { observation in
+                    { event in
+                        switch event {
+                            case .vertexExamined(let vertex): observation.receive(.vertexExamined(vertex))
+                            case .edgeExamined(let edge): observation.receive(.edgeExamined(edge))
+                            case .vertexAddedToPath(let vertex): observation.receive(.vertexAddedToPath(vertex))
+                            case .vertexRemovedFromPath(let vertex): observation.receive(.vertexRemovedFromPath(vertex))
+                            case .vertexBacktracked(let vertex): observation.receive(.vertexBacktracked(vertex))
+                        }
                     }
                 }
-
-                path.append(neighbor)
-                visited.insert(neighbor)
-                observation?.receive(.vertexAddedToPath(neighbor))
-
-                if backtrackPathWithHeuristic(
-                    current: neighbor,
-                    path: &path,
-                    visited: &visited,
-                    target: target,
-                    in: graph,
-                    observation: observation
-                ) {
-                    return true
-                }
-
-                // Backtrack
-                path.removeLast()
-                visited.remove(neighbor)
-                observation?.receive(.vertexRemovedFromPath(neighbor))
-                observation?.receive(.vertexBacktracked(neighbor))
-            }
-
-            return false
-        }
-
-        private func backtrackCycleWithHeuristic(
-            current: Graph.VertexDescriptor,
-            path: inout [Graph.VertexDescriptor],
-            visited: inout Set<Graph.VertexDescriptor>,
-            start: Graph.VertexDescriptor,
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>?
-        ) -> Bool {
-            let vertices = Array(graph.vertices())
-
-            // If all vertices visited, check if we can return to start
-            if visited.count == vertices.count {
-                return graph.successors(of: current).contains(start)
-            }
-
-            // Get unvisited neighbors and apply heuristic
-            let unvisitedNeighbors = graph.successors(of: current).filter { !visited.contains($0) }
-            let orderedNeighbors = applyHeuristic(to: unvisitedNeighbors, in: graph)
-
-            // Try neighbors in heuristic order
-            for neighbor in orderedNeighbors {
-                observation?.receive(.vertexExamined(neighbor))
-
-                // Examine edges to neighbors
-                for edge in graph.outgoingEdges(of: current) {
-                    if graph.destination(of: edge) == neighbor {
-                        observation?.receive(.edgeExamined(edge))
-                    }
-                }
-
-                path.append(neighbor)
-                visited.insert(neighbor)
-                observation?.receive(.vertexAddedToPath(neighbor))
-
-                if backtrackCycleWithHeuristic(
-                    current: neighbor,
-                    path: &path,
-                    visited: &visited,
-                    start: start,
-                    in: graph,
-                    observation: observation
-                ) {
-                    return true
-                }
-
-                // Backtrack
-                path.removeLast()
-                visited.remove(neighbor)
-                observation?.receive(.vertexRemovedFromPath(neighbor))
-                observation?.receive(.vertexBacktracked(neighbor))
-            }
-
-            return false
+            )
         }
 
         private func applyHeuristic(
@@ -368,49 +229,6 @@
                         graph.outDegree(of: $0) < graph.outDegree(of: $1)
                     }
             }
-        }
-
-        private func buildPath(
-            from path: [Graph.VertexDescriptor],
-            source: Graph.VertexDescriptor,
-            destination: Graph.VertexDescriptor,
-            in graph: Graph
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            guard path.count > 0, let pathFirst = path.first, let pathLast = path.last else { return nil }
-
-            // Handle single vertex case
-            if path.count == 1 {
-                return Path(
-                    source: pathFirst,
-                    destination: pathFirst,
-                    vertices: path,
-                    edges: []
-                )
-            }
-
-            var edges: [Graph.EdgeDescriptor] = []
-
-            for i in 0 ..< (path.count - 1) {
-                let from = path[i]
-                let to = path[i + 1]
-
-                // Find edge between from and to
-                guard
-                    let edge = graph.outgoingEdges(of: from).first(where: {
-                        graph.destination(of: $0) == to
-                    })
-                else {
-                    return nil  // Invalid path
-                }
-                edges.append(edge)
-            }
-
-            return Path(
-                source: pathFirst,
-                destination: pathLast,
-                vertices: path,
-                edges: edges
-            )
         }
     }
 

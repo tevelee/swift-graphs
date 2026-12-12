@@ -217,26 +217,37 @@
                 observation?.receive(.blockingFlowSearchStarted)
                 if network.source == network.sink { break }
                 var current = Array(repeating: 0, count: levels.count)
-                func pushPath(from vertex: Int, limit: Flow?) -> Flow {
-                    if vertex == network.sink { return limit ?? .zero }
-                    while current[vertex] < network.outgoing[vertex].count {
-                        let arc = network.outgoing[vertex][current[vertex]]
-                        let next = network.destination[arc]
-                        let residual = network.capacity[arc]
-                        if residual > .zero && levels[next] == levels[vertex] + 1 {
-                            let pushed = pushPath(from: next, limit: limit.map { min($0, residual) } ?? residual)
-                            if pushed > .zero {
-                                network.push(pushed, through: arc)
-                                observation?.receive(.flowUpdated(.init(edge: network.originals[arc / 2], flow: pushed)))
-                                return pushed
+                /// Finds one path to the sink along increasing levels and fills it. Returns zero when none is left.
+                func pushPath() -> Flow {
+                    var path: [Int] = []
+                    var vertex = network.source
+                    while vertex != network.sink {
+                        if current[vertex] < network.outgoing[vertex].count {
+                            let arc = network.outgoing[vertex][current[vertex]]
+                            let next = network.destination[arc]
+                            if network.capacity[arc] > .zero && levels[next] == levels[vertex] + 1 {
+                                path.append(arc)
+                                vertex = next
+                            } else {
+                                current[vertex] += 1
                             }
+                        } else if let arc = path.popLast() {
+                            // Nothing leads on from here, so the vertex before it tries its next arc.
+                            vertex = network.destination[arc ^ 1]
+                            current[vertex] += 1
+                        } else {
+                            return .zero
                         }
-                        current[vertex] += 1
                     }
-                    return .zero
+                    guard let pushed = path.lazy.map({ network.capacity[$0] }).min() else { return .zero }
+                    for arc in path.reversed() {
+                        network.push(pushed, through: arc)
+                        observation?.receive(.flowUpdated(.init(edge: network.originals[arc / 2], flow: pushed)))
+                    }
+                    return pushed
                 }
                 while !graph.hasRunOut {
-                    let flow = pushPath(from: network.source, limit: nil)
+                    let flow = pushPath()
                     if flow == .zero { break }
                     total += flow
                 }

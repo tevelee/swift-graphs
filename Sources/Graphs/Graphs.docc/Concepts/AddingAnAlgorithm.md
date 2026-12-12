@@ -98,6 +98,10 @@ let forwarded = stops.traverse(from: start, using: FirstHop())
 
 The explicit traversal and path overloads use the supplied strategy’s constraints. The default depth-first traversal needs hashable vertices to track visits.
 
+### Support long paths
+
+Keep a search's path in an array instead of calling a function once per vertex. A task can run on a thread with a 512 KB stack, which a recursive search overflows on a path of a few hundred vertices. Add the algorithm to `DeepGraphTests`, which runs on a stack of that size.
+
 ### Support cancellation
 
 `withTaskCancellation` stops an algorithm by ending the vertex and edge sequences it reads, possibly between any two elements. An algorithm that reads the graph as it goes needs no extra code. List the vertices once and keep them, because a second listing can be shorter. An algorithm that copies the graph first checks `graph.hasRunOut` between rounds and returns what it has. Add the algorithm to the list in `CancellationTests`, which cancels it at every point.

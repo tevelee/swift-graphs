@@ -97,37 +97,37 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         return isBipartite
     }
 
+    /// Colors everything joined to `source` depth-first, and stops at the first edge whose ends share a color.
+    ///
+    /// Keeps the incidences left to follow in an array, so a long path does not overflow the call stack.
     @usableFromInline
     func dfsBipartiteCheck(
-        from vertex: Graph.VertexDescriptor,
+        from source: Graph.VertexDescriptor,
         in graph: Graph,
         incoming: [Vertex: [(edge: Edge, neighbor: Vertex)]],
         color: inout [Graph.VertexDescriptor: Int],
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        guard let currentColor = color[vertex] else { return false }
-        let nextColor = currentColor == 1 ? 2 : 1
+        observation?.receive(.vertexExamined(source))
+        var path = [source]
+        var remaining = [graph.weakIncidences(of: source, incoming: incoming).makeIterator()]
 
-        observation?.receive(.vertexExamined(vertex))
-
-        // Check all neighbors
-        for (edge, neighbor) in graph.weakIncidences(of: vertex, incoming: incoming) {
+        while let vertex = path.last, let currentColor = color[vertex] {
+            guard let (edge, neighbor) = remaining[remaining.count - 1].next() else {
+                path.removeLast()
+                remaining.removeLast()
+                continue
+            }
             observation?.receive(.edgeExamined(edge))
 
             if color[neighbor] == nil {
-                // Neighbor is uncolored, assign opposite color and recurse
+                // Neighbor is uncolored, assign opposite color and continue from it
+                let nextColor = currentColor == 1 ? 2 : 1
                 color[neighbor] = nextColor
                 observation?.receive(.colorAssigned(.init(vertex: neighbor, color: nextColor)))
-
-                if !dfsBipartiteCheck(
-                    from: neighbor,
-                    in: graph,
-                    incoming: incoming,
-                    color: &color,
-                    observation: observation
-                ) {
-                    return false
-                }
+                observation?.receive(.vertexExamined(neighbor))
+                path.append(neighbor)
+                remaining.append(graph.weakIncidences(of: neighbor, incoming: incoming).makeIterator())
             } else if color[neighbor] == currentColor {
                 // Neighbor has same color as current vertex
                 // This violates bipartite property
