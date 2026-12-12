@@ -151,7 +151,7 @@ extension Record {
     }
 }
 
-package struct NamedCase {
+package struct NamedCase: Codable {
     package let name: String
     package let record: Record
 

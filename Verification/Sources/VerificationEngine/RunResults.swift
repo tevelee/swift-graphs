@@ -15,6 +15,7 @@ struct CaseResult: Encodable {
 
 struct Row: Encodable {
     let operation: String
+    var discovery = DiscoveryRun()
     private(set) var replayResults: [CaseResult] = []
     private(set) var generated = 0
     private(set) var generatedFailures = 0
@@ -37,7 +38,7 @@ struct Row: Encodable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case operation, replays, generated, failed, replayResults, generatedFailures, firstGeneratedFailure
+        case operation, replays, generated, failed, replayResults, generatedFailures, firstGeneratedFailure, featureHits, featurePairs, mutations
     }
 
     func encode(to encoder: Encoder) throws {
@@ -48,6 +49,11 @@ struct Row: Encodable {
         try c.encode(failed, forKey: .failed)
         try c.encode(replayResults, forKey: .replayResults)
         try c.encode(generatedFailures, forKey: .generatedFailures)
+        if !discovery.hits.isEmpty {
+            try c.encode(discovery.hits, forKey: .featureHits)
+            try c.encode(discovery.pairCount, forKey: .featurePairs)
+            try c.encode(discovery.mutations, forKey: .mutations)
+        }
         try c.encodeIfPresent(firstGeneratedFailure, forKey: .firstGeneratedFailure)
     }
 }

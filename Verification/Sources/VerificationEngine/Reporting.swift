@@ -167,13 +167,15 @@ struct Report {
         return reduced
     }
 
-    func write(_ directory: URL, seed: UInt64?, rows: [Row], environment: [String: String] = ProcessInfo.processInfo.environment) throws {
+    func write(_ directory: URL, seed: UInt64?, rows: [Row], candidates: Int = 1, environment: [String: String] = ProcessInfo.processInfo.environment) throws {
         struct Document: Encodable {
             let revision, timestamp: String
             let seed: UInt64?
             let environment: [String: String]
             let operations: [Row]
             let findings: [ReportedFinding]
+            let candidates: Int
+            let discoveries: [NamedCase]
         }
         func metadata(_ args: [String]) -> String? {
             let process = Process()
@@ -199,7 +201,16 @@ struct Report {
         let sorted = findings.sorted { ($0.operation, $0.rule) < ($1.operation, $1.rule) }
         var toolchain = ["swift": swift]
         if let probeOverride { toolchain["externalProbe"] = probeOverride.path }
-        let doc = Document(revision: rev, timestamp: date, seed: seed, environment: toolchain, operations: rows, findings: sorted.map(ReportedFinding.init))
+        let doc = Document(
+            revision: rev,
+            timestamp: date,
+            seed: seed,
+            environment: toolchain,
+            operations: rows,
+            findings: sorted.map(ReportedFinding.init),
+            candidates: candidates,
+            discoveries: rows.flatMap { $0.discovery.examples }
+        )
         try encoded(doc, pretty: true).write(to: detail.appendingPathComponent("findings.json"), options: .atomic)
         try junitReport(rows: rows, seed: seed).write(to: detail.appendingPathComponent("junit.xml"), options: .atomic)
         func sourceLink(_ path: String) -> String {
@@ -227,6 +238,22 @@ struct Report {
             "\(failed) of \(rows.count) scenarios failed. \(sorted.count) distinct failing examples.", "", counts, "",
             (probeOverride == nil ? "Library revision" : "Verifier checkout") + " `\(rev)`. \(swift). Reported \(date).",
         ]
+        let classified = rows.filter { !$0.discovery.hits.isEmpty }
+        if !classified.isEmpty {
+            let pairCount = classified.reduce(0) { $0 + $1.discovery.pairCount }
+            let combinations = classified.reduce(0) { $0 + $1.discovery.examples.count }
+            lines += [
+                "", "## Input discovery", "",
+                "\(pairCount) feature pairs · \(combinations) distinct label sets across \(classified.count) scenarios · candidate pool size \(candidates).",
+                "", "<details><summary>Generated input features and counts</summary>", "",
+                "| Scenario | Pairs | Mutations selected | Features |", "|---|---:|---:|---|",
+            ]
+            for row in classified {
+                let features = row.discovery.hits.sorted { $0.key < $1.key }.map { "\($0.key) ×\($0.value)" }.joined(separator: ", ")
+                lines.append("| \(tableCell(row.operation)) | \(row.discovery.pairCount) | \(row.discovery.mutations) | \(tableCell(features)) |")
+            }
+            lines += ["", "</details>", ""]
+        }
         if let probeOverride { lines += ["", "External probe `\(probeOverride.path)`."] }
         for f in sorted {
             let g = f.input

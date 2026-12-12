@@ -1,5 +1,10 @@
 import Foundation
 
+private struct ReportCases: Decodable {
+    let findings: [Record]
+    let discoveries: [NamedCase]
+}
+
 private struct CaseKey: Hashable {
     let op: String
     let input: JSON
@@ -43,12 +48,20 @@ package func run(
     var records: [NamedCase] = []
     func include(_ suite: VerificationSuite, source: String) throws {
         for scenario in suite.scenarios { try registry.register(scenario) }
+        guard !options.generateOnly else { return }
         records += suite.cases.map { sample in
             NamedCase(name: sample.name.isEmpty ? source : "\(source) · \(sample.name)", record: sample.record)
         }
     }
+    func load(_ data: Data) throws -> VerificationSuite {
+        if let report = try? JSONDecoder().decode(ReportCases.self, from: data) {
+            let failures = report.findings.map { NamedCase(name: "finding · " + $0.operation, record: $0) }
+            return VerificationSuite(cases: failures + report.discoveries)
+        }
+        return try loadSuite(data)
+    }
     if options.replay == "-" {
-        do { try include(loadSuite(FileHandle.standardInput.readDataToEndOfFile()), source: "stdin") } catch {
+        do { try include(load(FileHandle.standardInput.readDataToEndOfFile()), source: "stdin") } catch {
             throw Usage("invalid case document in stdin: \(error)")
         }
     } else {
@@ -57,7 +70,7 @@ package func run(
             ?? ((caseDirectories + options.casePaths.map(url)).flatMap { try files(at: $0, required: true) } + files(at: corpus, required: false))
         var loaded: Set<URL> = []
         for path in paths where loaded.insert(path.resolvingSymlinksInPath()).inserted {
-            do { try include(loadSuite(Data(contentsOf: path)), source: path.lastPathComponent) } catch {
+            do { try include(load(Data(contentsOf: path)), source: path.lastPathComponent) } catch {
                 throw Usage("invalid case document \(path.path): \(error)")
             }
         }
@@ -138,11 +151,12 @@ package func run(
         for op in ops {
             guard let scenario = registry[op] else { throw Usage("unknown scenario \(op)") }
             var rng = Generator(state: runSeed ^ fingerprint(op.utf8))
+            var extra = Generator(state: runSeed ^ fingerprint(op.utf8) ^ 0xD1B5_4A32_D192_ED03)
             var found = Set<String>()
             var revisited = false
             var stopped = Set<String>()
             for i in 0 ..< options.examples {
-                let input = try scenario.generate(&rng)
+                let input = try rows[op]!.discovery.select(scenario, candidates: options.candidates, rng: &rng, extra: &extra)
                 let observation = try evaluate(op, input)
                 rows[op]!.recordGenerated(issue: observation.issue)
                 if options.verbosity == .verbose {
@@ -197,7 +211,7 @@ package func run(
         }
     }
     let ordered = ops.compactMap { rows[$0] }
-    try report.write(reportDir, seed: seed, rows: ordered)
+    try report.write(reportDir, seed: seed, rows: ordered, candidates: options.candidates)
     let failed = ordered.filter(\.failed)
     let failures = "\(failed.count) failing \(failed.count == 1 ? "scenario" : "scenarios")"
     print("\(RunTotals(ordered).description) · \(failures)" + (failed.isEmpty ? "" : " · " + failed.map(\.operation).joined(separator: ", ")))

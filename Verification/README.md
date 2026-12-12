@@ -18,7 +18,7 @@ With Swift 6.2 or newer, run the launcher from the repository root.
 Verification/run
 ```
 
-The launcher builds both executables with SwiftPM. Relative replay paths passed to the launcher are resolved from `Verification/`. The runner replays the checked-in suites and corpus, plus any local discoveries in `results/`, then explores fresh inputs for each selected scenario. Each edge has its own ID, including parallel edges with identical endpoints. The default generator draws up to seven vertices. Authored suites can specify up to eight. Sparse cases have up to 14 edges, and selected families also see dense simple graphs. Isolates, loops, capacities, costs, contraction orders and query endpoints are generated. Signed shortest-path inputs include both unrestricted weights for cycle detection and potential-adjusted weights for testing finite distances.
+The launcher builds both executables with SwiftPM. Relative replay paths passed to the launcher are resolved from `Verification/`. The runner replays the checked-in suites and corpus, plus any local discoveries in `results/`, then explores fresh inputs for each selected scenario. Each edge has its own ID, including parallel edges with identical endpoints. The default graph generator draws up to seven vertices. Guided mutations can add an eighth vertex. Authored suites can specify up to eight. Fresh sparse cases have up to 14 edges, and selected families also see dense simple graphs. Isolates, loops, capacities, costs, contraction orders and query endpoints are generated. Signed shortest-path inputs include both unrestricted weights for cycle detection and potential-adjusted weights for testing finite distances.
 
 ```sh
 Verification/run --list
@@ -38,12 +38,13 @@ Verification/run --profile quick --only path/dijkstra --verbose
 Verification/run --profile ci --examples 100 --seed 42
 ```
 
-The checked-in [profiles](Profiles) control run settings. `quick` runs eight inputs per scenario with seed 42, `ci` runs 50 with seed 72601, and `nightly` runs 500 with a fresh seed. A custom file can contain any of the following fields.
+The checked-in [profiles](Profiles) control run settings. `quick` runs eight inputs per scenario with seed 42, `ci` runs 50 with seed 72601, and `nightly` runs 500 with a fresh seed. Both CI profiles choose among eight candidates per generated input. A custom file can contain any of the following fields.
 
 ```json
 {
   "only": ["path/dijkstra", "search"],
   "examples": 100,
+  "candidates": 8,
   "seed": 42,
   "cases": ["MyCases"],
   "timeoutMilliseconds": 5000,
@@ -53,13 +54,40 @@ The checked-in [profiles](Profiles) control run settings. `quick` runs eight inp
 
 Load it with `Verification/run --profile MyProfile.json`. CLI values override profile values regardless of argument order. Repeated `--only` flags replace the profile selection. Repeated `--cases` flags add to its case paths. All relative paths use the launcher’s working directory, `Verification/`. Use `--quiet` for findings and totals or `--verbose` to see each evaluated input, its worker output and its outcome. `--help` lists all options.
 
-A replay accepts a directory of JSON files, a single suite or version-1 replay record, or `-` for standard input. It runs only the concrete examples in those inputs. A seed reproduces the Swift generator’s stream for each operation even when using `--only`. Historical Hypothesis seeds select a different stream in Swift. The saved graph reproduces the original query with either generator. Swift hash iteration is deterministic within each probe process.
+A replay accepts a directory of JSON files, a suite, a version-1 replay record, a generated `report/findings.json`, or `-` for standard input. It runs only the concrete examples in those inputs. Use the same seed and candidate count to reproduce each scenario’s generated inputs even when using `--only`. Historical Hypothesis seeds select a different stream in Swift. The saved graph reproduces the original query with either generator. Swift hash iteration is deterministic within each probe process.
 
 The runner sends one graph at a time to an isolated worker using newline-delimited JSON. Each request creates a fresh graph. A timeout (three seconds by default, configurable with `--timeout-ms`) or a stopped worker yields a process finding and the next query starts a new worker. The original one-shot `GraphProbe FAMILY/STRATEGY` interface is also available. Use `--probe PATH` to check a different build that supports the streaming protocol.
+
+## Finding new combinations
+
+`--examples` sets the number of inputs checked per scenario. `--candidates` controls how many proposals the generator considers before choosing each input. A value of 1 keeps the original random stream. Values up to 16 trade more generation time for a chance to exercise new combinations within the same worker budget.
+
+```sh
+Verification/run --only path --only search --examples 50 --candidates 8 --seed 72601
+Verification/run --replay results/report/findings.json --case 'tied minimum cost' --verbose
+Verification/run --only edits --profile ci
+```
+
+Each scenario labels inputs with properties such as a cheaper detour, an inconsistent heuristic or a later parallel edge with lower cost. The engine scores a candidate by counting new labels and new unordered pairs of labels within that scenario. When scores tie, a previously unseen set of labels wins. Remaining ties favor the first proposal. A separate seeded stream supplies the extra proposals. The engine counts only executed inputs and starts a fresh coverage table for each run. Pair counts measure combinations of the declared input features. They provide no estimate of source coverage or the probability of finding a defect.
+
+For eligible path and search multigraphs, the generator also mutates earlier inputs that introduced a new set of labels. It can remove, duplicate, reverse, reorder or subdivide an edge, or set its weight to zero. A* estimates are adjusted for the edited graph and validated again. Custom generation recipes keep their own constraints. Plugins can supply `Discovery(classify:mutate:)` on a scenario, with a finite set of descriptive labels and an optional mutation function. [Selection](Sources/VerificationEngine/Discovery.swift) · [Graph features and mutations](Sources/GraphVerification/Discovery.swift)
+
+The Markdown report lists observed feature frequencies and pair counts per scenario. In the JSON report, `discoveries` holds the first concrete input for every nonempty label set per scenario, including passing examples. Replay the file with `--case` to filter by a feature name or `--only` to select an algorithm. The report also includes minimized failures. A replay writes its own report in `results/replay/` by default.
+
+Use `--generate-only` to measure discovery independently of saved regressions. This skips fixed inputs while retaining suite generators. For example, compare the current checker with an older compatible worker and replay just the resulting failures against the current build. Use a separate corpus directory to keep the historical findings out of normal runs.
+
+```sh
+Verification/run --profile ci --generate-only --probe /path/to/old/GraphProbe --corpus results/history
+Verification/run --replay results/history/report/findings.json --case 'finding ·'
+```
 
 ### Stateful checks
 
 - `edits` builds histories of 5–24 enabled operations on five reusable vertex labels. The same simple directed graph model applies to the adjacency list, matrix, CSR and COO backends. Each step checks the live edges, vertices, degrees, minimum hops from the lowest live label and the lifetime of graph-owned properties. A failure reports the first affected step and compares the same trace across backends. Reduction drops operations and dependent uses while preserving the failed rule. [State model](Sources/GraphVerification/EditTrace.swift)
+
+The design draws on rule-based state machines, exhaustive enumeration of small domains and combinatorial testing. The verifier implements these techniques in Swift to reuse the existing isolated worker, deterministic streams and replay records. [Hypothesis stateful tests](https://hypothesis.readthedocs.io/en/latest/stateful.html) · [SmallCheck](https://doi.org/10.1145/1543134.1411292) · [NIST combinatorial testing](https://csrc.nist.gov/projects/automated-combinatorial-testing-for-software)
+
+Two other tools address related needs. SwiftCheck supplies generators and shrinking for Swift properties. Muter changes Swift source and runs tests to see which changes survive. The verifier’s input mutations exercise the library as built. Historical worker binaries can be checked with `--probe` to measure whether a generator exposes a known defect. [SwiftCheck](https://github.com/typelift/SwiftCheck) · [Muter](https://github.com/muter-mutation-testing/muter)
 
 ## Writing graph suites
 
@@ -187,7 +215,7 @@ These are bounded checks of the listed operations. Exact algorithms must attain 
 
 ## Continuous discovery
 
-Pull requests and pushes to main that change library sources, manifests, verification files or the workflow run the checked-in `ci` profile. The nightly schedule uses `nightly` with a fresh seed. In **Actions → Algorithm verification → Run workflow**, select a profile and optionally enter a family or scenario ID, case name, seed, or example count. A case-name filter runs fixed cases only. The same selection works locally, for example `Verification/run --profile ci --only path/dijkstra --examples 100 --seed 42`. [GitHub Actions workflow](../.github/workflows/verification.yml)
+Pull requests and pushes to main that change library sources, manifests, verification files or the workflow run the checked-in `ci` profile. The nightly schedule uses `nightly` with a fresh seed. In **Actions → Algorithm verification → Run workflow**, select a profile and optionally enter a family or scenario ID, case name, seed, example count or candidate count. A case-name filter runs fixed cases only. The same selection works locally, for example `Verification/run --profile ci --only path/dijkstra --examples 100 --seed 42`. [GitHub Actions workflow](../.github/workflows/verification.yml)
 
 Discovery first tries simpler weights, capacities, parameters and ranks while preserving the failure. It then applies the graph reductions described above. The saved JSON includes the operation, reduced graph, seed, observed output and violated contract. A crashed or timed-out probe is isolated from other families and its concrete input is saved. The job fails on either a new finding or a previously saved case that still fails. During discovery, new violated contracts are reported throughout the budget. The last quarter also revisits a known failing contract so a different graph can expose the same symptom.
 

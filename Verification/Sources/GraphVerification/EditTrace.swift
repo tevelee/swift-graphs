@@ -29,6 +29,31 @@ private struct EditModel {
         }
     }
 
+    static func features(_ trace: [Edit]) -> Set<String> {
+        var labels: Set<String> = []
+        var inserted: Set<Int> = []
+        var connected: Set<Link> = []
+        var model = Self()
+        for (index, edit) in trace.enumerated() {
+            switch edit {
+                case .insert(let vertex):
+                    if !inserted.insert(vertex).inserted { labels.insert("reused vertex label") }
+                case .connect(let from, let to):
+                    if from == to { labels.insert("self-loop") }
+                    if !connected.insert(Link(from, to)).inserted { labels.insert("reconnected pair") }
+                    if from != to && model.edges[Link(to, from)] != nil { labels.insert("opposite edges") }
+                case .remove(let vertex):
+                    let incident = model.edges.keys.filter { $0.from == vertex || $0.to == vertex }
+                    if incident.isEmpty { labels.insert("removed isolated vertex") }
+                    if incident.count > 1 { labels.insert("removed multiple incident edges") }
+                    if model.edges[Link(vertex, vertex)] != nil { labels.insert("removed loop by vertex") }
+                case .disconnect: labels.insert("explicit edge removal")
+            }
+            model.apply(edit, step: index + 1)
+        }
+        return labels
+    }
+
     static func generate(_ rng: inout Generator) -> [Edit] {
         var model = Self()
         return (1 ... rng.draw(5 ... 24)).map { step in
@@ -122,6 +147,7 @@ extension EditBackend {
             id,
             input: [Edit].self,
             generate: EditModel.generate,
+            discovery: Discovery(classify: EditModel.features),
             validate: { edits in
                 guard (1 ... 32).contains(edits.count), EditModel.enabled(edits) == edits else {
                     throw Usage("expected 1...32 enabled edits on labels 0...4, with one edge per ordered pair")

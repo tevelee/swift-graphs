@@ -37,6 +37,7 @@ package struct VerificationScenario {
     /// An installed scenario with the same contract that can replay concrete inputs on its own.
     package private(set) var replayFallback: String?
     private(set) var generate: (inout Generator) throws -> JSON
+    private(set) var discovery: Discovery<JSON>?
     let canonicalInput: (JSON) throws -> JSON
     let violation: (JSON, JSON) throws -> Issue?
     private let simplifyInput: Reducer<JSON>
@@ -50,6 +51,7 @@ package struct VerificationScenario {
         workerOperation: String? = nil,
         replayFallback: String? = nil,
         generate: @escaping (inout Generator) throws -> Sample,
+        discovery: Discovery<Sample>? = nil,
         validate: @escaping (Sample) throws -> Void = { _ in },
         check: @escaping (Sample, JSON) throws -> Void,
         simplify: Reducer<Sample>? = nil,
@@ -67,6 +69,14 @@ package struct VerificationScenario {
         }
 
         self.generate = { try wireInput(generate(&$0)) }
+        self.discovery = discovery.map { plugin in
+            Discovery<JSON>(
+                classify: { try plugin.classify($0.decode(Sample.self)) },
+                mutate: plugin.mutate.map { mutate in
+                    { input, rng in try wireInput(mutate(input.decode(Sample.self), &rng)) }
+                }
+            )
+        }
         self.canonicalInput = { try wireInput($0.decode(Sample.self)) }
         self.violation = { input, output in
             let sample = try input.decode(Sample.self)
@@ -125,6 +135,8 @@ package struct VerificationScenario {
         generate: @escaping (inout Generator) throws -> Sample
     ) -> Self {
         var variant = replaying(as: id)
+        // A custom distribution may impose tighter constraints than the base contract.
+        if let discovery { variant.discovery = Discovery(classify: discovery.classify) }
         variant.generate = { rng in try canonicalInput(JSON(encoding: generate(&rng))) }
         return variant
     }

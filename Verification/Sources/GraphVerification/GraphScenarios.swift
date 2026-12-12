@@ -15,13 +15,14 @@ extension GraphOperation {
         profile: GraphInputProfile? = nil,
         check: ((Input, JSON) throws -> Void)? = nil
     ) -> VerificationScenario {
-        scenario(id: id, check: check) { $0.graph(profile ?? self.profile) }
+        scenario(id: id, check: check, discovery: profile == nil ? graphDiscovery : nil) { $0.graph(profile ?? self.profile) }
     }
 
     /// Reuses the worker, validation, checks and reducer for a custom input generator or fixed fixture.
     package func scenario(
         id scenarioID: String? = nil,
         check: ((Input, JSON) throws -> Void)? = nil,
+        discovery: Discovery<Input>? = nil,
         generate: @escaping (inout Generator) throws -> Input
     ) -> VerificationScenario {
         VerificationScenario(
@@ -29,6 +30,7 @@ extension GraphOperation {
             input: Input.self,
             workerOperation: id,
             generate: generate,
+            discovery: discovery,
             validate: { try $0.validate(for: self) },
             check: check ?? self.check,
             simplify: { try simplifyValues(self, $0, $1, evaluate: $2) },
