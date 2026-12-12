@@ -149,12 +149,12 @@ A → B → C → A
 
 ```swift
 // Check if graph has cycles
-let hasCycle = graph.hasCycle()
+let hasCycle = graph.isCyclic()
 ```
 
 ### Connected Graphs
 
-A graph is **connected** if there's a path between every pair of vertices:
+A nonempty graph is **weakly connected** when every pair of vertices is connected by a path ignoring edge direction.
 
 ```swift
 let components = graph.connectedComponents()
@@ -429,9 +429,9 @@ See <doc:ChoosingGraphType> for detailed comparison.
 
 ### Trees
 
-A **tree** is a connected, acyclic graph:
-- Exactly one path between any two vertices
-- Has V-1 edges for V vertices
+A nonempty **tree** has V−1 edges. In an undirected tree there is exactly one simple path
+between any two vertices. For directed inputs, `isTree()` checks that the edges point away
+from one root and every other vertex has exactly one parent. The empty graph also passes.
 
 ```swift
 if graph.isTree() {
@@ -446,7 +446,7 @@ A DAG has directed edges but no cycles:
 - Enables topological sorting
 
 ```swift
-if graph.isAcyclic() {
+if !graph.isCyclic() {
     let sorted = graph.topologicalSort()
 }
 ```
