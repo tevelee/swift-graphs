@@ -2,14 +2,11 @@
 typealias EulerianEndpoints<Vertex> = (start: Vertex, end: Vertex, incidentVertexCount: Int, edgeCount: Int)
 
 extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    @usableFromInline
-    var usesUndirectedEulerianDegrees: Bool { Self.self is any UndirectedIncidenceGraph.Type }
-
     /// Finds admissible endpoints from directed degree balance or undirected degree parity.
     /// Isolated vertices only supply the start of a zero-edge trail.
     @inlinable
     func eulerianEndpoints(closed: Bool) -> EulerianEndpoints<VertexDescriptor>? {
-        let undirected = usesUndirectedEulerianDegrees
+        let undirected = isUndirected
         var first: VertexDescriptor?
         var firstIncident: VertexDescriptor?
         var start: VertexDescriptor?

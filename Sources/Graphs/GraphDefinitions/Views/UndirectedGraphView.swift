@@ -207,7 +207,7 @@ extension UndirectedGraphView: UndirectedIncidenceGraph {
 }
 
 extension Graph {
-    /// Returns a predicate that accepts each underlying undirected edge once per run.
+    /// Returns a predicate that accepts each underlying undirected edge once per run, or `nil` for a directed graph.
     @usableFromInline
     func unusedUndirectedEdgeFilter() -> ((EdgeDescriptor) -> Bool)? {
         // Open the existential without requiring parameterized existential runtime support.
@@ -216,7 +216,7 @@ extension Graph {
             let accept: (View.EdgeDescriptor) -> Bool = { used.insert(view.edgeIdentity(of: $0)).inserted }
             return accept as? (EdgeDescriptor) -> Bool
         }
-        return (self as? any UndirectedIncidenceGraph).flatMap { filter($0) }
+        return isUndirected ? (self as? any UndirectedIncidenceGraph).flatMap { filter($0) } : nil
     }
 }
 

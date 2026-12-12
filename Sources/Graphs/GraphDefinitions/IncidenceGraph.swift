@@ -65,7 +65,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     @inlinable
     func incidentNeighbors() -> [VertexDescriptor: [VertexDescriptor]] {
         var neighbors: [VertexDescriptor: [VertexDescriptor]] = [:]
-        let isUndirected = self is any UndirectedIncidenceGraph
+        let isUndirected = isUndirected
         for vertex in vertices() {
             for other in successors(of: vertex) {
                 neighbors[vertex, default: []].append(other)
@@ -79,7 +79,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Undirected graphs already supply both orientations through outgoingEdges.
     @inlinable
     func incomingIncidencesForWeakTraversal() -> [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] {
-        guard !(self is any UndirectedIncidenceGraph) else { return [:] }
+        guard !isUndirected else { return [:] }
         var incoming: [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] = [:]
         for vertex in vertices() {
             for edge in outgoingEdges(of: vertex) {

@@ -36,7 +36,7 @@ import Testing
         }
 
         /// The same wrappers around a directed adjacency list, with reversing applied twice, answer as the
-        /// list does.
+        /// list does. So does an undirected view filtered back to the direction in which each edge is stored.
         @Test func passThroughWrappersOfADirectedGraphChangeNoAnswer() async {
             await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 10)) { spec in
                 let built = Built(spec)
@@ -48,6 +48,11 @@ import Testing
                         ("filterEdges { _ in true }", graphAnswers(graph.filterEdges { _ in true }, built)),
                         ("memoized()", graphAnswers(graph.memoized(), built)),
                         ("reversed().reversed()", graphAnswers(graph.reversed().reversed(), built)),
+                        ("undirected().filterEdges { !$0.flipped }", graphAnswers(graph.undirected().filterEdges { !$0.flipped }, built)),
+                        (
+                            "undirected().filterEdges { !$0.flipped }.memoized()",
+                            graphAnswers(graph.undirected().filterEdges { !$0.flipped }.memoized(), built)
+                        ),
                         (
                             "withEdgeProperty(for: PassThroughMark.self) { _, _ in 0 }",
                             graphAnswers(graph.withEdgeProperty(for: PassThroughMark.self) { _, _ in 0 }, built)

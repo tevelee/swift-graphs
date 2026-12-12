@@ -68,7 +68,7 @@
             var ordering: [Graph.VertexDescriptor] = []
 
             // Initialize degrees and create deterministic vertex ordering
-            let isUndirected = graph is any UndirectedIncidenceGraph
+            let isUndirected = graph.isUndirected
             for vertex in vertexList {
                 degrees[vertex] = isUndirected ? graph.outDegree(of: vertex) : graph.degree(of: vertex)
             }
