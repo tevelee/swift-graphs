@@ -70,6 +70,7 @@ struct RepresentationProperties {
             for _ in 0 ..< 2 {
                 GraphLaws.incidence(memoized, vertices: built.vertices, arcs: arcs, "memoized")
                 GraphLaws.bidirectional(memoized, arcs: arcs, "memoized")
+                GraphLaws.neighborhood(memoized, "memoized")
             }
 
             let snapshot = graph.snapshot()
@@ -82,16 +83,13 @@ struct RepresentationProperties {
         }
     }
 
-    /// Found by the neighborhood law. PropertyBased treats a known issue as a failure, so this is a fixed example.
     @Test func memoizingKeepsTheNeighborhoodOfItsBase() {
         var graph = AdjacencyList()
         let a = graph.addVertex()
         let b = graph.addVertex()
         _ = graph.addEdge(from: a, to: b)
         GraphLaws.neighborhood(graph, "AdjacencyList")
-        withKnownIssue("MemoizedGraph.adjacentVertices drops predecessors that its base reports") {
-            GraphLaws.neighborhood(MemoizedGraph(graph), "memoized")
-        }
+        GraphLaws.neighborhood(MemoizedGraph(graph), "memoized")
     }
 
     @Test func reachableSnapshotsKeepExactlyTheReachablePart() async {
@@ -224,13 +222,16 @@ extension GraphSpec {
         ) where G.VertexDescriptor == Int {
             GraphLaws.all(graph, vertices: Array(vertices), arcs: arcs.map { Endpoints($0.0, $0.1) }, name, sourceLocation: sourceLocation)
             GraphLaws.adjacency(graph, name, sourceLocation: sourceLocation)
-            // Found by this law: the families are bidirectional but list successors only,
-            // unlike AdjacencyList and the BidirectionalGraph default.
-            let symmetric = Set(arcs.map { [$0.0, $0.1] }) == Set(arcs.map { [$0.1, $0.0] })
-            withKnownIssue("\(name).adjacentVertices lists successors only") {
-                GraphLaws.neighborhood(graph, name, sourceLocation: sourceLocation)
-            } when: {
-                !symmetric
+            // These directed families expose successors as adjacent vertices. Compare both
+            // directions with the mathematical definition, including sinks and sources.
+            let memoized = graph.memoized()
+            for vertex in vertices {
+                let successors = arcs.filter { $0.0 == vertex }.map { $0.1 }.sorted()
+                let predecessors = arcs.filter { $0.1 == vertex }.map { $0.0 }.sorted()
+                let query = "\(name) at \(vertex)"
+                #expect(graph.successors(of: vertex).sorted() == successors, "\(query)", sourceLocation: sourceLocation)
+                #expect(graph.predecessors(of: vertex).sorted() == predecessors, "\(query)", sourceLocation: sourceLocation)
+                #expect(memoized.adjacentVertices(of: vertex).sorted() == successors, "\(query)", sourceLocation: sourceLocation)
             }
         }
 

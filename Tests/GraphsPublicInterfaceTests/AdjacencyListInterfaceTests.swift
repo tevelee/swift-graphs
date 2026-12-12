@@ -18,6 +18,19 @@ struct AdjacencyListInterfaceTests {
         #expect(edge.map(graph.destination) == destination)
     }
 
+    @Test func memoizationPreservesPredecessorsAndDeduplicatesLikeTheBase() {
+        var graph = AdjacencyList()
+        let a = graph.addVertex()
+        let b = graph.addVertex()
+        _ = graph.addEdge(from: a, to: b)
+        _ = graph.addEdge(from: a, to: b)
+
+        let memo = graph.memoized()
+        #expect(memo.adjacentVertices(of: b) == [a])
+        #expect(memo.adjacentVertices(of: a) == [b])
+        #expect(memo.memoized().adjacentVertices(of: b) == [a])
+    }
+
     @Test func storageBackedAdjacencyListAcceptsAStorageAdapter() {
         var graph = StorageBackedAdjacencyList(
             edgeStorage: OrderedEdgeStorage<OrderedVertexStorage.Vertex>()

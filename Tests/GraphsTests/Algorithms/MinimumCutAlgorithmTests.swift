@@ -6,6 +6,21 @@
 
         // MARK: - Two Vertices
 
+        @Test func cutLookupAcceptsEitherIncidence() throws {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            let view = graph.undirected()
+            let result = try #require(view.minimumCut(using: .stoerWagner(weight: .uniform(1))))
+            #expect(result.cutEdges.count == 1)
+            for vertex in [a, b] {
+                for edge in view.outgoingEdges(of: vertex) {
+                    #expect(result.isCutEdge(edge))
+                }
+            }
+        }
+
         @Test func twoVerticesSingleEdge() {
             var graph = AdjacencyList()
 

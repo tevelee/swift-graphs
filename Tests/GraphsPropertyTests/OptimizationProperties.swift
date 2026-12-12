@@ -74,6 +74,11 @@
                 #expect(side.union(other) == Set(spec.vertices), "bipartition covers the graph")
                 let crossing = spec.arcs.indices.filter { side.contains(spec.arcs[$0].source) != side.contains(spec.arcs[$0].target) }
                 let crossingWeight = crossing.reduce(0) { $0 + spec.arcs[$1].weight }
+                for vertex in built.vertices {
+                    for edge in undirected.outgoingEdges(of: vertex) {
+                        #expect(result.isCutEdge(edge) == crossing.contains(built.id(edge.base)))
+                    }
+                }
                 #expect(result.cutWeight == Double(spec.globalMinimumCut), "minimum weight")
                 #expect(result.cutWeight == Double(crossingWeight), "reported weight matches the reported sides")
                 #expect(result.cutEdges.map { built.id($0.base) }.sorted() == crossing, "reported crossing edges")
