@@ -61,6 +61,8 @@ The runner sends one graph at a time to an isolated worker using newline-delimit
 
 ## Finding new combinations
 
+For measured comparisons with Swift property testing, NetworkX and the Graph Atlas, see the [testing tools evaluation](testing-tools.md).
+
 `--examples` sets the number of inputs checked per scenario. `--candidates` controls how many proposals the generator considers before choosing each input. A value of 1 keeps the original random stream. Values up to 16 trade more generation time for a chance to exercise new combinations within the same worker budget.
 
 ```sh
