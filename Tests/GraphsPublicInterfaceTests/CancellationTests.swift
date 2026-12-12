@@ -171,6 +171,32 @@ struct CancellationTests {
             }
         }
 
+        @Test func matchingCanBeCancelledAtEveryPoint() async {
+            typealias Pairs = CancellableGraphView<BipartiteGraphView<SelfCancellingGraph>>
+            let edges = [(0, 3), (0, 4), (1, 3), (4, 1), (2, 5), (5, 1), (2, 3)]
+            for usesCost in [false, true] {
+                var limit = 1
+                var isCancelled = true
+                while isCancelled {
+                    let size: Int?
+                    (size, isCancelled) = await Task { [limit] in
+                        let graph = SelfCancellingGraph(vertexCount: 6, edges: edges, limit: limit)
+                        // Dividing the graph reads it too, and an early end there gives no partitions to match.
+                        let matching = BipartiteGraphView(graph).flatMap { view in
+                            try? view.withTaskCancellation { (view: Pairs) in
+                                usesCost
+                                    ? view.maximumMatching(using: .hungarian(minimizing: .uniform(1)))
+                                    : view.maximumMatching(using: .hopcroftKarp())
+                            }
+                        }
+                        return (matching?.matchingSize, Task.isCancelled)
+                    }.value
+                    #expect(size == (isCancelled ? nil : 3), "after \(limit)")
+                    limit += 1
+                }
+            }
+        }
+
         /// Some algorithms read the whole graph first and then work on their copy for a long time.
         @Test(arguments: longRunningAlgorithms.indices)
         func algorithmsThatCopyTheGraphStopBetweenRounds(index: Int) async {

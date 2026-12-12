@@ -157,7 +157,11 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Matching**. A set of **edges** with no shared **vertex**. A maximum matching contains as many pairs as possible, and either vertex in a pair has the other as its partner.
 
+**Assignment**. A maximum **matching** with the least total edge cost, or the greatest total score, among all maximum matchings. The number of pairs always counts before their cost.
+
 **Augmenting path**. In a **residual network**, a source-to-sink **path** whose arcs all have positive residual capacity. For a **matching**, it joins two unmatched vertices and alternates between unmatched and matched edges, so exchanging them adds one pair.
+
+**Alternating path**. A **path** whose edges are in turn outside and inside a **matching**. Exchanging them adds a pair if the path is also an **augmenting path**. Otherwise, the partner of one vertex moves to another.
 
 ### Graph properties and analysis
 

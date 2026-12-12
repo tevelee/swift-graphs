@@ -119,7 +119,7 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 - **Minimum Cut** - Stoer-Wagner global minimum cut
 - **Graph Coloring** - Greedy, DSatur, Welsh-Powell algorithms
 - **Topological Sort** - DAG ordering
-- **Matching** - Maximum cardinality matching (Hopcroft-Karp)
+- **Matching** - Maximum cardinality matching (Hopcroft-Karp), minimum-cost assignment (Hungarian)
 
 ### Special Paths
 

@@ -900,7 +900,37 @@ let matching = bipartiteGraph.maximumMatching(using: .hopcroftKarp())
 - Bipartite graphs
 - Job assignment
 - Resource allocation
-- Fastest bipartite matching
+- Fastest bipartite matching when every pair is equally good
+
+### Hungarian Algorithm
+
+**Best for:** Assigning people to jobs, drivers to rides, or any two sets where some pairs are better than others
+
+```swift
+var shifts = KeyedGraph<String, Void, Int>()
+for name in ["Ada", "Ben", "early", "late"] { shifts[name] = () }
+shifts.addEdge(from: "Ada", to: "early", value: 1)
+shifts.addEdge(from: "Ada", to: "late", value: 2)
+shifts.addEdge(from: "Ben", to: "early", value: 1)
+shifts.addEdge(from: "Ben", to: "late", value: 8)
+
+if let shifts = shifts.bipartiteView() {
+    let cost = shifts.costFromBase(.value { $0 })
+    let plan = shifts.maximumMatching(using: .hungarian(minimizing: cost))
+    plan.partner(of: "Ada")  // "late", because Ben would cost much more there
+}
+```
+
+**Characteristics:**
+- **Time Complexity:** O(V × E log V) at worst
+- **Space Complexity:** O(V + E)
+- **Finds:** A matching with as many pairs as possible, and the least total cost among those
+- Costs can be negative. Use `.hungarian(maximizing:)` for scores instead of costs.
+- The two sets can have different sizes, and pairs without an edge are not allowed
+
+**Use when:**
+- Pairs have a cost, distance, or score
+- Nobody should stay without a partner just because their edge is expensive
 
 
 ## Topological Sort
@@ -1623,6 +1653,7 @@ read the view later.
 | Global minimum cut | Stoer-Wagner |
 | Graph coloring | Greedy (fast), DSatur (quality) |
 | Bipartite matching | Hopcroft-Karp |
+| Assignment at the lowest cost | Hungarian |
 | Topological sort | Kahn or DFS |
 | Connected components | DFS (standard), Union-Find (incremental) |
 | Articulation points | Tarjan |

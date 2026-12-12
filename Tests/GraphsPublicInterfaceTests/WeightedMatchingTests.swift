@@ -1,0 +1,134 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import Graphs
+    import Testing
+
+    private enum PairCost: EdgeProperty { static let defaultValue = 0 }
+
+    extension EdgePropertyValues {
+        fileprivate var pairCost: Int {
+            get { self[PairCost.self] }
+            set { self[PairCost.self] = newValue }
+        }
+    }
+
+    struct WeightedMatchingTests {
+        private func shifts() throws -> BipartiteGraphView<KeyedGraph<String, Void, Int>> {
+            var graph = KeyedGraph<String, Void, Int>()
+            for person in ["Ada", "Ben", "Cleo"] { graph[person] = () }
+            for shift in ["early", "late", "night"] { graph[shift] = () }
+            for (person, shift, cost) in [
+                ("Ada", "early", 1), ("Ada", "late", 2), ("Ada", "night", 9),
+                ("Ben", "early", 1), ("Ben", "late", 8), ("Ben", "night", 9),
+                ("Cleo", "early", 4), ("Cleo", "night", 3),
+            ] {
+                graph.addEdge(from: person, to: shift, value: cost)
+            }
+            return try #require(BipartiteGraphView(graph))
+        }
+
+        @Test func everyoneGetsAShiftAtTheLowestTotalCost() throws {
+            let shifts = try shifts()
+            let assignment = shifts.maximumMatching(using: .hungarian(minimizing: shifts.costFromBase(.value { $0 })))
+            #expect(assignment.matchingSize == 3)
+            #expect(["Ada", "Ben", "Cleo"].map { assignment.partner(of: $0) } == ["late", "early", "night"])
+            #expect(assignment.matchingEdges.reduce(0) { $0 + shifts.base[$1] } == 6)
+            #expect(assignment.unmatchedVertices.isEmpty)
+        }
+
+        @Test func everyoneGetsAShiftAtTheHighestTotalValue() throws {
+            let shifts = try shifts()
+            let assignment = shifts.maximumMatching(using: .hungarian(maximizing: shifts.costFromBase(.value { $0 })))
+            #expect(["Ada", "Ben", "Cleo"].map { assignment.partner(of: $0) } == ["night", "late", "early"])
+            #expect(assignment.matchingEdges.reduce(0) { $0 + shifts.base[$1] } == 21)
+        }
+
+        @Test func theCheapestParallelEdgeIsUsed() throws {
+            var graph = KeyedGraph<String, Void, Int>()
+            graph["a"] = ()
+            graph["b"] = ()
+            for cost in [5, 2, 7] { graph.addEdge(from: "a", to: "b", value: cost) }
+            let view = try #require(BipartiteGraphView(graph))
+            let cheapest = view.maximumMatching(using: .hungarian(minimizing: view.costFromBase(.value { $0 })))
+            #expect(cheapest.matchingEdges.map { graph[$0] } == [2])
+            let dearest = view.maximumMatching(using: .hungarian(maximizing: view.costFromBase(.value { $0 })))
+            #expect(dearest.matchingEdges.map { graph[$0] } == [7])
+        }
+
+        @Test func partnersCanBeStoredInAMap() throws {
+            let shifts = try shifts()
+            var partners = DictionaryPropertyMap<String, String?>(defaultValue: nil)
+            let size = shifts.maximumMatching(storingPartnersIn: &partners, using: .hungarian(minimizing: shifts.costFromBase(.value { $0 })))
+            #expect(size == 3)
+            #expect(partners["late"] == "Ada")
+            #expect(partners["Cleo"] == "night")
+        }
+
+        @Test func observersSeeEveryAugmentation() throws {
+            let shifts = try shifts()
+            var lengths: [Int] = []
+            _ = shifts.maximumMatching(
+                using: .hungarian(minimizing: shifts.costFromBase(.value { $0 })).observing { event in
+                    if case .alternatingPathFound(let edges) = event { lengths.append(edges.count) }
+                }
+            )
+            #expect(lengths.count == 3)
+            #expect(lengths.allSatisfy { !$0.isMultiple(of: 2) }, "a path exchanges n pairs for n + 1")
+        }
+
+        /// Covers every set of edges between three and three vertices, with negative costs, ties and edges in both directions.
+        @Test func matchesBruteForceOnEverySmallGraph() throws {
+            let costs = [4, -2, 7, 1, 0, -5, 3, 3, 6]
+            for mask in 0 ..< (1 << 9) {
+                var graph = BipartiteAdjacencyList()
+                let left = (0 ..< 3).map { _ in graph.addVertex(to: .left) }
+                let right = (0 ..< 3).map { _ in graph.addVertex(to: .right) }
+                for cell in 0 ..< 9 where mask & (1 << cell) != 0 {
+                    let (person, job) = (left[cell / 3], right[cell % 3])
+                    let edge = cell.isMultiple(of: 2) ? graph.addEdge(from: person, to: job) : graph.addEdge(from: job, to: person)
+                    if let edge { graph[edge].pairCost = costs[cell] }
+                }
+
+                /// The largest number of pairs, and the least total of `sign × cost` among matchings of that size.
+                func best(from person: Int, taken: Set<Int>, sign: Int) -> (size: Int, total: Int) {
+                    guard person < 3 else { return (0, 0) }
+                    var options = [best(from: person + 1, taken: taken, sign: sign)]
+                    for job in 0 ..< 3 where !taken.contains(job) && mask & (1 << (person * 3 + job)) != 0 {
+                        let rest = best(from: person + 1, taken: taken.union([job]), sign: sign)
+                        options.append((rest.size + 1, rest.total + sign * costs[person * 3 + job]))
+                    }
+                    return options.min { ($1.size, $0.total) < ($0.size, $1.total) } ?? (0, 0)
+                }
+
+                let cost = CostDefinition<BipartiteAdjacencyList, Int>.property(\.pairCost)
+                let cheapest = graph.maximumMatching(using: .hungarian(minimizing: cost))
+                let expectedCheapest = best(from: 0, taken: [], sign: 1)
+                #expect(cheapest.matchingSize == expectedCheapest.size, "\(mask)")
+                #expect(cheapest.matchingEdges.reduce(0) { $0 + graph[$1].pairCost } == expectedCheapest.total, "\(mask)")
+                #expect(Set(cheapest.matchingEdges.flatMap { [graph.source(of: $0), graph.destination(of: $0)] }).count == 2 * cheapest.matchingSize)
+
+                let dearest = graph.maximumMatching(using: .hungarian(maximizing: cost))
+                let expectedDearest = best(from: 0, taken: [], sign: -1)
+                #expect(dearest.matchingSize == expectedDearest.size, "\(mask)")
+                #expect(dearest.matchingEdges.reduce(0) { $0 + graph[$1].pairCost } == -expectedDearest.total, "\(mask)")
+            }
+        }
+
+        /// Rounding can leave a reduced cost slightly below zero. A chain of near ties would expose a search that loops.
+        @Test func floatingPointCostsFinishWithTheBestTotal() throws {
+            var graph = KeyedGraph<Int, Void, Double>()
+            let count = 40
+            for vertex in 0 ..< 2 * count { graph[vertex] = () }
+            for person in 0 ..< count {
+                for job in 0 ..< count {
+                    graph.addEdge(from: person, to: count + job, value: Double((person * 7 + job * 13) % 10) / 10 + 0.1)
+                }
+            }
+            let view = try #require(BipartiteGraphView(graph))
+            let cost = view.costFromBase(.value { $0 })
+            let cheapest = view.maximumMatching(using: .hungarian(minimizing: cost))
+            #expect(cheapest.matchingSize == count)
+            let flowCost = cheapest.matchingEdges.reduce(0) { $0 + graph[$1] }
+            #expect(abs(flowCost - 4) < 1e-9, "every pair can have the lowest cost of 0.1")
+        }
+    }
+#endif
