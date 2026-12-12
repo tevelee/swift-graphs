@@ -88,6 +88,8 @@ extension ComputedVertexPropertyGraph: BidirectionalGraph where Base: Bidirectio
     public func inDegree(of vertex: VertexDescriptor) -> Int { base.inDegree(of: vertex) }
 }
 
+extension ComputedVertexPropertyGraph: MutableGraph where Base: VertexMutableGraph & EdgeMutableGraph {}
+
 extension ComputedVertexPropertyGraph: EdgeMutableGraph where Base: EdgeMutableGraph {
     @discardableResult
     @inlinable
