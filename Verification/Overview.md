@@ -37,7 +37,7 @@ flowchart TD
     C --> O[Runner reports or reduces the failure]
 ```
 
-The diagram follows an algorithm query. Runners select the checks that apply to each operation. The Atlas comparison computes its expected answers in NetworkX. Reader fuzzing keeps raw bytes so that malformed input can reach the parser. Event streams, storage edits and other specialized contracts stay with the runner that understands them.
+The diagram follows an algorithm query. Runners select the checks that apply to each operation. The Atlas comparison computes its expected answers in NetworkX. [Reader fuzzing](../Fuzzing/README.md#fuzzreaders) keeps raw bytes so that malformed input can reach the parser. Event streams, storage edits and other specialized contracts stay with the runner that understands them.
 
 ### A shortest path with parallel edges
 
@@ -53,7 +53,7 @@ Both edge sequences `[0, 2]` and `[1, 2]` visit vertices `[0, 1, 2]`. Their cost
 
 [The path checker](../Tests/GraphChecks/Sources/GraphChecks/ShortestPaths.swift) verifies reachability, declared endpoints, vertex order and each original edge ID. It sums the actual edge weights and accepts any route that attains the independent optimum. [Checker tests](../Tests/GraphsPropertyTests/GraphChecksTests.swift) cover ties, unknown IDs, broken walks and unreachable destinations.
 
-Swift Testing runs this query alongside generated examples. The verifier expands the shared cases for each strategy listed in its shortest-path suite. The algorithm fuzzer runs them before mutation. Adding a suitable query to `PathExample.regressions` gives all three runners the same concrete regression.
+Swift Testing runs this query alongside generated examples. The verifier expands the shared cases for each strategy listed in its shortest-path suite. The [algorithm fuzzer](../Fuzzing/README.md#fuzzalgorithms) runs them before mutation. Adding a suitable query to `PathExample.regressions` gives all three runners the same concrete regression.
 
 ## Profiles and prerequisites
 
@@ -89,7 +89,7 @@ PYTHON=Verification/.venv/bin/python Verification/run --runner atlas --index 42
 | Swift property | Test name, printed seed and reduced input | Use the [printed command](../PropertyTesting/README.md#reproduce-a-failure) with `PROPERTY_SEED` and the same traits. |
 | Isolated verifier | Reduced JSON, or the original input after a crash or timeout | Run `Verification/run --replay Suites/shortest-paths.json` for a checked-in example. Relative paths start in `Verification/`. |
 | NetworkX | Atlas index, operation and JSON request | Run `Verification/run --runner atlas --index 42` with the reported index. |
-| libFuzzer | Exact artifact bytes and target name | Run `Verification/run --runner fuzz FuzzReaders --replay Fuzzing/Corpus/Readers/combining-mark`. File paths start in the caller's working directory. |
+| [libFuzzer](../Fuzzing/README.md#replay-a-failure) | Exact artifact bytes and target name | Run `Verification/run --runner fuzz FuzzReaders --replay Fuzzing/Corpus/Readers/combining-mark`. File paths start in the caller's working directory. |
 
 Keep a small permanent regression once the defect is understood. A concrete query survives changes to the generator. Keep worker-specific records in `Verification/Corpus/` and parser bytes in `Fuzzing/Corpus/Readers/`. Use the [guide to adding a check](../Tests/GraphChecks/README.md#adding-a-check) when the same rule applies across runners.
 

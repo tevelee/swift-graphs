@@ -1,15 +1,17 @@
 # Coverage-guided graph checks
 
-[libFuzzer](https://llvm.org/docs/LibFuzzer.html) mutates inputs and retains those that reach new code. This SwiftPM package builds the library with the Full trait and AddressSanitizer. The root package has no dependency on the fuzz targets.
+See [Unified graph verification](../Verification/Overview.md) to choose a runner. Use fuzzing to explore code paths that structured graph generators rarely exercise. [libFuzzer](https://llvm.org/docs/LibFuzzer.html) mutates input bytes and retains those that reach new code. AddressSanitizer checks the instrumented code for memory errors. Explicit result checks can also expose wrong answers without a memory error.
 
-The [common launcher](../PropertyTesting/README.md#one-launcher-for-verification) accepts `Verification/run --runner fuzz` followed by the same arguments as `Fuzzing/run`. Use `swift test --package-path Fuzzing` for the decoder tests. The uninstrumented executables accept a single file for quick replay. Use the launcher for coverage and sanitizer checks.
+## Run locally
 
-Use the official Swift 6.3 Linux image or a [swift.org toolchain](https://www.swift.org/install/) with the libFuzzer runtime. On macOS, set `SWIFT` to the swift.org compiler path if the default compiler is from Xcode.
+Use the official Swift 6.3 Linux image or a [swift.org toolchain](https://www.swift.org/install/) with libFuzzer. On macOS, set `SWIFT` to the path of that toolchain's `swift` executable if the default compiler comes from Xcode. From the repository root, run either target.
 
 ```sh
-Fuzzing/run FuzzReaders 60
-Fuzzing/run FuzzAlgorithms 60 -seed=72601
+Verification/run --runner fuzz FuzzAlgorithms 5 -seed=72601
+Verification/run --runner fuzz FuzzReaders 60
 ```
+
+The [common launcher](../Verification/run) passes these arguments to [Fuzzing/run](run). The [standalone package](Package.swift) builds Graphs with the Full trait. Run `swift test --package-path Fuzzing` for the [decoder tests](Tests/FuzzInputsTests/GraphInputTests.swift) with an ordinary Swift toolchain. The [driver](Sources/FuzzInputs/Driver.swift) also accepts one file in an uninstrumented build for a quick replay. Use the launcher for sanitizer checks.
 
 The duration is in seconds and defaults to 60. Extra arguments go to libFuzzer. Each target reads the checked-in seeds and grows its own local corpus in `Fuzzing/.fuzz/<target>/corpus`. A seed alone cannot reproduce a changing corpus. Save the input bytes.
 
@@ -18,8 +20,8 @@ The duration is in seconds and defaults to 60. Extra arguments go to libFuzzer. 
 The driver exits with a failure when a check fails, a sanitizer reports an error, or one input exceeds ten seconds. Look for the artifact path and Base64 input at the end of the log. Replay one file from the repository root.
 
 ```sh
-Fuzzing/run FuzzReaders --replay Fuzzing/Corpus/Readers/combining-mark
-Fuzzing/run FuzzAlgorithms --replay Fuzzing/Corpus/Algorithms/reopen
+Verification/run --runner fuzz FuzzReaders --replay Fuzzing/Corpus/Readers/combining-mark
+Verification/run --runner fuzz FuzzAlgorithms --replay Fuzzing/Corpus/Algorithms/reopen
 ```
 
 For a new failure, pass the saved file in `Fuzzing/.fuzz/<target>/artifacts/` or the downloaded CI artifact. After building, libFuzzer can reduce a crashing input.
@@ -27,10 +29,19 @@ For a new failure, pass the saved file in `Fuzzing/.fuzz/<target>/artifacts/` or
 ```sh
 Fuzzing/.build/release/FuzzReaders -minimize_crash=1 -max_total_time=60 \
   -exact_artifact_path=reduced "$FAILING_INPUT"
-Fuzzing/run FuzzReaders --replay reduced
+Verification/run --runner fuzz FuzzReaders --replay reduced
 ```
 
 Verify that the reduced input triggers the same check. Keep its smallest useful graph in a library regression test. Add a seed here when it opens up a new class of inputs.
+
+## How the targets use the verification layer
+
+| Target | Input | Correctness checks | What to keep |
+|---|---|---|---|
+| [FuzzAlgorithms](Sources/FuzzAlgorithms/FuzzAlgorithms.swift) | [GraphInput](Sources/FuzzInputs/GraphInput.swift) decodes bytes into a query and a shared `GraphSpec`. | [GraphChecks](../Tests/GraphChecks/README.md) validates results against the original arcs. Some operations also compare strategies. | Keep the exact bytes for replay. Add a small nonnegative path query to [PathExample.regressions](../Tests/GraphChecks/Sources/GraphChecks/PathExample.swift) when it applies across runners. |
+| [FuzzReaders](Sources/FuzzReaders/FuzzReaders.swift) | The first byte chooses a mode. The rest can include syntax errors or Unicode boundaries that a graph model cannot preserve. | Check the first parse against known structure when available, then check incidences and stable serialization. | Keep the mode byte and payload together. Store useful inputs in [Corpus/Readers](Corpus/Readers). |
+
+Only the algorithm target runs the shared path examples before a campaign. Both targets use libFuzzer to explore their own checked-in and local byte corpora. A single-file replay bypasses the fixed examples and mutation. A failure during the fixed checks can be investigated with `swift test --enable-all-traits --filter sharedShortestPathRegressions` for the strategies that Swift Testing covers.
 
 ## What the inputs mean
 
@@ -46,7 +57,7 @@ The fourth mode turns the remaining bytes into a vertex name. It constructs two 
 
 ### FuzzAlgorithms
 
-The algorithm target runs [the shared path examples](../Tests/GraphChecks/Sources/GraphChecks/PathExample.swift) before starting a campaign. A single-file replay runs only the supplied bytes. The decoder adapts the existing corpus layout to [GraphChecks](../Tests/GraphChecks/README.md). Validation uses original edge IDs so parallel edges remain distinct.
+The [parallel-edge example](../Verification/Overview.md#a-shortest-path-with-parallel-edges) illustrates why the harness maps returned edge descriptors back to input positions. The shared validator can catch a path that visits the right vertices but takes the expensive parallel edge.
 
 Byte zero selects 1–14 vertices. The second byte modulo the vertex count gives the source, and its upper nibble modulo that count gives the goal. Up to 48 triples select a source, destination and index into the magnitude table. Loops, isolated vertices, zero weights and parallel edges are valid.
 
@@ -56,4 +67,4 @@ Byte zero selects 1–14 vertices. The second byte modulo the vertex count gives
 
 ## Continuous discovery
 
-[Graph fuzzing](../.github/workflows/fuzzing.yml) runs both targets for 15 seconds on changes to this package or workflow, and five minutes each on the nightly schedule. Manual runs accept a duration and optional seed. Successful scheduled runs cache both working corpora for later runs. The job summary lists input counts and new corpus entries. The `graph-fuzzing` artifact contains logs and any failing inputs for 30 days.
+[Graph fuzzing](../.github/workflows/fuzzing.yml) runs the decoder tests and both targets on pull requests that change the fuzz package, shared checks, launcher or workflow. Each target gets 15 seconds on those pull requests and five minutes on the nightly schedule. Manual runs accept a duration and optional seed. Successful scheduled runs cache both working corpora for later runs. The job summary lists input counts and new corpus entries. The `graph-fuzzing` artifact contains logs and any failing inputs for 30 days.
