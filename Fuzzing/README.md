@@ -48,4 +48,6 @@ Byte zero selects 1–14 vertices. The second byte modulo the vertex count gives
 
 ## Continuous discovery
 
+On Linux, malformed XML can leak a diagnostic string in [Swift 6.3 FoundationXML](https://github.com/swiftlang/swift-corelibs-foundation/blob/swift-6.3.3-RELEASE/Sources/_CFXMLInterface/CFXMLInterface.c#L320-L322). The reader runner suppresses only that function in LeakSanitizer. Set `LSAN_OPTIONS=print_suppressions=1` to run with no project suppressions. The algorithm target uses the sanitizer defaults.
+
 [Graph fuzzing](../.github/workflows/fuzzing.yml) runs both targets for 15 seconds on changes to this package or workflow, and five minutes each on the nightly schedule. Manual runs accept a duration and optional seed. Successful scheduled runs cache both working corpora for later runs. The job summary lists input counts and new corpus entries. The `graph-fuzzing` artifact contains logs and any failing inputs for 30 days.

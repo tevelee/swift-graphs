@@ -1,0 +1,4 @@
+# Swift 6.3 FoundationXML creates a retained CFString for NSXMLParserErrorDomain
+# on each malformed XML diagnostic. Only suppress allocations in this function.
+# https://github.com/swiftlang/swift-corelibs-foundation/blob/swift-6.3.3-RELEASE/Sources/_CFXMLInterface/CFXMLInterface.c#L320-L322
+leak:_CFErrorCreateFromXMLInterface

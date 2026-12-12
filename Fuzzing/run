@@ -33,6 +33,9 @@ binary="$here/.build/release/$target"
 work="$here/.fuzz/$target"
 mkdir -p "$work/corpus" "$work/artifacts"
 cd "$work"
+if [ "$target" = FuzzReaders ] && [ "$(uname -s)" = Linux ] && [ -z "${LSAN_OPTIONS:-}" ]; then
+    export LSAN_OPTIONS="suppressions=$here/lsan-linux.txt"
+fi
 if [ -n "$replay" ]; then
     exec "$binary" -timeout=10 "$replay"
 fi
