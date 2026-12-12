@@ -373,6 +373,7 @@
                 // User-provided order: contract in ascending rank
                 let ordered = graph.vertices().sorted { vertexRank($0) < vertexRank($1) }
                 for v in ordered {
+                    if graph.hasRunOut { break }
                     contractVertex(
                         v,
                         in: graph,
@@ -401,7 +402,7 @@
                     queue.enqueue(ImportanceEntry(importance: imp, vertex: v))
                 }
 
-                while let entry = queue.dequeue() {
+                while !graph.hasRunOut, let entry = queue.dequeue() {
                     let v = entry.vertex
                     guard !contractedVertices.contains(v) else { continue }
 

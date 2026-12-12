@@ -28,7 +28,7 @@ extension PlanarityCore {
             return .planar(PlanarEmbedding(rotationSystem: rotationSystem))
         }
 
-        return .nonPlanar(kuratowski(indexed))
+        return .nonPlanar(kuratowski(indexed, while: { !graph.hasRunOut }))
     }
 
     /// Whether the subgraph on `n` vertices induced by `edges` is planar.
@@ -44,8 +44,11 @@ extension PlanarityCore {
     /// Extracts a minimal non-planar subgraph (a K5 or K3,3 subdivision) from a graph already
     /// known to be non-planar, by greedy edge minimization: an edge is dropped only if the
     /// graph stays non-planar without it. The result is edge-minimal, hence a Kuratowski
-    /// subdivision (Kuratowski's theorem).
-    static func kuratowski<Vertex: Hashable>(_ indexed: IndexedGraph<Vertex>) -> KuratowskiSubgraph<Vertex> {
+    /// subdivision (Kuratowski's theorem). It is larger when the condition stops holding before every edge was tried.
+    static func kuratowski<Vertex: Hashable>(
+        _ indexed: IndexedGraph<Vertex>,
+        while shouldContinue: () -> Bool
+    ) -> KuratowskiSubgraph<Vertex> {
         let n = indexed.vertices.count
         var edges = Set<IndexPair>()
         for a in 0 ..< n {
@@ -56,6 +59,7 @@ extension PlanarityCore {
 
         var current = edges
         for edge in edges {
+            guard shouldContinue() else { break }
             var candidate = current
             candidate.remove(edge)
             if !isPlanar(vertexCount: n, edges: candidate) {

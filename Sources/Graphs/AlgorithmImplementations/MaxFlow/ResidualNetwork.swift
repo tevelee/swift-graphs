@@ -88,16 +88,17 @@
             }
         }
 
-        /// Breadth-first augmenting paths for the two path-at-a-time algorithms.
+        /// Breadth-first augmenting paths for the two path-at-a-time algorithms, looked for as long as the condition holds.
         @inlinable
         mutating func maximumFlow(
+            while shouldContinue: () -> Bool,
             searchStarted: () -> Void,
             discovered: (Edge, Flow, Vertex, Int) -> Void,
             pathFound: (([Edge], Flow) -> Void)?,
             updated: (Edge, Flow) -> Void
         ) -> Flow {
             var total = Flow.zero
-            while true {
+            while shouldContinue() {
                 searchStarted()
                 var parent = Array(repeating: -1, count: vertices.count)
                 var queue = [source]
@@ -126,6 +127,7 @@
                 augment(path.arcs, by: path.bottleneck) { edge, flow, _ in updated(edge, flow) }
                 total += path.bottleneck
             }
+            return total
         }
 
         @inlinable

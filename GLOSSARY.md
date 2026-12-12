@@ -39,6 +39,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Undirected view**. A **graph view** in which each base **edge** can be followed in either direction. A loop contributes two incidences at its **vertex** but appears once in the edge list.
 
+**Cancellable view**. A **graph view** whose **vertices** and **edges** run out once the current task is cancelled, so that any algorithm reading it stops. What the algorithm returns then is incomplete and is replaced by an error.
+
 **Oriented incidence**. One occurrence of a base **edge** at a **vertex** in an **undirected view**. Outgoing occurrences point away from the queried vertex and incoming occurrences point toward it, with both orientations identifying the same base edge.
 
 **Keyed graph**. A graph whose **vertices** are identified by the caller's own keys, with a value stored on every vertex and **edge**. Changing the value of a module named Core leaves the edges of Core in place, because only the key is its **descriptor**.

@@ -157,7 +157,7 @@
                 observation?.receive(.iterationCompleted(phase: phase, modularity: modularity))
                 if improved { observation?.receive(.modularityImproved(modularity)) }
                 phase += 1
-            } while improved
+            } while improved && !graph.hasRunOut
 
             let groups = Dictionary(grouping: vertices.indices) { membership[$0] }
             return CommunityDetectionResult(communities: groups.values.map { $0.map { vertices[$0] } }, modularity: modularity)

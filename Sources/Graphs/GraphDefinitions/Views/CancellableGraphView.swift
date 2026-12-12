@@ -1,0 +1,182 @@
+/// A view of a graph that ends every vertex and edge sequence once the current task is cancelled.
+///
+/// An algorithm that reads the view soon runs out of work, because no vertex leads any further. What it returns then
+/// is incomplete, so use ``Graph/withTaskCancellation(_:)``, which replaces such a result with an error.
+public struct CancellableGraphView<Base: Graph>: Graph {
+    public typealias VertexDescriptor = Base.VertexDescriptor
+    public typealias EdgeDescriptor = Base.EdgeDescriptor
+
+    /// The underlying graph, which does not react to cancellation.
+    public let base: Base
+
+    @inlinable
+    init(base: Base) {
+        self.base = base
+    }
+
+    /// A sequence that ends early once the current task is cancelled.
+    public struct Elements<Source: Sequence>: Sequence {
+        @usableFromInline let source: Source
+
+        @inlinable
+        init(_ source: Source) {
+            self.source = source
+        }
+
+        @inlinable
+        public func makeIterator() -> Iterator { Iterator(source.makeIterator()) }
+
+        /// Checks for cancellation before every element.
+        public struct Iterator: IteratorProtocol {
+            @usableFromInline var source: Source.Iterator
+
+            @inlinable
+            init(_ source: Source.Iterator) {
+                self.source = source
+            }
+
+            @inlinable
+            public mutating func next() -> Source.Element? {
+                Task.isCancelled ? nil : source.next()
+            }
+        }
+    }
+}
+
+extension Graph {
+    /// Runs algorithms on this graph so that cancelling the current task stops them.
+    ///
+    /// Algorithms are synchronous and do not check for cancellation themselves. The closure receives a view of the graph
+    /// whose vertices and edges run out once the task is cancelled, which makes any algorithm finish early.
+    ///
+    /// ```swift
+    /// let ranking = Task {
+    ///     try network.withTaskCancellation { network in
+    ///         network.centrality(using: .betweenness())
+    ///     }
+    /// }
+    /// ranking.cancel()  // The task throws CancellationError soon after.
+    /// ```
+    ///
+    /// Return finished results from the closure. The view and lazy sequences that read it can end early without an error
+    /// when they are used after the closure returns. A closure that builds its own child tasks has to check them itself.
+    ///
+    /// An algorithm that copies the graph before it starts computing only stops where it reads the graph again.
+    ///
+    /// - Parameter body: The work to perform on the view. Adapt a cost for the original graph with
+    ///   ``CancellableGraphView/costFromBase(_:)``.
+    /// - Returns: The result of `body`, which is complete.
+    /// - Throws: `CancellationError` when the task was cancelled before `body` finished, or the error that `body` throws.
+    @inlinable
+    public func withTaskCancellation<Result>(_ body: (CancellableGraphView<Self>) throws -> Result) throws -> Result {
+        try Task.checkCancellation()
+        do {
+            let result = try body(CancellableGraphView(base: self))
+            try Task.checkCancellation()
+            return result
+        } catch {
+            // The closure may have failed only because the graph seemed to end.
+            try Task.checkCancellation()
+            throw error
+        }
+    }
+}
+
+extension CancellableGraphView: Sendable where Base: Sendable {}
+
+extension CancellableGraphView: VertexListGraph where Base: VertexListGraph {
+    @inlinable
+    public func vertices() -> Elements<Base.Vertices> { Elements(base.vertices()) }
+
+    @inlinable
+    public var vertexCount: Int { base.vertexCount }
+}
+
+extension CancellableGraphView: EdgeListGraph where Base: EdgeListGraph {
+    @inlinable
+    public func edges() -> Elements<Base.Edges> { Elements(base.edges()) }
+
+    @inlinable
+    public var edgeCount: Int { base.edgeCount }
+}
+
+extension CancellableGraphView: IncidenceGraph where Base: IncidenceGraph {
+    @inlinable
+    public func outgoingEdges(of vertex: VertexDescriptor) -> Elements<Base.OutgoingEdges> { Elements(base.outgoingEdges(of: vertex)) }
+
+    @inlinable
+    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
+
+    @inlinable
+    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { base.destination(of: edge) }
+
+    @inlinable
+    public func outDegree(of vertex: VertexDescriptor) -> Int { base.outDegree(of: vertex) }
+}
+
+extension CancellableGraphView: BidirectionalGraph where Base: BidirectionalGraph {
+    @inlinable
+    public func incomingEdges(of vertex: VertexDescriptor) -> Elements<Base.IncomingEdges> { Elements(base.incomingEdges(of: vertex)) }
+
+    @inlinable
+    public func inDegree(of vertex: VertexDescriptor) -> Int { base.inDegree(of: vertex) }
+
+    @inlinable
+    public func degree(of vertex: VertexDescriptor) -> Int { base.degree(of: vertex) }
+}
+
+extension CancellableGraphView: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
+    @inlinable
+    public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+}
+
+extension CancellableGraphView: AdjacencyGraph where Base: AdjacencyGraph {
+    @inlinable
+    public func adjacentVertices(of vertex: VertexDescriptor) -> Elements<Base.AdjacentVertices> { Elements(base.adjacentVertices(of: vertex)) }
+}
+
+extension CancellableGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
+    @inlinable
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        base.edge(from: source, to: destination)
+    }
+}
+
+extension CancellableGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    @inlinable
+    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
+
+    @inlinable
+    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
+}
+
+extension CancellableGraphView: BipartiteGraph where Base: BipartiteGraph {
+    @inlinable
+    public func leftPartition() -> Elements<Base.PartitionVertices> { Elements(base.leftPartition()) }
+
+    @inlinable
+    public func rightPartition() -> Elements<Base.PartitionVertices> { Elements(base.rightPartition()) }
+
+    @inlinable
+    public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
+}
+
+extension CancellableGraphView: VertexPropertyGraph where Base: VertexPropertyGraph {
+    @inlinable
+    public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
+}
+
+extension CancellableGraphView: EdgePropertyGraph where Base: EdgePropertyGraph {
+    @inlinable
+    public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
+}
+
+extension CancellableGraphView: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
+
+extension CancellableGraphView {
+    /// Adapts a cost of the underlying graph for use on this view.
+    @inlinable
+    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
+        .init { edge, view in cost.costToExplore(edge, view.base) }
+    }
+}

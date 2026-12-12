@@ -1587,6 +1587,25 @@ let ordering2 = graph.orderVertices(using: .reverseCuthillMcKee())
 - Cache-friendly graph layouts
 - Reducing fill-in for matrix factorization
 
+## Cancelling an Algorithm
+
+Algorithms are synchronous, so cancelling a task has no effect on one that is running. Run it through
+`withTaskCancellation` to let the cancellation stop it.
+
+```swift
+let ranking = Task {
+    try network.withTaskCancellation { network in
+        network.centrality(using: .betweenness())
+    }
+}
+ranking.cancel()  // The task throws CancellationError soon after.
+```
+
+This works with every algorithm, including your own. The closure receives a view of the graph whose vertices and edges run
+out once the task is cancelled. The function then throws instead of returning an incomplete result. Adapt a cost for the
+original graph with `costFromBase`, as with other views. Return finished results from the closure, not lazy sequences that
+read the view later.
+
 ## Algorithm Selection Guide
 
 ### By Problem Type

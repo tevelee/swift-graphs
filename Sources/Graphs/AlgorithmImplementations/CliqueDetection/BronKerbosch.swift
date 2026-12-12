@@ -109,6 +109,7 @@
                 var remaining = candidates
                 var explored = excluded
                 for index in candidates.subtracting(neighbors[pivot]) {
+                    if graph.hasRunOut { return }
                     clique.append(vertices[index])
                     explore(candidates: remaining.intersection(neighbors[index]), excluded: explored.intersection(neighbors[index]))
                     clique.removeLast()

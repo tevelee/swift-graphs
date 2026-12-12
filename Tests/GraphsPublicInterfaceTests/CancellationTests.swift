@@ -1,0 +1,344 @@
+import Foundation
+import Graphs
+import Testing
+
+/// Cancels the task that reads it after listing a chosen number of vertices and edges.
+///
+/// Edges can be repeated, and the graph counts how much is still read after the cancellation.
+struct SelfCancellingGraph: VertexListGraph, EdgeListGraph, BidirectionalGraph {
+    final class Progress {
+        let limit: Int
+        var listed = 0
+
+        init(limit: Int) { self.limit = limit }
+
+        func advance() {
+            listed += 1
+            if listed == limit { withUnsafeCurrentTask { $0?.cancel() } }
+        }
+    }
+
+    let count: Int
+    let outgoing: [[SimpleEdge<Int>]]
+    let incoming: [[SimpleEdge<Int>]]
+    let progress: Progress
+
+    init(vertexCount: Int, edges: [(Int, Int)], limit: Int) {
+        count = vertexCount
+        var outgoing = Array(repeating: [SimpleEdge<Int>](), count: vertexCount)
+        var incoming = outgoing
+        for (source, destination) in edges {
+            outgoing[source].append(SimpleEdge(source: source, destination: destination))
+            incoming[destination].append(SimpleEdge(source: source, destination: destination))
+        }
+        self.outgoing = outgoing
+        self.incoming = incoming
+        progress = Progress(limit: limit)
+    }
+
+    private func counting<Element>(_ elements: some Sequence<Element>) -> some Sequence<Element> {
+        elements.lazy.map { element in
+            progress.advance()
+            return element
+        }
+    }
+
+    func vertices() -> some Sequence<Int> { counting(0 ..< count) }
+    var vertexCount: Int { count }
+    func edges() -> some Sequence<SimpleEdge<Int>> { counting(outgoing.joined()) }
+    var edgeCount: Int { outgoing.reduce(0) { $0 + $1.count } }
+    func outgoingEdges(of vertex: Int) -> some Sequence<SimpleEdge<Int>> { counting(outgoing[vertex]) }
+    func incomingEdges(of vertex: Int) -> some Sequence<SimpleEdge<Int>> { counting(incoming[vertex]) }
+    func source(of edge: SimpleEdge<Int>) -> Int? { edge.source }
+    func destination(of edge: SimpleEdge<Int>) -> Int? { edge.destination }
+    func outDegree(of vertex: Int) -> Int { outgoing[vertex].count }
+    func inDegree(of vertex: Int) -> Int { incoming[vertex].count }
+}
+
+struct CancellationTests {
+    private static let ring = (0 ..< 1_000).map { ($0, ($0 + 1) % 1_000) }
+
+    @Test func resultsPassThroughWhenNothingIsCancelled() async throws {
+        let reached = try await Task {
+            try SelfCancellingGraph(vertexCount: 1_000, edges: Self.ring, limit: .max).withTaskCancellation { graph in
+                graph.vertices().reduce(0) { total, vertex in total + graph.outgoingEdges(of: vertex).reduce(0) { count, _ in count + 1 } }
+            }
+        }.value
+        #expect(reached == 1_000)
+    }
+
+    @Test func cancellingThrowsAndStopsReading() async throws {
+        let (error, listed) = await Task {
+            let graph = SelfCancellingGraph(vertexCount: 1_000, edges: Self.ring, limit: 10)
+            do {
+                _ = try graph.withTaskCancellation { Array($0.vertices()) }
+                return (nil as (any Error)?, graph.progress.listed)
+            } catch {
+                return (error, graph.progress.listed)
+            }
+        }.value
+        #expect(error is CancellationError)
+        #expect(listed == 10)
+    }
+
+    @Test func aTaskCancelledBeforehandReadsNothing() async throws {
+        let (error, didRun) = await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            var didRun = false
+            do {
+                try SelfCancellingGraph(vertexCount: 2, edges: [(0, 1)], limit: .max).withTaskCancellation { _ in didRun = true }
+                return (nil as (any Error)?, didRun)
+            } catch {
+                return (error, didRun)
+            }
+        }.value
+        #expect(error is CancellationError)
+        #expect(!didRun)
+    }
+
+    private struct Missing: Error {}
+
+    /// Code in the closure can fail because the graph seemed to end, so the cancellation is what counts.
+    @Test(arguments: [(2, true), (.max, false)])
+    func cancellationReplacesErrorsFromPartialResults(limit: Int, isCancelled: Bool) async {
+        let error = await Task { () -> (any Error)? in
+            do {
+                try SelfCancellingGraph(vertexCount: 5, edges: [], limit: limit).withTaskCancellation { graph in
+                    guard graph.vertices().contains(9) else { throw Missing() }
+                }
+                return nil
+            } catch {
+                return error
+            }
+        }.value
+        #expect(error is CancellationError == isCancelled)
+        #expect(error is Missing == !isCancelled)
+    }
+
+    @Test func propertiesAndCostsAreForwarded() throws {
+        var cities = KeyedGraph<String, Int, Int>(vertices: [1, 2]) { ["", "a", "b"][$0] }
+        cities.addEdge(from: "a", to: "b", value: 7)
+        let cost = try cities.withTaskCancellation { view in
+            let cost = view.costFromBase(.value { $0 })
+            return view.outgoingEdges(of: "a").reduce(0) { $0 + cost.costToExplore($1, view) }
+        }
+        #expect(cost == 7)
+
+        var labels = AdjacencyList()
+        labels.addVertex { $0[Name.self] = "a" }
+        let names = try labels.withTaskCancellation { view in view.vertices().map { view[$0][Name.self] } }
+        #expect(names == ["a"])
+    }
+
+    private enum Name: VertexProperty { static let defaultValue = "" }
+
+    #if !GRAPHS_USES_TRAITS || (GRAPHS_CONNECTIVITY && GRAPHS_PATHFINDING && GRAPHS_OPTIMIZATION && GRAPHS_ANALYSIS && GRAPHS_ADVANCED)
+        private static let edges = [(0, 1), (0, 2), (1, 2), (2, 0), (2, 3), (3, 4), (4, 5), (5, 3), (1, 4), (4, 4)]
+        private static let acyclicEdges = [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4), (3, 5), (4, 5), (1, 4)]
+        private static let simpleEdges = [(0, 1), (1, 2), (2, 0), (2, 3), (3, 4), (4, 5), (5, 3)]
+
+        /// Cancelling after any number of listed elements must end in `CancellationError`, never in a trap or a partial result.
+        @Test(.timeLimit(.minutes(2)), arguments: [edges, acyclicEdges, simpleEdges], [false, true])
+        func everyAlgorithmCanBeCancelledAtEveryPoint(edges: [(Int, Int)], isUndirected: Bool) async {
+            let count = isUndirected ? undirectedAlgorithms.count : directedAlgorithms.count
+            for index in 0 ..< count {
+                var limit = 1
+                var hasFinished = false
+                while !hasFinished {
+                    let (cancelled, error, name) = await Task { [limit] in
+                        let graph = SelfCancellingGraph(vertexCount: 6, edges: edges, limit: limit)
+                        var name = ""
+                        do {
+                            if isUndirected {
+                                let algorithm = undirectedAlgorithms[index]
+                                name = algorithm.name
+                                try graph.undirected().withTaskCancellation(algorithm.run)
+                            } else {
+                                let algorithm = directedAlgorithms[index]
+                                name = algorithm.name
+                                try graph.withTaskCancellation(algorithm.run)
+                            }
+                            return (Task.isCancelled, nil as (any Error)?, name)
+                        } catch {
+                            return (Task.isCancelled, error, name)
+                        }
+                    }.value
+                    let isExpected = cancelled ? error is CancellationError : error == nil
+                    #expect(isExpected, "\(name) after \(limit)")
+                    hasFinished = !cancelled
+                    limit += 1
+                }
+            }
+        }
+
+        /// Some algorithms read the whole graph first and then work on their copy for a long time.
+        @Test(arguments: longRunningAlgorithms.indices)
+        func algorithmsThatCopyTheGraphStopBetweenRounds(index: Int) async {
+            /// Runs the algorithm and cancels it at the given step. Returns the number of steps it took in total.
+            func steps(cancellingAt limit: Int) async -> Int {
+                await Task {
+                    let edges = (0 ..< 60).flatMap { vertex in [1, 7, 11].map { (vertex, (vertex + $0) % 60) } }
+                    let graph = SelfCancellingGraph(vertexCount: 60, edges: edges, limit: .max)
+                    var steps = 0
+                    try? graph.withTaskCancellation { view in
+                        longRunningAlgorithms[index].run(view) {
+                            steps += 1
+                            if steps == limit { withUnsafeCurrentTask { $0?.cancel() } }
+                        }
+                    }
+                    return steps
+                }.value
+            }
+            let total = await steps(cancellingAt: .max)
+            let cancelled = await steps(cancellingAt: total / 4)
+            #expect(total > 40)
+            #expect(cancelled < total / 2, "\(longRunningAlgorithms[index].name) took \(cancelled) of \(total) steps")
+        }
+
+        /// The algorithm keeps what it prepared for later queries, which must not be the part it had when it was cancelled.
+        @Test func aCancelledPreparationIsNotReused() async throws {
+            /// The tasks below run one after another, so sharing the algorithm between them is safe.
+            struct Shared: @unchecked Sendable {
+                let algorithm = ContractionHierarchyAlgorithm<CancellableGraph, Double>.contractionHierarchy(weight: .uniform(1))
+            }
+            let shared = Shared()
+            let edges = (0 ..< 20).map { ($0, ($0 + 1) % 20) }
+            for limit in 1 ..< 40 {
+                let found = await Task {
+                    try? SelfCancellingGraph(vertexCount: 20, edges: edges, limit: limit)
+                        .withTaskCancellation { $0.shortestPath(from: 0, to: 19, using: shared.algorithm) != nil }
+                }.value
+                #expect(found == nil)
+            }
+            let path = try SelfCancellingGraph(vertexCount: 20, edges: edges, limit: .max)
+                .withTaskCancellation { $0.shortestPath(from: 0, to: 19, using: shared.algorithm) }
+            #expect(path?.edges.count == 19)
+        }
+    #endif
+}
+
+#if !GRAPHS_USES_TRAITS || (GRAPHS_CONNECTIVITY && GRAPHS_PATHFINDING && GRAPHS_OPTIMIZATION && GRAPHS_ANALYSIS && GRAPHS_ADVANCED)
+    struct NamedAlgorithm<Graph> {
+        var name: String
+        var run: (Graph) -> Void
+    }
+
+    private var directedAlgorithms: [NamedAlgorithm<CancellableGraphView<SelfCancellingGraph>>] { algorithms() }
+    private var undirectedAlgorithms: [NamedAlgorithm<CancellableGraphView<UndirectedGraphView<SelfCancellingGraph>>>] { algorithms() }
+
+    typealias CancellableGraph = CancellableGraphView<SelfCancellingGraph>
+
+    /// Algorithms that work on a copy of the graph, which report each step they take.
+    private var longRunningAlgorithms: [(name: String, run: (CancellableGraph, @escaping () -> Void) -> Void)] {
+        let one = CostDefinition<CancellableGraph, Double>.uniform(1)
+        return [
+            ("floydWarshall", { graph, step in _ = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: one).observing { _ in step() }) }),
+            ("johnson", { graph, step in _ = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: one).observing { _ in step() }) }),
+            ("stoerWagner", { graph, step in _ = graph.minimumCut(using: .stoerWagner(weight: one).observing { _ in step() }) }),
+            ("dsatur", { graph, step in _ = graph.colorGraph(using: .dsatur().observing { _ in step() }) }),
+            ("smallestLastVertex", { graph, step in _ = graph.orderVertices(using: .smallestLastVertex().observing { _ in step() }) }),
+            ("betweenness", { graph, step in _ = graph.centrality(using: .betweenness().observing { _ in step() }) }),
+            ("closeness", { graph, step in _ = graph.centrality(using: .closeness().observing { _ in step() }) }),
+            ("pageRank", { graph, step in _ = graph.centrality(using: .pageRank(tolerance: 0).observing { _ in step() }) }),
+            ("eigenvector", { graph, step in _ = graph.centrality(using: .eigenvector(tolerance: 0).observing { _ in step() }) }),
+            ("bronKerbosch", { graph, step in _ = graph.findCliques(using: .bronKerbosch().observing { _ in step() }) }),
+            ("vf2", { graph, step in _ = graph.findIsomorphism(to: graph, using: .vf2().observing { _ in step() }) }),
+            ("edmondsKarp", { graph, step in _ = graph.maximumFlow(from: 0, to: 30, using: .edmondsKarp(capacityCost: one).observing { _ in step() }) }),
+            ("boruvka", { graph, step in _ = graph.minimumSpanningTree(using: .boruvka(weight: one).observing { _ in step() }) }),
+            ("kShortestPaths", { graph, step in _ = graph.kShortestPaths(from: 0, to: 30, k: 20, using: .yen(weight: one).observing { _ in step() }) }),
+            (
+                "contractionHierarchy",
+                { graph, step in
+                    let counted = CostDefinition<CancellableGraph, Double>.edge { _ in
+                        step()
+                        return 1
+                    }
+                    _ = graph.shortestPath(from: 0, to: 30, using: .contractionHierarchy(weight: counted))
+                }
+            ),
+        ]
+    }
+
+    /// Every algorithm that accepts a general graph of six vertices.
+    func algorithms<Graph: VertexListGraph & EdgeListGraph & BidirectionalGraph>() -> [NamedAlgorithm<Graph>]
+    where Graph.VertexDescriptor == Int, Graph.EdgeDescriptor: Hashable {
+        let one = CostDefinition<Graph, Int>.uniform(1)
+        let real = CostDefinition<Graph, Double>.uniform(1)
+        return [
+            .init(name: "bfs") { _ = $0.traverse(from: 0, using: .bfs()) },
+            .init(name: "dfs") { _ = $0.traverse(from: 0, using: .dfs()) },
+            .init(name: "search") { _ = Array($0.search(from: 0, using: .bfs())) },
+            .init(name: "dijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .dijkstra(weight: one)) },
+            .init(name: "bidirectionalDijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .bidirectionalDijkstra(weight: real)) },
+            .init(name: "aStar") { _ = $0.shortestPath(from: 0, to: 5, using: .aStar(weight: one, heuristic: .uniform(0))) },
+            .init(name: "contractionHierarchy") { _ = $0.shortestPath(from: 0, to: 5, using: .contractionHierarchy(weight: real, vertexRank: { $0 })) },
+            .init(name: "shortestPaths bellmanFord") { _ = $0.shortestPaths(from: 0, using: .bellmanFord(weight: one)) },
+            .init(name: "shortestPaths spfa") { _ = $0.shortestPaths(from: 0, using: .spfa(weight: one)) },
+            .init(name: "shortestDistances bfs") { _ = $0.shortestDistances(from: 0, using: .bfs()) },
+            .init(name: "shortestDistances dial") { _ = $0.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 1, weight: one)) },
+            .init(name: "allPaths") { _ = $0.allPaths(from: 0, to: 5) },
+            .init(name: "allShortestPaths") { _ = $0.allShortestPaths(from: 0, to: 5, using: .backtrackingDijkstra(weight: real)) },
+            .init(name: "kShortestPaths") { _ = $0.kShortestPaths(from: 0, to: 5, k: 4, using: .yen(weight: real)) },
+            .init(name: "floydWarshall") { _ = $0.shortestPathsForAllPairs(using: .floydWarshall(weight: one)) },
+            .init(name: "johnson") { _ = $0.shortestPathsForAllPairs(using: .johnson(edgeWeight: real)) },
+            .init(name: "topologicalSort kahn") { _ = $0.topologicalSort(using: .kahn()) },
+            .init(name: "topologicalSort dfs") { _ = $0.topologicalSort(using: .dfs()) },
+            .init(name: "topologicalGenerations") { _ = $0.topologicalGenerations() },
+            .init(name: "transitiveReduction") { _ = $0.transitiveReduction().map { Array($0.edges()) } },
+            .init(name: "pathCount") { _ = $0.pathCount(from: 0, to: 5) },
+            .init(name: "longestPath") { _ = $0.longestPath(from: 0, to: 5, weight: one) },
+            .init(name: "critical path") { _ = $0.longestPath(weight: one) },
+            .init(name: "findCycle") { _ = $0.findCycle() },
+            .init(name: "condensation") { _ = $0.condensation() },
+            .init(name: "condensation kosaraju") { _ = $0.condensation(using: .kosaraju()) },
+            .init(name: "connectedComponents dfs") { _ = $0.connectedComponents(using: .dfs()) },
+            .init(name: "connectedComponents unionFind") { _ = $0.connectedComponents(using: .unionFind()) },
+            .init(name: "articulationPoints") { _ = $0.articulationPoints(using: .tarjan()) },
+            .init(name: "kruskal") { _ = $0.minimumSpanningTree(using: .kruskal(weight: one)) },
+            .init(name: "prim") { _ = $0.minimumSpanningTree(using: .prim(weight: one)) },
+            .init(name: "boruvka") { _ = $0.minimumSpanningTree(using: .boruvka(weight: one)) },
+            .init(name: "fordFulkerson") { _ = $0.maximumFlow(from: 0, to: 5, using: .fordFulkerson(capacityCost: one)) },
+            .init(name: "edmondsKarp") { _ = $0.maximumFlow(from: 0, to: 5, using: .edmondsKarp(capacityCost: one)) },
+            .init(name: "dinic") { _ = $0.maximumFlow(from: 0, to: 5, using: .dinic(capacityCost: one)) },
+            .init(name: "minimumCostFlow") { _ = $0.minimumCostFlow(from: 0, to: 5, using: .successiveShortestPaths(capacity: one, unitCost: one)) },
+            .init(name: "stoerWagner") { _ = $0.minimumCut(using: .stoerWagner(weight: one)) },
+            .init(name: "colorGraph greedy") { _ = $0.colorGraph(using: .greedy()) },
+            .init(name: "colorGraph dsatur") { _ = $0.colorGraph(using: .dsatur()) },
+            .init(name: "colorGraph welshPowell") { _ = $0.colorGraph(using: .welshPowell()) },
+            .init(name: "colorGraph sequential") { _ = $0.colorGraph(using: .sequential(orderUsing: .smallestLastVertex())) },
+            .init(name: "smallestLastVertex") { _ = $0.orderVertices(using: .smallestLastVertex()) },
+            .init(name: "reverseCuthillMcKee") { _ = $0.orderVertices(using: .reverseCuthillMcKee()) },
+            .init(name: "eulerianPath") { _ = $0.eulerianPath(using: .hierholzer()) },
+            .init(name: "eulerianCycle") { _ = $0.eulerianCycle(using: .hierholzer()) },
+            .init(name: "hamiltonianPath") { _ = $0.hamiltonianPath(using: .backtracking()) },
+            .init(name: "hamiltonianPath from") { _ = $0.hamiltonianPath(from: 0, using: .backtracking()) },
+            .init(name: "hamiltonianCycle") { _ = $0.hamiltonianCycle(using: .backtracking()) },
+            .init(name: "hamiltonianPath heuristic") { _ = $0.hamiltonianPath(using: .heuristic()) },
+            .init(name: "hamiltonianCycle heuristic") { _ = $0.hamiltonianCycle(using: .heuristic()) },
+            .init(name: "isBipartite") { _ = $0.isBipartite() },
+            .init(name: "isBipartiteSimple") { _ = $0.isBipartiteSimple() },
+            .init(name: "isConnected") { _ = $0.isConnected() },
+            .init(name: "isCyclic") { _ = $0.isCyclic() },
+            .init(name: "isTree") { _ = $0.isTree() },
+            .init(name: "hasEulerianPath") { _ = $0.hasEulerianPath() },
+            .init(name: "hasEulerianCycle") { _ = $0.hasEulerianCycle() },
+            .init(name: "satisfiesDirac") { _ = $0.satisfiesDirac() },
+            .init(name: "satisfiesOre") { _ = $0.satisfiesOre() },
+            .init(name: "isPlanar leftRight") { _ = $0.isPlanar(using: .leftRight()) },
+            .init(name: "isPlanar boyerMyrvold") { _ = $0.isPlanar(using: .boyerMyrvold()) },
+            .init(name: "isPlanar eulerFormula") { _ = $0.isPlanar(using: .eulerFormula()) },
+            .init(name: "planarEmbedding") { _ = $0.planarEmbedding(using: .leftRight()) },
+            .init(name: "planarDrawing") { _ = $0.planarDrawing(using: .chrobakPayne()) },
+            .init(name: "centrality degree") { _ = $0.centrality(using: .degree()) },
+            .init(name: "centrality closeness") { _ = $0.centrality(using: .closeness()) },
+            .init(name: "centrality betweenness") { _ = $0.centrality(using: .betweenness()) },
+            .init(name: "centrality eigenvector") { _ = $0.centrality(using: .eigenvector()) },
+            .init(name: "centrality pageRank") { _ = $0.centrality(using: .pageRank()) },
+            .init(name: "louvain") { _ = $0.detectCommunities(using: .louvain()) },
+            .init(name: "bronKerbosch") { _ = $0.findCliques(using: .bronKerbosch()) },
+            .init(name: "vf2") { _ = $0.findIsomorphism(to: $0, using: .vf2()) },
+            .init(name: "weisfeilerLehman") { _ = $0.isIsomorphic(to: $0, using: .weisfeilerLehman()) },
+            .init(name: "snapshot") { _ = $0.snapshot() },
+        ]
+    }
+#endif

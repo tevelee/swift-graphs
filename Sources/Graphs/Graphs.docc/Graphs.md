@@ -74,6 +74,7 @@ Lazy, zero-copy views that wrap an existing graph:
 
 - **Product views** - ``CartesianProductGraph``, ``TensorProductGraph``, ``StrongProductGraph``, ``LexicographicProductGraph``
 - **Structural views** - Filtered, Reversed, Undirected, Complement
+- **Cancellation** - ``CancellableGraphView`` lets a cancelled task stop any algorithm
 
 ### Choosing a Graph Type
 
