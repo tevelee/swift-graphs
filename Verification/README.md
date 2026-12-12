@@ -18,7 +18,7 @@ With Swift 6.2 or newer, run the launcher from the repository root.
 Verification/run
 ```
 
-The launcher builds both executables with SwiftPM. Relative replay paths passed to the launcher are resolved from `Verification/`. The runner replays the checked-in and local corpus, then explores fresh inputs for each operation. Each edge has its own ID, including parallel edges with identical endpoints. Each graph has up to seven vertices. Sparse cases have up to 14 edges, and selected families also see dense simple graphs. Isolates, loops, capacities, costs, contraction orders and query endpoints are generated. Signed shortest-path inputs include both unrestricted weights for cycle detection and potential-adjusted weights for testing finite distances.
+The launcher builds both executables with SwiftPM. Relative replay paths passed to the launcher are resolved from `Verification/`. The runner replays the checked-in suites and corpus, plus any local discoveries in `results/`, then explores fresh inputs for each selected scenario. Each edge has its own ID, including parallel edges with identical endpoints. The default generator draws up to seven vertices. Authored suites can specify up to eight. Sparse cases have up to 14 edges, and selected families also see dense simple graphs. Isolates, loops, capacities, costs, contraction orders and query endpoints are generated. Signed shortest-path inputs include both unrestricted weights for cycle detection and potential-adjusted weights for testing finite distances.
 
 ```sh
 Verification/run --list
@@ -27,44 +27,86 @@ Verification/run --replay results
 Verification/run --replay Corpus
 ```
 
-A replay accepts a directory, one version-1 JSON file, or `-` for standard input. Existing corpus files work directly. A seed reproduces the Swift generator’s stream for each operation even when using `--only`. Historical Hypothesis seeds select a different stream in Swift. The saved graph reproduces the original query with either generator. Swift hash iteration is deterministic within each probe process.
+A replay accepts a directory of JSON files, a single suite or version-1 replay record, or `-` for standard input. It runs only the concrete examples in those inputs. A seed reproduces the Swift generator’s stream for each operation even when using `--only`. Historical Hypothesis seeds select a different stream in Swift. The saved graph reproduces the original query with either generator. Swift hash iteration is deterministic within each probe process.
 
 The runner sends one graph at a time to an isolated worker using newline-delimited JSON. Each request creates a fresh graph. A three-second timeout or a stopped worker yields a process finding and the next query starts a new worker. The original one-shot `GraphProbe FAMILY/STRATEGY` interface is also available. Use `--probe PATH` to check a different build that supports the streaming protocol.
 
-## Adding cases and plugins
+## Writing graph suites
 
-**Add a concrete regression** by placing a version-1 JSON record in `Corpus/`. The filename is yours to choose. The checker derives the expected answer each time it runs. The following input checks that a cheaper parallel edge is used.
+Add a JSON file to `Verification/Suites/` to include it in local and CI runs. List the algorithms once, then describe one or more named cases or generators. Each listed algorithm runs every declaration against its own independent correctness check. Use `Verification/run --list` to find algorithm IDs.
 
 ```json
 {
-  "version": 1,
-  "operation": "path/dijkstra",
-  "input": {
-    "count": 2, "order": [0, 1], "source": 0, "target": 1, "parameter": 0,
-    "edges": [
-      { "source": 0, "target": 1, "weight": 9, "capacity": 1 },
-      { "source": 0, "target": 1, "weight": 1, "capacity": 1 }
-    ]
-  }
+  "algorithms": ["path/dijkstra", "path/bidirectional"],
+  "cases": [
+    {
+      "name": "The later parallel edge is cheaper",
+      "graph": {
+        "vertices": ["start", "goal"],
+        "from": "start",
+        "to": "goal",
+        "edges": [
+          {"from": "start", "to": "goal", "weight": 9},
+          {"from": "start", "to": "goal", "weight": 1}
+        ]
+      }
+    }
+  ],
+  "generators": [
+    {"id": "zero-cost-cycles", "generate": {"topology": "cycle", "vertices": [2, 7], "weights": 0}}
+  ]
 }
 ```
 
-For local cases, pass `--cases FILE|DIR` during discovery. You can repeat the option. For example, `Verification/run --only path/dijkstra --cases ./MyCases --examples 50 --seed 42` runs the permanent and additional cases before generating 50 more. Use `--replay ./MyCases` to run just that collection. Relative paths start at `Verification/`.
+Here the checker must accept a route of cost 1 for the fixed graph. The generator explores directed cycles of two through seven vertices, all with zero-cost edges. Each generator gets its own seed stream under `algorithm/id`. Choose a stable ID using letters, digits, hyphens or underscores. Run the checked-in examples from the repository root. [Shortest paths](Suites/shortest-paths.json) · [A* with a cheaper detour](Suites/informed-search.json) · [BFS and DFS on a diamond](Suites/traversal.json) · [Bounded search](Suites/bounded-search.json)
 
-**Vary the inputs for an existing algorithm** by registering a named scenario. This example gives Dijkstra zero-cost edges while reusing its worker, independent path checker, shrinking, and failure presentation.
-
-```swift
-let dijkstra = GraphOperation.named("path/dijkstra")!
-let zeroCosts = dijkstra.scenario(id: "path/dijkstra-zero-cost") { rng in
-    var graph = rng.graph(dijkstra.profile)
-    for edge in graph.edges.indices { graph.edges[edge].weight = 0 }
-    return graph
-}
+```sh
+Verification/run --replay Suites/shortest-paths.json
+Verification/run --only path/dijkstra/zero-cost-cycles --examples 100 --seed 42
+Verification/run --only traversal --examples 50 --seed 42
 ```
 
-Pass `graphScenarios(custom: [zeroCosts])` to the CLI registry and run `Verification/run --only path/dijkstra-zero-cost`. Give a distribution its own stable ID to keep its seed stream and replay records independently addressable. Graph profiles specify the query, layout, weights, and heuristic. [Scenario registration](Sources/GraphVerification/GraphScenarios.swift) · [Built-in profiles](Sources/VerificationModel/GraphOperation.swift)
+Use `--cases FILE|DIR` to try a local suite alongside the checked-in suites. Repeat it for multiple paths. For example, `Verification/run --cases MyCases.json --only path/dijkstra --list` lists Dijkstra and its available generators. Selecting an algorithm includes all its generators. Selecting a generator runs that distribution alone. Replay a suite with `--replay` to check only its fixed cases.
 
-**Add an algorithm** by pairing a worker operation with a scenario. For a graph algorithm that returns an existing result shape, declare it with the matching family and input profile in the shared catalog. Implement its call in the corresponding probe file, or supply a `WorkerOperation(id, setup:run:)` to `graphWorkers(custom:)` when it needs different setup. For a new output shape, supply an independent closure to `operation.scenario(check:)` and pass the result to `graphScenarios(custom:)`. Each registry accepts additions and explicit replacements by ID. The setup closure receives the decoded input for each request. The scenario's checker receives the original input and the worker's JSON output. [Graph worker registration](Sources/GraphProbe/GraphWorker.swift) · [Independent path checks](Sources/GraphVerification/PathContracts.swift)
+### Describing a concrete graph
+
+| Field | Meaning |
+|---|---|
+| `vertices` | Ordered list of unique names. Include isolated vertices here. |
+| `edges` | Directed edges in insertion order. Use `from` and `to` for names and optionally `weight` and `capacity`. Both default to 1. Repeated edges keep distinct IDs. Omitting `edges` gives an edgeless graph. |
+| `from`, `to` | Endpoints for a point-to-point query. Single-source searches and traversals take `from`. Whole-graph and all-pairs queries need neither. |
+| `sources`, `goals` | Lists for multi-source and multi-goal queries. A multi-goal query also takes `from`. Empty lists and repeated entries are supported. |
+| `rankOrder` | All vertex names in order from lowest to highest rank. Defaults to vertex declaration order. |
+| `heuristic` | Estimates keyed by vertex name for informed A* operations. Unspecified estimates default to zero. The suite loader checks admissibility and, when required by the operation, consistency. |
+| `grid` | Grid width and a row-major cell ID for every named vertex, e.g. `{"width": 2, "cells": {"home": 0, "park": 1}}`. Directed edges specify the permitted moves between orthogonal neighbors and have positive weights. |
+| Query limits | Use `k` for Yen, `maxDepth` for bounded or iterative-deepening search, `maxEdgeWeight` for filtered search, or `maxDestinationRank` for filtered hop distance. A fixed case defaults to zero. Query limits are in 0 through 32. The underlying integer `parameter` is available for other operation-specific settings. |
+
+A named graph accepts three edge representations. All use the same `vertices` array, so isolates retain their identity. Choose one per graph.
+
+| Field | Example on vertices `["s","t"]` | Interpretation |
+| --- | --- | --- |
+| `edges` | `[{"from":"s","to":"t","weight":0}]` | Edge IDs follow array order. |
+| `adjacencyList` | `{"s":["t",{"to":"t","weight":0,"capacity":3}]}` | Each entry adds one outgoing edge. Rows follow vertex order, neighbors keep their given order, and omitted rows are empty. Weight and capacity default to 1. |
+| `weightMatrix` | `[[null,0],[null,null]]` | Row is source, column is destination. A number is an edge of that weight and capacity 1, including zero on the diagonal. Use `null` for an absent edge. |
+
+### Describing generated inputs
+
+A generator can inherit all the algorithm's defaults with `"generate": {}`, or override individual fields. Use an integer for a fixed value and a two-element array for an inclusive range. For example, `{"topology": "chain", "vertices": 6, "maxDepth": [0, 3]}` checks several depth cutoffs on a six-vertex chain with `search/depthLimited`.
+
+| Field | Choices |
+|---|---|
+| `topology` | `chain` connects each vertex to the next. `cycle` also connects the last to the first. `disconnected` builds two separate chains. `parallelEdges` adds two arcs from the same start to the same target. `edgeless` leaves every vertex isolated. Omit the field for the algorithm’s usual graph layout, including grids and bipartite graphs. |
+| `vertices` | Vertex count. The accepted minimum depends on the query and topology. The maximum is 8. |
+| `weights`, `capacities` | Per-edge integer values. The suite format accepts weights from −65,535 through 65,535 and flow capacities from 0 through 65,535. Grid weights start at 1. For a finite-distance algorithm, negative weights can be generated with a chain, separate chains or parallel edges. |
+| Query limits | The same names as in a concrete graph. For example, `"k": [1, 4]` varies the number of paths requested from Yen. |
+
+The grid suite shows how a fixed case can also supply the fixture for a Swift test of the checker itself. [One-way weighted grid](Suites/weighted-grid.json)
+
+The loader checks declarations against every selected algorithm. For example, a parallel-edge recipe is incompatible with adjacency-matrix distances, and a negative edge is incompatible with Dijkstra. A saved finding contains the concrete input, the generator ID, and the base algorithm for replay after the suite has moved or been removed. Keep minimized findings as version-1 records in `Corpus/` to preserve their original output and seed.
+
+## Adding an algorithm or a new type of input
+
+**Add an algorithm** by pairing a worker operation with a scenario. For a graph algorithm that returns an existing result shape, declare it with the matching family and input profile in the shared catalog. Implement its call in the corresponding probe file, or supply a `WorkerOperation(id, setup:run:)` to `graphWorkers(custom:)` when it needs different setup. For a new output shape, supply an independent closure to `operation.scenario(check:)` and pass the result to `graphScenarios(custom:)`. Each registry accepts additions and explicit replacements by ID. To use declarations with a custom algorithm catalog, pass it to `GraphSuite.load` with the installed scenario registry. Generated variants inherit that registry’s checker, worker and reducer. The setup closure receives the decoded input for each request. The scenario's checker receives the original input and the worker's JSON output. [Graph worker registration](Sources/GraphProbe/GraphWorker.swift) · [Independent path checks](Sources/GraphVerification/PathContracts.swift)
 
 **Use a different input type** by registering a `VerificationScenario` for any `Codable` type. Supply `generate` and `check`, then opt into validation, a reducer, peer comparisons, or custom report details as needed. Register a `WorkerOperation` with the matching ID or set `workerOperation:` explicitly. Plugins are Swift declarations composed when the verification package builds. The engine tests contain a runnable example with a word-list fixture and an unrelated numeric scenario in the same run. [Scenario and replay example](Tests/VerificationEngineTests/PluginTests.swift) · [Worker setup example](Tests/VerificationEngineTests/WorkerTests.swift)
 

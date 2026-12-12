@@ -3,24 +3,33 @@ import VerificationModel
 
 extension Generator {
     package mutating func graph(_ profile: GraphInputProfile) -> Input {
-        let n = draw(profile.minimumVertices ... 7)
-        let endpoints = profile.needsEndpoints
+        graph(profile, recipe: GraphRecipe())
+    }
+
+    mutating func graph(_ profile: GraphInputProfile, recipe: GraphRecipe) -> Input {
+        let n = draw(recipe.vertexCounts(for: profile))
         var ranks = Array(0 ..< n)
         for i in ranks.indices.dropFirst().reversed() { ranks.swapAt(i, draw(0 ... i)) }
-        let source = endpoints ? draw(0 ... (n - 1)) : nil
-        var target = endpoints ? draw(0 ... (n - 1)) : nil
-        if let source, profile.query == .flow { target = (source + draw(1 ... (n - 1))) % n }
-        let parameter = draw(0 ... 4)
-        var pairs: [[Int]] = []
-        if n > 0 && profile.layout != .edgeless && profile.layout != .ring {
-            if profile.layout == .mixedDensity && draw(0 ... 1) == 1 {
-                let density = draw(1 ... 4)
-                for a in 0 ..< n { for b in (a + 1) ..< n where draw(1 ... 4) <= density { pairs.append([a, b]) } }
+
+        var source: Int?
+        var target: Int?
+        if profile.needsEndpoints {
+            if recipe.topology != nil {
+                source = ranks.first
+                target = ranks.last
             } else {
-                for _ in 0 ..< draw(0 ... 14) { pairs.append([draw(0 ... (n - 1)), draw(0 ... (n - 1))]) }
+                let start = draw(0 ... (n - 1))
+                source = start
+                target = draw(0 ... (n - 1))
+                if profile.query == .flow { target = (start + draw(1 ... (n - 1))) % n }
             }
         }
-        let potentials = ranks.map { _ in profile.weights == .finiteSigned ? draw(-4 ... 4) : 0 }
+        let parameter = draw(recipe.queryLimit?.range ?? 0 ... 4)
+        let pairs = recipe.topology.map { $0.edges(on: ranks) } ?? randomPairs(n, layout: profile.layout)
+        let weights = recipe.weights ?? (profile.weights == .unrestricted ? -4 ... 4 : 0 ... 9)
+        let capacities = recipe.capacities ?? 0 ... 3
+        let signedPotentials = profile.weights == .finiteSigned && recipe.weights == nil
+        let potentials = ranks.map { _ in signedPotentials ? draw(-4 ... 4) : 0 }
         var seen = Set<[Int]>()
         var edges: [Arc] = []
         for p in pairs {
@@ -28,18 +37,39 @@ extension Generator {
             let b = p[1]
             if profile.layout == .uniqueArcs && !seen.insert(p).inserted { continue }
             if profile.layout == .bipartite && (a % 2 != 0 || b % 2 != 1) { continue }
-            let base = profile.weights == .unrestricted ? draw(-4 ... 4) : draw(0 ... 9)
-            edges.append(Arc(source: a, target: b, weight: base + potentials[b] - potentials[a], capacity: profile.query == .flow ? draw(0 ... 3) : 1))
+            let weight = draw(weights) + potentials[b] - potentials[a]
+            let capacity = profile.query == .flow ? draw(capacities) : 1
+            edges.append(Arc(source: a, target: b, weight: weight, capacity: capacity))
         }
         var input = Input(count: n, edges: edges, order: ranks, source: source, target: target, parameter: parameter)
-        if profile.layout == .grid { generateGrid(in: &input) }
-        if profile.query == .multiSource { input.sources = vertexList(n) }
-        if profile.query == .multiGoal { input.goals = vertexList(n) }
-        if profile.heuristic != .none { generateHeuristic(for: profile, in: &input) }
+        if profile.layout == .grid { generateGrid(in: &input, weights: recipe.weights ?? 1 ... 6) }
+        if profile.query == .multiSource {
+            input.sources = recipe.topology == nil ? vertexList(n) : Array(ranks.prefix(1))
+        }
+        if profile.query == .multiGoal {
+            input.goals = recipe.topology == nil ? vertexList(n) : Array(ranks.suffix(1))
+        }
+        if profile.heuristic != .none {
+            generateHeuristic(for: profile, in: &input, allowDetour: recipe.topology == nil && recipe.weights == nil)
+        }
         return input
     }
 
-    private mutating func generateGrid(in input: inout Input) {
+    private mutating func randomPairs(_ n: Int, layout: GraphInputProfile.Layout) -> [[Int]] {
+        guard n > 0 && layout != .edgeless && layout != .ring else { return [] }
+        var pairs: [[Int]] = []
+        if layout == .mixedDensity && draw(0 ... 1) == 1 {
+            let density = draw(1 ... 4)
+            for a in 0 ..< n {
+                for b in (a + 1) ..< n where draw(1 ... 4) <= density { pairs.append([a, b]) }
+            }
+        } else {
+            for _ in 0 ..< draw(0 ... 14) { pairs.append([draw(0 ... (n - 1)), draw(0 ... (n - 1))]) }
+        }
+        return pairs
+    }
+
+    private mutating func generateGrid(in input: inout Input, weights: ClosedRange<Int>) {
         let n = input.count
         let width = draw(1 ... 4)
         let height = (n + width - 1) / width
@@ -53,16 +83,16 @@ extension Generator {
                 let u = cells[a]
                 let v = cells[b]
                 if abs(u % width - v % width) + abs(u / width - v / width) == 1 && draw(1 ... 4) <= density {
-                    input.edges.append(Arc(source: a, target: b, weight: draw(1 ... 6), capacity: 1))
+                    input.edges.append(Arc(source: a, target: b, weight: draw(weights), capacity: 1))
                 }
             }
         }
     }
 
-    private mutating func generateHeuristic(for profile: GraphInputProfile, in input: inout Input) {
+    private mutating func generateHeuristic(for profile: GraphInputProfile, in input: inout Input, allowDetour: Bool) {
         let n = input.count
         let ranks = input.order
-        if n >= 4 && draw(0 ... 3) == 0 {
+        if allowDetour && n >= 4 && draw(0 ... 3) == 0 {
             // Two competing arrivals at a junction, a direct bypass and a downstream goal.
             // Permute labels and vary costs so the expensive arrival can be expanded first.
             let s = ranks[0]
@@ -94,5 +124,27 @@ extension Generator {
     private mutating func vertexList(_ count: Int) -> [Int] {
         guard count > 0 else { return [] }
         return (0 ..< draw(0 ... count + 1)).map { _ in draw(0 ... count - 1) }
+    }
+}
+
+extension GraphRecipe.Topology {
+    fileprivate func edges(on vertices: [Int]) -> [[Int]] {
+        func chain(_ vertices: ArraySlice<Int>) -> [[Int]] {
+            zip(vertices, vertices.dropFirst()).map { [$0, $1] }
+        }
+        switch self {
+            case .chain:
+                return chain(vertices[...])
+            case .cycle:
+                return chain(vertices[...]) + [[vertices.last!, vertices.first!]]
+            case .disconnected:
+                let middle = vertices.count / 2
+                return chain(vertices[..<middle]) + chain(vertices[middle...])
+            case .edgeless:
+                return []
+            case .parallelEdges:
+                let pair = [vertices.first!, vertices.last!]
+                return [pair, pair]
+        }
     }
 }

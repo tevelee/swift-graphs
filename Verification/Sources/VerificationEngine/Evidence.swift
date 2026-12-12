@@ -121,13 +121,15 @@ package struct Record: Codable {
     package var version = 1
     package let operation: String
     package let input: JSON
+    package let replayFallback: String?
     package var seed: UInt64? = nil
     package var failure: String? = nil
     package var output: JSON? = nil
 
-    package init(operation: String, input: JSON, seed: UInt64? = nil, failure: String? = nil, output: JSON? = nil) {
+    package init(operation: String, input: JSON, replayFallback: String? = nil, seed: UInt64? = nil, failure: String? = nil, output: JSON? = nil) {
         self.operation = operation
         self.input = input
+        self.replayFallback = replayFallback
         self.seed = seed
         self.failure = failure
         self.output = output
@@ -141,10 +143,37 @@ extension Record {
         version = try fields.decode(Int.self, forKey: .version)
         operation = try fields.decode(String.self, forKey: .operation)
         input = try fields.decode(JSON.self, forKey: .input)
+        replayFallback = try fields.decodeIfPresent(String.self, forKey: .replayFallback)
         seed = try fields.decodeIfPresent(UInt64.self, forKey: .seed)
         failure = try fields.decodeIfPresent(String.self, forKey: .failure)
         // A returned JSON null (e.g. no path) is evidence. A failed process has no output field.
         output = fields.contains(.output) ? try fields.decode(JSON.self, forKey: .output) : nil
+    }
+}
+
+package struct NamedCase {
+    package let name: String
+    package let record: Record
+
+    package init(name: String, record: Record) {
+        self.name = name
+        self.record = record
+    }
+}
+
+/// One document can declare fixed inputs and new scenarios for generated inputs.
+package struct VerificationSuite {
+    package let cases: [NamedCase]
+    package let scenarios: [VerificationScenario]
+
+    package init(cases: [NamedCase] = [], scenarios: [VerificationScenario] = []) {
+        self.cases = cases
+        self.scenarios = scenarios
+    }
+
+    package static func record(from data: Data) throws -> Self {
+        let record = try JSONDecoder().decode(Record.self, from: data)
+        return Self(cases: [NamedCase(name: "", record: record)])
     }
 }
 

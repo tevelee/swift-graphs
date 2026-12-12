@@ -45,6 +45,7 @@ package struct Location: Codable {
 struct Finding: Codable {
     var version = 1
     let operation: String
+    let replayFallback: String?
     let input: JSON
     let rule: String
     let expected, actual: JSON
@@ -59,7 +60,7 @@ struct Finding: Codable {
     let output: JSON?
 
     fileprivate enum CodingKeys: String, CodingKey {
-        case version, operation, input, rule, expected, actual, witness, context, summary, query, details
+        case version, operation, replayFallback, input, rule, expected, actual, witness, context, summary, query, details
         case checker, inspect, probe, comparisons, origins, output
     }
 
@@ -148,6 +149,7 @@ struct Report {
         findings.append(
             Finding(
                 operation: op,
+                replayFallback: scenario.replayFallback,
                 input: g,
                 rule: issue.rule,
                 expected: issue.expected,
@@ -219,9 +221,9 @@ struct Report {
             return "[\(path)](<\(relative)>)"
         }
         let failed = rows.filter(\.failed).count
-        let totals = "\(rows.reduce(0){$0+$1.replays}) corpus replays · \(rows.reduce(0){$0+$1.generated}) generated inputs · \(reductions) reduction probes"
+        let totals = "\(rows.reduce(0){$0+$1.replays}) case replays · \(rows.reduce(0){$0+$1.generated}) generated inputs · \(reductions) reduction probes"
         var lines = [
-            "# Algorithm verification", "", "\(failed) of \(rows.count) operations failed. \(sorted.count) distinct failing examples.", "",
+            "# Algorithm verification", "", "\(failed) of \(rows.count) scenarios failed. \(sorted.count) distinct failing examples.", "",
             totals + (seed.map { " · generation seed `\($0)`." } ?? "."), "",
             (probeOverride == nil ? "Library revision" : "Verifier checkout") + " `\(rev)`. \(swift). Reported \(date).",
         ]
@@ -241,11 +243,12 @@ struct Report {
                 let size = metrics.isEmpty ? "" : " (" + metrics + ")"
                 lines.append("- From `\(source.origin)`\(size) · \(source.reduction)")
             }
-            let replay = String(decoding: try encoded(Record(operation: f.operation, input: g)), as: UTF8.self)
+            let record = Record(operation: f.operation, input: g, replayFallback: f.replayFallback)
+            let replay = String(decoding: try encoded(record), as: UTF8.self)
             let probeArgument = probeOverride.map { " --probe '" + $0.path.replacingOccurrences(of: "'", with: "'\\''") + "'" } ?? ""
             lines += ["", "Replay from the repository root.", "", "```sh", "\(replayCommand)\(probeArgument) --replay - <<'JSON'", replay, "JSON", "```"]
         }
-        lines += ["", "## Operations", "", "| Operation | Replays | Generated | Outcome |", "|---|---:|---:|---|"]
+        lines += ["", "## Scenarios", "", "| Scenario | Replays | Generated | Outcome |", "|---|---:|---:|---|"]
         for r in rows { lines.append("| `\(r.operation)` | \(r.replays) | \(r.generated) | \(r.failed ? "failed" : "passed") |") }
         let markdown = lines.joined(separator: "\n") + "\n"
         try Data(markdown.utf8).write(to: directory.appendingPathComponent("summary.md"), options: .atomic)

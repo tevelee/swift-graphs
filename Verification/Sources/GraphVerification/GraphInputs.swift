@@ -2,13 +2,32 @@ import VerificationEngine
 import VerificationModel
 
 extension Input {
+    /// Bounds bucket counts and keeps aggregate flow costs exactly representable for authored inputs.
+    static let maximumEdgeValue = 65_535
+
     var vertices: Range<Int> { 0 ..< count }
 
     func validate(for operation: GraphOperation) throws {
         let profile = operation.profile
         let op = operation.id
-        guard isWellFormed else { throw Usage("invalid graph for \(op)") }
-        if profile.needsEndpoints, source == nil || target == nil { throw Usage("\(op) requires query endpoints") }
+        guard isWellFormed else {
+            if grid != nil {
+                var withoutGrid = self
+                withoutGrid.grid = nil
+                if withoutGrid.isWellFormed {
+                    throw Usage(
+                        "invalid grid for \(op). Use a width in 1...8 and a unique cell ID in 0...63 for each vertex. "
+                            + "Edges must join orthogonal neighbors, have positive weights and use each directed passage at most once"
+                    )
+                }
+            }
+            throw Usage("invalid graph for \(op). Check vertex IDs, ranks and the limits of 8 vertices, 64 edges and a parameter in 0...32")
+        }
+        if profile.needsEndpoints, source == nil {
+            if profile.query == .allPairs, count == 0 { throw Usage("\(op) needs at least one vertex for its query") }
+            throw Usage("\(op) requires a source vertex (from)")
+        }
+        if profile.needsEndpoints, target == nil { throw Usage("\(op) requires a target vertex (to)") }
         if profile.query == .multiSource, sources == nil { throw Usage("\(op) needs a source list") }
         if profile.query == .multiGoal, goals == nil { throw Usage("\(op) needs a goal list") }
         if profile.layout == .grid, grid == nil { throw Usage("\(op) needs a grid layout") }

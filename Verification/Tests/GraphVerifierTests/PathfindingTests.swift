@@ -38,16 +38,15 @@ private let branch = Input(
 }
 
 @Test func gridRoutesRespectOneWayPassagesAndDestinationCosts() throws {
-    let data = Data(
-        """
-        {"count":4,"order":[0,1,2,3],"source":0,"target":3,"parameter":0,"grid":{"width":2,"cells":[0,1,2,3]},
-         "edges":[{"source":0,"target":1,"weight":9,"capacity":1},{"source":0,"target":2,"weight":1,"capacity":1},
-                  {"source":1,"target":3,"weight":1,"capacity":1},{"source":2,"target":3,"weight":1,"capacity":1}]}
-        """.utf8
-    )
-    let grid = try JSONDecoder().decode(Input.self, from: data)
-    let cheapest = json(Route(source: 0, destination: 3, vertices: [0, 2, 3], edges: [1, 3]))
-    for op in ["path/gridAStar", "path/gridDijkstra"] {
+    let suites = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().appendingPathComponent("Suites")
+    let data = try Data(contentsOf: suites.appendingPathComponent("weighted-grid.json"))
+    let suite = try GraphSuite.load(from: data, registry: ScenarioRegistry(graphScenarios()))
+    #expect(suite.cases.map(\.record.operation) == ["path/gridAStar", "path/gridDijkstra"])
+    for example in suite.cases {
+        let grid = try example.record.input.decode(Input.self)
+        let op = example.record.operation
+        let cheapest = json(Route(source: 0, destination: 3, vertices: [0, 2, 3], edges: [1, 3]))
         #expect(violation(op, grid, cheapest) == nil)
         #expect(violation(op, grid, json(Route(source: 0, destination: 3, vertices: [0, 1, 3], edges: [0, 2])))?.rule == "path costs differ")
     }

@@ -32,9 +32,11 @@ package typealias Reducer<Sample> = (Sample, Observation, (Sample) throws -> Obs
 /// One reproducible input distribution and its correctness contract. Several scenarios
 /// can exercise the same worker operation with different generators, checks and reducers.
 package struct VerificationScenario {
-    package let id: String
+    package private(set) var id: String
     package let workerOperation: String
-    let generate: (inout Generator) throws -> JSON
+    /// An installed scenario with the same contract that can replay concrete inputs on its own.
+    package private(set) var replayFallback: String?
+    private(set) var generate: (inout Generator) throws -> JSON
     let canonicalInput: (JSON) throws -> JSON
     let violation: (JSON, JSON) throws -> Issue?
     private let simplifyInput: Reducer<JSON>
@@ -46,6 +48,7 @@ package struct VerificationScenario {
         _ id: String,
         input: Sample.Type,
         workerOperation: String? = nil,
+        replayFallback: String? = nil,
         generate: @escaping (inout Generator) throws -> Sample,
         validate: @escaping (Sample) throws -> Void = { _ in },
         check: @escaping (Sample, JSON) throws -> Void,
@@ -56,6 +59,7 @@ package struct VerificationScenario {
     ) {
         self.id = id
         self.workerOperation = workerOperation ?? id
+        self.replayFallback = replayFallback
 
         func wireInput(_ sample: Sample) throws -> JSON {
             try validate(sample)
@@ -115,6 +119,24 @@ package struct VerificationScenario {
         }
     }
 
+    /// Reuse the installed worker, checker and reducer with a new seeded source of inputs.
+    package func varyingInputs<Sample: Encodable>(
+        id: String,
+        generate: @escaping (inout Generator) throws -> Sample
+    ) -> Self {
+        var variant = replaying(as: id)
+        variant.generate = { rng in try canonicalInput(JSON(encoding: generate(&rng))) }
+        return variant
+    }
+
+    /// Keep a saved distribution's identity when replay only has its base contract installed.
+    func replaying(as id: String) -> Self {
+        var variant = self
+        variant.id = id
+        variant.replayFallback = replayFallback ?? self.id
+        return variant
+    }
+
     func simplify(_ input: JSON, _ failure: Observation, evaluate: Evaluate<JSON>) throws -> Reduction<JSON> {
         try simplifyInput(input, failure) { try evaluate(id, $0) }
     }
@@ -130,26 +152,29 @@ package struct VerificationScenario {
 
 /// Registration order is the listing and execution order. Each scenario gets its own seeded stream.
 package struct ScenarioRegistry {
-    private let scenarios: [String: VerificationScenario]
-    package let ids: [String]
+    private var scenarios: [String: VerificationScenario] = [:]
+    package private(set) var ids: [String] = []
 
     package init(_ plugins: [VerificationScenario]) throws {
-        var registered: [String: VerificationScenario] = [:]
-        for scenario in plugins {
-            guard !scenario.id.isEmpty else { throw Usage("empty scenario ID") }
-            guard registered.updateValue(scenario, forKey: scenario.id) == nil else { throw Usage("duplicate scenario \(scenario.id)") }
-        }
-        scenarios = registered
-        ids = plugins.map(\.id)
+        for scenario in plugins { try register(scenario) }
+    }
+
+    mutating func register(_ scenario: VerificationScenario) throws {
+        guard !scenario.id.isEmpty else { throw Usage("empty scenario ID") }
+        guard scenarios[scenario.id] == nil else { throw Usage("duplicate scenario \(scenario.id)") }
+        scenarios[scenario.id] = scenario
+        ids.append(scenario.id)
     }
 
     package subscript(_ id: String) -> VerificationScenario? { scenarios[id] }
 
     func select(_ selectors: Set<String>) throws -> [String] {
-        let families = Set(ids.map { String($0.prefix { $0 != "/" }) })
-        for selector in selectors where scenarios[selector] == nil && !families.contains(selector) {
+        func matches(_ id: String, _ selector: String) -> Bool {
+            id == selector || id.hasPrefix(selector + "/")
+        }
+        for selector in selectors where !ids.contains(where: { matches($0, selector) }) {
             throw Usage("unknown selector \(selector)")
         }
-        return ids.filter { selectors.isEmpty || selectors.contains($0) || selectors.contains(String($0.prefix { $0 != "/" })) }
+        return ids.filter { id in selectors.isEmpty || selectors.contains { matches(id, $0) } }
     }
 }

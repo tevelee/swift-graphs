@@ -1,19 +1,44 @@
 /// The shape of a generated graph and its query. Several algorithms can use the same profile.
 package struct GraphInputProfile: Sendable {
-    package enum Query: Sendable { case wholeGraph, endpoints, allPairs, multiSource, multiGoal, flow }
+    package enum Query: Sendable { case wholeGraph, singleSource, endpoints, allPairs, multiSource, multiGoal, flow }
     package enum Layout: Sendable { case multigraph, mixedDensity, uniqueArcs, bipartite, grid, edgeless, ring }
     package enum Weights: Sendable { case nonnegative, finiteSigned, unrestricted }
+    package enum WeightDomain: Sendable { case nonnegative, finiteSigned, signed }
+    package enum Parameter: String, Sendable {
+        case raw = "parameter"
+        case k, maxDepth, maxEdgeWeight, maxDestinationRank
+    }
     package enum Heuristic: Sendable { case none, consistent, admissible }
 
     package let query: Query
     package let layout: Layout
+    /// The built-in distribution can sample a narrower domain than a user-supplied graph.
     package let weights: Weights
+    package let weightDomain: WeightDomain
+    package let parameter: Parameter
+    package let parameterIsProbability: Bool
     package let heuristic: Heuristic
 
-    package init(query: Query = .wholeGraph, layout: Layout = .multigraph, weights: Weights = .nonnegative, heuristic: Heuristic = .none) {
+    package init(
+        query: Query = .wholeGraph,
+        layout: Layout = .multigraph,
+        weights: Weights? = nil,
+        heuristic: Heuristic = .none,
+        weightDomain: WeightDomain? = nil,
+        parameter: Parameter = .raw,
+        parameterIsProbability: Bool = false
+    ) {
         self.query = query
         self.layout = layout
-        self.weights = weights
+        let sampledWeights = weights ?? (weightDomain == .finiteSigned ? .finiteSigned : .nonnegative)
+        self.weights = sampledWeights
+        switch sampledWeights {
+            case .finiteSigned: self.weightDomain = weightDomain ?? .finiteSigned
+            case .nonnegative: self.weightDomain = weightDomain ?? .nonnegative
+            case .unrestricted: self.weightDomain = weightDomain ?? .signed
+        }
+        self.parameter = parameter
+        self.parameterIsProbability = parameterIsProbability
         self.heuristic = heuristic
     }
 
@@ -47,10 +72,21 @@ package struct GraphOperation: Sendable {
         _ strategies: [String],
         query: GraphInputProfile.Query = .wholeGraph,
         layout: GraphInputProfile.Layout = .multigraph,
-        weights: GraphInputProfile.Weights = .nonnegative,
-        heuristic: GraphInputProfile.Heuristic = .none
+        weights: GraphInputProfile.WeightDomain = .signed,
+        sampling: GraphInputProfile.Weights? = nil,
+        heuristic: GraphInputProfile.Heuristic = .none,
+        parameter: GraphInputProfile.Parameter = .raw,
+        parameterIsProbability: Bool = false
     ) -> [Self] {
-        let profile = GraphInputProfile(query: query, layout: layout, weights: weights, heuristic: heuristic)
+        let profile = GraphInputProfile(
+            query: query,
+            layout: layout,
+            weights: sampling,
+            heuristic: heuristic,
+            weightDomain: weights,
+            parameter: parameter,
+            parameterIsProbability: parameterIsProbability
+        )
         return strategies.map { Self(family: family, strategy: $0, lane: lane, profile: profile) }
     }
 
@@ -62,50 +98,54 @@ package struct GraphOperation: Sendable {
         group("color", .analysis, ["greedy", "dsatur", "welshPowell"]),
         group("communities", .analysis, ["louvain"]),
         group("components", .networks, ["dfs", "dfsDirected", "unionFind", "weakLabels", "tarjan", "kosaraju"]),
-        group("cut", .networks, ["stoerWagner"]),
-        group("distance", .paths, ["hops", "weighted"], query: .endpoints),
-        group("distance", .paths, ["matrix"], query: .endpoints, layout: .uniqueArcs),
-        group("distance", .paths, ["csr", "coo", "reversed", "undirected"], query: .endpoints),
-        group("distance", .paths, ["negativeCycleSPFA", "negativeCycleBellmanFord"], query: .endpoints, weights: .unrestricted),
-        group("distance", .paths, ["dial"], query: .endpoints),
-        group("distance", .paths, ["spfa", "bellmanFord"], query: .endpoints, weights: .finiteSigned),
+        group("cut", .networks, ["stoerWagner"], weights: .nonnegative),
+        group("distance", .paths, ["hops"], query: .singleSource),
+        group("distance", .paths, ["weighted"], query: .singleSource, weights: .nonnegative),
+        group("distance", .paths, ["matrix"], query: .singleSource, layout: .uniqueArcs, weights: .nonnegative),
+        group("distance", .paths, ["csr", "coo", "reversed", "undirected"], query: .singleSource, weights: .nonnegative),
+        group("distance", .paths, ["negativeCycleSPFA", "negativeCycleBellmanFord"], query: .singleSource, sampling: .unrestricted),
+        group("distance", .paths, ["dial"], query: .singleSource, weights: .nonnegative),
+        group("distance", .paths, ["spfa", "bellmanFord"], query: .singleSource, weights: .finiteSigned),
         group("distance", .paths, ["floydWarshall", "johnson"], query: .allPairs, weights: .finiteSigned),
         group("distance", .search, ["multiSourceHops"], query: .multiSource),
-        group("distance", .search, ["bfsFiltered"], query: .endpoints),
+        group("distance", .search, ["bfsFiltered"], query: .endpoints, parameter: .maxDestinationRank),
         group("drawing", .analysis, ["chrobakPayne"], layout: .mixedDensity),
         group("euler", .analysis, ["path", "cycle"]),
         group("flow", .networks, ["dinic", "edmondsKarp", "fordFulkerson"], query: .flow),
         group("flow", .networks, ["minCost"], query: .flow, weights: .finiteSigned),
         group("forest", .networks, ["prim", "kruskal", "boruvka"]),
-        group("generation", .analysis, ["erdosRenyi", "barabasiAlbert"], layout: .edgeless),
-        group("generation", .analysis, ["wattsStrogatz"], layout: .ring),
+        group("generation", .analysis, ["erdosRenyi"], layout: .edgeless, parameterIsProbability: true),
+        group("generation", .analysis, ["barabasiAlbert"], layout: .edgeless),
+        group("generation", .analysis, ["wattsStrogatz"], layout: .ring, parameterIsProbability: true),
         group("hamilton", .analysis, ["path", "cycle"], layout: .mixedDensity),
         group("isomorphism", .analysis, ["vf2", "weisfeilerLehman", "enhanced"], layout: .mixedDensity),
         group("matching", .networks, ["hopcroftKarp"], layout: .bipartite),
-        group("orbit", .paths, ["firstVisit", "floyd"], query: .endpoints),
+        group("orbit", .paths, ["firstVisit", "floyd"], query: .singleSource),
         group("ordering", .analysis, ["smallestLast", "reverseCuthillMcKee"]),
-        group("path", .paths, ["dijkstra", "bidirectional", "astar"], query: .endpoints),
-        group("path", .paths, ["astarConsistent"], query: .endpoints, heuristic: .consistent),
-        group("path", .paths, ["astarAdmissible"], query: .endpoints, heuristic: .admissible),
-        group("path", .paths, ["hierarchy"], query: .allPairs),
-        group("path", .paths, ["until"], query: .endpoints),
-        group("path", .paths, ["dijkstraUntilAny"], query: .multiGoal),
-        group("path", .paths, ["astarUntilAny"], query: .multiGoal, heuristic: .admissible),
-        group("path", .paths, ["gridAStar", "gridDijkstra"], query: .endpoints, layout: .grid),
-        group("path", .paths, ["savedBellmanFord", "savedSPFA"], query: .endpoints),
-        group("paths", .paths, ["all", "shortest", "yen"], query: .endpoints),
+        group("path", .paths, ["dijkstra", "bidirectional", "astar"], query: .endpoints, weights: .nonnegative),
+        group("path", .paths, ["astarConsistent"], query: .endpoints, weights: .nonnegative, heuristic: .consistent),
+        group("path", .paths, ["astarAdmissible"], query: .endpoints, weights: .nonnegative, heuristic: .admissible),
+        group("path", .paths, ["hierarchy"], query: .allPairs, weights: .nonnegative),
+        group("path", .paths, ["until"], query: .endpoints, weights: .nonnegative),
+        group("path", .paths, ["dijkstraUntilAny"], query: .multiGoal, weights: .nonnegative),
+        group("path", .paths, ["astarUntilAny"], query: .multiGoal, weights: .nonnegative, heuristic: .admissible),
+        group("path", .paths, ["gridAStar", "gridDijkstra"], query: .endpoints, layout: .grid, weights: .nonnegative),
+        group("path", .paths, ["savedBellmanFord", "savedSPFA"], query: .endpoints, weights: .finiteSigned, sampling: .nonnegative),
+        group("paths", .paths, ["all"], query: .endpoints),
+        group("paths", .paths, ["shortest"], query: .endpoints, weights: .nonnegative),
+        group("paths", .paths, ["yen"], query: .endpoints, weights: .nonnegative, parameter: .k),
         group("planarity", .analysis, ["embedding"], layout: .mixedDensity),
         group("properties", .networks, ["bipartite", "bipartiteBFSDirected", "bipartiteDFSDirected", "connected", "cyclic", "tree"]),
-        group(
-            "search",
-            .search,
-            ["bfs", "dfs", "depthLimited", "bfsFiltered", "dfsFiltered", "dfsPreorder", "dfsPostorder", "iterativelyDeepening", "dijkstra", "uniformCost"],
-            query: .endpoints
-        ),
-        group("search", .search, ["astar"], query: .endpoints, heuristic: .consistent),
+        group("search", .search, ["bfs", "dfs"], query: .singleSource),
+        group("search", .search, ["depthLimited"], query: .singleSource, parameter: .maxDepth),
+        group("search", .search, ["bfsFiltered", "dfsFiltered"], query: .singleSource, parameter: .maxEdgeWeight),
+        group("search", .search, ["dfsPreorder", "dfsPostorder"], query: .singleSource),
+        group("search", .search, ["iterativelyDeepening"], query: .singleSource, parameter: .maxDepth),
+        group("search", .search, ["dijkstra", "uniformCost"], query: .singleSource, weights: .nonnegative),
+        group("search", .search, ["astar"], query: .endpoints, weights: .nonnegative, heuristic: .consistent),
         group("topology", .networks, ["dfs", "kahn"]),
-        group("traversal", .search, ["bfs", "dfsPreorder", "dfsPostorder", "bestFirst"], query: .endpoints),
-        group("traversal", .search, ["multiSourceDepthLimited"], query: .multiSource),
+        group("traversal", .search, ["bfs", "dfsPreorder", "dfsPostorder", "bestFirst"], query: .singleSource),
+        group("traversal", .search, ["multiSourceDepthLimited"], query: .multiSource, parameter: .maxDepth),
     ].flatMap { $0 }
 
     package static func named(_ id: String) -> Self? { all.first { $0.id == id } }

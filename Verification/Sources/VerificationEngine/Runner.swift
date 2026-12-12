@@ -43,7 +43,8 @@ private struct CaseKey: Hashable {
     let input: JSON
 }
 
-private func files(at url: URL, required: Bool) throws -> [URL] {
+private func files(at path: URL, required: Bool) throws -> [URL] {
+    let url = path.resolvingSymlinksInPath()
     var directory: ObjCBool = false
     guard FileManager.default.fileExists(atPath: url.path, isDirectory: &directory) else {
         if required { throw Usage("missing replay path \(url.path)") }
@@ -58,24 +59,56 @@ package func run(
     _ options: Options,
     directory: URL,
     binary: URL,
-    registry: ScenarioRegistry,
+    registry installed: ScenarioRegistry,
     caseDirectories: [URL] = [],
     replayCommand: String = "verifier",
-    execute: Evaluate<JSON>? = nil
+    execute: Evaluate<JSON>? = nil,
+    loadSuite: (Data) throws -> VerificationSuite = VerificationSuite.record(from:)
 ) throws -> Int32 {
     if options.help {
         print(
-            "\(replayCommand) [--list] [--only FAMILY|OPERATION] [--examples N] [--seed N] [--cases FILE|DIR] [--corpus DIR] [--report-dir DIR] [--replay FILE|DIR|-] [--probe EXECUTABLE]"
+            "\(replayCommand) [--list] [--only FAMILY|OPERATION|SCENARIO] [--examples N] [--seed N] [--cases FILE|DIR] [--corpus DIR] [--report-dir DIR] [--replay FILE|DIR|-] [--probe EXECUTABLE]"
         )
         return 0
+    }
+    func url(_ path: String) -> URL { URL(fileURLWithPath: path, relativeTo: directory).standardizedFileURL }
+    let corpus = url(options.corpus)
+    var registry = installed
+    var records: [NamedCase] = []
+    func include(_ suite: VerificationSuite, source: String) throws {
+        for scenario in suite.scenarios { try registry.register(scenario) }
+        records += suite.cases.map { sample in
+            NamedCase(name: sample.name.isEmpty ? source : "\(source) · \(sample.name)", record: sample.record)
+        }
+    }
+    if options.replay == "-" {
+        do { try include(loadSuite(FileHandle.standardInput.readDataToEndOfFile()), source: "stdin") } catch {
+            throw Usage("invalid case document in stdin: \(error)")
+        }
+    } else {
+        let paths =
+            try options.replay.map { try files(at: url($0), required: true) }
+            ?? ((caseDirectories + options.casePaths.map(url)).flatMap { try files(at: $0, required: true) } + files(at: corpus, required: false))
+        var loaded: Set<URL> = []
+        for path in paths where loaded.insert(path.resolvingSymlinksInPath()).inserted {
+            do { try include(loadSuite(Data(contentsOf: path)), source: path.lastPathComponent) } catch {
+                throw Usage("invalid case document \(path.path): \(error)")
+            }
+        }
+    }
+    if options.replay != nil {
+        for sample in records {
+            let record = sample.record
+            if registry[record.operation] == nil, let id = record.replayFallback, let base = registry[id] {
+                try registry.register(base.replaying(as: record.operation))
+            }
+        }
     }
     let ops = try registry.select(options.only)
     if options.list {
         print(ops.joined(separator: "\n"))
         return 0
     }
-    func url(_ path: String) -> URL { URL(fileURLWithPath: path, relativeTo: directory).standardizedFileURL }
-    let corpus = url(options.corpus)
     let reportDir = options.reportDir.map(url) ?? (options.replay == nil ? corpus : corpus.appendingPathComponent("replay"))
     let externalProbe = options.probe.map(url)
     let probe = Probe(binary: externalProbe ?? binary)
@@ -91,22 +124,12 @@ package func run(
     var rows = Dictionary(uniqueKeysWithValues: ops.map { ($0, Row(operation: $0)) })
     var known: [String: Set<String>] = [:]
     var seen = Set<CaseKey>()
-    var records: [(String, Record)] = []
-    if options.replay == "-" {
-        records = [("stdin", try JSONDecoder().decode(Record.self, from: FileHandle.standardInput.readDataToEndOfFile()))]
-    } else {
-        let paths =
-            try options.replay.map { try files(at: url($0), required: true) }
-            ?? ((caseDirectories + options.casePaths.map(url)).flatMap { try files(at: $0, required: true) } + files(at: corpus, required: false))
-        for path in paths {
-            do { records.append((path.lastPathComponent, try JSONDecoder().decode(Record.self, from: Data(contentsOf: path)))) } catch {
-                throw Usage("invalid corpus record \(path.path): \(error)")
-            }
-        }
-    }
-    for (name, record) in records {
-        let op = record.operation
-        guard record.version == 1, let scenario = registry[op] else { throw Usage("unsupported corpus record in \(name)") }
+    for sample in records {
+        let (name, record) = (sample.name, sample.record)
+        guard record.version == 1,
+            let scenario = registry[record.operation] ?? record.replayFallback.flatMap({ registry[$0] })
+        else { throw Usage("unsupported corpus record for \(record.operation) in \(name)") }
+        let op = scenario.id
         guard rows[op] != nil else { continue }
         let input: JSON
         do { input = try scenario.canonicalInput(record.input) } catch { throw Usage("invalid input for \(op) in \(name): \(error)") }
@@ -128,7 +151,7 @@ package func run(
     } else {
         let runSeed = options.seed ?? UInt64.random(in: .min ... .max)
         seed = runSeed
-        print("Seed \(runSeed) · \(ops.count) strategies · \(options.examples) generated inputs each")
+        print("Seed \(runSeed) · \(ops.count) scenarios · \(options.examples) generated inputs each")
         for op in ops {
             guard let scenario = registry[op] else { throw Usage("unknown scenario \(op)") }
             var rng = Generator(state: runSeed ^ fingerprint(op.utf8))
@@ -161,7 +184,14 @@ package func run(
                 report.reductions += simplified.probes
                 if seen.insert(CaseKey(op: op, input: reduced.input)).inserted {
                     try FileManager.default.createDirectory(at: corpus, withIntermediateDirectories: true)
-                    let record = Record(operation: op, input: reduced.input, seed: runSeed, failure: issue.rule, output: reduced.observation.output)
+                    let record = Record(
+                        operation: op,
+                        input: reduced.input,
+                        replayFallback: scenario.replayFallback,
+                        seed: runSeed,
+                        failure: issue.rule,
+                        output: reduced.observation.output
+                    )
                     let digest = fingerprint(try encoded(Record(operation: op, input: reduced.input)))
                     let name = op.replacingOccurrences(of: "/", with: "-") + "-" + String(digest, radix: 16)
                     var file = corpus.appendingPathComponent(name + ".json")
@@ -180,6 +210,6 @@ package func run(
     let ordered = ops.compactMap { rows[$0] }
     try report.write(reportDir, seed: seed, rows: ordered)
     let failed = ordered.filter(\.failed)
-    print("\(failed.count) failing strategies" + (failed.isEmpty ? "" : " · " + failed.map(\.operation).joined(separator: ", ")))
+    print("\(failed.count) failing scenarios" + (failed.isEmpty ? "" : " · " + failed.map(\.operation).joined(separator: ", ")))
     return failed.isEmpty ? 0 : 1
 }
