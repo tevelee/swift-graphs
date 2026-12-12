@@ -56,7 +56,18 @@ Coordinate format: parallel `(source, destination)` arrays with tombstones for d
 
 ### BinaryEdgeStore
 
-Per-vertex `(left, right)` child slots. Conforms to ``BinaryIncidenceGraph``, unlocking tree-shaped algorithms (in-/pre-/post-order traversals).
+Per-vertex `(left, right)` child slots. With this store, the adjacency list
+conforms to ``MutableBinaryIncidenceGraph``. An ordinary insertion fills the
+left slot first, then the right slot and replaces the right child if both
+slots are full. Use a positional write to choose the slot explicitly.
+
+```swift
+var tree = StorageBackedAdjacencyList(edgeStorage: BinaryEdgeStore())
+let root = tree.addVertex()
+let child = tree.addVertex()
+tree.setRightNeighbor(of: root, to: child)
+precondition(tree.leftNeighbor(of: root) == nil)
+```
 
 **Use when:** modelling binary trees or any structure where every vertex has at most two outgoing edges with positional meaning.
 
@@ -81,7 +92,7 @@ let all: [Int] = graph.edges()
 precondition(Array(graph.incomingEdges(of: b)) == all)
 ```
 
-The cache builds its incoming and outgoing ordered sets in the order of the base store’s `edges()`. Subsequent insertions append to the affected buckets and removals preserve the order of surviving edges.
+The cache builds its incoming and outgoing ordered sets in the order of the base store’s `edges()`. Subsequent insertions append to the affected buckets and removals preserve the order of surviving edges. Binary stores keep outgoing edges in child order so inorder traversal visits the left subtree first.
 
 ## Migrating generic edge storage clients
 
