@@ -940,7 +940,7 @@ if let shifts = shifts.bipartiteView() {
 - **Time Complexity:** O(V × E log V) at worst
 - **Space Complexity:** O(V + E)
 - **Finds:** A matching with as many pairs as possible, and the least total cost among those
-- Costs can be negative. Use `.hungarian(maximizing:)` for scores instead of costs.
+- Costs can be signed or unsigned. Use `.hungarian(maximizing:)` for scores. Choose a numeric type whose magnitude can hold all intermediate sums and differences, including vertex potentials.
 - The two sets can have different sizes, and pairs without an edge are not allowed
 
 **Use when:**

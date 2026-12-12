@@ -76,7 +76,7 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     _ = pairs.maximumMatching()
     _ = pairs.maximumMatching(using: .hopcroftKarp())
     _ = pairs.maximumMatching(using: .hungarian(minimizing: .uniform(1)))
-    _ = pairs.maximumMatching(using: .hungarian(maximizing: .uniform(1)))
+    _ = pairs.maximumMatching(using: .hungarian(maximizing: .uniform(UInt(1))))
     _ = graph.maximumFlow(from: a, to: b, capacity: .property(\.distance))
     _ = graph.maximumFlow(from: a, to: b, using: .dinic(capacityCost: .property(\.distance)))
     _ = graph.maximumFlow(from: a, to: b, using: .edmondsKarp(capacityCost: .property(\.distance)))

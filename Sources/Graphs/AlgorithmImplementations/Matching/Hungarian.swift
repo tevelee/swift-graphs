@@ -8,10 +8,15 @@
     /// vertex at a time along a cheapest alternating path, which it finds with Dijkstra's algorithm on costs shifted by
     /// vertex potentials.
     ///
+    /// Edge costs may be signed or unsigned. The search tracks the sign separately, so a refund can be negative
+    /// and maximizing can use the smallest signed integer. Use a sufficiently wide type for the graph.
+    ///
+    /// - Precondition: All costs are finite. The magnitude of every intermediate sum, difference and potential
+    ///   must fit in `Cost.Magnitude`. Overflow follows that type's arithmetic, including traps for fixed-width integers.
     /// - Complexity: O(V × E log V) at worst. A search usually ends after a small part of the graph.
     public struct Hungarian<
         Graph: BipartiteGraph & IncidenceGraph & VertexListGraph,
-        Cost: AdditiveArithmetic & Comparable
+        Cost: Numeric & Comparable
     > where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
@@ -57,43 +62,82 @@
 
         /// The cost of matching the endpoints of an edge.
         public let cost: CostDefinition<Graph, Cost>
+        @usableFromInline let maximizing: Bool
 
         /// Creates the algorithm.
         ///
         /// - Parameter cost: The cost of matching the endpoints of an edge. It can be negative but must be finite.
         @inlinable
         public init(cost: CostDefinition<Graph, Cost>) {
+            self.init(cost: cost, maximizing: false)
+        }
+
+        @inlinable
+        init(cost: CostDefinition<Graph, Cost>, maximizing: Bool) {
             self.cost = cost
+            self.maximizing = maximizing
         }
     }
 
     extension Hungarian: MatchingAlgorithm {
-        /// Finds a maximum matching with the least total cost.
+        /// Finds a maximum matching with the least total cost or greatest total value.
         ///
         /// - Parameters:
         ///   - graph: The bipartite graph to find the matching in. Its edges can point in either direction.
         ///   - observation: An optional algorithm observation.
         /// - Returns: The matching, whose edges identify the chosen one of several parallel edges.
         public func maximumMatching(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MatchingResult<Vertex, Edge> {
-            var search = AssignmentSearch(graph: graph, cost: cost)
+            var search = AssignmentSearch(graph: graph, cost: cost, maximizing: maximizing)
             for person in search.left.indices where !graph.hasRunOut { search.match(person, observation: observation) }
             return MatchingResult(pairs: search.pairs, in: graph)
         }
     }
 
     /// The cheapest matching of the left vertices considered so far.
-    private struct AssignmentSearch<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Cost: AdditiveArithmetic & Comparable>
+    private struct AssignmentSearch<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Cost: Numeric & Comparable>
     where Graph.VertexDescriptor: Hashable {
+        /// Reduced costs can cross zero, even when every input cost is unsigned.
+        struct Amount: AdditiveArithmetic, Comparable {
+            let magnitude: Cost.Magnitude
+            let negative: Bool
+
+            init(_ magnitude: Cost.Magnitude, negative: Bool) {
+                self.magnitude = magnitude
+                self.negative = negative && magnitude != .zero
+            }
+
+            static var zero: Self { Self(.zero, negative: false) }
+
+            static func + (lhs: Self, rhs: Self) -> Self {
+                if lhs.negative == rhs.negative {
+                    return Self(lhs.magnitude + rhs.magnitude, negative: lhs.negative)
+                }
+                if lhs.magnitude >= rhs.magnitude {
+                    return Self(lhs.magnitude - rhs.magnitude, negative: lhs.negative)
+                }
+                return Self(rhs.magnitude - lhs.magnitude, negative: rhs.negative)
+            }
+
+            static func - (lhs: Self, rhs: Self) -> Self {
+                lhs + Self(rhs.magnitude, negative: !rhs.negative)
+            }
+
+            static func < (lhs: Self, rhs: Self) -> Bool {
+                if lhs.negative != rhs.negative { return lhs.negative }
+                return lhs.negative ? lhs.magnitude > rhs.magnitude : lhs.magnitude < rhs.magnitude
+            }
+        }
+
         struct Candidate {
             let edge: Graph.EdgeDescriptor
             let right: Int
-            let cost: Cost
+            let cost: Amount
         }
 
         /// A cost in which leaving a vertex without a partner outweighs every sum of edge costs.
         struct Price: AdditiveArithmetic, Comparable {
             var unmatched = 0
-            var cost: Cost
+            var cost: Amount
 
             static var zero: Self { Self(cost: .zero) }
             static func + (lhs: Self, rhs: Self) -> Self { Self(unmatched: lhs.unmatched + rhs.unmatched, cost: lhs.cost + rhs.cost) }
@@ -134,7 +178,7 @@
         private var reached: [(distance: Price, left: Int, candidate: Candidate)?]
         private var isFinal: [Bool]
 
-        init(graph: Graph, cost: CostDefinition<Graph, Cost>) {
+        init(graph: Graph, cost: CostDefinition<Graph, Cost>, maximizing: Bool) {
             left = Array(graph.leftPartition())
             let leftIndex = Dictionary(uniqueKeysWithValues: left.enumerated().map { ($1, $0) })
             var rightIndex: [Graph.VertexDescriptor: Int] = [:]
@@ -149,7 +193,9 @@
                         rightIndex[target] = position
                         right.append(target)
                     }
-                    candidates[person].append(Candidate(edge: edge, right: position, cost: cost.costToExplore(edge, graph)))
+                    let value = cost.costToExplore(edge, graph)
+                    let amount = Amount(value.magnitude, negative: (value < .zero) != maximizing)
+                    candidates[person].append(Candidate(edge: edge, right: position, cost: amount))
                 }
             }
             chosen = Array(repeating: nil, count: left.count)
@@ -259,10 +305,10 @@
         /// - Parameter value: The value of matching the endpoints of an edge. It can be negative but must be finite.
         /// - Returns: A matching algorithm. The number of pairs counts first, then their total value.
         @inlinable
-        public static func hungarian<Graph, Value: SignedNumeric>(
+        public static func hungarian<Graph, Value>(
             maximizing value: CostDefinition<Graph, Value>
         ) -> Self where Self == Hungarian<Graph, Value> {
-            .init(cost: .init { edge, graph in -value.costToExplore(edge, graph) })
+            .init(cost: value, maximizing: true)
         }
     }
 

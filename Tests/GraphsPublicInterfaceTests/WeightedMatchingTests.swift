@@ -42,6 +42,32 @@
             #expect(assignment.matchingEdges.reduce(0) { $0 + shifts.base[$1] } == 21)
         }
 
+        @Test func theCheaperPersonCanReplaceTheFirstMatch() throws {
+            var graph = KeyedGraph<String, Void, Int>()
+            for vertex in ["Ada", "Ben", "night"] { graph[vertex] = () }
+            graph.addEdge(from: "Ada", to: "night", value: 5)
+            graph.addEdge(from: "Ben", to: "night", value: 3)
+            let shifts = try #require(BipartiteGraphView(graph))
+            let assignment = shifts.maximumMatching(using: .hungarian(minimizing: shifts.costFromBase(.value { $0 })))
+            #expect(assignment.partner(of: "night") == "Ben")
+            let unsigned = shifts.costFromBase(.value { UInt($0) })
+            #expect(shifts.maximumMatching(using: Hungarian(cost: unsigned)).partner(of: "night") == "Ben")
+            #expect(shifts.maximumMatching(using: .hungarian(minimizing: unsigned)).partner(of: "night") == "Ben")
+            #expect(shifts.maximumMatching(using: .hungarian(maximizing: unsigned)).partner(of: "night") == "Ada")
+        }
+
+        @Test func scoresAreComparedWithoutNegatingTheSmallestInteger() throws {
+            var graph = KeyedGraph<Int, Void, Int>()
+            graph[0] = ()
+            graph[1] = ()
+            graph.addEdge(from: 0, to: 1, value: Int.min)
+            graph.addEdge(from: 0, to: 1, value: Int.max)
+            let view = try #require(BipartiteGraphView(graph))
+            let scores = view.costFromBase(.value { $0 })
+            #expect(view.maximumMatching(using: .hungarian(maximizing: scores)).matchingEdges.map { graph[$0] } == [Int.max])
+            #expect(view.maximumMatching(using: .hungarian(minimizing: scores)).matchingEdges.map { graph[$0] } == [Int.min])
+        }
+
         @Test func theCheapestParallelEdgeIsUsed() throws {
             var graph = KeyedGraph<String, Void, Int>()
             graph["a"] = ()
