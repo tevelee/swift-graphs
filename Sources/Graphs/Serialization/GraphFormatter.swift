@@ -138,5 +138,54 @@
             }
             try format.deserialize(data, into: &graph)
         }
+
+        /// Reads a graph and its properties from serialized `Data` into the given mutable graph.
+        ///
+        /// Pass the property types that were passed for writing. A property without a stored value keeps its default.
+        ///
+        /// - Parameters:
+        ///   - data: The serialized representation to read.
+        ///   - format: The deserialization format describing how to parse `data`.
+        ///   - graph: The mutable graph to populate. Existing contents are preserved.
+        ///   - vertexProperties: Array of vertex property types to restore.
+        ///   - edgeProperties: Array of edge property types to restore.
+        /// - Throws: ``SerializationError`` if the data is malformed, or a value does not fit its property.
+        public func read<F: PropertyDeserializationFormat>(
+            _ data: Data,
+            using format: F,
+            into graph: inout F.G,
+            vertexProperties: [any GraphProperty.Type] = [],
+            edgeProperties: [any GraphProperty.Type] = []
+        ) throws {
+            try format.deserialize(data, into: &graph, vertexProperties: vertexProperties, edgeProperties: edgeProperties)
+        }
+
+        /// Reads a graph and its properties from a serialized `String` into the given mutable graph.
+        ///
+        /// ```swift
+        /// let text = try formatter.string(from: graph, using: .json(), vertexProperties: [Label.self], edgeProperties: [Weight.self])
+        ///
+        /// var restored = AdjacencyList()
+        /// try formatter.read(text, using: .json(), into: &restored, vertexProperties: [Label.self], edgeProperties: [Weight.self])
+        /// ```
+        ///
+        /// Pass the property types that were passed for writing. A property without a stored value keeps its default.
+        ///
+        /// - Parameters:
+        ///   - string: The serialized representation to read.
+        ///   - format: The deserialization format describing how to parse `string`.
+        ///   - graph: The mutable graph to populate. Existing contents are preserved.
+        ///   - vertexProperties: Array of vertex property types to restore.
+        ///   - edgeProperties: Array of edge property types to restore.
+        /// - Throws: ``SerializationError`` if the string is malformed, or a value does not fit its property.
+        public func read<F: PropertyDeserializationFormat>(
+            _ string: String,
+            using format: F,
+            into graph: inout F.G,
+            vertexProperties: [any GraphProperty.Type] = [],
+            edgeProperties: [any GraphProperty.Type] = []
+        ) throws {
+            try read(Data(string.utf8), using: format, into: &graph, vertexProperties: vertexProperties, edgeProperties: edgeProperties)
+        }
     }
 #endif

@@ -185,10 +185,10 @@ Algorithms specify their requirements through protocol constraints:
 // 2. VertexListGraph (to initialize distances)
 // 3. Hashable vertices (for efficient lookups)
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    func shortestPath<Weight: Numeric & Comparable>(
+    func shortestPath(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
-        using algorithm: some ShortestPathAlgorithm<Self, Weight>
+        using algorithm: some ShortestPathAlgorithm<Self>
     ) -> Path<VertexDescriptor, EdgeDescriptor>? {
         algorithm.shortestPath(from: source, to: destination, in: self, observation: nil)
     }
@@ -282,8 +282,7 @@ The type system prevents misuse:
 
 ```swift
 // ✅ Type-safe: Dijkstra works with this graph
-let graph: some IncidenceGraph & VertexListGraph = AdjacencyList()
-let path = graph.shortestPath(from: a, to: b, using: .dijkstra())
+let path = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .uniform(1)))
 
 // ❌ Compile error: Can't use shortest path without IncidenceGraph
 let badGraph: some Graph = CustomMinimalGraph()
@@ -335,9 +334,9 @@ let dense = AdjacencyMatrix()
 let grid = GridGraph(width: 10, height: 10)
 
 // All support shortest path (all implement IncidenceGraph)
-let path1 = sparse.shortestPath(from: a, to: b, using: .dijkstra())
-let path2 = dense.shortestPath(from: c, to: d, using: .dijkstra())
-let path3 = grid.shortestPath(from: start, to: goal, using: .aStar(heuristic: .manhattan))
+let path1 = sparse.shortestPath(from: a, to: b, using: .dijkstra(weight: .uniform(1)))
+let path2 = dense.shortestPath(from: c, to: d, using: .dijkstra(weight: .uniform(1)))
+let path3 = grid.shortestPath(from: start, to: goal, using: .dijkstra(weight: .uniform(1)))
 ```
 
 ### 3. Extensibility

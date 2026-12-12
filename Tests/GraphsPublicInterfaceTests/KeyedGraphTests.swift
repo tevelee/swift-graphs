@@ -1,0 +1,167 @@
+import Foundation
+import Graphs
+import Testing
+
+struct KeyedGraphTests {
+    private struct Module: Identifiable, Codable, Equatable {
+        let id: String
+        var version = 1
+    }
+
+    private struct Dependency: Codable, Equatable {
+        enum Kind: String, Codable { case build, test }
+        var kind = Kind.build
+        var cost = 1
+    }
+
+    private typealias Modules = KeyedGraph<String, Module, Dependency>
+
+    /// App → UI → Core, App → Core, and Tool on its own.
+    private func sample() -> Modules {
+        var modules = Modules(vertices: ["App", "UI", "Core", "Tool"].map { Module(id: $0) }, key: \.id)
+        modules.addEdge(from: "App", to: "UI", value: Dependency(cost: 2))
+        modules.addEdge(from: "UI", to: "Core", value: Dependency(cost: 3))
+        modules.addEdge(from: "App", to: "Core", value: Dependency(kind: .test, cost: 9))
+        return modules
+    }
+
+    @Test func keysAreTheVerticesInInsertionOrder() {
+        let modules = sample()
+        #expect(Array(modules.vertices()) == ["App", "UI", "Core", "Tool"])
+        #expect(modules.vertexCount == 4)
+        #expect(Array(modules.successors(of: "App")) == ["UI", "Core"])
+        #expect(Array(modules.predecessors(of: "Core")) == ["UI", "App"])
+        #expect(modules.isIsolated(vertex: "Tool"))
+        #expect(Array(modules.outgoingEdges(of: "missing")).isEmpty)
+    }
+
+    @Test func changingAValueKeepsTheVertexAndItsEdges() {
+        var modules = sample()
+        modules["Core"]?.version = 2
+        modules["missing"]?.version = 5
+
+        #expect(modules["Core"] == Module(id: "Core", version: 2))
+        #expect(modules["missing"] == nil)
+        #expect(modules.inDegree(of: "Core") == 2)
+        #expect(modules.vertexCount == 4)
+    }
+
+    @Test func removingAVertexRemovesItsEdgesOnBothSides() {
+        var modules = sample()
+        modules["UI"] = nil
+
+        #expect(Array(modules.vertices()) == ["App", "Core", "Tool"])
+        #expect(modules.edges().map { [$0.source, $0.destination] } == [["App", "Core"]])
+        #expect(modules.edgeCount == 1)
+        #expect(Array(modules.predecessors(of: "Core")) == ["App"])
+    }
+
+    @Test func parallelEdgesKeepSeparateValues() throws {
+        var modules = sample()
+        let added = modules.addEdge(from: "App", to: "UI", value: Dependency(kind: .test, cost: 7))
+        let second = try #require(added)
+        let first = try #require(modules.edge(from: "App", to: "UI"))
+
+        #expect(first != second)
+        modules[second].cost = 8
+        #expect(modules[first].cost == 2)
+        #expect(modules.edges(from: "App", to: "UI") == [first, second])
+
+        modules.remove(edge: first)
+        #expect(!modules.contains(edge: first))
+        #expect(modules.edges(from: "App", to: "UI") == [second])
+        #expect(modules[second].cost == 8)
+    }
+
+    @Test func aLoopIsRemovedWithItsVertex() {
+        var modules = sample()
+        modules.addEdge(from: "Tool", to: "Tool", value: Dependency())
+        #expect(modules.outDegree(of: "Tool") == 1)
+        #expect(modules.inDegree(of: "Tool") == 1)
+
+        modules.remove(vertex: "Tool")
+        #expect(modules.edgeCount == 3)
+        #expect(!modules.contains(vertex: "Tool"))
+    }
+
+    @Test func edgesNeedBothEndpoints() {
+        var modules = sample()
+        #expect(modules.addEdge(from: "App", to: "missing", value: Dependency()) == nil)
+        #expect(modules.addEdge(from: "missing", to: "App", value: Dependency()) == nil)
+        #expect(modules.edgeCount == 3)
+        #expect(modules.vertexCount == 4)
+    }
+
+    @Test func removingTwiceLeavesOtherEdgesAlone() throws {
+        var modules = sample()
+        let edge = try #require(modules.edge(from: "UI", to: "Core"))
+        modules.remove(edge: edge)
+        modules.remove(edge: edge)
+        #expect(modules.edgeCount == 2)
+
+        let replacement = modules.addEdge(from: "UI", to: "Core", value: Dependency(cost: 4))
+        #expect(replacement != edge, "a new edge must not revive a removed descriptor")
+        #expect(!modules.contains(edge: edge))
+    }
+
+    @Test func reversingAnswersWhatDependsOnAVertex() {
+        #expect(sample().reversed().reachableVertices(from: "Core") == ["Core", "UI", "App"])
+    }
+
+    @Test func codingPreservesKeysValuesEdgesAndOrder() throws {
+        var modules = sample()
+        modules["Core"]?.version = 4
+        modules.addEdge(from: "App", to: "UI", value: Dependency(kind: .test, cost: 7))
+        modules["Tool"] = nil
+
+        var decoded = try JSONDecoder().decode(Modules.self, from: JSONEncoder().encode(modules))
+
+        #expect(decoded.vertices() == modules.vertices())
+        #expect(decoded.vertices().map { decoded[$0] } == modules.vertices().map { modules[$0] })
+        #expect(decoded.edges().map { [$0.source, $0.destination] } == modules.edges().map { [$0.source, $0.destination] })
+        #expect(decoded.edges().map { decoded[$0] } == modules.edges().map { modules[$0] })
+        #expect(decoded.predecessors(of: "Core").sorted() == ["App", "UI"])
+
+        decoded.addEdge(from: "Core", to: "App", value: Dependency())
+        #expect(Set(decoded.edges()).count == decoded.edgeCount)
+    }
+
+    @Test(arguments: [
+        #"{"vertices":[{"key":"A","value":1}],"edges":[{"source":"A","destination":"B","value":1}]}"#,
+        #"{"vertices":[{"key":"A","value":1},{"key":"A","value":2}],"edges":[]}"#,
+    ])
+    func decodingRejectsDanglingEdgesAndRepeatedKeys(json: String) {
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(KeyedGraph<String, Int, Int>.self, from: Data(json.utf8))
+        }
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func weightedSearchReadsEdgeValues() {
+            let modules = sample()
+            let path = modules.shortestPath(from: "App", to: "Core", using: .dijkstra(weight: .value(\.cost)))
+            #expect(path?.vertices == ["App", "UI", "Core"])
+
+            let dependents = modules.reversed()
+            let cost = dependents.costFromBase(.value(\.cost))
+            #expect(dependents.shortestDistances(from: "Core", using: .dijkstra(weight: cost))["App"] == 5)
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+        @Test func sortingIncludesIsolatedVertices() {
+            let order = sample().topologicalSort(using: .kahn())
+            #expect(order.sortedVertices == ["App", "Tool", "UI", "Core"])
+        }
+    #endif
+
+    @Test func graphsOfSendableValuesCrossTasks() async {
+        var counts = KeyedGraph<String, Int, Int>()
+        counts["a"] = 1
+        counts["b"] = 2
+        counts.addEdge(from: "a", to: "b", value: 3)
+        let graph = counts
+        let reached = await Task.detached { graph.reachableVertices(from: "a") }.value
+        #expect(reached == ["a", "b"])
+    }
+}

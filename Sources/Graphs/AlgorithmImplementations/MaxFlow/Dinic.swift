@@ -195,7 +195,7 @@
         ) -> (ResidualNetwork<Vertex, Edge, Flow>, Flow) {
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
             var total = Flow.zero
-            while true {
+            while !graph.hasRunOut {
                 observation?.receive(.levelGraphBuildStarted)
                 var levels = Array(repeating: -1, count: network.vertices.count)
                 var queue = [network.source]
@@ -235,7 +235,7 @@
                     }
                     return .zero
                 }
-                while true {
+                while !graph.hasRunOut {
                     let flow = pushPath(from: network.source, limit: nil)
                     if flow == .zero { break }
                     total += flow

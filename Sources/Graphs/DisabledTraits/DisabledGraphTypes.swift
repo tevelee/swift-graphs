@@ -1,0 +1,101 @@
+#if GRAPHS_USES_TRAITS && !GRAPHS_GRID_GRAPH
+    import Collections
+
+    /// A rectangular grid whose cells are connected to their neighbors.
+    @available(*, unavailable, message: "Enable the \"GridGraph\" trait of swift-graphs in Package.swift.")
+    public struct GridGraph {
+        public init(width: Int, height: Int, allowedDirections: OrderedSet<GridDirection> = []) {}
+    }
+
+    /// A direction in which a grid's cells are connected.
+    @available(*, unavailable, message: "Enable the \"GridGraph\" trait of swift-graphs in Package.swift.")
+    public enum GridDirection: Hashable {}
+
+    @available(*, unavailable, message: "Enable the \"GridGraph\" trait of swift-graphs in Package.swift.")
+    extension OrderedSet<GridDirection> {
+        public static var horizontal: Self { [] }
+        public static var vertical: Self { [] }
+        public static var orthogonal: Self { [] }
+        public static var diagonal: Self { [] }
+        public static var all: Self { [] }
+    }
+#endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_BIPARTITE_GRAPH
+    /// A graph whose vertices are stored in two partitions.
+    @available(*, unavailable, message: "Enable the \"BipartiteGraph\" trait of swift-graphs in Package.swift.")
+    public struct BipartiteAdjacencyList {
+        public init() {}
+    }
+#endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_SPECIALIZED_STORAGE
+    /// Compressed sparse row edge storage.
+    @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
+    public struct CSREdgeStorage<Vertex: Hashable> {
+        public init() {}
+    }
+
+    /// Coordinate list edge storage.
+    @available(*, unavailable, message: "Enable the \"SpecializedStorage\" trait of swift-graphs in Package.swift.")
+    public struct COOEdgeStorage<Vertex: Hashable> {
+        public init() {}
+    }
+#endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_GRAPH_FAMILIES
+    /// A graph with an edge between every two vertices.
+    @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
+    public struct CompleteGraph<Vertex: Hashable> {
+        public init(vertices: some Sequence<Vertex>) {}
+        public init(count n: Int) where Vertex == Int {}
+    }
+
+    /// A graph with an edge from every left vertex to every right vertex.
+    @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
+    public struct CompleteBipartiteGraph {
+        public init(m: Int, n: Int) {}
+    }
+
+    /// A single cycle.
+    @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
+    public struct CycleGraph {
+        public init(n: Int) {}
+    }
+
+    /// A single path.
+    @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
+    public struct PathGraph {
+        public init(n: Int) {}
+    }
+
+    /// A center connected to every other vertex.
+    @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
+    public struct StarGraph {
+        public init(n: Int) {}
+    }
+
+    /// A cycle with a center connected to every other vertex.
+    @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
+    public struct WheelGraph {
+        public init(n: Int) {}
+    }
+
+    /// Two paths with a rung between each pair of their vertices.
+    @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
+    public struct LadderGraph {
+        public init(n: Int) {}
+    }
+
+    /// The corners and sides of a cube in any number of dimensions.
+    @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
+    public struct HypercubeGraph {
+        public init(dimension d: Int) {}
+    }
+
+    /// The Petersen graph, with ten vertices and fifteen edges.
+    @available(*, unavailable, message: "Enable the \"GraphFamilies\" trait of swift-graphs in Package.swift.")
+    public struct PetersonGraph {
+        public init() {}
+    }
+#endif

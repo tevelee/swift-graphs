@@ -1,0 +1,282 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    /// Finds a maximum matching of a bipartite graph with the least total cost, which solves the assignment problem.
+    ///
+    /// The matching has as many pairs as possible, and no other matching of that size costs less. A pair that raises the
+    /// total is still included when it adds to the number of pairs.
+    ///
+    /// This is the variant of the Hungarian algorithm by Jonker and Volgenant, adapted to sparse graphs. It adds one left
+    /// vertex at a time along a cheapest alternating path, which it finds with Dijkstra's algorithm on costs shifted by
+    /// vertex potentials.
+    ///
+    /// - Complexity: O(V × E log V) at worst. A search usually ends after a small part of the graph.
+    public struct Hungarian<
+        Graph: BipartiteGraph & IncidenceGraph & VertexListGraph,
+        Cost: AdditiveArithmetic & Comparable
+    > where Graph.VertexDescriptor: Hashable {
+        /// The vertex type of the graph.
+        public typealias Vertex = Graph.VertexDescriptor
+        /// The edge type of the graph.
+        public typealias Edge = Graph.EdgeDescriptor
+
+        /// An event emitted synchronously while the algorithm advances.
+        public enum Event {
+            /// A vertex of the left partition was examined while looking for a cheapest alternating path.
+            case vertexExamined(Vertex)
+            /// An edge was examined while looking for a cheapest alternating path.
+            case edgeExamined(Edge)
+            /// The matched and unmatched edges of an alternating path were exchanged.
+            ///
+            /// An odd number of edges adds a pair. An even number gives the partner of one left vertex to another.
+            case alternatingPathFound([Edge])
+        }
+
+        /// Typed selectors for events of the Hungarian algorithm.
+        public enum EventCases {
+            /// Selects examined vertices.
+            public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
+                .init {
+                    guard case .vertexExamined(let value) = $0 else { return nil }
+                    return value
+                }
+            }
+            /// Selects examined edges.
+            public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
+                .init {
+                    guard case .edgeExamined(let value) = $0 else { return nil }
+                    return value
+                }
+            }
+            /// Selects exchanged alternating paths.
+            public static var alternatingPathFound: AlgorithmEventCase<Event, [Edge]> {
+                .init {
+                    guard case .alternatingPathFound(let value) = $0 else { return nil }
+                    return value
+                }
+            }
+        }
+
+        /// The cost of matching the endpoints of an edge.
+        public let cost: CostDefinition<Graph, Cost>
+
+        /// Creates the algorithm.
+        ///
+        /// - Parameter cost: The cost of matching the endpoints of an edge. It can be negative but must be finite.
+        @inlinable
+        public init(cost: CostDefinition<Graph, Cost>) {
+            self.cost = cost
+        }
+    }
+
+    extension Hungarian: MatchingAlgorithm {
+        /// Finds a maximum matching with the least total cost.
+        ///
+        /// - Parameters:
+        ///   - graph: The bipartite graph to find the matching in. Its edges can point in either direction.
+        ///   - observation: An optional algorithm observation.
+        /// - Returns: The matching, whose edges identify the chosen one of several parallel edges.
+        public func maximumMatching(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MatchingResult<Vertex, Edge> {
+            var search = AssignmentSearch(graph: graph, cost: cost)
+            for person in search.left.indices where !graph.hasRunOut { search.match(person, observation: observation) }
+            return MatchingResult(pairs: search.pairs, in: graph)
+        }
+    }
+
+    /// The cheapest matching of the left vertices considered so far.
+    private struct AssignmentSearch<Graph: BipartiteGraph & IncidenceGraph & VertexListGraph, Cost: AdditiveArithmetic & Comparable>
+    where Graph.VertexDescriptor: Hashable {
+        struct Candidate {
+            let edge: Graph.EdgeDescriptor
+            let right: Int
+            let cost: Cost
+        }
+
+        /// A cost in which leaving a vertex without a partner outweighs every sum of edge costs.
+        struct Price: AdditiveArithmetic, Comparable {
+            var unmatched = 0
+            var cost: Cost
+
+            static var zero: Self { Self(cost: .zero) }
+            static func + (lhs: Self, rhs: Self) -> Self { Self(unmatched: lhs.unmatched + rhs.unmatched, cost: lhs.cost + rhs.cost) }
+            static func - (lhs: Self, rhs: Self) -> Self { Self(unmatched: lhs.unmatched - rhs.unmatched, cost: lhs.cost - rhs.cost) }
+            static func < (lhs: Self, rhs: Self) -> Bool {
+                lhs.unmatched == rhs.unmatched ? lhs.cost < rhs.cost : lhs.unmatched < rhs.unmatched
+            }
+        }
+
+        struct QueueItem: Comparable {
+            let distance: Price
+            let right: Int
+
+            static func < (lhs: Self, rhs: Self) -> Bool { lhs.distance < rhs.distance }
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.distance == rhs.distance }
+        }
+
+        /// Where an alternating path can end.
+        enum Goal {
+            /// At a right vertex without a partner, which adds a pair.
+            case free(right: Int)
+            /// At a left vertex, which gives up its partner.
+            case dropped(left: Int)
+        }
+
+        let left: [Graph.VertexDescriptor]
+        private(set) var right: [Graph.VertexDescriptor] = []
+        /// The edges of each left vertex, oriented from left to right.
+        private var candidates: [[Candidate]]
+        /// The chosen edge of each left vertex.
+        private var chosen: [Candidate?]
+        /// The partner of each right vertex.
+        private var partner: [Int?]
+        /// The potential of each right vertex. Subtracting potentials keeps the costs along matched paths from being negative.
+        private var potential: [Price]
+
+        /// The cheapest known way to each right vertex in the current search. Entries are cleared after each search.
+        private var reached: [(distance: Price, left: Int, candidate: Candidate)?]
+        private var isFinal: [Bool]
+
+        init(graph: Graph, cost: CostDefinition<Graph, Cost>) {
+            left = Array(graph.leftPartition())
+            let leftIndex = Dictionary(uniqueKeysWithValues: left.enumerated().map { ($1, $0) })
+            var rightIndex: [Graph.VertexDescriptor: Int] = [:]
+            candidates = Array(repeating: [], count: left.count)
+            for vertex in graph.vertices() {
+                for edge in graph.outgoingEdges(of: vertex) {
+                    guard let other = graph.destination(of: edge) else { continue }
+                    let ends = leftIndex[vertex].map { ($0, other) } ?? leftIndex[other].map { ($0, vertex) }
+                    guard let (person, target) = ends, leftIndex[target] == nil else { continue }
+                    let position = rightIndex[target] ?? right.count
+                    if position == right.count {
+                        rightIndex[target] = position
+                        right.append(target)
+                    }
+                    candidates[person].append(Candidate(edge: edge, right: position, cost: cost.costToExplore(edge, graph)))
+                }
+            }
+            chosen = Array(repeating: nil, count: left.count)
+            partner = Array(repeating: nil, count: right.count)
+            potential = Array(repeating: .zero, count: right.count)
+            reached = Array(repeating: nil, count: right.count)
+            isFinal = Array(repeating: false, count: right.count)
+        }
+
+        var pairs: [(left: Graph.VertexDescriptor, right: Graph.VertexDescriptor, edge: Graph.EdgeDescriptor)] {
+            zip(left, chosen).compactMap { vertex, candidate in candidate.map { (vertex, right[$0.right], $0.edge) } }
+        }
+
+        /// Adds a left vertex to the ones considered, along a cheapest alternating path from it.
+        ///
+        /// The path ends at a free right vertex. If there is none, the path ends at the left vertex that is cheapest to
+        /// leave without a partner, which can be the added one.
+        mutating func match(_ root: Int, observation: AlgorithmObservation<Hungarian<Graph, Cost>.Event>?) {
+            var queue = PriorityQueue<QueueItem>()
+            var touched: [Int] = []
+            var finished: [Int] = []
+            var goal = (distance: Price(unmatched: 1, cost: .zero), end: Goal.dropped(left: root))
+
+            func expand(_ person: Int, offset: Price) {
+                observation?.receive(.vertexExamined(left[person]))
+                for candidate in candidates[person] where !isFinal[candidate.right] {
+                    observation?.receive(.edgeExamined(candidate.edge))
+                    let distance = Price(cost: candidate.cost) - potential[candidate.right] + offset
+                    guard distance < goal.distance else { continue }
+                    if let known = reached[candidate.right] {
+                        guard distance < known.distance else { continue }
+                    } else {
+                        touched.append(candidate.right)
+                    }
+                    reached[candidate.right] = (distance, person, candidate)
+                    if partner[candidate.right] == nil {
+                        goal = (distance, .free(right: candidate.right))
+                    } else {
+                        queue.enqueue(QueueItem(distance: distance, right: candidate.right))
+                    }
+                }
+            }
+
+            expand(root, offset: .zero)
+            while let item = queue.dequeue(), item.distance < goal.distance {
+                guard !isFinal[item.right], let person = partner[item.right], let current = chosen[person] else { continue }
+                isFinal[item.right] = true
+                finished.append(item.right)
+                // Giving up the current partner takes back its cost.
+                let offset = item.distance + potential[item.right] - Price(cost: current.cost)
+                let withoutPartner = offset + Price(unmatched: 1, cost: .zero)
+                if withoutPartner < goal.distance { goal = (withoutPartner, .dropped(left: person)) }
+                expand(person, offset: offset)
+            }
+
+            for job in finished {
+                if let distance = reached[job]?.distance { potential[job] += distance - goal.distance }
+                isFinal[job] = false
+            }
+            exchange(endingAt: goal.end, observation: observation)
+            for job in touched { reached[job] = nil }
+        }
+
+        /// Exchanges the matched and unmatched edges of the path that was found.
+        private mutating func exchange(endingAt goal: Goal, observation: AlgorithmObservation<Hungarian<Graph, Cost>.Event>?) {
+            var path: [Graph.EdgeDescriptor] = []
+            var next: Int?
+            switch goal {
+                case .free(let job):
+                    next = job
+                case .dropped(let person):
+                    guard let current = chosen[person] else { return }
+                    path.append(current.edge)
+                    chosen[person] = nil
+                    next = current.right
+            }
+            while let job = next, let (_, person, candidate) = reached[job] {
+                path.append(candidate.edge)
+                let previous = chosen[person]
+                if let previous { path.append(previous.edge) }
+                chosen[person] = candidate
+                partner[job] = person
+                next = previous?.right
+            }
+            observation?.receive(.alternatingPathFound(path.reversed()))
+        }
+    }
+
+    extension MatchingAlgorithm {
+        /// Creates the Hungarian algorithm, which finds a maximum matching with the least total cost.
+        ///
+        /// ```swift
+        /// let assignment = shifts.maximumMatching(using: .hungarian(minimizing: .property(\.cost)))
+        /// ```
+        ///
+        /// - Parameter cost: The cost of matching the endpoints of an edge. It can be negative but must be finite.
+        /// - Returns: A matching algorithm. The number of pairs counts first, then their total cost.
+        @inlinable
+        public static func hungarian<Graph, Cost>(
+            minimizing cost: CostDefinition<Graph, Cost>
+        ) -> Self where Self == Hungarian<Graph, Cost> {
+            .init(cost: cost)
+        }
+
+        /// Creates the Hungarian algorithm, which finds a maximum matching with the greatest total value.
+        ///
+        /// - Parameter value: The value of matching the endpoints of an edge. It can be negative but must be finite.
+        /// - Returns: A matching algorithm. The number of pairs counts first, then their total value.
+        @inlinable
+        public static func hungarian<Graph, Value: SignedNumeric>(
+            maximizing value: CostDefinition<Graph, Value>
+        ) -> Self where Self == Hungarian<Graph, Value> {
+            .init(cost: .init { edge, graph in -value.costToExplore(edge, graph) })
+        }
+    }
+
+    extension Hungarian.Event: VertexExaminedEvent, EdgeExaminedEvent {
+        @inlinable
+        public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
+            guard case .vertexExamined(let vertex) = event else { return nil }
+            return vertex
+        }
+
+        @inlinable
+        public static func examinedEdge(from event: Self) -> Graph.EdgeDescriptor? {
+            guard case .edgeExamined(let edge) = event else { return nil }
+            return edge
+        }
+    }
+#endif

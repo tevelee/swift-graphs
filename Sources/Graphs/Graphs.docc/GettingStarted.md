@@ -19,7 +19,7 @@ import PackageDescription
 let package = Package(
     name: "MyProject",
     dependencies: [
-        .package(url: "https://github.com/tevelee/swift-graphs.git", from: "1.0.0")
+        .package(url: "https://github.com/tevelee/swift-graphs.git", from: "0.8.0")
     ],
     targets: [
         .target(
@@ -31,6 +31,16 @@ let package = Package(
     ]
 )
 ```
+
+### Traits
+
+With Swift 6.2 or later, only pathfinding and connectivity algorithms are included at first. Enable more with traits, or everything with `"Full"`:
+
+```swift
+.package(url: "https://github.com/tevelee/swift-graphs.git", from: "0.8.0", traits: ["Full"])
+```
+
+See <doc:Architecture> for the list of traits. Some examples in this documentation need more than the default ones.
 
 ### Xcode
 
@@ -51,10 +61,10 @@ import Graphs
 var socialNetwork = AdjacencyList()
 
 // Step 2: Add vertices (people)
-let alice = socialNetwork.addVertex { $0.label = "Alice" }
-let bob = socialNetwork.addVertex { $0.label = "Bob" }
-let carol = socialNetwork.addVertex { $0.label = "Carol" }
-let dave = socialNetwork.addVertex { $0.label = "Dave" }
+let alice = socialNetwork.addVertex()
+let bob = socialNetwork.addVertex()
+let carol = socialNetwork.addVertex()
+let dave = socialNetwork.addVertex()
 
 // Step 3: Add edges (friendships)
 socialNetwork.addEdge(from: alice, to: bob)
@@ -69,29 +79,46 @@ print("and \(socialNetwork.edgeCount) friendships")
 ### Understanding the Code
 
 1. **`AdjacencyList()`** - Creates a new graph using adjacency list representation (most common)
-2. **`addVertex { $0.label = "Alice" }`** - Adds a vertex with properties (label in this case)
+2. **`addVertex()`** - Adds a vertex and returns its descriptor
 3. **`addEdge(from:to:)`** - Creates a connection between two vertices
 4. **Descriptors** - Variables like `alice` are vertex descriptors, used to reference vertices
 
 ## Adding Properties
 
-Vertices and edges can have properties (data associated with them):
+Vertices and edges can have properties (data associated with them). Declare the ones your app needs, each with a default value:
+
+```swift
+enum Label: VertexProperty {
+    static let defaultValue = ""
+}
+
+enum Weight: EdgeProperty {
+    static let defaultValue = 0.0
+}
+
+extension VertexPropertyValues {
+    var label: String {
+        get { self[Label.self] }
+        set { self[Label.self] = newValue }
+    }
+}
+
+extension EdgePropertyValues {
+    var weight: Double {
+        get { self[Weight.self] }
+        set { self[Weight.self] = newValue }
+    }
+}
+```
+
+No properties are built in. Examples in this documentation that use names such as `label` and `weight` expect declarations like these.
 
 ```swift
 var cityMap = AdjacencyList()
 
-// Add cities with coordinates
-let sanFrancisco = cityMap.addVertex {
-    $0.label = "San Francisco"
-    $0.x = 37.7749
-    $0.y = -122.4194
-}
-
-let losAngeles = cityMap.addVertex {
-    $0.label = "Los Angeles"
-    $0.x = 34.0522
-    $0.y = -118.2437
-}
+// Add cities with a label
+let sanFrancisco = cityMap.addVertex { $0.label = "San Francisco" }
+let losAngeles = cityMap.addVertex { $0.label = "Los Angeles" }
 
 // Add road with distance
 cityMap.addEdge(from: sanFrancisco, to: losAngeles) {
@@ -100,6 +127,24 @@ cityMap.addEdge(from: sanFrancisco, to: losAngeles) {
 
 // Access properties
 print(cityMap[sanFrancisco].label)  // "San Francisco"
+cityMap[sanFrancisco].label = "SF"
+```
+
+### Alternative: KeyedGraph
+
+When your data already has identifiers, use them as vertices. A `KeyedGraph` stores one value for every vertex and edge, so there are no properties to declare and no descriptors to keep:
+
+```swift
+struct Town {
+    var population: Int
+}
+
+var towns = KeyedGraph<String, Town, Double>()
+towns["San Francisco"] = Town(population: 815_201)
+towns["Los Angeles"] = Town(population: 3_820_914)
+towns.addEdge(from: "San Francisco", to: "Los Angeles", value: 383.0)
+
+print(towns["Los Angeles"]?.population ?? 0)  // 3820914
 ```
 
 ### Alternative: InlineGraph
@@ -113,7 +158,7 @@ struct City: Hashable {
     let population: Int
 }
 
-struct Road: EdgeProtocol {
+struct Road: EdgeProtocol, Hashable {
     let source: City
     let destination: City
     let distance: Double
@@ -143,20 +188,6 @@ for vertex in map.vertices() {
 - Vertices are just identifiers with attached data
 - You want to add/remove properties at runtime
 
-### Default Properties
-
-Swift Graphs provides common properties out of the box:
-
-**Vertex Properties:**
-- `label: String` - Human-readable name
-- `x, y, z: Double` - Spatial coordinates
-- `color: Int` - For coloring algorithms
-
-**Edge Properties:**
-- `weight: Double` - Edge cost/distance
-- `capacity: Double` - For flow algorithms
-- `label: String` - Edge description
-
 ## Running Your First Algorithm
 
 Let's find the shortest path in our city map:
@@ -182,14 +213,19 @@ if let path = cityMap.shortestPath(
 Swift Graphs uses a **strategy pattern** - you choose the algorithm at the call site:
 
 ```swift
-// Dijkstra for non-negative weights (fastest)
-.dijkstra(weight: .property(\.weight))
+// Dijkstra for non-negative weights
+cityMap.shortestPath(from: sanFrancisco, to: losAngeles, using: .dijkstra(weight: .property(\.weight)))
 
-// A* with heuristic (for spatial graphs)
-.aStar(weight: .property(\.weight), heuristic: .euclidean)
+// A* with an estimate of the remaining distance, which must never be too high
+let goal = losAngeles
+cityMap.shortestPath(
+    from: sanFrancisco,
+    to: goal,
+    using: .aStar(weight: .property(\.weight), heuristic: .init { city, _ in city == goal ? 0 : 10 })
+)
 
 // Bellman-Ford for negative weights
-.bellmanFord(weight: .property(\.weight))
+cityMap.shortestPath(from: sanFrancisco, to: losAngeles, using: .bellmanFord(weight: .property(\.weight)))
 ```
 
 ## Graph Traversal
@@ -199,11 +235,11 @@ Explore a graph systematically:
 ```swift
 // Breadth-first search
 let bfsResult = socialNetwork.traverse(from: alice, using: .bfs())
-print("BFS order:", bfsResult.vertices.map { socialNetwork[$0].label })
+print(bfsResult.vertices == [alice, bob, carol, dave])  // true
 
 // Depth-first search
 let dfsResult = socialNetwork.traverse(from: alice, using: .dfs())
-print("DFS order:", dfsResult.vertices.map { socialNetwork[$0].label })
+print(dfsResult.vertices == [alice, bob, dave, carol])  // true
 ```
 
 ## Complete Example: Route Planning
@@ -213,45 +249,35 @@ Here's a complete example putting it all together:
 ```swift
 import Graphs
 
-// Create a transportation network
-var transit = AdjacencyList()
+// Create a transportation network with travel times (in minutes)
+var transit = KeyedGraph<String, Void, Double>()
 
 // Add stations
-let downtown = transit.addVertex { $0.label = "Downtown" }
-let airport = transit.addVertex { $0.label = "Airport" }
-let university = transit.addVertex { $0.label = "University" }
-let mall = transit.addVertex { $0.label = "Shopping Mall" }
-let beach = transit.addVertex { $0.label = "Beach" }
+for station in ["Downtown", "Airport", "University", "Mall", "Beach"] {
+    transit[station] = ()
+}
 
-// Add routes with travel times (in minutes)
-transit.addEdge(from: downtown, to: airport) { $0.weight = 25.0 }
-transit.addEdge(from: downtown, to: university) { $0.weight = 15.0 }
-transit.addEdge(from: downtown, to: mall) { $0.weight = 10.0 }
-transit.addEdge(from: university, to: airport) { $0.weight = 20.0 }
-transit.addEdge(from: mall, to: beach) { $0.weight = 20.0 }
-transit.addEdge(from: airport, to: beach) { $0.weight = 35.0 }
+// Add routes
+transit.addEdge(from: "Downtown", to: "Airport", value: 25)
+transit.addEdge(from: "Downtown", to: "University", value: 15)
+transit.addEdge(from: "Downtown", to: "Mall", value: 10)
+transit.addEdge(from: "University", to: "Airport", value: 20)
+transit.addEdge(from: "Mall", to: "Beach", value: 20)
+transit.addEdge(from: "Airport", to: "Beach", value: 35)
 
-// Find fastest route
+// Find the fastest route
 if let route = transit.shortestPath(
-    from: university,
-    to: beach,
-    using: .dijkstra(weight: .property(\.weight))
+    from: "University",
+    to: "Beach",
+    using: .dijkstra(weight: .value { $0 })
 ) {
     print("Fastest route from University to Beach:")
-    
-    var totalTime = 0.0
-    for (index, vertex) in route.vertices.enumerated() {
-        if index < route.edges.count {
-            let edge = route.edges[index]
-            let time = transit[edge].weight
-            totalTime += time
-            
-            print("  \(transit[vertex].label) →[\(time) min]")
-        } else {
-            print("  \(transit[vertex].label)")
-        }
+    for (station, edge) in zip(route.vertices, route.edges) {
+        print("  \(station) →[\(transit[edge]) min]")
     }
-    
+    print("  Beach")
+
+    let totalTime = route.edges.reduce(0) { $0 + transit[$1] }
     print("Total travel time: \(totalTime) minutes")
 }
 ```
@@ -297,9 +323,7 @@ Now that you've created your first graph, explore these topics:
 var graph = AdjacencyList()
 
 // Add all vertices first
-let vertices = ["A", "B", "C", "D"].map { label in
-    graph.addVertex { $0.label = label }
-}
+let vertices = (0 ..< 4).map { _ in graph.addVertex() }
 
 // Then add edges
 let edges = [
@@ -342,7 +366,7 @@ let path = graph.shortestPath(
 )
 
 // Custom weight calculation
-let path = graph.shortestPath(
+let slowerPath = graph.shortestPath(
     from: start,
     to: goal,
     using: .dijkstra(weight: .init { edge, graph in

@@ -1,0 +1,17 @@
+// Declarations for parts of the package whose trait is not enabled.
+//
+// Without them, the compiler says that `.dinic` is not a member of `MaxFlowAlgorithm`, which looks like a typing error.
+// Each one repeats the signature of the real declaration, and names the trait to enable in its error message.
+// TraitMessagesTests compiles the same calls against both, so it fails to build when the signatures differ.
+
+#if GRAPHS_USES_TRAITS
+    /// Stands in for the algorithms of traits that are not enabled. It cannot be created.
+    public struct DisabledAlgorithm<Graph, Value>: AlgorithmObserving {
+        public typealias Event = Never
+        public typealias Weight = Value
+
+        private init() {}
+    }
+
+    func disabledTrait() -> Never { fatalError("This declaration belongs to a trait that is not enabled.") }
+#endif

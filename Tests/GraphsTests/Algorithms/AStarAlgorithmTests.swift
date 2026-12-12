@@ -263,12 +263,12 @@
                 #expect(algo.calculateDistance(a, b) == 1.0, "unit vector has Euclidean distance 1 from origin")
             }
 
-            /// `DistanceAlgorithm.manhattan(_: SIMD)` (generic SIMD overload) sums component
-            /// differences without abs — the result is signed, unlike the Double-specific overload.
+            /// The generic SIMD overload adds absolute differences, whichever point comes first.
             @Test func distanceAlgorithmManhattanGenericSIMD() {
                 let algo = DistanceAlgorithm<SIMD2<Float>, Float>.manhattan { $0 }
-                // a=(3,4), b=(0,0): (3-0)+(4-0) = 7 (positive when a > b component-wise)
                 #expect(algo.calculateDistance(SIMD2(3, 4), SIMD2(0, 0)) == 7.0)
+                #expect(algo.calculateDistance(SIMD2(0, 0), SIMD2(3, 4)) == 7.0)
+                #expect(algo.calculateDistance(SIMD2(3, 0), SIMD2(0, 4)) == 7.0)
             }
 
             /// A* with `.manhattanDistance` heuristic finds the correct path.

@@ -127,6 +127,7 @@
             }
             var classCount = degreeClasses.count
             for round in 0 ..< max(0, iterations) {
+                if first.hasRunOut { return nil }
                 // Both graphs must intern the same structural signature to the same color in this round.
                 var classes: [NeighborhoodColors: Int] = [:]
                 leftColors = refine(
@@ -158,7 +159,15 @@
                 classCount = classes.count
             }
 
-            return findMapping(left, right, leftColors: leftColors, rightColors: rightColors, classCount: classCount, observation: observation)
+            return findMapping(
+                left,
+                right,
+                in: first,
+                leftColors: leftColors,
+                rightColors: rightColors,
+                classCount: classCount,
+                observation: observation
+            )
         }
 
         private static func refine(
@@ -189,6 +198,7 @@
         private static func findMapping(
             _ left: IndexedIncidence<G>,
             _ right: IndexedIncidence<G>,
+            in graph: G,
             leftColors: [Int],
             rightColors: [Int],
             classCount: Int,
@@ -210,6 +220,7 @@
                 let vertex = left.vertices[source]
                 observation?.receive(.vertexExamined(vertex))
                 for target in candidates[leftColors[source]] where reverse[target] < 0 {
+                    if graph.hasRunOut { return false }
                     observation?.receive(.mappingTried(.init(first: vertex, second: right.vertices[target])))
                     guard preservesMappedNeighbors(left.outgoing[source], right.outgoing[target], forward, reverse),
                         preservesMappedNeighbors(left.incoming[source], right.incoming[target], forward, reverse)

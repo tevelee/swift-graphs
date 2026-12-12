@@ -127,6 +127,7 @@
                 observation?.receive(.vertexExamined(intermediate))
                 let through = rows[intermediateIndex]
                 for sourceIndex in 0 ..< vertexCount {
+                    if graph.hasRunOut { break }
                     guard case .finite(let prefix)? = rows[sourceIndex].distances[intermediate] else { continue }
                     for destination in vertices {
                         guard case .finite(let suffix)? = through.distances[destination] else { continue }

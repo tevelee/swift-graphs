@@ -185,7 +185,7 @@
             var totalFlow = Value.zero
             var totalCost = Value.zero
 
-            while demand.map({ totalFlow < $0 }) ?? true {
+            while !graph.hasRunOut, demand.map({ totalFlow < $0 }) ?? true {
                 observation?.receive(.pathSearchStarted(.init(source: source, sink: sink)))
                 guard let path = network.cheapestAugmentingPath(costs: costs) else { break }
                 let amount = demand.map { min(path.bottleneck, $0 - totalFlow) } ?? path.bottleneck

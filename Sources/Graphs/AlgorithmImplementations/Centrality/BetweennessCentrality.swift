@@ -123,6 +123,7 @@
 
             // Brandes' algorithm: for each source vertex, compute shortest paths
             for source in vertices {
+                if graph.hasRunOut { break }
                 observation?.receive(.vertexExamined(source))
 
                 // Single-source shortest paths using BFS

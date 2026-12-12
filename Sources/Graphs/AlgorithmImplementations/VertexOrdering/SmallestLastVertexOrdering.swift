@@ -62,19 +62,19 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> [Graph.VertexDescriptor] {
-            var remainingVertices = Set(graph.vertices())
+            let vertexList = Array(graph.vertices())
+            var remainingVertices = Set(vertexList)
             var degrees: [Graph.VertexDescriptor: Int] = [:]
             var ordering: [Graph.VertexDescriptor] = []
 
             // Initialize degrees and create deterministic vertex ordering
-            let vertexList = graph.vertices()
             let isUndirected = graph is any UndirectedIncidenceGraph
             for vertex in vertexList {
                 degrees[vertex] = isUndirected ? graph.outDegree(of: vertex) : graph.degree(of: vertex)
             }
 
             // Process vertices in reverse order (smallest degree first)
-            while !remainingVertices.isEmpty {
+            while !remainingVertices.isEmpty && !graph.hasRunOut {
                 // Find vertex with minimum degree (use deterministic tie-breaking)
                 let minDegree = degrees.values.min() ?? 0
                 let minDegreeVertices = vertexList.filter { remainingVertices.contains($0) && degrees[$0] == minDegree }

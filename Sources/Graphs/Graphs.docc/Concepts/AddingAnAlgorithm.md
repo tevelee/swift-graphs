@@ -98,6 +98,10 @@ let forwarded = stops.traverse(from: start, using: FirstHop())
 
 The explicit traversal and path overloads use the supplied strategy’s constraints. The default depth-first traversal needs hashable vertices to track visits.
 
+### Support cancellation
+
+`withTaskCancellation` stops an algorithm by ending the vertex and edge sequences it reads, possibly between any two elements. An algorithm that reads the graph as it goes needs no extra code. List the vertices once and keep them, because a second listing can be shorter. An algorithm that copies the graph first checks `graph.hasRunOut` between rounds and returns what it has. Add the algorithm to the list in `CancellationTests`, which cancels it at every point.
+
 Add tests under `Tests/GraphsTests/Algorithms/` using Swift Testing (`@Test` / `#expect`), and your algorithm is done.
 
 ## Topics

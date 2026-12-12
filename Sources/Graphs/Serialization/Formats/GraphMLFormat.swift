@@ -116,10 +116,34 @@
         }
     }
 
-    /// Collects `<node>` and `<edge>` elements from a GraphML document in document order.
+    /// Collects the elements of a GraphML document in document order.
     private final class GraphMLParserDelegate: NSObject, XMLParserDelegate {
-        var nodeIDs: [String] = []
-        var edges: [(source: String, target: String)] = []
+        /// The `<data>` values of a node or an edge, by key id.
+        typealias Values = [String: String]
+
+        /// What a `<key>` element declares about the `<data>` elements that refer to it.
+        struct Key {
+            var name: String
+            var defaultValue: String?
+        }
+
+        private enum Element {
+            case node(Int)
+            case edge(Int)
+        }
+
+        var nodes: [(id: String, values: Values)] = []
+        var edges: [(source: String, target: String, values: Values)] = []
+
+        /// Keys are stored per kind of element, because files can number node keys and edge keys separately.
+        var nodeKeys: [String: Key] = [:]
+        var edgeKeys: [String: Key] = [:]
+
+        /// The nodes and edges whose end has not been reached. A node can contain a nested graph.
+        private var openElements: [Element] = []
+        private var dataKey: String?
+        private var openKey: (id: String, domain: String, key: Key)?
+        private var text = ""
 
         func parser(
             _ parser: XMLParser,
@@ -131,15 +155,68 @@
             switch elementName {
                 case "node":
                     if let id = attributeDict["id"] {
-                        nodeIDs.append(id)
+                        openElements.append(.node(nodes.count))
+                        nodes.append((id, [:]))
                     }
                 case "edge":
                     if let source = attributeDict["source"], let target = attributeDict["target"] {
-                        edges.append((source, target))
+                        openElements.append(.edge(edges.count))
+                        edges.append((source, target, [:]))
                     }
+                case "key":
+                    if let id = attributeDict["id"] {
+                        openKey = (id, attributeDict["for"] ?? "all", Key(name: attributeDict["attr.name"] ?? id))
+                    }
+                case "data":
+                    dataKey = attributeDict["key"]
+                    text = ""
+                case "default":
+                    text = ""
                 default:
                     break
             }
+        }
+
+        func parser(_ parser: XMLParser, foundCharacters string: String) {
+            text += string
+        }
+
+        func parser(_ parser: XMLParser, foundCDATA block: Data) {
+            text += String(data: block, encoding: .utf8) ?? ""
+        }
+
+        func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+            switch elementName {
+                case "node", "edge":
+                    _ = openElements.popLast()
+                case "key":
+                    guard let (id, domain, key) = openKey else { return }
+                    if domain != "edge" { nodeKeys[id] = key }
+                    if domain != "node" { edgeKeys[id] = key }
+                    openKey = nil
+                case "default":
+                    openKey?.key.defaultValue = text
+                case "data":
+                    guard let dataKey else { return }
+                    switch openElements.last {
+                        case .node(let index): nodes[index].values[dataKey] = text
+                        case .edge(let index): edges[index].values[dataKey] = text
+                        case nil: break
+                    }
+                    self.dataKey = nil
+                default:
+                    break
+            }
+        }
+
+        /// The values of an element by property name, including the defaults of keys it has no value for.
+        static func properties(_ values: Values, keys: [String: Key]) -> [String: SerializedValue] {
+            var properties: [String: SerializedValue] = [:]
+            for key in keys.values {
+                if let value = key.defaultValue { properties[key.name] = .text(value) }
+            }
+            for (id, value) in values { properties[keys[id]?.name ?? id] = .text(value) }
+            return properties
         }
     }
 
@@ -148,8 +225,18 @@
         ///
         /// Reads `<node id="…"/>` and `<edge source="…" target="…"/>` elements. Node ids serve only
         /// as a correspondence map; the reconstructed graph assigns its own descriptors. `<data>`
-        /// property values are ignored by structural deserialization.
+        /// property values are ignored. To restore them, use ``deserialize(_:into:vertexProperties:edgeProperties:)``.
         public func deserialize(_ data: Data, into graph: inout G) throws {
+            try read(data, into: &graph, addedVertex: { _, _, _ in }, addedEdge: { _, _, _ in })
+        }
+
+        /// Adds the vertices and edges in `data`, handing over the stored properties of each one after adding it.
+        private func read(
+            _ data: Data,
+            into graph: inout G,
+            addedVertex: (inout G, G.VertexDescriptor, [String: SerializedValue]) throws -> Void,
+            addedEdge: (inout G, G.EdgeDescriptor, [String: SerializedValue]) throws -> Void
+        ) throws {
             let parser = XMLParser(data: data)
             let delegate = GraphMLParserDelegate()
             parser.delegate = delegate
@@ -159,8 +246,10 @@
             }
 
             var idMap: [String: G.VertexDescriptor] = [:]
-            for id in delegate.nodeIDs {
-                idMap[id] = graph.addVertex()
+            for node in delegate.nodes {
+                let vertex = graph.addVertex()
+                idMap[node.id] = vertex
+                try addedVertex(&graph, vertex, GraphMLParserDelegate.properties(node.values, keys: delegate.nodeKeys))
             }
             for edge in delegate.edges {
                 guard let source = idMap[edge.source] else {
@@ -169,8 +258,33 @@
                 guard let target = idMap[edge.target] else {
                     throw SerializationError.unknownVertexReference(edge.target)
                 }
-                _ = graph.addEdge(from: source, to: target)
+                if let descriptor = graph.addEdge(from: source, to: target) {
+                    try addedEdge(&graph, descriptor, GraphMLParserDelegate.properties(edge.values, keys: delegate.edgeKeys))
+                }
             }
+        }
+    }
+
+    extension GraphMLFormat: PropertyDeserializationFormat where G: MutableGraph & MutablePropertyGraph {
+        /// Reconstructs a graph and its properties from GraphML.
+        ///
+        /// Besides the output of ``serialize(_:vertexProperties:edgeProperties:)`` this reads files from other tools, including
+        /// the default values that their keys declare. A property is matched to a key by its `attr.name`.
+        ///
+        /// GraphML stores text, so a value is readable when its type is `LosslessStringConvertible` or is coded as its
+        /// description, like `UUID`. Use ``JSONFormat`` for structured values.
+        public func deserialize(
+            _ data: Data,
+            into graph: inout G,
+            vertexProperties: [any GraphProperty.Type],
+            edgeProperties: [any GraphProperty.Type]
+        ) throws {
+            try read(
+                data,
+                into: &graph,
+                addedVertex: { graph, vertex, values in try graph[vertex].read(vertexProperties, from: values) },
+                addedEdge: { graph, edge, values in try graph[edge].read(edgeProperties, from: values) }
+            )
         }
     }
 
@@ -190,21 +304,21 @@
                 xml.append("<graphml>\n")
             }
 
-            let edgeDefaultValue = directed ? "directed" : "undirected"
-            xml.append("  <graph edgedefault=\"\(edgeDefaultValue)\">\n")
-
-            // Define keys for properties
+            // Keys come before the graph, as the GraphML schema requires.
             // GraphML key ids are unique in a document, so edge keys continue after the vertex keys.
             let vertexPropertyKeys = generatePropertyKeys(for: vertexProperties, startingAt: 0)
             let edgePropertyKeys = generatePropertyKeys(for: edgeProperties, startingAt: vertexProperties.count)
 
             for (keyId, name) in vertexPropertyKeys {
-                xml.append("    <key id=\"\(keyId)\" for=\"node\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
+                xml.append("  <key id=\"\(keyId)\" for=\"node\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
             }
 
             for (keyId, name) in edgePropertyKeys {
-                xml.append("    <key id=\"\(keyId)\" for=\"edge\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
+                xml.append("  <key id=\"\(keyId)\" for=\"edge\" attr.name=\"\(try Self.escaped(name, inAttribute: true))\" attr.type=\"string\"/>\n")
             }
+
+            let edgeDefaultValue = directed ? "directed" : "undirected"
+            xml.append("  <graph edgedefault=\"\(edgeDefaultValue)\">\n")
 
             // Vertices
             for vertex in graph.vertices() {
@@ -217,7 +331,7 @@
                 )
                 for (keyId, name) in vertexPropertyKeys {
                     if let value = props[name] {
-                        xml.append("      <data key=\"\(keyId)\">\(try Self.escaped("\(value)", inAttribute: false))</data>\n")
+                        xml.append("      <data key=\"\(keyId)\">\(try Self.escaped(value, inAttribute: false))</data>\n")
                     }
                 }
                 xml.append("    </node>\n")
@@ -241,7 +355,7 @@
                 )
                 for (keyId, name) in edgePropertyKeys {
                     if let value = props[name] {
-                        xml.append("      <data key=\"\(keyId)\">\(try Self.escaped("\(value)", inAttribute: false))</data>\n")
+                        xml.append("      <data key=\"\(keyId)\">\(try Self.escaped(value, inAttribute: false))</data>\n")
                     }
                 }
                 xml.append("    </edge>\n")
@@ -262,7 +376,7 @@
         ) -> [(key: String, value: String)] {
             var keys: [(String, String)] = []
             for (index, propertyType) in propertyTypes.enumerated() {
-                let name = "\(propertyType)"
+                let name = propertyType.serializedName
                 keys.append(("d\(firstIndex + index)", name))
             }
             return keys
@@ -272,16 +386,16 @@
             from graph: G,
             vertex: G.VertexDescriptor,
             propertyTypes: [any GraphProperty.Type]
-        ) -> [String: Any] {
+        ) -> [String: String] {
             guard !propertyTypes.isEmpty else { return [:] }
 
-            var result: [String: Any] = [:]
+            var result: [String: String] = [:]
             let props = graph[vertex]
 
             for propertyType in propertyTypes {
-                let typeName = "\(propertyType)"
+                let name = propertyType.serializedName
                 if let prop = propertyType as? any VertexProperty.Type {
-                    result[typeName] = props[prop]
+                    result[name] = serializedText(of: props[prop])
                 }
             }
 
@@ -292,16 +406,16 @@
             from graph: G,
             edge: G.EdgeDescriptor,
             propertyTypes: [any GraphProperty.Type]
-        ) -> [String: Any] {
+        ) -> [String: String] {
             guard !propertyTypes.isEmpty else { return [:] }
 
-            var result: [String: Any] = [:]
+            var result: [String: String] = [:]
             let props = graph[edge]
 
             for propertyType in propertyTypes {
-                let typeName = "\(propertyType)"
+                let name = propertyType.serializedName
                 if let prop = propertyType as? any EdgeProperty.Type {
-                    result[typeName] = props[prop]
+                    result[name] = serializedText(of: props[prop])
                 }
             }
 

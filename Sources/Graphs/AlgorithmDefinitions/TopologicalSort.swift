@@ -68,7 +68,10 @@ public struct TopologicalSortResult<Vertex: Hashable> {
     /// Whether the graph contains a cycle (making topological sort impossible).
     public let hasCycle: Bool
 
-    /// The vertices that are part of a cycle (if any).
+    /// One cycle that prevents the sort, or an empty array when the graph is acyclic.
+    ///
+    /// Each vertex has an edge to the next one, and the last has an edge to the first.
+    /// A graph can have further cycles that are not reported.
     public let cycleVertices: [Vertex]
 
     /// Creates a new result with the given sorted vertices.

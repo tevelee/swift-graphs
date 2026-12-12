@@ -119,6 +119,33 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     }
 }
 
+extension MatchingResult {
+    /// Creates the result of matching the given pairs of left and right vertices.
+    @usableFromInline
+    init<Graph: BipartiteGraph>(pairs: [(left: Vertex, right: Vertex, edge: Edge)], in graph: Graph)
+    where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
+        var partners: [Vertex: Vertex] = [:]
+        for pair in pairs {
+            partners[pair.left] = pair.right
+            partners[pair.right] = pair.left
+        }
+        let matched = Set(partners.keys)
+        let left = Set(graph.leftPartition())
+        let right = Set(graph.rightPartition())
+        self.init(
+            matchingSize: pairs.count,
+            matchingEdges: pairs.map(\.edge),
+            matchedVertices: matched,
+            unmatchedVertices: left.union(right).subtracting(matched),
+            matchedLeftVertices: left.intersection(matched),
+            matchedRightVertices: right.intersection(matched),
+            unmatchedLeftVertices: left.subtracting(matched),
+            unmatchedRightVertices: right.subtracting(matched),
+            partnerMap: partners
+        )
+    }
+}
+
 extension MatchingResult: Sendable where Vertex: Sendable, Edge: Sendable {}
 
 extension ObservedAlgorithm: MatchingAlgorithm where Base: MatchingAlgorithm {

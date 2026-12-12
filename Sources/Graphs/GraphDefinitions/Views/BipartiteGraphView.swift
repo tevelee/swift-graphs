@@ -94,3 +94,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Returns a bipartite view suitable for matching, or nil when the graph cannot be partitioned.
     public func bipartiteView() -> BipartiteGraphView<Self>? { BipartiteGraphView(self) }
 }
+
+extension BipartiteGraphView {
+    /// Adapts a cost of the underlying graph for use on this view.
+    @inlinable
+    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
+        .init { edge, view in cost.costToExplore(edge, view.base) }
+    }
+}

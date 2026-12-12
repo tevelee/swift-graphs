@@ -77,7 +77,7 @@ let path = graph.shortestPath(
     to: goal,
     using: .aStar(
         weight: .property(\.weight),
-        heuristic: .euclidean
+        heuristic: .euclideanDistance(to: goal, of: \.coordinate)  // Your own SIMD2<Double> property
     )
 )
 ```
@@ -91,10 +91,10 @@ let path = graph.shortestPath(
 An admissible heuristic can be inconsistent across an edge. In that case A* reopens a previously expanded vertex when it finds a cheaper route, and the same vertex can appear again in the search sequence.
 
 **Built-in heuristics:**
-- `.euclidean` - Straight-line distance
-- `.manhattanDistance` - Grid-based distance
-- `.chebyshevDistance` - Diagonal distance
-- Custom heuristics supported
+- `.euclideanDistance(to:of:)` - Straight-line distance
+- `.manhattanDistance(to:of:)` - Grid-based distance
+- `.distance(to:using:)` - Any ``DistanceAlgorithm``
+- `.init { vertex, graph in ... }` - Your own estimate
 
 **Use when:**
 - Spatial/geometric graphs
@@ -252,7 +252,7 @@ let path = graph.shortestPath(
 // Custom contraction order (optional — edge-difference heuristic used by default)
 let ch2 = graph.contractionHierarchy(
     weight: .property(\.weight),
-    vertexRank: { vertex in myRank(vertex) }
+    vertexRank: { vertex in graph.outDegree(of: vertex) }  // Lower ranks are contracted first
 )
 ```
 
@@ -321,7 +321,7 @@ Systematically visit vertices in a specific order.
 let result = graph.traverse(from: start, using: .dfs())
 
 // Or with specific order
-let result = graph.traverse(from: start, using: .dfs(order: .preorder))
+let preorder = graph.traverse(from: start, using: .dfs(order: .preorder))
 ```
 
 **Characteristics:**
@@ -365,18 +365,16 @@ let result = graph.traverse(from: start, using: .bfs())
 **Best for:** Heuristic-guided exploration
 
 ```swift
-let result = graph.search(
+let result = graph.traverse(
     from: start,
-    using: .bestFirst(priority: { vertex, graph in
-        heuristicCost(vertex)
-    })
+    using: .bestFirst(heuristic: .euclideanDistance(to: goal, of: \.coordinate))
 )
 ```
 
 **Characteristics:**
 - **Time Complexity:** O((V + E) log V)
 - **Space Complexity:** O(V)
-- **Order:** By priority function
+- **Order:** By heuristic value, lowest first
 
 **Use when:**
 - Have heuristic information
@@ -388,8 +386,8 @@ let result = graph.search(
 **Best for:** Weighted graphs, early termination
 
 ```swift
-for vertex in graph.search(from: start, using: .uniformCost(weight: .property(\.weight))) {
-    if vertex == goal { break }
+for step in graph.search(from: start, using: .uniformCostSearch(edgeWeight: .property(\.weight))) {
+    if step.currentVertex == goal { break }
 }
 ```
 
@@ -525,6 +523,22 @@ let sccs = graph.stronglyConnectedComponents(using: .kosaraju())
 - Learning/teaching
 - Prefer simple implementation
 - Performance difference negligible
+
+### Condensation
+
+**Best for:** Working with a graph that has cycles as if it had none
+
+```swift
+let clusters = imports.condensation()
+for key in clusters.topologicalSort().sortedVertices {
+    print(clusters[key] ?? [])  // The modules that import each other
+}
+```
+
+Each component becomes one vertex of an acyclic ``KeyedGraph``, whose value lists the members. The value of an edge
+lists every original edge between the two components. Pass `using:` to choose how the components are found.
+
+- **Time Complexity:** O(V + E)
 
 ## Articulation Points & Bridges
 
@@ -767,7 +781,7 @@ Find the minimum total edge weight whose removal disconnects the graph, without 
 let result = graph.minimumCut(using: .stoerWagner(weight: .property(\.weight)))
 
 // Or use the convenience method (defaults to Stoer-Wagner)
-let result = graph.minimumCut(weight: .property(\.weight))
+let sameResult = graph.minimumCut(weight: .property(\.weight))
 
 // Access results
 if let cut = result {
@@ -884,7 +898,37 @@ let matching = bipartiteGraph.maximumMatching(using: .hopcroftKarp())
 - Bipartite graphs
 - Job assignment
 - Resource allocation
-- Fastest bipartite matching
+- Fastest bipartite matching when every pair is equally good
+
+### Hungarian Algorithm
+
+**Best for:** Assigning people to jobs, drivers to rides, or any two sets where some pairs are better than others
+
+```swift
+var shifts = KeyedGraph<String, Void, Int>()
+for name in ["Ada", "Ben", "early", "late"] { shifts[name] = () }
+shifts.addEdge(from: "Ada", to: "early", value: 1)
+shifts.addEdge(from: "Ada", to: "late", value: 2)
+shifts.addEdge(from: "Ben", to: "early", value: 1)
+shifts.addEdge(from: "Ben", to: "late", value: 8)
+
+if let shifts = shifts.bipartiteView() {
+    let cost = shifts.costFromBase(.value { $0 })
+    let plan = shifts.maximumMatching(using: .hungarian(minimizing: cost))
+    plan.partner(of: "Ada")  // "late", because Ben would cost much more there
+}
+```
+
+**Characteristics:**
+- **Time Complexity:** O(V × E log V) at worst
+- **Space Complexity:** O(V + E)
+- **Finds:** A matching with as many pairs as possible, and the least total cost among those
+- Costs can be negative. Use `.hungarian(maximizing:)` for scores instead of costs.
+- The two sets can have different sizes, and pairs without an edge are not allowed
+
+**Use when:**
+- Pairs have a cost, distance, or score
+- Nobody should stay without a partner just because their edge is expensive
 
 
 ## Topological Sort
@@ -930,6 +974,62 @@ let sorted = graph.topologicalSort(using: .dfs())
 - Already using DFS elsewhere
 - Memory efficient
 
+### Generations
+
+**Best for:** Running independent work in parallel
+
+```swift
+// Edges point from a module to what it depends on, so reverse them to build dependencies first.
+let batches = modules.reversed().topologicalGenerations()  // [["Log"], ["Core"], ["Net", "UI"], ["App"]]
+```
+
+Each vertex is in the earliest generation after all of its predecessors. The result is `nil` when the graph has a cycle.
+
+- **Time Complexity:** O(V + E)
+
+### Transitive Reduction
+
+**Best for:** Finding redundant dependencies and simplifying drawings
+
+```swift
+if let essential = modules.transitiveReduction() {
+    let redundant = modules.edges().filter { essential.destination(of: $0) == nil }
+}
+```
+
+The result is a view of the same graph that hides every edge implied by a longer route. It is `nil` when the graph has
+a cycle, in which case you can reduce its `condensation()`.
+
+- **Time Complexity:** O(V × (V + E)) in the worst case
+
+### Counting Paths
+
+**Best for:** Measuring how many ways lead from one vertex to another
+
+```swift
+let routes = wiring.pathCount(from: "in", to: "out")
+let many = wiring.pathCount(from: "in", to: "out", as: Double.self)
+```
+
+Routes are counted without being listed. The result is zero when the destination is unreachable and `nil` when a route
+can go around a cycle.
+
+- **Time Complexity:** O(V + E)
+
+### Critical Path
+
+**Best for:** Finding what determines the length of a schedule
+
+```swift
+let critical = tasks.longestPath(weight: .value(\.days))
+let remaining = tasks.longestPath(from: "build", to: "ship", weight: .value(\.days))
+```
+
+The first form looks anywhere in an acyclic graph and returns `nil` when there is a cycle. The second only needs the routes
+between its endpoints to be acyclic, so it also works on a lazy graph.
+
+- **Time Complexity:** O(V + E)
+
 ## Cycle Detection
 
 Detect cycles in graphs.
@@ -939,7 +1039,7 @@ Detect cycles in graphs.
 **Best for:** Directed graphs
 
 ```swift
-let hasCycle = graph.hasCycle(using: .dfs())
+let hasCycle = graph.isCyclic(using: .dfs())
 ```
 
 **Characteristics:**
@@ -953,7 +1053,7 @@ let hasCycle = graph.hasCycle(using: .dfs())
 **Best for:** Undirected graphs
 
 ```swift
-let hasCycle = graph.hasCycle(using: .unionFind())
+let hasCycle = graph.isCyclic(using: .unionFind())
 ```
 
 **Characteristics:**
@@ -961,6 +1061,19 @@ let hasCycle = graph.hasCycle(using: .unionFind())
 - **Space Complexity:** O(V)
 - **Efficient:** For undirected graphs
 - **Online:** Can detect during edge addition
+
+### Finding a Cycle
+
+When a cycle is a mistake in the data, show which edges close it. The path starts and ends at the same vertex.
+
+```swift
+if let cycle = modules.findCycle() {
+    print(cycle.vertices.joined(separator: " → "))  // App → Feed → App
+}
+```
+
+On an undirected view, going back along the same edge does not count as a cycle. A failed
+`topologicalSort()` reports the vertices of one cycle in `cycleVertices`.
 
 ## Structural Properties
 
@@ -1047,26 +1160,7 @@ if let path = graph.hamiltonianPath(using: .backtracking()) {
 **Use when:**
 - Small graphs (< 20 vertices)
 - Need exact solution
-- Traveling Salesman variants
-
-### Dynamic Programming (Held-Karp)
-
-**Best for:** Exact TSP solutions
-
-```swift
-let tour = graph.hamiltonianCycle(using: .heldKarp(weight: .property(\.weight)))
-```
-
-**Characteristics:**
-- **Time Complexity:** O(2^V × V²)
-- **Space Complexity:** O(2^V × V)
-- **Optimal:** Yes
-- **Faster:** Than backtracking for medium graphs
-
-**Use when:**
-- Need optimal TSP solution
-- Graph has 15-25 vertices
-- Can afford exponential time
+- Any tour will do. The search ignores edge weights.
 
 ## Path Enumeration
 
@@ -1126,22 +1220,21 @@ let isomorphic = graph1.isIsomorphic(to: graph2, using: .vf2())
 
 ### Weisfeiler-Lehman
 
-**Best for:** Quick isomorphism tests
+**Best for:** Graphs whose vertices have varied neighborhoods
 
 ```swift
-let areIsomorphic = graph1.weisfeilerLehmanTest(graph2, iterations: 3)
+let areIsomorphic = graph1.isIsomorphic(to: graph2, using: .weisfeilerLehman(maxIterations: 3))
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(E)
-- **Space Complexity:** O(V)
-- **Sufficient:** For many graph classes
-- **Not complete:** May have false negatives
+- **Strategy:** Sorts vertices into classes by their neighbors, then searches for an exact mapping within the classes
+- **Exact:** The refinement only narrows the search, so the answer is always correct
+- **Worst case:** Exponential, when refinement leaves most vertices in one class
+- `.enhancedWeisfeilerLehman()` also uses incoming neighbors
 
 **Use when:**
-- Fast test needed
-- Most graphs detected
-- Can accept occasional false negative
+- Graphs are often not isomorphic, which refinement alone can show
+- Vertices differ in their degrees or neighborhoods
 
 ## Random Graph Generation
 
@@ -1175,7 +1268,7 @@ let graph = AdjacencyList.randomGraph(
 ```swift
 let graph = AdjacencyList.randomGraph(
     vertexCount: 100,
-    using: .barabasiAlbert(edgesPerVertex: 3)
+    using: .barabasiAlbert(averageDegree: 3)
 )
 ```
 
@@ -1197,7 +1290,7 @@ let graph = AdjacencyList.randomGraph(
 ```swift
 let graph = AdjacencyList.randomGraph(
     vertexCount: 100,
-    using: .wattsStrogatz(neighbors: 4, rewiringProbability: 0.1)
+    using: .wattsStrogatz(averageDegree: 4, rewiringProbability: 0.1)
 )
 ```
 
@@ -1220,7 +1313,7 @@ Find complete subgraphs.
 **Best for:** Finding maximal cliques
 
 ```swift
-let cliques = graph.maximalCliques(using: .bronKerbosch())
+let cliques = graph.findCliques(using: .bronKerbosch())
 ```
 
 **Characteristics:**
@@ -1502,6 +1595,25 @@ let ordering2 = graph.orderVertices(using: .reverseCuthillMcKee())
 - Cache-friendly graph layouts
 - Reducing fill-in for matrix factorization
 
+## Cancelling an Algorithm
+
+Algorithms are synchronous, so cancelling a task has no effect on one that is running. Run it through
+`withTaskCancellation` to let the cancellation stop it.
+
+```swift
+let ranking = Task {
+    try network.withTaskCancellation { network in
+        network.centrality(using: .betweenness())
+    }
+}
+ranking.cancel()  // The task throws CancellationError soon after.
+```
+
+This works with every algorithm, including your own. The closure receives a view of the graph whose vertices and edges run
+out once the task is cancelled. The function then throws instead of returning an incomplete result. Adapt a cost for the
+original graph with `costFromBase`, as with other views. Return finished results from the closure, not lazy sequences that
+read the view later.
+
 ## Algorithm Selection Guide
 
 ### By Problem Type
@@ -1519,6 +1631,7 @@ let ordering2 = graph.orderVertices(using: .reverseCuthillMcKee())
 | Global minimum cut | Stoer-Wagner |
 | Graph coloring | Greedy (fast), DSatur (quality) |
 | Bipartite matching | Hopcroft-Karp |
+| Assignment at the lowest cost | Hungarian |
 | Topological sort | Kahn or DFS |
 | Connected components | DFS (standard), Union-Find (incremental) |
 | Articulation points | Tarjan |

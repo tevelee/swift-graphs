@@ -41,6 +41,29 @@
         func deserialize(_ data: Data, into graph: inout G) throws
     }
 
+    /// A protocol for deserialization formats that restore the properties of vertices and edges.
+    ///
+    /// This is the inverse of ``PropertySerializationFormat``. Pass the same property types for reading as for writing.
+    public protocol PropertyDeserializationFormat: DeserializationFormat where G: MutablePropertyGraph {
+        /// Reads a graph from `data`, adding its vertices, edges and the requested properties into `graph`.
+        ///
+        /// Properties are found by name, which is the type name unless a ``SerializableProperty`` declares another one.
+        /// A property without a stored value keeps its default value, and stored values that are not requested are ignored.
+        ///
+        /// - Parameters:
+        ///   - data: The serialized representation to read.
+        ///   - graph: The mutable graph to populate. Existing contents are preserved.
+        ///   - vertexProperties: The vertex property types to restore.
+        ///   - edgeProperties: The edge property types to restore.
+        /// - Throws: ``SerializationError`` if the data is malformed, or a value does not fit its property.
+        func deserialize(
+            _ data: Data,
+            into graph: inout G,
+            vertexProperties: [any GraphProperty.Type],
+            edgeProperties: [any GraphProperty.Type]
+        ) throws
+    }
+
     /// Errors that can occur during graph serialization or deserialization.
     public enum SerializationError: Error, CustomStringConvertible {
         case missingDescriptorIdentifier

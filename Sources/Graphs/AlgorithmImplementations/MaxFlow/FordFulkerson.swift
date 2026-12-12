@@ -177,6 +177,7 @@
         ) -> (ResidualNetwork<Vertex, Edge, Flow>, Flow) {
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
             let total = network.maximumFlow(
+                while: { !graph.hasRunOut },
                 searchStarted: { observation?.receive(.pathSearchStarted(.init(source: source, sink: sink))) },
                 discovered: { edge, residual, _, _ in
                     observation?.receive(.edgeExamined(.init(edge: edge, residualCapacity: residual)))

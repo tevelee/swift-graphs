@@ -172,10 +172,10 @@
             var bestPartition: Set<Vertex>?
 
             var phase = 0
-            while contracted.activeVertices.count > 1 {
+            while contracted.activeVertices.count > 1 && !graph.hasRunOut {
                 observation?.receive(.phaseStarted(phase))
 
-                let (s, t, cutOfPhaseWeight) = minimumCutPhase(contracted: &contracted, observation: observation)
+                let (s, t, cutOfPhaseWeight) = minimumCutPhase(contracted: &contracted, in: graph, observation: observation)
 
                 observation?.receive(.phaseCompleted(.init(phase: phase, cutWeight: cutOfPhaseWeight)))
 
@@ -244,6 +244,7 @@
         @inlinable
         func minimumCutPhase(
             contracted: inout ContractedGraph,
+            in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> (s: Vertex, t: Vertex, cutWeight: Weight) {
             let active = contracted.activeVertices
@@ -269,7 +270,7 @@
             var t = current
             var cutOfPhaseWeight = Weight.zero
 
-            while inOrdering.count < active.count {
+            while inOrdering.count < active.count && !graph.hasRunOut {
                 // Find the vertex outside the ordering with maximum connectivity
                 var bestVertex: Vertex?
                 var bestWeight = Weight.zero

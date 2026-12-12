@@ -622,18 +622,34 @@ func runAlgorithm(on graph: AdjacencyList) {
 // ✅ No permanent modification to graph
 ```
 
-### Persistent Metadata
+### Saving Properties
+
+With the Serialization trait, `GraphFormatter` writes a graph as JSON, GraphML or DOT, and reads it back. List the properties to keep, in the same way for both:
 
 ```swift
-// Store long-term properties in graph
-for vertex in graph.vertices() {
-    graph[vertex].label = loadLabel(for: vertex)
-    graph[vertex].x = loadX(for: vertex)
-}
+let formatter = GraphFormatter()
+let text = try formatter.string(
+    from: graph,
+    using: .json(),
+    vertexProperties: [Label.self],
+    edgeProperties: [Weight.self]
+)
 
-// Properties persist with graph
-saveGraph(graph)  // Properties saved too
+var copy = AdjacencyList()
+try formatter.read(
+    text,
+    using: .json(),
+    into: &copy,
+    vertexProperties: [Label.self],
+    edgeProperties: [Weight.self]
+)
 ```
+
+- Only listed properties are saved. One that is missing from a file keeps its default value.
+- The reading graph creates its own descriptors. Store an identifier as a property if you need to find a vertex again.
+- A property is saved under its type name. Conform it to ``SerializableProperty`` to declare another `name`, which also keeps files readable after you rename the type.
+- GraphML and DOT store text. They restore strings, numbers, Booleans and other types that can be created from their description. JSON also restores `Codable` types.
+- GraphML and DOT leave out optional properties without a value.
 
 ### Property Validation
 

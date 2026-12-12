@@ -1,0 +1,92 @@
+#if GRAPHS_USES_TRAITS && !GRAPHS_CONNECTIVITY
+    // MARK: - Strategies
+
+    extension DisabledAlgorithm: ConnectedComponentsAlgorithm, StronglyConnectedComponentsAlgorithm, TopologicalSortAlgorithm
+    where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
+        public func connectedComponents(
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> ConnectedComponentsResult<Graph.VertexDescriptor> { disabledTrait() }
+
+        public func stronglyConnectedComponents(
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> StronglyConnectedComponentsResult<Graph.VertexDescriptor> { disabledTrait() }
+
+        public func topologicalSort(
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> TopologicalSortResult<Graph.VertexDescriptor> { disabledTrait() }
+    }
+
+    extension DisabledAlgorithm: ArticulationPointsAlgorithm
+    where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
+        public func articulationPoints(
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> ArticulationPointsResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension ConnectedComponentsAlgorithm {
+        public static func dfs<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func unionFind<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension StronglyConnectedComponentsAlgorithm {
+        public static func kosaraju<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func tarjan<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension TopologicalSortAlgorithm {
+        public static func dfs<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func kahn<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension ArticulationPointsAlgorithm {
+        public static func tarjan<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+    }
+
+    // MARK: - Graphs
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        public func connectedComponents() -> ConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
+        public func topologicalSort() -> TopologicalSortResult<VertexDescriptor> { disabledTrait() }
+        public func topologicalGenerations() -> [[VertexDescriptor]]? { disabledTrait() }
+        public func findCycle() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+        public func condensation() -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> { disabledTrait() }
+        public func longestPath<Weight: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<Self, Weight>
+        ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+        public func articulationPoints() -> ArticulationPointsResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
+        public func transitiveReduction() -> FilteredGraphView<Self>? { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension IncidenceGraph where VertexDescriptor: Hashable {
+        public func longestPath<Weight: AdditiveArithmetic & Comparable>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, Weight>
+        ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+
+        public func pathCount<Count: Numeric>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            as type: Count.Type = Int.self
+        ) -> Count? { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        public func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
+    }
+#endif

@@ -31,6 +31,8 @@
                 }
                 passCompleted(pass)
                 if !improved { break }
+                // Distances that could still improve do not witness a cycle here.
+                if hasRunOut { return nil }
             }
 
             for (source, edge, end) in edges {

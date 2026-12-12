@@ -475,13 +475,13 @@ Swap components without changing others:
 let sparse = AdjacencyList()
 let dense = AdjacencyMatrix()
 
-sparse.shortestPath(from: a, to: b, using: .dijkstra())  // Works
-dense.shortestPath(from: a, to: b, using: .dijkstra())   // Also works
+sparse.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))  // Works
+dense.shortestPath(from: c, to: d, using: .dijkstra(weight: .property(\.weight)))   // Also works
 
 // Same graph, different algorithms
-graph.shortestPath(from: a, to: b, using: .dijkstra())      // Dijkstra
-graph.shortestPath(from: a, to: b, using: .bellmanFord())   // Bellman-Ford
-graph.shortestPath(from: a, to: b, using: .aStar())         // A*
+graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
+graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))
+graph.shortestPath(from: a, to: b, using: .aStar(weight: .property(\.weight), heuristic: .uniform(0)))
 ```
 
 ### 3. Extensibility
@@ -522,7 +522,7 @@ Compiler enforces compatibility:
 
 ```swift
 // ✅ Valid: Graph implements required protocols
-graph.shortestPath(from: a, to: b, using: .dijkstra())
+graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .uniform(1)))
 
 // ❌ Compile error: Graph doesn't implement IncidenceGraph
 minimalistGraph.shortestPath(...)  // Error!
@@ -535,8 +535,9 @@ minimalistGraph.shortestPath(...)  // Error!
 Choose algorithm at runtime:
 
 ```swift
-let algorithm: some ShortestPathAlgorithm = hasNegativeWeights ? .bellmanFord() : .dijkstra()
-let path = graph.shortestPath(from: a, to: b, using: algorithm)
+let path = hasNegativeWeights
+    ? graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))
+    : graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .property(\.weight)))
 ```
 
 ### Adapter Pattern (Storage)
@@ -576,19 +577,31 @@ Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compil
 | **GridGraph** | 2D grid-based graphs | No |
 | **BipartiteGraph** | Two-partitioned graphs | No |
 | **SpecializedStorage** | CSR, COO, Binary storage backends | No |
+| **GraphFamilies** | Complete, cycle, path, star, wheel, ladder, hypercube and Petersen graphs | No |
 | **Full** | All of the above | No |
 
 ### Usage
 
 ```swift
-// In your Package.swift — select only what you need
-.target(
-    name: "MyApp",
-    dependencies: [
-        .product(name: "Graphs", package: "swift-graphs", traits: ["Pathfinding", "GridGraph"])
-    ]
-)
+// In your Package.swift, with swift-tools-version 6.2 or later
+dependencies: [
+    .package(
+        url: "https://github.com/tevelee/swift-graphs.git",
+        from: "0.8.0",
+        traits: [.defaults, "GridGraph", "Optimization"]
+    )
+]
 ```
+
+A list of traits replaces the default ones, so include `.defaults` to keep Pathfinding and Connectivity. Use `["Full"]` for everything.
+
+When you call something from a trait that is not enabled, the compiler names the trait:
+
+```
+error: 'dinic(capacityCost:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
+```
+
+The messages come from stand-ins in `Sources/Graphs/DisabledTraits`. A new strategy or entry point needs one there, and a call in `TraitMessagesTests`.
 
 ### Backward Compatibility
 

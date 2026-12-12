@@ -137,6 +137,7 @@
             var newCentrality: [Graph.VertexDescriptor: Double] = [:]
 
             for iteration in 0 ..< maxIterations {
+                if graph.hasRunOut { break }
                 observation?.receive(.iterationStarted(iteration))
 
                 // Initialize new centrality
