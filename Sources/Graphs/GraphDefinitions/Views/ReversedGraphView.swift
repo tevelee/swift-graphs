@@ -102,3 +102,29 @@ extension ReversedGraphView {
         base
     }
 }
+
+extension ReversedGraphView: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph & BidirectionalGraph {
+    @inlinable
+    public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+}
+
+extension ReversedGraphView: VertexPropertyGraph where Base: VertexPropertyGraph {
+    @inlinable
+    public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
+}
+
+extension ReversedGraphView: EdgePropertyGraph where Base: EdgePropertyGraph {
+    @inlinable
+    public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
+}
+
+extension ReversedGraphView: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
+
+extension ReversedGraphView {
+    /// Adapts a base-graph cost for use on this view.
+    /// The cost sees the original source and destination of the edge.
+    @inlinable
+    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
+        .init { edge, view in cost.costToExplore(edge, view.base) }
+    }
+}

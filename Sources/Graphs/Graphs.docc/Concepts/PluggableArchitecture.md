@@ -101,12 +101,15 @@ protocol EdgeStorage {
     associatedtype Vertex: Hashable
     associatedtype Edge: Hashable
     associatedtype Edges: Sequence<Edge>
+    associatedtype OutgoingEdges: Sequence<Edge> = Edges
+    associatedtype IncomingEdges: Sequence<Edge> = Edges
     
     /// Add an edge
     mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge
     
     /// Get outgoing edges from a vertex
-    func outgoingEdges(of vertex: Vertex) -> Edges
+    func outgoingEdges(of vertex: Vertex) -> OutgoingEdges
+    func incomingEdges(of vertex: Vertex) -> IncomingEdges
     
     /// Get edge destination
     func destination(of edge: Edge) -> Vertex?

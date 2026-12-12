@@ -1,4 +1,4 @@
-extension Graph where Self: IncidenceGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph {
     /// Performs a graph traversal using the specified algorithm.
     ///
     /// - Parameters:
@@ -87,7 +87,7 @@ extension ObservedAlgorithm: TraversalAlgorithm where Base: TraversalAlgorithm {
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
     ) -> TraversalResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor> {
-        base.traverse(from: source, in: graph, observation: self.observation.followed(by: observation))
+        withObservation(observation) { base, combined in base.traverse(from: source, in: graph, observation: combined) }
     }
 }
 

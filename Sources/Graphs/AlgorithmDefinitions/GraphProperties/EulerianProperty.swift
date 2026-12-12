@@ -3,7 +3,7 @@ typealias EulerianEndpoints<Vertex> = (start: Vertex, end: Vertex, incidentVerte
 
 extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     @usableFromInline
-    var usesUndirectedEulerianDegrees: Bool { Self.self is any UndirectedIncidences.Type }
+    var usesUndirectedEulerianDegrees: Bool { Self.self is any UndirectedIncidenceGraph.Type }
 
     /// Finds admissible endpoints from directed degree balance or undirected degree parity.
     /// Isolated vertices only supply the start of a zero-edge trail.

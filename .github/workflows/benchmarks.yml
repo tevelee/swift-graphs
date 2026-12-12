@@ -32,6 +32,16 @@ jobs:
           ref: ${{ github.base_ref }}
           path: base
 
+      - name: Checkout PR head
+        uses: actions/checkout@v7
+        with:
+          path: pr
+
+      # Both sides measure with the same benchmark version and platform settings,
+      # and a manifest fix in the PR also repairs the base run.
+      - name: Use the PR's benchmark manifest on base
+        run: cp pr/Benchmarks/Package.swift base/Benchmarks/Package.swift
+
       - name: Run benchmarks on base and save baseline
         working-directory: base
         run: |
@@ -39,11 +49,6 @@ jobs:
             --no-progress
 
       # ── PR head ──────────────────────────────────────────────────────────────
-      - name: Checkout PR head
-        uses: actions/checkout@v7
-        with:
-          path: pr
-
       - name: Copy base baseline into PR workspace
         run: |
           mkdir -p pr/Benchmarks/.benchmarkBaselines

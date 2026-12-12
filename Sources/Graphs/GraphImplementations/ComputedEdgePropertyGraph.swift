@@ -231,3 +231,10 @@ extension ComputedEdgeProperties where Base == EdgePropertyValues {
         }
     }
 }
+
+extension ComputedEdgePropertyGraph: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
+    @inlinable
+    public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+}
+
+extension ComputedEdgePropertyGraph: PropertyGraph where Base: VertexPropertyGraph {}

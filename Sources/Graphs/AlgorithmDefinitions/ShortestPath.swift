@@ -1,4 +1,4 @@
-extension IncidenceGraph where VertexDescriptor: Equatable {
+extension IncidenceGraph {
     /// Finds the shortest path between two vertices using the specified algorithm.
     ///
     /// - Parameters:

@@ -15,31 +15,39 @@ A comprehensive, high-performance graph algorithms library for Swift, inspired b
 ```swift
 import Graphs
 
-// Create a graph
-var graph = AdjacencyList()
-graph.add(edges: [
-    ("s", "a", 3.0),
-    ("s", "b", 5.0),
-    ("a", "c", 2.0),
-    ("b", "c", 1.0),
-    ("c", "d", 4.0)
-])
+struct Road: EdgeProtocol {
+    let source, destination: String
+    let cost: Int
+}
 
-// Find shortest path
-let path = graph.shortestPath(from: "s", to: "d", using: .dijkstra())
-print(path?.vertices) // ["s", "b", "c", "d"]
+let roads = [("s", "a", 3), ("s", "b", 5), ("a", "c", 2),
+             ("b", "c", 1), ("c", "d", 4)]
+let graph = InlineGraph(edges: roads.map(Road.init))
 
-// Traverse the graph
-let dfs = graph.traverse(from: "s", using: .dfs())
-print(dfs.vertices) // ["s", "a", "c", "d", "b"]
+if let path = graph.shortestPath(from: "s", to: "d", using: .dijkstra(weight: .edge(\.cost))) {
+    print(path.vertices) // ["s", "a", "c", "d"]
+    print(path.edges.map(\.cost).reduce(0, +)) // 9
+}
 
-// Grid pathfinding with A*
+let traversal = graph.traverse(from: "s", using: .dfs())
+print(traversal.vertices) // ["s", "a", "c", "d", "b"]
+```
+
+With the `GridGraph` and `Pathfinding` traits enabled, A* can use Manhattan distance on a four-neighbor grid.
+
+```swift
+import Graphs
+
 let grid = GridGraph(width: 10, height: 10)
-let path = grid.shortestPath(
+let goal = GridGraph.Vertex(x: 9, y: 9)
+let gridPath = grid.shortestPath(
     from: .init(x: 0, y: 0),
-    to: .init(x: 9, y: 9),
-    using: .aStar(heuristic: .manhattanDistance)
+    to: goal,
+    using: .aStar(weight: .uniform(1), heuristic: .init { cell, _ in
+        abs(cell.x - goal.x) + abs(cell.y - goal.y)
+    })
 )
+if let gridPath { print(gridPath.edges.count) } // 18
 ```
 
 ## API Showcase

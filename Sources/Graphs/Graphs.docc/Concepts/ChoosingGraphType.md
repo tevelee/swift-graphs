@@ -262,6 +262,14 @@ let path = grid.shortestPath(
 )
 ```
 
+For a map supplied as rows, choose the cells that can be entered. Coordinates start at `(0, 0)`. Walls and missing columns in short rows have no incident edges.
+
+```swift
+let floor = GridGraph.cells(in: ["..#", ".", "#.."]) { $0 == "." }
+let start = GridGraph.Vertex(x: 0, y: 1)
+let exits = Array(floor.successors(of: start)) // [(x: 0, y: 0)]
+```
+
 **Characteristics:**
 - **Space complexity:** O(1) (computed)
 - **Vertices:** Grid coordinates

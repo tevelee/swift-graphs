@@ -1,0 +1,56 @@
+import Graphs
+import Testing
+
+struct GraphViewCostTests {
+    private enum DepartureFee: VertexProperty { static let defaultValue = 0 }
+
+    @Test func parallelRoadsKeepTheirIndividualFareInEitherDirection() throws {
+        var roads = AdjacencyList()
+        let start = roads.addVertex()
+        let end = roads.addVertex()
+        let first = roads.addEdge(from: start, to: end)
+        let second = roads.addEdge(from: start, to: end)
+        let express = try #require(first)
+        let local = try #require(second)
+        let fare = CostDefinition<AdjacencyList, Int>.map([express: 9, local: 3], default: 0)
+
+        let walk = roads.undirected()
+        let walkFare = walk.costFromBase(fare)
+        for stop in [start, end] {
+            #expect(walk.outgoingEdges(of: stop).map { walkFare.costToExplore($0, walk) } == [9, 3])
+        }
+
+        let expressOnly = roads.filterEdges { $0 == express }
+        let retainedFare = expressOnly.costFromBase(fare)
+        let inbound = expressOnly.reversed()
+        let inboundFare = inbound.costFromBase(retainedFare)
+        #expect(inbound.outgoingEdges(of: end).map { inboundFare.costToExplore($0, inbound) } == [9])
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            #expect(walk.shortestDistances(from: end, using: .dijkstra(weight: walkFare))[start] == 3)
+            #expect(inbound.shortestDistances(from: end, using: .dijkstra(weight: inboundFare))[start] == 9)
+        #endif
+    }
+
+    @Test func directionalCostsUseTheStoredSourceOnTheGraphBeingEvaluated() throws {
+        var roads = AdjacencyList()
+        let start = roads.addVertex { $0[DepartureFee.self] = 4 }
+        let end = roads.addVertex { $0[DepartureFee.self] = 8 }
+        let added = roads.addEdge(from: start, to: end)
+        let road = try #require(added)
+        let departure = CostDefinition<AdjacencyList, Int> { edge, graph in
+            graph.source(of: edge).map { graph[$0][DepartureFee.self] } ?? 0
+        }
+
+        let inboundFare = roads.reversed().costFromBase(departure)
+        let walkFare = roads.undirected().costFromBase(departure)
+        let filteredFare = roads.filtered().costFromBase(departure)
+        roads[start][DepartureFee.self] = 11
+        let inbound = roads.reversed()
+        let walk = roads.undirected()
+        let returning = try #require(walk.outgoingEdges(of: end).first { $0.base == road })
+        #expect(inbound.source(of: road) == end)
+        #expect(inboundFare.costToExplore(road, inbound) == 11)
+        #expect(walkFare.costToExplore(returning, walk) == 11)
+        #expect(filteredFare.costToExplore(road, roads.filtered()) == 11)
+    }
+}
