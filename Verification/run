@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+swift build >&2
+bin=$(swift build --show-bin-path)
+exec "$bin/GraphVerifier" "$@"

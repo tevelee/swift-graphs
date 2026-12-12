@@ -1,0 +1,22 @@
+{
+  "algorithms": ["path/dijkstra", "path/bidirectional"],
+  "cases": [
+    {
+      "name": "The cheaper parallel edge reaches the goal",
+      "graph": {
+        "vertices": ["start", "junction", "goal", "isolated"],
+        "edges": [
+          {"from": "start", "to": "junction", "weight": 9},
+          {"from": "start", "to": "junction", "weight": 1},
+          {"from": "junction", "to": "goal"}
+        ],
+        "from": "start",
+        "to": "goal"
+      }
+    }
+  ],
+  "generators": [
+    {"id": "zero-cost-cycles", "generate": {"topology": "cycle", "vertices": [2, 7], "weights": 0}},
+    {"id": "parallel-edges", "generate": {"topology": "parallelEdges", "vertices": 2, "weights": [0, 9]}}
+  ]
+}

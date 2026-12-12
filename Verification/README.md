@@ -1,0 +1,233 @@
+# Generated algorithm verification
+
+The standalone SwiftPM package checks public Graphs algorithms against independent reference calculations. Each **scenario** registers a stable replay ID, a Swift input type, a generator, and a correctness check. Each **worker operation** runs an algorithm with a fresh fixture. Several scenarios can exercise the same worker operation.
+
+| Target | Responsibility |
+|---|---|
+| [VerificationEngine](Sources/VerificationEngine) | Runs registered scenarios, seeds their generators, isolates worker processes, replays cases, and writes findings. The target depends only on the Swift standard library and system frameworks. |
+| [VerificationModel](Sources/VerificationModel) | Defines the graph wire types and the shared catalog of built-in algorithms and input profiles. |
+| [GraphVerification](Sources/GraphVerification) | Supplies graph generators, independent reference checks, graph reduction, and failure descriptions. |
+| [GraphProbe](Sources/GraphProbe) | Builds fixtures and calls the public Graphs APIs with the Full trait. |
+| [GraphVerifier](Sources/GraphVerifier/main.swift) | Selects the scenario registry, worker executable, and permanent case directory for the CLI. |
+
+## Run locally
+
+With Swift 6.2 or newer, run the launcher from the repository root.
+
+```sh
+Verification/run
+```
+
+The launcher builds both executables with SwiftPM. Relative replay paths passed to the launcher are resolved from `Verification/`. The runner replays the checked-in suites and corpus, plus any local discoveries in `results/`, then explores fresh inputs for each selected scenario. Each edge has its own ID, including parallel edges with identical endpoints. The default graph generator draws up to seven vertices. Guided mutations can add an eighth vertex. Authored suites can specify up to eight. Fresh sparse cases have up to 14 edges, and selected families also see dense simple graphs. Isolates, loops, capacities, costs, contraction orders and query endpoints are generated. Signed shortest-path inputs include both unrestricted weights for cycle detection and potential-adjusted weights for testing finite distances.
+
+```sh
+Verification/run --list
+Verification/run --only path --only paths --only distance --only search --only traversal --examples 500 --seed 42
+Verification/run --only relations --only products --examples 500 --candidates 8 --seed 731
+Verification/run --replay results
+Verification/run --replay Corpus
+```
+
+### Selecting cases and configuring a run
+
+Use `Verification/run --list` to find scenario IDs. Use `--list-cases` to see concrete case names and their source files. A case-name filter is case-insensitive and runs just the matching fixed inputs. Pair it with `--only` to select one family or algorithm.
+
+```sh
+Verification/run --list-cases --only traversal
+Verification/run --case diamond --only traversal/bfs
+Verification/run --profile quick --only path/dijkstra --verbose
+Verification/run --profile ci --examples 100 --seed 42
+```
+
+The checked-in [profiles](Profiles) control run settings. `quick` runs eight inputs per scenario with seed 42, `ci` runs 50 with seed 72601, and `nightly` runs 500 with a fresh seed. Both CI profiles choose among eight candidates per generated input. A custom file can contain any of the following fields.
+
+```json
+{
+  "only": ["path/dijkstra", "search"],
+  "examples": 100,
+  "candidates": 8,
+  "seed": 42,
+  "cases": ["MyCases"],
+  "timeoutMilliseconds": 5000,
+  "verbosity": "normal"
+}
+```
+
+Load it with `Verification/run --profile MyProfile.json`. CLI values override profile values regardless of argument order. Repeated `--only` flags replace the profile selection. Repeated `--cases` flags add to its case paths. All relative paths use the launcher’s working directory, `Verification/`. Use `--quiet` for findings and totals or `--verbose` to see each evaluated input, its worker output and its outcome. `--help` lists all options.
+
+A replay accepts a directory of JSON files, a suite, a version-1 replay record, a generated `report/findings.json`, or `-` for standard input. It runs only the concrete examples in those inputs. Use the same seed and candidate count to reproduce each scenario’s generated inputs even when using `--only`. Historical Hypothesis seeds select a different stream in Swift. The saved graph reproduces the original query with either generator. Swift hash iteration is deterministic within each probe process.
+
+The runner sends one graph at a time to an isolated worker using newline-delimited JSON. Each request creates a fresh graph. A timeout (three seconds by default, configurable with `--timeout-ms`) or a stopped worker yields a process finding and the next query starts a new worker. The original one-shot `GraphProbe FAMILY/STRATEGY` interface is also available. Use `--probe PATH` to check a different build that supports the streaming protocol.
+
+## Finding new combinations
+
+For measured comparisons with Swift property testing, NetworkX and the Graph Atlas, see the [testing tools evaluation](testing-tools.md).
+
+`--examples` sets the number of inputs checked per scenario. `--candidates` controls how many proposals the generator considers before choosing each input. A value of 1 keeps the original random stream. Values up to 16 trade more generation time for a chance to exercise new combinations within the same worker budget.
+
+```sh
+Verification/run --only path --only search --examples 50 --candidates 8 --seed 72601
+Verification/run --replay results/report/findings.json --case 'tied minimum cost' --verbose
+Verification/run --only edits --only gridNeighborhood --only families --profile ci
+```
+
+Each scenario labels inputs with properties such as a cheaper detour, an inconsistent heuristic or a later parallel edge with lower cost. The engine scores a candidate by counting new labels and new unordered pairs of labels within that scenario. When scores tie, a previously unseen set of labels wins. Remaining ties favor the first proposal. A separate seeded stream supplies the extra proposals. The engine counts only executed inputs and starts a fresh coverage table for each run. Pair counts measure combinations of the declared input features. They provide no estimate of source coverage or the probability of finding a defect.
+
+For eligible path and search multigraphs, the generator also mutates earlier inputs that introduced a new set of labels. It can remove, duplicate, reverse, reorder or subdivide an edge, or set its weight to zero. A* estimates are adjusted for the edited graph and validated again. Custom generation recipes keep their own constraints. Plugins can supply `Discovery(classify:mutate:)` on a scenario, with a finite set of descriptive labels and an optional mutation function. [Selection](Sources/VerificationEngine/Discovery.swift) · [Graph features and mutations](Sources/GraphVerification/Discovery.swift)
+
+The Markdown report lists observed feature frequencies and pair counts per scenario. In the JSON report, `discoveries` holds the first concrete input for every nonempty label set per scenario, including passing examples. Replay the file with `--case` to filter by a feature name or `--only` to select an algorithm. The report also includes minimized failures. A replay writes its own report in `results/replay/` by default.
+
+Use `--generate-only` to measure discovery independently of saved regressions. This skips fixed inputs while retaining suite generators. For example, compare the current checker with an older compatible worker and replay just the resulting failures against the current build. Use a separate corpus directory to keep the historical findings out of normal runs.
+
+```sh
+Verification/run --profile ci --generate-only --probe /path/to/old/GraphProbe --corpus results/history
+Verification/run --replay results/history/report/findings.json --case 'finding ·'
+```
+
+### Stateful and bounded checks
+
+- `edits` builds histories of 5–24 enabled operations on five reusable vertex labels. The same simple directed graph model applies to the adjacency list, matrix, CSR and COO backends. Each step checks the live edges, vertices, degrees, minimum hops from the lowest live label and the lifetime of graph-owned properties. A failure reports the first affected step and compares the same trace across backends. Reduction drops operations and dependent uses while preserving the failed rule. [State model](Sources/GraphVerification/EditTrace.swift)
+- `gridNeighborhood` checks directed edge lookup, incoming and outgoing incidence and degrees against independent coordinate geometry. The test suite also exhausts every subset of eight directions on rectangles with width and height from 0 through 2, at every cell and one cell beyond each boundary. [Grid sweep](Tests/GraphProbeTests/GridNeighborhoodTests.swift)
+- `families/incidence` derives neighborhoods and hop distances from the full edge sequence for nine graph families. It compares these to the graph’s adjacency, incidence, lookup, degree and distance APIs. The tests sweep every supported small size and query vertex, with two extra nonmember queries for neighborhood operations. [Family sweep](Tests/GraphProbeTests/FamilyQueryTests.swift)
+
+The design draws on rule-based state machines, exhaustive enumeration of small domains and combinatorial testing. The verifier implements these techniques in Swift to reuse the existing isolated worker, deterministic streams and replay records. [Hypothesis stateful tests](https://hypothesis.readthedocs.io/en/latest/stateful.html) · [SmallCheck](https://doi.org/10.1145/1543134.1411292) · [NIST combinatorial testing](https://csrc.nist.gov/projects/automated-combinatorial-testing-for-software)
+
+Two other tools address related needs. SwiftCheck supplies generators and shrinking for Swift properties. Muter changes Swift source and runs tests to see which changes survive. The verifier’s input mutations exercise the library as built. Historical worker binaries can be checked with `--probe` to measure whether a generator exposes a known defect. [SwiftCheck](https://github.com/typelift/SwiftCheck) · [Muter](https://github.com/muter-mutation-testing/muter)
+
+## Writing graph suites
+
+Add a JSON file to `Verification/Suites/` to include it in local and CI runs. List the algorithms once, then describe one or more named cases or generators. Each listed algorithm runs every declaration against its own independent correctness check. Use `Verification/run --list` to find algorithm IDs.
+
+```json
+{
+  "algorithms": ["path/dijkstra", "path/bidirectional"],
+  "cases": [
+    {
+      "name": "The later parallel edge is cheaper",
+      "graph": {
+        "vertices": ["start", "goal"],
+        "from": "start",
+        "to": "goal",
+        "edges": [
+          {"from": "start", "to": "goal", "weight": 9},
+          {"from": "start", "to": "goal", "weight": 1}
+        ]
+      }
+    }
+  ],
+  "generators": [
+    {"id": "zero-cost-cycles", "generate": {"topology": "cycle", "vertices": [2, 7], "weights": 0}}
+  ]
+}
+```
+
+Here the checker must accept a route of cost 1 for the fixed graph. The generator explores directed cycles of two through seven vertices, all with zero-cost edges. Each generator gets its own seed stream under `algorithm/id`. Choose a stable ID using letters, digits, hyphens or underscores. Run the checked-in examples from the repository root. [Shortest paths](Suites/shortest-paths.json) · [A* with a cheaper detour](Suites/informed-search.json) · [BFS and DFS on a diamond](Suites/traversal.json) · [Bounded search](Suites/bounded-search.json)
+
+```sh
+Verification/run --replay Suites/shortest-paths.json
+Verification/run --only path/dijkstra/zero-cost-cycles --examples 100 --seed 42
+Verification/run --only traversal --examples 50 --seed 42
+```
+
+Use `--cases FILE|DIR` to try a local suite alongside the checked-in suites. Repeat it for multiple paths. For example, `Verification/run --cases MyCases.json --only path/dijkstra --list` lists Dijkstra and its available generators. Selecting an algorithm includes all its generators. Selecting a generator runs that distribution alone. Replay a suite with `--replay` to check only its fixed cases.
+
+### Describing a concrete graph
+
+| Field | Meaning |
+|---|---|
+| `vertices` | Ordered list of unique names. Include isolated vertices here. |
+| `edges` | Directed edges in insertion order. Use `from` and `to` for names and optionally `weight` and `capacity`. Both default to 1. Repeated edges keep distinct IDs. Omitting `edges` gives an edgeless graph. |
+| `from`, `to` | Endpoints for a point-to-point query. Single-source searches and traversals take `from`. Whole-graph and all-pairs queries need neither. |
+| `sources`, `goals` | Lists for multi-source and multi-goal queries. A multi-goal query also takes `from`. Empty lists and repeated entries are supported. |
+| `rankOrder` | All vertex names in order from lowest to highest rank. Defaults to vertex declaration order. |
+| `heuristic` | Estimates keyed by vertex name for informed A* operations. Unspecified estimates default to zero. The suite loader checks admissibility and, when required by the operation, consistency. |
+| `grid` | Grid width and a row-major cell ID for every named vertex, e.g. `{"width": 2, "cells": {"home": 0, "park": 1}}`. Directed edges specify the permitted moves between orthogonal neighbors and have positive weights. |
+| Query limits | Use `k` for Yen, `maxDepth` for bounded or iterative-deepening search, `maxEdgeWeight` for filtered search, or `maxDestinationRank` for filtered hop distance. A fixed case defaults to zero. Query limits are in 0 through 32. The underlying integer `parameter` is available for other operation-specific settings. |
+
+A named graph accepts three edge representations. All use the same `vertices` array, so isolates retain their identity. Choose one per graph.
+
+| Field | Example on vertices `["s","t"]` | Interpretation |
+| --- | --- | --- |
+| `edges` | `[{"from":"s","to":"t","weight":0}]` | Edge IDs follow array order. |
+| `adjacencyList` | `{"s":["t",{"to":"t","weight":0,"capacity":3}]}` | Each entry adds one outgoing edge. Rows follow vertex order, neighbors keep their given order, and omitted rows are empty. Weight and capacity default to 1. |
+| `weightMatrix` | `[[null,0],[null,null]]` | Row is source, column is destination. A number is an edge of that weight and capacity 1, including zero on the diagonal. Use `null` for an absent edge. |
+
+### Describing generated inputs
+
+A generator can inherit all the algorithm's defaults with `"generate": {}`, or override individual fields. Use an integer for a fixed value and a two-element array for an inclusive range. For example, `{"topology": "chain", "vertices": 6, "maxDepth": [0, 3]}` checks several depth cutoffs on a six-vertex chain with `search/depthLimited`.
+
+| Field | Choices |
+|---|---|
+| `topology` | `chain` connects each vertex to the next. `cycle` also connects the last to the first. `diamondWithBypass` builds two two-edge routes and a direct edge between the queried endpoints, leaving additional vertices isolated. `disconnected` builds two separate chains. `parallelEdges` adds two arcs from the same start to the same target. `edgeless` leaves every vertex isolated. Omit the field for the algorithm’s usual graph layout, including grids and bipartite graphs. |
+| `vertices` | Vertex count. The accepted minimum depends on the query and topology. The maximum is 8. |
+| `weights`, `capacities` | Per-edge integer values. The suite format accepts weights from −65,535 through 65,535 and flow capacities from 0 through 65,535. Grid weights start at 1. For a finite-distance algorithm, negative weights can be generated with a chain, a diamond with a bypass, separate chains or parallel edges. |
+| Query limits | The same names as in a concrete graph. For example, `"k": [1, 4]` varies the number of paths requested from Yen. |
+
+A product scenario accepts a pair of adjacency lists. For example, `{"left":[[1],[0]],"right":[[1],[0]]}` describes two directed two-cycles. In their tensor product, starting at `(0,0)` reaches `(1,1)`, while `(0,1)` is unreachable because both coordinates change at every step. An empty row is a sink, an empty factor has no vertices, and repeated destinations are parallel edges. Set `rightAccess` to `"stored"` to use an adjacency list or `"singlePass"` (the default) to return a fresh, consumable cursor from each graph query. Randomized runs and the bounded enumeration exercise both. A failure shrinks by deleting vertices or individual edges from either factor. [Replayable parity case](Suites/product-parity.json)
+
+The grid suite shows how a fixed case can also supply the fixture for a Swift test of the checker itself. [One-way weighted grid](Suites/weighted-grid.json)
+
+The loader checks declarations against every selected algorithm. For example, a parallel-edge recipe is incompatible with adjacency-matrix distances, and a negative edge is incompatible with Dijkstra. A saved finding contains the concrete input, the generator ID, and the base algorithm for replay after the suite has moved or been removed. Keep minimized findings as version-1 records in `Corpus/` to preserve their original output and seed.
+
+## Adding an algorithm or a new type of input
+
+**Add an algorithm** by pairing a worker operation with a scenario. For a graph algorithm that returns an existing result shape, declare it with the matching family and input profile in the shared catalog. Implement its call in the corresponding probe file, or supply a `WorkerOperation(id, setup:run:)` to `graphWorkers(custom:)` when it needs different setup. For a new output shape, supply an independent closure to `operation.scenario(check:)` and pass the result to `graphScenarios(custom:)`. Each registry accepts additions and explicit replacements by ID. To use declarations with a custom algorithm catalog, pass it to `GraphSuite.load` with the installed scenario registry. Generated variants inherit that registry’s checker, worker and reducer. The setup closure receives the decoded input for each request. The scenario's checker receives the original input and the worker's JSON output. [Graph worker registration](Sources/GraphProbe/GraphWorker.swift) · [Independent path checks](Sources/GraphVerification/PathContracts.swift)
+
+**Use a different input type** by registering a `VerificationScenario` for any `Codable` type. Supply `generate` and `check`, then opt into validation, a reducer, peer comparisons, or custom report details as needed. Register a `WorkerOperation` with the matching ID or set `workerOperation:` explicitly. Plugins are Swift declarations composed when the verification package builds. The engine tests contain a runnable example with a word-list fixture and an unrelated numeric scenario in the same run. [Scenario and replay example](Tests/VerificationEngineTests/PluginTests.swift) · [Worker setup example](Tests/VerificationEngineTests/WorkerTests.swift)
+
+## Reading run results
+
+The terminal shows the name and outcome of each fixed case, then one line per generated scenario. The final counts cover every evaluated input, including repeated violations of the same contract. Reduction probes are counted separately.
+
+| Output | Contents |
+|---|---|
+| `summary.md` | Overall pass and failure counts, reduced findings with replay commands, a table of fixed cases, and expandable scenario results. |
+| `report/findings.json` | Structured findings and per-scenario results. `replayResults` contains the name and outcome of every executed fixed case. `generatedFailures` counts every failing draw, and `firstGeneratedFailure` identifies the first one. |
+| `report/junit.xml` | A JUnit test for every fixed case and one per generated batch. A failed batch includes its first failing example, expected and actual output, the failure count, and its seed. |
+
+Discovery writes to `results/`. A replay or a focused `--case` run writes to `results/replay/`. Use `--report-dir PATH` to choose another directory.
+
+## Reading a failure
+
+Open `Verification/results/summary.md` after a discovery run. Each finding includes the reduced graph in insertion order, the query, expected and actual values, and the first violated check. Edge IDs distinguish parallel edges. A path discrepancy can include one independently verified optimal route. A coloring discrepancy identifies the conflicting edge and the colors assigned to its endpoints. When several outputs would be correct, the expected value describes the requirement or the set of valid choices.
+
+Each finding has a shell command that embeds the entire reduced input. Paste it at the repository root to reproduce that case with `Verification/run --replay -`. The command runs without the search seed or the original corpus file. Replay-only runs write a fresh `results/replay/summary.md`. Both modes also write `report/findings.json` beneath their report directory, with full Swift output, structured comparisons, input, tool versions, library revision and source locations. Use `--report-dir PATH` to choose another destination. Both reports use the current probe and checker on every replay.
+
+After a semantic failure the runner tests order-preserving deletions against Swift. It keeps the failing contract and, for pair-specific checks, the same original vertex pair. Remaining vertices and edges are renumbered. Query sources, goals, per-vertex heuristic estimates and grid locations follow their vertices. Grid cells keep their coordinates, and relative vertex ranks are preserved. For inputs with at most nine vertices and edges combined it checks candidates in increasing vertex count, then edge count, until it finds the smallest valid reproducer within those deletions. Larger inputs use single deletions up to a budget of 128 additional probes. The report states the reduction actually established. Edge weights, capacities and other parameters are held fixed during this pass. Process failures retain the original input.
+
+For operations with compatible strategies, the reporter runs alternatives on the reduced input and checks each against its own contract. A hierarchy discrepancy uses the specific failing pair for the point-to-point comparison. The JSON includes each alternative’s observed output on success or the discrepancy on failure. A Swift source pointer identifies code to inspect for a recognized symptom.
+
+## Contracts
+
+| Operations | Reference or witness check |
+|---|---|
+| BFS and DFS search and eager traversal | Ordered adjacency-list BFS levels and visits, DFS discovery and finish order, and examined edge IDs including parallel edges, loops and non-tree edges. Filtered searches report a permitted original-edge path and its depth. DFS depth is measured in its discovery tree. |
+| Iterative deepening, bounded and multi-source reachability | First visits by minimum hop depth, depth cutoffs, union of independently bounded reachable sets, minimum distance from any start, duplicate and empty source lists |
+| Best-first, Dijkstra, uniform-cost and A* search | Best-first chooses the lowest-ranked available vertex. Weighted searches check every settled vertex, reconstructed path and distance against an independent distance table. Priorities are nondecreasing for Dijkstra, uniform-cost search and A* with a consistent heuristic. Equal priorities can appear in either order. |
+| Point-to-point, predicate goals and weighted grids | Cheapest original-edge route to the destination or any matching goal. A* runs with zero, consistent and admissible but inconsistent heuristics. Filtered orthogonal `GridGraph` cases exercise walls, one-way passages and weighted movement with Dijkstra and Manhattan A*. |
+| Distances, all pairs, contraction hierarchies and orbits | Hop, weighted and filtered endpoint distances, matrix, CSR and COO storage, reversed and undirected views, reachable negative cycles, saved Bellman–Ford and SPFA paths queried from every possible source, all-pairs distance and path reconstruction, successor iteration and cycle bounds |
+| All paths, all shortest paths and k shortest paths | Independent enumeration of vertex-simple routes by original edge ID. Valid ties are interchangeable at the k-th cost boundary. Same-endpoint behavior follows the public operation. |
+| Graph products | Generate two independent directed multigraphs of up to four vertices each. For Cartesian, tensor, strong and lexicographic products, compute each ordered pair’s multiplicity from the two factor adjacency matrices. Check vertex and edge enumeration, incoming and outgoing incidence, degrees and BFS distances from every product vertex. The verifier tests also enumerate all 361 pairs of directed factors with zero through two labeled vertices and optional loops for each product. |
+| Path relations across representations | Measure BFS hops, DFS reachability, Dijkstra distance and the cost and continuity of an A* path on both the original adjacency list and a transformed graph. Reversing all edges and exchanging endpoints, relabeling into CSR, and coalescing parallel edges by minimum weight into a matrix preserve all four results. Subdividing each edge in COO preserves cost and doubles minimum hops. Independent reference distances check both sides, so a shared implementation error can also be detected. |
+| Components, graph properties and topological order | Weak and strong partitions, caller-owned component labels, weak components and bipartiteness on both directed graphs and undirected views, cycles, tree and connectivity decisions, topological order as a permutation satisfying every arc |
+| Articulation points, bridges, spanning forests and global cut | Cut vertices and original bridge IDs, component-spanning acyclic forest of minimum weight, enumeration of all nontrivial cuts and their crossing edges |
+| Maximum flow, minimum-cost flow and matching | Per-edge capacity, net flow conservation, max-flow/min-cut equality, minimum cost at the deliverable demand or maximum flow, feasibility and a legal maximum-cardinality matching |
+| Eulerian and Hamiltonian paths and cycles | Existence including disconnected cases, edge or vertex coverage, closure and exact witness incidence |
+| Coloring, cliques, vertex ordering and community detection | Proper coloring, maximal clique enumeration, ordering permutations, minimum-degree removal order, reverse Cuthill–McKee breadth levels and neighbor ordering, community partition and its reported modularity |
+| Centrality | Out-degree, outward closeness, shortest-path fractions for betweenness, PageRank normalization and its fixed-point equation |
+| Isomorphism, planarity and drawing | Bijection preserving directed multiplicities, independent planarity decision, rotation-system validation, Kuratowski subdivision, vertex/edge intersection tests |
+| Random graph generation | Seeded model-specific checks on vertex counts, legal endpoints, density extremes, attachment counts and ring rewiring |
+
+Informed search cases store the heuristic table in the replay record. The generator uses distances to the goal to bound the estimates and also generates competing routes that can require reopening an expanded vertex. The verifier checks the returned route against an independent source-to-destination calculation. Multiple-goal queries accept any goal tied for the cheapest reachable cost. Grid queries store the grid width, cell IDs and permitted directed passages, so failures replay with the same geometry.
+
+These are bounded checks of the listed operations. Exact algorithms must attain the optimum. Heuristics are checked against the guarantees they actually make. Each family can extend its generators and reference checks independently.
+
+## Continuous discovery
+
+Pull requests and pushes to main that change library sources, manifests, verification files or the workflow run the checked-in `ci` profile. The nightly schedule uses `nightly` with a fresh seed. In **Actions → Algorithm verification → Run workflow**, select a profile and optionally enter a family or scenario ID, case name, seed, example count or candidate count. A case-name filter runs fixed cases only. The same selection works locally, for example `Verification/run --profile ci --only path/dijkstra --examples 100 --seed 42`. [GitHub Actions workflow](../.github/workflows/verification.yml)
+
+Discovery first tries simpler weights, capacities, parameters and ranks while preserving the failure. It then applies the graph reductions described above. The saved JSON includes the operation, reduced graph, seed, observed output and violated contract. A crashed or timed-out probe is isolated from other families and its concrete input is saved. The job fails on either a new finding or a previously saved case that still fails. During discovery, new violated contracts are reported throughout the budget. The last quarter also revisits a known failing contract so a different graph can expose the same symptom.
+
+Local discoveries go in `results/`. CI caches replayable discoveries. The job summary shows the case results and links to the `graph-verification` artifact. The artifact includes the full report, both JUnit files (verifier tests and algorithm checks), checked-in suites, and replay records when those outputs are available. If the job summary exceeds the size budget, it keeps the totals, seed and leading failures. A reviewed case can be copied into `Corpus/` for permanent replay independent of cache or artifact retention. Passing corpus cases remain regression tests after a fix.
+
+Run the verifier’s tests with `swift test --package-path Verification` from the repository root. The regular library suite still runs with `swift test` and `swift test --enable-all-traits`.

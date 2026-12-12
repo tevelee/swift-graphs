@@ -1,0 +1,27 @@
+{
+  "algorithms": ["relations/transpose", "relations/relabel", "relations/subdivide", "relations/coalesce"],
+  "cases": [
+    {
+      "name": "The zero-cost detour uses the second parallel edge",
+      "graph": {
+        "vertices": ["platform", "junction", "exit", "island"],
+        "from": "platform", "to": "exit",
+        "rankOrder": ["exit", "junction", "island", "platform"],
+        "adjacencyList": {
+          "platform": [{"to": "exit", "weight": 4}, {"to": "junction", "weight": 7}, {"to": "junction", "weight": 0}],
+          "junction": [{"to": "junction", "weight": 0}, {"to": "exit", "weight": 0}]
+        }
+      }
+    },
+    {
+      "name": "A one-way passage cannot be used to return",
+      "graph": {
+        "vertices": ["lobby", "street"], "from": "street", "to": "lobby",
+        "weightMatrix": [[0, 0], [null, null]]
+      }
+    }
+  ],
+  "generators": [
+    {"id": "competing-routes", "generate": {"topology": "diamondWithBypass", "vertices": [4, 8], "weights": [0, 3]}}
+  ]
+}
