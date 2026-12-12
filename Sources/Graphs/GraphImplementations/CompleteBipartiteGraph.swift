@@ -32,6 +32,23 @@
         public typealias EdgeDescriptor = SimpleEdge<Int>
     }
 
+    extension CompleteBipartiteGraph: BipartiteGraph {
+        /// Returns the declared left vertices, including isolates when the right side is empty.
+        @inlinable
+        public func leftPartition() -> Range<Int> { 0 ..< m }
+
+        /// Returns the declared right vertices, including isolates when the left side is empty.
+        @inlinable
+        public func rightPartition() -> Range<Int> { m ..< vertexCount }
+
+        /// Identifies the declared side of a vertex in constant time.
+        @inlinable
+        public func partition(of vertex: Int) -> BipartitePartition? {
+            guard vertices().contains(vertex) else { return nil }
+            return vertex < m ? .left : .right
+        }
+    }
+
     // MARK: - VertexListGraph
 
     extension CompleteBipartiteGraph: VertexListGraph {

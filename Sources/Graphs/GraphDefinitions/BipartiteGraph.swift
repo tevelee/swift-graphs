@@ -80,7 +80,8 @@ public protocol MutableBipartiteGraph: BipartiteGraph, MutableGraph {
 // MARK: - Bipartiteness Checking for IncidenceGraph
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// Determines if the graph is bipartite using a simple BFS approach.
+    /// A compatibility spelling for checking whether ``bipartition()`` succeeds.
+    /// Use `isBipartite(using:)` to select a traversal or observe its progress.
     ///
     /// - Returns: `true` if the graph is bipartite, `false` otherwise
     @inlinable

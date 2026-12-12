@@ -95,6 +95,10 @@ extension BipartiteGraphView: PropertyGraph where Base: VertexPropertyGraph & Ed
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Returns a bipartite view suitable for matching, or nil when the graph cannot be partitioned.
+    ///
+    /// Use this when the partitions are unknown. The first vertex of each weak component
+    /// starts on the left, including isolated vertices. On a ``BipartiteGraph``, use its
+    /// declared partitions directly to retain the chosen sides.
     public func bipartiteView() -> BipartiteGraphView<Self>? { BipartiteGraphView(self) }
 }
 
