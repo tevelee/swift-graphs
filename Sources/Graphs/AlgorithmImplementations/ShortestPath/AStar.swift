@@ -256,6 +256,10 @@
 
                     guard let neighbor = graph.destination(of: edge) else { continue }
 
+                    if let policy = configuration.policy, !policy.allows(current, neighbor) {
+                        observation?.receive(.edgeNotRelaxed(edge))
+                        continue
+                    }
                     let weight = configuration.weight.costToExplore(edge, graph).distance
                     let tentativeG = currentG.addingNonnegative(weight)
 

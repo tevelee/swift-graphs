@@ -77,6 +77,7 @@
     /// Settings copied from a lazy weighted strategy into each fresh iterator.
     @usableFromInline
     struct WeightedSearchConfiguration<G: IncidenceGraph, EdgeWeight: NonnegativeWeight> {
+        @usableFromInline var policy: TraversalPolicy<G.VertexDescriptor>?
         @usableFromInline let weight: CostDefinition<G, EdgeWeight>
 
         @inlinable
@@ -123,6 +124,10 @@
                     guard let next = graph.destination(of: edge) else { continue }
                     if skippingSettledDestinations && settled.contains(next) { continue }
 
+                    if let policy = configuration.policy, !policy.allows(item.vertex, next) {
+                        observation?.receive(.edgeNotRelaxed(edge))
+                        continue
+                    }
                     let cost = item.cost.addingNonnegative(configuration.weight.costToExplore(edge, graph).distance)
                     if cost < labels.distance(to: next), case .finite(let value) = cost {
                         labels.record(value, at: next, via: edge)

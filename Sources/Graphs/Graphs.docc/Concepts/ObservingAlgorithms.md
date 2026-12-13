@@ -87,6 +87,27 @@ let visits = graph.search(from: source, using: restricted)
 Repeated traversal policies are evaluated in attachment order with veto
 semantics. Evaluation stops at the first `false` result.
 
+### Reusing endpoint policies
+
+A `TraversalPolicy` checks the current vertex and proposed destination. A rejected
+step leaves other routes to the same destination available. The initial source
+does not need to pass the predicate.
+
+```swift
+let rules = TraversalPolicy<String>.excluding(["Closed"]).allowing { from, to in
+    from != "Park" || to != "Market"
+}
+let nearby = roads.search(from: "Home", using: .bfs().applying(rules).withinHops(3))
+let route = roads.search(from: "Home", using: .dijkstra(weight: .unit).applying(rules))
+```
+
+BFS bounds the number of hops along a shortest allowed route. For DFS,
+`withinDepth(_:)` caps the depth of the current search tree. A finished vertex
+stays finished even if a shorter route appears later. Use
+`depthLimitedDFS(maxDepth:)` for a traversal that revisits such vertices.
+Dijkstra, uniform-cost search and A* check endpoint policies before evaluating
+an edge weight. Observers see rejected candidates as unrelaxed edges.
+
 ## Lazy algorithms
 
 Search sequences publish events only after iteration begins. Creating an
