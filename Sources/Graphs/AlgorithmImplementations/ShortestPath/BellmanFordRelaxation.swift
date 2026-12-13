@@ -14,7 +14,7 @@
             func improvement(from source: VertexDescriptor, across edge: EdgeDescriptor, to destination: VertexDescriptor) -> Weight? {
                 let edgeWeight = weight(edge)
                 guard case .finite(let start) = distances[source], let previous = distances[destination] else { return nil }
-                let candidate = start + edgeWeight
+                guard case .finite(let candidate) = Cost.finite(start).addingPathWeight(edgeWeight) else { return nil }
                 return .finite(candidate) < previous ? candidate : nil
             }
 

@@ -97,6 +97,14 @@
             #expect(distances.distance(from: "b", to: "a") == .finite(200))
         }
 
+        @Test func bellmanFordSkipsOverflowingReturnEdges() {
+            let graph = Self.network([("a", "b", 200), ("b", "a", 200)])
+            let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
+            let distances = graph.shortestPaths(from: "a", using: .bellmanFord(weight: weight))
+            #expect(distances.distance(to: "a") == .finite(0))
+            #expect(distances.distance(to: "b") == .finite(200))
+        }
+
         @Test func unsignedWeightsNeedNoMark() {
             let graph = Self.network([("a", "b", 2), ("b", "c", 3), ("a", "c", 9)])
             let weight = CostDefinition<Network, UInt>.value { UInt($0) }
