@@ -1,19 +1,19 @@
 # Property-based tests
 
-The [property target](../Tests/GraphsPropertyTests) runs in Swift Testing. The [Swift 6.2 manifest](../Package@swift-6.2.swift) adds [PropertyBased](https://github.com/x-sheep/swift-property-based) 2.1 to this target for typed generators, shrinking and seed replay. Earlier manifests omit the target.
+The [property target](../Tests/GraphsPropertyTests) runs in Swift Testing. With `GRAPHS_PROPERTY_TESTS=1`, the [Swift 6.2 manifest](../Package@swift-6.2.swift) adds `GraphChecks`, `GraphsPropertyTests` and [PropertyBased](https://github.com/x-sheep/swift-property-based) 2.1 for typed generators, shrinking and seed replay. Earlier manifests omit the target.
 
 ## One launcher for verification
 
-See [Unified graph verification](../Verification/Overview.md) for runner selection, profiles, prerequisites and replay formats. Run the properties alone with `Verification/run --runner properties --profile quick`. The command enables all traits and needs only Swift.
+See [Unified graph verification](../Verification/Overview.md) for runner selection, profiles, prerequisites and replay formats. Run the properties alone with `Verification/run --runner properties --profile quick`. The launcher and `PropertyTesting/check-traits` set `GRAPHS_PROPERTY_TESTS=1` automatically. The launcher also enables all traits.
 
 [GraphGen and Built](../Tests/GraphsPropertyTests/Support/GraphSpec.swift) turn random choices into a `GraphSpec`, construct a library graph and map its descriptors back to input IDs. [ShortestPathProperties](../Tests/GraphsPropertyTests/ShortestPathProperties.swift) passes both generated queries and [shared examples](../Tests/GraphChecks/Sources/GraphChecks/PathExample.swift) through the same check. [GraphChecks](../Tests/GraphChecks/README.md) validates each result. The property test reports the discrepancy to Swift Testing so PropertyBased can shrink the failing input.
 
 ## Run locally
 
 ```sh
-swift test --enable-all-traits --filter GraphsPropertyTests
-PROPERTY_ITERATIONS=10000 swift test --enable-all-traits --filter GraphsPropertyTests
-EXHAUSTIVE=full swift test --enable-all-traits --filter Exhaustive
+GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits --filter GraphsPropertyTests
+PROPERTY_ITERATIONS=10000 GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits --filter GraphsPropertyTests
+GRAPHS_PROPERTY_TESTS=1 EXHAUSTIVE=full swift test --enable-all-traits --filter Exhaustive
 PropertyTesting/check-traits
 ```
 
@@ -39,7 +39,7 @@ bidirectional Dijkstra returned a wrong route from 3 to 7
   expected        a route of cost 0 (certified distances)
   actual          3 → 7 via edges [3], cost 1
   seed            +hTBUh9nIvqA4fYGQF2iWUIxu68m5BnF0EKcIPJNII0=
-  replay          PROPERTY_SEED='+hTBUh9nIvqA4fYGQF2iWUIxu68m5BnF0EKcIPJNII0=' swift test --enable-all-traits --filter 'pointToPointRoutesMatchCertifiedDistances'
+  replay          GRAPHS_PROPERTY_TESTS=1 PROPERTY_SEED='+hTBUh9nIvqA4fYGQF2iWUIxu68m5BnF0EKcIPJNII0=' swift test --enable-all-traits --filter 'pointToPointRoutesMatchCertifiedDistances'
   regression test (for Tests/GraphsTests):
       @Test func pointToPointRoutesMatchCertifiedDistancesCounterexample() {
           var graph = AdjacencyList()
@@ -75,7 +75,7 @@ The [reference calculations](../Tests/GraphChecks/Sources/GraphChecks/Reference.
 
 ## Properties
 
-The suite includes generated properties, [checker tests](../Tests/GraphsPropertyTests/GraphChecksTests.swift), fixed regressions, [bounded enumeration](#bounded-exhaustive-checks) and [certificates](#certificate-checks). Run `swift test --enable-all-traits --filter GraphsPropertyTests` for the current counts.
+The suite includes generated properties, [checker tests](../Tests/GraphsPropertyTests/GraphChecksTests.swift), fixed regressions, [bounded enumeration](#bounded-exhaustive-checks) and [certificates](#certificate-checks). Run `GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits --filter GraphsPropertyTests` for the current counts.
 
 | Area | Properties |
 |---|---|
@@ -157,7 +157,7 @@ No deductive verifier or model checker takes Swift source. [SMACK](https://par.n
 3. Proving the checkers. Each checker rests on a textbook lemma. Alkassar, Böhme, Mehlhorn and Rizkallah [verified LEDA's checkers](https://link.springer.com/doi/10.1007/s10817-013-9289-2) for shortest paths, connectivity and matching in Isabelle/HOL. The same proofs in Lean 4 or Isabelle, with the Swift checkers kept equal to the proven definitions, would make every accepted result formally justified. No prover is installed on this machine, so this step was not attempted.
 4. Verified reference models. Reference algorithms written and proven in Dafny could serve as oracles, but Dafny does not compile to Swift, so the tests would have to call them across a process boundary.
 
-Options 1 and 2 run in `swift test` today. Option 3 is the next step if formal assurance is needed. It covers the small checkers rather than the large implementations.
+The property suite runs options 1 and 2. Option 3 is the next step if formal assurance is needed. It covers the small checkers rather than the large implementations.
 
 ## Runs
 
@@ -281,4 +281,4 @@ Most of the 100 fell to the laws for graph families. `Verification/` kills 15 mo
 
 ## When to use which
 
-Use these properties for fast feedback in `swift test`. Use `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` for a longer local campaign. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.
+Use `Verification/run --runner properties --profile quick` for fast feedback. Use `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` for a longer local campaign. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.

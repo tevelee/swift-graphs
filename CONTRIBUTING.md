@@ -20,14 +20,15 @@ swift build
 # Default traits only (Pathfinding + Connectivity) — what most users get
 swift test -Xswiftc -warnings-as-errors
 
-# All traits — the full library including Serialization, GridGraph, MST, MaxFlow, etc.
-# This must pass before submitting a PR.
-swift test --enable-all-traits -Xswiftc -warnings-as-errors
+# All traits and property tests (Swift 6.2+)
+GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits -Xswiftc -warnings-as-errors
 ```
+
+On Swift 6.2 and newer, `GRAPHS_PROPERTY_TESTS=1` adds `GraphChecks`, `GraphsPropertyTests` and their test dependency `swift-property-based` for that command. Ordinary builds and tests omit them, even with all traits enabled. CI opts in for the test and coverage jobs. To run just the [property tests](PropertyTesting/README.md), use `Verification/run --runner properties --profile quick`.
 
 CI treats Swift compiler warnings as errors and requires strict swift-format and SwiftLint checks to pass.
 
-> **Why two commands?** swift-graphs uses Swift Package Manager traits (in `Package@swift-6.2.swift`) to let users opt out of algorithm families they don't need. The default build compiles only the most common ones; `--enable-all-traits` compiles everything. CI checks both.
+> **Why two commands?** swift-graphs uses Swift Package Manager traits (in `Package@swift-6.2.swift`) to let users opt out of algorithm families they don't need. The default build compiles only the most common ones; `--enable-all-traits` compiles every algorithm family. CI checks both.
 
 ---
 
@@ -44,7 +45,7 @@ CI treats Swift compiler warnings as errors and requires strict swift-format and
 
 4. **Verify** locally:
    ```bash
-   swift test --enable-all-traits -Xswiftc -warnings-as-errors
+   GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits -Xswiftc -warnings-as-errors
    swift-format lint --strict --recursive Sources Tests
    swiftlint lint --strict
    ```

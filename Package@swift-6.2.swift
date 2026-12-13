@@ -67,7 +67,6 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-collections.git", from: "1.1.0"),
         .package(url: "https://github.com/apple/swift-algorithms.git", from: "1.0.0"),
-        .package(url: "https://github.com/x-sheep/swift-property-based.git", from: "2.1.0"),
     ],
     targets: [
         .target(
@@ -88,6 +87,20 @@ let package = Package(
             dependencies: ["Graphs"],
             swiftSettings: graphSettings
         ),
+    ]
+)
+
+if generatingDocs {
+    package.dependencies.append(
+        .package(url: "https://github.com/apple/swift-docc-plugin.git", from: "1.0.0")
+    )
+}
+
+if ProcessInfo.processInfo.environment["GRAPHS_PROPERTY_TESTS"] == "1" {
+    package.dependencies.append(
+        .package(url: "https://github.com/x-sheep/swift-property-based.git", from: "2.1.0")
+    )
+    package.targets.append(contentsOf: [
         .target(name: "GraphChecks", path: "Tests/GraphChecks/Sources/GraphChecks"),
         .testTarget(
             name: "GraphsPropertyTests",
@@ -98,11 +111,5 @@ let package = Package(
             ],
             swiftSettings: graphSettings
         ),
-    ]
-)
-
-if generatingDocs {
-    package.dependencies.append(
-        .package(url: "https://github.com/apple/swift-docc-plugin.git", from: "1.0.0")
-    )
+    ])
 }

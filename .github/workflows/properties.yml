@@ -5,6 +5,7 @@ on:
     paths:
       - "Package*.swift"
       - "PropertyTesting/check-traits"
+      - "PropertyTesting/test-manifest"
       - "PropertyTesting/test-shards"
       - ".github/actions/spm-cache/**"
       - "Verification/run"
@@ -28,6 +29,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      - name: Check property test opt-in
+        run: PropertyTesting/test-manifest
       - name: Test the verification launcher
         run: Verification/test-run
       - name: Check trait partitioning

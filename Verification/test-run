@@ -6,12 +6,17 @@ trap 'rm -rf "$fixture"' EXIT
 mkdir "$fixture/Verification" "$fixture/Fuzzing"
 cp "$(dirname "$0")/run" "$fixture/Verification/"
 cd "$fixture"
+unset GRAPHS_PROPERTY_TESTS
 export PATH="$fixture:$PATH"
 for command in swift Verification/verify Fuzzing/run; do
-    printf '%s\n' '#!/bin/sh' 'echo "$(basename "$0") $*"' >"$command"
+    cat > "$command" <<'STUB'
+#!/bin/sh
+if [ -n "${GRAPHS_PROPERTY_TESTS:-}" ]; then printf 'GRAPHS_PROPERTY_TESTS=%s ' "$GRAPHS_PROPERTY_TESTS"; fi
+echo "$(basename "$0") $*"
+STUB
     chmod +x "$command"
 done
-test "$(Verification/run --profile quick)" = "swift test -Xswiftc -warnings-as-errors --enable-all-traits --filter GraphsPropertyTests
+test "$(Verification/run --profile quick)" = "GRAPHS_PROPERTY_TESTS=1 swift test -Xswiftc -warnings-as-errors --enable-all-traits --filter GraphsPropertyTests
 verify --profile quick"
 test "$(Verification/run --replay 'cases/a b.json')" = "verify --replay cases/a b.json"
 test "$(Verification/run --runner fuzz FuzzReaders --replay seed)" = "run FuzzReaders --replay seed"

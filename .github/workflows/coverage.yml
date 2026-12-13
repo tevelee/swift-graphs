@@ -37,6 +37,8 @@ jobs:
           configuration: coverage
 
       - name: Test with coverage
+        env:
+          GRAPHS_PROPERTY_TESTS: "1"
         run: swift test -Xswiftc -warnings-as-errors --enable-all-traits --enable-code-coverage
 
       - name: Convert to lcov

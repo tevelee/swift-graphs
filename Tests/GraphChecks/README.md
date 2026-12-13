@@ -18,4 +18,4 @@ The [root manifest](../../Package@swift-6.2.swift) compiles these sources for th
 3. Translate the library result back to input IDs, including unknown IDs so the checker can reject them. Validate the witness as well as the optimum. See [ShortestPaths.swift](Sources/GraphChecks/ShortestPaths.swift).
 4. Exercise both valid and deliberately incorrect answers in [GraphChecksTests](../GraphsPropertyTests/GraphChecksTests.swift). Add an applicable reduced query once to [PathExample.regressions](Sources/GraphChecks/PathExample.swift). Keep runner-specific evidence such as raw parser bytes and worker crash records in its original format.
 
-Run `swift test --filter GraphChecksTests` at the repository root. The [properties](../../PropertyTesting/README.md) continue to shrink in Swift Testing. Independent comparisons with other libraries should stay external to these checks.
+Run `GRAPHS_PROPERTY_TESTS=1 swift test --filter GraphChecksTests` at the repository root. The [properties](../../PropertyTesting/README.md) continue to shrink in Swift Testing. Independent comparisons with other libraries should stay external to these checks.
