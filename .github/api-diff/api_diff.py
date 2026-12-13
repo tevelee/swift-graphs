@@ -11,9 +11,14 @@ from collections import defaultdict
 from pathlib import Path
 
 
-def build(package, traits, output):
-    subprocess.run(["swift", "build", "--target", "Graphs", *traits], cwd=package,
-                   stdout=sys.stderr, check=True)
+TRAITS = {"default": ("Default", []), "full": ("All", ["--enable-all-traits"])}
+
+
+def snapshot(package, output, traits=None):
+    """Extract the test job's existing module, or build a specified configuration."""
+    if traits is not None:
+        subprocess.run(["swift", "build", "--target", "Graphs", *traits], cwd=package,
+                       stdout=sys.stderr, check=True)
     build_dir = (package / ".build/debug").resolve()
     flags = ["-I", build_dir / "Modules",
              "-sdk", Path(subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()).resolve(),
@@ -25,11 +30,11 @@ def build(package, traits, output):
     subprocess.run(["xcrun", "swift-symbolgraph-extract", "-module-name", "Graphs", *flags,
                     "-minimum-access-level", "public", "-skip-synthesized-members",
                     "-omit-extension-block-symbols", "-output-dir", output], check=True)
-    return flags
+    diagnose(flags, "-module", "Graphs", "-dump-sdk", "-o", output / "baseline.json")
 
 
 def diagnose(flags, *options):
-    result = subprocess.run(["xcrun", "swift-api-digester", "-module", "Graphs", *flags,
+    result = subprocess.run(["xcrun", "swift-api-digester", *flags,
                              *options], capture_output=True, text=True)
     print(result.stderr, file=sys.stderr, end="")
     result.check_returncode()
@@ -39,20 +44,22 @@ def diagnose(flags, *options):
     return re.findall(r"API breakage: (.*?)(?: \[#.*?\])?$", result.stderr, re.MULTILINE)
 
 
+def compare_snapshots(base, pr):
+    breaks = diagnose([], "-diagnose-sdk", "-input-paths", base / "baseline.json",
+                      "-input-paths", pr / "baseline.json", "-compiler-style-diags")
+    return changes(symbols(base), symbols(pr)), breaks
+
+
 def compare(base, pr):
     results = {}
-    for name, traits in [("Default", []), ("All", ["--enable-all-traits"])]:
+    for name, traits in TRAITS.values():
         print(f"Comparing {name.lower()} traits", file=sys.stderr, flush=True)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            # SwiftPM 6.3 diagnose-api-breaking-changes builds its baseline with
-            # default traits even when the candidate uses --enable-all-traits.
-            before = build(base, traits, root / "base")
-            baseline = root / "baseline.json"
-            diagnose(before, "-dump-sdk", "-o", baseline)
-            after = build(pr, traits, root / "pr")
-            breaks = diagnose(after, "-diagnose-sdk", "-baseline-path", baseline, "-compiler-style-diags")
-            results[name] = changes(symbols(root / "base"), symbols(root / "pr")), breaks
+            # SwiftPM 6.3 diagnose-api-breaking-changes builds only default baselines.
+            snapshot(base, root / "base", traits)
+            snapshot(pr, root / "pr", traits)
+            results[name] = compare_snapshots(root / "base", root / "pr")
     return results
 
 
@@ -190,10 +197,14 @@ def main(argv=None):
     parser.add_argument("--github-output", type=Path)
     args = parser.parse_args(argv)
     results = compare(args.base.resolve(), args.pr.resolve())
+    report(results, args.github_output)
+
+
+def report(results, github_output):
     print(render(results))
-    if args.github_output:
+    if github_output:
         has_changes = any(edits or warnings for edits, warnings in results.values())
-        with args.github_output.open("a") as output:
+        with github_output.open("a") as output:
             print(f"has_changes={str(has_changes).lower()}", file=output)
 
 

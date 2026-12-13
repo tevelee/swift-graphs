@@ -1,5 +1,6 @@
 import io
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,7 @@ from api_diff import changes, compare, diagnose, main, render
 
 
 class APIDiffTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "darwin", "requires Xcode")
     def test_real_modules(self):
         # A non-default trait must be enabled on BOTH sides of the comparison.
         with tempfile.TemporaryDirectory() as root:

@@ -11,15 +11,8 @@ on:
       - ".swift-format"
       - ".github/workflows/ci.yml"
       - ".github/actions/**"
+  # Even documentation-only pushes to a PR can make a previous API report stale.
   pull_request:
-    paths:
-      - "Sources/**"
-      - "Tests/**"
-      - "Package*.swift"
-      - ".swiftlint.yml"
-      - ".swift-format"
-      - ".github/workflows/ci.yml"
-      - ".github/actions/**"
   workflow_dispatch:
 
 permissions:
@@ -30,7 +23,68 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.paths.outputs.build }}
+      api: ${{ steps.paths.outputs.api }}
+      reporter: ${{ steps.paths.outputs.reporter }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: paths
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          test "$BASE" = "$(git rev-parse HEAD^1)"
+          git diff --name-only -z --no-renames "$BASE" HEAD > "$RUNNER_TEMP/paths"
+          changed() {
+            if grep -zEq "$2" "$RUNNER_TEMP/paths"; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          changed build '^(Sources/|Tests/|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-format$|\.github/(workflows/ci\.yml$|actions/))'
+          changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
+          changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
+
+  test-reporter:
+    name: Test the API comparison
+    needs: scope
+    if: needs.scope.outputs.reporter == 'true'
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-xcode
+        with:
+          xcode-version: "26.4"
+      - run: python3 -B -m unittest discover -s .github/api-diff
+
+  api-report:
+    needs: [scope, test-macos]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/api-diff.yml
+    with:
+      compare: ${{ needs.scope.outputs.api != 'false' }}
+
   test-macos:
+    needs: scope
+    if: needs.scope.outputs.build == 'true'
     name: Test · macOS · Swift ${{ matrix.swift }}${{ matrix.traits && format(' · {0} traits', matrix.traits) || '' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -63,12 +117,26 @@ jobs:
             traits: "full"
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
       - uses: ./.github/actions/swift-build-env
         with:
           xcode-version: ${{ matrix.xcode }}
           configuration: ${{ matrix.traits || 'default' }}
       - name: Test
+        id: test
         run: swift test -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }} --xunit-output /tmp/test-results-${{ matrix.swift }}.xml
+      - name: Public API snapshot
+        if: >-
+          !cancelled() && matrix.swift == '6.3' &&
+          (needs.scope.outputs.api == 'true' ||
+           (github.ref == 'refs/heads/main' && steps.test.outcome == 'success'))
+        continue-on-error: true
+        uses: ./.github/api-diff
+        with:
+          traits: ${{ matrix.traits }}
+          test-outcome: ${{ steps.test.outcome }}
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7
@@ -78,6 +146,8 @@ jobs:
           retention-days: 7
 
   test-linux:
+    needs: scope
+    if: needs.scope.outputs.build == 'true'
     name: Test · Linux · Swift ${{ matrix.swift }}${{ matrix.traits && format(' · {0} traits', matrix.traits) || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -119,6 +189,8 @@ jobs:
         run: swift test -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
 
   lint:
+    needs: scope
+    if: needs.scope.outputs.build == 'true'
     name: Lint
     runs-on: macos-15
     timeout-minutes: 10
