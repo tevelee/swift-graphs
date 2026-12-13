@@ -68,18 +68,6 @@ let saved = routes.shortestPaths(from: depot, using: .dijkstra(weight: .nonnegat
 let route = saved.path(to: school, in: routes)
 ```
 
-For repeated queries from several sources, create a shared cache. The first query from each source runs the full single-source search. Later queries reuse its distances and predecessors. Only cache misses emit search events.
-
-```swift
-let trips = routes.memoizedShortestPaths(using: .dijkstra(weight: .nonnegative(travelTime)))
-let cost = trips.distance(from: depot, to: school)
-let outbound = trips.path(from: depot, to: school)
-let inbound = trips.path(from: school, to: depot)
-trips.invalidate(from: depot)
-```
-
-The cache retains one result per source plus the edges of every requested path. For many long paths this can take quadratic space per source. Use `trips.shortestPaths(from:)` and reconstruct paths yourself to keep only predecessors and distances. Call `trips.invalidate()` when shared graph data or external costs change. Create a new cache after editing a graph with value semantics.
-
 ### Dijkstra's Algorithm
 
 **Best for:** Single-source shortest paths with non-negative edge weights
