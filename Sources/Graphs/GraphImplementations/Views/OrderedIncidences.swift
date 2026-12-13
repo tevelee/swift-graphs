@@ -64,3 +64,14 @@ extension IncidenceGraph {
         .init(base: self, precedes: precedes)
     }
 }
+
+extension OrderedIncidences: BipartiteGraph where Base: BipartiteGraph {
+    /// Returns the original left partition in vertex order.
+    public func leftPartition() -> Base.PartitionVertices { base.leftPartition() }
+
+    /// Returns the original right partition, including isolated vertices.
+    public func rightPartition() -> Base.PartitionVertices { base.rightPartition() }
+
+    /// Ordering outgoing edges leaves the vertex's partition unchanged.
+    public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
+}
