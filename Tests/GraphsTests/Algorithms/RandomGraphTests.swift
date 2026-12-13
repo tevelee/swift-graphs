@@ -95,6 +95,16 @@
             #expect(graph.edgeCount > 0)
         }
 
+        @Test(arguments: [1, 2, 3, 8])
+        func barabasiAlbertCapsDegreeAtAvailableNeighbors(_ count: Int) {
+            let graph = AdjacencyList.randomGraph(
+                vertexCount: count,
+                using: .barabasiAlbert(averageDegree: .greatestFiniteMagnitude)
+                    .withGenerator(SeededRandomNumberGenerator(seed: 789))
+            )
+            #expect(graph.edgeCount == count * (count - 1) / 2)
+        }
+
         @Test("Barabasi-Albert reproducibility with seeded generator")
         func barabasiAlbertReproducibility() {
             let algorithm = .barabasiAlbert(averageDegree: 3.0) as BarabasiAlbert<AdjacencyList>
