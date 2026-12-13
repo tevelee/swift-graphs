@@ -8,9 +8,12 @@ struct PathWithDistanceTests {
         #expect(trip.distance == 1 && trip.path.vertices == [0, 1])
         let start = try #require(routes.shortestPathWithDistance(from: 0, until: { $0 == 0 }))
         #expect(start.distance == 0 && start.path.edges.isEmpty)
-        let detour = try #require(
-            routes.shortestPathWithDistance(from: 0, until: { $0 == 1 }, using: .bfs().allowingTraversal { a, b in a != 0 || b != 1 })
+        let route = routes.shortestPathWithDistance(
+            from: 0,
+            until: { $0 == 1 },
+            using: .bfs().allowingTraversal { a, b in a != 0 || b != 1 }
         )
+        let detour = try #require(route)
         #expect(detour.distance == 2 && detour.path.vertices == [0, 2, 1])
         #expect(routes.shortestPathWithDistance(from: 1, to: 0) == nil)
         #expect(routes.shortestPathWithDistance(from: 0, to: 0, using: .bfs().stoppingAfterDiscovering(0)) == nil)
