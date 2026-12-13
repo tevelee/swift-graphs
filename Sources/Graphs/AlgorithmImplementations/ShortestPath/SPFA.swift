@@ -137,7 +137,7 @@
 
                     guard let sourceCost = distances[vertex] else { continue }
                     let weight = edgeWeight.costToExplore(edge, graph)
-                    let newCost = sourceCost + weight
+                    let newCost = sourceCost.addingPathWeight(weight)
 
                     guard let destinationCost = distances[destinationVertex] else { continue }
                     if newCost < destinationCost {
