@@ -12,7 +12,7 @@
 
 </div>
 
-**Graph algorithms for the Swift types you already use.** Turn pairs of values into routes, pick a cost with a key path, or describe the next move in a puzzle with a closure.
+**An extensible library of graph types and algorithms for Swift.** Find shortest paths, resolve dependencies, and optimize assignments. Choose from built-in representations such as grids and adjacency lists, or use Swift protocols to bring the same algorithms to your own types.
 
 [Install](#installation) · [Compare routes](#one-timetable-three-routes) · [API showcase](#api-showcase) · [Choose a graph](#choose-a-graph) · [Algorithm catalog](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md) · [API reference](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
 
@@ -29,7 +29,7 @@ if let rides = trains.unweightedDistance(from: "London", to: "Rome") {
 }
 ```
 
-This example works with **0.8.0**. In the [current checkout](#using-optional-features), run [`swift run QuickStart`](Snippets/QuickStart.swift) and try the examples below.
+<!-- Snippets/QuickStart.swift · swift run QuickStart -->
 
 ## Choose a graph
 
