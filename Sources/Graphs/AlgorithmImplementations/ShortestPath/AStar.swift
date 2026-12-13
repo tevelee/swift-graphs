@@ -255,7 +255,7 @@
                     guard let neighbor = graph.destination(of: edge) else { continue }
 
                     let weight = edgeWeight.costToExplore(edge, graph).distance
-                    let tentativeG = currentG + weight
+                    let tentativeG = currentG.addingNonnegative(weight)
 
                     let neighborG = labels.distance(to: neighbor)
                     if tentativeG < neighborG {

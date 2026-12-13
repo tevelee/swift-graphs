@@ -58,6 +58,13 @@
             #expect(Set(paths.map(\.vertices)) == [["s", "b", "t"], ["s", "t"]])
         }
 
+        @Test func aStarSkipsOverflowingDetours() {
+            let graph = Self.network([("s", "a", 1), ("a", "t", 255), ("s", "b", 2), ("b", "t", 2)])
+            let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
+            let distance = graph.shortestDistance(from: "s", until: { $0 == "t" }, using: .aStar(weight: weight, heuristic: .init { _, _ in UInt8.zero }))
+            #expect(distance == 4)
+        }
+
         @Test func unsignedWeightsNeedNoMark() {
             let graph = Self.network([("a", "b", 2), ("b", "c", 3), ("a", "c", 9)])
             let weight = CostDefinition<Network, UInt>.value { UInt($0) }
