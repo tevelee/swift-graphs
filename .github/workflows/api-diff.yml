@@ -1,0 +1,102 @@
+name: Public API changes
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-diff-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: macos-26
+    timeout-minutes: 25
+    continue-on-error: true
+    outputs:
+      has_changes: ${{ steps.diff.outputs.has_changes }}
+      report: ${{ steps.summary.outputs.report }}
+    steps:
+      # Compare the prospective merge with its exact base, including on forks.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .build/api-base
+          persist-credentials: false
+      - uses: ./.github/actions/setup-xcode
+        with:
+          xcode-version: "26.4"
+
+      - name: Test the API comparison
+        run: python3 -B .github/api-diff/test_api_diff.py
+
+      - name: Compare default and all traits
+        id: diff
+        run: python3 .github/api-diff/api_diff.py .build/api-base . --github-output "$GITHUB_OUTPUT" > "$RUNNER_TEMP/api.md"
+
+      - name: Summarize public API changes
+        id: summary
+        if: ${{ !cancelled() }}
+        env:
+          OUTCOME: ${{ job.status }}
+        run: |
+          report="$RUNNER_TEMP/api.md"
+          if [[ "$OUTCOME" != success || ! -s "$report" ]]; then
+            printf '## Public API changes\n\n⚠️ Comparison unavailable. Check the workflow logs.\n' > "$report"
+          fi
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          delimiter=$(uuidgen)
+          {
+            echo "report<<$delimiter"
+            cat "$report"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+  comment:
+    needs: compare
+    if: >-
+      !cancelled() &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      API_MARKER: '<!-- swift-graphs-api-diff -->'
+    steps:
+      - name: Remove stale API reports after a clean comparison
+        if: needs.compare.outputs.has_changes == 'false'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number: context.issue.number, per_page: 100,
+            });
+            for (const comment of comments) {
+              if (comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(process.env.API_MARKER)) {
+                await github.rest.issues.deleteComment({ ...context.repo, comment_id: comment.id });
+              }
+            }
+
+      # Only run the base branch's comment action with write permission.
+      - uses: actions/checkout@v7
+        if: needs.compare.outputs.has_changes != 'false'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/actions/pr-comment-upsert
+          persist-credentials: false
+      - uses: ./.github/actions/pr-comment-upsert
+        if: needs.compare.outputs.has_changes != 'false'
+        with:
+          marker: ${{ env.API_MARKER }}
+          body: |
+            ${{ needs.compare.outputs.report || '⚠️ Public API comparison unavailable.' }}
+
+            [Workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) · `${{ github.event.pull_request.head.sha }}`

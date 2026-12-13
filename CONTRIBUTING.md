@@ -71,6 +71,14 @@ Tests live in `Tests/GraphsTests/`, organised by category (`Core/`, `Algorithms/
 
 In [GraphsPublicInterfaceTests](Tests/GraphsPublicInterfaceTests), exercise new or changed public APIs through plain `import Graphs`. Use the same call syntax as a library client to check API visibility and type inference.
 
+The [Public API changes workflow](.github/workflows/api-diff.yml) compares the PR's prospective merge with its base commit on macOS, with default traits and with all traits enabled. It reports declaration and conformance changes and flags potential source breaks from Swift's API digester. The advisory report appears in the workflow summary. On same-repository PRs, the bot updates one comment and removes it when a comparison finds no changes.
+
+To reproduce the comparison on macOS with Xcode 26.4, pass two separate package checkouts in before/after order. The script builds the `Graphs` target in each checkout.
+
+```bash
+python3 .github/api-diff/api_diff.py /path/to/base-checkout .
+```
+
 **Rules:**
 - Write the failing test *before* any implementation (TDD).
 - Every new public function, algorithm, or graph type needs at least one test.
