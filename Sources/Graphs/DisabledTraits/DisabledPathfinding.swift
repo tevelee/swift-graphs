@@ -213,30 +213,6 @@
             weight: CostDefinition<Self, Weight>
         ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
 
-        public func shortestPathWithDistance<Weight: NonnegativeWeight>(
-            from source: VertexDescriptor,
-            to destination: VertexDescriptor,
-            weight: CostDefinition<Self, Weight>
-        ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight.Distance)? { disabledTrait() }
-
-        public func shortestPathWithDistance<Weight: NonnegativeWeight>(
-            from source: VertexDescriptor,
-            until isGoal: @escaping (VertexDescriptor) -> Bool,
-            weight: CostDefinition<Self, Weight>
-        ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight.Distance)? { disabledTrait() }
-
-        public func shortestPathWithDistance<Weight>(
-            from source: VertexDescriptor,
-            to destination: VertexDescriptor,
-            using algorithm: DisabledAlgorithm<Self, Weight>
-        ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight)? { disabledTrait() }
-
-        public func shortestPathWithDistance<Weight>(
-            from source: VertexDescriptor,
-            until isGoal: (VertexDescriptor) -> Bool,
-            using algorithm: DisabledAlgorithm<Self, Weight>
-        ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight)? { disabledTrait() }
-
         public func allShortestPaths<Weight>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,

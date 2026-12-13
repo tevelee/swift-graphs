@@ -19,9 +19,7 @@ extension EdgePropertyValues {
 
 @available(*, unavailable)
 private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
-    let _: Double? = graph.shortestPathWithDistance(from: a, to: b, weight: .nonnegative(.property(\.distance)))?.distance
-    _ = graph.shortestPathWithDistance(from: a, until: { $0 == b }, weight: .unit)
-    _ = graph.shortestPathWithDistance(from: a, to: b, using: .dijkstra(weight: .unit).withinCost(2))
+    _ = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .unit).withinCost(2))
     _ = graph.shortestDistance(from: a, to: b, using: .aStar(weight: .unit, heuristic: .uniform(0)).withinCost(2))
     _ = graph.shortestPath(from: a, to: b, weight: .nonnegative(.property(\.distance)))
     _ = graph.shortestPath(from: a, until: { $0 == b }, weight: .nonnegative(.property(\.distance)))

@@ -16,13 +16,13 @@
         Train(source: "Harbor", destination: "Airport", minutes: 25, fare: 2),
     ])
 
-    let fewest = trips.shortestPathWithDistance(from: "Center", to: "Airport")
-    let fastest = trips.shortestPathWithDistance(from: "Center", to: "Airport", weight: .edge(\.minutes))
-    let cheapest = trips.shortestPathWithDistance(from: "Center", to: "Airport", weight: .edge(\.fare))
+    let fewest = trips.shortestPath(from: "Center", to: "Airport")
+    let fastest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.minutes))
+    let cheapest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.fare))
 
     if let fastest {
-        print(fastest.path.vertices.joined(separator: " → "))  // Center → Junction → Airport
-        print(fastest.distance)  // 25
+        print(fastest.vertices.joined(separator: " → "))  // Center → Junction → Airport
+        print(fastest.edges.reduce(0) { $0 + $1.minutes })  // 25
     }
 
     let weekend = trips.filterVertices { $0 != "Junction" }
@@ -34,14 +34,14 @@
     )
     if let minutes { print(minutes) }  // 45
     // snippet.hide
-    precondition(fewest?.path.vertices == ["Center", "Airport"])
-    precondition(fastest?.path.vertices == ["Center", "Junction", "Airport"])
-    precondition(cheapest?.path.vertices == ["Center", "Harbor", "Airport"])
-    precondition(fewest?.path.edges.reduce(0) { $0 + $1.minutes } == 45)
-    precondition(fewest?.path.edges.reduce(0) { $0 + $1.fare } == 8)
-    precondition(fastest?.distance == 25)
-    precondition(fastest?.path.edges.reduce(0) { $0 + $1.fare } == 12)
-    precondition(cheapest?.path.edges.reduce(0) { $0 + $1.minutes } == 55)
-    precondition(cheapest?.distance == 4)
+    precondition(fewest?.vertices == ["Center", "Airport"])
+    precondition(fastest?.vertices == ["Center", "Junction", "Airport"])
+    precondition(cheapest?.vertices == ["Center", "Harbor", "Airport"])
+    precondition(fewest?.edges.reduce(0) { $0 + $1.minutes } == 45)
+    precondition(fewest?.edges.reduce(0) { $0 + $1.fare } == 8)
+    precondition(fastest?.edges.reduce(0) { $0 + $1.minutes } == 25)
+    precondition(fastest?.edges.reduce(0) { $0 + $1.fare } == 12)
+    precondition(cheapest?.edges.reduce(0) { $0 + $1.minutes } == 55)
+    precondition(cheapest?.edges.reduce(0) { $0 + $1.fare } == 4)
     precondition(minutes == 45)
 #endif

@@ -80,6 +80,24 @@ struct GraphViewCostTests {
     #expect(back.costs(.value)[express] == 9)
 }
 
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func oneVisitPreservesTheChosenParallelEdgeAndItsCostAcrossViews() throws {
+        let trains = WeightedGraph<String, UInt> {
+            ("Center", "Junction", 15)
+            ("Center", "Junction", 10)
+            ("Junction", "Airport", 15)
+            ("Center", "Airport", 45)
+        }
+        let inbound = trains.reversed().memoized()
+        let visits = inbound.search(from: "Airport", using: .dijkstra(weight: .value).withinCost(25))
+        let center = try #require(visits.first { $0.currentVertex == "Center" })
+        let route = try #require(center.shortestPath(to: "Center", in: inbound))
+        #expect(center.currentDistance() == 25)
+        #expect(route.vertices == ["Airport", "Junction", "Center"])
+        #expect(route.edges.last == trains.edges(from: "Center", to: "Junction").last)
+    }
+#endif
+
 @Test func storedValueReadersProjectFieldsOnViews() throws {
     struct Trip { let minutes: Int }
     let trips = WeightedGraph<String, Trip> { ("A", "B", Trip(minutes: 7)) }
