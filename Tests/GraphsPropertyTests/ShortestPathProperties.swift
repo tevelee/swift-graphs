@@ -101,6 +101,49 @@
             }
         }
 
+        /// A cycle outside the source's reach affects Johnson but not a single-source search.
+        @Test func signedCycleDetectionMatchesBoundedWalks() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(weights: -128 ... 127), GraphGen.vertex) { spec, a in
+                let s = a % spec.vertexCount
+                let built = Built(spec)
+                let graph = built.graph
+                let source = built.vertices[s]
+                let weight = CostDefinition<AdjacencyList, Int8> { edge, _ in Int8(spec.arcs[built.id(edge)].weight) }
+                let cycles = spec.vertices.map { spec.boundedWalks(from: $0, weight: { $0.weight }).negativeCycle }
+                func check(_ actual: Bool, _ expected: Bool, _ call: String) {
+                    verify(
+                        actual == expected,
+                        else: Counterexample(
+                            summary: "Negative cycle detection disagrees with bounded walks",
+                            call: call,
+                            spec: spec,
+                            expected: String(expected),
+                            actual: String(actual),
+                            assertion: "result == \(expected)",
+                            steps: ["let weight = CostDefinition<AdjacencyList, Int8> { edge, graph in Int8(graph[edge].weight) }"]
+                        )
+                    )
+                }
+                check(
+                    graph.shortestPaths(from: source, using: .bellmanFord(weight: weight)).hasNegativeCycle,
+                    cycles[s],
+                    "graph.shortestPaths(from: v[\(s)], using: .bellmanFord(weight: weight)).hasNegativeCycle"
+                )
+                check(
+                    graph.shortestPaths(from: source, using: .spfa(weight: weight)).hasNegativeCycle,
+                    cycles[s],
+                    "graph.shortestPaths(from: v[\(s)], using: .spfa(weight: weight)).hasNegativeCycle"
+                )
+                if cycles.contains(true) {
+                    check(
+                        graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distances.isEmpty,
+                        true,
+                        "graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distances.isEmpty"
+                    )
+                }
+            }
+        }
+
         /// Uniform-cost search visits each reachable vertex once, in nondecreasing distance, and each visit's
         /// distance and route match the reference.
         @Test func uniformCostSearchVisitsByDistance() async {
