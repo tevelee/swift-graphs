@@ -84,7 +84,8 @@
             @usableFromInline
             let snapshot: WeightedSearchSnapshot<Vertex, Edge, Weight>
 
-            @inlinable var propertyMap: any PropertyMap<Vertex, VertexPropertyValues> { snapshot.propertyMap }
+            /// A snapshot of the distance and predecessor properties for this visit.
+            @inlinable public var propertyMap: any PropertyMap<Vertex, VertexPropertyValues> { snapshot.propertyMap }
 
             @inlinable
             init(source: Vertex, currentVertex: Vertex, labels: WeightedSearchLabels<Vertex, Edge, Weight>) {
@@ -186,13 +187,16 @@
 
             @inlinable
             public mutating func next() -> Result? {
-                guard let vertex = state.next(skippingSettledDestinations: false, observation: observation) else { return nil }
+                next(skippingSettledDestinations: false)
+            }
+
+            @inlinable
+            mutating func next(skippingSettledDestinations: Bool) -> Result? {
+                guard let vertex = state.next(skippingSettledDestinations: skippingSettledDestinations, observation: observation) else { return nil }
                 return Result(source: state.source, currentVertex: vertex, labels: state.labels)
             }
         }
     }
-
-    extension DijkstraSearch.Event: WeightedSearchEvent {}
 
     extension Dijkstra: Sequence {
         @inlinable

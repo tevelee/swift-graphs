@@ -60,20 +60,6 @@
         }
     }
 
-    /// The two iterators publish distinct public event types at the same transitions.
-    @usableFromInline
-    protocol WeightedSearchEvent {
-        associatedtype Vertex
-        associatedtype Edge
-        associatedtype Weight
-
-        static func vertexExamined(_ vertex: Vertex) -> Self
-        static func edgeExamined(_ edge: Edge) -> Self
-        static func edgeRelaxed(_ relaxation: EdgeRelaxation<Edge, Weight>) -> Self
-        static func edgeNotRelaxed(_ edge: Edge) -> Self
-        static func vertexFinished(_ vertex: Vertex) -> Self
-    }
-
     /// Rules shared by weighted goal queries, distance maps and lazy searches.
     @usableFromInline
     struct WeightedSearchConfiguration<G: IncidenceGraph, EdgeWeight: NonnegativeWeight> {
@@ -127,11 +113,10 @@
         }
 
         @inlinable
-        mutating func next<Event: WeightedSearchEvent>(
+        mutating func next(
             skippingSettledDestinations: Bool,
-            observation: AlgorithmObservation<Event>?
-        ) -> G.VertexDescriptor?
-        where Event.Vertex == G.VertexDescriptor, Event.Edge == G.EdgeDescriptor, Event.Weight == Weight {
+            observation: AlgorithmObservation<DijkstraSearch<G, EdgeWeight>.Event>?
+        ) -> G.VertexDescriptor? {
             guard configuration.expansions.take() else { return nil }
             while let item = queue.dequeue() {
                 guard !settled.contains(item.vertex) else { continue }

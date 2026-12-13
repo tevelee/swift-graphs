@@ -8,7 +8,7 @@
         public static func uniformCostSearch<Graph, EdgeWeight: NonnegativeWeight>(
             weight edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) -> Self where Self == UniformCostSearchAlgorithm<Graph, EdgeWeight> {
-            .init(edgeWeight: edgeWeight)
+            DijkstraSearch(weight: edgeWeight).skippingSettledDestinations()
         }
 
         /// Compatibility spelling for the `uniformCostSearch(weight:)` factory.
@@ -17,6 +17,17 @@
             edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) -> Self where Self == UniformCostSearchAlgorithm<Graph, EdgeWeight> {
             .uniformCostSearch(weight: edgeWeight)
+        }
+    }
+
+    extension DijkstraSearch where Graph.VertexDescriptor: Hashable {
+        /// Returns a uniform-cost search with the same limits and rules.
+        /// Edges into settled vertices are examined but skip policy checks, weight reads and relaxation events.
+        @inlinable
+        public func skippingSettledDestinations() -> UniformCostSearchAlgorithm<Graph, EdgeWeight> {
+            var search = UniformCostSearchAlgorithm(edgeWeight: edgeWeight)
+            search.configuration = configuration
+            return search
         }
     }
 
