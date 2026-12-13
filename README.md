@@ -85,7 +85,7 @@ S..#..     S**#..
 
 ## Build a street map
 
-**`AdjacencyList` creates the vertex IDs for you.** Keep the values returned by `addVertex()` and connect them as your map grows. Give each street a travel time with a typed property.
+**`AdjacencyList` creates the vertex IDs for you.** Keep the IDs returned by `addVertex()` and connect them as your map grows. Give each street a name and a travel time, then ask for directions.
 
 ```swift
 import Graphs
@@ -94,25 +94,47 @@ enum Minutes: EdgeProperty {
     static let defaultValue: UInt = 1
 }
 
+enum Name: EdgeProperty {
+    static let defaultValue = "Unnamed street"
+}
+
+extension EdgePropertyValues {
+    var name: String {
+        get { self[Name.self] }
+        set { self[Name.self] = newValue }
+    }
+
+    var minutes: UInt {
+        get { self[Minutes.self] }
+        set { self[Minutes.self] = newValue }
+    }
+}
+
 var streets = AdjacencyList()
 let home = streets.addVertex()
 let park = streets.addVertex()
 let school = streets.addVertex()
-streets.addEdge(from: home, to: school) { $0[Minutes.self] = 8 }
-streets.addEdge(from: home, to: park) { $0[Minutes.self] = 3 }
-streets.addEdge(from: park, to: school)
 
-let time = streets.shortestDistance(
-    from: home,
-    to: school,
-    using: .dijkstra(weight: .property { $0[Minutes.self] })
-)
-if let time {
-    print(time)  // 4
+streets.addEdge(from: home, to: school) {
+    $0.name = "High Street"
+    $0.minutes = 8
+}
+streets.addEdge(from: home, to: park) {
+    $0.name = "Oak Lane"
+    $0.minutes = 3
+}
+streets.addEdge(from: park, to: school) { $0.name = "Park Walk" }
+
+let route = streets.shortestPath(from: home, to: school, weight: .property(\.minutes))
+if let route {
+    let names = route.edges.map { streets[$0].name }
+    let minutes = route.edges.reduce(0) { $0 + streets[$1].minutes }
+    print(names.joined(separator: " → "))  // Oak Lane → Park Walk
+    print(minutes)  // 4
 }
 ```
 
-Walking straight to school takes eight minutes. The path through the park takes **four**. The first street takes three minutes and the second uses the one-minute default.
+High Street takes eight minutes. **Oak Lane → Park Walk** takes four because Park Walk uses the one-minute default. Pass `\.minutes` to choose the fastest route, then read `.name` on each edge to print directions.
 
 [Run the street map](Snippets/EdgeMinutes.swift) · `swift run EdgeMinutes` · [Save the graph and its properties](#custom-properties-and-serialization)
 

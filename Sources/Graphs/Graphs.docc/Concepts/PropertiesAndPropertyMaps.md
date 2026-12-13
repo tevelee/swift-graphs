@@ -292,29 +292,13 @@ graph[city][IsCapital.self] = true
 
 ### Edge Properties
 
-An algorithm's `weight:` argument tells it how to read a cost. `EdgePropertyValues` has no built-in `weight` field. On an adjacency list, you can use an `EdgeProperty` key directly for both writing and reading.
+Extend ``EdgePropertyValues`` to give typed edge properties dot syntax. Here, `.property(\.minutes)` tells Dijkstra which value to minimize. The resulting path gives you the edges in order, so you can read each street’s `.name` to print directions.
 
-Run `swift run EdgeMinutes` with the default traits. The last street uses the one-minute default. Walking through the park takes four minutes, half the time of the direct route.
+Run `swift run EdgeMinutes` with the default traits. The fastest route follows Oak Lane and Park Walk. The last street uses the one-minute default, so the walk takes four minutes.
 
 @Snippet(path: "Graphs/Snippets/EdgeMinutes")
 
-If you prefer dot syntax or want to pass a key path such as `\.trafficLevel`, add a computed property for the key.
-
-```swift
-enum TrafficLevel: EdgeProperty {
-    static let defaultValue = 0.0
-}
-
-extension EdgePropertyValues {
-    var trafficLevel: Double {
-        get { self[TrafficLevel.self] }
-        set { self[TrafficLevel.self] = newValue }
-    }
-}
-
-// Use
-graph[edge].trafficLevel = 0.8
-```
+The computed properties use the same storage as the keys. For example, setting `streets[edge].minutes = 3` updates the value you read with `streets[edge][Minutes.self]`.
 
 ### Storing application records
 
