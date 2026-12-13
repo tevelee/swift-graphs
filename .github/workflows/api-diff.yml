@@ -22,6 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # Link declaration coordinates to the PR's three-dot diff.
+          fetch-depth: ${{ inputs.compare && '0' || '1' }}
           persist-credentials: false
       - uses: actions/download-artifact@v8
         if: inputs.compare
@@ -34,9 +36,12 @@ jobs:
         id: diff
         env:
           COMPARE: ${{ inputs.compare }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
           args=(report --github-output "$GITHUB_OUTPUT")
-          if [[ "$COMPARE" == true ]]; then args+=(--results "$RUNNER_TEMP/api-results"); fi
+          if [[ "$COMPARE" == true ]]; then
+            args+=(--results "$RUNNER_TEMP/api-results" --pull-request "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$PR" "$GITHUB_SHA")
+          fi
           python3 -B .github/api-diff/snapshots.py "${args[@]}" > "$RUNNER_TEMP/api.md"
 
       - name: Summarize public API changes

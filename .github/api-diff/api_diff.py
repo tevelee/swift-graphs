@@ -10,6 +10,8 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
+from links import location
+
 
 TRAITS = {"default": ("Default", []), "full": ("All", ["--enable-all-traits"])}
 
@@ -44,10 +46,18 @@ def diagnose(flags, *options):
     return re.findall(r"API breakage: (.*?)(?: \[#.*?\])?$", result.stderr, re.MULTILINE)
 
 
-def compare_snapshots(base, pr):
+def compare_snapshots(base, pr, locations=None):
     breaks = diagnose([], "-diagnose-sdk", "-input-paths", base / "baseline.json",
                       "-input-paths", pr / "baseline.json", "-compiler-style-diags")
-    return changes(symbols(base), symbols(pr)), breaks
+    old, new = {}, {}
+    edits = changes(symbols(base, old), symbols(pr, new))
+    if locations is not None:
+        for edit in edits:
+            owner, before, after = edit
+            source = (new if after else old).get((owner, after or before))
+            if source:
+                locations[edit] = source
+    return edits, breaks
 
 
 def compare(base, pr):
@@ -73,11 +83,12 @@ def constrained(declaration, constraints):
     return declaration + (", " if " where " in declaration else " where ") + ", ".join(sorted(predicates))
 
 
-def symbols(directory):
+def symbols(directory, locations):
     # Extensions on types from other modules have their own Graphs@*.symbols.json.
     paths = [directory / "Graphs.symbols.json", *directory.glob("Graphs@*.symbols.json")]
     declarations = defaultdict(set)
     names = {}
+    sources = {}
     relationships = []
     for path in paths:
         graph = json.loads(path.read_text())
@@ -99,6 +110,10 @@ def symbols(directory):
             if identifier in defaults:
                 declaration += " // default implementation"
             declarations[key].add(declaration)
+            source = location(symbol)
+            if source:
+                sources[identifier] = source
+                locations[key[0], declaration] = source
 
     # A conformance can change without any member declaration changing.
     for relation in relationships:
@@ -112,7 +127,11 @@ def symbols(directory):
         if not source or not target or target in ("Swift.Copyable", "Swift.Escapable"):
             continue
         declaration = f"extension {source} : {target}"
-        declarations[source, "conformance", target].add(constrained(declaration, relation.get("swiftConstraints")))
+        declaration = constrained(declaration, relation.get("swiftConstraints"))
+        declarations[source, "conformance", target].add(declaration)
+        # A relationship has no source range. Prefer its type over guessing an extension line.
+        if relation["source"] in sources:
+            locations[source, declaration] = sources[relation["source"]]
     return declarations
 
 
@@ -131,7 +150,7 @@ def changes(before, after):
     return result
 
 
-def render(results):
+def render(results, links=None):
     diff, diagnostics = defaultdict(list), defaultdict(list)
     for traits, (edits, warnings) in results.items():
         for edit in edits:
@@ -156,7 +175,8 @@ def render(results):
 
     groups = defaultdict(list)
     for (owner, old, new), configs in sorted(diff.items()):
-        group = groups[label(configs), owner]
+        link = (links or {}).get((owner, old, new))
+        group = groups[label(configs), owner, link]
         if old:
             group.append("- " + old)
         if new:
@@ -183,8 +203,9 @@ def render(results):
 
     if diagnostics:
         append_block("### Compatibility", "", [f"{label(configs)} — {message}" for message, configs in diagnostics.items()])
-    for (config, owner), entries in groups.items():
-        append_block(f"**`{owner}`** · {config}", "diff", entries)
+    for (config, owner, link), entries in groups.items():
+        title = f"**`{owner}`** · {config}"
+        append_block(f"{title} · {link}" if link else title, "diff", entries)
     if omitted:
         lines.append(f"_{omitted} lines omitted due to the comment size limit._")
     return "\n".join(lines)
@@ -200,8 +221,8 @@ def main(argv=None):
     report(results, args.github_output)
 
 
-def report(results, github_output):
-    print(render(results))
+def report(results, github_output, links=None):
+    print(render(results, links))
     if github_output:
         has_changes = any(edits or warnings for edits, warnings in results.values())
         with github_output.open("a") as output:

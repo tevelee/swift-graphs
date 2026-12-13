@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 import api_diff
+from links import DiffLinks
 
 
 def checksums(directory):
@@ -56,19 +57,27 @@ def run(trait, key, base, output, rebuild):
         candidate = Path(tmp) / "candidate"
         # A failed test step might have left an old module in the SwiftPM cache.
         api_diff.snapshot(Path.cwd(), candidate, flags if rebuild else None)
-        edits, warnings = api_diff.compare_snapshots(cache, candidate)
+        locations = {}
+        edits, warnings = api_diff.compare_snapshots(cache, candidate, locations)
     (output / f"{trait}.json").write_text(json.dumps({
-        "trait": trait, "edits": edits, "warnings": warnings,
+        "trait": trait, "warnings": warnings,
+        "edits": [[*edit, locations.get(edit)] for edit in edits],
     }))
 
 
-def load(directory):
+def load(directory, locations=None):
     results = {}
     for trait, (name, _) in api_diff.TRAITS.items():
         data = json.loads((directory / f"{trait}.json").read_text())
         if data["trait"] != trait:
             raise ValueError(f"Expected {trait} API comparison")
-        results[name] = [tuple(edit) for edit in data["edits"]], data["warnings"]
+        edits = []
+        for owner, old, new, position in data["edits"]:
+            edit = owner, old, new
+            edits.append(edit)
+            if locations is not None and position:
+                locations[edit] = position
+        results[name] = edits, data["warnings"]
     return results
 
 
@@ -83,12 +92,19 @@ def main():
     capture.add_argument("--rebuild", action="store_true")
     summary = commands.add_parser("report")
     summary.add_argument("--results", type=Path)
+    summary.add_argument("--pull-request", nargs=3, metavar=("REPO_URL", "NUMBER", "MERGE_SHA"))
     summary.add_argument("--github-output", type=Path)
     args = parser.parse_args()
     if args.command == "capture":
         run(args.trait, args.key, args.base, args.output, args.rebuild)
     else:
-        api_diff.report(load(args.results) if args.results else {}, args.github_output)
+        locations, links = {}, {}
+        results = load(args.results, locations) if args.results else {}
+        if locations and args.pull_request:
+            diff = DiffLinks.for_merge(*args.pull_request)
+            for edit, (path, line) in locations.items():
+                links[edit] = diff.link(path, line, bool(edit[2]))
+        api_diff.report(results, args.github_output, links)
 
 
 if __name__ == "__main__":

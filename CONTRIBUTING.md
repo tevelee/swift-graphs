@@ -71,7 +71,9 @@ Tests live in `Tests/GraphsTests/`, organised by category (`Core/`, `Algorithms/
 
 In [GraphsPublicInterfaceTests](Tests/GraphsPublicInterfaceTests), exercise new or changed public APIs through plain `import Graphs`. Use the same call syntax as a library client to check API visibility and type inference.
 
-The [Public API changes workflow](.github/workflows/api-diff.yml) compares the PR's prospective merge with its exact base commit, with default traits and with all traits enabled. It reports declaration and conformance changes and flags potential source breaks from Swift's API digester. The advisory report appears in the workflow summary. On same-repository PRs, the bot updates one comment and removes it when a comparison finds no changes.
+The [Public API changes workflow](.github/workflows/api-diff.yml) compares the PR's prospective merge with its exact base commit, with default traits and with all traits enabled. It reports declaration and conformance changes and flags potential source breaks from Swift's API digester. Links next to each declaration open the corresponding line in the PR diff. Additions and edits use the new side, removals the old side. When the source location falls outside the diff or the prospective merge changes the file's line numbers, the link opens the pinned source instead. Symbols without a source location still appear in the report.
+
+The advisory report appears in the workflow summary. On same-repository PRs, the bot updates one comment and removes it when a comparison finds no changes.
 
 The two Swift 6.3 macOS test jobs extract symbol graphs and Swift API digester snapshots from their compiled modules. On `main`, Actions caches each baseline by commit, toolchain, SDK, platform and traits. A missing or damaged baseline is rebuilt from the exact base SHA. Each PR job compares the snapshots locally and uploads only the changes. The Linux reporting job requires both results. PRs that leave library sources and manifests untouched skip comparison and clear stale comments.
 
