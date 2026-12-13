@@ -126,6 +126,14 @@ var iterator = search.makeIterator()
 _ = iterator.next() // Publishes only the events needed for this result.
 ```
 
+### Limiting accumulated cost
+
+Use `withinCost(_:)` on lazy Dijkstra, uniform-cost and A* searches.
+An edge that would exceed the limit emits `edgeNotRelaxed` and leaves the
+destination eligible for a cheaper route. A path at the limit can still
+continue across zero-cost edges. A* checks the distance already traveled
+before computing the candidate's heuristic or queue priority.
+
 ## Event contracts
 
 - Events are delivered synchronously on the algorithm's executing thread.

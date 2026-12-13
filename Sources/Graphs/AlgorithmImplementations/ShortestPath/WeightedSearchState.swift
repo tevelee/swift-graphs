@@ -79,6 +79,7 @@
     struct WeightedSearchConfiguration<G: IncidenceGraph, EdgeWeight: NonnegativeWeight> {
         @usableFromInline var policy: TraversalPolicy<G.VertexDescriptor>?
         @usableFromInline let weight: CostDefinition<G, EdgeWeight>
+        @usableFromInline var maximumCost: EdgeWeight.Distance?
 
         @inlinable
         init(_ weight: CostDefinition<G, EdgeWeight>) {
@@ -132,6 +133,10 @@
                         continue
                     }
                     let cost = item.cost.addingNonnegative(configuration.weight.costToExplore(edge, graph).distance)
+                    if let maximumCost = configuration.maximumCost, cost > .finite(maximumCost) {
+                        observation?.receive(.edgeNotRelaxed(edge))
+                        continue
+                    }
                     if cost < labels.distance(to: next), case .finite(let value) = cost {
                         labels.record(value, at: next, via: edge)
                         queue.enqueue(.init(vertex: next, cost: cost))

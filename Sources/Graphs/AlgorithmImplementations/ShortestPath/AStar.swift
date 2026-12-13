@@ -264,6 +264,11 @@
                     let weight = configuration.weight.costToExplore(edge, graph).distance
                     let tentativeG = currentG.addingNonnegative(weight)
 
+                    // The priority may use a different type and need not be a lower bound.
+                    if let maximumCost = configuration.maximumCost, tentativeG > .finite(maximumCost) {
+                        observation?.receive(.edgeNotRelaxed(edge))
+                        continue
+                    }
                     let neighborG = labels.distance(to: neighbor)
                     if tentativeG < neighborG {
                         guard case .finite(let newCost) = tentativeG else {
