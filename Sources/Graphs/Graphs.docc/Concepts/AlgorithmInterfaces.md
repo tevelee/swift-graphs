@@ -102,12 +102,12 @@ Use `shortestPath(from:to:)` for one destination. Use `shortestPaths(from:using:
 ```swift
 let roads = InlineGraph(edges: [(0, 1), (1, 2), (2, 3)])
 let routes = roads.search(from: 0, using: .bfs()).settledPaths()
-precondition(routes[1] == 1)
+precondition(routes.distance(to: 1) == 1)
 precondition(!routes.hasReached(3))
-precondition(routes.path(to: 3, in: roads)?.vertices == [0, 1, 2, 3])
+precondition(routes.path(to: 3)?.vertices == [0, 1, 2, 3])
 ```
 
-The index retains distances and predecessor edges for settled vertices. A query for an unreachable destination exhausts the search, which can run forever on an infinite graph. Use the same graph for reconstruction, keep the graph and costs stable, and confine the index to one execution context.
+The index retains distances and predecessor edges for settled vertices. A query for an unreachable destination exhausts the search, which can run forever on an infinite graph. BFS and Dijkstra use the original graph to reconstruct each path. Keep the graph and costs stable and confine the index to one execution context.
 
 ### Traversal Algorithms
 

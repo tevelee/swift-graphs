@@ -89,3 +89,40 @@ extension AlgorithmObservationSequence where Element: SettledVisit {
     /// Use a stable graph and traversal policy for the lifetime of the index.
     public func settledPaths() -> SettledPaths<Self> { .init(self) }
 }
+
+/// A settling search that retains the graph used to interpret predecessor edges.
+public protocol SettledSearch: AlgorithmObservationSequence where Element: SettledVisit {
+    /// The graph that produced the visits.
+    associatedtype SearchedGraph: IncidenceGraph<Element.Vertex, Element.Edge>
+    /// The original graph, including any views applied before searching.
+    var searchedGraph: SearchedGraph { get }
+}
+
+extension BreadthFirstSearch: SettledSearch {
+    /// The graph used for this breadth-first search.
+    public var searchedGraph: Graph { graph }
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension Dijkstra: SettledSearch {
+        /// The graph used for this Dijkstra search.
+        public var searchedGraph: Graph { graph }
+    }
+#endif
+
+extension ObservedAlgorithm: SettledSearch where Base: SettledSearch {
+    /// The graph of the observed search.
+    public var searchedGraph: Base.SearchedGraph { base.searchedGraph }
+}
+
+extension SettledPaths {
+    /// Advances the shared search only until the destination settles or the search ends.
+    public func distance(to destination: Key) -> Value { self[destination] }
+}
+
+extension SettledPaths where Search: SettledSearch {
+    /// Settles the destination if necessary and reconstructs its path in the original graph.
+    public func path(to destination: Key) -> Path<Key, Edge>? {
+        path(to: destination, in: search.searchedGraph)
+    }
+}

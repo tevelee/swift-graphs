@@ -55,3 +55,38 @@ import Testing
         }
     }
 #endif
+
+@Test func boundBreadthFirstQueriesShareOneIterator() {
+    var visits: [Int] = []
+    let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 3)])
+    let index = graph.search(from: 0, using: .bfs().observing(.vertexExamined) { visits.append($0) }).settledPaths()
+    #expect(index.distance(to: 1) == 1)
+    #expect(visits == [0, 1])
+    #expect(index.path(to: 2)?.vertices == [0, 1, 2])
+    #expect(visits == [0, 1, 2])
+    #expect(index.path(to: 0)?.edges.isEmpty == true)
+    #expect(index.distance(to: 1) == 1)
+    #expect(visits == [0, 1, 2])
+    #expect(index.path(to: 4) == nil)
+    #expect(index.distance(to: 3) == 3)
+    #expect(visits == [0, 1, 2, 3])
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func observedDijkstraResumesWithItsTentativeDistances() {
+        var visits: [Int] = []
+        let graph = InlineGraph(edges: [(0, 2), (0, 1), (1, 2), (2, 3)])
+        let index = graph.search(
+            from: 0,
+            using: .dijkstra(weight: .edge { $0.source == 0 && $0.destination == 2 ? UInt(45) : 10 })
+                .observing(.vertexExamined) { visits.append($0) }
+        ).settledPaths()
+        #expect(index.distance(to: 1) == 10)
+        #expect(visits == [0, 1])
+        #expect(index.path(to: 2)?.vertices == [0, 1, 2])
+        #expect(index.distance(to: 2) == 20)
+        #expect(visits == [0, 1, 2])
+        #expect(index.path(to: 3)?.vertices == [0, 1, 2, 3])
+        #expect(visits == [0, 1, 2, 3])
+    }
+#endif
