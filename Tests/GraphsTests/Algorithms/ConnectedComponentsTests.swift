@@ -4,6 +4,14 @@
 
     struct ConnectedComponentsTests {
 
+        @Test func partitionIndicesPreserveEmptyGroupsAndTheLastAssignment() {
+            let groups = [[5, 6], [], [6, 8]]
+            let expected = [5: 0, 6: 2, 8: 2]
+            #expect(ConnectedComponentsResult(components: groups).vertexToComponent == expected)
+            #expect(StronglyConnectedComponentsResult(components: groups).vertexToComponent == expected)
+            #expect(CommunityDetectionResult(communities: groups).vertexToCommunity == expected)
+        }
+
         @Test func incomingEdgeJoinsBothVerticesInOneWeakComponent() {
             var graph = AdjacencyList()
             let sink = graph.addVertex()
