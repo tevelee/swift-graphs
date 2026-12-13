@@ -54,6 +54,53 @@
             }
         }
 
+        /// The signed result can fit even when a cycle or a reweighted route exceeds Int8.max.
+        @Test func signedIntegerDistancesMatchWideReference() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(weights: -128 ... 127), GraphGen.vertex, GraphGen.vertex) { spec, a, b in
+                let reference = spec.vertices.map { spec.boundedWalks(from: $0, weight: { $0.weight }) }
+                guard reference.allSatisfy({ !$0.negativeCycle && $0.cost.compactMap { $0 }.allSatisfy { Int8(exactly: $0) != nil } }) else { return }
+                let s = a % spec.vertexCount
+                let t = b % spec.vertexCount
+                let built = Built(spec)
+                let graph = built.graph
+                let source = built.vertices[s]
+                let target = built.vertices[t]
+                let weight = CostDefinition<AdjacencyList, Int8> { edge, _ in Int8(spec.arcs[built.id(edge)].weight) }
+                let expected = reference[s].cost[t].map { Cost.finite(Int8($0)) } ?? .infinite
+                let wanted = reference[s].cost[t].map { ".finite(\($0))" } ?? ".infinite"
+                func check(_ actual: Cost<Int8>?, _ call: String) {
+                    verify(
+                        actual == expected,
+                        else: Counterexample(
+                            summary: "Signed distance disagrees with the wide reference",
+                            call: call,
+                            spec: spec,
+                            expected: wanted,
+                            actual: String(describing: actual),
+                            assertion: "result == \(wanted)",
+                            steps: ["let weight = CostDefinition<AdjacencyList, Int8> { edge, graph in Int8(graph[edge].weight) }"]
+                        )
+                    )
+                }
+                check(
+                    graph.shortestPaths(from: source, using: .bellmanFord(weight: weight)).distance(to: target),
+                    "graph.shortestPaths(from: v[\(s)], using: .bellmanFord(weight: weight)).distance(to: v[\(t)])"
+                )
+                check(
+                    graph.shortestPaths(from: source, using: .spfa(weight: weight)).distance(to: target),
+                    "graph.shortestPaths(from: v[\(s)], using: .spfa(weight: weight)).distance(to: v[\(t)])"
+                )
+                check(
+                    graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight)).distance(from: source, to: target),
+                    "graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight)).distance(from: v[\(s)], to: v[\(t)])"
+                )
+                check(
+                    graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distance(from: source, to: target),
+                    "graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distance(from: v[\(s)], to: v[\(t)])"
+                )
+            }
+        }
+
         /// Uniform-cost search visits each reachable vertex once, in nondecreasing distance, and each visit's
         /// distance and route match the reference.
         @Test func uniformCostSearchVisitsByDistance() async {
