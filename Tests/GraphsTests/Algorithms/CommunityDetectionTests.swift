@@ -34,6 +34,24 @@
             #expect(a != c)
         }
 
+        @Test(arguments: [2, 3, 5])
+        func largeResolutionKeepsRepresentableModularityFinite(_ count: Int) {
+            var graph = AdjacencyList()
+            for _ in 0 ..< count {
+                let vertex = graph.addVertex()
+                graph.addEdge(from: vertex, to: vertex)
+            }
+            // Each singleton has one internal arc and a 1/count share of each volume.
+            let resolution = Double.greatestFiniteMagnitude
+            let expected = 1 - resolution / Double(count)
+            let directed = graph.detectCommunities(using: .louvain(resolution: resolution))
+            let undirected = graph.undirected().detectCommunities(using: .louvain(resolution: resolution))
+            for result in [directed, undirected] {
+                #expect(result.communities.count == count)
+                #expect(abs(result.modularity / expected - 1) < 1e-14)
+            }
+        }
+
         @Test func modularityOfSingleEdgePartition() {
             var graph = AdjacencyList()
             let a = graph.addVertex()
