@@ -1,0 +1,25 @@
+// swift-tools-version: 6.0
+import CompilerPluginSupport
+import PackageDescription
+
+let package = Package(
+    name: "GraphFields",
+    platforms: [.macOS(.v10_15), .iOS(.v13), .watchOS(.v6), .tvOS(.v13)],
+    products: [.library(name: "GraphFields", targets: ["GraphFields"])],
+    dependencies: [
+        .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "600.0.0"),
+        .package(name: "Graphs", path: ".."),
+    ],
+    targets: [
+        .macro(
+            name: "FieldMacros",
+            dependencies: [
+                .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+            ]
+        ),
+        .target(name: "GraphFields", dependencies: ["FieldMacros"]),
+        .testTarget(name: "GraphFieldsTests", dependencies: ["GraphFields", .product(name: "Graphs", package: "Graphs")]),
+    ]
+)
