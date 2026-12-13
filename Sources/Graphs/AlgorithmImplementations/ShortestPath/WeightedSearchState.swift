@@ -15,6 +15,15 @@
         }
     }
 
+    extension Cost where Weight: AdditiveArithmetic & Comparable {
+        // A nonnegative step can overflow even when every simple path fits, for example
+        // when relaxing the return edge of a cycle. Keep signed decreases unchanged.
+        @inlinable
+        func addingPathWeight(_ weight: Weight) -> Self {
+            weight < .zero ? self + weight : addingNonnegative(weight)
+        }
+    }
+
     /// The two iterators publish distinct public event types at the same transitions.
     @usableFromInline
     protocol WeightedSearchEvent {

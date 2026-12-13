@@ -131,7 +131,7 @@
                     guard case .finite(let prefix)? = rows[sourceIndex].distances[intermediate] else { continue }
                     for destination in vertices {
                         guard case .finite(let suffix)? = through.distances[destination] else { continue }
-                        let distance = Cost.finite(prefix + suffix)
+                        let distance = Cost.finite(prefix).addingPathWeight(suffix)
                         if rows[sourceIndex].improve(to: destination, distance: distance, via: through.predecessors[destination, default: nil]) {
                             observation?.receive(.distanceUpdated(.init(source: vertices[sourceIndex], destination: destination, distance: distance)))
                         }
