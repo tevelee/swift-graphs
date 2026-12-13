@@ -63,16 +63,11 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
     @inlinable
     public init() {}
 
-    /// Checks if the graph is bipartite using DFS.
-    ///
-    /// - Parameters:
-    ///   - graph: The graph to check
-    ///   - observation: An optional observation of the algorithm progress
-    /// - Returns: `true` if the graph is bipartite, `false` otherwise
-    @inlinable
-    public func isBipartite(
+    /// Colors vertices in traversal order and reports conflicts on the original edges.
+    public func color(
         in graph: Graph,
-        observation: AlgorithmObservation<Event>?
+        observation: AlgorithmObservation<Event>?,
+        assign: (Vertex, BipartitePartition) -> Void
     ) -> Bool {
         typealias WeakGraph = WeakIncidenceGraph<Graph>
         var forest = DepthFirstSearch<WeakGraph>.Forest(graph: WeakGraph(graph), observation: nil)
@@ -91,6 +86,7 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
                 guard case .discovered(let vertex, _, let depth) = step else { continue }
                 let color = depth.isMultiple(of: 2) ? 1 : 2
                 colors[vertex] = color
+                assign(vertex, color == 1 ? .left : .right)
                 observation?.receive(.colorAssigned(.init(vertex: vertex, color: color)))
                 observation?.receive(.vertexExamined(vertex))
             }

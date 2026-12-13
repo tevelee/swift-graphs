@@ -96,67 +96,6 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// - Complexity: O(V + E)
     @inlinable
     public func bipartition() -> (left: [VertexDescriptor], right: [VertexDescriptor])? {
-        var members: [VertexDescriptor] = []
-        var position: [VertexDescriptor: Int] = [:]
-        for vertex in vertices() where position[vertex] == nil {
-            position[vertex] = members.count
-            members.append(vertex)
-        }
-
-        // The vertex at position `p` has its successors at `successorStart[p] ..< successorStart[p + 1]`.
-        // Flat arrays of positions avoid an array and repeated hashing for each vertex.
-        var successorPositions: [Int] = []
-        var successorStart = [0]
-        for vertex in members {
-            for successor in successors(of: vertex) {
-                guard let target = position[successor] else { return nil }
-                successorPositions.append(target)
-            }
-            successorStart.append(successorPositions.count)
-        }
-
-        // The same layout for predecessors, filled by a counting sort on the edge targets.
-        var predecessorStart = Array(repeating: 0, count: members.count + 1)
-        for target in successorPositions { predecessorStart[target + 1] += 1 }
-        for target in members.indices { predecessorStart[target + 1] += predecessorStart[target] }
-        var predecessorPositions = Array(repeating: 0, count: successorPositions.count)
-        var nextSlot = predecessorStart
-        for source in members.indices {
-            for target in successorPositions[successorStart[source] ..< successorStart[source + 1]] {
-                predecessorPositions[nextSlot[target]] = source
-                nextSlot[target] += 1
-            }
-        }
-
-        var color = [BipartitePartition?](repeating: nil, count: members.count)
-        var order: [Int] = []
-        order.reserveCapacity(members.count)
-        var examined = 0
-
-        // Color each weak component breadth first
-        for root in members.indices where color[root] == nil {
-            color[root] = .left
-            order.append(root)
-
-            while examined < order.count {
-                let current = order[examined]
-                examined += 1
-                let outgoing = successorPositions[successorStart[current] ..< successorStart[current + 1]]
-                let incoming = predecessorPositions[predecessorStart[current] ..< predecessorStart[current + 1]]
-                for neighbor in chain(outgoing, incoming) {
-                    if color[neighbor] == nil {
-                        color[neighbor] = color[current]?.opposite
-                        order.append(neighbor)
-                    } else if color[neighbor] == color[current] {
-                        return nil
-                    }
-                }
-            }
-        }
-
-        return (
-            left: order.filter { color[$0] == .left }.map { members[$0] },
-            right: order.filter { color[$0] == .right }.map { members[$0] }
-        )
+        bipartition(using: .bfs())
     }
 }
