@@ -84,24 +84,7 @@ extension AllPairsShortestPaths: Sendable where Vertex: Sendable, Edge: Sendable
 extension AllPairsShortestPaths {
     /// One source's distances and the edges that realize them.
     @usableFromInline
-    internal struct Row {
-        @usableFromInline var distances: [Vertex: Cost<Weight>]
-        @usableFromInline var predecessors: [Vertex: Edge?] = [:]
-
-        @inlinable
-        init(source: Vertex, unreachable: [Vertex: Cost<Weight>]) {
-            distances = unreachable
-            distances[source] = .finite(.zero)
-        }
-
-        @inlinable
-        mutating func improve(to destination: Vertex, distance: Cost<Weight>, via edge: @autoclosure () -> Edge?) -> Bool {
-            guard distance < (distances[destination] ?? .infinite) else { return false }
-            distances[destination] = distance
-            predecessors[destination] = edge()
-            return true
-        }
-    }
+    internal typealias Row = (distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?])
 
     @inlinable
     internal init(vertices: [Vertex], rowAt: (Int, Vertex) -> Row?) {

@@ -17,7 +17,7 @@
         @inlinable
         func improvement(from source: Vertex, to destination: Vertex, weight: Weight) -> RelaxationDistance<Weight>? {
             guard let start = distance(to: source), costs[destination] != nil else { return nil }
-            let candidate = start.adding(weight)
+            let candidate = start + RelaxationDistance(weight)
             if let previous = distance(to: destination), previous <= candidate { return nil }
             return candidate
         }
@@ -38,17 +38,13 @@
         /// destination after V − 1 passes witnesses a reachable negative cycle.
         @inlinable
         func relaxDistances<Weight: AdditiveArithmetic & Comparable>(
-            _ distances: inout [VertexDescriptor: Cost<Weight>],
+            _ labels: inout RelaxationLabels<VertexDescriptor, Weight>,
             along edges: [(source: VertexDescriptor, edge: EdgeDescriptor, destination: VertexDescriptor)],
             weight: (EdgeDescriptor) -> Weight,
             relaxed: (EdgeDescriptor, VertexDescriptor, Cost<Weight>) -> Void = { _, _, _ in },
             unchanged: (EdgeDescriptor) -> Void = { _ in },
             passCompleted: (Int) -> Void = { _ in }
         ) -> EdgeDescriptor? {
-            var labels = RelaxationLabels<VertexDescriptor, Weight>()
-            swap(&labels.costs, &distances)
-            defer { swap(&labels.costs, &distances) }
-
             for pass in 0 ..< max(0, vertexCount - 1) {
                 var improved = false
                 for (source, edge, end) in edges {

@@ -58,7 +58,7 @@
         @Test func signedIntegerDistancesMatchWideReference() async {
             await propertyCheck(count: iterations, input: GraphGen.graph(weights: -128 ... 127), GraphGen.vertex, GraphGen.vertex) { spec, a, b in
                 let reference = spec.vertices.map { spec.boundedWalks(from: $0, weight: { $0.weight }) }
-                guard reference.allSatisfy({ !$0.negativeCycle && $0.cost.compactMap { $0 }.allSatisfy { Int8(exactly: $0) != nil } }) else { return }
+                guard !reference.contains(where: { $0.negativeCycle }) else { return }
                 let s = a % spec.vertexCount
                 let t = b % spec.vertexCount
                 let built = Built(spec)
@@ -66,8 +66,9 @@
                 let source = built.vertices[s]
                 let target = built.vertices[t]
                 let weight = CostDefinition<AdjacencyList, Int8> { edge, _ in Int8(spec.arcs[built.id(edge)].weight) }
-                let expected = reference[s].cost[t].map { Cost.finite(Int8($0)) } ?? .infinite
-                let wanted = reference[s].cost[t].map { ".finite(\($0))" } ?? ".infinite"
+                let exact = reference[s].cost[t].flatMap(Int8.init(exactly:))
+                let expected = exact.map(Cost.finite) ?? .infinite
+                let wanted = exact.map { ".finite(\($0))" } ?? ".infinite"
                 func check(_ actual: Cost<Int8>?, _ call: String) {
                     verify(
                         actual == expected,

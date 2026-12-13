@@ -146,11 +146,9 @@
                 observation?.receive(.intermediateVertexCompleted(k))
             }
 
-            return AllPairsShortestPaths(vertices: vertices) { i, source in
+            return AllPairsShortestPaths(vertices: vertices) { i, _ in
                 let costs = Dictionary(uniqueKeysWithValues: zip(vertices, distances[i].map { $0?.cost ?? .infinite }))
-                var row = AllPairsShortestPaths<Vertex, Edge, Weight>.Row(source: source, unreachable: costs)
-                row.predecessors = predecessors[i]
-                return row
+                return (costs, predecessors[i])
             }
         }
     }
