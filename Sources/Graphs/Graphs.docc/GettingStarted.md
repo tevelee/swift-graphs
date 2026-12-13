@@ -50,8 +50,22 @@ The first route goes straight to the airport. The faster route prints `Center â†
 - **Least time** uses Dijkstra from the Pathfinding trait. `.value { $0 }` reads the travel time directly. The `UInt` type guarantees that every time is nonnegative.
 - **Only the distance** uses `unweightedDistance(from:to:)` for steps or `shortestDistance(from:to:using:)` for a chosen strategy.
 
+## Choose the result you need
+
+| You want | Start with |
+| --- | --- |
+| A yes or no answer about reachability | `graph.unweightedDistance(from: start, to: goal) != nil` |
+| All reachable vertices | `graph.reachableVertices(from: start)` |
+| Vertices and edges in traversal order | `graph.traverse(from: start)` |
+| Visits you can stop consuming early | `graph.search(from: start)` |
+| One route | `graph.shortestPath(from: start, to: goal)` |
+| A distance to each reachable vertex | `graph.unweightedDistances(from: start)` |
+
+Traversal and lazy search default to DFS. The unweighted route and distance calls use BFS. Pass `using:` when you want to configure an algorithm. The operation narrows the choices, so `.bfs()` produces visits for `search` and a traversal result for `traverse`.
+
 ## Where to go next
 
+- <doc:ReusingResults> shows how to answer the next passenger without starting over.
 - <doc:Recipes> covers routes, build order, matching and planarity.
 - <doc:ChoosingGraphType> helps you reuse identifiers, store properties or generate neighbors as needed.
 - <doc:GraphConcepts> explains incoming edges, undirected views and connectivity.

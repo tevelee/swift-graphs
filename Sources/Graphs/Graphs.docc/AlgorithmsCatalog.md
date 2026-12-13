@@ -12,6 +12,8 @@ The examples use the current checkout. Short excerpts share values from the surr
 
 Unweighted queries are core. Enable Pathfinding for weighted strategies, including Dial and Dijkstra. Grid examples also use GridGraph.
 
+For one destination, start with `shortestPath(from:to:)` or add `weight:` for Dijkstra. Use `using:` to choose or observe a strategy. For many queries, see <doc:ReusingResults> before choosing an all-pairs algorithm.
+
 ### Nonnegative weights
 
 Dijkstra, uniform cost search, A*, Yen and contraction hierarchies can return a wrong route when a weight is negative. They accept only a ``NonnegativeWeight``, so the compiler rejects a plain `Int` or `Double`. Unsigned integers work as they are. Mark any other weight with `.nonnegative(…)`:
@@ -27,7 +29,7 @@ The mark is your promise that no weight is negative. It checks each weight that 
 enum Toll: EdgeProperty { static let defaultValue = Nonnegative(0.0) }
 ```
 
-Either way, distances keep the original type.
+Either way, distances keep the original type. Choose an integer type wide enough for a whole route. For example, two `UInt8` fares of 200 each fit individually, but their sum does not. Dijkstra skips that detour. If no representable route remains, a distance lookup can return `nil`. Use `.value { UInt($0) }` to widen a keyed graph’s unsigned fares before the search.
 
 ### Unweighted routes and distances
 
@@ -72,10 +74,11 @@ let sameMinutes = routes.shortestDistances(from: depot, using: .dijkstra(weight:
 
 Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The dictionary includes the source at zero. Pass an initially nil vertex map with `storingIn: &distances` to read results from `distances` after the call. Custom distance strategies conform to ``ShortestDistancesAlgorithm``. A custom breadth-first search can also supply ``BreadthFirstVisit`` results to `unweightedDistances(from:using:)`.
 
-Use `shortestDistance(from:to:using:)` for a single goal. A graph with a vertex list can also save Dijkstra's predecessor edges for repeated queries from one source. A listed but unreachable vertex has infinite distance. A missing vertex has no entry.
+On a graph with a vertex list, use `shortestPaths` when you also need the routes. Both BFS and Dijkstra save predecessor edges. A listed but unreachable vertex has infinite distance. A missing vertex has no entry.
 
 ```swift
-let hops = routes.shortestDistance(from: depot, to: school, using: .bfs())
+let fewestRides = routes.shortestPaths(from: depot, using: .bfs())
+let stations = fewestRides.path(to: school, in: routes)?.vertices
 let saved = routes.shortestPaths(from: depot, using: .dijkstra(weight: .nonnegative(travelTime)))
 let route = saved.path(to: school, in: routes)
 ```
@@ -351,7 +354,7 @@ All built-in strategies publish ``OrbitEvent`` values. Attach `.observing(.verte
 to receive each recorded vertex in walk order. To supply another implementation, conform
 to ``OrbitAlgorithm`` and return an orbit with `Orbit(vertices:cycleStart:)`.
 
-Systematically visit vertices in a specific order.
+Use `traverse(from:)` to collect vertices and edges or `search(from:)` to consume visits lazily. Both default to DFS. Pass `using: .bfs()` for level order. See <doc:ObservingAlgorithms> to share policies, order outgoing edges and limit hops, depth, cost or work.
 
 ### Depth-First Search (DFS)
 
@@ -692,7 +695,16 @@ let mst = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))
 
 Uses the **Optimization** trait.
 
-Compute maximum flow in flow networks.
+Start with `maximumFlow(from:to:capacity:)` for Edmonds–Karp. Use `using:` for another strategy. When the flow is already computed, inspect the saved result without solving the network again.
+
+```swift
+let flow = graph.maximumFlow(from: source, to: sink, capacity: capacity)
+let cut = flow.minimumCut
+let full = flow.saturatedEdges(in: graph)
+let residual = flow.residualGraph(in: graph)
+```
+
+`minimumCut` separates this source from this sink. For the global minimum cut, use `graph.minimumCut(using:)`. A saturated edge has no remaining forward capacity and can lie outside the cut. In the residual graph, each arc identifies the original edge. A reverse arc records how much existing flow can be undone. Pass the original graph so its edge descriptors still identify the same pipes.
 
 ### Ford-Fulkerson Method
 

@@ -40,6 +40,12 @@ let algorithm = BFSTraversal<AdjacencyList>()
     }
 ```
 
+## Choose the operation before configuring it
+
+- Use `traverse(from:)` to collect the visited vertices and edges. Use `search(from:)` for a lazy sequence of visits. Both default to depth-first order.
+- Use `shortestPath(from:to:)` for a route. It defaults to breadth-first search. Add `weight:` for Dijkstra or `using:` to pick and observe a strategy.
+- Use a graph view when every operation should see the same restriction. Use `.excluding([closed])` or `.allowingTraversal { from, to in … }` to restrict one strategy. An observer records events without deciding which steps to take.
+
 ## Composition
 
 Attach multiple observations by chaining `observing`. Handlers run
@@ -51,8 +57,14 @@ let algorithm = BFSTraversal<AdjacencyList>()
     .observing { logger.log($0) }
 ```
 
-Composition is implemented once by `AlgorithmObservation`; individual
-algorithms only define their event vocabulary and emission sites.
+If multiple runs share the same event type, name the handler once. Applying an observation to a strategy preserves the handler across executions. Each execution gets fresh search state.
+
+```swift
+let metrics = AlgorithmObservation<BFSSearch<AdjacencyList>.Event> { event in
+    print(event)
+}
+let visits = graph.search(from: source, using: .bfs().observing(metrics))
+```
 
 ## Observation and decisions
 
@@ -89,24 +101,42 @@ semantics. Evaluation stops at the first `false` result.
 
 ### Reusing endpoint policies
 
-A `TraversalPolicy` checks the current vertex and proposed destination. A rejected
-step leaves other routes to the same destination available. The initial source
-does not need to pass the predicate.
+A ``TraversalPolicy`` checks the current vertex and proposed destination. A rejected step leaves other routes to the same destination available. The initial source can still be visited even when it is excluded as a destination.
+
+Run `swift run SearchLimits` to apply the same road closure to three searches. The weighted example uses the Pathfinding trait.
+
+@Snippet(path: "Graphs/Snippets/SearchLimits")
+
+Use `.excluding(["Bridge"])` directly for a single search. Compose reusable rules with `policy.allowing { from, to in … }`. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. Dijkstra, uniform-cost search and A* check endpoint policies before evaluating an edge weight. Observers see rejected candidates as unrelaxed edges.
+
+### Choose a limit
+
+| Question | Modifier on the strategy passed to `search` | What it bounds |
+| --- | --- | --- |
+| Which vertices are at most three steps away? | `.bfs().withinHops(3)` | Shortest allowed hop count |
+| How deep can this DFS branch go? | `.dfs().withinDepth(3)` | Depth of the current search tree |
+| Which trips cost at most 30? | `.dijkstra(weight: cost).withinCost(30)` | Accumulated cost, also available on uniform-cost search and A* |
+| How many vertices may enter the search? | `.stoppingAfterDiscovering(100)` | BFS and DFS discoveries, including the source |
+| How much work may the search do? | `.stoppingAfterExpanding(100)` | Vertex examinations in BFS, DFS, Dijkstra, uniform-cost search and A* |
+
+DFS leaves finished vertices closed even if a shorter route appears later. Use `depthLimitedDFS(maxDepth:)` for a traversal that revisits such vertices. A BFS discovery limit lets the existing queue drain. An expansion limit can leave discovered vertices unexamined. DFS examines vertices on discovery, so its two budgets coincide. Reopened vertices consume another expansion.
+
+For a generic helper, constrain the strategy to ``TraversalConfigurable`` for endpoint rules, ``DiscoveryLimitConfigurable`` or ``ExpansionLimitConfigurable`` for work budgets, or ``CostLimitConfigurable`` for accumulated cost.
+
+Each iterator gets a fresh budget. Zero discoveries or expansions means no visits. A zero hop or depth limit still includes the source. Repeated limits of the same kind use the tighter bound. Use `prefix(_:)` when you only need to limit the number of results consumed. One visit can require examining many edges.
+
+The graph operation determines which modifiers are available. For example, to find a route under a cost limit, use `graph.search(from: start, using: .dijkstra(weight: cost).withinCost(30)).settledPaths().path(to: goal)`. See <doc:ReusingResults> to keep the search for more queries.
+
+### Break ties consistently
+
+When two routes have the same number of hops, BFS chooses the first one it discovers. Sort outgoing edges in a view to control that choice. With the roads above, alphabetical order places Bridge before Park.
 
 ```swift
-let rules = TraversalPolicy<String>.excluding(["Closed"]).allowing { from, to in
-    from != "Park" || to != "Market"
-}
-let nearby = roads.search(from: "Home", using: .bfs().applying(rules).withinHops(3))
-let route = roads.search(from: "Home", using: .dijkstra(weight: .unit).applying(rules))
+let ordered = roads.orderingOutgoingEdges { $0.destination < $1.destination }
+let viaBridge = ordered.shortestPath(from: "Home", to: "Market")
 ```
 
-BFS bounds the number of hops along a shortest allowed route. For DFS,
-`withinDepth(_:)` caps the depth of the current search tree. A finished vertex
-stays finished even if a shorter route appears later. Use
-`depthLimitedDFS(maxDepth:)` for a traversal that revisits such vertices.
-Dijkstra, uniform-cost search and A* check endpoint policies before evaluating
-an edge weight. Observers see rejected candidates as unrelaxed edges.
+The sort is stable and preserves parallel edges. A row of degree d costs O(d log d) per access. Use `ordered.memoized(capacity: 128)` to reuse sorted rows across searches.
 
 ## Lazy algorithms
 

@@ -40,13 +40,14 @@
 
     let route = streets.shortestPath(from: home, to: school, weight: .property(\.minutes))
     if let route {
-        let names = route.edges.map { streets[$0].name }
-        let minutes = route.edges.reduce(0) { $0 + streets[$1].minutes }
+        let names = route.edges.map(streets.edgeMap(of: \.name))
+        let minutes = route.total(using: streets.edgeMap(of: \.minutes))
         print(names.joined(separator: " → "))  // Oak Lane → Park Walk
         print(minutes)  // 4
     }
     // snippet.hide
-    precondition(route?.edges.map { streets[$0].name } == ["Oak Lane", "Park Walk"])
+    precondition(route?.total(using: streets.edgeMap(of: \.minutes)) == 4)
+    precondition(route?.edges.map(streets.edgeMap(of: \.name)) == ["Oak Lane", "Park Walk"])
     precondition(route?.edges.map { streets[$0][Name.self] } == ["Oak Lane", "Park Walk"])
     precondition(route?.edges.map { streets[$0][Minutes.self] } == [3, 1])
 #endif

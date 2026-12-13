@@ -226,8 +226,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         MemoizedGraph(self, capacity: capacity)
     }
 
-    /// Returns a memoized view of this graph that caches each vertex's outgoing edges on first
-    /// access, so repeated queries for the same vertex skip the underlying computation.
+    /// Caches incidence rows by vertex across searches. Use `memoized(capacity:)` to limit retained rows.
+    /// To reuse an actual search, call `settledPaths()` on a BFS or Dijkstra sequence instead.
     @inlinable
     public func memoized() -> MemoizedGraph<Self> {
         MemoizedGraph(self)

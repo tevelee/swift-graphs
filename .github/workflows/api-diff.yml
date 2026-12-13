@@ -1,42 +1,48 @@
 name: Public API changes
 
-on: pull_request
+on:
+  workflow_call:
+    inputs:
+      compare:
+        description: Whether the PR changes the library or package manifest
+        required: true
+        type: boolean
 
 permissions:
   contents: read
 
-concurrency:
-  group: api-diff-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   compare:
-    runs-on: macos-26
-    timeout-minutes: 25
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     continue-on-error: true
     outputs:
       has_changes: ${{ steps.diff.outputs.has_changes }}
       report: ${{ steps.summary.outputs.report }}
     steps:
-      # Compare the prospective merge with its exact base, including on forks.
       - uses: actions/checkout@v7
         with:
+          # Link declaration coordinates to the PR's three-dot diff.
+          fetch-depth: ${{ inputs.compare && '0' || '1' }}
           persist-credentials: false
-      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        if: inputs.compare
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          path: .build/api-base
-          persist-credentials: false
-      - uses: ./.github/actions/setup-xcode
-        with:
-          xcode-version: "26.4"
+          pattern: api-diff-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/api-results
 
-      - name: Test the API comparison
-        run: python3 -B .github/api-diff/test_api_diff.py
-
-      - name: Compare default and all traits
+      - name: Combine default and all traits
         id: diff
-        run: python3 .github/api-diff/api_diff.py .build/api-base . --github-output "$GITHUB_OUTPUT" > "$RUNNER_TEMP/api.md"
+        env:
+          COMPARE: ${{ inputs.compare }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          args=(report --github-output "$GITHUB_OUTPUT")
+          if [[ "$COMPARE" == true ]]; then
+            args+=(--results "$RUNNER_TEMP/api-results" --pull-request "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$PR" "$GITHUB_SHA")
+          fi
+          python3 -B .github/api-diff/snapshots.py "${args[@]}" > "$RUNNER_TEMP/api.md"
 
       - name: Summarize public API changes
         id: summary

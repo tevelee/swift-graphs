@@ -5,6 +5,6 @@ extension Path {
     }
     /// Sums an edge property over the path, counting repeated edges each time.
     public func total<Value: AdditiveArithmetic>(using values: some PropertyMap<Edge, Value>) -> Value {
-        edges.reduce(.zero) { $0 + values[$1] }
+        edges.sum(of: values)
     }
 }

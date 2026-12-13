@@ -14,7 +14,7 @@
 
 **An extensible library of graph types and algorithms for Swift.** Find shortest paths, resolve dependencies, and optimize assignments. Choose from built-in representations such as grids and adjacency lists, or use Swift protocols to bring the same algorithms to your own types.
 
-[Install](#installation) · [Compare routes](#one-timetable-three-routes) · [API showcase](#api-showcase) · [Choose a graph](#choose-a-graph) · [Algorithm catalog](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md) · [API reference](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
+[Install](#installation) · [Compare routes](#one-timetable-three-routes) · [Reuse results](#reuse-results-across-calls) · [API showcase](#api-showcase) · [Choose a graph](#choose-a-graph) · [Algorithm catalog](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md) · [API reference](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
 
 ## Quick start
 
@@ -40,6 +40,7 @@ Pick a representation that fits your data. Follow a link to see it in a runnable
 | [Train services](#one-timetable-three-routes) | `InlineGraph` | `trips.filterVertices { $0 != "Junction" }` |
 | [A maze with walls](#navigate-a-maze) | `GridGraph` | `GridGraph.cells(in: map) { $0 != "#" }` |
 | [A street map you edit](#build-a-street-map) | `AdjacencyList` | `streets.addEdge(from: home, to: park)` |
+| [Roads with distances](#api-showcase) | `WeightedGraph` | `roads.shortestPath(from: "SF", to: "LA", weight: .value)` |
 | [Module IDs and versions](#build-independent-modules-in-parallel) | `KeyedGraph` | `modules.reversed().reachableVertices(from: "Core")` |
 | [A rule for legal moves](#change-one-letter-at-a-time) | `LazyIncidenceGraph` | `ladder.shortestPath(from: "cold", to: "warm")` |
 | [Direct flight routes](#count-flights-or-routes) | `AdjacencyMatrix` | `routes.edge(from: origin, to: destination)` |
@@ -127,8 +128,8 @@ streets.addEdge(from: park, to: school) { $0.name = "Park Walk" }
 
 let route = streets.shortestPath(from: home, to: school, weight: .property(\.minutes))
 if let route {
-    let names = route.edges.map { streets[$0].name }
-    let minutes = route.edges.reduce(0) { $0 + streets[$1].minutes }
+    let names = route.edges.map(streets.edgeMap(of: \.name))
+    let minutes = route.total(using: streets.edgeMap(of: \.minutes))
     print(names.joined(separator: " → "))  // Oak Lane → Park Walk
     print(minutes)  // 4
 }
@@ -138,7 +139,7 @@ High Street takes eight minutes. **Oak Lane → Park Walk** takes four because P
 
 **[Property maps](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md)** let algorithms look up values by vertex or edge ID. You can store travel times on the graph, read them from an external dictionary, or compute them on demand. A mutable property map also lets an algorithm write results, such as distances, directly into your own storage.
 
-[Run the street map](Snippets/EdgeMinutes.swift) · `swift run EdgeMinutes` · [Save the graph and its properties](#custom-properties-and-serialization)
+[Run the street map](Snippets/EdgeMinutes.swift) · [Combine fares and fees](Snippets/FareMaps.swift) · [Generate field accessors](Macros/README.md) · [Save the graph and its properties](#custom-properties-and-serialization)
 
 ## One timetable, three routes
 
@@ -205,6 +206,29 @@ The observer prints `Center`, `Harbor`, then `Airport`. The direct train wins. T
 
 [More ways to read costs](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md#choose-a-cost-by-where-the-data-lives) · [Observe algorithm events](Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md)
 
+## Reuse results across calls
+
+A passenger asks about Junction, then the airport. Keep a single Dijkstra search and let each request advance it as far as necessary.
+
+```swift
+let routes = trips.search(from: "Center", using: .dijkstra(weight: .edge(\.minutes)))
+    .settledPaths()
+
+let junction = routes.distance(to: "Junction")  // 10
+let settled = routes.hasReached("Airport")     // false
+let airport = routes.distance(to: "Airport")    // 25
+```
+
+The distance and predecessor edges are now saved. Use `routes.path(to: "Airport")` to reconstruct a route. If the same routes appear on screen repeatedly, keep the completed paths too.
+
+```swift
+let paths = routes.paths().memoized(capacity: 8)
+let first = paths["Airport"]
+let again = paths["Airport"]  // Reuses the vertex and edge arrays.
+```
+
+For a departures board covering every stop, prefer `shortestPaths(from:using:)` up front. Keep the timetable stable while using saved results. [Run the example](Snippets/ReuseRoutes.swift) or [compare cache lifetimes and invalidation](Sources/Graphs/Graphs.docc/Concepts/ReusingResults.md).
+
 ## API showcase
 
 **Which way would you drive from San Francisco to Denver?** The highlighted route saves 15 miles over the route with the fewest stops. Every route shares the same bottleneck. The numbers on the roads are miles.
@@ -223,25 +247,23 @@ flowchart LR
 
 [Traversal and views](#traversal-and-views) · [Shortest paths](#shortest-paths-and-alternatives) · [Connectivity](#connectivity-and-dependencies) · [Spanning trees and flow](#spanning-trees-cuts-and-flow) · [Network analysis](#coloring-cliques-and-centrality) · [Graph models](#graph-models-and-products)
 
-[Run the full network](Snippets/CityNetwork.swift) with `swift run --traits Full CityNetwork`. **`KeyedGraph` uses city names as vertex IDs.** Each one-way road stores its length in miles. The examples below share this network.
+[Run the full network](Snippets/CityNetwork.swift) with `swift run --traits Full CityNetwork`. **`WeightedGraph` uses city names as vertex IDs.** Each one-way road stores its length in miles. The examples below share this network.
 
 ```swift
 import Graphs
 
-typealias Network = KeyedGraph<String, Void, UInt>
-var roads = Network()
-for city in ["SF", "LA", "San Diego", "Vegas", "Phoenix", "Denver"] {
-    roads[city] = ()
+typealias Network = WeightedGraph<String, UInt>
+let roads = Network {
+    ("SF", "LA", 380)
+    ("SF", "Vegas", 570)
+    ("LA", "San Diego", 120)
+    ("LA", "Vegas", 270)
+    ("San Diego", "Phoenix", 355)
+    ("Vegas", "Phoenix", 300)
+    ("Phoenix", "Denver", 600)
 }
-roads.addEdge(from: "SF", to: "LA", value: 380)
-roads.addEdge(from: "SF", to: "Vegas", value: 570)
-roads.addEdge(from: "LA", to: "San Diego", value: 120)
-roads.addEdge(from: "LA", to: "Vegas", value: 270)
-roads.addEdge(from: "San Diego", to: "Phoenix", value: 355)
-roads.addEdge(from: "Vegas", to: "Phoenix", value: 300)
-roads.addEdge(from: "Phoenix", to: "Denver", value: 600)
 
-let miles = CostDefinition<Network, UInt>.value { $0 }
+let miles = CostDefinition<Network, UInt>.value
 ```
 
 ### Traversal and views
@@ -381,23 +403,22 @@ print(tree.edgeCount, tree.totalWeight)  // 5 1670
 if let cut { print(cut.cutWeight) }  // 1
 ```
 
-Now give each road capacity for ten trucks per day. All traffic into Denver shares one final leg. The maximum flow is ten trucks, and the cheapest way to send four trucks uses 5,820 truck-miles.
+Now give each road capacity for ten trucks per day. All traffic into Denver shares one final leg. The saved flow exposes the cut between SF and Denver, the saturated roads and the residual network. The `capacity:` shortcut selects Edmonds–Karp. The maximum flow is ten trucks, and the cheapest way to send four trucks uses 5,820 truck-miles.
 
 ```swift
 // Flow and shipping costs
 let capacity = CostDefinition<Network, Int>.uniform(10)
-let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacityCost: capacity))
-let edmondsKarp = roads.maximumFlow(
-    from: "SF",
-    to: "Denver",
-    using: .edmondsKarp(capacityCost: capacity)
-)
+let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacity: capacity))
+let edmondsKarp = roads.maximumFlow(from: "SF", to: "Denver", capacity: capacity)
 let fordFulkerson = roads.maximumFlow(
     from: "SF",
     to: "Denver",
-    using: .fordFulkerson(capacityCost: capacity)
+    using: .fordFulkerson(capacity: capacity)
 )
-print(trucks.flowValue, trucks.minCutEdges.count)  // 10 1
+let bottleneck = trucks.minimumCut
+let saturated = trucks.saturatedEdges(in: roads)
+let residual = trucks.residualGraph(in: roads)
+print(trucks.flowValue, bottleneck.cutEdges.count)  // 10 1
 
 let shipment = roads.minimumCostFlow(
     from: "SF",

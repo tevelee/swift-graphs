@@ -6,6 +6,19 @@ Learn how to associate data with vertices and edges using the property system.
 
 Swift Graphs separates **graph structure** (connectivity) from **graph data** (attributes). The property system allows you to attach arbitrary data to vertices and edges without modifying the graph structure itself.
 
+## Choose the smallest tool
+
+| What you need | Start here |
+| --- | --- |
+| Read one field once | `streets[edge].minutes` |
+| Minimize that field on an adjacency list | `weight: .property(\.minutes)` |
+| Share one field across several operations | `streets.edgeMap(of: \.minutes)` or `graph.vertexMap(of: \.population)` |
+| Compute a value from a descriptor | `graph.edgeMap { … }` or `graph.vertexMap { … }` |
+| Use an existing cost definition as a map | `graph.costs(cost)` |
+| Keep editable values outside the graph | `graph.makeVertexMap(default:)` or `graph.makeEdgeMap(default:)` |
+
+A key-path map captures the graph value at creation. Recreate it after editing a value-type graph. For a cost that already lives in a map, pass `weight: .map(fares)` directly.
+
 ## Sharing property values across actors
 
 On Swift 6.2 and later, `GraphProperty.Value` requires `Sendable`, and the default adjacency list's vertex and edge property bags conform to `Sendable`. Sharing a graph across actors relies on every stored value satisfying that requirement.
@@ -70,7 +83,8 @@ For one unit per edge, use `.unit`. It supplies `UInt(1)`. For varying costs, ch
 | Where is the cost? | Unsigned or already validated | Signed, known to be nonnegative |
 | --- | --- | --- |
 | A field on the edge itself | `.edge(\.minutes)` | `.nonnegativeEdge(\.minutes)` |
-| The numeric edge value in a keyed graph | `.value { $0 }` | `.nonnegativeValue { $0 }` |
+| The numeric edge value in a keyed graph | `.value` | `.nonnegative(.value)` |
+| A field of a keyed edge record | `.value(\.minutes)` | `.nonnegativeValue(\.minutes)` |
 | A field in an adjacency list's edge properties | `.property(\.minutes)` | `.nonnegativeProperty(\.minutes)` |
 | A separate map | `.map(fares)` | `.nonnegative(.map(fares))` |
 
@@ -78,6 +92,16 @@ For example, `routes.shortestPath(from: a, to: b, weight: .edge(\.minutes))` use
 The field readers accept closures too. For signed data, you guarantee that every cost is zero or greater. Reading a negative cost traps, and an unread negative edge can invalidate the answer.
 To validate when writing, store ``Nonnegative`` values and use the plain `.edge`, `.value` or `.property` reader.
 For negative costs, use Bellman–Ford on a graph with vertex and edge lists.
+
+## Compose fares from existing maps
+
+A return ticket costs twice the single fare, plus one airport fee. Use a closure for a one-off calculation. Keep a map when the same rule drives several queries or another algorithm needs it.
+
+@Snippet(path: "Graphs/Snippets/FareMaps")
+
+`mapValues` transforms one value, `combining` reads two maps at the same key, and `pullback` lets a caller use a different key type. The transformations run on each read. For expensive inputs, `materialized(for:)` reads each distinct requested key once and returns a dictionary. Use `memoized()` instead when the keys arrive over time.
+
+Attach `observingReads` before memoization to measure cache misses. Attach it afterwards to see every read, including hits.
 
 ## Choosing storage for a map
 
@@ -89,7 +113,11 @@ uses the key itself. To supply fresh storage inline, pass
 For another storage layout, implement the read/write subscript of ``MutablePropertyMap``.
 
 For hashable vertices, omit `storingIn:` to get a dictionary. Passing an initial
-map by value also returns a populated map of its concrete type.
+map by value also returns a populated map of its concrete type. Use
+`graph.shortestDistances(from: start, storingIn: .sparse(), using: .bfs())`
+when you need a writable dictionary-backed property map. `.sparse()` starts
+with `nil` for every key. Use `.sparse(default:)` when a different algorithm
+calls for another default.
 
 For edge costs supplied by the caller, a native dictionary can specify just the
 exceptions to a common cost. Here the express link costs 9 and each local link
@@ -240,6 +268,8 @@ Omitting `storingIn:` in this example produces a dictionary. The same
 
 ### Caching repeated reads
 
+See <doc:ReusingResults> for a runnable example of caching paths by origin and destination.
+
 Use `map.memoized()` for a stable, expensive property map with hashable keys. Use `map.memoized(capacity: 32)` to keep the 32 most recently used keys. A cached optional nil counts as a value. Call `invalidate(key)` to discard one entry or `invalidate()` to clear the whole map. Applying `overriding` after memoization lets several scenarios share base values. Applying it first caches the selected scenario.
 
 For a map whose value is a single-source result, each entry can retain a full predecessor tree. Cache hits skip the computation and its algorithm events. Keep each shared cache on one execution context. Call `invalidate()` after changes to shared inputs and rebuild maps that captured an older graph value. Clearing an input cache does not invalidate derived results.
@@ -323,6 +353,25 @@ Run `swift run EdgeMinutes` with the default traits. The fastest route follows O
 @Snippet(path: "Graphs/Snippets/EdgeMinutes")
 
 The computed properties use the same storage as the keys. For example, setting `streets[edge].minutes = 3` updates the value you read with `streets[edge][Minutes.self]`.
+
+### Generate field accessors
+
+For a field that needs only dot syntax and key paths, the optional [GraphFields package](https://github.com/tevelee/swift-graphs/tree/main/Macros) can generate the key and accessors. Add the separate `Macros` package from a local checkout and depend on `GraphFields` alongside `Graphs` with Swift 6.0 or later.
+
+```swift
+import Graphs
+import GraphFields
+
+extension EdgePropertyValues {
+    @EdgeField var minutes: UInt = 1
+}
+
+extension VertexPropertyValues {
+    @VertexField var city: String = ""
+}
+```
+
+Use these declarations in place of manual accessors. Keep explicit property types when serialization needs to name the keys.
 
 ### Storing application records
 
@@ -563,31 +612,9 @@ let uniform = articles.centrality(using: .pageRank())
 let personalized = try articles.centrality(using: .pageRank(personalization: readership))
 ```
 
-### Predecessor Map (Path Reconstruction)
+### Reading saved labels
 
-```swift
-// Store predecessors for path reconstruction
-var predecessors: [VertexID: VertexID] = [:]
-
-// Build during traversal
-for edge in graph.outgoingEdges(of: current) {
-    let neighbor = graph.destination(of: edge)!
-    predecessors[neighbor] = current
-}
-
-// Reconstruct path
-func reconstructPath(to vertex: VertexID) -> [VertexID] {
-    var path: [VertexID] = [vertex]
-    var current = vertex
-    
-    while let pred = predecessors[current] {
-        path.insert(pred, at: 0)
-        current = pred
-    }
-    
-    return path
-}
-```
+If you already computed `shortestPaths(from:using:)`, use `result.path(to: goal, in: graph)` for a route. To consume the labels individually, read `result.distanceMap[goal]` and `result.predecessorMap[goal]`. The predecessor is an edge, so parallel services remain distinguishable. See <doc:ReusingResults>.
 
 ## Performance Considerations
 

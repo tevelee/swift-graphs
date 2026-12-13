@@ -23,3 +23,15 @@ import Testing
     let ids = a.map(\.id) + b.map(\.id) + c.map(\.id) + d.map(\.id) + [5]
     #expect(ids == [1, 2, 3, 4, 5])
 }
+
+@Test func standardSequenceCallsStillInferTheirTypes() {
+    struct City {
+        let name: String
+        let open: Bool
+    }
+    let cities = [City(name: "Rome", open: true), City(name: "Paris", open: false)]
+    let names = cities.filter(\.open).map(\.name)
+    let selected = cities.lazy.filter { $0.open }.map { $0.name }.sorted(by: <)
+    let first = cities.map(\.name).min(by: <)
+    #expect(names == ["Rome"] && selected == names && first == "Paris")
+}

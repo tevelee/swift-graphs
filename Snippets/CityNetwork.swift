@@ -3,20 +3,17 @@
     // snippet.show
     import Graphs
 
-    typealias Network = KeyedGraph<String, Void, UInt>
-    var roads = Network()
-    for city in ["SF", "LA", "San Diego", "Vegas", "Phoenix", "Denver"] {
-        roads[city] = ()
+    typealias Network = WeightedGraph<String, UInt>
+    let roads = Network {
+        ("SF", "LA", 380)
+        ("SF", "Vegas", 570)
+        ("LA", "San Diego", 120)
+        ("LA", "Vegas", 270)
+        ("San Diego", "Phoenix", 355)
+        ("Vegas", "Phoenix", 300)
+        ("Phoenix", "Denver", 600)
     }
-    roads.addEdge(from: "SF", to: "LA", value: 380)
-    roads.addEdge(from: "SF", to: "Vegas", value: 570)
-    roads.addEdge(from: "LA", to: "San Diego", value: 120)
-    roads.addEdge(from: "LA", to: "Vegas", value: 270)
-    roads.addEdge(from: "San Diego", to: "Phoenix", value: 355)
-    roads.addEdge(from: "Vegas", to: "Phoenix", value: 300)
-    roads.addEdge(from: "Phoenix", to: "Denver", value: 600)
-
-    let miles = CostDefinition<Network, UInt>.value { $0 }
+    let miles = CostDefinition<Network, UInt>.value
 
     // Traversal and lazy search
     let breadth = roads.traverse(from: "SF", using: .bfs())
@@ -112,18 +109,17 @@
 
     // Flow and shipping costs
     let capacity = CostDefinition<Network, Int>.uniform(10)
-    let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacityCost: capacity))
-    let edmondsKarp = roads.maximumFlow(
-        from: "SF",
-        to: "Denver",
-        using: .edmondsKarp(capacityCost: capacity)
-    )
+    let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacity: capacity))
+    let edmondsKarp = roads.maximumFlow(from: "SF", to: "Denver", capacity: capacity)
     let fordFulkerson = roads.maximumFlow(
         from: "SF",
         to: "Denver",
-        using: .fordFulkerson(capacityCost: capacity)
+        using: .fordFulkerson(capacity: capacity)
     )
-    print(trucks.flowValue, trucks.minCutEdges.count)  // 10 1
+    let bottleneck = trucks.minimumCut
+    let saturated = trucks.saturatedEdges(in: roads)
+    let residual = trucks.residualGraph(in: roads)
+    print(trucks.flowValue, bottleneck.cutEdges.count)  // 10 1
 
     let shipment = roads.minimumCostFlow(
         from: "SF",
@@ -169,7 +165,10 @@
     precondition(roads.pathCount(from: "SF", to: "Denver") == 3 && longest?.vertices == options.last?.vertices)
     precondition(tree.edgeCount == 5 && tree.totalWeight == 1670 && cut?.cutWeight == 1)
     precondition(prim.totalWeight == tree.totalWeight && boruvka.totalWeight == tree.totalWeight)
-    precondition(trucks.flowValue == 10 && trucks.minCutEdges.count == 1)
+    precondition(trucks.flowValue == 10 && bottleneck.cutEdges.count == 1)
+    precondition(bottleneck.cutWeight == 10 && bottleneck.partitionA.contains("SF"))
+    precondition(bottleneck.cutEdges.allSatisfy(saturated.contains))
+    precondition(residual.edges(from: "Denver", to: "Phoenix").contains { residual[$0].isReverse && residual[$0].capacity == 10 })
     precondition(edmondsKarp.flowValue == trucks.flowValue && fordFulkerson.flowValue == trucks.flowValue)
     precondition(shipment.flowValue == 4 && shipment.totalCost == 5820)
     precondition(colors.isProper && colors.colorCount == 3 && groups.maximalCliqueSize == 3)

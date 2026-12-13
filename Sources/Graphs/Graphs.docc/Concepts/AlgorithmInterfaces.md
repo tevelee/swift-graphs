@@ -6,41 +6,17 @@ Learn how algorithm protocols enable the strategy pattern and how to create cust
 
 Swift Graphs defines **algorithm families as protocols**. This design allows multiple implementations of the same algorithm type, selected at the call site. You can use built-in algorithms or create your own that work seamlessly with all compatible graphs.
 
-## Algorithm Protocol Pattern
+## Choose a strategy at the call site
 
-### The Core Idea
-
-Instead of hard-coding algorithms into graphs, Swift Graphs makes algorithms:
-
-1. **External** - Algorithms are separate types
-2. **Interchangeable** - Multiple implementations of same interface
-3. **Selectable** - Choose at call site
-4. **Generic** - Work with any compatible graph
+Start with the graph operation. For example, `graph.shortestPath(from: start, to: goal)` finds the fewest edges. If a nonnegative edge cost is all you need to supply, use `weight:`. The following calls find the same route.
 
 ```swift
-// ❌ Old approach: Algorithm baked into graph
-class Graph {
-    func dijkstra() -> Path { ... }
-    func aStar() -> Path { ... }
-    // Graph knows about specific algorithms
-}
-
-// ✅ Swift Graphs: Algorithm as parameter
-extension IncidenceGraph {
-    func shortestPath(
-        using algorithm: some ShortestPathAlgorithm  // Inject strategy
-    ) -> Path? {
-        algorithm.shortestPath(in: self)
-    }
-}
+let trains = WeightedGraph<String, UInt> { ("Center", "Airport", 45) }
+let route = trains.shortestPath(from: "Center", to: "Airport", weight: .value)
+let explicit = trains.shortestPath(from: "Center", to: "Airport", using: .dijkstra(weight: .value))
 ```
 
-### Benefits
-
-- **Flexibility** - Add new algorithms without modifying graphs
-- **Testability** - Mock algorithms for testing
-- **Choice** - Pick best algorithm for your use case
-- **Extensibility** - Users can add custom algorithms
+Use `using:` when you need a specific strategy, configuration or observer. Swift infers the graph and compatible strategy family from the operation. For example, `.dijkstra(weight:)` saves a predecessor tree in `shortestPaths` and produces lazy visits in `search`. Chain modifiers on the strategy before passing it in. See <doc:ObservingAlgorithms> for examples.
 
 ## Common Algorithm Families
 
@@ -48,38 +24,13 @@ Swift Graphs defines several algorithm protocol families:
 
 ### Shortest Path Algorithms
 
-```swift
-protocol ShortestPathAlgorithm<Graph, Weight>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph
-    associatedtype Weight: AdditiveArithmetic & Comparable
-    associatedtype Event
-    
-    func shortestPath(
-        from source: Graph.VertexDescriptor,
-        to destination: Graph.VertexDescriptor,
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
-}
-```
+``ShortestPathAlgorithm`` produces a path for one pair of endpoints. The graph determines the vertex and edge types. The cost belongs to the strategy.
 
-**Implementations:**
-- `Dijkstra` - Non-negative weights, O((V + E) log V)
-- `AStar` - With heuristic, often faster than Dijkstra
-- `BellmanFord` - Handles negative weights, O(V × E)
-- `FloydWarshall` - All-pairs, O(V³)
-- `Johnson` - All-pairs for sparse graphs
-
-**Usage:**
-
-```swift
-// Choose at call site
-let path = graph.shortestPath(
-    from: start,
-    to: goal,
-    using: .dijkstra(weight: .nonnegative(.property(\.weight)))
-)
-```
+- `.bfs()` minimizes edge count.
+- `.dijkstra(weight:)` minimizes a nonnegative cost.
+- `.aStar(weight:heuristic:)` adds an estimate of remaining cost.
+- `.bellmanFord(weight:)` accepts negative edges.
+- For many pairs, consider `shortestPathsForAllPairs(using:)` with Johnson or Floyd–Warshall.
 
 When only the cost is needed, use `shortestDistance`. Dijkstra stops at the first qualifying vertex it settles. A* also accepts a goal predicate when its heuristic estimates the distance to the nearest goal.
 
@@ -97,56 +48,25 @@ let nearest = trains.shortestDistance(
 
 ### Choosing how much search to retain
 
-Use `shortestPath(from:to:)` for one destination. Use `shortestPaths(from:using:)` for a complete row when you expect to need most of the destinations. For a series of requests from one origin, `settledPaths()` advances one BFS or Dijkstra iterator only until the requested vertex has a final distance.
+Use `shortestDistance` for one cost and `shortestDistances` for a map of costs. Use `shortestPath` for one route and `shortestPaths` to save a predecessor tree. For a stream of destinations, `search(from:using:).settledPaths()` resumes one BFS or Dijkstra search. See <doc:ReusingResults> for a worked example and cache invalidation rules.
+
+### Adapting a strategy you already have
+
+Use the native `.bfs()` or `.dijkstra(weight:)` strategy in a distance query to avoid building a predecessor tree. If your strategy only implements ``SingleSourceShortestPathAlgorithm``, `distancesOnly()` copies its finite labels into the requested storage. Use `allPairs()` to run that strategy once per listed vertex, retaining every row. This can take quadratic space.
 
 ```swift
-let roads = InlineGraph(edges: [(0, 1), (1, 2), (2, 3)])
-let routes = roads.search(from: 0, using: .bfs()).settledPaths()
-precondition(routes.distance(to: 1) == 1)
-precondition(!routes.hasReached(3))
-precondition(routes.path(to: 3)?.vertices == [0, 1, 2, 3])
+let routes = InlineGraph(edges: [(0, 1), (1, 2)])
+let strategy = BellmanFordShortestPath<InlineGraph<Int, SimpleEdge<Int>>, Int>(weight: .uniform(-1))
+let costs = routes.shortestDistances(from: 0, using: strategy.distancesOnly())
+let table = routes.shortestPathsForAllPairs(using: strategy.allPairs())
+precondition(costs[2] == -2 && table.distance(from: 0, to: 2) == .finite(-2))
 ```
 
-The index retains distances and predecessor edges for settled vertices. A query for an unreachable destination exhausts the search, which can run forever on an infinite graph. BFS and Dijkstra use the original graph to reconstruct each path. Keep the graph and costs stable and confine the index to one execution context.
-
-Use `paths()` to read paths by destination. Each read reconstructs a path from the shared predecessor edges. Apply `memoized(capacity:)` to retain the vertex and edge arrays of frequently requested paths. A second map can retain independent searches by origin.
-
-```swift
-let trips = roads.vertexMap { origin in
-    roads.search(from: origin, using: .bfs())
-        .settledPaths().paths().memoized(capacity: 64)
-}.memoized(capacity: 8)
-
-let first = trips[0][1]
-let farther = trips[0][3]  // Continues the search from 0.
-let again = trips[0][1]    // Reuses the reconstructed path.
-trips[0].invalidate(1)     // Keeps the settled distances and predecessors.
-trips.invalidate(0)        // The next lookup from 0 starts a fresh search.
-```
-
-If shared costs or topology change, discard all affected searches. Clearing only the reconstructed paths leaves the old predecessor edges in place.
+A negative cycle leaves the distance projection empty or invalidates the entire repeated table. If you need to diagnose a cycle, keep the single-source result and check `hasNegativeCycle`. For a configured `BFSSearch`, `singleSource()` preserves its traversal rules when saving a tree.
 
 ### Traversal Algorithms
 
-```swift
-protocol TraversalAlgorithm<Graph>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph
-    associatedtype Event
-    
-    func traverse(
-        from source: Graph.VertexDescriptor,
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor>
-}
-```
-
-**Implementations:**
-- `DepthFirstSearch` - DFS with preorder/postorder/inorder
-- `BreadthFirstSearch` - BFS level-by-level
-- `BestFirstSearch` - Priority-guided traversal
-
-**Usage:**
+``TraversalAlgorithm`` collects vertices and edges in a ``TraversalResult``. Use `.bfs()` for level order or `.dfs(order:)` for a particular depth-first order.
 
 ```swift
 let result = graph.traverse(from: start, using: .dfs(order: .preorder))
@@ -154,34 +74,12 @@ let result = graph.traverse(from: start, using: .dfs(order: .preorder))
 
 ### Search Algorithms
 
-```swift
-protocol SearchAlgorithm<Graph>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph
-    associatedtype SearchSequence: Sequence
-    associatedtype Event
-    
-    func search(
-        from source: Graph.VertexDescriptor,
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> SearchSequence
-}
-```
-
-**Difference from Traversal:** Returns a **sequence** that can be iterated, allowing early termination.
-
-**Implementations:**
-- `DepthFirstSearch` - Also conforms to SearchAlgorithm
-- `BreadthFirstSearch` - Also conforms to SearchAlgorithm
-- `UniformCostSearch` - Cost-based exploration
-- `IterativelyDeepeningDFS` - Memory-efficient depth search
-
-**Usage:**
+``SearchAlgorithm`` produces a lazy sequence. For example, `.bfs()` selects ``BFSSearch``, which returns a ``BreadthFirstSearch`` sequence. Inspect each visit and stop when you have enough information.
 
 ```swift
 // Process results lazily
-for vertex in graph.search(from: start, using: .bfs()) {
-    if vertex == target {
+for visit in graph.search(from: start, using: .bfs()) {
+    if visit.currentVertex == target {
         break  // Early termination
     }
 }
@@ -507,28 +405,14 @@ struct Heuristic<Graph: Graphs.Graph, EstimatedCost> {
 
 ## Observation Integration
 
-Algorithm protocols publish an `Event` associated type and accept a typed observation:
-
-```swift
-protocol ShortestPathAlgorithm: AlgorithmObserving {
-    associatedtype Event
-    
-    func shortestPath(..., observation: AlgorithmObservation<Event>?) -> Path?
-}
-```
-
-**Usage:**
+Algorithm protocols publish an `Event` associated type and accept a typed observation. Attach the handler to the chosen strategy.
 
 ```swift
 let path = graph.shortestPath(
     from: start,
     to: goal,
-    using: DijkstraShortestPathAlgorithm<AdjacencyList, Nonnegative<Double>>(
-        weight: .nonnegative(.property(\.weight))
-    )
-    .observing(.vertexExamined) {
-        print("Examining \($0)")
-    }
+    using: .dijkstra(weight: .nonnegative(.property(\.weight)))
+        .observing(.vertexExamined) { print("Examining \($0)") }
 )
 ```
 

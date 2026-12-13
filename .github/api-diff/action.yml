@@ -1,0 +1,54 @@
+name: Compare public API from a Swift test build
+description: Save the main baseline or compare this merge's module with its exact base.
+
+inputs:
+  traits:
+    description: Swift test configuration (default or full)
+    required: true
+  test-outcome:
+    description: Whether swift test completed successfully
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Identify the baseline and selected toolchain
+      id: baseline
+      shell: bash
+      env:
+        REVISION: ${{ github.event.pull_request.base.sha || github.sha }}
+        TRAIT: ${{ inputs.traits }}
+      run: |
+        toolchain=$({ xcodebuild -version; xcrun swift --version; xcrun --show-sdk-build-version; } | shasum -a 256 | cut -d' ' -f1)
+        echo "key=graphs-api-v1-$RUNNER_OS-$RUNNER_ARCH-$toolchain-$TRAIT-$REVISION" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@v6
+      continue-on-error: true
+      with:
+        path: ${{ runner.temp }}/api-baseline
+        key: ${{ steps.baseline.outputs.key }}
+
+    - name: Extract snapshot and check compatibility
+      shell: bash
+      env:
+        TRAIT: ${{ inputs.traits }}
+        CACHE_KEY: ${{ steps.baseline.outputs.key }}
+        BASE: ${{ github.event.pull_request.base.sha }}
+        TEST_OUTCOME: ${{ inputs.test-outcome }}
+      run: |
+        args=(capture "$TRAIT" "$CACHE_KEY" "$RUNNER_TEMP")
+        if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+          test "$BASE" = "$(git rev-parse HEAD^1)"
+          args+=(--base "$BASE")
+          if [[ "$TEST_OUTCOME" != success ]]; then args+=(--rebuild); fi
+        fi
+        python3 -B .github/api-diff/snapshots.py "${args[@]}"
+
+    - uses: actions/upload-artifact@v7
+      if: github.event_name == 'pull_request'
+      with:
+        name: api-diff-${{ inputs.traits }}
+        path: ${{ runner.temp }}/${{ inputs.traits }}.json
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 7
