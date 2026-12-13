@@ -86,6 +86,16 @@
 
     extension DijkstraSearch: AlgorithmObserving {}
 
+    extension ShortestPathsForAllPairsAlgorithm {
+        /// Configures Dijkstra for repeated single-source searches with `allPairs()`.
+        public static func dijkstra<G: IncidenceGraph & VertexListGraph, W: NonnegativeWeight>(
+            weight: CostDefinition<G, W>
+        ) -> DijkstraSearch<G, W>
+        where Self == RepeatedSingleSource<DijkstraSearch<G, W>>, G.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
+
     extension SingleSourceShortestPathAlgorithm {
         /// Saves Dijkstra's distances and predecessor edges for repeated path queries from one source.
         @_disfavoredOverload
