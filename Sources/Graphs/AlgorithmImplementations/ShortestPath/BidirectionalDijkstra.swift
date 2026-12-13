@@ -232,11 +232,13 @@
                 // The other search can have reached this vertex without settling it. Its distance still describes a route,
                 // and checking only settled vertices would miss a cheapest route whose middle is an edge.
                 let otherCost = direction == .forward ? backwardDistances[currentVertex] : forwardDistances[currentVertex]
-                let totalCost = currentCost + (otherCost ?? .infinite)
-                if totalCost < bestDistance {
-                    bestDistance = totalCost
-                    meetingVertex = currentVertex
-                    observation?.receive(.meetingFound(.init(vertex: currentVertex, distance: bestDistance)))
+                if case .finite(let other) = otherCost {
+                    let totalCost = currentCost.addingNonnegative(other)
+                    if totalCost < bestDistance {
+                        bestDistance = totalCost
+                        meetingVertex = currentVertex
+                        observation?.receive(.meetingFound(.init(vertex: currentVertex, distance: bestDistance)))
+                    }
                 }
 
                 if direction == .forward {
@@ -301,7 +303,7 @@
                 observation?.receive(.edgeExamined(.init(edge: edge, direction: .forward)))
 
                 let weight = edgeWeight.costToExplore(edge, graph).distance
-                let newCost = currentCost + weight
+                let newCost = currentCost.addingNonnegative(weight)
 
                 let currentBestCost = distances[neighbor] ?? .infinite
                 if newCost < currentBestCost {
@@ -344,7 +346,7 @@
                 observation?.receive(.edgeExamined(.init(edge: edge, direction: .backward)))
 
                 let weight = edgeWeight.costToExplore(edge, graph).distance
-                let newCost = currentCost + weight
+                let newCost = currentCost.addingNonnegative(weight)
 
                 let currentBestCost = distances[neighbor] ?? .infinite
                 if newCost < currentBestCost {

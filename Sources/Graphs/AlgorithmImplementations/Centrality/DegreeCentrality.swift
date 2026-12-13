@@ -80,17 +80,11 @@
         public func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            let vertices = Array(graph.vertices())
-
-            // Handle empty graph
-            guard !vertices.isEmpty else {
-                return CentralityResult(values: [:])
-            }
-
             var degree: [Graph.VertexDescriptor: Double] = [:]
             var maxDegree = 0
 
-            for vertex in vertices {
+            for vertex in graph.vertices() {
+                if graph.hasRunOut { break }
                 observation?.receive(.vertexExamined(vertex))
                 let deg = graph.outDegree(of: vertex)
                 degree[vertex] = Double(deg)
@@ -98,14 +92,10 @@
                 observation?.receive(.degreeComputed(vertex: vertex, degree: deg))
             }
 
-            // Normalize if requested
             if normalized && maxDegree > 0 {
-                let maxDegreeDouble = Double(maxDegree)
-                for vertex in vertices {
-                    degree[vertex] = degree[vertex, default: 0.0] / maxDegreeDouble
-                }
+                let maximum = Double(maxDegree)
+                return CentralityResult(values: degree.mapValues { $0 / maximum })
             }
-
             return CentralityResult(values: degree)
         }
     }

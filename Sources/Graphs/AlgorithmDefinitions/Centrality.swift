@@ -63,7 +63,11 @@ public struct CentralityResult<Vertex: Hashable> {
         let minValue = allValues.min() ?? 0.0
         let range = maxValue - minValue
 
-        if range > 0 {
+        if range.isInfinite, maxValue.isFinite, minValue.isFinite {
+            // Opposite finite extremes can overflow on subtraction. Scale both differences equally.
+            let halfRange = maxValue / 2 - minValue / 2
+            self.normalizedValues = values.mapValues { ($0 / 2 - minValue / 2) / halfRange }
+        } else if range > 0 {
             self.normalizedValues = values.mapValues { ($0 - minValue) / range }
         } else {
             // All values are equal, set normalized to 0.0

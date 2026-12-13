@@ -107,6 +107,29 @@ struct CancellationTests {
         }
     #endif
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+        @Test(arguments: [true, false])
+        func centralityStopsBetweenIsolatedSources(closeness: Bool) async {
+            let count = await Task {
+                let graph = SelfCancellingGraph(vertexCount: 100, edges: [], limit: .max)
+                var examined = 0
+                try? graph.withTaskCancellation { view in
+                    func examine(_: Int) {
+                        examined += 1
+                        withUnsafeCurrentTask { $0?.cancel() }
+                    }
+                    if closeness {
+                        _ = view.centrality(using: .closeness().observing(.vertexExamined, examine))
+                    } else {
+                        _ = view.centrality(using: .degree().observing(.vertexExamined, examine))
+                    }
+                }
+                return examined
+            }.value
+            #expect(count == 1)
+        }
+    #endif
+
     @Test func resultsPassThroughWhenNothingIsCancelled() async throws {
         let reached = try await Task {
             try SelfCancellingGraph(vertexCount: 1_000, edges: Self.ring, limit: .max).withTaskCancellation { graph in

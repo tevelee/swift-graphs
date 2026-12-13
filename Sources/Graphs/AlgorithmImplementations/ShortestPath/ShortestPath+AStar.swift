@@ -1,4 +1,16 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    // Keep an overflowing priority behind every smaller representable score. The stored
+    // distance is unchanged, and a later relaxation can still improve this vertex.
+    @inlinable
+    func aStarPriority<Weight: AdditiveArithmetic & Comparable>(_ distance: Weight, _ estimate: Weight) -> Weight {
+        if estimate <= .zero { return distance + estimate }
+        if case .finite(let score) = Cost.finite(distance).addingNonnegative(estimate) { return score }
+        guard let integer = distance as? any FixedWidthInteger, let maximum = type(of: integer).max as? Weight else {
+            preconditionFailure("Only fixed-width integer priorities can overflow")
+        }
+        return maximum
+    }
+
     extension ShortestPathUntilAlgorithm {
         /// Creates an A* shortest path algorithm with custom cost calculation.
         ///
@@ -27,7 +39,7 @@
             weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, EdgeWeight.Distance>
         ) -> Self where Self == AStarShortestPathAlgorithm<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
-            .init(weight: weight, heuristic: heuristic, calculateTotalCost: +)
+            .init(weight: weight, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
     }
 
@@ -40,7 +52,7 @@
             heuristic: Heuristic<Graph, EdgeWeight.Distance>
         ) -> Self
         where Self == AStarShortestPathAlgorithm<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
-            .init(weight: weight, heuristic: heuristic, calculateTotalCost: +)
+            .init(weight: weight, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
 
         /// Orders the frontier with a caller-provided total score and returns the travel cost to the goal.
@@ -83,7 +95,7 @@
             weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, EdgeWeight.Distance>
         ) -> Self where Self == AStarShortestPathAlgorithm<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
-            .init(weight: weight, heuristic: heuristic, calculateTotalCost: +)
+            .init(weight: weight, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
     }
 
@@ -193,7 +205,7 @@
             weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: HeuristicToDestination<Graph, EdgeWeight.Distance>
         ) -> Self where Self == AStarShortestPathToDestination<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
-            .init(weight: weight, heuristicForDestination: heuristic, calculateTotalCost: +)
+            .init(weight: weight, heuristicForDestination: heuristic, calculateTotalCost: aStarPriority)
         }
     }
 

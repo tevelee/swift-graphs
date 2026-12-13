@@ -20,15 +20,26 @@
             // Backward half: meetingVertex → destination
             buildBackwardEdges(from: meetingVertex, to: destination, pred: bwdPred, into: &edges)
 
-            // Reconstruct vertex list from edge list
-            var vertices: [Vertex] = [source]
-            for e in edges {
-                if let dst = graph.destination(of: e) {
-                    vertices.append(dst)
+            // The two upward searches can overlap inside unpacked shortcuts.
+            // Any loop on a shortest nonnegative route has zero cost.
+            var vertices = [source]
+            var positions = [source: 0]
+            var route: [Edge] = []
+            for edge in edges {
+                guard let next = graph.destination(of: edge) else { return nil }
+                if let index = positions[next] {
+                    while route.count > index {
+                        positions[vertices.removeLast()] = nil
+                        route.removeLast()
+                    }
+                } else {
+                    positions[next] = vertices.count
+                    vertices.append(next)
+                    route.append(edge)
                 }
             }
-
-            return Path(source: source, destination: destination, vertices: vertices, edges: edges)
+            guard vertices.last == destination else { return nil }
+            return Path(source: source, destination: destination, vertices: vertices, edges: route)
         }
 
         // MARK: - Forward Half

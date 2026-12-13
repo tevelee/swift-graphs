@@ -106,41 +106,50 @@
         @inlinable
         public func shortestPathsForAllPairs(observation: AlgorithmObservation<Event>? = nil) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
             let vertices = Array(graph.vertices())
-            let vertexCount = vertices.count
+            // Combine whole subpaths before converting to the public distance type.
+            // Either half can be out of range even when the final distance fits.
+            typealias Distance = RelaxationDistance<Weight>
+            let indices = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
+            let empty = [Distance?](repeating: nil, count: vertices.count)
+            var distances = Array(repeating: empty, count: vertices.count)
+            var predecessors = Array(repeating: [Vertex: Edge?](), count: vertices.count)
 
-            let unreachable = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, Cost<Weight>.infinite) })
-            var rows = vertices.map { AllPairsShortestPaths<Vertex, Edge, Weight>.Row(source: $0, unreachable: unreachable) }
+            func improve(_ i: Int, _ j: Int, _ candidate: Distance, via edge: @autoclosure () -> Edge?) {
+                if let previous = distances[i][j], previous <= candidate { return }
+                distances[i][j] = candidate
+                predecessors[i][vertices[j]] = edge()
+                if candidate.wraps == 0 {
+                    observation?.receive(.distanceUpdated(.init(source: vertices[i], destination: vertices[j], distance: candidate.cost)))
+                }
+            }
 
-            for (index, source) in vertices.enumerated() {
+            for (i, source) in vertices.enumerated() {
+                distances[i][i] = Distance(.zero)
                 observation?.receive(.vertexExamined(source))
                 for edge in graph.outgoingEdges(of: source) {
-                    guard let destination = graph.destination(of: edge) else { continue }
+                    guard let destination = graph.destination(of: edge), let j = indices[destination] else { continue }
                     observation?.receive(.edgeExamined(edge))
-                    let distance = Cost.finite(edgeWeight.costToExplore(edge, graph))
-                    if rows[index].improve(to: destination, distance: distance, via: edge) {
-                        observation?.receive(.distanceUpdated(.init(source: source, destination: destination, distance: distance)))
-                    }
+                    improve(i, j, Distance(edgeWeight.costToExplore(edge, graph)), via: edge)
                 }
             }
 
-            for (intermediateIndex, intermediate) in vertices.enumerated() {
+            for (k, intermediate) in vertices.enumerated() {
                 observation?.receive(.vertexExamined(intermediate))
-                let through = rows[intermediateIndex]
-                for sourceIndex in 0 ..< vertexCount {
+                for i in vertices.indices {
                     if graph.hasRunOut { break }
-                    guard case .finite(let prefix)? = rows[sourceIndex].distances[intermediate] else { continue }
-                    for destination in vertices {
-                        guard case .finite(let suffix)? = through.distances[destination] else { continue }
-                        let distance = Cost.finite(prefix + suffix)
-                        if rows[sourceIndex].improve(to: destination, distance: distance, via: through.predecessors[destination, default: nil]) {
-                            observation?.receive(.distanceUpdated(.init(source: vertices[sourceIndex], destination: destination, distance: distance)))
-                        }
+                    guard let prefix = distances[i][k] else { continue }
+                    for j in vertices.indices {
+                        guard let suffix = distances[k][j] else { continue }
+                        improve(i, j, prefix + suffix, via: predecessors[k][vertices[j], default: nil])
                     }
                 }
-                observation?.receive(.intermediateVertexCompleted(intermediateIndex))
+                observation?.receive(.intermediateVertexCompleted(k))
             }
 
-            return AllPairsShortestPaths(vertices: vertices) { index, _ in rows[index] }
+            return AllPairsShortestPaths(vertices: vertices) { i, _ in
+                let costs = Dictionary(uniqueKeysWithValues: zip(vertices, distances[i].map { $0?.cost ?? .infinite }))
+                return (costs, predecessors[i])
+            }
         }
     }
 

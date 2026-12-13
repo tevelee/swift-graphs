@@ -172,6 +172,43 @@
             #expect(dot.vertices().map { dot[$0].city } == names)
         }
 
+        @Test func graphMLRecognizesPrefixedNamesAndIgnoresForeignElements() throws {
+            let text = """
+                <g:graphml xmlns:g="http://graphml.graphdrawing.org/xmlns" xmlns:x="urn:extension">
+                  <g:key id="c" for="node" attr.name="City"><g:default>Vienna</g:default></g:key>
+                  <g:graph edgedefault="directed">
+                    <g:node id="a"><g:data key="c">Graz</g:data></g:node>
+                    <x:node id="extra"/>
+                    <g:node id="b"/>
+                    <g:edge source="a" target="b"/>
+                  </g:graph>
+                </g:graphml>
+                """
+            let restored = try contents(of: text, using: .graphML())
+            #expect(restored.vertices == ["Graz, no note", "Vienna, no note"])
+            #expect(restored.edges == ["Graz → Vienna: 0.0"])
+        }
+
+        @Test func graphMLNestedDataStaysWithItsOwner() throws {
+            let text = """
+                <graphml>
+                  <key id="c" for="all" attr.name="City" attr.type="string"/>
+                  <graph edgedefault="directed">
+                    <node id="a">
+                      <data key="c">Graz</data>
+                      <port name="p"><data key="c">Port</data></port>
+                      <graph edgedefault="directed">
+                        <data key="c">Graph</data>
+                        <node id="b"><data key="c">Vienna</data></node>
+                      </graph>
+                    </node>
+                  </graph>
+                </graphml>
+                """
+            let restored = try contents(of: text, using: .graphML())
+            #expect(restored.vertices == ["Graz, no note", "Vienna, no note"])
+        }
+
         // MARK: - Files from other tools
 
         @Test(arguments: ["graph", "port", "hyperedge"])
@@ -320,6 +357,50 @@
             #expect(values[Identifier.self] == id)
             #expect(values[Large.self] == .max)
             #expect(values[Flag.self])
+        }
+
+        private enum Population: VertexProperty { static let defaultValue: Int? = 27 }
+
+        @Test(arguments: ["", "twelve", "12.5"])
+        func malformedOptionalNumbersAreReported(_ text: String) {
+            let formatter = GraphFormatter()
+            let dot = "digraph { a [Population=\"\(text)\"] }"
+            let xml = #"<graphml><graph><node id="a"><data key="Population">\#(text)</data></node></graph></graphml>"#
+            #expect(throws: SerializationError.self) {
+                var graph = AdjacencyList()
+                try formatter.read(dot, using: .dot(), into: &graph, vertexProperties: [Population.self])
+            }
+            #expect(throws: SerializationError.self) {
+                var graph = AdjacencyList()
+                try formatter.read(xml, using: .graphML(), into: &graph, vertexProperties: [Population.self])
+            }
+        }
+
+        @Test func optionalNumbersKeepMissingAndExplicitValuesDistinct() throws {
+            var graph = AdjacencyList()
+            let dot = #"digraph { a; b [Population=" 12 "]; c [Population=0] }"#
+            try GraphFormatter().read(dot, using: .dot(), into: &graph, vertexProperties: [Population.self])
+            #expect(graph.vertices().map { graph[$0][Population.self] } == [27, 12, 0])
+        }
+
+        @Test(arguments: ["null", "[]", "false", #""City""#])
+        func jsonRequiresObjectsForRequestedProperties(_ raw: String) throws {
+            let formatter = GraphFormatter()
+            let vertex = #"{"vertices":[{"id":"a","properties":\#(raw)}]}"#
+            let edge = #"{"vertices":[{"id":"a"}],"edges":[{"source":"a","target":"a","properties":\#(raw)}]}"#
+            #expect(throws: SerializationError.self) {
+                var graph = AdjacencyList()
+                try formatter.read(vertex, using: .json(), into: &graph, vertexProperties: [City.self])
+            }
+            #expect(throws: SerializationError.self) {
+                var graph = AdjacencyList()
+                try formatter.read(edge, using: .json(), into: &graph, edgeProperties: [Distance.self])
+            }
+            var structure = AdjacencyList()
+            try formatter.read(vertex, using: .json(), into: &structure)
+            try formatter.read(edge, using: .json(), into: &structure, vertexProperties: [City.self])
+            #expect(structure.vertexCount == 2)
+            #expect(structure.edgeCount == 1)
         }
 
         @Test func valuesThatCannotBeReadAreReported() throws {

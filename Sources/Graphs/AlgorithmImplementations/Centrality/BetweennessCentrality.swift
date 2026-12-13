@@ -1,7 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    import DequeModule
-    import OrderedCollections
-
     /// Betweenness centrality algorithm implementation.
     ///
     /// Betweenness centrality measures how often a vertex appears on shortest paths
@@ -11,7 +8,7 @@
     /// This implementation uses Brandes' algorithm, which efficiently computes betweenness
     /// by accumulating dependencies during a single BFS pass from each source vertex.
     ///
-    /// - Complexity: O(V × E) for unweighted graphs, O(V × E + V² log V) for weighted graphs
+    /// - Complexity: O(V × (V + E)) time and O(V + E) auxiliary space.
     public struct BetweennessCentralityAlgorithm<Graph: IncidenceGraph & VertexListGraph>: CentralityAlgorithm where Graph.VertexDescriptor: Hashable {
         public typealias Event = BetweennessCentrality<Graph>.Event
 
@@ -25,8 +22,8 @@
         /// Whether the graph is directed.
         ///
         /// Set this to `false` for an undirected graph stored as both directions (each edge A→B
-        /// has a reverse B→A). Brandes' algorithm then reaches every unordered pair twice, so raw
-        /// and normalized values are halved to count each pair once, as the undirected definition does.
+        /// has a reverse B→A). The raw sum and the number of possible pairs are both halved,
+        /// so normalized scores are unchanged.
         public let isDirected: Bool
 
         /// Creates a new betweenness centrality algorithm.
@@ -47,6 +44,36 @@
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let betweenness = BetweennessCentrality(on: graph, normalized: normalized, isDirected: isDirected)
             return betweenness.compute(observation: observation)
+        }
+    }
+
+    /// Brandes needs ratios of path counts. Keep a separate binary exponent because even
+    /// small multigraphs can have more shortest paths than a finite Double can represent.
+    @usableFromInline
+    struct ShortestPathCount {
+        private var significand: Double
+        private var exponent = 0
+
+        @usableFromInline
+        init(_ value: Double) {
+            significand = value
+        }
+
+        @usableFromInline
+        mutating func add(_ other: Self) {
+            let scale = max(exponent, other.exponent)
+            let sum = scaled(to: scale) + other.scaled(to: scale)
+            significand = sum.significand
+            exponent = scale + sum.exponent
+        }
+
+        @usableFromInline
+        func fraction(of total: Self) -> Double {
+            Double(sign: .plus, exponent: exponent - total.exponent, significand: significand / total.significand)
+        }
+
+        private func scaled(to scale: Int) -> Double {
+            exponent == scale ? significand : Double(sign: .plus, exponent: exponent - scale, significand: significand)
         }
     }
 
@@ -100,26 +127,8 @@
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let vertices = Array(graph.vertices())
 
-            // Handle empty graph
-            guard !vertices.isEmpty else {
-                return CentralityResult(values: [:])
-            }
-
-            // Handle single vertex graph
-            guard vertices.count > 1 else {
-                return CentralityResult(values: [vertices[0]: 0.0])
-            }
-
-            // Handle two vertex graph
-            guard vertices.count > 2 else {
-                let result: [Graph.VertexDescriptor: Double] = [
-                    vertices[0]: 0.0,
-                    vertices[1]: 0.0,
-                ]
-                return CentralityResult(values: result)
-            }
-
-            var betweenness: [Graph.VertexDescriptor: Double] = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 0.0) })
+            var betweenness = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, 0.0) })
+            guard vertices.count > 2 else { return CentralityResult(values: betweenness) }
 
             // Brandes' algorithm: for each source vertex, compute shortest paths
             for source in vertices {
@@ -127,70 +136,55 @@
                 observation?.receive(.vertexExamined(source))
 
                 // Single-source shortest paths using BFS
-                var distances: [Graph.VertexDescriptor: Int] = [:]
-                var pathCounts: [Graph.VertexDescriptor: Int] = [:]
+                var distances = [source: 0]
+                var pathCounts = [source: ShortestPathCount(1)]
                 var predecessors: [Graph.VertexDescriptor: [Graph.VertexDescriptor]] = [:]
-                var queue: Deque<Graph.VertexDescriptor> = [source]
-
-                distances[source] = 0
-                pathCounts[source] = 1
-
-                while let v = queue.popFirst() {
+                var order = [source]
+                var next = 0
+                while next < order.count {
+                    let v = order[next]
+                    next += 1
+                    guard let count = pathCounts[v], let vDistance = distances[v] else { continue }
 
                     for edge in graph.outgoingEdges(of: v) {
                         guard let w = graph.destination(of: edge) else { continue }
 
                         // Discover w for the first time
                         if distances[w] == nil {
-                            guard let vDistance = distances[v] else { continue }
                             let wDistance = vDistance + 1
                             distances[w] = wDistance
-                            queue.append(w)
+                            order.append(w)
                             observation?.receive(.shortestPathFound(source: source, destination: w, distance: wDistance))
                         }
 
                         // Count shortest paths to w through v
-                        if let wDistance = distances[w], let vDistance = distances[v], wDistance == vDistance + 1 {
-                            pathCounts[w, default: 0] += pathCounts[v, default: 0]
+                        if distances[w] == vDistance + 1 {
+                            pathCounts[w, default: ShortestPathCount(0)].add(count)
                             predecessors[w, default: []].append(v)
                         }
                     }
                 }
 
-                // Accumulate dependencies (Brandes' algorithm)
-                var dependencies: [Graph.VertexDescriptor: Double] = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 0.0) })
-
-                // Process vertices in reverse order of distance
-                let sortedVertices = vertices.filter { distances[$0] != nil }
-                    .sorted { (distances[$0] ?? Int.max) > (distances[$1] ?? Int.max) }
-
-                for v in sortedVertices {
-                    guard let preds = predecessors[v], !preds.isEmpty else { continue }
-                    guard let pathCount = pathCounts[v], pathCount > 0 else { continue }
-
-                    let delta = (1.0 + (dependencies[v] ?? 0.0)) / Double(pathCount)
+                // BFS already discovered the reachable vertices in distance order.
+                // Each predecessor is one level earlier, so ties can be visited in either order.
+                var dependencies: [Graph.VertexDescriptor: Double] = [:]
+                for v in order.dropFirst().reversed() {
+                    guard let preds = predecessors[v], let pathCount = pathCounts[v] else { continue }
+                    let delta = 1.0 + (dependencies[v] ?? 0.0)
 
                     for pred in preds {
-                        guard let predPathCount = pathCounts[pred], predPathCount > 0 else { continue }
-                        dependencies[pred, default: 0.0] += Double(predPathCount) * delta
+                        guard let predPathCount = pathCounts[pred] else { continue }
+                        dependencies[pred, default: 0.0] += predPathCount.fraction(of: pathCount) * delta
                     }
 
-                    if v != source {
-                        betweenness[v, default: 0.0] += dependencies[v] ?? 0.0
-                    }
+                    betweenness[v, default: 0.0] += dependencies[v] ?? 0.0
                 }
             }
 
-            // The sums run over ordered pairs. An undirected graph stored as both directions reaches
-            // every unordered pair twice, so count each pair once by halving.
-            let pairWeight = isDirected ? 1.0 : 0.5
-            var factor = pairWeight
-            if normalized {
-                let n = Double(vertices.count)
-                // Pairs that exclude a vertex: (n-1)(n-2) ordered, or (n-1)(n-2)/2 unordered.
-                let pairCount = isDirected ? (n - 1) * (n - 2) : (n - 1) * (n - 2) / 2.0
-                factor = pairCount > 0 ? pairWeight / pairCount : 0.0
-            }
+            // Undirected raw sums count pairs twice. For normalized scores that
+            // factor cancels with the corresponding adjustment to the pair count.
+            let n = Double(vertices.count)
+            let factor = normalized ? 1 / ((n - 1) * (n - 2)) : (isDirected ? 1.0 : 0.5)
             if factor != 1.0 {
                 for vertex in vertices {
                     betweenness[vertex] = betweenness[vertex, default: 0.0] * factor

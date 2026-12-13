@@ -109,14 +109,14 @@
 
         @inlinable
         public func shortestPathsFromSource(_ source: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Result {
-            var distances: [Vertex: Cost<Weight>] = [:]
+            var labels = RelaxationLabels<Vertex, Weight>()
             var predecessors: [Vertex: Edge?] = [:]
 
             for vertex in graph.vertices() {
                 observation?.receive(.vertexExamined(vertex))
-                distances[vertex] = .infinite
+                labels.costs[vertex] = .infinite
             }
-            distances[source] = .finite(.zero)
+            labels.costs[source] = .finite(.zero)
 
             let edges: [(Vertex, Edge, Vertex)]
             if graph.isUndirected {
@@ -133,7 +133,7 @@
                 }
             }
             let cycle = graph.relaxDistances(
-                &distances,
+                &labels,
                 along: edges,
                 weight: { edge in
                     observation?.receive(.edgeExamined(edge))
@@ -141,13 +141,13 @@
                 },
                 relaxed: { edge, destination, cost in
                     predecessors[destination] = edge
-                    observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
+                    if case .finite(let value) = cost { observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value))) }
                 },
                 unchanged: { observation?.receive(.edgeNotRelaxed($0)) },
                 passCompleted: { observation?.receive(.relaxationIterationCompleted($0)) }
             )
             if let cycle { observation?.receive(.negativeCycleDetected(cycle)) }
-            return Result(distances: distances, predecessors: predecessors, hasNegativeCycle: cycle != nil)
+            return Result(distances: labels.costs, predecessors: predecessors, hasNegativeCycle: cycle != nil)
         }
 
         @inlinable

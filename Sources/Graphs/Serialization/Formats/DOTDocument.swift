@@ -80,11 +80,11 @@
                         guard scanner.skip("{") else { throw scanner.error("A subgraph has no '{ … }' body") }
                         scopes.append(name.flatMap { subgraphs[$0] } ?? Scope(name: name))
                     case "graph" where !isEdgeOpen:
-                        _ = try scanner.attributes()
+                        _ = try scanner.attributes(required: true)
                     case "node" where !isEdgeOpen:
-                        scopes[scopes.count - 1].vertexDefaults.merge(try scanner.attributes()) { $1 }
+                        scopes[scopes.count - 1].vertexDefaults.merge(try scanner.attributes(required: true)) { $1 }
                     case "edge" where !isEdgeOpen:
-                        scopes[scopes.count - 1].edgeDefaults.merge(try scanner.attributes()) { $1 }
+                        scopes[scopes.count - 1].edgeDefaults.merge(try scanner.attributes(required: true)) { $1 }
                     case .some:
                         throw scanner.error("'\(name.text)' is a keyword")
                     case nil where !isEdgeOpen && scanner.skip("="):
@@ -228,13 +228,16 @@
         }
 
         /// Reads the attribute blocks (`[…]`) that come next, if any. A later value replaces an earlier one.
-        mutating func attributes() throws -> [String: SerializedValue] {
+        mutating func attributes(required: Bool = false) throws -> [String: SerializedValue] {
+            if required, index == characters.count || characters[index] != "[" {
+                throw error("Expected an attribute block")
+            }
             var attributes: [String: SerializedValue] = [:]
             while skip("[") {
                 while !skip("]") {
                     if skip(",") || skip(";") { continue }
                     guard let name = try self.name(in: .attribute) else { throw unexpected("An attribute block has no end") }
-                    guard skip("=") else { continue }
+                    guard skip("=") else { throw error("'\(name.text)' has no '='") }
                     guard let value = try self.name(in: .attribute) else { throw error("'\(name.text)' has no value") }
                     attributes[name.text] = .text(value.text)
                 }
@@ -243,7 +246,10 @@
         }
 
         func error(_ message: String) -> SerializationError {
-            let line = characters[..<index].reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
+            var line = 1
+            for i in 0 ..< index {
+                if characters[i] == "\n" || (characters[i] == "\r" && !isPair("\r", "\n", at: i)) { line += 1 }
+            }
             return .invalidFormat("DOT input, line \(line): \(message)")
         }
 
@@ -292,9 +298,11 @@
                 } else if isPair("/", "/", at: index) || (characters[index] == "#" && isAtLineStart) {
                     while index < characters.count, !isLineBreak(characters[index]) { index += 1 }
                 } else if isPair("/", "*", at: index) {
-                    index += 2
-                    while index < characters.count, !isPair("*", "/", at: index) { index += 1 }
-                    index = min(index + 2, characters.count)
+                    var end = index + 2
+                    while end < characters.count, !isPair("*", "/", at: end) { end += 1 }
+                    // Leave an unfinished comment at its opening slash so the parser rejects it.
+                    guard end < characters.count else { return }
+                    index = end + 2
                 } else {
                     return
                 }
@@ -337,6 +345,22 @@
             let start = index
             var depth = 0
             while index < characters.count {
+                // Angle brackets in XML comments or quoted tag attributes are literal text.
+                if characters[index...].starts(with: "<!--".unicodeScalars) {
+                    index += 4
+                    while index < characters.count, !characters[index...].starts(with: "-->".unicodeScalars) { index += 1 }
+                    guard index < characters.count else { break }
+                    index += 3
+                    continue
+                }
+                if depth > 1, characters[index] == "\"" || characters[index] == "'" {
+                    let quote = characters[index]
+                    index += 1
+                    while index < characters.count, characters[index] != quote { index += 1 }
+                    guard index < characters.count else { break }
+                    index += 1
+                    continue
+                }
                 if characters[index] == "<" { depth += 1 }
                 if characters[index] == ">" { depth -= 1 }
                 index += 1

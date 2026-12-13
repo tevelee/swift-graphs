@@ -7,6 +7,21 @@ import Testing
     @Suite(.replaySeed)
     struct AnalysisProperties {
 
+        /// There are 16^257 shortest paths from start to finish, more than Int or Double can hold.
+        /// Every route between two vertices still passes through every intermediate vertex.
+        @Test func betweennessWithExponentiallyManyShortestPaths() {
+            var graph = AdjacencyList()
+            let vertices = (0 ... 257).map { _ in graph.addVertex() }
+            for (a, b) in zip(vertices, vertices.dropFirst()) {
+                for _ in 0 ..< 16 { _ = graph.addEdge(from: a, to: b) }
+            }
+            let result = graph.centrality(using: .betweenness(normalized: false))
+            for (index, vertex) in vertices.enumerated() {
+                let pairs = index * (vertices.count - index - 1)
+                #expect(result.centrality(for: vertex) == Double(pairs))
+            }
+        }
+
         @Test func coloringStrategiesProduceProperColorings() async {
             await propertyCheck(count: iterations, input: GraphGen.graph(loops: false)) { spec in
                 let built = Built(spec)

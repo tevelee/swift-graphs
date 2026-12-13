@@ -55,6 +55,34 @@
             }
         }
 
+        @Test(arguments: [
+            #"{"vertices":[{"id":"a"},42]}"#,
+            #"{"vertices":{}}"#,
+            #"{"edges":null}"#,
+            #"{"vertices":[{"id":"a"}],"edges":[{"source":"a","target":"a"},false]}"#,
+        ])
+        func jsonRejectsMalformedCollections(text: String) {
+            var graph = AdjacencyList()
+            #expect(throws: SerializationError.self) {
+                try GraphFormatter().read(text, using: .json(), into: &graph)
+            }
+            #expect(graph.vertexCount == 0)
+        }
+
+        @Test func duplicateVertexIDsCannotRedirectEdges() {
+            var graph = AdjacencyList()
+            let formatter = GraphFormatter()
+            let json = #"{"vertices":[{"id":"a"},{"id":"a"}],"edges":[{"source":"a","target":"a"}]}"#
+            let xml = """
+                <graphml><graph edgedefault="directed">
+                  <node id="a"/><node id="a"/><edge source="a" target="a"/>
+                </graph></graphml>
+                """
+            #expect(throws: SerializationError.self) { try formatter.read(json, using: .json(), into: &graph) }
+            #expect(throws: SerializationError.self) { try formatter.read(xml, using: .graphML(), into: &graph) }
+            #expect(graph.vertexCount == 0)
+        }
+
         // MARK: - GraphML
 
         /// GraphML structural round-trip: serialize → read → re-serialize must reproduce the original.
@@ -77,6 +105,20 @@
 
             let reserialized = try formatter.string(from: restored, using: .graphML(directed: true, includeSchema: true))
             #expect(reserialized == xml, "GraphML round-trip must reproduce the original serialization")
+        }
+
+        @Test(arguments: [
+            #"<node/>"#,
+            #"<node id="a"/><edge source="a"/>"#,
+            #"<node id="a"/><edge target="a"/>"#,
+        ])
+        func graphMLRejectsIncompleteElements(elements: String) {
+            var graph = AdjacencyList()
+            let text = #"<graphml><graph edgedefault="directed">\#(elements)</graph></graphml>"#
+            #expect(throws: SerializationError.self) {
+                try GraphFormatter().read(text, using: .graphML(), into: &graph)
+            }
+            #expect(graph.vertexCount == 0)
         }
 
         /// Reading malformed XML must throw.

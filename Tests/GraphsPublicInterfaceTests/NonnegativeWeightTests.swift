@@ -34,6 +34,132 @@
             #expect(rejected.isEmpty)
         }
 
+        @Test func dijkstraSkipsOverflowingDetours() {
+            let graph = Self.network([("s", "a", 1), ("a", "t", .max), ("s", "b", 2), ("b", "t", 2)])
+            let weight = CostDefinition<Network, Nonnegative<Int>>.nonnegative(.value { $0 })
+            #expect(graph.shortestPath(from: "s", to: "t", using: .dijkstra(weight: weight))?.vertices == ["s", "b", "t"])
+            #expect(graph.shortestDistances(from: "s", using: .dijkstra(weight: weight))["t"] == 4)
+        }
+
+        @Test func dijkstraKeepsExactMaximumAndSkipsUnrepresentableDistances() {
+            let graph = Self.network([("s", "a", 254), ("a", "b", 1), ("b", "c", 1), ("b", "d", 0)])
+            let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
+            let distances = graph.shortestDistances(from: "s", using: .dijkstra(weight: weight))
+            #expect(distances["b"] == UInt8.max)
+            #expect(distances["d"] == UInt8.max)
+            #expect(distances["c"] == nil)
+            #expect(graph.shortestPath(from: "s", to: "c", using: .dijkstra(weight: weight)) == nil)
+        }
+
+        @Test func backtrackingSkipsOverflowWithoutLosingTiedPaths() {
+            let graph = Self.network([("s", "a", 1), ("a", "t", 255), ("s", "b", 2), ("b", "t", 2), ("s", "t", 4)])
+            let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
+            let paths = graph.allShortestPaths(from: "s", to: "t", weight: weight)
+            #expect(Set(paths.map(\.vertices)) == [["s", "b", "t"], ["s", "t"]])
+        }
+
+        @Test func aStarSkipsOverflowingDetours() {
+            let graph = Self.network([("s", "a", 1), ("a", "t", 255), ("s", "b", 2), ("b", "t", 2)])
+            let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
+            let distance = graph.shortestDistance(from: "s", until: { $0 == "t" }, using: .aStar(weight: weight, heuristic: .init { _, _ in UInt8.zero }))
+            #expect(distance == 4)
+        }
+
+        @Test func contractionSkipsOverflowingShortcutsAndMeetings() {
+            let graph = Self.network([("s", "a", 1), ("a", "t", 255), ("s", "b", 2), ("b", "t", 2), ("a", "x", 254)])
+            let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
+            for order in ["asbtx", "sbxta", "tbxas", ""] {
+                let ranks = Dictionary(uniqueKeysWithValues: order.enumerated().map { (String($0.element), $0.offset) })
+                let hierarchy = graph.contractionHierarchy(weight: weight, vertexRank: order.isEmpty ? nil : { ranks[$0] ?? 0 })
+                #expect(hierarchy.shortestDistance(from: "s", to: "t") == 4)
+                #expect(hierarchy.shortestPath(from: "s", to: "t")?.vertices == ["s", "b", "t"])
+                #expect(hierarchy.shortestDistance(from: "s", to: "x") == UInt8.max)
+                #expect(hierarchy.shortestPath(from: "s", to: "x")?.vertices == ["s", "a", "x"])
+            }
+        }
+
+        @Test func aStarHandlesAnOverflowingPriorityWithAConsistentHeuristic() {
+            let graph = Self.network([("s", "a", .max), ("a", "t", 1), ("s", "b", 2), ("b", "t", 2)])
+            let weight = CostDefinition<Network, Nonnegative<Int>>.nonnegative(.value { $0 })
+            let heuristic = Heuristic<Network, Int> { vertex, _ in vertex == "a" ? 1 : 0 }
+            #expect(graph.shortestDistance(from: "s", until: { $0 == "t" }, using: .aStar(weight: weight, heuristic: heuristic)) == 4)
+            #expect(graph.shortestPath(from: "s", to: "t", using: .aStar(weight: weight, heuristic: heuristic))?.vertices == ["s", "b", "t"])
+            let order = graph.search(from: "s", using: .aStar(weight: weight, heuristic: heuristic)).map(\.currentVertex)
+            #expect(order == ["s", "b", "t", "a"])
+        }
+
+        @Test func floydWarshallSkipsOverflowingCycles() {
+            let graph = Self.network([("a", "b", 200), ("b", "a", 200)])
+            let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
+            let distances = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
+            #expect(distances.distance(from: "a", to: "a") == .finite(0))
+            #expect(distances.distance(from: "a", to: "b") == .finite(200))
+            #expect(distances.distance(from: "b", to: "a") == .finite(200))
+        }
+
+        @Test func bellmanFordSkipsOverflowingReturnEdges() {
+            let graph = Self.network([("a", "b", 200), ("b", "a", 200)])
+            let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
+            let distances = graph.shortestPaths(from: "a", using: .bellmanFord(weight: weight))
+            #expect(distances.distance(to: "a") == .finite(0))
+            #expect(distances.distance(to: "b") == .finite(200))
+        }
+
+        @Test func spfaSkipsOverflowingReturnEdges() {
+            let graph = Self.network([("a", "b", 200), ("b", "a", 200)])
+            let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
+            let distances = graph.shortestPaths(from: "a", using: .spfa(weight: weight))
+            #expect(distances.distance(to: "a") == .finite(0))
+            #expect(distances.distance(to: "b") == .finite(200))
+        }
+
+        @Test func bellmanFordAndJohnsonDetectCyclesBeyondTheSignedRange() {
+            let graph = Self.network([("s", "a", 0), ("a", "b", -100), ("b", "a", 10), ("x", "y", -128)])
+            let weight = CostDefinition<Network, Int8>.value { Int8($0) }
+            #expect(graph.shortestPaths(from: "s", using: .bellmanFord(weight: weight)).hasNegativeCycle)
+            let isolated = graph.shortestPaths(from: "x", using: .bellmanFord(weight: weight))
+            #expect(!isolated.hasNegativeCycle)
+            #expect(isolated.distance(to: "y") == .finite(.min))
+            #expect(graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distances.isEmpty)
+        }
+
+        @Test func bellmanFordPreservesPredecessorsAcrossOutOfRangePrefixes() {
+            let graph = Self.network([("s", "a", 100), ("a", "b", 50), ("b", "t", -100)])
+            let weight = CostDefinition<Network, Int8>.value { Int8($0) }
+            let result = graph.shortestPaths(from: "s", using: .bellmanFord(weight: weight))
+            #expect(!result.hasNegativeCycle)
+            #expect(result.distance(to: "t") == .finite(50))
+            #expect(result.path(to: "t", in: graph)?.vertices == ["s", "a", "b", "t"])
+        }
+
+        @Test func spfaDistinguishesUnderflowFromReachableNegativeCycles() {
+            let graph = Self.network([("s", "a", 0), ("a", "b", -100), ("b", "a", 10), ("x", "y", -128), ("y", "z", -1), ("z", "t", 2)])
+            let weight = CostDefinition<Network, Int8>.value { Int8($0) }
+            #expect(graph.shortestPaths(from: "s", using: .spfa(weight: weight)).hasNegativeCycle)
+            let isolated = graph.shortestPaths(from: "x", using: .spfa(weight: weight))
+            #expect(!isolated.hasNegativeCycle)
+            #expect(isolated.distance(to: "t") == .finite(-127))
+            #expect(isolated.path(to: "t", in: graph)?.vertices == ["x", "y", "z", "t"])
+        }
+
+        @Test(arguments: [-1, 1])
+        func floydWarshallCombinesOutOfRangeSubpaths(_ sign: Int) {
+            let graph = Self.network([("s", "a", sign * 100), ("a", "b", sign * 50), ("b", "t", -sign * 100)])
+            let weight = CostDefinition<Network, Int8>.value { Int8($0) }
+            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
+            #expect(result.distance(from: "s", to: "t") == .finite(Int8(sign * 50)))
+            #expect(result.path(from: "s", to: "t", in: graph)?.vertices == ["s", "a", "b", "t"])
+        }
+
+        @Test(arguments: [-1, 1])
+        func johnsonRestoresDistancesAcrossOutOfRangePotentials(_ sign: Int) {
+            let graph = Self.network([("s", "a", sign * 100), ("a", "b", sign * 50), ("b", "t", -sign * 100)])
+            let weight = CostDefinition<Network, Int8>.value { Int8($0) }
+            let result = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight))
+            #expect(result.distance(from: "s", to: "t") == .finite(Int8(sign * 50)))
+            #expect(result.path(from: "s", to: "t", in: graph)?.vertices == ["s", "a", "b", "t"])
+        }
+
         @Test func unsignedWeightsNeedNoMark() {
             let graph = Self.network([("a", "b", 2), ("b", "c", 3), ("a", "c", 9)])
             let weight = CostDefinition<Network, UInt>.value { UInt($0) }
@@ -77,6 +203,33 @@
         }
 
         /// Johnson's algorithm supports negative weights, and uses Dijkstra's algorithm on adjusted ones.
+        @Test func johnsonKeepsSignedDistancesWhenReducedCostsNeedTheFullUnsignedRange() {
+            let weight = CostDefinition<Network, Int8>.value { Int8($0) }
+            let examples: [[(String, String, Int)]] = [
+                [("a", "t", -128), ("s", "t", 127)],
+                [("a", "s", -100), ("a", "t", -100), ("s", "t", 100)],
+                [("s", "b", 60), ("b", "t", 40), ("a", "t", -60)],
+            ]
+            for edges in examples {
+                let graph = Self.network(edges)
+                let result = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight))
+                let reference = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value { $0 }))
+                for source in graph.vertices() {
+                    for target in graph.vertices() {
+                        let expected = reference.distance(from: source, to: target)
+                        let actual = result.distance(from: source, to: target)
+                        if case .finite(let distance) = expected {
+                            #expect(actual == .finite(Int8(distance)))
+                            let path = result.path(from: source, to: target, in: graph)
+                            #expect(path?.edges.reduce(0) { $0 + graph[$1] } == distance)
+                        } else {
+                            #expect(actual == .infinite)
+                        }
+                    }
+                }
+            }
+        }
+
         @Test func johnsonAcceptsNegativeWeights() {
             let graph = Self.network([("a", "b", 5), ("b", "c", -4), ("a", "c", 2)])
             let distances = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .value { $0 }))

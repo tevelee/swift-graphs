@@ -298,10 +298,12 @@ struct ExhaustiveRepresentationChecks {
                 for s in spec.vertices {
                     let source = built.vertices[s]
                     let dijkstra = built.graph.shortestDistances(from: source, using: .dijkstra(weight: .nonnegative(built.weight)))
+                    let saved = built.graph.shortestPaths(from: source, using: .dijkstra(weight: .nonnegative(built.weight)))
                     let bellmanFord = built.graph.shortestPaths(from: source, using: .bellmanFord(weight: built.weight))
                     let spfa = built.graph.shortestPaths(from: source, using: .spfa(weight: built.weight))
                     let hops = built.graph.unweightedDistances(from: source)
                     if let problem = violated([
+                        "Single-source Dijkstra from \(s)": built.vertices.map { saved.distance(to: $0)?.finiteValue } == expected[s],
                         "Dijkstra from \(s)": built.vertices.map { dijkstra[$0] } == expected[s],
                         "Bellman–Ford from \(s)": built.vertices.map { bellmanFord.distance(to: $0)?.finiteValue } == expected[s],
                         "SPFA from \(s)": built.vertices.map { spfa.distance(to: $0)?.finiteValue } == expected[s],
@@ -321,10 +323,12 @@ struct ExhaustiveRepresentationChecks {
                 let built = Built(spec)
                 for s in spec.vertices {
                     let expected = spec.distances(from: s)
+                    let source = built.vertices[s]
+                    let saved = built.graph.shortestPaths(from: source, using: .dijkstra(weight: .nonnegative(built.weight)))
                     for t in spec.vertices {
-                        let source = built.vertices[s]
                         let target = built.vertices[t]
                         let paths = [
+                            ("Single-source Dijkstra", saved.path(to: target, in: built.graph)),
                             ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: .nonnegative(built.weight)))),
                             (
                                 "A*",

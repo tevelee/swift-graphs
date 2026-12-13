@@ -10,6 +10,141 @@
     @Suite(.replaySeed)
     struct ShortestPathProperties {
 
+        /// Compute distances in Int so overflowing UInt8 detours cannot affect the reference.
+        @Test func narrowIntegerDistancesMatchWideReference() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(weights: 0 ... 255), GraphGen.vertex, GraphGen.vertex) { spec, a, b in
+                let s = a % spec.vertexCount
+                let t = b % spec.vertexCount
+                let built = Built(spec)
+                let source = built.vertices[s]
+                let target = built.vertices[t]
+                let weight = CostDefinition<AdjacencyList, UInt8> { edge, _ in UInt8(spec.arcs[built.id(edge)].weight) }
+                let expected = spec.distances(from: s)[t].flatMap(UInt8.init(exactly:))
+                let graph = built.graph
+                let distance = graph.shortestDistances(from: source, using: .dijkstra(weight: weight))[target]
+                let bidirectional = BidirectionalDijkstra(on: graph, edgeWeight: weight).shortestPath(from: source, to: target)
+                let estimate = graph.shortestDistance(from: source, until: { $0 == target }, using: .aStar(weight: weight, heuristic: .uniform(UInt8.zero)))
+                let hierarchy = graph.contractionHierarchy(weight: weight).shortestDistance(from: source, to: target)
+                let wanted = expected.map(String.init) ?? "nil"
+                func check(_ actual: Int?, _ call: String) {
+                    verify(
+                        actual == expected.map(Int.init),
+                        else: Counterexample(
+                            summary: "UInt8 distance disagrees with the wide reference",
+                            call: call,
+                            spec: spec,
+                            expected: wanted,
+                            actual: actual.map(String.init) ?? "nil",
+                            assertion: "result == \(wanted)",
+                            steps: ["let weight = CostDefinition<AdjacencyList, UInt8> { edge, graph in UInt8(graph[edge].weight) }"]
+                        )
+                    )
+                }
+                check(distance.map(Int.init), "graph.shortestDistances(from: v[\(s)], using: .dijkstra(weight: weight))[v[\(t)]]")
+                check(
+                    estimate.map(Int.init),
+                    "graph.shortestDistance(from: v[\(s)], until: { $0 == v[\(t)] }, using: .aStar(weight: weight, heuristic: .uniform(UInt8.zero)))"
+                )
+                check(hierarchy.map(Int.init), "graph.contractionHierarchy(weight: weight).shortestDistance(from: v[\(s)], to: v[\(t)])")
+                check(
+                    bidirectional.path.map(built.cost),
+                    "graph.shortestPath(from: v[\(s)], to: v[\(t)], using: .bidirectionalDijkstra(weight: weight))"
+                        + ".map { $0.edges.reduce(0) { $0 + Int(graph[$1].weight) } }"
+                )
+            }
+        }
+
+        /// The signed result can fit even when a cycle or a reweighted route exceeds Int8.max.
+        @Test func signedIntegerDistancesMatchWideReference() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(weights: -128 ... 127), GraphGen.vertex, GraphGen.vertex) { spec, a, b in
+                let reference = spec.vertices.map { spec.boundedWalks(from: $0, weight: { $0.weight }) }
+                guard !reference.contains(where: { $0.negativeCycle }) else { return }
+                let s = a % spec.vertexCount
+                let t = b % spec.vertexCount
+                let built = Built(spec)
+                let graph = built.graph
+                let source = built.vertices[s]
+                let target = built.vertices[t]
+                let weight = CostDefinition<AdjacencyList, Int8> { edge, _ in Int8(spec.arcs[built.id(edge)].weight) }
+                let exact = reference[s].cost[t].flatMap(Int8.init(exactly:))
+                let expected = exact.map(Cost.finite) ?? .infinite
+                let wanted = exact.map { ".finite(\($0))" } ?? ".infinite"
+                func check(_ actual: Cost<Int8>?, _ call: String) {
+                    verify(
+                        actual == expected,
+                        else: Counterexample(
+                            summary: "Signed distance disagrees with the wide reference",
+                            call: call,
+                            spec: spec,
+                            expected: wanted,
+                            actual: String(describing: actual),
+                            assertion: "result == \(wanted)",
+                            steps: ["let weight = CostDefinition<AdjacencyList, Int8> { edge, graph in Int8(graph[edge].weight) }"]
+                        )
+                    )
+                }
+                check(
+                    graph.shortestPaths(from: source, using: .bellmanFord(weight: weight)).distance(to: target),
+                    "graph.shortestPaths(from: v[\(s)], using: .bellmanFord(weight: weight)).distance(to: v[\(t)])"
+                )
+                check(
+                    graph.shortestPaths(from: source, using: .spfa(weight: weight)).distance(to: target),
+                    "graph.shortestPaths(from: v[\(s)], using: .spfa(weight: weight)).distance(to: v[\(t)])"
+                )
+                check(
+                    graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight)).distance(from: source, to: target),
+                    "graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight)).distance(from: v[\(s)], to: v[\(t)])"
+                )
+                check(
+                    graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distance(from: source, to: target),
+                    "graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distance(from: v[\(s)], to: v[\(t)])"
+                )
+            }
+        }
+
+        /// A cycle outside the source's reach affects Johnson but not a single-source search.
+        @Test func signedCycleDetectionMatchesBoundedWalks() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(weights: -128 ... 127), GraphGen.vertex) { spec, a in
+                let s = a % spec.vertexCount
+                let built = Built(spec)
+                let graph = built.graph
+                let source = built.vertices[s]
+                let weight = CostDefinition<AdjacencyList, Int8> { edge, _ in Int8(spec.arcs[built.id(edge)].weight) }
+                let cycles = spec.vertices.map { spec.boundedWalks(from: $0, weight: { $0.weight }).negativeCycle }
+                func check(_ actual: Bool, _ expected: Bool, _ call: String) {
+                    verify(
+                        actual == expected,
+                        else: Counterexample(
+                            summary: "Negative cycle detection disagrees with bounded walks",
+                            call: call,
+                            spec: spec,
+                            expected: String(expected),
+                            actual: String(actual),
+                            assertion: "result == \(expected)",
+                            steps: ["let weight = CostDefinition<AdjacencyList, Int8> { edge, graph in Int8(graph[edge].weight) }"]
+                        )
+                    )
+                }
+                check(
+                    graph.shortestPaths(from: source, using: .bellmanFord(weight: weight)).hasNegativeCycle,
+                    cycles[s],
+                    "graph.shortestPaths(from: v[\(s)], using: .bellmanFord(weight: weight)).hasNegativeCycle"
+                )
+                check(
+                    graph.shortestPaths(from: source, using: .spfa(weight: weight)).hasNegativeCycle,
+                    cycles[s],
+                    "graph.shortestPaths(from: v[\(s)], using: .spfa(weight: weight)).hasNegativeCycle"
+                )
+                if cycles.contains(true) {
+                    check(
+                        graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distances.isEmpty,
+                        true,
+                        "graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distances.isEmpty"
+                    )
+                }
+            }
+        }
+
         /// Uniform-cost search visits each reachable vertex once, in nondecreasing distance, and each visit's
         /// distance and route match the reference.
         @Test func uniformCostSearchVisitsByDistance() async {
@@ -250,6 +385,7 @@
                         let path = hierarchy.shortestPath(from: built.vertices[a], to: built.vertices[b])
                         #expect((path != nil) == (expected[b] != nil), "path \(a)→\(b) existence")
                         if let path {
+                            #expect(Set(path.vertices).count == path.vertices.count)
                             let problem = built.walkProblem(path, from: a, to: b)
                             #expect(problem == nil, "path \(a)→\(b)")
                             #expect(built.cost(path) == expected[b], "path \(a)→\(b) cost")

@@ -95,6 +95,16 @@
             #expect(graph.edgeCount > 0)
         }
 
+        @Test(arguments: [1, 2, 3, 8])
+        func barabasiAlbertCapsDegreeAtAvailableNeighbors(_ count: Int) {
+            let graph = AdjacencyList.randomGraph(
+                vertexCount: count,
+                using: .barabasiAlbert(averageDegree: .greatestFiniteMagnitude)
+                    .withGenerator(SeededRandomNumberGenerator(seed: 789))
+            )
+            #expect(graph.edgeCount == count * (count - 1) / 2)
+        }
+
         @Test("Barabasi-Albert reproducibility with seeded generator")
         func barabasiAlbertReproducibility() {
             let algorithm = .barabasiAlbert(averageDegree: 3.0) as BarabasiAlbert<AdjacencyList>
@@ -160,6 +170,16 @@
 
             #expect(graph.vertexCount == 20)
             #expect(graph.edgeCount > 0)
+        }
+
+        @Test(arguments: [1, 2, 3, 8])
+        func wattsStrogatzCapsOffsetsAtOneLap(_ count: Int) {
+            let graph = AdjacencyList.randomGraph(
+                vertexCount: count,
+                using: .wattsStrogatz(averageDegree: .greatestFiniteMagnitude, rewiringProbability: 1)
+                    .withGenerator(SeededRandomNumberGenerator(seed: 333))
+            )
+            #expect(graph.edgeCount == count * (count - 1) / 2)
         }
 
         @Test("Watts-Strogatz reproducibility with seeded generator")

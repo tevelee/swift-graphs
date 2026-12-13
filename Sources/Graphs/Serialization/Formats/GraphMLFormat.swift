@@ -130,8 +130,10 @@
         private enum Element {
             case node(Int)
             case edge(Int)
+            case other
         }
 
+        private(set) var error: SerializationError?
         var nodes: [(id: String, values: Values)] = []
         var edges: [(source: String, target: String, values: Values)] = []
 
@@ -140,11 +142,16 @@
         var nodeKeys: [String: Key] = [:]
         var edgeKeys: [String: Key] = [:]
 
-        /// The nodes and edges whose end has not been reached. A node can contain a nested graph.
+        /// Only the immediate parent owns a data element. A node can also contain ports and nested graphs.
         private var openElements: [Element] = []
         private var dataKey: String?
         private var openKey: (id: String, domain: String, key: Key)?
         private var text = ""
+
+        // The writer also supports GraphML without a namespace.
+        private static func isGraphML(_ namespace: String?) -> Bool {
+            (namespace ?? "").isEmpty || namespace == "http://graphml.graphdrawing.org/xmlns"
+        }
 
         func parser(
             _ parser: XMLParser,
@@ -153,17 +160,24 @@
             qualifiedName qName: String?,
             attributes attributeDict: [String: String]
         ) {
+            var element = Element.other
+            defer { openElements.append(element) }
+            guard Self.isGraphML(namespaceURI) else { return }
             switch elementName {
                 case "node":
-                    if let id = attributeDict["id"] {
-                        openElements.append(.node(nodes.count))
-                        nodes.append((id, [:]))
+                    guard let id = attributeDict["id"] else {
+                        error = .invalidFormat("GraphML node missing 'id'")
+                        return
                     }
+                    element = .node(nodes.count)
+                    nodes.append((id, [:]))
                 case "edge":
-                    if let source = attributeDict["source"], let target = attributeDict["target"] {
-                        openElements.append(.edge(edges.count))
-                        edges.append((source, target, [:]))
+                    guard let source = attributeDict["source"], let target = attributeDict["target"] else {
+                        error = .invalidFormat("GraphML edge missing 'source' or 'target'")
+                        return
                     }
+                    element = .edge(edges.count)
+                    edges.append((source, target, [:]))
                 case "key":
                     if let id = attributeDict["id"] {
                         openKey = (id, attributeDict["for"] ?? "all", Key(name: attributeDict["attr.name"] ?? id))
@@ -187,9 +201,9 @@
         }
 
         func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName qName: String?) {
+            _ = openElements.popLast()
+            guard Self.isGraphML(namespaceURI) else { return }
             switch elementName {
-                case "node", "edge":
-                    _ = openElements.popLast()
                 case "key":
                     guard let (id, domain, key) = openKey else { return }
                     declaredKeys.insert(id)
@@ -209,7 +223,7 @@
                     switch openElements.last {
                         case .node(let index): nodes[index].values[dataKey] = text
                         case .edge(let index): edges[index].values[dataKey] = text
-                        case nil: break
+                        case .other, nil: break
                     }
                     self.dataKey = nil
                 default:
@@ -250,12 +264,16 @@
         ) throws {
             let parser = XMLParser(data: data)
             let delegate = GraphMLParserDelegate()
+            parser.shouldProcessNamespaces = true
             parser.delegate = delegate
             guard parser.parse() else {
                 let reason = parser.parserError.map { "\($0)" } ?? "unknown error"
                 throw SerializationError.invalidFormat("malformed GraphML: \(reason)")
             }
 
+            if let error = delegate.error { throw error }
+
+            try validateVertexIDs(delegate.nodes.lazy.map { $0.id })
             var idMap: [String: G.VertexDescriptor] = [:]
             for node in delegate.nodes {
                 let vertex = graph.addVertex()

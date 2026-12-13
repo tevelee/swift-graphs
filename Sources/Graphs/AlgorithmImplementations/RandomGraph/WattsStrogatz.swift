@@ -120,7 +120,8 @@
             }
 
             // Create initial regular ring lattice; store edge descriptors for later rewiring
-            let k = Int(averageDegree) / 2
+            // Later laps only repeat the same ordered pairs.
+            let k = Int(min(Double(vertexCount - 1), max(0, averageDegree / 2)))
             var initialEdges: [(edgeDescriptor: Graph.EdgeDescriptor, source: Int, target: Int)] = []
             var joined: Set<[Int]> = []
             var degrees = Array(repeating: 0, count: vertexCount)

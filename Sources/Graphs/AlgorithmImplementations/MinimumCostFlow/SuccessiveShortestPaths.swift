@@ -176,10 +176,7 @@
             }
 
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
-            let costs = network.originals.flatMap { edge in
-                let cost = unitCost.costToExplore(edge, graph)
-                return [cost, -cost]
-            }
+            let costs = network.originals.map { unitCost.costToExplore($0, graph) }
             var edgeFlows: [Edge: Value] = [:]
             for edge in network.originals { edgeFlows[edge] = .zero }
             var totalFlow = Value.zero
@@ -232,7 +229,9 @@
                 let distance = distances[vertex]!
                 for arc in outgoing[vertex] where capacity[arc] > .zero {
                     let next = destination[arc]
-                    let candidate = distance + costs[arc]
+                    // Subtract on the backward arc. The minimum signed cost has no representable negation.
+                    let cost = costs[arc / 2]
+                    let candidate = arc.isMultiple(of: 2) ? distance + cost : distance - cost
                     if let previous = distances[next], !(candidate < previous) { continue }
                     distances[next] = candidate
                     parents[next] = arc

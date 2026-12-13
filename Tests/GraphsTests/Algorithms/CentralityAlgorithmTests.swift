@@ -331,6 +331,20 @@
             #expect(result.centrality(for: middleVertex) > result.centrality(for: vertices[2]))
         }
 
+        @Test func betweennessWeightsParallelRoutesAcrossLevels() {
+            var graph = AdjacencyList()
+            let v = (0 ..< 6).map { _ in graph.addVertex() }
+            for (a, b) in [(0, 1), (0, 1), (0, 2), (1, 3), (2, 3), (3, 4)] {
+                graph.addEdge(from: v[a], to: v[b])
+            }
+            // Two of the three shortest routes from 0 to each of 3 and 4 pass through 1.
+            let result = graph.centrality(using: .betweenness(normalized: false))
+            let expected = [0, 4.0 / 3, 2.0 / 3, 3, 0, 0]
+            for (vertex, score) in zip(v, expected) {
+                #expect(abs(result.centrality(for: vertex) - score) < 1e-12)
+            }
+        }
+
         @Test func betweennessPathGraphExactValues() {
             var graph = AdjacencyList()
             let a = graph.addVertex()
@@ -523,28 +537,41 @@
             #expect(result.centrality(for: vertex) == 1.0)
         }
 
-        @Test func eigenvectorStarGraph() {
+        @Test(arguments: [2, 5, 100])
+        func eigenvectorStarGraph(leafCount: Int) {
             var graph = AdjacencyList()
             let center = graph.addVertex()
-            for _ in 0 ..< 5 {
-                let leaf = graph.addVertex()
+            let leaves = (0 ..< leafCount).map { _ in graph.addVertex() }
+            for leaf in leaves {
                 graph.addEdge(from: center, to: leaf)
                 graph.addEdge(from: leaf, to: center)
             }
-            let result = graph.centrality(using: .eigenvector())
+            let isolated = graph.addVertex()
 
-            // Verify eigenvector centrality is computed for all vertices
-            #expect(result.values.count == graph.vertexCount)
-
-            // All values should be positive
-            for vertex in graph.vertices() {
-                let ev = result.centrality(for: vertex)
-                #expect(ev >= 0.0, "Eigenvector centrality should be non-negative")
+            // With the center scaled to one, λ = leafCount × leafScore and λ × leafScore = 1.
+            let expected = 1 / Double(leafCount).squareRoot()
+            for limit in [99, 100] {
+                let result = graph.centrality(using: .eigenvector(maxIterations: limit))
+                #expect(result.centrality(for: center) == 1)
+                #expect(result.centrality(for: isolated) == 0)
+                for leaf in leaves {
+                    #expect(abs(result.centrality(for: leaf) - expected) < 1e-6)
+                }
             }
+        }
 
-            // Note: Due to normalization by max value at each iteration,
-            // eigenvector centrality values may not preserve relative ordering
-            // in all cases. The algorithm completes successfully if it converges.
+        @Test(arguments: [Int.min, -1, 0])
+        func nonpositiveEigenvectorBudgetRunsNoIterations(limit: Int) {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            var steps = 0
+            let algorithm = EigenvectorCentralityAlgorithm<AdjacencyList>(maxIterations: limit)
+                .observing(EigenvectorCentrality<AdjacencyList>.EventCases.iterationStarted) { _ in steps += 1 }
+            let result = graph.centrality(using: algorithm)
+            #expect(steps == 0)
+            #expect(result.values == [a: 1, b: 1])
         }
 
         @Test func eigenvectorConvergence() {
@@ -601,6 +628,12 @@
         }
 
         // MARK: - Result Utilities
+
+        @Test func normalizedValuesSpanTheFullFiniteRange() {
+            let maximum = Double.greatestFiniteMagnitude
+            let result = CentralityResult(values: [0: -maximum, 1: 0, 2: maximum])
+            #expect(result.normalizedValues == [0: 0, 1: 0.5, 2: 1])
+        }
 
         @Test func centralityResultNormalizedValues() {
             var graph = AdjacencyList()

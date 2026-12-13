@@ -1,5 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     /// Dijkstra's algorithm for finding shortest paths from a source vertex.
+    /// For fixed-width integer distances, routes whose cost exceeds the maximum value are skipped.
     ///
     /// Dijkstra's algorithm is a greedy algorithm that finds the shortest paths from a source
     /// vertex to all other vertices in a weighted graph with non-negative edge weights.

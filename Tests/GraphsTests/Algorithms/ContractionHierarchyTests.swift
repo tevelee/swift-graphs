@@ -5,6 +5,34 @@
 
     struct ContractionHierarchyTests {
 
+        @Test func distanceAndPathAgreeAfterAnEarlierMeetingIsImproved() {
+            var graph = G()
+            let v = (0 ..< 4).map { _ in graph.addVertex() }
+            let ranks = Dictionary(uniqueKeysWithValues: zip(v, v.indices))
+            for (a, b, cost) in [(0, 3, 10.0), (0, 2, 3), (2, 3, 1), (3, 1, 2)] {
+                graph.addEdge(from: v[a], to: v[b]) { $0.weight = cost }
+            }
+            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.property(\.weight)), vertexRank: { ranks[$0]! })
+            #expect(hierarchy.shortestDistance(from: v[0], to: v[1]) == 6)
+            #expect(hierarchy.shortestPath(from: v[0], to: v[1])?.vertices == [v[0], v[2], v[3], v[1]])
+        }
+
+        @Test func unpackingAvoidsAFreeLoopThroughTheSource() {
+            var graph = G()
+            let v = (0 ..< 4).map { _ in graph.addVertex() }
+            for (a, b, cost) in [(0, 1, 0.0), (1, 3, 0), (3, 0, 0), (1, 2, 2)] {
+                graph.addEdge(from: v[a], to: v[b]) { $0.weight = cost }
+            }
+            let ranks = Dictionary(uniqueKeysWithValues: zip(v, v.indices))
+            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.property(\.weight)), vertexRank: { ranks[$0]! })
+            for start in [0, 1] {
+                let route = hierarchy.shortestPath(from: v[start], to: v[2])
+                #expect(route?.vertices == Array(v[start ... 2]))
+                #expect(route?.edges.count == 2 - start)
+                #expect(hierarchy.shortestDistance(from: v[start], to: v[2]) == 2)
+            }
+        }
+
         @Test func shortcutKeepsCheapestParallelEdgeAfterRestore() throws {
             var graph = G()
             let middle = graph.addVertex()
@@ -170,6 +198,27 @@
             #expect(result[c] == 3.0)
         }
 
+        @Test func witnessSearchRetainsCostlierPrefixesWithHopsLeft() {
+            var graph = G()
+            let v = (0 ..< 5).map { _ in graph.addVertex() }
+            for (a, b, cost) in [(0, 1, 0.0), (1, 2, 0), (0, 2, 2), (2, 3, 1)] {
+                graph.addEdge(from: v[a], to: v[b]) { $0.weight = cost }
+            }
+            // The free route to 2 uses both hops. Only the direct edge can continue to 3.
+            let costs = ContractionHierarchy<G, Nonnegative<Double>>.witnessSearch(
+                from: v[0],
+                to: [v[2], v[3]],
+                excluding: v[4],
+                maxCost: 3,
+                hopLimit: 2,
+                in: graph,
+                weight: .nonnegative(.property(\.weight)),
+                additionalEdges: [:]
+            )
+            #expect(costs[v[2]] == 0)
+            #expect(costs[v[3]] == 3)
+        }
+
         @Test func witnessSearchRespectsHopLimit() {
             // A→B→C→D with weights 1,1,1 and hop limit 1
             var g = G()
@@ -239,6 +288,16 @@
                 shortcutsByTarget: &shortcutsByTarget,
                 shortcutLookup: &shortcutLookup
             )
+
+            let importance = ContractionHierarchy<G, Nonnegative<Double>>.evaluateContraction(
+                of: b,
+                in: g,
+                weight: .nonnegative(.property(\.weight)),
+                contractedVertices: [],
+                shortcuts: [:],
+                shortcutsByTarget: [:]
+            )
+            #expect(importance == shortcutLookup.count - 4)
 
             // Should add A→C (weight 3, via B) and C→A (weight 3, via B)
             #expect(shortcutLookup[Pair(a, c)]?.weight == 3.0)

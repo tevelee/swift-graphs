@@ -104,15 +104,15 @@
 
         @inlinable
         public func shortestPathsFromSource(_ source: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Result {
-            var distances: [Vertex: Cost<Weight>] = [:]
+            var labels = RelaxationLabels<Vertex, Weight>()
             var predecessors: [Vertex: Edge?] = [:]
 
             // Initialize distances
             for vertex in graph.vertices() {
-                distances[vertex] = .infinite
+                labels.costs[vertex] = .infinite
                 predecessors[vertex] = nil
             }
-            distances[source] = .finite(.zero)
+            labels.costs[source] = .finite(.zero)
 
             var queue: Deque<Vertex> = []
             var inQueue = Set<Vertex>()
@@ -135,18 +135,13 @@
 
                     observation?.receive(.edgeExamined(edge))
 
-                    guard let sourceCost = distances[vertex] else { continue }
                     let weight = edgeWeight.costToExplore(edge, graph)
-                    let newCost = sourceCost + weight
-
-                    guard let destinationCost = distances[destinationVertex] else { continue }
-                    if newCost < destinationCost {
-                        guard case .finite(let relaxedCost) = newCost else {
-                            preconditionFailure("An improved SPFA cost must be finite")
-                        }
-                        distances[destinationVertex] = newCost
+                    if let candidate = labels.improvement(from: vertex, to: destinationVertex, weight: weight) {
+                        labels.record(candidate, at: destinationVertex)
                         predecessors[destinationVertex] = edge
-                        observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: relaxedCost)))
+                        if case .finite(let cost) = candidate.cost {
+                            observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
+                        }
 
                         if !inQueue.contains(destinationVertex) {
                             queue.enqueue(destinationVertex)
@@ -157,7 +152,7 @@
                             if count > vertexCount {
                                 observation?.receive(.negativeCycleDetected(destinationVertex))
                                 return Result(
-                                    distances: distances,
+                                    distances: labels.costs,
                                     predecessors: predecessors,
                                     hasNegativeCycle: true
                                 )
@@ -170,7 +165,7 @@
             }
 
             return Result(
-                distances: distances,
+                distances: labels.costs,
                 predecessors: predecessors,
                 hasNegativeCycle: false
             )

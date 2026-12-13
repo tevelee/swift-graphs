@@ -153,7 +153,8 @@
                         for w in outgoing[v] where membership[w] == membership[v] { internalArcs += 1 }
                         expectedNumerator += outVolume[v] * inVolume[v]
                     }
-                    modularity = (Double(internalArcs) * m - resolution * expectedNumerator) / (m * m)
+                    // Normalize the expected fraction before scaling it by the resolution.
+                    modularity = Double(internalArcs) / m - resolution * (expectedNumerator / (m * m))
                 }
                 observation?.receive(.iterationCompleted(phase: phase, modularity: modularity))
                 if improved { observation?.receive(.modularityImproved(modularity)) }

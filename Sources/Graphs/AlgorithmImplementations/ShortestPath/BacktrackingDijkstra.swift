@@ -206,7 +206,7 @@
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard let next = graph.destination(of: edge) else { continue }
                     observation?.receive(.edgeExamined(edge))
-                    let newCost = cost + edgeWeight.costToExplore(edge, graph).distance
+                    guard case .finite(let newCost) = item.cost.addingNonnegative(edgeWeight.costToExplore(edge, graph).distance) else { continue }
                     if let optimalCost, newCost > optimalCost { continue }
                     if let previous = costs[next] {
                         if newCost > previous { continue }

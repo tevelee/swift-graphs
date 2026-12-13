@@ -108,7 +108,7 @@
                 vertices.append(newVertex)
 
                 // Calculate number of edges to add for this vertex
-                let targetEdges = max(1, min(vertices.count - 1, Int(averageDegree)))
+                let targetEdges = Int(min(Double(vertices.count - 1), max(1, averageDegree)))
 
                 // Preferential attachment among existing vertices (excluding the new one), each at most once
                 if vertices.count > 1 {

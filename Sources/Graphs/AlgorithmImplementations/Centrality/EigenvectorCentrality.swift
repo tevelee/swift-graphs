@@ -29,7 +29,7 @@
         /// Creates a new eigenvector centrality algorithm.
         ///
         /// - Parameters:
-        ///   - maxIterations: Maximum number of iterations (default: 100)
+        ///   - maxIterations: Maximum number of iterations (default: 100). Nonpositive limits run zero iterations.
         ///   - tolerance: Convergence threshold (default: 1e-6)
         @inlinable
         public init(maxIterations: Int = 100, tolerance: Double = 1e-6) {
@@ -136,14 +136,9 @@
             var centrality = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 1.0) })
             var newCentrality: [Graph.VertexDescriptor: Double] = [:]
 
-            for iteration in 0 ..< maxIterations {
+            for iteration in 0 ..< max(0, maxIterations) {
                 if graph.hasRunOut { break }
                 observation?.receive(.iterationStarted(iteration))
-
-                // Initialize new centrality
-                for vertex in vertices {
-                    newCentrality[vertex] = 0.0
-                }
 
                 // Compute new centrality based on incoming edges (neighbors' importance)
                 for vertex in vertices {
@@ -156,11 +151,22 @@
                     newCentrality[vertex] = sum
                 }
 
-                // Normalize by maximum value to prevent overflow
-                let maxValue = newCentrality.values.max() ?? 1.0
-                if maxValue > 0 {
+                // A bipartite graph can alternate between two score vectors forever. Add the
+                // previous vector to the scaled product before normalizing. This shifts the
+                // spectrum without changing the principal eigenvector. Keep unsupported vertices
+                // at zero so isolated vertices and acyclic components still drop out.
+                let scale = newCentrality.values.max() ?? 0
+                if scale > 0 {
+                    var maximum = 0.0
                     for vertex in vertices {
-                        newCentrality[vertex] = newCentrality[vertex, default: 0.0] / maxValue
+                        let incoming = newCentrality[vertex, default: 0]
+                        guard incoming > 0 else { continue }
+                        let score = incoming / scale + centrality[vertex, default: 0]
+                        newCentrality[vertex] = score
+                        maximum = max(maximum, score)
+                    }
+                    for vertex in vertices {
+                        newCentrality[vertex, default: 0] /= maximum
                     }
                 }
 

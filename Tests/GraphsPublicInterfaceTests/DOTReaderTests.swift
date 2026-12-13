@@ -103,6 +103,8 @@
             "\nstrict strict digraph { }",
             "\ndigraph name extra { }",
             "digraph {\n a -- b }",
+            "digraph {\r a -- b }",
+            "digraph {\r\n a -- b }",
             "graph {\n a -- {b c} -> d }",
             "strict graph {\n a -> b }",
         ])
@@ -216,6 +218,16 @@
             )
         }
 
+        @Test(arguments: [
+            #"<B TITLE="x>y">z</B>"#,
+            "<B TITLE='x>y'>z</B>",
+            "<!-- x>y -->z",
+            "<!-- x<y -->z",
+        ])
+        func formattedLabelsKeepBracketsInsideMarkup(label: String) throws {
+            try expect("digraph { a -> b [label=<\(label)>] }", vertices: ["a", "b"], edges: ["a>b \(label)"])
+        }
+
         @Test func aByteOrderMarkIsNotPartOfTheText() throws {
             try expect("\u{FEFF}# made elsewhere\r\ndigraph {\r\na -> b\r\n}\r\n", vertices: ["a", "b"], edges: ["a>b"])
         }
@@ -224,6 +236,8 @@
         @Test(arguments: [
             "digraph { a -> b", "digraph { { a }", "a -> b", "digraph a -> b }", "digraph { a -> }", "digraph { a -> ; b }", "digraph { -> a }",
             "digraph { a [label=x }", "digraph { a [label=\"x] }", "digraph { a [label=<x] }", "digraph { a ] }", "digraph { a b = }",
+            "digraph { node }", "digraph { graph }", "graph { edge }", "digraph { a [color] }", "graph { edge [label=x shape] }",
+            "digraph { a } /* unfinished",
             "digraph { a } }", "digraph { a } digraph { b }", "digraph { subgraph s }", "digraph { a: -> b }", "digraph { a /* b }",
         ])
         func malformedTextIsRefused(dot: String) {

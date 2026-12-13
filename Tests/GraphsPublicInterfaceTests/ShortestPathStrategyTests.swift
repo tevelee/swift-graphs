@@ -20,6 +20,26 @@ struct ShortestPathStrategyTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func savedDijkstraReplacesQueuedPredecessorsAndSkipsStaleEntries() {
+            var graph = KeyedGraph<Int, Void, UInt>()
+            for vertex in 0 ... 3 { graph[vertex] = () }
+            graph.addEdge(from: 0, to: 2, value: 9)
+            graph.addEdge(from: 0, to: 1, value: 1)
+            graph.addEdge(from: 1, to: 2, value: 0)
+            graph.addEdge(from: 2, to: 1, value: 0)
+            graph.addEdge(from: 2, to: 3, value: .max)
+            var examined: [Int] = []
+            let paths = graph.shortestPaths(
+                from: 0,
+                using: .dijkstra(weight: .value { $0 }).observing(.vertexExamined) { examined.append($0) }
+            )
+            #expect(examined == [0, 1, 2])
+            #expect(paths.predecessors.keys.contains(0))
+            #expect(paths.path(to: 2, in: graph)?.edges.count == 2)
+            #expect(paths.distance(to: 2) == .finite(1))
+            #expect(paths.distance(to: 3) == .infinite)
+        }
+
         @Test func savedDijkstraTracksTheWinningParallelEdgeAndIsolatedVertices() throws {
             var graph = KeyedGraph<String, Void, UInt>()
             for city in ["A", "B", "C", "D"] { graph[city] = () }
