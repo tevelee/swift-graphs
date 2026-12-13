@@ -17,6 +17,22 @@
             #expect(hierarchy.shortestPath(from: v[0], to: v[1])?.vertices == [v[0], v[2], v[3], v[1]])
         }
 
+        @Test func unpackingAvoidsAFreeLoopThroughTheSource() {
+            var graph = G()
+            let v = (0 ..< 4).map { _ in graph.addVertex() }
+            for (a, b, cost) in [(0, 1, 0.0), (1, 3, 0), (3, 0, 0), (1, 2, 2)] {
+                graph.addEdge(from: v[a], to: v[b]) { $0.weight = cost }
+            }
+            let ranks = Dictionary(uniqueKeysWithValues: zip(v, v.indices))
+            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.property(\.weight)), vertexRank: { ranks[$0]! })
+            for start in [0, 1] {
+                let route = hierarchy.shortestPath(from: v[start], to: v[2])
+                #expect(route?.vertices == Array(v[start ... 2]))
+                #expect(route?.edges.count == 2 - start)
+                #expect(hierarchy.shortestDistance(from: v[start], to: v[2]) == 2)
+            }
+        }
+
         @Test func shortcutKeepsCheapestParallelEdgeAfterRestore() throws {
             var graph = G()
             let middle = graph.addVertex()

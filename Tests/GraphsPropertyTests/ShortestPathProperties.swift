@@ -384,6 +384,7 @@
                         let path = hierarchy.shortestPath(from: built.vertices[a], to: built.vertices[b])
                         #expect((path != nil) == (expected[b] != nil), "path \(a)→\(b) existence")
                         if let path {
+                            #expect(Set(path.vertices).count == path.vertices.count)
                             let problem = built.walkProblem(path, from: a, to: b)
                             #expect(problem == nil, "path \(a)→\(b)")
                             #expect(built.cost(path) == expected[b], "path \(a)→\(b) cost")
