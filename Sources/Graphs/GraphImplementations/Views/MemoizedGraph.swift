@@ -227,7 +227,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     }
 
     /// Caches incidence rows by vertex across searches. Use `memoized(capacity:)` to limit retained rows.
-    /// To reuse an actual search, call `settledPaths()` on a BFS or Dijkstra sequence instead.
+    /// To reuse an actual search, call `settledPaths()` on a BFS, Dijkstra or uniform-cost sequence instead.
     @inlinable
     public func memoized() -> MemoizedGraph<Self> {
         MemoizedGraph(self)

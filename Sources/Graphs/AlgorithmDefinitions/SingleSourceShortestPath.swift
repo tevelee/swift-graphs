@@ -101,7 +101,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Saves distances and predecessor edges for repeated route queries from one source.
     ///
     /// Use `shortestDistances(from:using:)` for costs alone. If only a few destinations
-    /// are requested, `search(from:using:).settledPaths()` advances BFS or Dijkstra on demand.
+    /// are requested, `search(from:using:).settledPaths()` advances BFS, Dijkstra or uniform-cost on demand.
     ///
     /// - Parameters:
     ///   - source: The source vertex to compute shortest paths from.

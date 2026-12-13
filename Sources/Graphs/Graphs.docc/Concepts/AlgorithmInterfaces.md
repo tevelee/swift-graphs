@@ -48,7 +48,7 @@ let nearest = trains.shortestDistance(
 
 ### Choosing how much search to retain
 
-Use `shortestDistance` for one cost and `shortestDistances` for a map of costs. Use `shortestPath` for one route and `shortestPaths` to save a predecessor tree. For a stream of destinations, `search(from:using:).settledPaths()` resumes one BFS or Dijkstra search. See <doc:ReusingResults> for a worked example and cache invalidation rules.
+Use `shortestDistance` for one cost and `shortestDistances` for a map of costs. Use `shortestPath` for one route and `shortestPaths` to save a predecessor tree. For a stream of destinations, `search(from:using:).settledPaths()` resumes one BFS, Dijkstra or uniform-cost search. See <doc:ReusingResults> for a worked example and cache invalidation rules.
 
 ### Adapting a strategy you already have
 
@@ -62,7 +62,16 @@ let table = routes.shortestPathsForAllPairs(using: strategy.allPairs())
 precondition(costs[2] == -2 && table.distance(from: 0, to: 2) == .finite(-2))
 ```
 
-A negative cycle leaves the distance projection empty or invalidates the entire repeated table. If you need to diagnose a cycle, keep the single-source result and check `hasNegativeCycle`. For a configured `BFSSearch`, `singleSource()` preserves its traversal rules when saving a tree.
+A negative cycle leaves the distance projection empty or invalidates the entire repeated table. If you need to diagnose a cycle, keep the single-source result and check `hasNegativeCycle`. You can pass a configured BFS directly to each operation. Each call starts a fresh search with the same rules.
+
+```swift
+let local = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(1)
+let stops = routes.traverse(from: 0, using: local).vertices  // [0, 1]
+let nearby = routes.shortestPaths(from: 0, using: local)
+let connections = routes.shortestPathsForAllPairs(using: local.allPairs())
+```
+
+A point query can also select a route from a larger result. Yen requests one path. Bellman–Ford and SPFA build a single-source tree. Johnson and Floyd–Warshall compute the whole table, so keep that table when you need several routes.
 
 ### Traversal Algorithms
 
@@ -71,6 +80,14 @@ A negative cycle leaves the distance projection empty or invalidates the entire 
 ```swift
 let result = graph.traverse(from: start, using: .dfs(order: .preorder))
 ```
+
+Use `traversal()` to collect the vertices and edges a search examines, in event order. For weighted searches, `traversal(edges: .relaxed)` collects every improvement. Two edges to the same vertex can both appear if the second one improves the first offer.
+
+```swift
+let result = trains.traverse(from: "Center", using: .dijkstra(weight: .value).traversal(edges: .relaxed))
+```
+
+For greedy best-first traversal, `.bestFirst(heuristic: estimate)` uses A* with zero edge costs, ranks vertices by the estimate alone and collects relaxed edges.
 
 ### Search Algorithms
 

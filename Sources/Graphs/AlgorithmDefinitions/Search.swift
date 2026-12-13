@@ -1,7 +1,7 @@
 extension IncidenceGraph {
     /// Returns lazy visits. Each iterator starts a new search.
     ///
-    /// To share progress across destinations, call `settledPaths()` on a BFS or Dijkstra search.
+    /// To share progress across destinations, call `settledPaths()` on a BFS, Dijkstra or uniform-cost search.
     /// For a single route, start with `shortestPath(from:to:)`.
     ///
     /// - Parameters:

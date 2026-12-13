@@ -10,7 +10,7 @@ For one trip, call `shortestPath(from:to:)` for the fewest edges or add `weight:
 | --- | --- | --- |
 | Only the destination, and you need just the costs | `shortestDistances(from:using:)` | A distance per reachable vertex |
 | Most destinations from one origin need routes | `shortestPaths(from:using:)` | Distances and predecessor edges |
-| A few destinations arrive one at a time | `search(from:using:).settledPaths()` | One resumable BFS or Dijkstra search |
+| A few destinations arrive one at a time | `search(from:using:).settledPaths()` | One resumable BFS, Dijkstra or uniform-cost search |
 | The same routes are displayed repeatedly | `routes.paths().memoized(capacity:)` | Completed paths by destination |
 | Origins repeat too | `vertexMap { … }.memoized(capacity:)` | One result or search per retained origin |
 | Only generating neighbors is expensive | `graph.memoized(capacity:)` | Incidences by vertex, shared across searches |
