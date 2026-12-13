@@ -182,6 +182,27 @@
             #expect(result[c] == 3.0)
         }
 
+        @Test func witnessSearchRetainsCostlierPrefixesWithHopsLeft() {
+            var graph = G()
+            let v = (0 ..< 5).map { _ in graph.addVertex() }
+            for (a, b, cost) in [(0, 1, 0.0), (1, 2, 0), (0, 2, 2), (2, 3, 1)] {
+                graph.addEdge(from: v[a], to: v[b]) { $0.weight = cost }
+            }
+            // The free route to 2 uses both hops. Only the direct edge can continue to 3.
+            let costs = ContractionHierarchy<G, Nonnegative<Double>>.witnessSearch(
+                from: v[0],
+                to: [v[2], v[3]],
+                excluding: v[4],
+                maxCost: 3,
+                hopLimit: 2,
+                in: graph,
+                weight: .nonnegative(.property(\.weight)),
+                additionalEdges: [:]
+            )
+            #expect(costs[v[2]] == 0)
+            #expect(costs[v[3]] == 3)
+        }
+
         @Test func witnessSearchRespectsHopLimit() {
             // A→B→C→D with weights 1,1,1 and hop limit 1
             var g = G()

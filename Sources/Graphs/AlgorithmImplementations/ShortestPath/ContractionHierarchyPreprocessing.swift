@@ -148,7 +148,7 @@
         ) -> [Vertex: Weight] {
             guard !targets.isEmpty else { return [:] }
 
-            var distances: [Vertex: Weight] = [source: Weight.zero]
+            var fewestHops: [Vertex: Int] = [:]
             var queue = PriorityQueue<WitnessItem>()
             queue.enqueue(WitnessItem(cost: Weight.zero, vertex: source, hops: 0))
             var found: [Vertex: Weight] = [:]
@@ -158,10 +158,10 @@
                 let d = item.cost
 
                 guard v != excluded, !contractedVertices.contains(v) else { continue }
-                // Skip if a better path to v was already settled
-                if let existing = distances[v], d > existing { continue }
-                // Prune if cost exceeds budget
-                guard d <= maxCost else { continue }
+                // The queue visits prefixes in cost order. A later one can still
+                // improve a witness if it leaves more hops for the suffix.
+                guard d <= maxCost, item.hops < fewestHops[v, default: .max] else { continue }
+                fewestHops[v] = item.hops
 
                 if targets.contains(v) && found[v] == nil {
                     found[v] = d
@@ -170,27 +170,19 @@
 
                 guard item.hops < hopLimit else { continue }
 
-                // Explore original outgoing edges
-                for e in graph.outgoingEdges(of: v) {
-                    guard let neighbor = graph.destination(of: e), neighbor != excluded else { continue }
-                    let edgeCost = weight.costToExplore(e, graph).distance
-                    guard case .finite(let newCost) = Cost.finite(d).addingNonnegative(edgeCost) else { continue }
-                    guard newCost <= maxCost else { continue }
-                    if distances[neighbor].map({ newCost < $0 }) ?? true {
-                        distances[neighbor] = newCost
-                        queue.enqueue(WitnessItem(cost: newCost, vertex: neighbor, hops: item.hops + 1))
-                    }
+                let hops = item.hops + 1
+                func enqueue(_ next: Vertex, cost: @autoclosure () -> Weight) {
+                    guard next != excluded, !contractedVertices.contains(next), hops < fewestHops[next, default: .max],
+                        case .finite(let total) = Cost.finite(d).addingNonnegative(cost()), total <= maxCost
+                    else { return }
+                    queue.enqueue(.init(cost: total, vertex: next, hops: hops))
                 }
-
-                // Explore shortcuts added so far
-                for sc in additionalEdges[v, default: []] {
-                    guard sc.target != excluded else { continue }
-                    guard case .finite(let newCost) = Cost.finite(d).addingNonnegative(sc.weight) else { continue }
-                    guard newCost <= maxCost else { continue }
-                    if distances[sc.target].map({ newCost < $0 }) ?? true {
-                        distances[sc.target] = newCost
-                        queue.enqueue(WitnessItem(cost: newCost, vertex: sc.target, hops: item.hops + 1))
-                    }
+                for edge in graph.outgoingEdges(of: v) {
+                    guard let next = graph.destination(of: edge) else { continue }
+                    enqueue(next, cost: weight.costToExplore(edge, graph).distance)
+                }
+                for shortcut in additionalEdges[v, default: []] {
+                    enqueue(shortcut.target, cost: shortcut.weight)
                 }
             }
 
