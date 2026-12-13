@@ -85,7 +85,7 @@ S..#..     S**#..
 
 ## Build a street map
 
-**`AdjacencyList` creates the vertex IDs for you.** Keep the IDs returned by `addVertex()` and connect them as your map grows. Give each street a name and a travel time, then ask for directions.
+**`AdjacencyList` manages vertices and edges for you**, assigning each one an ID. Define your own typed properties to store a landmark’s coordinates on a vertex or a street’s name and travel time on an edge.
 
 ```swift
 import Graphs
@@ -135,6 +135,8 @@ if let route {
 ```
 
 High Street takes eight minutes. **Oak Lane → Park Walk** takes four because Park Walk uses the one-minute default. Pass `\.minutes` to choose the fastest route, then read `.name` on each edge to print directions.
+
+**[Property maps](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md)** let algorithms look up values by vertex or edge ID. You can store travel times on the graph, read them from an external dictionary, or compute them on demand. A mutable property map also lets an algorithm write results, such as distances, directly into your own storage.
 
 [Run the street map](Snippets/EdgeMinutes.swift) · `swift run EdgeMinutes` · [Save the graph and its properties](#custom-properties-and-serialization)
 
