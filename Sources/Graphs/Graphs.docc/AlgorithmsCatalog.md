@@ -72,10 +72,11 @@ let sameMinutes = routes.shortestDistances(from: depot, using: .dijkstra(weight:
 
 Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The dictionary includes the source at zero. Pass an initially nil vertex map with `storingIn: &distances` to read results from `distances` after the call. Custom distance strategies conform to ``ShortestDistancesAlgorithm``. A custom breadth-first search can also supply ``BreadthFirstVisit`` results to `unweightedDistances(from:using:)`.
 
-Use `shortestDistance(from:to:using:)` for a single goal. A graph with a vertex list can also save Dijkstra's predecessor edges for repeated queries from one source. A listed but unreachable vertex has infinite distance. A missing vertex has no entry.
+On a graph with a vertex list, use `shortestPaths` when you also need the routes. Both BFS and Dijkstra save predecessor edges. A listed but unreachable vertex has infinite distance. A missing vertex has no entry.
 
 ```swift
-let hops = routes.shortestDistance(from: depot, to: school, using: .bfs())
+let fewestRides = routes.shortestPaths(from: depot, using: .bfs())
+let stations = fewestRides.path(to: school, in: routes)?.vertices
 let saved = routes.shortestPaths(from: depot, using: .dijkstra(weight: .nonnegative(travelTime)))
 let route = saved.path(to: school, in: routes)
 ```

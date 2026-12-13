@@ -25,3 +25,11 @@ extension BFSSearch where Graph: VertexListGraph {
     /// Saves paths to every reachable vertex using this search's traversal policy.
     public func singleSource() -> BreadthFirstPaths<Graph> { .init(base: self) }
 }
+
+extension SingleSourceShortestPathAlgorithm {
+    /// Saves hop counts and predecessor edges with `graph.shortestPaths(from: start, using: .bfs())`.
+    /// For an existing BFS with a traversal policy, pass `search.singleSource()`.
+    public static func bfs<Graph>() -> Self where Self == BreadthFirstPaths<Graph> {
+        BFSSearch<Graph>().singleSource()
+    }
+}
