@@ -62,7 +62,7 @@ jobs:
       - name: Check out the release used by the quick start
         uses: actions/checkout@v7
         with:
-          ref: "0.8.0"
+          ref: "0.9.0"
           path: .build/quick-start-release
 
       - name: Run the same quick start against the release

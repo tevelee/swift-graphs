@@ -589,7 +589,7 @@ Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compil
 dependencies: [
     .package(
         url: "https://github.com/tevelee/swift-graphs.git",
-        exact: "0.8.0",
+        from: "0.9.0",
         traits: [.defaults, "GridGraph", "Optimization"]
     )
 ]

@@ -710,7 +710,7 @@ In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package depende
 
 ```swift
 // Package dependencies
-.package(url: "https://github.com/tevelee/swift-graphs.git", exact: "0.8.0")
+.package(url: "https://github.com/tevelee/swift-graphs.git", from: "0.9.0")
 // Target dependencies
 .product(name: "Graphs", package: "swift-graphs")
 ```
