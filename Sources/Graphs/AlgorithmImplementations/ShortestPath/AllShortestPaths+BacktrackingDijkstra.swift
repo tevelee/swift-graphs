@@ -15,7 +15,7 @@
             Self == BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight>,
             Graph.VertexDescriptor: Hashable
         {
-            .init(weight: weight)
+            DijkstraSearch<Graph, EdgeWeight>(weight: weight).recordingAllPredecessors()
         }
     }
 
@@ -35,7 +35,7 @@
             Self == BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight>,
             Graph.VertexDescriptor: Hashable
         {
-            .init(weight: weight)
+            DijkstraSearch<Graph, EdgeWeight>(weight: weight).recordingAllPredecessors()
         }
     }
 
@@ -54,17 +54,25 @@
         public typealias Event = BacktrackingDijkstra<Graph, EdgeWeight>.Event
 
         /// The cost definition for edge weights.
-        public let weight: CostDefinition<Graph, EdgeWeight>
+        /// Edge costs used for each relaxation.
+        public var weight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
+        @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
 
         /// Creates a backtracking Dijkstra all shortest paths algorithm.
         ///
         /// - Parameter weight: The cost definition for edge weights
         @inlinable
         public init(weight: CostDefinition<Graph, EdgeWeight>) {
-            self.weight = weight
+            self.configuration = .init(weight)
         }
 
         /// Finds every minimum-cost simple path to the specified destination.
+        @inlinable func algorithm(in graph: Graph) -> BacktrackingDijkstra<Graph, EdgeWeight> {
+            var result = BacktrackingDijkstra(on: graph, edgeWeight: weight)
+            result.configuration = configuration
+            return result
+        }
+
         @inlinable
         public func allShortestPaths(
             from source: Graph.VertexDescriptor,
@@ -72,8 +80,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
-            BacktrackingDijkstra(on: graph, edgeWeight: weight)
-                .findAllShortestPaths(from: source, to: destination, observation: observation).paths
+            return algorithm(in: graph).findAllShortestPaths(from: source, to: destination, observation: observation).paths
         }
 
         /// Finds all shortest paths from source until a condition is met using backtracking Dijkstra.
@@ -91,11 +98,35 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
-            let algorithm = BacktrackingDijkstra(on: graph, edgeWeight: weight)
+            let algorithm = algorithm(in: graph)
             let result = algorithm.findAllShortestPaths(from: source, until: condition, observation: observation)
             return result.paths
         }
     }
 
     extension BacktrackingDijkstraAllShortestPathsAlgorithm: AlgorithmObserving {}
+    extension DijkstraSearch where Graph.VertexDescriptor: Hashable {
+        /// Records all equally cheap predecessors and finishes the optimal distance level.
+        /// If an expansion limit interrupts that level, the result is empty.
+        @inlinable public func recordingAllPredecessors() -> BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight> {
+            var result = BacktrackingDijkstraAllShortestPathsAlgorithm(weight: weight)
+            result.configuration = configuration
+            return result
+        }
+    }
+
+    extension AllShortestPathsAlgorithm {
+        /// Configures Dijkstra before selecting `recordingAllPredecessors()`.
+        public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> DijkstraSearch<G, W>
+        where Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, W>, G.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
+    extension AllShortestPathsUntilAlgorithm {
+        /// Configures Dijkstra before selecting `recordingAllPredecessors()`.
+        public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> DijkstraSearch<G, W>
+        where Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, W>, G.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
 #endif
