@@ -77,4 +77,32 @@ The original DSatur exceeded the three-second measurement budget in a single ite
 
 An isolated repeat measured 38.044 → 35.848 ms for LongestPath and 26.608 → 25.510 ms for PathCount.
 
-To reproduce this pass, run the command above with `--filter '.*(TopologicalSort/|Coloring/).*'` at `610c39a4` and at the end of the second pass.
+To reproduce this pass, run the command above with `--filter '.*(TopologicalSort/|Coloring/).*'` at `610c39a4` and `7b5a145f`.
+
+## Reachability and partition indices
+
+This comparison starts at `d04df252` with the same release configuration. Transitive reduction reuses the reachability traversal across successor branches, preserving the topological cutoff and the first direct edge among parallel edges. Eulerian checks stop when the last incident vertex is discovered. Connected components, strongly connected components and communities build their public vertex-to-group dictionaries with one shared initializer.
+
+| Benchmark | Before (ms) | After (ms) | Change |
+| --- | ---: | ---: | ---: |
+| `Connectivity/ConnectedComponents/undirected-10k-d8` | 104.006 | 33.620 | -67.7% |
+| `Connectivity/EulerianCycle/ring-10k` | 5.018 | 3.207 | -36.1% |
+| `Connectivity/SCC/Kosaraju/sparse-10k-d8` | 21.185 | 19.153 | -9.6% |
+| `Connectivity/SCC/Tarjan/sparse-10k-d8` | 11.280 | 10.379 | -8.0% |
+| `TopologicalSort/Generations/DAG-10k-d8` | 22.331 | 22.594 | +1.2% |
+| `TopologicalSort/PathCount/DAG-10k-d8` | 28.803 | 25.444 | -11.7% |
+| `TopologicalSort/Reduction/DAG-1k-d8` | 11.051 | 8.528 | -22.8% |
+
+The machine was busy during this comparison. The following repeat ran the new binary first. Times are medians in milliseconds. The original connected components run took 104 ms of wall time for 61 ms of CPU time. In a separate baseline run it took 34 ms. The original Eulerian check also varied between 3.2 and 5.0 ms. Treat the connectivity results as inconclusive. The path count control uses the unchanged callback-based reachability API.
+
+| Repeat | Wall before | Wall after | CPU before | CPU after |
+| --- | ---: | ---: | ---: | ---: |
+| `Connectivity/ConnectedComponents/undirected-10k-d8` | 219.283 | 34.898 | 62.947 | 34.734 |
+| `Connectivity/EulerianCycle/ring-10k` | 4.784 | 3.246 | 4.714 | 3.252 |
+| `Connectivity/SCC/Kosaraju/sparse-10k-d8` | 18.498 | 19.333 | 18.481 | 19.202 |
+| `Connectivity/SCC/Tarjan/sparse-10k-d8` | 10.338 | 11.534 | 10.355 | 11.526 |
+| `TopologicalSort/Reduction/DAG-1k-d8` | 10.789 | 8.577 | 10.797 | 8.577 |
+
+Transitive reduction improved in both runs. It skips expansion of the last direct successor in topological order because that vertex cannot reach any earlier successor in a DAG. An earlier implementation using nested successor callbacks took 16.6 ms of CPU time for the same reduction. The graph-specific traversal takes 8.5 ms and keeps the Eulerian count cutoff without maintaining distances.
+
+Use the same command with `--filter '.*(TopologicalSort/(Generations|Reduction|PathCount)/|Connectivity/(EulerianCycle|ConnectedComponents|SCC)/).*'` at `d04df252` and at the end of the branch.

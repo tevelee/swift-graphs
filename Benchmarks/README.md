@@ -73,9 +73,9 @@ Benchmarks are grouped by algorithm family. Names follow
 | `AllPairs.swift`        | All-pairs shortest paths            | FloydWarshall, Johnson                  |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
-| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP     |
+| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP, Eulerian cycle eligibility |
 | `MST.swift`             | Minimum spanning tree               | Kruskal, Prim, Borůvka                  |
-| `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, path counts, longest paths |
+| `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
 | `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
 | `Storage.swift`         | Edge-storage backend comparison     | Dijkstra & BFS across Ordered / Ordered+CacheInOut / CSR; graph-build throughput |
