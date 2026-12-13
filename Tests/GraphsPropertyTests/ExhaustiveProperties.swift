@@ -292,6 +292,7 @@ struct ExhaustiveRepresentationChecks {
         @Test func distancesMatchTheReference() {
             everyGraph(SmallGraphs.weighted + SmallGraphs.multi, "distances") { spec in
                 let built = Built(spec)
+                let routes = built.graph.memoizedShortestPaths(using: .dijkstra(weight: .nonnegative(built.weight)))
                 let expected = spec.vertices.map { spec.distances(from: $0).map { $0.map(Double.init) } }
                 let floyd = built.graph.shortestPathsForAllPairs(using: .floydWarshall(weight: built.weight))
                 let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: built.weight))
@@ -302,6 +303,7 @@ struct ExhaustiveRepresentationChecks {
                     let spfa = built.graph.shortestPaths(from: source, using: .spfa(weight: built.weight))
                     let hops = built.graph.unweightedDistances(from: source)
                     if let problem = violated([
+                        "Memoized Dijkstra from \(s)": built.vertices.map { routes.distance(from: source, to: $0)?.finiteValue } == expected[s],
                         "Dijkstra from \(s)": built.vertices.map { dijkstra[$0] } == expected[s],
                         "Bellman–Ford from \(s)": built.vertices.map { bellmanFord.distance(to: $0)?.finiteValue } == expected[s],
                         "SPFA from \(s)": built.vertices.map { spfa.distance(to: $0)?.finiteValue } == expected[s],
@@ -319,12 +321,15 @@ struct ExhaustiveRepresentationChecks {
         @Test func pointToPointRoutesAreShortest() {
             everyGraph(SmallGraphs.weighted + SmallGraphs.multi, "point-to-point routes") { spec in
                 let built = Built(spec)
+                let routes = built.graph.memoizedShortestPaths(using: .dijkstra(weight: .nonnegative(built.weight)))
                 for s in spec.vertices {
                     let expected = spec.distances(from: s)
                     for t in spec.vertices {
                         let source = built.vertices[s]
                         let target = built.vertices[t]
                         let paths = [
+                            ("Memoized Dijkstra", routes.path(from: source, to: target)),
+                            ("Repeated Dijkstra lookup", routes.path(from: source, to: target)),
                             ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: .nonnegative(built.weight)))),
                             (
                                 "A*",

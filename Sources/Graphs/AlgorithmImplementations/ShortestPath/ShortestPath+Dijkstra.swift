@@ -142,12 +142,13 @@
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
             var distances = Dictionary(uniqueKeysWithValues: graph.vertices().lazy.map { ($0, Cost<Weight>.infinite) })
-            var predecessors: [Graph.VertexDescriptor: Graph.EdgeDescriptor?] = [:]
-            let search = Dijkstra(on: graph, from: source, edgeWeight: weight)
-            for visit in IteratorSequence(search.makeIterator(observation: observation)) {
-                let vertex = visit.currentVertex
-                distances[vertex] = visit.distance(of: vertex)
-                predecessors[vertex] = visit.predecessorEdge(of: vertex)
+            var predecessors: [Graph.VertexDescriptor: Graph.EdgeDescriptor?] = [source: nil]
+            var reached = SparsePropertyMap<Graph.VertexDescriptor, Weight>()
+            search(from: source, in: graph, storingIn: &reached, observation: observation) { vertex, edge in
+                predecessors[vertex] = edge
+            }
+            for (vertex, distance) in reached.values {
+                distances[vertex] = .finite(distance)
             }
             return SingleSourceShortestPaths(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: false)
         }
@@ -186,6 +187,18 @@
             storingIn distances: inout Map,
             observation: AlgorithmObservation<Event>?
         ) {
+            search(from: source, in: graph, storingIn: &distances, observation: observation) { _, _ in }
+        }
+
+        // Eager searches only need the latest labels. The lazy iterator keeps snapshots for each visit.
+        @inlinable
+        func search<Map: MutablePropertyMap<Graph.VertexDescriptor, Weight?>>(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            storingIn distances: inout Map,
+            observation: AlgorithmObservation<Event>?,
+            onRelaxation: (Graph.VertexDescriptor, Graph.EdgeDescriptor) -> Void
+        ) {
             var frontier = PriorityQueue<DistanceEntry>()
             distances[source] = .zero
             frontier.enqueue(.init(vertex: source, distance: .zero))
@@ -203,6 +216,7 @@
                         continue
                     }
                     distances[next] = candidate
+                    onRelaxation(next, edge)
                     frontier.enqueue(.init(vertex: next, distance: candidate))
                     observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: candidate)))
                 }
