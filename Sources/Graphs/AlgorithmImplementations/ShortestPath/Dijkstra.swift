@@ -24,7 +24,7 @@
         public typealias Relaxation = EdgeRelaxation<Edge, Weight>
 
         /// An event emitted while Dijkstra's algorithm runs.
-        public typealias Event = DijkstraShortestPathAlgorithm<Graph, EdgeWeight>.Event
+        public typealias Event = DijkstraSearch<Graph, EdgeWeight>.Event
 
         /// Selectors for Dijkstra events.
         public enum EventCases {
@@ -192,7 +192,7 @@
         }
     }
 
-    extension DijkstraShortestPathAlgorithm.Event: WeightedSearchEvent {}
+    extension DijkstraSearch.Event: WeightedSearchEvent {}
 
     extension Dijkstra: Sequence {
         @inlinable

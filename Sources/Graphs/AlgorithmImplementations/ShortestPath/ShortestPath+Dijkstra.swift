@@ -4,10 +4,11 @@
         ///
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A Dijkstra shortest path algorithm instance.
+        @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == DijkstraShortestPathAlgorithm<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
     }
@@ -17,7 +18,7 @@
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
-        where Self == DijkstraShortestPathAlgorithm<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+        where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
     }
@@ -27,55 +28,19 @@
         ///
         /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A Dijkstra shortest path algorithm instance.
+        @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == DijkstraShortestPathAlgorithm<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
     }
 
-    /// A Dijkstra shortest path algorithm implementation.
-    ///
-    /// Distance queries use the supplied vertex map to record each improvement. Graphs with
-    /// hashable vertices also support path reconstruction and condition-based search.
-    ///
-    /// - Complexity: O((V + E) log V) where V is the number of vertices and E is the number of edges
-    public struct DijkstraShortestPathAlgorithm<
-        Graph: IncidenceGraph,
-        EdgeWeight: NonnegativeWeight
-    > {
-        /// The type in which weights add up to the distance of a route.
-        public typealias Weight = EdgeWeight.Distance
+    /// Compatibility name for the shared Dijkstra strategy.
+    public typealias DijkstraShortestPathAlgorithm<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> = DijkstraSearch<Graph, EdgeWeight>
 
-        /// An event emitted while Dijkstra's algorithm runs.
-        public enum Event {
-            /// A vertex was removed from the priority queue for examination.
-            case vertexExamined(Graph.VertexDescriptor)
-            /// An outgoing edge was examined.
-            case edgeExamined(Graph.EdgeDescriptor)
-            /// An edge improved its destination's distance.
-            case edgeRelaxed(EdgeRelaxation<Graph.EdgeDescriptor, Weight>)
-            /// An edge did not improve its destination's distance.
-            case edgeNotRelaxed(Graph.EdgeDescriptor)
-            /// A vertex and all of its outgoing edges were finished.
-            case vertexFinished(Graph.VertexDescriptor)
-        }
-
-        /// The cost definition for edge weights.
-        public var weight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
-        @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
-
-        /// Creates a new Dijkstra shortest path algorithm.
-        ///
-        /// - Parameter weight: The cost definition for edge weights.
-        @inlinable
-        public init(weight: CostDefinition<Graph, EdgeWeight>) {
-            self.configuration = .init(weight)
-        }
-    }
-
-    extension DijkstraShortestPathAlgorithm: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Graph.VertexDescriptor: Hashable {
+    extension DijkstraSearch: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Finds the shortest path from source until a condition is met using Dijkstra's algorithm.
         ///
         /// - Parameters:
@@ -102,13 +67,11 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Dijkstra<Graph, EdgeWeight>.Result? {
-            var search = Dijkstra(on: graph, from: source, edgeWeight: weight)
-            search.configuration = configuration
-            return IteratorSequence(search.makeIterator(observation: observation)).first { isGoal($0.currentVertex) }
+            search(from: source, in: graph, observation: observation).first { isGoal($0.currentVertex) }
         }
     }
 
-    extension DijkstraShortestPathAlgorithm: ShortestDistanceAlgorithm where Graph.VertexDescriptor: Hashable {
+    extension DijkstraSearch: ShortestDistanceAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Returns the travel cost at the first goal reached by the search.
         @inlinable
         public func shortestDistance(
@@ -121,7 +84,7 @@
         }
     }
 
-    extension DijkstraShortestPathAlgorithm: AlgorithmObserving {}
+    extension DijkstraSearch: AlgorithmObserving {}
 
     extension SingleSourceShortestPathAlgorithm {
         /// Saves Dijkstra's distances and predecessor edges for repeated path queries from one source.
@@ -129,12 +92,12 @@
         @inlinable
         public static func dijkstra<Graph: IncidenceGraph & VertexListGraph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == DijkstraShortestPathAlgorithm<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
     }
 
-    extension DijkstraShortestPathAlgorithm: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
+    extension DijkstraSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
         /// Saves a distance for every listed vertex and the incoming edge of each reachable vertex except the source.
         /// Unreachable vertices have infinite distance. For a sparse distance map use `shortestDistances(from:using:)`.
         @inlinable
@@ -149,6 +112,9 @@
             search(from: source, in: graph, storingIn: &reached, observation: observation) { vertex, edge in
                 predecessors[vertex] = edge
             }
+            if configuration.expansions.remaining != nil {
+                predecessors = predecessors.filter { reached[$0.key] != nil }
+            }
             for (vertex, distance) in reached.values {
                 distances[vertex] = .finite(distance)
             }
@@ -161,12 +127,12 @@
         @_disfavoredOverload
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
-        where Self == DijkstraShortestPathAlgorithm<Graph, EdgeWeight> {
+        where Self == DijkstraSearch<Graph, EdgeWeight> {
             .init(weight: weight)
         }
     }
 
-    extension DijkstraShortestPathAlgorithm: ShortestDistancesAlgorithm {
+    extension DijkstraSearch: ShortestDistancesAlgorithm {
         public typealias Distance = Weight
 
         /// Uses the supplied map for tentative and final distances. Initially every vertex must map to nil.
@@ -201,13 +167,16 @@
             observation: AlgorithmObservation<Event>?,
             onRelaxation: (Graph.VertexDescriptor, Graph.EdgeDescriptor) -> Void
         ) {
+            var budget = configuration.expansions
+            guard budget.remaining != 0 else { return }
             var frontier = PriorityQueue<DistanceEntry>()
             distances[source] = .zero
             frontier.enqueue(.init(vertex: source, distance: .zero))
 
-            while let entry = frontier.dequeue() {
+            while budget.remaining != 0, let entry = frontier.dequeue() {
                 // A cheaper route can reach the same vertex while this entry is queued.
                 guard distances[entry.vertex] == entry.distance else { continue }
+                _ = budget.take()
                 observation?.receive(.vertexExamined(entry.vertex))
                 for edge in graph.outgoingEdges(of: entry.vertex) {
                     observation?.receive(.edgeExamined(edge))
@@ -224,6 +193,12 @@
                     observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: candidate)))
                 }
                 observation?.receive(.vertexFinished(entry.vertex))
+            }
+
+            // A budget can leave tentative distances in the caller's map. Stale queue
+            // entries for a vertex already settled at a lower cost must not erase it.
+            while let pending = frontier.dequeue() {
+                if distances[pending.vertex] == pending.distance { distances[pending.vertex] = nil }
             }
         }
 
@@ -242,7 +217,7 @@
         }
     }
 
-    extension DijkstraShortestPathAlgorithm.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
+    extension DijkstraSearch.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {
         /// Returns an examined vertex carried by the event.
         @inlinable
         public static func examinedVertex(from event: Self) -> Graph.VertexDescriptor? {
