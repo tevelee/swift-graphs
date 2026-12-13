@@ -93,6 +93,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Traversal depth**. The number of **edges** from the root to a **vertex** in the current search tree. A depth-first search can reach a vertex by a longer route even when a shorter **path** exists.
 
+**DFS revisit policy**. A rule for deciding whether a finished **vertex** can be explored again. With `.whenShallower`, a new route must have a smaller **traversal depth** than the previous visit.
+
 **DFS forest**. The depth-first trees discovered in one pass over an ordered sequence of roots. Discovery is shared across roots, so a previously reached **vertex** cannot start another tree and each non-root vertex has one parent **edge**.
 
 **Orbit**. The sequence obtained by following one stable successor from a starting **vertex** until a vertex repeats. The cycle start counts the steps before the first lap, and the period counts the steps in one lap.

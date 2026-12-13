@@ -43,9 +43,9 @@ struct TraversalProperties {
                         order = lazy.traverse(from: s, using: .bestFirst(heuristic: .uniform(0))).vertices
                 #endif
                 case 4:
-                    name = ".depthLimitedDFS(maxDepth: \(depth))"
-                    materialized = lazy.materialize(from: s, using: .depthLimitedDFS(maxDepth: UInt(depth)))
-                    order = lazy.traverse(from: s, using: .depthLimitedDFS(maxDepth: UInt(depth))).vertices
+                    name = ".dfs().withinDepth(\(depth), revisiting: .whenShallower)"
+                    materialized = lazy.materialize(from: s, using: .dfs().withinDepth(UInt(depth), revisiting: .whenShallower))
+                    order = lazy.traverse(from: s, using: .dfs().withinDepth(UInt(depth), revisiting: .whenShallower)).vertices
                 default:
                     name = ".iterativelyDeepeningDFS(maxDepth: \(depth))"
                     materialized = lazy.materialize(from: s, using: .iterativelyDeepeningDFS(maxDepth: UInt(depth)))
@@ -152,9 +152,37 @@ struct TraversalProperties {
             let expected = spec.vertices.filter { v in distance[v].map { d in maxDepth.map { d <= $0 } ?? true } ?? false }
             var runs: [(name: String, call: String, order: [Int])] = []
             if let maxDepth {
-                let limited = built.graph.traverse(from: built.vertices[s], using: .depthLimitedDFS(maxDepth: maxDepth))
-                runs.append(
-                    ("depth-limited DFS", "graph.traverse(from: v[\(s)], using: .depthLimitedDFS(maxDepth: \(maxDepth)))", limited.vertices.map(built.id))
+                let source = built.vertices[s]
+                let strategy = ".dfs().withinDepth(\(maxDepth), revisiting: .whenShallower)"
+                let limited = built.graph.traverse(from: source, using: .dfs().withinDepth(maxDepth, revisiting: .whenShallower))
+                runs.append(("depth-limited DFS", "graph.traverse(from: v[\(s)], using: \(strategy))", limited.vertices.map(built.id)))
+                let visits = built.graph.search(from: source, using: .dfs().withinDepth(maxDepth, revisiting: .whenShallower))
+                var depths: [Int: Int] = [:]
+                for visit in visits {
+                    let vertex = built.id(visit.currentVertex)
+                    let depth = Int(visit.depth())
+                    verify(
+                        depth <= maxDepth && depth < (depths[vertex] ?? .max),
+                        else: Counterexample(
+                            summary: "DFS exceeded its depth bound or reopened a vertex without improving its depth",
+                            call: "graph.search(from: v[\(s)], using: \(strategy))",
+                            spec: spec,
+                            expected: "a depth at most \(maxDepth) and below \(depths[vertex] ?? .max)",
+                            actual: "vertex \(vertex) at depth \(depth)"
+                        )
+                    )
+                    depths[vertex] = depth
+                }
+                let expectedDepths = Dictionary(uniqueKeysWithValues: expected.map { ($0, distance[$0]!) })
+                verify(
+                    depths == expectedDepths,
+                    else: Counterexample(
+                        summary: "the final DFS visits do not match minimum hop counts",
+                        call: "graph.search(from: v[\(s)], using: \(strategy))",
+                        spec: spec,
+                        expected: "\(expectedDepths)",
+                        actual: "\(depths)"
+                    )
                 )
             }
             let deepening = built.graph.traverse(from: built.vertices[s], using: .iterativelyDeepeningDFS(maxDepth: maxDepth))

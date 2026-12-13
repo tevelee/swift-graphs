@@ -57,3 +57,75 @@ import Testing
     #expect(graph.traverse(from: 0, using: .depthLimitedDFS(maxDepth: 1).excluding([1])).vertices == [0, 2])
     #expect(Set(graph.traverse(from: 0, using: .iterativelyDeepeningDFS(maxDepth: 1).excluding([1])).vertices) == [0, 2])
 }
+
+@Test func boundedDFSReopensOnlyOnAShallowerRoute() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (0, 2), (1, 2), (2, 0), (2, 3), (3, 4)])
+    let ordinary = graph.traverse(from: 0, using: .dfs().withinDepth(2))
+    #expect(ordinary.vertices == [0, 1, 2])
+    #expect(ordinary.edges.map(\.destination) == [1, 2, 2, 2, 0, 3])
+    #expect(graph.traverse(from: 0, using: .dfs().withinDepth(2, revisiting: .never)).vertices == ordinary.vertices)
+
+    var discoveries: [Int] = []
+    let result = graph.traverse(
+        from: 0,
+        using: .dfs().withinDepth(2, revisiting: .whenShallower).observing(.vertexDiscovered) { discoveries.append($0) }
+    )
+    #expect(discoveries == [0, 1, 2, 2, 3])
+    #expect(result.vertices == [0, 1, 2, 3])
+    #expect(result.edges.map(\.destination) == [1, 2, 2, 3])
+    let original = graph.traverse(from: 0, using: .depthLimitedDFS(maxDepth: 2))
+    #expect(result.vertices == original.vertices)
+    #expect(result.edges == original.edges)
+}
+
+@Test func boundedDFSSearchKeepsVisitSnapshotsAndRespectsPolicies() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4)])
+    let visits = graph.search(from: 0, using: .dfs().withinDepth(2, revisiting: .whenShallower))
+    let shared = visits.filter { $0.currentVertex == 2 }
+    #expect(shared.map { $0.depth() } == [2, 1])
+    #expect(shared.map { $0.vertices(to: 2, in: graph) } == [[0, 1, 2], [0, 2]])
+    #expect(visits.first { $0.currentVertex == 3 }?.vertices(to: 3, in: graph) == [0, 2, 3])
+
+    let blocked = TraversalPolicy<Int> { from, to in from != 0 || to != 2 }
+    let restricted = graph.search(from: 0, using: .dfs().applying(blocked).withinDepth(2, revisiting: .whenShallower))
+    #expect(restricted.map(\.currentVertex) == [2, 1, 0])
+    let result = graph.traverse(from: 0, using: .dfs().withinDepth(2, revisiting: .whenShallower).applying(blocked))
+    #expect(result.vertices == [0, 1, 2])
+    let zero = graph.traverse(from: 0, using: .dfs().withinDepth(0, revisiting: .whenShallower))
+    #expect(zero.vertices == [0])
+    #expect(zero.edges.isEmpty)
+}
+
+@Test func boundedDFSRespectsOrderAndChargesForReopeningPerIterator() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4)])
+    let order = graph.search(from: 0, using: .dfs(order: .postorder).withinDepth(2, revisiting: .whenShallower).withinDepth(5))
+    #expect(Array(order) == [2, 1, 3, 0])
+    let result = graph.traverse(from: 0, using: .dfs(order: .postorder).withinDepth(5).withinDepth(2, revisiting: .whenShallower))
+    #expect(result.vertices == Array(order))
+
+    var examined: [Int] = []
+    let capped = graph.search(
+        from: 0,
+        using: .dfs(order: .preorder).stoppingAfterExpanding(4).withinDepth(2, revisiting: .whenShallower)
+            .observing(.vertexExamined) { examined.append($0) }
+    )
+    #expect(Array(capped.prefix(2)) == [0, 1])
+    #expect(examined == [0, 1])
+    examined.removeAll()
+    #expect(Array(capped) == [0, 1, 2])
+    #expect(examined == [0, 1, 2, 2])
+    let visits = graph.search(from: 0, using: .dfs().withinDepth(2, revisiting: .whenShallower).stoppingAfterDiscovering(4))
+    #expect(visits.map(\.currentVertex) == [2, 1, 2, 0])
+}
+
+@Test func boundedDFSKeepsTheTighterLimitAndLastExplicitPolicy() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4), (1, 5), (5, 6)])
+    let bounded = DFSTraversal<InlineGraph<Int, SimpleEdge<Int>>>(order: .preorder).withinDepth(2, revisiting: .whenShallower)
+    let closed = bounded.withinDepth(5, revisiting: .never)
+    #expect(graph.traverse(from: 0, using: closed).vertices == [0, 1, 2, 5])
+    #expect(graph.traverse(from: 0, using: bounded.withinDepth(5, revisiting: .whenShallower)).vertices == [0, 1, 2, 5, 3])
+    #expect(graph.traverse(from: 0, using: bounded.withinDepth(1)).vertices == [0, 1, 2])
+    let search = graph.search(from: 0, using: .dfs().withinDepth(2, revisiting: .whenShallower))
+    let filtered = search.allowingTraversal { $0.to != 5 }
+    #expect(filtered.map(\.currentVertex) == [2, 1, 3, 2, 0])
+}
