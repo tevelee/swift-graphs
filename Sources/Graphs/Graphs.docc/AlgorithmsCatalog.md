@@ -695,7 +695,16 @@ let mst = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))
 
 Uses the **Optimization** trait.
 
-Compute maximum flow in flow networks.
+Start with `maximumFlow(from:to:capacity:)` for Edmonds–Karp. Use `using:` for another strategy. When the flow is already computed, inspect the saved result without solving the network again.
+
+```swift
+let flow = graph.maximumFlow(from: source, to: sink, capacity: capacity)
+let cut = flow.minimumCut
+let full = flow.saturatedEdges(in: graph)
+let residual = flow.residualGraph(in: graph)
+```
+
+`minimumCut` separates this source from this sink. For the global minimum cut, use `graph.minimumCut(using:)`. A saturated edge has no remaining forward capacity and can lie outside the cut. In the residual graph, each arc identifies the original edge. A reverse arc records how much existing flow can be undone. Pass the original graph so its edge descriptors still identify the same pipes.
 
 ### Ford-Fulkerson Method
 

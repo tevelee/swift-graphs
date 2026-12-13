@@ -403,23 +403,22 @@ print(tree.edgeCount, tree.totalWeight)  // 5 1670
 if let cut { print(cut.cutWeight) }  // 1
 ```
 
-Now give each road capacity for ten trucks per day. All traffic into Denver shares one final leg. The maximum flow is ten trucks, and the cheapest way to send four trucks uses 5,820 truck-miles.
+Now give each road capacity for ten trucks per day. All traffic into Denver shares one final leg. The saved flow exposes the cut between SF and Denver, the saturated roads and the residual network. The `capacity:` shortcut selects Edmonds–Karp. The maximum flow is ten trucks, and the cheapest way to send four trucks uses 5,820 truck-miles.
 
 ```swift
 // Flow and shipping costs
 let capacity = CostDefinition<Network, Int>.uniform(10)
-let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacityCost: capacity))
-let edmondsKarp = roads.maximumFlow(
-    from: "SF",
-    to: "Denver",
-    using: .edmondsKarp(capacityCost: capacity)
-)
+let trucks = roads.maximumFlow(from: "SF", to: "Denver", using: .dinic(capacity: capacity))
+let edmondsKarp = roads.maximumFlow(from: "SF", to: "Denver", capacity: capacity)
 let fordFulkerson = roads.maximumFlow(
     from: "SF",
     to: "Denver",
-    using: .fordFulkerson(capacityCost: capacity)
+    using: .fordFulkerson(capacity: capacity)
 )
-print(trucks.flowValue, trucks.minCutEdges.count)  // 10 1
+let bottleneck = trucks.minimumCut
+let saturated = trucks.saturatedEdges(in: roads)
+let residual = trucks.residualGraph(in: roads)
+print(trucks.flowValue, bottleneck.cutEdges.count)  // 10 1
 
 let shipment = roads.minimumCostFlow(
     from: "SF",
