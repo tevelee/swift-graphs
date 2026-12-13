@@ -172,6 +172,16 @@
             #expect(graph.edgeCount > 0)
         }
 
+        @Test(arguments: [1, 2, 3, 8])
+        func wattsStrogatzCapsOffsetsAtOneLap(_ count: Int) {
+            let graph = AdjacencyList.randomGraph(
+                vertexCount: count,
+                using: .wattsStrogatz(averageDegree: .greatestFiniteMagnitude, rewiringProbability: 1)
+                    .withGenerator(SeededRandomNumberGenerator(seed: 333))
+            )
+            #expect(graph.edgeCount == count * (count - 1) / 2)
+        }
+
         @Test("Watts-Strogatz reproducibility with seeded generator")
         func wattsStrogatzReproducibility() {
             let algorithm = .wattsStrogatz(averageDegree: 4.0, rewiringProbability: 0.5) as WattsStrogatz<AdjacencyList>
