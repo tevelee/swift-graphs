@@ -37,7 +37,7 @@
             weight edgeWeight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, EdgeWeight.Distance>
         ) -> Self where Self == AStarSearch<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
-            .init(edgeWeight: edgeWeight, heuristic: heuristic, calculateTotalCost: +)
+            .init(edgeWeight: edgeWeight, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
 
         /// Compatibility spelling for the `aStar(weight:heuristic:)` factory.

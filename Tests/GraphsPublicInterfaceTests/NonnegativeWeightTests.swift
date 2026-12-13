@@ -78,6 +78,16 @@
             }
         }
 
+        @Test func aStarHandlesAnOverflowingPriorityWithAConsistentHeuristic() {
+            let graph = Self.network([("s", "a", .max), ("a", "t", 1), ("s", "b", 2), ("b", "t", 2)])
+            let weight = CostDefinition<Network, Nonnegative<Int>>.nonnegative(.value { $0 })
+            let heuristic = Heuristic<Network, Int> { vertex, _ in vertex == "a" ? 1 : 0 }
+            #expect(graph.shortestDistance(from: "s", until: { $0 == "t" }, using: .aStar(weight: weight, heuristic: heuristic)) == 4)
+            #expect(graph.shortestPath(from: "s", to: "t", using: .aStar(weight: weight, heuristic: heuristic))?.vertices == ["s", "b", "t"])
+            let order = graph.search(from: "s", using: .aStar(weight: weight, heuristic: heuristic)).map(\.currentVertex)
+            #expect(order == ["s", "b", "t", "a"])
+        }
+
         @Test func unsignedWeightsNeedNoMark() {
             let graph = Self.network([("a", "b", 2), ("b", "c", 3), ("a", "c", 9)])
             let weight = CostDefinition<Network, UInt>.value { UInt($0) }
