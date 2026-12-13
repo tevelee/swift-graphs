@@ -10,15 +10,6 @@
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
     }
 
-    extension DisabledAlgorithm: ShortestPathWithDistanceAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Equatable {
-        public func shortestPathWithDistance(
-            from source: Graph.VertexDescriptor,
-            until isGoal: @escaping (Graph.VertexDescriptor) -> Bool,
-            in graph: Graph,
-            observation: AlgorithmObservation<Never>?
-        ) -> (path: Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, distance: Value)? { disabledTrait() }
-    }
-
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm {
         public func withinCost(_ limit: Value) -> Self { disabledTrait() }
@@ -233,6 +224,18 @@
             until isGoal: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>
         ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight.Distance)? { disabledTrait() }
+
+        public func shortestPathWithDistance<Weight>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            using algorithm: DisabledAlgorithm<Self, Weight>
+        ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight)? { disabledTrait() }
+
+        public func shortestPathWithDistance<Weight>(
+            from source: VertexDescriptor,
+            until isGoal: (VertexDescriptor) -> Bool,
+            using algorithm: DisabledAlgorithm<Self, Weight>
+        ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight)? { disabledTrait() }
 
         public func allShortestPaths<Weight>(
             from source: VertexDescriptor,

@@ -19,7 +19,51 @@ struct PathWithDistanceTests {
         #expect(routes.shortestPathWithDistance(from: 0, to: 0, using: .bfs().stoppingAfterDiscovering(0)) == nil)
     }
 
+    @Test func bfsSkipsTheGoalRowUnlessItsVisitIsObserved() {
+        var rows: [Int] = []
+        let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
+            rows.append(vertex)
+            return vertex < 3 ? [vertex + 1] : []
+        }
+        let trip = graph.shortestPathWithDistance(from: 0, to: 1)
+        #expect(trip?.distance == 1)
+        #expect(rows == [0])
+
+        var seen: [Int] = []
+        let observed = graph.shortestPathWithDistance(
+            from: 0,
+            to: 1,
+            using: .bfs().observing(.vertexExamined) { seen.append($0) }
+        )
+        #expect(observed?.path.vertices == trip?.path.vertices)
+        #expect(seen == [0, 1])
+    }
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func configuredSearchesStopAtTheFirstMatchingVisit() {
+            let roads = WeightedGraph<Int, UInt> {
+                (0, 1, 2)
+                (1, 2, 1)
+                (2, 3, 1)
+            }
+            var seen: [Int] = []
+            let search = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(edgeWeight: .value)
+                .observing(.vertexExamined) { seen.append($0) }
+            let trip = roads.shortestPathWithDistance(from: 0, to: 1, using: search)
+            #expect(trip?.distance == 2)
+            #expect(seen == [0, 1])
+
+            seen.removeAll()
+            let other = roads.shortestPathWithDistance(
+                from: 0,
+                until: { $0 > 0 },
+                using: .aStar(weight: .value, heuristic: .uniform(0)).observing(.vertexExamined) { seen.append($0) }
+            )
+            #expect(other?.path.vertices == [0, 1])
+            #expect(other?.distance == trip?.distance)
+            #expect(seen == [0, 1])
+        }
+
         @Test func pathAndDistanceUseOneGoalVisitAndTheChosenParallelEdge() throws {
             let trains = WeightedGraph<String, UInt> {
                 ("Center", "Airport", 45)
@@ -39,13 +83,12 @@ struct PathWithDistanceTests {
             #expect(trip.path.edges.first == trains.edges(from: "Center", to: "Junction").last)
 
             var seen: [String] = []
-            let goal = try #require(
-                trains.shortestPathWithDistance(
-                    from: "Center",
-                    until: { $0 == "Airport" },
-                    using: .dijkstra(weight: .value).withinCost(25).observing(.vertexExamined) { seen.append($0) }
-                )
+            let observed = trains.shortestPathWithDistance(
+                from: "Center",
+                until: { $0 == "Airport" },
+                using: .dijkstra(weight: .value).withinCost(25).observing(.vertexExamined) { seen.append($0) }
             )
+            let goal = try #require(observed)
             #expect(seen == trip.path.vertices)
             #expect(goal.path.edges == trip.path.edges && goal.distance == trip.distance)
             #expect(trains.shortestPathWithDistance(from: "Center", to: "Airport", using: .dijkstra(weight: .value).withinCost(24)) == nil)
@@ -54,14 +97,13 @@ struct PathWithDistanceTests {
 
         @Test func aStarReturnsTravelDistanceInsteadOfPriority() throws {
             let roads = InlineGraph(edges: [(0, 1), (1, 2)])
-            let result = try #require(
-                roads.shortestPathWithDistance(
-                    from: 0,
-                    to: 2,
-                    using: .aStar(weight: .nonnegative(.uniform(3)), heuristic: .uniform(0), calculateTotalCost: { cost, _ in 2 * cost })
-                        .withinCost(6)
-                )
+            let trip = roads.shortestPathWithDistance(
+                from: 0,
+                to: 2,
+                using: .aStar(weight: .nonnegative(.uniform(3)), heuristic: .uniform(0), calculateTotalCost: { cost, _ in 2 * cost })
+                    .withinCost(6)
             )
+            let result = try #require(trip)
             #expect(result.path.vertices == [0, 1, 2] && result.distance == 6)
         }
     #endif

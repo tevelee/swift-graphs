@@ -1,39 +1,3 @@
-/// A goal strategy that returns the chosen path and its distance from the same search.
-public protocol ShortestPathWithDistanceAlgorithm<Graph, Distance>: ShortestPathUntilAlgorithm {
-    /// The accumulated distance, independent of any heuristic used for ordering.
-    associatedtype Distance
-
-    /// Returns both answers for the first matching goal, or nil if no goal is reached.
-    func shortestPathWithDistance(
-        from source: Graph.VertexDescriptor,
-        until isGoal: @escaping (Graph.VertexDescriptor) -> Bool,
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> (path: Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, distance: Distance)?
-}
-
-extension IncidenceGraph {
-    /// Returns the path and travel distance to a matching vertex in one search.
-    public func shortestPathWithDistance<Distance>(
-        from source: VertexDescriptor,
-        until isGoal: @escaping (VertexDescriptor) -> Bool,
-        using algorithm: some ShortestPathWithDistanceAlgorithm<Self, Distance>
-    ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Distance)? {
-        algorithm.shortestPathWithDistance(from: source, until: isGoal, in: self, observation: nil)
-    }
-}
-
-extension IncidenceGraph where VertexDescriptor: Equatable {
-    /// Returns the chosen path and its distance without reading edge costs again.
-    public func shortestPathWithDistance<Distance>(
-        from source: VertexDescriptor,
-        to destination: VertexDescriptor,
-        using algorithm: some ShortestPathWithDistanceAlgorithm<Self, Distance>
-    ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Distance)? {
-        shortestPathWithDistance(from: source, until: { $0 == destination }, using: algorithm)
-    }
-}
-
 extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Returns a path with the fewest edges and its hop count, or nil if unreachable.
     public func shortestPathWithDistance(
@@ -46,9 +10,28 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Returns a path to the nearest matching vertex and its hop count.
     public func shortestPathWithDistance(
         from source: VertexDescriptor,
-        until isGoal: @escaping (VertexDescriptor) -> Bool
+        until isGoal: (VertexDescriptor) -> Bool
     ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Int)? {
         shortestPathWithDistance(from: source, until: isGoal, using: .bfs())
+    }
+
+    /// Returns a path with the fewest edges and its hop count, or nil if unreachable.
+    public func shortestPathWithDistance<Algorithm: SearchAlgorithm<Self>>(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor,
+        using algorithm: Algorithm
+    ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Int)? where Algorithm.SearchSequence == BreadthFirstSearch<Self> {
+        shortestPathWithDistance(from: source, until: { $0 == destination }, using: algorithm)
+    }
+
+    /// Returns a path to the nearest matching vertex and its hop count.
+    public func shortestPathWithDistance<Algorithm: SearchAlgorithm<Self>>(
+        from source: VertexDescriptor,
+        until isGoal: (VertexDescriptor) -> Bool,
+        using algorithm: Algorithm
+    ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Int)? where Algorithm.SearchSequence == BreadthFirstSearch<Self> {
+        var iterator = search(from: source, using: algorithm).makeIterator()
+        return iterator.firstPath(until: isGoal).map { ($0, $0.edges.count) }
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
@@ -64,24 +47,64 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         /// Uses Dijkstra to return a minimum-cost path to a matching vertex and its distance.
         public func shortestPathWithDistance<Weight: NonnegativeWeight>(
             from source: VertexDescriptor,
-            until isGoal: @escaping (VertexDescriptor) -> Bool,
+            until isGoal: (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>
         ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight.Distance)? {
             shortestPathWithDistance(from: source, until: isGoal, using: .dijkstra(weight: weight))
         }
+
+        /// Reads the path and accumulated distance from the Dijkstra visit at the destination.
+        public func shortestPathWithDistance<Algorithm: SearchAlgorithm<Self>, Weight: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            using algorithm: Algorithm
+        ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight.Distance)?
+        where Algorithm.SearchSequence.Element == Dijkstra<Self, Weight>.Result {
+            shortestPathWithDistance(from: source, until: { $0 == destination }, using: algorithm)
+        }
+
+        /// Stops at the first matching Dijkstra visit.
+        public func shortestPathWithDistance<Algorithm: SearchAlgorithm<Self>, Weight: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            until isGoal: (VertexDescriptor) -> Bool,
+            using algorithm: Algorithm
+        ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight.Distance)?
+        where Algorithm.SearchSequence.Element == Dijkstra<Self, Weight>.Result {
+            let goal = search(from: source, using: algorithm).first { isGoal($0.currentVertex) }
+            return goal.flatMap { $0.pathWithDistance(to: $0.currentVertex, in: self) }
+        }
+
+        /// Returns the path and travel distance at the destination, excluding the A* heuristic.
+        public func shortestPathWithDistance<Algorithm: SearchAlgorithm<Self>, Weight: NonnegativeWeight, HScore, FScore>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            using algorithm: Algorithm
+        ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight.Distance)?
+        where Algorithm.SearchSequence.Element == AStar<Self, Weight, HScore, FScore>.Result {
+            shortestPathWithDistance(from: source, until: { $0 == destination }, using: algorithm)
+        }
+
+        /// Stops at the first matching A* visit.
+        public func shortestPathWithDistance<Algorithm: SearchAlgorithm<Self>, Weight: NonnegativeWeight, HScore, FScore>(
+            from source: VertexDescriptor,
+            until isGoal: (VertexDescriptor) -> Bool,
+            using algorithm: Algorithm
+        ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight.Distance)?
+        where Algorithm.SearchSequence.Element == AStar<Self, Weight, HScore, FScore>.Result {
+            let goal = search(from: source, using: algorithm).first { isGoal($0.currentVertex) }
+            return goal.flatMap { $0.pathWithDistance(to: $0.currentVertex, in: self) }
+        }
     #endif
 }
 
-extension ObservedAlgorithm: ShortestPathWithDistanceAlgorithm where Base: ShortestPathWithDistanceAlgorithm {
-    /// Forwards both observations to the same search.
-    public func shortestPathWithDistance(
-        from source: Base.Graph.VertexDescriptor,
-        until isGoal: @escaping (Base.Graph.VertexDescriptor) -> Bool,
-        in graph: Base.Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> (path: Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>, distance: Base.Distance)? {
-        withObservation(observation) { base, combined in
-            base.shortestPathWithDistance(from: source, until: isGoal, in: graph, observation: combined)
-        }
+extension ShortestPathResult where Vertex: Hashable {
+    fileprivate func pathWithDistance(
+        to vertex: Vertex,
+        in graph: some IncidenceGraph<Vertex, Edge>
+    ) -> (path: Path<Vertex, Edge>, distance: Weight)? {
+        guard case .finite(let distance) = distance(to: vertex),
+            let path = shortestPath(to: vertex, in: graph)
+        else { return nil }
+        return (path, distance)
     }
 }

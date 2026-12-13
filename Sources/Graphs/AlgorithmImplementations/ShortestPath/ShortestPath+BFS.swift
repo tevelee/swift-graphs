@@ -19,15 +19,3 @@ extension BFSSearch: ShortestPathUntilAlgorithm {
         return iterator.firstPath(until: condition)
     }
 }
-
-extension BFSSearch: ShortestPathWithDistanceAlgorithm {
-    /// Returns the path selected by this search and counts its edges.
-    public func shortestPathWithDistance(
-        from source: Graph.VertexDescriptor,
-        until isGoal: @escaping (Graph.VertexDescriptor) -> Bool,
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> (path: Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, distance: Int)? {
-        shortestPath(from: source, until: isGoal, in: graph, observation: observation).map { ($0, $0.edges.count) }
-    }
-}
