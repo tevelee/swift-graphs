@@ -62,6 +62,8 @@ primary use-case for the suite.
 
 ## What's covered
 
+The [algorithm reuse measurements](AlgorithmReuse.md) compare changes to DFS, BFS, disjoint sets and path reconstruction in release builds on Swift 6.3.3.
+
 Benchmarks are grouped by algorithm family. Names follow
 `<Family>/<Algorithm>/<shape>-<size>-<density>`.
 
@@ -75,7 +77,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `MST.swift`             | Minimum spanning tree               | Kruskal, Prim, Borůvka                  |
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS                               |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur                          |
-| `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness           |
+| `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
 | `Storage.swift`         | Edge-storage backend comparison     | Dijkstra & BFS across Ordered / Ordered+CacheInOut / CSR; graph-build throughput |
 
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
