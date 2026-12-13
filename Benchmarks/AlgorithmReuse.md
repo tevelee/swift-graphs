@@ -51,3 +51,30 @@ Sparse property maps store optional visit states. Dictionary property maps suppl
 Tarjan tracks low links and membership on a component stack even after a DFS frame finishes. All-paths searches allow a vertex to be revisited on another branch. Neither can use a simple global visited set as its complete state. Residual searches operate on changing capacities and reverse arcs. These loops remain specialized.
 
 The point-to-point and predicate shortest-path strategies already share an equality adapter. Backtracking Dijkstra intentionally skips expansion of an explicit target, while a predicate can match additional vertices at the same cost through zero-weight edges. Both forms share the relaxation loop.
+
+## Second pass on coloring, vertex ordering and DAG routes
+
+The second comparison starts at `610c39a4`. Its library matches the first pass at `db004247`. Both release binaries ran with the same seeded fixtures and deterministic hashing on the machine described above. DFS sorting is unchanged.
+
+| Benchmark | Before (ms) | After (ms) | Change |
+| --- | ---: | ---: | ---: |
+| `Coloring/DSatur/undirected-2k-d12` | 9,177.347 | 7.078 | -99.9% |
+| `Coloring/Greedy/undirected-2k-d12` | 7.021 | 7.000 | -0.3% |
+| `Coloring/Sequential/undirected-2k-d12` | 536.871 | 23.855 | -95.6% |
+| `Coloring/SequentialRCM/undirected-2k-d12` | 36.274 | 29.180 | -19.6% |
+| `Coloring/SmallestLast/undirected-2k-d12` | 142.737 | 5.001 | -96.5% |
+| `Coloring/WelshPowell/undirected-2k-d12` | 16.155 | 8.106 | -49.8% |
+| `TopologicalSort/DFS/DAG-10k-d8` | 9.593 | 10.019 | +4.4% |
+| `TopologicalSort/Kahn/DAG-10k-d8` | 14.664 | 13.992 | -4.6% |
+| `TopologicalSort/LongestPath/DAG-10k-d8` | 35.946 | 38.928 | +8.3% |
+| `TopologicalSort/PathCount/DAG-10k-d8` | 26.444 | 26.477 | +0.1% |
+
+The original DSatur exceeded the three-second measurement budget in a single iteration. The table shows that single sample after two warm-ups. A separate baseline run took 9.08 seconds. The new implementation collects 100 samples within the budget.
+
+- DSatur updates the set of forbidden colors only when a neighbor gains a color. It shares a priority queue and stable vertex-order tie break with smallest-last ordering. Older entries can stay in the queue until popped. This trades O(V + E) auxiliary space for avoiding repeated scans of all vertices. The fixtures are sparse.
+- Sequential coloring applies greedy first-fit to the requested ordering. The sequential benchmarks use smallest-last and reverse Cuthill–McKee (RCM) respectively. All four strategies write directly to caller-owned maps, so assignment observers can read the newly written color. Welsh–Powell creates another color only if an uncolored vertex remains.
+- Route counting and longest paths share reachability and Kahn ordering on the relevant subgraph. Kahn uses an orbit of remaining predecessors to extract a cycle. Route counts use property-map tabulation in reverse order. Summing suffixes can change rounding for floating-point counts.
+
+An isolated repeat measured 38.044 → 35.848 ms for LongestPath and 26.608 → 25.510 ms for PathCount.
+
+To reproduce this pass, run the command above with `--filter '.*(TopologicalSort/|Coloring/).*'` at `610c39a4` and at the end of the second pass.
