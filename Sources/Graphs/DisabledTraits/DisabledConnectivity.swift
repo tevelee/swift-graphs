@@ -57,6 +57,7 @@
         public func connectedComponents() -> ConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
         public func topologicalSort() -> TopologicalSortResult<VertexDescriptor> { disabledTrait() }
         public func topologicalGenerations() -> [[VertexDescriptor]]? { disabledTrait() }
+        public func topologicalGenerationsResult() -> TopologicalGenerationsResult<VertexDescriptor> { disabledTrait() }
         public func findCycle() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
         public func condensation(
             using algorithm: some StronglyConnectedComponentsAlgorithm<Self>

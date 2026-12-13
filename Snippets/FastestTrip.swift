@@ -14,15 +14,15 @@
     let direct = trains.shortestPath(from: "Center", to: "Airport")
 
     if let direct { print(direct.vertices) }
-    let fastest = trains.shortestPath(from: "Center", to: "Airport", weight: .value { $0 })
-    if let fastest {
-        print(fastest.vertices.joined(separator: " → "))
-        let minutes = fastest.edges.reduce(0) { $0 + trains[$1] }
-        print(minutes)
+    let airport = trains.search(from: "Center", using: .dijkstra(weight: .value))
+        .first { $0.currentVertex == "Airport" }
+    if let airport, let route = airport.shortestPath(to: "Airport", in: trains) {
+        print(route.vertices.joined(separator: " → "))
+        print(airport.currentDistance())
     }
 
     // snippet.hide
     precondition(direct?.vertices == ["Center", "Airport"])
-    precondition(fastest?.vertices == ["Center", "Junction", "Airport"])
-    precondition(fastest?.edges.reduce(0) { $0 + trains[$1] } == 25)
+    precondition(airport?.shortestPath(to: "Airport", in: trains)?.vertices == ["Center", "Junction", "Airport"])
+    precondition(airport?.currentDistance() == 25)
 #endif

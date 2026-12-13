@@ -19,6 +19,8 @@ extension EdgePropertyValues {
 
 @available(*, unavailable)
 private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
+    _ = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .unit).withinCost(2))
+    _ = graph.shortestDistance(from: a, to: b, using: .aStar(weight: .unit, heuristic: .uniform(0)).withinCost(2))
     _ = graph.shortestPath(from: a, to: b, weight: .nonnegative(.property(\.distance)))
     _ = graph.shortestPath(from: a, until: { $0 == b }, weight: .nonnegative(.property(\.distance)))
     _ = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.distance))))
@@ -67,6 +69,7 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.topologicalSort(using: .dfs())
     _ = graph.topologicalSort(using: .kahn())
     _ = graph.topologicalGenerations()
+    _ = graph.topologicalGenerationsResult()
     _ = graph.findCycle()
     _ = graph.condensation()
     _ = graph.condensation(using: .tarjan())

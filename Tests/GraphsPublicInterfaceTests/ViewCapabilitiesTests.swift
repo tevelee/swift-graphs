@@ -71,3 +71,20 @@ struct ViewCapabilitiesTests {
         }
     #endif
 }
+
+@Test func orderingPreservesPartitionsEvenWhenFilteringIsolatesARightVertex() throws {
+    let graph = InlineGraph(edges: [("A", "B"), ("B", "C"), ("C", "D")])
+    let known = try #require(graph.bipartiteView())
+    let ordered = known.filterEdges { $0.source == "B" }.orderingOutgoingEdges { $0.destination < $1.destination }
+
+    #expect(Array(ordered.leftPartition()) == ["A", "C"])
+    #expect(Array(ordered.rightPartition()) == ["B", "D"])
+    #expect(ordered.partition(of: "D") == .right)
+    #expect(ordered.partition(of: "unknown") == nil)
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        let matching = ordered.maximumMatching()
+        #expect(matching.unmatchedRightVertices == ["D"])
+        #expect(matching.partner(of: "C") == "B")
+        #expect(matching.matchingEdges == graph.outgoingEdges(of: "B"))
+    #endif
+}

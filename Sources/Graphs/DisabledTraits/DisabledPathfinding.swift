@@ -10,6 +10,11 @@
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
     }
 
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension DisabledAlgorithm {
+        public func withinCost(_ limit: Value) -> Self { disabledTrait() }
+    }
+
     extension DisabledAlgorithm: SingleSourceShortestPathAlgorithm
     where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
         public func shortestPaths(

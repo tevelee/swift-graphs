@@ -63,14 +63,15 @@
         }
 
         /// The cost definition for edge weights.
-        public let weight: CostDefinition<Graph, EdgeWeight>
+        public var weight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
+        @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
 
         /// Creates a new Dijkstra shortest path algorithm.
         ///
         /// - Parameter weight: The cost definition for edge weights.
         @inlinable
         public init(weight: CostDefinition<Graph, EdgeWeight>) {
-            self.weight = weight
+            self.configuration = .init(weight)
         }
     }
 
@@ -101,7 +102,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Dijkstra<Graph, EdgeWeight>.Result? {
-            let search = Dijkstra(on: graph, from: source, edgeWeight: weight)
+            var search = Dijkstra(on: graph, from: source, edgeWeight: weight)
+            search.configuration = configuration
             return IteratorSequence(search.makeIterator(observation: observation)).first { isGoal($0.currentVertex) }
         }
     }
@@ -210,8 +212,9 @@
                 for edge in graph.outgoingEdges(of: entry.vertex) {
                     observation?.receive(.edgeExamined(edge))
                     guard let next = graph.destination(of: edge) else { continue }
-                    let cost = Cost.finite(entry.distance).addingNonnegative(weight.costToExplore(edge, graph).distance)
-                    guard case .finite(let candidate) = cost, distances[next].map({ candidate < $0 }) ?? true else {
+                    guard let candidate = configuration.candidate(from: entry.vertex, at: .finite(entry.distance), via: edge, to: next, in: graph),
+                        distances[next].map({ candidate < $0 }) ?? true
+                    else {
                         observation?.receive(.edgeNotRelaxed(edge))
                         continue
                     }

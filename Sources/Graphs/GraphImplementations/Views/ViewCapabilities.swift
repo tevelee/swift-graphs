@@ -73,3 +73,80 @@ extension MemoizedGraph {
         }
     }
 #endif
+
+// MARK: - Stored edge values
+
+// A view can expose both edge properties and a stored value. Keep the existing
+// property subscript preferred when the caller provides no result type.
+
+extension FilteredGraphView: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// The original stored value type.
+    public typealias Payload = Base.Payload
+    /// Reads the stored edge value from the base graph.
+    @_disfavoredOverload
+    @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge] }
+}
+
+extension ReversedGraphView: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// The original stored value type.
+    public typealias Payload = Base.Payload
+    /// Reads the stored edge value from the base graph.
+    @_disfavoredOverload
+    @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge] }
+}
+
+extension OrderedIncidences: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// The original stored value type.
+    public typealias Payload = Base.Payload
+    /// Reads the stored edge value from the base graph.
+    @_disfavoredOverload
+    @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge] }
+}
+
+extension MemoizedGraph: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// The original stored value type.
+    public typealias Payload = Base.Payload
+    /// Reads the stored edge value from the base graph.
+    @_disfavoredOverload
+    @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge] }
+}
+
+extension BipartiteGraphView: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// The original stored value type.
+    public typealias Payload = Base.Payload
+    /// Reads the stored edge value from the base graph.
+    @_disfavoredOverload
+    @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge] }
+}
+
+extension CancellableGraphView: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// The original stored value type.
+    public typealias Payload = Base.Payload
+    /// Reads the stored edge value from the base graph.
+    @_disfavoredOverload
+    @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge] }
+}
+
+extension ComputedVertexPropertyGraph: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// The original stored value type.
+    public typealias Payload = Base.Payload
+    /// Reads the stored edge value from the base graph.
+    @_disfavoredOverload
+    @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge] }
+}
+
+extension ComputedEdgePropertyGraph: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// The original stored value type.
+    public typealias Payload = Base.Payload
+    /// Reads the stored edge value from the base graph.
+    @_disfavoredOverload
+    @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge] }
+}
+
+extension UndirectedGraphView: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// The original stored value type.
+    public typealias Payload = Base.Payload
+    /// Reads the same stored value in either orientation.
+    @_disfavoredOverload
+    @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge.base] }
+}

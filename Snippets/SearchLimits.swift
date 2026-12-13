@@ -17,6 +17,9 @@
     precondition(nearby.map(\.currentVertex) == ["Home", "Park", "Depot"])
     precondition(Set(shallow.map(\.currentVertex)) == ["Home", "Park", "Market", "Depot"])
 
+    let distance = roads.shortestDistance(from: "Home", to: "Market", using: .dijkstra(weight: .unit).applying(open).withinCost(2))
+    precondition(distance == 2)
+
     let affordable = roads.search(
         from: "Home",
         using: .dijkstra(weight: .unit)

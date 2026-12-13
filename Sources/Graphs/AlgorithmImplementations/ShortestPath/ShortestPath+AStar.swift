@@ -121,7 +121,8 @@
         public typealias Event = AStar<Graph, EdgeWeight, HScore, FScore>.Event
 
         /// The cost definition for edge weights.
-        public let weight: CostDefinition<Graph, EdgeWeight>
+        public var weight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
+        @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
         /// The heuristic function for estimating remaining cost.
         public let heuristic: Heuristic<Graph, HScore>
         /// The function to combine g-score and h-score.
@@ -139,7 +140,7 @@
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight, HScore) -> FScore
         ) {
-            self.weight = weight
+            self.configuration = .init(weight)
             self.heuristic = heuristic
             self.calculateTotalCost = calculateTotalCost
         }
@@ -170,7 +171,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> AStar<Graph, EdgeWeight, HScore, FScore>.Result? {
-            let search = AStar(on: graph, from: source, edgeWeight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
+            var search = AStar(on: graph, from: source, edgeWeight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
+            search.configuration = configuration
             return IteratorSequence(search.makeIterator(observation: observation)).first { isGoal($0.currentVertex) }
         }
     }
