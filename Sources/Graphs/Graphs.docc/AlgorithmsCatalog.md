@@ -354,7 +354,7 @@ All built-in strategies publish ``OrbitEvent`` values. Attach `.observing(.verte
 to receive each recorded vertex in walk order. To supply another implementation, conform
 to ``OrbitAlgorithm`` and return an orbit with `Orbit(vertices:cycleStart:)`.
 
-Systematically visit vertices in a specific order.
+Use `traverse(from:)` to collect vertices and edges or `search(from:)` to consume visits lazily. Both default to DFS. Pass `using: .bfs()` for level order. See <doc:ObservingAlgorithms> to share policies, order outgoing edges and limit hops, depth, cost or work.
 
 ### Depth-First Search (DFS)
 
