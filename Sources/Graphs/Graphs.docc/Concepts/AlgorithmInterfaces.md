@@ -97,34 +97,21 @@ let nearest = trains.shortestDistance(
 
 ### Choosing how much search to retain
 
-Use `shortestPath(from:to:)` for one destination. Use `shortestPaths(from:using:)` for a complete row when you expect to need most of the destinations. For a series of requests from one origin, `settledPaths()` advances one BFS or Dijkstra iterator only until the requested vertex has a final distance.
+Use `shortestDistance` for one cost and `shortestDistances` for a map of costs. Use `shortestPath` for one route and `shortestPaths` to save a predecessor tree. For a stream of destinations, `search(from:using:).settledPaths()` resumes one BFS or Dijkstra search. See <doc:ReusingResults> for a worked example and cache invalidation rules.
+
+### Adapting a strategy you already have
+
+Use the native `.bfs()` or `.dijkstra(weight:)` strategy in a distance query to avoid building a predecessor tree. If your strategy only implements ``SingleSourceShortestPathAlgorithm``, `distancesOnly()` copies its finite labels into the requested storage. Use `allPairs()` to run that strategy once per listed vertex, retaining every row. This can take quadratic space.
 
 ```swift
-let roads = InlineGraph(edges: [(0, 1), (1, 2), (2, 3)])
-let routes = roads.search(from: 0, using: .bfs()).settledPaths()
-precondition(routes.distance(to: 1) == 1)
-precondition(!routes.hasReached(3))
-precondition(routes.path(to: 3)?.vertices == [0, 1, 2, 3])
+let routes = InlineGraph(edges: [(0, 1), (1, 2)])
+let strategy = BellmanFordShortestPath<InlineGraph<Int, SimpleEdge<Int>>, Int>(weight: .uniform(-1))
+let costs = routes.shortestDistances(from: 0, using: strategy.distancesOnly())
+let table = routes.shortestPathsForAllPairs(using: strategy.allPairs())
+precondition(costs[2] == -2 && table.distance(from: 0, to: 2) == .finite(-2))
 ```
 
-The index retains distances and predecessor edges for settled vertices. A query for an unreachable destination exhausts the search, which can run forever on an infinite graph. BFS and Dijkstra use the original graph to reconstruct each path. Keep the graph and costs stable and confine the index to one execution context.
-
-Use `paths()` to read paths by destination. Each read reconstructs a path from the shared predecessor edges. Apply `memoized(capacity:)` to retain the vertex and edge arrays of frequently requested paths. A second map can retain independent searches by origin.
-
-```swift
-let trips = roads.vertexMap { origin in
-    roads.search(from: origin, using: .bfs())
-        .settledPaths().paths().memoized(capacity: 64)
-}.memoized(capacity: 8)
-
-let first = trips[0][1]
-let farther = trips[0][3]  // Continues the search from 0.
-let again = trips[0][1]    // Reuses the reconstructed path.
-trips[0].invalidate(1)     // Keeps the settled distances and predecessors.
-trips.invalidate(0)        // The next lookup from 0 starts a fresh search.
-```
-
-If shared costs or topology change, discard all affected searches. Clearing only the reconstructed paths leaves the old predecessor edges in place.
+A negative cycle leaves the distance projection empty or invalidates the entire repeated table. If you need to diagnose a cycle, keep the single-source result and check `hasNegativeCycle`. For a configured `BFSSearch`, `singleSource()` preserves its traversal rules when saving a tree.
 
 ### Traversal Algorithms
 
@@ -180,8 +167,8 @@ protocol SearchAlgorithm<Graph>: AlgorithmObserving {
 
 ```swift
 // Process results lazily
-for vertex in graph.search(from: start, using: .bfs()) {
-    if vertex == target {
+for visit in graph.search(from: start, using: .bfs()) {
+    if visit.currentVertex == target {
         break  // Early termination
     }
 }

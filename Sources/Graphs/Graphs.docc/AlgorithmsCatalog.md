@@ -12,6 +12,8 @@ The examples use the current checkout. Short excerpts share values from the surr
 
 Unweighted queries are core. Enable Pathfinding for weighted strategies, including Dial and Dijkstra. Grid examples also use GridGraph.
 
+For one destination, start with `shortestPath(from:to:)` or add `weight:` for Dijkstra. Use `using:` to choose or observe a strategy. For many queries, see <doc:ReusingResults> before choosing an all-pairs algorithm.
+
 ### Nonnegative weights
 
 Dijkstra, uniform cost search, A*, Yen and contraction hierarchies can return a wrong route when a weight is negative. They accept only a ``NonnegativeWeight``, so the compiler rejects a plain `Int` or `Double`. Unsigned integers work as they are. Mark any other weight with `.nonnegative(…)`:

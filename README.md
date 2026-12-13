@@ -14,7 +14,7 @@
 
 **An extensible library of graph types and algorithms for Swift.** Find shortest paths, resolve dependencies, and optimize assignments. Choose from built-in representations such as grids and adjacency lists, or use Swift protocols to bring the same algorithms to your own types.
 
-[Install](#installation) · [Compare routes](#one-timetable-three-routes) · [API showcase](#api-showcase) · [Choose a graph](#choose-a-graph) · [Algorithm catalog](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md) · [API reference](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
+[Install](#installation) · [Compare routes](#one-timetable-three-routes) · [Reuse results](#reuse-results-across-calls) · [API showcase](#api-showcase) · [Choose a graph](#choose-a-graph) · [Algorithm catalog](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md) · [API reference](https://swiftpackageindex.com/tevelee/swift-graphs/documentation/graphs)
 
 ## Quick start
 
@@ -204,6 +204,29 @@ if let minutes { print(minutes) }  // 45
 The observer prints `Center`, `Harbor`, then `Airport`. The direct train wins. The original timetable still includes Junction.
 
 [More ways to read costs](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md#choose-a-cost-by-where-the-data-lives) · [Observe algorithm events](Sources/Graphs/Graphs.docc/Concepts/ObservingAlgorithms.md)
+
+## Reuse results across calls
+
+A passenger asks about Junction, then the airport. Keep a single Dijkstra search and let each request advance it as far as necessary.
+
+```swift
+let routes = trips.search(from: "Center", using: .dijkstra(weight: .edge(\.minutes)))
+    .settledPaths()
+
+let junction = routes.distance(to: "Junction")  // 10
+let settled = routes.hasReached("Airport")     // false
+let airport = routes.distance(to: "Airport")    // 25
+```
+
+The distance and predecessor edges are now saved. Use `routes.path(to: "Airport")` to reconstruct a route. If the same routes appear on screen repeatedly, keep the completed paths too.
+
+```swift
+let paths = routes.paths().memoized(capacity: 8)
+let first = paths["Airport"]
+let again = paths["Airport"]  // Reuses the vertex and edge arrays.
+```
+
+For a departures board covering every stop, prefer `shortestPaths(from:using:)` up front. Keep the timetable stable while using saved results. [Run the example](Snippets/ReuseRoutes.swift) or [compare cache lifetimes and invalidation](Sources/Graphs/Graphs.docc/Concepts/ReusingResults.md).
 
 ## API showcase
 

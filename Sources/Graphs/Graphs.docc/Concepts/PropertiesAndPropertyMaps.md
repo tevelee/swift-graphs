@@ -240,6 +240,8 @@ Omitting `storingIn:` in this example produces a dictionary. The same
 
 ### Caching repeated reads
 
+See <doc:ReusingResults> for a runnable example of caching paths by origin and destination.
+
 Use `map.memoized()` for a stable, expensive property map with hashable keys. Use `map.memoized(capacity: 32)` to keep the 32 most recently used keys. A cached optional nil counts as a value. Call `invalidate(key)` to discard one entry or `invalidate()` to clear the whole map. Applying `overriding` after memoization lets several scenarios share base values. Applying it first caches the selected scenario.
 
 For a map whose value is a single-source result, each entry can retain a full predecessor tree. Cache hits skip the computation and its algorithm events. Keep each shared cache on one execution context. Call `invalidate()` after changes to shared inputs and rebuild maps that captured an older graph value. Clearing an input cache does not invalidate derived results.

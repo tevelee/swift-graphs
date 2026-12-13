@@ -98,7 +98,10 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
 extension SingleSourceShortestPaths: Sendable where Vertex: Sendable, Edge: Sendable, Weight: Sendable {}
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// Computes shortest paths from a single source vertex using the specified algorithm.
+    /// Saves distances and predecessor edges for repeated route queries from one source.
+    ///
+    /// Use `shortestDistances(from:using:)` for costs alone. If only a few destinations
+    /// are requested, `search(from:using:).settledPaths()` advances BFS or Dijkstra on demand.
     ///
     /// - Parameters:
     ///   - source: The source vertex to compute shortest paths from.

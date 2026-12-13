@@ -1,0 +1,83 @@
+# Reusing Results Across Calls
+
+Choose how much work to save when several questions share the same graph.
+
+## Start with the question that repeats
+
+For one trip, call `shortestPath(from:to:)` for the fewest edges or add `weight:` for the lowest nonnegative cost. If the very same question comes up again, keep the returned path. A cache earns its keep when the inputs vary.
+
+| What changes between calls? | Start with | What you keep |
+| --- | --- | --- |
+| Only the destination, and you need just the costs | `shortestDistances(from:using:)` | A distance per reachable vertex |
+| Most destinations from one origin need routes | `shortestPaths(from:using:)` | Distances and predecessor edges |
+| A few destinations arrive one at a time | `search(from:using:).settledPaths()` | One resumable BFS or Dijkstra search |
+| The same routes are displayed repeatedly | `routes.paths().memoized(capacity:)` | Completed paths by destination |
+| Origins repeat too | `vertexMap { … }.memoized(capacity:)` | One result or search per retained origin |
+| Only generating neighbors is expensive | `graph.memoized(capacity:)` | Incidences by vertex, shared across searches |
+
+## Continue a search as requests arrive
+
+A passenger first asks about Junction, then the airport. Dijkstra has already seen a direct 45-minute train to the airport when it reaches Junction. The airport distance is still tentative. Continuing the same search finds the 25-minute connection.
+
+Run `swift run ReuseRoutes` with the default traits. Dijkstra uses Pathfinding. For unit costs the same pattern works with `using: .bfs()` in core.
+
+@Snippet(path: "Graphs/Snippets/ReuseRoutes")
+
+Keep `routes` alive across calls. Each call to `settledPaths()` creates a fresh search. A distance becomes **settled** when the search has established its final cost. `hasReached(_:)` checks that saved state without advancing. Both `distance(to:)` and the subscript advance on demand. New requests share the same iterator and emit events only for new work.
+
+Use `routes.path(to:)` to reconstruct a route from its predecessor edges. Each reconstruction takes time proportional to the path length. `paths()` exposes that operation as a property map. **Memoization** saves the result of a lookup so that the next read for the same key can skip even the reconstruction.
+
+An unreachable destination exhausts a finite search and returns `nil`. On an infinite graph the lookup can run forever. Use `stoppingAfterExpanding(_:)` for a finite work budget when each vertex has finitely many outgoing edges. With a limit, `nil` can also mean the destination fell outside the search.
+
+## Save a complete result
+
+For a departures board that lists most destinations, compute a single result up front. This requires a graph that lists its vertices. Using the same timetable above, save Dijkstra's result once and bind it to the original graph for repeated reconstruction.
+
+```swift
+let saved = trains.shortestPaths(from: "Center", using: .dijkstra(weight: .value))
+let schedule = saved.bound(to: trains)
+let time = schedule.distance(to: "Airport")  // .finite(25)
+let trip = schedule.path(to: "Airport")
+let tree = schedule.tree()                   // Center, Junction and Airport
+```
+
+For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. The tree stores distances on reachable vertices and original edge descriptors on the selected edges. `saved.distanceMap` and `saved.predecessorMap` give other algorithms read-only access to the labels. Island has a recorded `.infinite` cost. A name missing from the timetable has no entry. Neither Island nor the source has a predecessor.
+
+Read a route in travel order with `trip?.steps`. Each step includes its source, edge and destination. Use `trip?.total(using: trains.costs(.value))` to sum the times, or pass a different edge map to price the same trip.
+
+## Keep several origins
+
+Create one map outside the request handler and read it inside. The outer map below keeps up to four searches. Each inner map keeps up to eight reconstructed paths.
+
+```swift
+let trips = trains.vertexMap { origin in
+    trains.search(from: origin, using: .dijkstra(weight: .value))
+        .settledPaths().paths().memoized(capacity: 8)
+}.memoized(capacity: 4)
+
+let direct = trips["Junction"]["Airport"]
+let connection = trips["Center"]["Airport"]
+```
+
+Omit the inner cache if destinations rarely repeat. If you only need distances, return `.settledPaths()` from the closure and read `trips[origin][destination]` as a distance. If you need every pair, consider `shortestPathsForAllPairs(using:)`. For many different pairs on a stable road network, compare the cost of preprocessing a contraction hierarchy with retaining per-origin searches.
+
+## Know what to discard
+
+- `trips["Center"].invalidate("Airport")` drops one path. The next read reconstructs it from the same predecessors.
+- `trips.invalidate("Center")` drops that origin's entire search from the map. The next request starts from scratch.
+- `trips.invalidate()` drops every origin. Use it when shared inputs such as a timetable or a captured cost rule change and you cannot isolate the affected origins. Discard any separately retained searches too.
+- After editing a value-type graph, build new views and maps from the new value. Clearing a cache cannot replace the graph captured by a closure. If you cache neighbors or costs separately, invalidate those inputs as well as the results that depend on them.
+
+Graph and property map caches evict the least recently used vertex or key at capacity. Omitting capacity allows unbounded growth. Zero disables caching. A property map can cache `nil`. A graph groups the incoming, outgoing and adjacent rows for one vertex together. Limits count entries, so even one retained search can hold a large frontier and many settled vertices. Retaining full paths can take much more space than retaining predecessors alone.
+
+Copies of a memoized graph share storage. Memoized maps and settled searches also share state. Keep them in one execution context and keep the graph, costs and policies stable while querying them. A cache hit skips the underlying reader and its observers.
+
+## See Also
+
+- <doc:PropertiesAndPropertyMaps>
+- <doc:ObservingAlgorithms>
+- <doc:AlgorithmsCatalog>
+- ``SettledPaths``
+- ``BoundPaths``
+- ``MemoizedGraph``
+- ``MemoizedPropertyMap``
