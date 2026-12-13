@@ -4,6 +4,18 @@ import Testing
 
 struct EulerianPropertyTests {
 
+    @Test func incidentReachabilityStopsOnTheLastDiscovery() {
+        var examined = 0
+        let graph = LazyIncidenceGraph(edges: { (source: Int) in
+            [1, 1, 2, 1].lazy.map { destination in
+                examined += 1
+                return SimpleEdge(source: source, destination: destination)
+            }
+        })
+        #expect(graph.reachesIncidentVertices(from: 0, count: 3))
+        #expect(examined == 3)
+    }
+
     // MARK: - Test Graphs
 
     func createEulerianPathGraph() -> AdjacencyList {

@@ -60,8 +60,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
-            let yen = Yen(edgeWeight: weight)
-            return yen.kShortestPaths(from: source, to: destination, k: k, in: graph, observation: observation)
+            graph.kShortestPaths(from: source, to: destination, k: k, using: Yen(edgeWeight: weight), observation: observation)
         }
     }
 

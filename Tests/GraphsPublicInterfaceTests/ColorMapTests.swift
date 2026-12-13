@@ -16,6 +16,53 @@
             #expect(colors[3] == nil)
         }
 
+        @Test func coloringStrategiesReplaceStaleColorsAndReportSelfLoops() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let c = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            graph.addEdge(from: a, to: b)
+            graph.addEdge(from: b, to: b)
+
+            func check(_ algorithm: some ColoringAlgorithm<AdjacencyList, Int>) {
+                var colors = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Int?>(defaultValue: 9)
+                let summary = graph.colorGraph(storingIn: &colors, using: algorithm)
+                #expect(!summary.isProper)
+                #expect(summary.colorCount == 2)
+                #expect(Set([colors[a], colors[b]]) == [0, 1])
+                #expect(colors[c] == 0)
+            }
+            check(.greedy())
+            check(.sequential(orderUsing: .smallestLastVertex()))
+            check(.dsatur())
+            check(.welshPowell())
+        }
+
+        @Test func dsaturWritesCallerStorageBeforeReportingEachAssignment() {
+            final class Slots: MutablePropertyMap {
+                var values = [Int?](repeating: nil, count: 4)
+                subscript(key: Int) -> Int? {
+                    get { values[key] }
+                    set { values[key] = newValue }
+                }
+            }
+
+            let graph = InlineGraph(edges: [(0, 1), (2, 1)])
+            var slots = Slots()
+            let observed = slots
+            let summary = graph.colorGraph(
+                storingIn: &slots,
+                using: .dsatur().observing { event in
+                    if case .colorAssigned(let vertex, let color) = event {
+                        #expect(observed[vertex] == color)
+                    }
+                }
+            )
+            #expect(summary.colorCount == 2)
+            #expect(slots.values == [1, 0, 1, nil])
+        }
+
         @Test func writesConflictFreeSlotsToRecords() {
             var graph = AdjacencyList()
             let a = graph.addVertex()

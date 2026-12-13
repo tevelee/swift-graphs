@@ -72,12 +72,11 @@
             graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> GraphColoring<Graph.VertexDescriptor, Color> {
-            var colors = SparsePropertyMap<Graph.VertexDescriptor, Color>()
-            let summary = color(graph: graph, storingIn: &colors, observation: observation)
-            return GraphColoring(vertexColors: colors.values, isProper: summary.isProper)
+            GraphColoring { colors in
+                color(graph: graph, storingIn: &colors, observation: observation)
+            }
         }
 
-        /// Assigns the first available color in vertex order, treating every edge as a conflict.
         @inlinable
         public func color(
             graph: Graph,
@@ -86,6 +85,7 @@
         ) -> ColoringSummary {
             let incoming = graph.predecessorIndex()
             return graph.greedyColor(
+                in: graph.vertices(),
                 storingIn: &colors,
                 predecessors: { incoming[$0] ?? [] },
                 examine: { observation?.receive(.vertexExamined($0)) },

@@ -156,8 +156,7 @@
     extension FloydWarshall: ShortestPathsForAllPairsAlgorithm {
         @inlinable
         public func shortestPathsForAllPairs(in graph: Graph, observation: AlgorithmObservation<Event>?) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
-            FloydWarshallAllPairs(weight: edgeWeight)
-                .shortestPathsForAllPairs(in: graph, observation: observation)
+            graph.shortestPathsForAllPairs(using: .floydWarshall(weight: edgeWeight), observation: observation)
         }
     }
 

@@ -62,6 +62,8 @@ primary use-case for the suite.
 
 ## What's covered
 
+The [algorithm reuse measurements](AlgorithmReuse.md) compare changes to DFS, BFS, disjoint sets, path reconstruction, coloring, vertex ordering and DAG routes in release builds on Swift 6.3.3.
+
 Benchmarks are grouped by algorithm family. Names follow
 `<Family>/<Algorithm>/<shape>-<size>-<density>`.
 
@@ -72,11 +74,11 @@ Benchmarks are grouped by algorithm family. Names follow
 | `AllPairs.swift`        | All-pairs shortest paths            | FloydWarshall, Johnson                  |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
-| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP     |
+| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP, Eulerian cycle eligibility |
 | `MST.swift`             | Minimum spanning tree               | Kruskal, Prim, Borůvka                  |
-| `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS                               |
-| `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur                          |
-| `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness           |
+| `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths |
+| `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
+| `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
 | `Storage.swift`         | Edge-storage backend comparison     | Dijkstra & BFS across Ordered / Ordered+CacheInOut / CSR; graph-build throughput |
 
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms

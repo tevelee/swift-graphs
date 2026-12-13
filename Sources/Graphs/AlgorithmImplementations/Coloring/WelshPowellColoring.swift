@@ -8,7 +8,7 @@
     ///
     /// Degree counts distinct neighbors in either direction. Parallel edges add a single coloring constraint.
     ///
-    /// - Complexity: O(V^2) where V is the number of vertices
+    /// - Complexity: O(V log V + C(V + E)) expected time for C colors.
     public struct WelshPowellColoringAlgorithm<
         Graph: IncidenceGraph & VertexListGraph,
         Color: IntegerBasedColor
@@ -76,97 +76,49 @@
             graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> GraphColoring<Graph.VertexDescriptor, Color> {
-            var vertexColors: [Graph.VertexDescriptor: Color] = [:]
-
-            // Get all vertices
-            let vertices = Array(graph.vertices())
-
-            // If no vertices, return empty coloring
-            guard !vertices.isEmpty else {
-                return GraphColoring<Graph.VertexDescriptor, Color>(vertexColors: [:], isProper: true)
+            GraphColoring { colors in
+                color(graph: graph, storingIn: &colors, observation: observation)
             }
+        }
 
-            // Sort vertices by degree in descending order
+        @inlinable
+        public func color(
+            graph: Graph,
+            storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
+            observation: AlgorithmObservation<Event>? = nil
+        ) -> ColoringSummary {
             let adjacency = graph.weakNeighborIndex()
-            let sortedVertices = vertices.sorted { v1, v2 in
-                observation?.receive(.vertexExamined(v1))
-                observation?.receive(.vertexExamined(v2))
-                return (adjacency[v1]?.count ?? 0) > (adjacency[v2]?.count ?? 0)
+            let order = graph.vertices().sorted { first, second in
+                observation?.receive(.vertexExamined(first))
+                observation?.receive(.vertexExamined(second))
+                return adjacency[first, default: []].count > adjacency[second, default: []].count
             }
+            for vertex in order { colors[vertex] = nil }
 
-            var currentColor = Color(integerValue: 0)
-
-            // Color vertices in order of decreasing degree
-            for vertex in sortedVertices {
-                // Skip if already colored
-                if vertexColors[vertex] != nil {
+            var count = 0
+            var proper = true
+            for (index, vertex) in order.enumerated() {
+                guard colors[vertex] == nil else {
                     observation?.receive(.vertexSkipped(vertex: vertex, reason: "Already colored"))
                     continue
                 }
 
-                observation?.receive(.vertexExamined(vertex))
-
-                // Color this vertex with current color
-                vertexColors[vertex] = currentColor
-                observation?.receive(.colorAssigned(vertex: vertex, color: currentColor))
-
-                // Try to color as many uncolored vertices as possible with the same color
-                for otherVertex in sortedVertices {
-                    // Skip if already colored or if it's the same vertex
-                    if vertexColors[otherVertex] != nil || otherVertex == vertex {
-                        continue
+                // Open a color class only when needed. A finite palette can end here.
+                let color = Color(integerValue: count)
+                count += 1
+                for candidate in order[index...] where colors[candidate] == nil {
+                    observation?.receive(.vertexExamined(candidate))
+                    if candidate != vertex, let observation {
+                        for edge in graph.outgoingEdges(of: candidate) { observation.receive(.edgeExamined(edge)) }
                     }
-
-                    observation?.receive(.vertexExamined(otherVertex))
-
-                    // Check if this vertex can be colored with the current color
-                    let neighbors = adjacency[otherVertex] ?? []
-
-                    // Examine edges to neighbors
-                    for edge in graph.outgoingEdges(of: otherVertex) {
-                        observation?.receive(.edgeExamined(edge))
-                    }
-
-                    let canUseCurrentColor = !neighbors.contains { neighbor in
-                        if let neighborColor = vertexColors[neighbor] {
-                            return neighborColor == currentColor
-                        }
-                        return false
-                    }
-
-                    if canUseCurrentColor {
-                        vertexColors[otherVertex] = currentColor
-                        observation?.receive(.colorAssigned(vertex: otherVertex, color: currentColor))
-                    }
-                }
-
-                // Move to next color
-                currentColor = Color(integerValue: currentColor.integerValue + 1)
-            }
-
-            // Check if the coloring is proper
-            let isProper = checkProperColoring(in: graph, vertexColors: vertexColors)
-
-            return GraphColoring(vertexColors: vertexColors, isProper: isProper)
-        }
-
-        @usableFromInline
-        func checkProperColoring(
-            in graph: Graph,
-            vertexColors: [Graph.VertexDescriptor: Color]
-        ) -> Bool {
-            for vertex in graph.vertices() {
-                guard let vertexColor = vertexColors[vertex] else { continue }
-
-                for neighbor in graph.successors(of: vertex) {
-                    if let neighborColor = vertexColors[neighbor],
-                        vertexColor == neighborColor
-                    {
-                        return false
-                    }
+                    let neighbors = adjacency[candidate, default: []]
+                    if neighbors.contains(where: { colors[$0] == color }) { continue }
+                    if neighbors.contains(candidate) { proper = false }
+                    colors[candidate] = color
+                    observation?.receive(.colorAssigned(vertex: candidate, color: color))
                 }
             }
-            return true
+            return ColoringSummary(colorCount: count, isProper: proper)
         }
     }
 

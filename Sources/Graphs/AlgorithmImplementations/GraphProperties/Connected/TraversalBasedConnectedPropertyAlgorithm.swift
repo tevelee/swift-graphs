@@ -4,7 +4,7 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
     public typealias Event = Traversal.Event
 
     @usableFromInline
-    let using: Traversal
+    let traversal: Traversal
     @usableFromInline
     let startingVertex: (Graph) -> Graph.VertexDescriptor?
 
@@ -18,7 +18,7 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         using traversalAlgorithm: Traversal,
         startingVertex: @escaping (Graph) -> Graph.VertexDescriptor?
     ) {
-        self.using = traversalAlgorithm
+        self.traversal = traversalAlgorithm
         self.startingVertex = startingVertex
     }
 
@@ -39,20 +39,14 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
 
         // Reaching everyone is sufficient for weak connectivity. A supplied root
         // asks the stronger, directed question and only uses this traversal.
-        var reached = Set(using.traverse(from: start, in: graph, observation: observation).vertices)
+        let reached = reachedVertices(in: graph, from: start, observation: observation)
         if reached.count == graph.vertexCount { return true }
         guard root == nil, !graph.isUndirected else { return false }
 
         // A vertex that can reach the visited region may still be unreachable
         // from the start. Only build the reverse index when we need it.
-        let incoming = graph.incomingIncidencesForWeakTraversal()
-        var pending = Array(reached)
-        while let vertex = pending.popLast() {
-            for (_, neighbor) in graph.weakIncidences(of: vertex, incoming: incoming) where reached.insert(neighbor).inserted {
-                pending.append(neighbor)
-            }
-        }
-        return reached.count == graph.vertexCount
+        let weak = WeakIncidenceGraph(graph)
+        return weak.reachableVertices(fromAnyOf: reached).count == graph.vertexCount
     }
 
     /// Traverses from the supplied start and checks how many distinct vertices were reachable.
@@ -64,7 +58,15 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
         guard count > 1 else { return true }
-        let result = using.traverse(from: start, in: graph, observation: observation)
-        return Set(result.vertices).count == count
+        return reachedVertices(in: graph, from: start, observation: observation).count == count
+    }
+
+    @inlinable
+    func reachedVertices(
+        in graph: Graph,
+        from start: Graph.VertexDescriptor,
+        observation: AlgorithmObservation<Event>?
+    ) -> Set<Graph.VertexDescriptor> {
+        Set(graph.traverse(from: start, using: traversal, observation: observation).vertices)
     }
 }

@@ -446,27 +446,8 @@
             #expect(finished1 == finished2)
         }
 
-        /// Exercises all eight DFS topological-sort events through two observation groups.
-        ///
-        /// Graph: two disconnected components.
-        /// - Component 1: a→b (tree), b→a (back — creates cycle, b→a where a is gray ancestor).
-        ///   DFS visits this component first; a and b both finish (go BLACK) before component 2 starts.
-        /// - Component 2: c→b (cross — b is already BLACK), c→d (tree).
-        ///
-        /// Implementation note: DFSTopologicalSort does not track discovery times. It classifies
-        /// edges as `treeEdge` (WHITE destination), `backEdge` (GRAY destination), or `crossEdge`
-        /// (BLACK destination). There is no `forwardEdge` call in the implementation — both what
-        /// would classically be "forward edges" and "cross edges" produce a `crossEdge` event.
-        ///
-        /// Expected events:
-        /// - `discoverVertex` fires for a, b, c, d (4 times).
-        /// - `examineEdge` fires for all 4 edges.
-        /// - `treeEdge` fires for a→b and c→d (2 times).
-        /// - `backEdge` fires for b→a (a is GRAY ancestor of b, cycle detected).
-        /// - `forwardEdge` never fires — dead code in this implementation.
-        /// - `crossEdge` fires for c→b (b is already BLACK when component 2 starts).
-        /// - `finishVertex` fires for b, a, d, c (4 times).
-        /// - `detectCycle` fires once after the full traversal (cycle from b→a).
+        /// The first DFS tree contains a cycle and a parallel edge to a finished descendant.
+        /// The second tree reaches a finished vertex in the first tree.
         @Test func dfsComposedObservationsReceiveAllEvents() {
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
@@ -475,6 +456,7 @@
             let d = graph.addVertex { $0.label = "D" }
             // Component 1: cycle a↔b so backEdge fires
             graph.addEdge(from: a, to: b)  // tree edge
+            graph.addEdge(from: a, to: b)  // forward edge once the first incidence has discovered b
             graph.addEdge(from: b, to: a)  // back edge (a is gray ancestor of b)
             // Component 2: c and d, with c→b pointing to already-BLACK b (crossEdge)
             graph.addEdge(from: c, to: b)  // cross edge: b is BLACK when component 2 is visited
@@ -519,17 +501,14 @@
 
             #expect(discovered1 == 4, "discoverVertex fires for a, b, c, d")
             #expect(discovered2 == 4)
-            #expect(examEdge1 == 4, "examineEdge fires for all 4 edges")
-            #expect(examEdge2 == 4)
+            #expect(examEdge1 == 5, "each incidence is examined once")
+            #expect(examEdge2 == 5)
             #expect(tree1 == 2, "treeEdge fires for a→b and c→d")
             #expect(tree2 == 2)
             #expect(back1 >= 1, "backEdge fires for b→a (a is gray ancestor of b)")
             #expect(back2 >= 1)
-            // DFSTopologicalSort does not distinguish forward vs cross edges — it maps ALL
-            // BLACK-destination edges to crossEdge. The forwardEdge hook is defined but never
-            // called by this implementation.
-            #expect(forward1 == 0, "forwardEdge is never fired by DFSTopologicalSort")
-            #expect(forward2 == 0)
+            #expect(forward1 == 1)
+            #expect(forward2 == 1)
             #expect(cross1 >= 1, "crossEdge fires for c→b (b is BLACK when c is processed)")
             #expect(cross2 >= 1)
             #expect(finished1 == 4, "finishVertex fires for b, a, d, c")

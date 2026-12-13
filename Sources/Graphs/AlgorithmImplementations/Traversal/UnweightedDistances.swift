@@ -19,7 +19,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     ) -> Int? where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
         if source == destination { return 0 }
         if let bfs = algorithm as? BFSSearch<Self> {
-            return bfs.shortestDistance(from: source, until: { $0 == destination }, in: self, observation: nil)
+            return shortestDistance(from: source, to: destination, using: bfs)
         }
         for visit in search(from: source, using: algorithm) where visit.currentVertex == destination {
             return Int(visit.depth())
@@ -75,7 +75,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         using algorithm: Algorithm
     ) where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
         if let bfs = algorithm as? BFSSearch<Self> {
-            bfs.shortestDistances(from: source, in: self, storingIn: &distances)
+            shortestDistances(from: source, storingIn: &distances, using: bfs)
         } else {
             search(from: source, using: algorithm).recordDepths(in: &distances)
         }
@@ -93,8 +93,7 @@ extension IncidenceGraph {
     ) -> Int? where VertexDescriptor: Equatable, Map.Key == VertexDescriptor, Map.Value == Int? {
         if source == destination { return 0 }
         var distances = emptyMap
-        recordDistances(from: source, storingIn: &distances, until: { $0 == destination })
-        return distances[destination]
+        return unweightedDistance(from: source, to: destination, storingIn: &distances)
     }
 
     /// Returns the distance to the destination and records the depths discovered before stopping.
@@ -105,12 +104,7 @@ extension IncidenceGraph {
         to destination: VertexDescriptor,
         storingIn distances: inout Map
     ) -> Int? where VertexDescriptor: Equatable {
-        if source == destination {
-            distances[source] = 0
-            return 0
-        }
-        recordDistances(from: source, storingIn: &distances, until: { $0 == destination })
-        return distances[destination]
+        recordDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances, until: { $0 == destination })
     }
 
     /// Records minimum edge counts in a vertex property map, such as a grid's vertex map.
@@ -133,7 +127,7 @@ extension IncidenceGraph {
         from source: VertexDescriptor,
         storingIn distances: inout Map
     ) {
-        recordDistances(from: source, storingIn: &distances)
+        unweightedDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances)
     }
 
     /// Returns the supplied map populated with minimum hop counts from the nearest source.
@@ -160,41 +154,44 @@ extension IncidenceGraph {
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         storingIn distances: inout Map
     ) {
+        recordDistances(fromAnyOf: sources, storingIn: &distances)
+    }
+
+    /// The map records the first discovery. Brandes also needs every edge between
+    /// consecutive BFS levels, including parallel edges to an already discovered vertex.
+    @inlinable
+    @discardableResult
+    func recordDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        storingIn distances: inout Map,
+        allowingStep: (VertexDescriptor, VertexDescriptor) -> Bool = { _, _ in true },
+        onDiscovery: (VertexDescriptor, Int) -> Void = { _, _ in },
+        onNextLevelEdge: (VertexDescriptor, VertexDescriptor) -> Void = { _, _ in },
+        until reachedDestination: (VertexDescriptor) -> Bool = { _ in false }
+    ) -> Int? {
         var frontier = Deque<(VertexDescriptor, Int)>()
         for source in sources where distances[source] == nil {
             distances[source] = 0
+            if reachedDestination(source) { return 0 }
             frontier.append((source, 0))
         }
-        recordDistances(expanding: &frontier, storingIn: &distances)
-    }
-
-    @inlinable
-    internal func recordDistances<Map: MutablePropertyMap>(
-        from source: VertexDescriptor,
-        storingIn distances: inout Map,
-        allowingStep: (VertexDescriptor, VertexDescriptor) -> Bool = { _, _ in true },
-        until reachedDestination: (VertexDescriptor) -> Bool = { _ in false }
-    ) where Map.Key == VertexDescriptor, Map.Value == Int? {
-        distances[source] = 0
-        var frontier: Deque = [(source, 0)]
-        recordDistances(expanding: &frontier, storingIn: &distances, allowingStep: allowingStep, until: reachedDestination)
-    }
-
-    @inlinable
-    internal func recordDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
-        expanding frontier: inout Deque<(VertexDescriptor, Int)>,
-        storingIn distances: inout Map,
-        allowingStep: (VertexDescriptor, VertexDescriptor) -> Bool = { _, _ in true },
-        until reachedDestination: (VertexDescriptor) -> Bool = { _ in false }
-    ) {
         while let (vertex, depth) = frontier.popFirst() {
+            let distance = depth + 1
             for edge in outgoingEdges(of: vertex) {
-                guard let next = destination(of: edge), distances[next] == nil, allowingStep(vertex, next) else { continue }
-                distances[next] = depth + 1
-                if reachedDestination(next) { return }
-                frontier.append((next, depth + 1))
+                guard let next = destination(of: edge) else { continue }
+                if let known = distances[next] {
+                    if known == distance { onNextLevelEdge(vertex, next) }
+                    continue
+                }
+                guard allowingStep(vertex, next) else { continue }
+                distances[next] = distance
+                onDiscovery(next, distance)
+                onNextLevelEdge(vertex, next)
+                if reachedDestination(next) { return distance }
+                frontier.append((next, distance))
             }
         }
+        return nil
     }
 }
 
@@ -229,15 +226,8 @@ extension BFSSearch: ShortestDistanceAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> Int? {
         func distance(allowingStep: (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Int? {
-            if isGoal(source) { return 0 }
             var distances = SparsePropertyMap<Graph.VertexDescriptor, Int>()
-            var goal: Graph.VertexDescriptor?
-            graph.recordDistances(from: source, storingIn: &distances, allowingStep: allowingStep) { vertex in
-                guard isGoal(vertex) else { return false }
-                goal = vertex
-                return true
-            }
-            return goal.flatMap { distances[$0] }
+            return graph.recordDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances, allowingStep: allowingStep, until: isGoal)
         }
 
         if observation == nil && !hasBudget {
@@ -288,7 +278,9 @@ extension BFSSearch: ShortestDistancesAlgorithm {
         if observation == nil && !hasBudget {
             switch policy {
                 case nil: return graph.unweightedDistances(from: source, storingIn: &distances)
-                case .endpoints(let allows): return graph.recordDistances(from: source, storingIn: &distances, allowingStep: allows)
+                case .endpoints(let allows):
+                    graph.recordDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances, allowingStep: allows)
+                    return
                 case .contextual: break
             }
         }

@@ -92,14 +92,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     func reachesIncidentVertices(from start: VertexDescriptor, count: Int) -> Bool {
         guard count > 1 else { return true }
         var reached: Set<VertexDescriptor> = [start]
-        var pending = [start]
-        while let vertex = pending.popLast() {
-            for edge in outgoingEdges(of: vertex) {
-                guard let next = destination(of: edge), reached.insert(next).inserted else { continue }
-                if reached.count == count { return true }
-                pending.append(next)
-            }
-        }
-        return false
+        expandReachability(from: [start], into: &reached, untilCount: count)
+        return reached.count == count
     }
 }

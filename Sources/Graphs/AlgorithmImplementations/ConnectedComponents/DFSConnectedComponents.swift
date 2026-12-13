@@ -1,6 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    import OrderedCollections
-
     /// DFS-based connected components algorithm.
     ///
     /// This algorithm finds connected components using depth-first search.
@@ -40,24 +38,6 @@
             }
         }
 
-        /// The color of a vertex in the algorithm.
-        @usableFromInline
-        enum Color: Sendable {
-            /// Undiscovered vertex.
-            case white
-            /// Discovered but not fully processed vertex.
-            case gray
-            /// Fully processed vertex.
-            case black
-        }
-
-        /// Property for tracking vertex colors.
-        @usableFromInline
-        enum ColorProperty: VertexProperty {
-            @usableFromInline
-            static var defaultValue: Color { .white }
-        }
-
         /// The graph to find connected components in.
         @usableFromInline
         let graph: Graph
@@ -78,32 +58,28 @@
         public func connectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> ConnectedComponentsResult<Vertex> {
-            let incoming = graph.incomingIncidencesForWeakTraversal()
-            var propertyMap = graph.makeVertexPropertyMap()
-            let colorProperty = ColorProperty.self
+            let weak = WeakIncidenceGraph(graph)
+            var labels = SparsePropertyMap<Vertex, Int>()
             var components: [[Vertex]] = []
-            var stack: [Vertex] = []
-
-            for vertex in graph.vertices() where propertyMap[vertex][colorProperty] == .white {
-                var component: [Vertex] = []
-                stack.append(vertex)
-                propertyMap[vertex][colorProperty] = .gray
-                while let current = stack.popLast() {
-                    observation?.receive(.vertexDiscovered(current))
-                    component.append(current)
-                    for (edge, destination) in graph.weakIncidences(of: current, incoming: incoming) {
-                        observation?.receive(.edgeExamined(edge))
-                        if propertyMap[destination][colorProperty] == .white {
-                            propertyMap[destination][colorProperty] = .gray
-                            stack.append(destination)
-                        }
+            var component: [Vertex] = []
+            graph.visitWeakComponents(
+                storingIn: &labels,
+                neighbors: { vertex in
+                    weak.outgoingEdges(of: vertex).lazy.map { incidence in
+                        observation?.receive(.edgeExamined(incidence.edge))
+                        return incidence.destination
                     }
-                    propertyMap[current][colorProperty] = .black
+                },
+                visit: { vertex in
+                    observation?.receive(.vertexDiscovered(vertex))
+                    component.append(vertex)
+                },
+                finishComponent: {
+                    observation?.receive(.componentFinished(component))
+                    components.append(component)
+                    component = []
                 }
-                observation?.receive(.componentFinished(component))
-                components.append(component)
-            }
-
+            )
             return ConnectedComponentsResult(components: components)
         }
     }

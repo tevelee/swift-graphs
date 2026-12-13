@@ -55,7 +55,7 @@ extension DFSOrder where Graph: BinaryIncidenceGraph {
     public static var inorder: DFSOrder {
         DFSOrder { graph, buffer in
             var emitted = Set<Graph.VertexDescriptor>()
-            var parent: [Graph.VertexDescriptor: Graph.VertexDescriptor] = [:]
+            var parent = SparsePropertyMap<Graph.VertexDescriptor, Graph.VertexDescriptor>()
 
             func emit(_ v: Graph.VertexDescriptor) {
                 if emitted.insert(v).inserted {

@@ -12,7 +12,18 @@ extension IncidenceGraph {
         to destination: VertexDescriptor,
         using algorithm: some ShortestPathAlgorithm<Self>
     ) -> Path<VertexDescriptor, EdgeDescriptor>? {
-        algorithm.shortestPath(from: source, to: destination, in: self, observation: nil)
+        shortestPath(from: source, to: destination, using: algorithm, observation: nil)
+    }
+
+    /// Forward the caller's observation when one strategy delegates to another.
+    @inlinable
+    func shortestPath<Algorithm: ShortestPathAlgorithm<Self>>(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor,
+        using algorithm: Algorithm,
+        observation: AlgorithmObservation<Algorithm.Event>?
+    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        algorithm.shortestPath(from: source, to: destination, in: self, observation: observation)
     }
 }
 

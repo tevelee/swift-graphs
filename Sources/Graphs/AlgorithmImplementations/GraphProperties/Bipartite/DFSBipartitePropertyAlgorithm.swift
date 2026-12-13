@@ -74,68 +74,31 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        let incoming = graph.incomingIncidencesForWeakTraversal()
-        // Color map: 0 = uncolored, 1 = color A, 2 = color B
-        var color = [Graph.VertexDescriptor: Int]()
-        var isBipartite = true
+        typealias WeakGraph = WeakIncidenceGraph<Graph>
+        var forest = DepthFirstSearch<WeakGraph>.Forest(graph: WeakGraph(graph), observation: nil)
+        var colors = SparsePropertyMap<Vertex, Int>()
+        var conflict: ColorConflict?
 
-        // Process each connected component using DFS
-        for vertex in graph.vertices() where color[vertex] == nil && isBipartite {
-            // Start DFS from this unvisited vertex
-            color[vertex] = 1  // Assign first color
-            observation?.receive(.colorAssigned(.init(vertex: vertex, color: 1)))
-
-            isBipartite = dfsBipartiteCheck(
-                from: vertex,
-                in: graph,
-                incoming: incoming,
-                color: &color,
-                observation: observation
-            )
+        func conflicts(_ incidence: WeakGraph.EdgeDescriptor) -> Bool {
+            observation?.receive(.edgeExamined(incidence.edge))
+            guard let color = colors[incidence.destination], colors[incidence.source] == color else { return false }
+            conflict = .init(first: incidence.source, second: incidence.destination, color: color)
+            return true
         }
 
-        return isBipartite
-    }
-
-    /// Colors everything joined to `source` depth-first, and stops at the first edge whose ends share a color.
-    ///
-    /// Keeps the incidences left to follow in an array, so a long path does not overflow the call stack.
-    @usableFromInline
-    func dfsBipartiteCheck(
-        from source: Graph.VertexDescriptor,
-        in graph: Graph,
-        incoming: [Vertex: [(edge: Edge, neighbor: Vertex)]],
-        color: inout [Graph.VertexDescriptor: Int],
-        observation: AlgorithmObservation<Event>?
-    ) -> Bool {
-        observation?.receive(.vertexExamined(source))
-        var path = [source]
-        var remaining = [graph.weakIncidences(of: source, incoming: incoming).makeIterator()]
-
-        while let vertex = path.last, let currentColor = color[vertex] {
-            guard let (edge, neighbor) = remaining[remaining.count - 1].next() else {
-                path.removeLast()
-                remaining.removeLast()
-                continue
+        for root in graph.vertices() where forest.startTree(at: root) {
+            while let step = forest.advance(until: conflicts, allowing: { _, _, _ in true }) {
+                guard case .discovered(let vertex, _, let depth) = step else { continue }
+                let color = depth.isMultiple(of: 2) ? 1 : 2
+                colors[vertex] = color
+                observation?.receive(.colorAssigned(.init(vertex: vertex, color: color)))
+                observation?.receive(.vertexExamined(vertex))
             }
-            observation?.receive(.edgeExamined(edge))
-
-            if color[neighbor] == nil {
-                // Neighbor is uncolored, assign opposite color and continue from it
-                let nextColor = currentColor == 1 ? 2 : 1
-                color[neighbor] = nextColor
-                observation?.receive(.colorAssigned(.init(vertex: neighbor, color: nextColor)))
-                observation?.receive(.vertexExamined(neighbor))
-                path.append(neighbor)
-                remaining.append(graph.weakIncidences(of: neighbor, incoming: incoming).makeIterator())
-            } else if color[neighbor] == currentColor {
-                // Neighbor has same color as current vertex
-                // This violates bipartite property
-                observation?.receive(.colorConflictDetected(.init(first: vertex, second: neighbor, color: currentColor)))
+            if let conflict {
+                observation?.receive(.colorConflictDetected(conflict))
                 return false
             }
         }
-
         return true
     }
 }

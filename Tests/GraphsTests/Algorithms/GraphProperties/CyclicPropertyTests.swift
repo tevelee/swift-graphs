@@ -190,40 +190,30 @@ struct CyclicPropertyTests {
         #expect(!graph.isCyclic(using: .unionFind()))
     }
 
-    // MARK: - UnionFindCyclicPropertyAlgorithm rank branches
-
-    /// Exercises the `rankX < rankY` branch inside `UnionFindCyclicPropertyAlgorithm.union()`.
-    ///
-    /// Edge ordering matters for rank:
-    /// - a→b first: equal ranks (0 == 0) → parent[b]=a, rank[a]=1 (covers equal branch)
-    /// - c→a next: findRoot(c)=c (rank 0) < findRoot(a)=a (rank 1) → parent[c]=a (covers rankX < rankY)
-    @Test func unionFindAlgorithmRankXLessThanRankYBranch() {
+    @Test func unionFindReportsTheRootsBeforeJoiningComponents() {
         var graph = AdjacencyList()
-        let a = graph.addVertex { $0.label = "A" }
-        let b = graph.addVertex { $0.label = "B" }
-        let c = graph.addVertex { $0.label = "C" }
-        graph.addEdge(from: a, to: b)  // equal ranks → rank[a]=1
-        graph.addEdge(from: c, to: a)  // rootC rank 0 < rootA rank 1 → rankX < rankY branch
-
-        #expect(!graph.isCyclic(using: .unionFind()), "a→b, c→a has no cycle; exercises rankX < rankY in union()")
+        let a = graph.addVertex()
+        let b = graph.addVertex()
+        let c = graph.addVertex()
+        graph.addEdge(from: a, to: b)
+        graph.addEdge(from: c, to: b)
+        typealias Check = UnionFindCyclicPropertyAlgorithm<AdjacencyList>
+        var pairs: [Check.RootPair] = []
+        let observed = Check().observing(Check.EventCases.verticesUnioned) { pairs.append($0) }
+        #expect(!graph.isCyclic(using: observed))
+        #expect(pairs.map(\.first) == [a, c])
+        #expect(pairs.map(\.second) == [b, a])
     }
 
-    // MARK: - UnionFindCyclicPropertyAlgorithm Direct API Coverage
-
-    /// Directly instantiates `UnionFindCyclicPropertyAlgorithm`.
-    /// Exercises its edge, root, union, and cycle events and all three union rank branches:
-    /// - a→b: equal ranks → rank[a]=1
-    /// - b→c: findRoot(b)=a (rank 1) > rank[c]=0 → rankX > rankY
-    /// - d→a: findRoot(d)=d (rank 0) < findRoot(a)=a (rank 1) → rankX < rankY
     @Test func unionFindCyclicPropertyDirectInstantiation_noCycle() {
         var graph = AdjacencyList()
         let a = graph.addVertex { $0.label = "A" }
         let b = graph.addVertex { $0.label = "B" }
         let c = graph.addVertex { $0.label = "C" }
         let d = graph.addVertex { $0.label = "D" }
-        graph.addEdge(from: a, to: b)  // equal ranks → rank[a]=1
-        graph.addEdge(from: b, to: c)  // rankX(a)=1 > rankY(c)=0 → parent[c]=a
-        graph.addEdge(from: d, to: a)  // rankX(d)=0 < rankY(a)=1 → parent[d]=a (rankX < rankY)
+        graph.addEdge(from: a, to: b)
+        graph.addEdge(from: b, to: c)
+        graph.addEdge(from: d, to: a)
 
         var examineEdgeCount = 0
         var rootsFoundCount = 0

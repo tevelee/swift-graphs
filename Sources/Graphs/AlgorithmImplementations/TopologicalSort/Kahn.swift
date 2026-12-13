@@ -1,6 +1,26 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    import OrderedCollections
-    import DequeModule
+    extension IncidenceGraph where VertexDescriptor: Hashable {
+        /// Kahn's ready queue is the result in FIFO order. Route queries already know
+        /// the in-degrees and can supply successors without reading the graph again.
+        @inlinable
+        func kahnOrder(
+            startingWith roots: [VertexDescriptor],
+            inDegree: inout DictionaryPropertyMap<VertexDescriptor, Int>,
+            forEachSuccessor: (VertexDescriptor, (VertexDescriptor) -> Void) -> Void
+        ) -> [VertexDescriptor] {
+            var order = roots
+            var next = 0
+            while next < order.count && !hasRunOut {
+                forEachSuccessor(order[next]) { successor in
+                    let remaining = inDegree[successor] - 1
+                    inDegree[successor] = remaining
+                    if remaining == 0 { order.append(successor) }
+                }
+                next += 1
+            }
+            return order
+        }
+    }
 
     /// Kahn's algorithm for topological sorting.
     ///
@@ -64,52 +84,27 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> TopologicalSortResult<Graph.VertexDescriptor> {
-            var inDegree: OrderedDictionary<Vertex, Int> = [:]
-            var sortedVertices: [Vertex] = []
-            var queue: Deque<Vertex> = []
-
-            // Calculate in-degrees for all vertices
-            for vertex in graph.vertices() {
-                inDegree[vertex] = 0
-            }
-
-            for vertex in graph.vertices() {
+            let vertices = Array(graph.vertices())
+            var inDegree = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
+            func examineSuccessors(of vertex: Vertex, visit: (Vertex) -> Void) {
                 for edge in graph.outgoingEdges(of: vertex) {
                     observation?.receive(.edgeExamined(edge))
-                    guard let destination = graph.destination(of: edge) else { continue }
-                    inDegree[destination, default: 0] += 1
+                    if let destination = graph.destination(of: edge) { visit(destination) }
                 }
             }
 
-            // Find all vertices with no incoming edges
-            for (vertex, degree) in inDegree where degree == 0 {
-                queue.enqueue(vertex)
+            for vertex in vertices {
+                examineSuccessors(of: vertex) { inDegree[$0] += 1 }
+            }
+            let roots = vertices.filter { inDegree[$0] == 0 }
+            let sortedVertices = graph.kahnOrder(startingWith: roots, inDegree: &inDegree) { vertex, visit in
+                observation?.receive(.vertexDiscovered(vertex))
+                observation?.receive(.vertexFinished(vertex))
+                examineSuccessors(of: vertex, visit: visit)
             }
 
-            // Process vertices
-            while !queue.isEmpty {
-                guard let current = queue.dequeue() else { break }
-
-                observation?.receive(.vertexDiscovered(current))
-                sortedVertices.append(current)
-                observation?.receive(.vertexFinished(current))
-
-                // Remove this vertex and update in-degrees of its neighbors
-                for edge in graph.outgoingEdges(of: current) {
-                    observation?.receive(.edgeExamined(edge))
-                    guard let destination = graph.destination(of: edge) else { continue }
-
-                    inDegree[destination, default: 0] -= 1
-                    if inDegree[destination, default: 0] == 0 {
-                        queue.enqueue(destination)
-                    }
-                }
-            }
-
-            // Check if all vertices were processed
             let hasCycle = sortedVertices.count != graph.vertexCount
-            let cycleVertices = hasCycle ? cycle(among: inDegree.keys.filter { inDegree[$0, default: 0] > 0 }, in: graph) : []
-
+            let cycleVertices = hasCycle ? cycle(among: vertices.filter { inDegree[$0] > 0 }, in: graph) : []
             if hasCycle {
                 observation?.receive(.cycleDetected(cycleVertices))
             }
@@ -127,21 +122,17 @@
         @usableFromInline
         func cycle(among unprocessed: [Vertex], in graph: Graph) -> [Vertex] {
             let remaining = Set(unprocessed)
-            var predecessors: [Vertex: Vertex] = [:]
+            var predecessors = SparsePropertyMap<Vertex, Vertex>()
             for vertex in unprocessed {
                 for successor in graph.successors(of: vertex) where remaining.contains(successor) && predecessors[successor] == nil {
                     predecessors[successor] = vertex
                 }
             }
 
-            var backward: OrderedSet<Vertex> = []
-            var current = unprocessed.first
-            while let vertex = current {
-                let (inserted, start) = backward.append(vertex)
-                if !inserted { return backward[start...].reversed() }
-                current = predecessors[vertex]
-            }
-            return []
+            // A cancelled or changing view may no longer supply every predecessor.
+            guard let start = unprocessed.first, predecessors.values.count == remaining.count else { return [] }
+            let backward = Orbit(from: start) { predecessors[$0]! }
+            return backward.vertices[backward.cycleStart...].reversed()
         }
     }
 

@@ -59,6 +59,16 @@ where Base: ConnectedComponentsAlgorithm {
 
 // MARK: - Result Type
 
+extension Dictionary where Value == Int {
+    /// Index a partition in its supplied order, including empty groups.
+    init(groupIndices groups: [[Key]]) {
+        self.init(minimumCapacity: groups.reduce(0) { $0 + $1.count })
+        for (index, group) in groups.enumerated() {
+            for vertex in group { self[vertex] = index }
+        }
+    }
+}
+
 /// Represents the result of a connected components algorithm.
 public struct ConnectedComponentsResult<Vertex: Hashable> {
     /// The connected components, where each inner array represents one component.
@@ -75,13 +85,7 @@ public struct ConnectedComponentsResult<Vertex: Hashable> {
     /// Creates a new result with the given components.
     public init(components: [[Vertex]]) {
         self.components = components
-        var mapping: [Vertex: Int] = [:]
-        for (componentIndex, component) in components.enumerated() {
-            for vertex in component {
-                mapping[vertex] = componentIndex
-            }
-        }
-        self.vertexToComponent = mapping
+        self.vertexToComponent = Dictionary(groupIndices: components)
     }
 
     /// Returns the component index for the given vertex.

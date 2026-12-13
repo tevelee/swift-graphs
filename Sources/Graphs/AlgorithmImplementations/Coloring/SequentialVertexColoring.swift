@@ -1,13 +1,11 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    import OrderedCollections
-
     /// Sequential Vertex Coloring algorithm that uses vertex ordering.
     ///
     /// This algorithm assigns colors to vertices in a specific order, ensuring that no two
     /// adjacent vertices share the same color. The efficiency and effectiveness of this method
     /// is heavily influenced by the chosen vertex ordering.
     ///
-    /// - Complexity: O(V^2) where V is the number of vertices
+    /// - Complexity: O(V + E) expected time after ordering, assuming constant-time access to adjacency lists.
     public struct SequentialVertexColoringAlgorithm<
         Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph,
         Color: IntegerBasedColor
@@ -93,85 +91,26 @@
             graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> GraphColoring<Graph.VertexDescriptor, Color> {
-            var vertexColors: [Graph.VertexDescriptor: Color] = [:]
-            var usedColors: Set<Color> = []
-
-            observation?.receive(.orderingSelected)
-            // Opening the existential calls whichever ordering was supplied, custom or observed ones included.
-            func order(using ordering: some VertexOrderingAlgorithm<Graph>) -> [Graph.VertexDescriptor] {
-                ordering.orderVertices(in: graph, observation: nil)
+            GraphColoring { colors in
+                color(graph: graph, storingIn: &colors, observation: observation)
             }
-            let orderedVertices = order(using: orderingAlgorithm)
-
-            // If no vertices, return empty coloring
-            guard !orderedVertices.isEmpty else {
-                return GraphColoring<Graph.VertexDescriptor, Color>(vertexColors: [:], isProper: true)
-            }
-
-            // A one-way edge constrains both ends, so a vertex's neighbors include its predecessors.
-            let adjacency = graph.weakNeighborIndex()
-
-            // Color vertices in the specified order
-            for vertex in orderedVertices {
-                observation?.receive(.vertexExamined(vertex))
-
-                let neighbors = adjacency[vertex] ?? []
-
-                // Examine edges to neighbors
-                for edge in graph.outgoingEdges(of: vertex) {
-                    observation?.receive(.edgeExamined(edge))
-                }
-
-                // Find the smallest available color
-                var colorIndex = 0
-                var assignedColor: Color?
-
-                while assignedColor == nil {
-                    let candidateColor = Color(integerValue: colorIndex)
-
-                    // Check if this color is used by any neighbor
-                    let isColorUsedByNeighbor = neighbors.contains { neighbor in
-                        if let neighborColor = vertexColors[neighbor] {
-                            return neighborColor == candidateColor
-                        }
-                        return false
-                    }
-
-                    if !isColorUsedByNeighbor {
-                        assignedColor = candidateColor
-                    } else {
-                        colorIndex += 1
-                    }
-                }
-
-                vertexColors[vertex] = assignedColor!
-                usedColors.insert(assignedColor!)
-                observation?.receive(.colorAssigned(vertex: vertex, color: assignedColor!))
-            }
-
-            // Check if the coloring is proper
-            let isProper = checkProperColoring(in: graph, vertexColors: vertexColors)
-
-            return GraphColoring(vertexColors: vertexColors, isProper: isProper)
         }
 
-        @usableFromInline
-        func checkProperColoring(
-            in graph: Graph,
-            vertexColors: [Graph.VertexDescriptor: Color]
-        ) -> Bool {
-            for vertex in graph.vertices() {
-                guard let vertexColor = vertexColors[vertex] else { continue }
-
-                for neighbor in graph.successors(of: vertex) {
-                    if let neighborColor = vertexColors[neighbor],
-                        vertexColor == neighborColor
-                    {
-                        return false
-                    }
-                }
-            }
-            return true
+        @inlinable
+        public func color(
+            graph: Graph,
+            storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
+            observation: AlgorithmObservation<Event>? = nil
+        ) -> ColoringSummary {
+            observation?.receive(.orderingSelected)
+            return graph.greedyColor(
+                in: graph.orderedVertices(using: orderingAlgorithm),
+                storingIn: &colors,
+                predecessors: graph.predecessors(of:),
+                examine: { observation?.receive(.vertexExamined($0)) },
+                examineEdge: { observation?.receive(.edgeExamined($0)) },
+                assigned: { observation?.receive(.colorAssigned(vertex: $0, color: $1)) }
+            )
         }
     }
 #endif

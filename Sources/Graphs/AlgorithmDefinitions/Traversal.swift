@@ -10,7 +10,16 @@ extension IncidenceGraph {
         from source: VertexDescriptor,
         using algorithm: some TraversalAlgorithm<Self>
     ) -> TraversalResult<VertexDescriptor, EdgeDescriptor> {
-        algorithm.traverse(from: source, in: self, observation: nil)
+        traverse(from: source, using: algorithm, observation: nil)
+    }
+
+    @inlinable
+    func traverse<Algorithm: TraversalAlgorithm<Self>>(
+        from source: VertexDescriptor,
+        using algorithm: Algorithm,
+        observation: AlgorithmObservation<Algorithm.Event>?
+    ) -> TraversalResult<VertexDescriptor, EdgeDescriptor> {
+        algorithm.traverse(from: source, in: self, observation: observation)
     }
 }
 

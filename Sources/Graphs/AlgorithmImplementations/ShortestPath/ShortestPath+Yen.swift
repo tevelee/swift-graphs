@@ -58,9 +58,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            let yen = Yen(edgeWeight: weight)
-            let paths = yen.kShortestPaths(from: source, to: destination, k: 1, in: graph, observation: observation)
-            return paths.first
+            graph.kShortestPaths(from: source, to: destination, k: 1, using: .yen(weight: weight), observation: observation).first
         }
     }
 

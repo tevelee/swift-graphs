@@ -470,7 +470,7 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The vertices to the destination.
     @inlinable
     public func vertices(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-        [source] + path(to: destination, in: graph).map(\.vertex)
+        graph.predecessorPath(to: destination, including: source, predecessor: predecessorEdge(of:)) { vertex, _ in vertex }
     }
 
     /// Gets the edges to a destination.
@@ -481,7 +481,7 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The edges to the destination.
     @inlinable
     public func edges(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-        path(to: destination, in: graph).map(\.edge)
+        graph.predecessorPath(to: destination, predecessor: predecessorEdge(of:)) { _, edge in edge }
     }
 
     /// Gets the path to a destination.
@@ -492,15 +492,7 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The path to the destination.
     @inlinable
     public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-        var current = destination
-        var result: [(Vertex, Edge)] = []
-        while let predecessorEdge = predecessorEdge(of: current) {
-            result.append((current, predecessorEdge))
-            guard let predecessor = graph.source(of: predecessorEdge) else { break }
-            current = predecessor
-        }
-        result.reverse()
-        return result
+        graph.predecessorPath(to: destination, predecessor: predecessorEdge(of:)) { ($0, $1) }
     }
 }
 

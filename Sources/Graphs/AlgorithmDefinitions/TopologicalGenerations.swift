@@ -19,18 +19,18 @@
             let order = topologicalSort(using: .kahn())
             guard order.isValid else { return nil }
 
-            var generation: [VertexDescriptor: Int] = [:]
+            var generation = DictionaryPropertyMap<VertexDescriptor, Int>(defaultValue: 0)
             var count = 0
             for vertex in order.sortedVertices {
-                let current = generation[vertex, default: 0]
+                let current = generation[vertex]
                 count = max(count, current + 1)
                 for successor in successors(of: vertex) {
-                    generation[successor] = max(generation[successor, default: 0], current + 1)
+                    generation[successor] = max(generation[successor], current + 1)
                 }
             }
 
             var generations = [[VertexDescriptor]](repeating: [], count: count)
-            for vertex in vertices() { generations[generation[vertex, default: 0]].append(vertex) }
+            for vertex in vertices() { generations[generation[vertex]].append(vertex) }
             return generations
         }
     }

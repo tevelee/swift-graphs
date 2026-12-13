@@ -53,10 +53,10 @@
 
             for item in sortedEdges {
                 observation?.receive(.edgeExamined(item.edge))
-                let source = components.root(of: item.source)
-                let destination = components.root(of: item.destination)
+                let source = components.forest.root(of: item.source)
+                let destination = components.forest.root(of: item.destination)
                 if source != destination {
-                    components.joinRoots(source, destination)
+                    components.forest.joinRoots(source, destination)
                     mstEdges.append(item.edge)
                     totalWeight += item.weight
                     observation?.receive(.edgeAdded(item.edge, weight: item.weight))

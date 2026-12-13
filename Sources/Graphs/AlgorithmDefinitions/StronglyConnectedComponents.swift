@@ -76,13 +76,7 @@ public struct StronglyConnectedComponentsResult<Vertex: Hashable> {
     /// Creates a new result with the given components.
     public init(components: [[Vertex]]) {
         self.components = components
-        var mapping: [Vertex: Int] = [:]
-        for (componentIndex, component) in components.enumerated() {
-            for vertex in component {
-                mapping[vertex] = componentIndex
-            }
-        }
-        self.vertexToComponent = mapping
+        self.vertexToComponent = Dictionary(groupIndices: components)
     }
 
     /// Returns the component index for the given vertex.
