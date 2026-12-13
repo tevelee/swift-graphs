@@ -21,7 +21,7 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
     /// The DFS order to use for traversal.
     public let order: DFSOrder<Graph>
     @usableFromInline
-    let shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
+    var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
 
     /// Creates a new DFS ordered search algorithm.
     ///
@@ -32,19 +32,16 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
         self.shouldTraverse = nil
     }
 
-    @inlinable
-    init(order: DFSOrder<Graph>, shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?) {
-        self.order = order
-        self.shouldTraverse = shouldTraverse
-    }
+    @usableFromInline var vertexLimit: Int?
 
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
     public func allowingTraversal(_ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool) -> Self {
-        let earlier = shouldTraverse
-        return .init(order: order) { candidate in
-            (earlier?(candidate) ?? true) && predicate(candidate)
+        var copy = self
+        copy.shouldTraverse = { candidate in
+            (shouldTraverse?(candidate) ?? true) && predicate(candidate)
         }
+        return copy
     }
 
     /// Performs a depth-first search with specific ordering from the source vertex.
@@ -68,6 +65,7 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
                 shouldTraverse: shouldTraverse
             ).makeIterator(observation: order.makeObservation(graph, buffer).followed(by: observation))
             // The order observes vertices directly. Only traversal policies consult visit snapshots.
+            iterator.forest.vertexLimit = vertexLimit
             iterator.recordsResults = shouldTraverse != nil
             return AnyIterator {
                 if !buffer.elements.isEmpty {

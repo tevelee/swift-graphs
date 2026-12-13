@@ -234,6 +234,7 @@
 
             @inlinable
             public mutating func next() -> Result? {
+                guard configuration.expansions.take() else { return nil }
                 // Find next valid vertex to process
                 var current: Vertex?
                 while let popped = queue.dequeue() {

@@ -193,3 +193,18 @@ Every conforming strategy can now use `counter.observing { print($0) }.count(in:
 - <doc:AlgorithmInterfaces>
 - <doc:Architecture>
 - <doc:AddingAnAlgorithm>
+
+## Bounding search work
+
+`stoppingAfterDiscovering(_:)` counts the source and each newly accepted vertex.
+BFS finishes the queued vertices without asking for more edges. DFS finishes
+its active stack in the requested order.
+
+`stoppingAfterExpanding(_:)` counts vertex examinations. BFS can discover more
+vertices than it examines. DFS examines vertices on discovery, so the two
+limits coincide. Dijkstra, uniform-cost search and A* ignore stale queue
+entries. A* charges a new examination when a cheaper route reopens a vertex.
+
+Each iterator starts with a fresh budget. Repeated limits take the smaller
+value. Zero yields no visits. An exhausted budget can leave reachable vertices
+unvisited, so a missing result does not prove that no path exists.

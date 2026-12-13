@@ -1,0 +1,95 @@
+/// Remaining work belongs to one iterator. Copies of the strategy keep their original budget.
+@usableFromInline
+struct SearchBudget {
+    @usableFromInline var remaining: Int?
+
+    @inlinable init() {}
+
+    mutating func limit(to count: Int) {
+        precondition(count >= 0)
+        remaining = min(remaining ?? count, count)
+    }
+
+    @inlinable mutating func take() -> Bool {
+        guard let remaining else { return true }
+        guard remaining > 0 else { return false }
+        self.remaining = remaining - 1
+        return true
+    }
+}
+
+extension BFSSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
+    /// Stops discovering vertices at the limit and drains the queue without reading more outgoing edges.
+    public func stoppingAfterDiscovering(_ limit: Int) -> Self {
+        precondition(limit >= 0)
+        var copy = self
+        copy.discoveryLimit = min(discoveryLimit ?? limit, limit)
+        return copy
+    }
+
+    /// Stops before examining the next queued vertex once the expansion budget is spent.
+    public func stoppingAfterExpanding(_ limit: Int) -> Self {
+        var copy = self
+        copy.expansions.limit(to: limit)
+        return copy
+    }
+}
+
+extension DFSSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
+    /// Finishes the active DFS stack once the discovery budget is spent.
+    public func stoppingAfterDiscovering(_ limit: Int) -> Self {
+        precondition(limit >= 0)
+        var copy = self
+        copy.vertexLimit = min(vertexLimit ?? limit, limit)
+        return copy
+    }
+
+    /// DFS examines each vertex immediately on discovery, so the two budgets coincide.
+    public func stoppingAfterExpanding(_ limit: Int) -> Self {
+        stoppingAfterDiscovering(limit)
+    }
+}
+
+extension DFSOrderedSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
+    /// Finishes the active DFS stack once the discovery budget is spent.
+    public func stoppingAfterDiscovering(_ limit: Int) -> Self {
+        precondition(limit >= 0)
+        var copy = self
+        copy.vertexLimit = min(vertexLimit ?? limit, limit)
+        return copy
+    }
+
+    /// DFS examines each vertex immediately on discovery, so the two budgets coincide.
+    public func stoppingAfterExpanding(_ limit: Int) -> Self {
+        stoppingAfterDiscovering(limit)
+    }
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension DijkstraSearch: ExpansionLimitConfigurable {
+        /// Limits vertex examinations per iterator. Stale queue entries do not spend the budget.
+        public func stoppingAfterExpanding(_ limit: Int) -> Self {
+            var copy = self
+            copy.configuration.expansions.limit(to: limit)
+            return copy
+        }
+    }
+
+    extension UniformCostSearchAlgorithm: ExpansionLimitConfigurable {
+        /// Limits vertex examinations per iterator. Stale queue entries do not spend the budget.
+        public func stoppingAfterExpanding(_ limit: Int) -> Self {
+            var copy = self
+            copy.configuration.expansions.limit(to: limit)
+            return copy
+        }
+    }
+
+    extension AStarSearch: ExpansionLimitConfigurable {
+        /// Limits vertex examinations per iterator. Stale queue entries do not spend the budget.
+        public func stoppingAfterExpanding(_ limit: Int) -> Self {
+            var copy = self
+            copy.configuration.expansions.limit(to: limit)
+            return copy
+        }
+    }
+#endif

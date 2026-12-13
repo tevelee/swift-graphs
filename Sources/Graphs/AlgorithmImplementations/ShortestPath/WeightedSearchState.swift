@@ -84,6 +84,8 @@
         init(_ weight: CostDefinition<G, EdgeWeight>) {
             self.weight = weight
         }
+
+        @usableFromInline var expansions = SearchBudget()
     }
 
     /// The queue and relaxation state for a single lazy, nonnegative-weight search.
@@ -114,6 +116,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> G.VertexDescriptor?
         where Event.Vertex == G.VertexDescriptor, Event.Edge == G.EdgeDescriptor, Event.Weight == Weight {
+            guard configuration.expansions.take() else { return nil }
             while let item = queue.dequeue() {
                 guard !settled.contains(item.vertex) else { continue }
                 if skippingSettledDestinations && item.cost != labels.distance(to: item.vertex) { continue }
