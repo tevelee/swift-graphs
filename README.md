@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/swift-graphs.svg" width="148" alt="An orange swift with a five-vertex graph cut into its wings and body">
+<img src=".github/assets/swift-graphs.svg" width="736" alt="Orange and red vertices trace a swift in a fading gray network">
 
 # Swift Graphs
 
