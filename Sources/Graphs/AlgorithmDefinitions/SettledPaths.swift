@@ -45,8 +45,7 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     private let search: Search
     private var iterator: Search.Iterator?
     private var finished = false
-    private var source: Key?
-    private var labels: [Key: (distance: Search.Element.SettledDistance, edge: Edge?)] = [:]
+    private var labels: [Key: (distance: Search.Element.SettledDistance, edge: Edge?, origin: Key)] = [:]
 
     fileprivate init(_ search: Search) { self.search = search }
 
@@ -63,7 +62,6 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
             if Task.isCancelled {
                 iterator = nil
                 labels.removeAll()
-                source = nil
                 return nil
             }
             guard let visit else {
@@ -71,15 +69,14 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
                 iterator = nil
                 return nil
             }
-            source = visit.origin
-            labels[visit.currentVertex] = (visit.settledDistance, visit.settledPredecessor)
+            labels[visit.currentVertex] = (visit.settledDistance, visit.settledPredecessor, visit.origin)
             if visit.currentVertex == key { return visit.settledDistance }
         }
     }
 
     /// Settles the destination if necessary, then reconstructs its path in the original graph.
     public func path(to destination: Key, in graph: some IncidenceGraph<Key, Edge>) -> Path<Key, Edge>? {
-        guard self[destination] != nil, let source else { return nil }
+        guard self[destination] != nil, let source = labels[destination]?.origin else { return nil }
         return Path(from: source, to: destination, in: graph, limit: labels.count) { labels[$0]?.edge }
     }
 }

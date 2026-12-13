@@ -171,7 +171,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
     @inlinable
     public init(
         on graph: Graph,
-        from source: Vertex  // TODO: multi source with a set/sequence of vertices
+        from source: Vertex
     ) {
         self.graph = graph
         self.source = source
@@ -241,6 +241,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         @usableFromInline
         var queue: Deque<Vertex> = []
 
+        @usableFromInline var origins: [Vertex: Vertex]?
         @usableFromInline var discoveries = Discoveries()
         @usableFromInline var discoveryLimit: Int?
         @usableFromInline var expansions = SearchBudget()
@@ -295,6 +296,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
             observation?.receive(.vertexExamined(current))
 
+            let origin = origins?[current] ?? source
             var currentDiscovery = discoveries.vertices[current]!
             let nextDepth = currentDiscovery.depth + 1
             if discoveryLimit == nil || discoveries.vertices.count != discoveryLimit {
@@ -310,12 +312,13 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                             // Tree edge - first time discovering this vertex
                             if let shouldTraverse {
                                 let context = Result(
-                                    source: source,
+                                    source: origin,
                                     currentVertex: current,
                                     discoveries: discoveries
                                 )
                                 guard shouldTraverse(.init(from: current, to: destination, via: edge, context: context)) else { continue }
                             }
+                            origins?[destination] = origin
                             discoveries.vertices[destination] = Discovery(depth: nextDepth, predecessor: edge)
                             observation?.receive(.vertexDiscovered(destination))
                             queue.enqueue(destination)
@@ -338,7 +341,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             observation?.receive(.vertexFinished(current))
 
             return Result(
-                source: source,
+                source: origin,
                 currentVertex: current,
                 discoveries: discoveries
             )

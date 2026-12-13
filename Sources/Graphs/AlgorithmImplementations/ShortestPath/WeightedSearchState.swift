@@ -100,6 +100,7 @@
         @usableFromInline let source: G.VertexDescriptor
         @usableFromInline var configuration: WeightedSearchConfiguration<G, EdgeWeight>
         @usableFromInline var queue = PriorityQueue<Dijkstra<G, EdgeWeight>.PriorityItem>()
+        @usableFromInline var origins: [G.VertexDescriptor: G.VertexDescriptor]?
         @usableFromInline var settled = Set<G.VertexDescriptor>()
         @usableFromInline var labels = WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
 
@@ -131,6 +132,8 @@
                     if let value = configuration.candidate(from: item.vertex, at: item.cost, via: edge, to: next, in: graph),
                         Cost.finite(value) < labels.distance(to: next)
                     {
+                        let origin = origins?[item.vertex] ?? source
+                        origins?[next] = origin
                         labels.record(value, at: next, via: edge)
                         queue.enqueue(.init(vertex: next, cost: .finite(value)))
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value)))
