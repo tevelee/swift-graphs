@@ -6,7 +6,8 @@ import OrderedCollections
 /// before backtracking. It can be used to detect cycles, find connected components,
 /// and perform topological sorting.
 ///
-/// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
+/// - Complexity: O(V + E) by default. A bounded search that reopens vertices
+///   can examine their outgoing edges again at each shallower depth.
 public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
     /// The vertex type of the graph.
     public typealias Vertex = Graph.VertexDescriptor
@@ -177,52 +178,27 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     let source: Vertex
     @usableFromInline
     let observation: AlgorithmObservation<Event>?
-    @usableFromInline
-    let shouldTraverse: ((TraversalCandidate) -> Bool)?
-    @usableFromInline var vertexLimit: Int?
+    @usableFromInline var strategy: DFSSearch<Graph>
 
-    /// Creates a new depth-first search algorithm instance.
-    ///
-    /// - Parameters:
-    ///   - graph: The graph to search in.
-    ///   - source: The source vertex.
+    /// Creates a depth-first search starting at the source.
     @inlinable
-    public init(
-        on graph: Graph,
-        from source: Vertex
-    ) {
-        self.graph = graph
-        self.source = source
-        self.observation = nil
-        self.shouldTraverse = nil
+    public init(on graph: Graph, from source: Vertex) {
+        self.init(on: graph, from: source, observation: nil, strategy: .dfs())
     }
 
     @inlinable
-    init(
-        on graph: Graph,
-        from source: Vertex,
-        observation: AlgorithmObservation<Event>? = nil,
-        shouldTraverse: ((TraversalCandidate) -> Bool)? = nil
-    ) {
+    init(on graph: Graph, from source: Vertex, observation: AlgorithmObservation<Event>?, strategy: DFSSearch<Graph>) {
         self.graph = graph
         self.source = source
         self.observation = observation
-        self.shouldTraverse = shouldTraverse
+        self.strategy = strategy
     }
 
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
     public func allowingTraversal(_ predicate: @escaping (TraversalCandidate) -> Bool) -> Self {
-        let earlier = shouldTraverse
-        var copy = Self(
-            on: graph,
-            from: source,
-            observation: observation,
-            shouldTraverse: { candidate in
-                (earlier?(candidate) ?? true) && predicate(candidate)
-            }
-        )
-        copy.vertexLimit = vertexLimit
+        var copy = self
+        copy.strategy = strategy.allowingTraversal(predicate)
         return copy
     }
 
@@ -233,8 +209,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     @inlinable
     public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
         let combined = self.observation.map { $0.followed(by: observation) } ?? observation
-        var iterator = Iterator(graph: graph, source: source, observation: combined, shouldTraverse: shouldTraverse)
-        iterator.forest.vertexLimit = vertexLimit
+        var iterator = Iterator(graph: graph, source: source, observation: combined, shouldTraverse: strategy.shouldTraverse)
+        iterator.forest.budget = strategy.budget
+        if let limit = strategy.reopeningDepth { iterator.forest.depthBound = .init(limit) }
         return iterator
     }
 
@@ -272,7 +249,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         @usableFromInline var visits = SparsePropertyMap<Vertex, Visit>()
         @usableFromInline var stack: [DFSFrame] = []
         @usableFromInline var pendingRoot: Vertex?
-        @usableFromInline var vertexLimit: Int?
+        @usableFromInline var budget = SearchBudget()
         @usableFromInline var time: UInt = 0
 
         @inlinable
@@ -291,6 +268,8 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
 
         @inlinable
         mutating func discover(_ vertex: Vertex, via edge: Edge?) -> Step {
+            // A shorter route spends another visit even though the vertex is already in visits.
+            _ = budget.take()
             time += 1
             let depth = UInt(stack.count)
             var frame = DFSFrame(vertex: vertex, isFirstVisit: true, depth: depth)
@@ -309,15 +288,15 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             until stop: (Edge) -> Bool = { _ in false },
             allowing: (Vertex, Vertex, Edge) -> Bool
         ) -> Step? {
-            guard vertexLimit != 0 else { return nil }
             if let root = pendingRoot {
+                guard budget.remaining != 0 else { return nil }
                 pendingRoot = nil
                 return discover(root, via: nil)
             }
 
             while let index = stack.indices.last {
                 let vertex = stack[index].vertex
-                let exhausted = vertexLimit == visits.values.count
+                let exhausted = budget.remaining == 0
                 if !exhausted && stack[index].isFirstVisit {
                     stack[index].isFirstVisit = false
                     let outgoing = graph.outgoingEdges(of: vertex)

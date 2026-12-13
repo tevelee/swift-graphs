@@ -19,7 +19,7 @@
     let breadth = roads.traverse(from: "SF", using: .bfs())
     let depth = roads.traverse(from: "SF", using: .dfs(order: .postorder))
     let bestFirst = roads.traverse(from: "SF", using: .bestFirst(heuristic: .uniform(0)))
-    let nearby = roads.traverse(from: "SF", using: .depthLimitedDFS(maxDepth: 2))
+    let nearby = roads.traverse(from: "SF", using: .dfs().withinDepth(2, revisiting: .whenShallower))
     let deepening = roads.traverse(from: "SF", using: .iterativelyDeepeningDFS(maxDepth: 5))
     print(breadth.vertices)  // ["SF", "LA", "Vegas", "San Diego", "Phoenix", "Denver"]
 
@@ -148,6 +148,7 @@
     if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
 
     // snippet.hide
+    precondition(nearby.vertices == ["SF", "LA", "San Diego", "Vegas", "Phoenix"])
     precondition(breadth.vertices == ["SF", "LA", "Vegas", "San Diego", "Phoenix", "Denver"])
     precondition(inbound.reachableVertices(from: "Denver").count == 6 && twoWay.isConnected())
     precondition(open.vertexCount == 5 && shortLegs.edgeCount == 5)

@@ -275,7 +275,7 @@ Use `traverse` for the whole result or `search` to consume visits as you go. A v
 let breadth = roads.traverse(from: "SF", using: .bfs())
 let depth = roads.traverse(from: "SF", using: .dfs(order: .postorder))
 let bestFirst = roads.traverse(from: "SF", using: .bestFirst(heuristic: .uniform(0)))
-let nearby = roads.traverse(from: "SF", using: .depthLimitedDFS(maxDepth: 2))
+let nearby = roads.traverse(from: "SF", using: .dfs().withinDepth(2, revisiting: .whenShallower))
 let deepening = roads.traverse(from: "SF", using: .iterativelyDeepeningDFS(maxDepth: 5))
 print(breadth.vertices)  // ["SF", "LA", "Vegas", "San Diego", "Phoenix", "Denver"]
 
