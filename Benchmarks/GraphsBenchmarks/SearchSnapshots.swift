@@ -30,8 +30,14 @@ func registerSearchSnapshotBenchmarks() {
             star.addEdge(from: center, to: leaf)
         }
         let graph = star
+        Benchmark("Frontier/UnionFind/star-\(count)", configuration: configuration) { _ in
+            blackHole(graph.isCyclic(using: .unionFind()))
+        }
         Benchmark("Frontier/Bipartite/star-\(count)", configuration: configuration) { _ in
             blackHole(graph.isBipartite(using: .bfs()))
+        }
+        Benchmark("Frontier/BipartiteDFS/star-\(count)", configuration: configuration) { _ in
+            blackHole(graph.isBipartite(using: .dfs()))
         }
         Benchmark("Frontier/Bipartition/star-\(count)", configuration: configuration) { _ in
             blackHole(graph.bipartition())
@@ -44,6 +50,15 @@ func registerSearchSnapshotBenchmarks() {
     for count in [4_000, 16_000] {
         let corridor = GridGraph(width: count, height: 1, allowedDirections: [.right])
         let end = GridGraph.Vertex(x: count - 1, y: 0)
+        Benchmark("Distance/BFS/corridor-\(count)", configuration: configuration) { _ in
+            blackHole(corridor.unweightedDistance(from: source, to: end))
+        }
+        Benchmark("Reconstruction/BFSVertices/corridor-\(count)", configuration: configuration) { benchmark in
+            let visit = BreadthFirstSearch(on: corridor, from: source).first { $0.currentVertex == end }!
+            benchmark.startMeasurement()
+            blackHole(visit.vertices(to: end, in: corridor))
+            benchmark.stopMeasurement()
+        }
         Benchmark("Reconstruction/BFS/corridor-\(count)", configuration: configuration) { benchmark in
             let visit = BreadthFirstSearch(on: corridor, from: source).first { $0.currentVertex == end }!
             benchmark.startMeasurement()

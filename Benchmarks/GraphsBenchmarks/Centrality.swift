@@ -11,6 +11,14 @@ func registerCentralityBenchmarks() {
         }
     }
 
+    Benchmark("Centrality/Closeness/sparse-500-d8") { benchmark in
+        let (graph, _) = makeSparseGraph(n: 500, avgDegree: 8)
+        benchmark.startMeasurement()
+        for _ in benchmark.scaledIterations {
+            blackHole(graph.centrality(using: .closeness()))
+        }
+    }
+
     // Betweenness is O(V·E) — keep small.
     Benchmark("Centrality/Betweenness/sparse-500-d8") { benchmark in
         let (graph, _) = makeSparseGraph(n: 500, avgDegree: 8)
