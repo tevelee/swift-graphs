@@ -56,6 +56,15 @@
             #expect(graph.shortestPath(from: "s", to: "t", using: .bidirectionalDijkstra(weight: .nonnegative(unsigned)))?.vertices == ["s", "a", "t"])
         }
 
+        @Test func skipsOverflowingMeetingsAndExtensions() {
+            for (first, last) in [(1, Int.max), (Int.max, 1)] {
+                let graph = network([("s", "a", first), ("a", "t", last), ("s", "b", 2), ("b", "t", 2)])
+                let search = BidirectionalDijkstra(on: graph, edgeWeight: .nonnegative(.value { $0 })).shortestPath(from: "s", to: "t")
+                #expect(search.path?.vertices == ["s", "b", "t"])
+                #expect(search.totalDistance == .finite(4))
+            }
+        }
+
         /// Dijkstra's algorithm on the same random networks is the reference, with weights that include zero.
         @Test func costsMatchDijkstra() {
             var random = SplitMix(state: 11)
