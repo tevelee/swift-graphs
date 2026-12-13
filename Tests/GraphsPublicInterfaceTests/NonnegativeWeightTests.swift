@@ -51,6 +51,13 @@
             #expect(graph.shortestPath(from: "s", to: "c", using: .dijkstra(weight: weight)) == nil)
         }
 
+        @Test func backtrackingSkipsOverflowWithoutLosingTiedPaths() {
+            let graph = Self.network([("s", "a", 1), ("a", "t", 255), ("s", "b", 2), ("b", "t", 2), ("s", "t", 4)])
+            let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
+            let paths = graph.allShortestPaths(from: "s", to: "t", weight: weight)
+            #expect(Set(paths.map(\.vertices)) == [["s", "b", "t"], ["s", "t"]])
+        }
+
         @Test func unsignedWeightsNeedNoMark() {
             let graph = Self.network([("a", "b", 2), ("b", "c", 3), ("a", "c", 9)])
             let weight = CostDefinition<Network, UInt>.value { UInt($0) }
