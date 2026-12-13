@@ -132,6 +132,16 @@
             #expect(result.path(to: "t", in: graph)?.vertices == ["s", "a", "b", "t"])
         }
 
+        @Test func spfaDistinguishesUnderflowFromReachableNegativeCycles() {
+            let graph = Self.network([("s", "a", 0), ("a", "b", -100), ("b", "a", 10), ("x", "y", -128), ("y", "z", -1), ("z", "t", 2)])
+            let weight = CostDefinition<Network, Int8>.value { Int8($0) }
+            #expect(graph.shortestPaths(from: "s", using: .spfa(weight: weight)).hasNegativeCycle)
+            let isolated = graph.shortestPaths(from: "x", using: .spfa(weight: weight))
+            #expect(!isolated.hasNegativeCycle)
+            #expect(isolated.distance(to: "t") == .finite(-127))
+            #expect(isolated.path(to: "t", in: graph)?.vertices == ["x", "y", "z", "t"])
+        }
+
         @Test func unsignedWeightsNeedNoMark() {
             let graph = Self.network([("a", "b", 2), ("b", "c", 3), ("a", "c", 9)])
             let weight = CostDefinition<Network, UInt>.value { UInt($0) }
