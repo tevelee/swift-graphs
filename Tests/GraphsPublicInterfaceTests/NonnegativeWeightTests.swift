@@ -156,6 +156,33 @@
         }
 
         /// Johnson's algorithm supports negative weights, and uses Dijkstra's algorithm on adjusted ones.
+        @Test func johnsonKeepsSignedDistancesWhenReducedCostsNeedTheFullUnsignedRange() {
+            let weight = CostDefinition<Network, Int8>.value { Int8($0) }
+            let examples: [[(String, String, Int)]] = [
+                [("a", "t", -128), ("s", "t", 127)],
+                [("a", "s", -100), ("a", "t", -100), ("s", "t", 100)],
+                [("s", "b", 60), ("b", "t", 40), ("a", "t", -60)],
+            ]
+            for edges in examples {
+                let graph = Self.network(edges)
+                let result = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight))
+                let reference = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .value { $0 }))
+                for source in graph.vertices() {
+                    for target in graph.vertices() {
+                        let expected = reference.distance(from: source, to: target)
+                        let actual = result.distance(from: source, to: target)
+                        if case .finite(let distance) = expected {
+                            #expect(actual == .finite(Int8(distance)))
+                            let path = result.path(from: source, to: target, in: graph)
+                            #expect(path?.edges.reduce(0) { $0 + graph[$1] } == distance)
+                        } else {
+                            #expect(actual == .infinite)
+                        }
+                    }
+                }
+            }
+        }
+
         @Test func johnsonAcceptsNegativeWeights() {
             let graph = Self.network([("a", "b", 5), ("b", "c", -4), ("a", "c", 2)])
             let distances = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .value { $0 }))

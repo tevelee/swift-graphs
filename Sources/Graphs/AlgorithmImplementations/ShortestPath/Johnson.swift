@@ -106,22 +106,53 @@
             }
 
             let unreachable = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, Cost<Weight>.infinite) })
-            let weight = createReweightedCostDefinition(reweightingValues: reweightingValues)
-
-            return AllPairsShortestPaths(vertices: vertices) { _, source in
-                guard !graph.hasRunOut else { return nil }
-                var row = AllPairsShortestPaths<Vertex, Edge, Weight>.Row(source: source, unreachable: unreachable)
-                let sourcePotential = reweightingValues[source] ?? .zero
-                observation?.receive(.dijkstraStarted(source))
-                for result in Dijkstra(on: graph, from: source, edgeWeight: weight) {
-                    let destination = result.currentVertex
-                    guard destination != source, case .finite(let distance) = result.distance(of: destination) else { continue }
-                    let adjusted = distance - sourcePotential + (reweightingValues[destination] ?? .zero)
-                    _ = row.improve(to: destination, distance: .finite(adjusted), via: result.predecessorEdge(of: destination))
+            func rows<Distance: AdditiveArithmetic & Comparable>(
+                reweight: @escaping (Weight, Weight, Weight) -> Distance,
+                restore: (Distance, Weight, Weight) -> Weight?
+            ) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
+                let weight = createReweightedCostDefinition(reweightingValues: reweightingValues, reweight: reweight)
+                return AllPairsShortestPaths(vertices: vertices) { _, source in
+                    guard !graph.hasRunOut else { return nil }
+                    var row = AllPairsShortestPaths<Vertex, Edge, Weight>.Row(source: source, unreachable: unreachable)
+                    let sourcePotential = reweightingValues[source] ?? .zero
+                    observation?.receive(.dijkstraStarted(source))
+                    for result in Dijkstra(on: graph, from: source, edgeWeight: weight) {
+                        let destination = result.currentVertex
+                        guard destination != source, case .finite(let distance) = result.distance(of: destination),
+                            let adjusted = restore(distance, sourcePotential, reweightingValues[destination] ?? .zero)
+                        else { continue }
+                        _ = row.improve(to: destination, distance: .finite(adjusted), via: result.predecessorEdge(of: destination))
+                    }
+                    observation?.receive(.dijkstraCompleted(source))
+                    return row
                 }
-                observation?.receive(.dijkstraCompleted(source))
-                return row
             }
+
+            // Potentials are nonpositive. A representable distance can grow by up to
+            // |Weight.min| during reweighting, so use the full unsigned range for Dijkstra.
+            func integerRows<I: FixedWidthInteger>(_: I.Type) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
+                func integer(_ value: Weight) -> I {
+                    guard let result = value as? I else { preconditionFailure("Expected the graph's integer weight type") }
+                    return result
+                }
+                return rows(
+                    reweight: { cost, source, target in
+                        // The difference is nonnegative, but can exceed I.max.
+                        I.Magnitude(truncatingIfNeeded: (integer(cost) + integer(source)) &- integer(target))
+                    },
+                    restore: { distance, source, target in
+                        let (total, overflow) = distance.addingReportingOverflow(integer(source).magnitude)
+                        let offset = integer(target).magnitude
+                        guard !overflow, total <= I.max.magnitude + offset else { return nil }
+                        return I(truncatingIfNeeded: total &- offset) as? Weight
+                    }
+                )
+            }
+            if let type = Weight.self as? any FixedWidthInteger.Type, type.isSigned, reweightingValues.values.contains(where: { $0 < .zero }) {
+                return integerRows(type)
+            }
+            // Add before subtracting as in the potential relaxation, so rounding cannot produce a negative edge.
+            return rows(reweight: { $0 + $1 - $2 }, restore: { $0 - $1 + $2 })
         }
 
         /// A zero-cost edge from an implicit super-source makes every vertex reachable.
@@ -145,7 +176,10 @@
         /// - Parameter reweightingValues: The reweighting values for vertices.
         /// - Returns: A cost definition that applies reweighting.
         @usableFromInline
-        func createReweightedCostDefinition(reweightingValues: [Vertex: Weight]) -> CostDefinition<Graph, Nonnegative<Weight>> {
+        func createReweightedCostDefinition<Distance: AdditiveArithmetic & Comparable>(
+            reweightingValues: [Vertex: Weight],
+            reweight: @escaping (Weight, Weight, Weight) -> Distance
+        ) -> CostDefinition<Graph, Nonnegative<Distance>> {
             return CostDefinition { edge, graph in
                 guard let source = graph.source(of: edge),
                     let destination = graph.destination(of: edge)
@@ -156,9 +190,7 @@
                 let originalWeight = self.edgeWeight.costToExplore(edge, graph)
                 let sourceReweighting = reweightingValues[source] ?? .zero
                 let destinationReweighting = reweightingValues[destination] ?? .zero
-                // The sum comes first, as in the relaxation that found these values. It is then at least `destinationReweighting`
-                // after rounding too, while subtracting first could leave a floating-point number just below zero.
-                return Nonnegative(originalWeight + sourceReweighting - destinationReweighting)
+                return Nonnegative(reweight(originalWeight, sourceReweighting, destinationReweighting))
             }
         }
     }
