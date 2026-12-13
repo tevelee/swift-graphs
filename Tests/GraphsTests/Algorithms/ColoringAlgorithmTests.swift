@@ -4,6 +4,13 @@
 
     struct ColoringAlgorithmTests {
 
+        @Test func welshPowellUsesExactlyTheAvailablePalette() {
+            let graph = createCompleteGraph()
+            let result = graph.colorGraph(using: WelshPowellColoringAlgorithm<AdjacencyList, NamedColor>())
+            #expect(result.isProper)
+            #expect(Set(result.vertexColors.values) == Set(NamedColor.allCases))
+        }
+
         @Test func oneWayEdgeRequiresDistinctEndpointColors() {
             var graph = AdjacencyList()
             let a = graph.addVertex()

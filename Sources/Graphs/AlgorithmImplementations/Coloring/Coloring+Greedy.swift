@@ -1,4 +1,22 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    extension GraphColoring {
+        @inlinable
+        init(assigning assign: (inout SparsePropertyMap<Vertex, Color>) -> ColoringSummary) {
+            var colors = SparsePropertyMap<Vertex, Color>()
+            let summary = assign(&colors)
+            self.init(vertexColors: colors.values, isProper: summary.isProper)
+        }
+    }
+
+    extension Set where Element: IntegerBasedColor {
+        @inlinable
+        func firstAvailableColor() -> Element {
+            var index = 0
+            while contains(Element(integerValue: index)) { index += 1 }
+            return Element(integerValue: index)
+        }
+    }
+
     extension ColoringAlgorithm where Color == Int {
         /// Creates a greedy coloring algorithm.
         ///
@@ -29,13 +47,14 @@
         public func colorGraph<Color: IntegerBasedColor>(
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
         ) -> ColoringSummary {
-            greedyColor(storingIn: &colors, predecessors: predecessors(of:), examine: { _ in }, examineEdge: { _ in }, assigned: { _, _ in })
+            greedyColor(in: vertices(), storingIn: &colors, predecessors: predecessors(of:), examine: { _ in }, examineEdge: { _ in }, assigned: { _, _ in })
         }
     }
 
     extension IncidenceGraph where Self: VertexListGraph {
         @inlinable
         func greedyColor<Color: IntegerBasedColor, Incoming: Sequence<VertexDescriptor>>(
+            in order: some Sequence<VertexDescriptor>,
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>,
             predecessors: (VertexDescriptor) -> Incoming,
             examine: (VertexDescriptor) -> Void,
@@ -45,19 +64,17 @@
             for vertex in vertices() { colors[vertex] = nil }
             var count = 0
             var proper = true
-            for vertex in vertices() {
+            for vertex in order {
                 examine(vertex)
                 var unavailable = Set(predecessors(vertex).compactMap { colors[$0] })
                 for edge in outgoingEdges(of: vertex) {
                     examineEdge(edge)
                     if let neighbor = destination(of: edge), let color = colors[neighbor] { unavailable.insert(color) }
                 }
-                var index = 0
-                while unavailable.contains(Color(integerValue: index)) { index += 1 }
-                let color = Color(integerValue: index)
+                let color = unavailable.firstAvailableColor()
                 colors[vertex] = color
                 assigned(vertex, color)
-                count = max(count, index + 1)
+                count = max(count, color.integerValue + 1)
                 // After assignment, only a self-loop can lead to this color.
                 if proper && successors(of: vertex).contains(where: { colors[$0] == color }) { proper = false }
             }
