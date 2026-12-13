@@ -27,7 +27,7 @@ The selected-event form delivers only the selected payload. Use the full event
 stream when one handler needs several event kinds:
 
 ```swift
-let algorithm = BFSTraversal<AdjacencyList>()
+let algorithm = BFSSearch<AdjacencyList>()
     .observing { event in
         switch event {
             case .vertexDiscovered(let vertex):
@@ -52,7 +52,7 @@ Attach multiple observations by chaining `observing`. Handlers run
 synchronously in attachment order before the algorithm continues:
 
 ```swift
-let algorithm = BFSTraversal<AdjacencyList>()
+let algorithm = BFSSearch<AdjacencyList>()
     .observing { metrics.record($0) }
     .observing { logger.log($0) }
 ```
@@ -75,7 +75,7 @@ and depth-first traversal expose `allowingTraversal`:
 ```swift
 let result = graph.traverse(
     from: source,
-    using: BFSTraversal<AdjacencyList>()
+    using: BFSSearch<AdjacencyList>()
         .allowingTraversal { candidate in
             candidate.to != blockedVertex
         }

@@ -6,18 +6,6 @@ extension BFSSearch: TraversalConfigurable {
     }
 }
 
-extension BFSTraversal: TraversalConfigurable {
-    /// Checks the endpoints of each candidate tree edge.
-    public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
-        allowingTraversal { predicate($0.from, $0.to) }
-    }
-
-    /// Includes vertices at most this many steps from the source.
-    public func withinHops(_ maximum: UInt) -> Self {
-        allowingTraversal { $0.context.depth() < maximum }
-    }
-}
-
 extension DFSSearch: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
