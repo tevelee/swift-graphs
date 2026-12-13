@@ -1,6 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     import DequeModule
-    import OrderedCollections
 
     /// Closeness centrality algorithm implementation.
     ///
@@ -71,62 +70,30 @@
         public func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            let vertices = Array(graph.vertices())
-
-            // Handle empty graph
-            guard !vertices.isEmpty else {
-                return CentralityResult(values: [:])
-            }
-
-            // Handle single vertex graph
-            guard vertices.count > 1 else {
-                // Closeness is undefined for a single vertex, return 0
-                return CentralityResult(values: [vertices[0]: 0.0])
-            }
-
+            let count = graph.vertexCount
             var closeness: [Graph.VertexDescriptor: Double] = [:]
-            let n = Double(vertices.count)
-
-            for vertex in vertices {
-                observation?.receive(.vertexExamined(vertex))
-
-                // BFS to compute distances from this vertex
-                var distances: [Graph.VertexDescriptor: Int] = [:]
-                var queue: Deque<Graph.VertexDescriptor> = [vertex]
-                distances[vertex] = 0
-
-                while let v = queue.popFirst() {
-
-                    for edge in graph.outgoingEdges(of: v) {
-                        guard let w = graph.destination(of: edge) else { continue }
-
-                        if distances[w] == nil {
-                            guard let vDistance = distances[v] else { continue }
-                            let wDistance = vDistance + 1
-                            distances[w] = wDistance
-                            queue.append(w)
-                            observation?.receive(.distanceComputed(source: vertex, destination: w, distance: wDistance))
-                        }
+            for source in graph.vertices() {
+                if graph.hasRunOut { break }
+                guard count > 1 else {
+                    closeness[source] = 0
+                    continue
+                }
+                observation?.receive(.vertexExamined(source))
+                var seen: Set<Graph.VertexDescriptor> = [source]
+                var queue: Deque<(Graph.VertexDescriptor, Int)> = [(source, 0)]
+                var total = 0.0
+                while let (vertex, depth) = queue.popFirst() {
+                    for edge in graph.outgoingEdges(of: vertex) {
+                        guard let next = graph.destination(of: edge), seen.insert(next).inserted else { continue }
+                        let distance = depth + 1
+                        total += Double(distance)
+                        queue.append((next, distance))
+                        observation?.receive(.distanceComputed(source: source, destination: next, distance: distance))
                     }
                 }
-
-                // Compute closeness: (n-1) / sum of distances
-                // If vertex cannot reach all other vertices, closeness is 0
-                let reachableCount = distances.count
-                if reachableCount < vertices.count {
-                    // Disconnected: cannot reach all vertices
-                    closeness[vertex] = 0.0
-                } else {
-                    let totalDistance = distances.values.reduce(0, +)
-                    if totalDistance > 0 {
-                        closeness[vertex] = (n - 1.0) / Double(totalDistance)
-                    } else {
-                        // All distances are 0 (shouldn't happen, but handle it)
-                        closeness[vertex] = 0.0
-                    }
-                }
+                // A source has positive closeness only if it can reach every other vertex.
+                closeness[source] = seen.count == count ? Double(count - 1) / total : 0
             }
-
             return CentralityResult(values: closeness)
         }
     }
