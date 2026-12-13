@@ -383,6 +383,26 @@
             #expect(graph.vertices().map { graph[$0][Population.self] } == [27, 12, 0])
         }
 
+        @Test(arguments: ["null", "[]", "false", #""City""#])
+        func jsonRequiresObjectsForRequestedProperties(_ raw: String) throws {
+            let formatter = GraphFormatter()
+            let vertex = #"{"vertices":[{"id":"a","properties":\#(raw)}]}"#
+            let edge = #"{"vertices":[{"id":"a"}],"edges":[{"source":"a","target":"a","properties":\#(raw)}]}"#
+            #expect(throws: SerializationError.self) {
+                var graph = AdjacencyList()
+                try formatter.read(vertex, using: .json(), into: &graph, vertexProperties: [City.self])
+            }
+            #expect(throws: SerializationError.self) {
+                var graph = AdjacencyList()
+                try formatter.read(edge, using: .json(), into: &graph, edgeProperties: [Distance.self])
+            }
+            var structure = AdjacencyList()
+            try formatter.read(vertex, using: .json(), into: &structure)
+            try formatter.read(edge, using: .json(), into: &structure, vertexProperties: [City.self])
+            #expect(structure.vertexCount == 2)
+            #expect(structure.edgeCount == 1)
+        }
+
         @Test func valuesThatCannotBeReadAreReported() throws {
             func message(_ text: String, _ property: any GraphProperty.Type) -> String? {
                 var graph = AdjacencyList()

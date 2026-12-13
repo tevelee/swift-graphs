@@ -102,17 +102,13 @@
             try read(data, into: &graph, addedVertex: { _, _, _ in }, addedEdge: { _, _, _ in })
         }
 
-        /// Adds the vertices and edges in `data`, handing over the stored properties of each one after adding it.
+        /// Adds the vertices and edges in `data`, handing over each JSON object after adding it.
         private func read(
             _ data: Data,
             into graph: inout G,
-            addedVertex: (inout G, G.VertexDescriptor, [String: SerializedValue]) throws -> Void,
-            addedEdge: (inout G, G.EdgeDescriptor, [String: SerializedValue]) throws -> Void
+            addedVertex: (inout G, G.VertexDescriptor, [String: Any]) throws -> Void,
+            addedEdge: (inout G, G.EdgeDescriptor, [String: Any]) throws -> Void
         ) throws {
-            func properties(of element: [String: Any]) -> [String: SerializedValue] {
-                (element["properties"] as? [String: Any] ?? [:]).mapValues { .json($0) }
-            }
-
             let object: Any
             do {
                 object = try JSONSerialization.jsonObject(with: data)
@@ -141,7 +137,7 @@
                 }
                 let descriptor = graph.addVertex()
                 idMap[id] = descriptor
-                try addedVertex(&graph, descriptor, properties(of: vertex))
+                try addedVertex(&graph, descriptor, vertex)
             }
 
             for edge in edges {
@@ -157,7 +153,7 @@
                     throw SerializationError.unknownVertexReference(targetId)
                 }
                 if let descriptor = graph.addEdge(from: source, to: target) {
-                    try addedEdge(&graph, descriptor, properties(of: edge))
+                    try addedEdge(&graph, descriptor, edge)
                 }
             }
         }
@@ -173,11 +169,25 @@
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws {
+            func properties(of element: [String: Any]) throws -> [String: SerializedValue] {
+                guard let raw = element["properties"] else { return [:] }
+                guard let values = raw as? [String: Any] else {
+                    throw SerializationError.invalidFormat("expected an object for 'properties'")
+                }
+                return values.mapValues { .json($0) }
+            }
+
             try read(
                 data,
                 into: &graph,
-                addedVertex: { graph, vertex, values in try graph[vertex].read(vertexProperties, from: values) },
-                addedEdge: { graph, edge, values in try graph[edge].read(edgeProperties, from: values) }
+                addedVertex: { graph, vertex, element in
+                    guard !vertexProperties.isEmpty else { return }
+                    try graph[vertex].read(vertexProperties, from: properties(of: element))
+                },
+                addedEdge: { graph, edge, element in
+                    guard !edgeProperties.isEmpty else { return }
+                    try graph[edge].read(edgeProperties, from: properties(of: element))
+                }
             )
         }
     }
