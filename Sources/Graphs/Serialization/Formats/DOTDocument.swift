@@ -246,7 +246,10 @@
         }
 
         func error(_ message: String) -> SerializationError {
-            let line = characters[..<index].reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
+            var line = 1
+            for i in 0 ..< index {
+                if characters[i] == "\n" || (characters[i] == "\r" && !isPair("\r", "\n", at: i)) { line += 1 }
+            }
             return .invalidFormat("DOT input, line \(line): \(message)")
         }
 

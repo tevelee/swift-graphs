@@ -103,6 +103,8 @@
             "\nstrict strict digraph { }",
             "\ndigraph name extra { }",
             "digraph {\n a -- b }",
+            "digraph {\r a -- b }",
+            "digraph {\r\n a -- b }",
             "graph {\n a -- {b c} -> d }",
             "strict graph {\n a -> b }",
         ])
