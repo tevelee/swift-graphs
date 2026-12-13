@@ -30,6 +30,11 @@ public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Bas
         return value
     }
 
+    /// Discards the cached value for one key, including a cached nil.
+    public func invalidate(_ key: Base.Key) {
+        entries.removeValue(forKey: key)
+    }
+
     /// Discards all cached values, including cached nils.
     public func invalidate() { entries.removeAll() }
 }
