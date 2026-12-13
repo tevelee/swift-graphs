@@ -217,7 +217,7 @@ roads.addEdge(from: "San Diego", to: "Phoenix", value: 355)
 roads.addEdge(from: "Vegas", to: "Phoenix", value: 300)
 roads.addEdge(from: "Phoenix", to: "Denver", value: 600)
 
-let miles = CostDefinition<Network, UInt>.value(\.self)
+let miles = CostDefinition<Network, UInt>.value { $0 }
 ```
 
 ### Traversal and views

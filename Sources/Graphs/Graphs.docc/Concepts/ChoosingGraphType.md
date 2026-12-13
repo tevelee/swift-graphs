@@ -32,7 +32,7 @@ Use ``KeyedGraph` when a name or ID stays the same while the record changes. Eac
 
 @Snippet(path: "Graphs/Snippets/ModuleDependencies")
 
-Updating a record preserves its edges. Assigning `nil` to a key removes the vertex and its incident edges. Incoming edges are indexed. To minimize the value stored on a keyed edge, use `weight: .nonnegativeValue(\.self)` when every cost is nonnegative.
+Updating a record preserves its edges. Assigning `nil` to a key removes the vertex and its incident edges. Incoming edges are indexed. To minimize the value stored on a keyed edge, use `weight: .nonnegativeValue { $0 }` when every cost is nonnegative.
 
 ## When the graph owns the identifiers
 

@@ -16,7 +16,7 @@
     roads.addEdge(from: "Vegas", to: "Phoenix", value: 300)
     roads.addEdge(from: "Phoenix", to: "Denver", value: 600)
 
-    let miles = CostDefinition<Network, UInt>.value(\.self)
+    let miles = CostDefinition<Network, UInt>.value { $0 }
 
     // Traversal and lazy search
     let breadth = roads.traverse(from: "SF", using: .bfs())

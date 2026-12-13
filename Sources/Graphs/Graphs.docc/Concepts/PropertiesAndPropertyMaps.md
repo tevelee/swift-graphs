@@ -52,7 +52,7 @@ For one unit per edge, use `.unit`. It supplies `UInt(1)`. For varying costs, ch
 | Where is the cost? | Unsigned or already validated | Signed, known to be nonnegative |
 | --- | --- | --- |
 | A field on the edge itself | `.edge(\.minutes)` | `.nonnegativeEdge(\.minutes)` |
-| The numeric edge value in a keyed graph | `.value(\.self)` | `.nonnegativeValue(\.self)` |
+| The numeric edge value in a keyed graph | `.value { $0 }` | `.nonnegativeValue { $0 }` |
 | A field in an adjacency list's edge properties | `.property(\.minutes)` | `.nonnegativeProperty(\.minutes)` |
 | A separate map | `.map(fares)` | `.nonnegative(.map(fares))` |
 
