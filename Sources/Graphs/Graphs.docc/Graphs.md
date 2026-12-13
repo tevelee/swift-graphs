@@ -158,6 +158,7 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 
 - ``AdjacencyList``
 - ``KeyedGraph``
+- ``WeightedGraph``
 - ``InlineGraph``
 - ``AdjacencyMatrix``
 - ``BipartiteAdjacencyList``

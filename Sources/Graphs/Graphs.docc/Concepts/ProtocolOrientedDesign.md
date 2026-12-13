@@ -34,11 +34,11 @@ Protocol-oriented design uses composition of capabilities:
 // ✅ Flexible protocol composition
 protocol Graph { ... }
 protocol IncidenceGraph: Graph { ... }
-protocol WeightedGraph: Graph { ... }
+protocol EdgePropertyGraph: Graph { ... }
 protocol MutableGraph: Graph { ... }
 
 // Mix and match as needed
-struct MyGraph: IncidenceGraph, WeightedGraph, MutableGraph { ... }
+struct MyGraph: IncidenceGraph, EdgePropertyGraph, MutableGraph { ... }
 ```
 
 **Benefits:**

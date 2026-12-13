@@ -3,20 +3,17 @@
     // snippet.show
     import Graphs
 
-    typealias Network = KeyedGraph<String, Void, UInt>
-    var roads = Network()
-    for city in ["SF", "LA", "San Diego", "Vegas", "Phoenix", "Denver"] {
-        roads[city] = ()
+    typealias Network = WeightedGraph<String, UInt>
+    let roads = Network {
+        ("SF", "LA", 380)
+        ("SF", "Vegas", 570)
+        ("LA", "San Diego", 120)
+        ("LA", "Vegas", 270)
+        ("San Diego", "Phoenix", 355)
+        ("Vegas", "Phoenix", 300)
+        ("Phoenix", "Denver", 600)
     }
-    roads.addEdge(from: "SF", to: "LA", value: 380)
-    roads.addEdge(from: "SF", to: "Vegas", value: 570)
-    roads.addEdge(from: "LA", to: "San Diego", value: 120)
-    roads.addEdge(from: "LA", to: "Vegas", value: 270)
-    roads.addEdge(from: "San Diego", to: "Phoenix", value: 355)
-    roads.addEdge(from: "Vegas", to: "Phoenix", value: 300)
-    roads.addEdge(from: "Phoenix", to: "Denver", value: 600)
-
-    let miles = CostDefinition<Network, UInt>.value { $0 }
+    let miles = CostDefinition<Network, UInt>.value
 
     // Traversal and lazy search
     let breadth = roads.traverse(from: "SF", using: .bfs())

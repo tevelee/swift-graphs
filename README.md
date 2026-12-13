@@ -40,6 +40,7 @@ Pick a representation that fits your data. Follow a link to see it in a runnable
 | [Train services](#one-timetable-three-routes) | `InlineGraph` | `trips.filterVertices { $0 != "Junction" }` |
 | [A maze with walls](#navigate-a-maze) | `GridGraph` | `GridGraph.cells(in: map) { $0 != "#" }` |
 | [A street map you edit](#build-a-street-map) | `AdjacencyList` | `streets.addEdge(from: home, to: park)` |
+| [Roads with distances](#api-showcase) | `WeightedGraph` | `roads.shortestPath(from: "SF", to: "LA", weight: .value)` |
 | [Module IDs and versions](#build-independent-modules-in-parallel) | `KeyedGraph` | `modules.reversed().reachableVertices(from: "Core")` |
 | [A rule for legal moves](#change-one-letter-at-a-time) | `LazyIncidenceGraph` | `ladder.shortestPath(from: "cold", to: "warm")` |
 | [Direct flight routes](#count-flights-or-routes) | `AdjacencyMatrix` | `routes.edge(from: origin, to: destination)` |
@@ -127,8 +128,8 @@ streets.addEdge(from: park, to: school) { $0.name = "Park Walk" }
 
 let route = streets.shortestPath(from: home, to: school, weight: .property(\.minutes))
 if let route {
-    let names = route.edges.map { streets[$0].name }
-    let minutes = route.edges.reduce(0) { $0 + streets[$1].minutes }
+    let names = route.edges.map(streets.edgeMap(of: \.name))
+    let minutes = route.total(using: streets.edgeMap(of: \.minutes))
     print(names.joined(separator: " → "))  // Oak Lane → Park Walk
     print(minutes)  // 4
 }
@@ -138,7 +139,7 @@ High Street takes eight minutes. **Oak Lane → Park Walk** takes four because P
 
 **[Property maps](Sources/Graphs/Graphs.docc/Concepts/PropertiesAndPropertyMaps.md)** let algorithms look up values by vertex or edge ID. You can store travel times on the graph, read them from an external dictionary, or compute them on demand. A mutable property map also lets an algorithm write results, such as distances, directly into your own storage.
 
-[Run the street map](Snippets/EdgeMinutes.swift) · `swift run EdgeMinutes` · [Save the graph and its properties](#custom-properties-and-serialization)
+[Run the street map](Snippets/EdgeMinutes.swift) · [Combine fares and fees](Snippets/FareMaps.swift) · [Generate field accessors](Macros/README.md) · [Save the graph and its properties](#custom-properties-and-serialization)
 
 ## One timetable, three routes
 
@@ -246,25 +247,23 @@ flowchart LR
 
 [Traversal and views](#traversal-and-views) · [Shortest paths](#shortest-paths-and-alternatives) · [Connectivity](#connectivity-and-dependencies) · [Spanning trees and flow](#spanning-trees-cuts-and-flow) · [Network analysis](#coloring-cliques-and-centrality) · [Graph models](#graph-models-and-products)
 
-[Run the full network](Snippets/CityNetwork.swift) with `swift run --traits Full CityNetwork`. **`KeyedGraph` uses city names as vertex IDs.** Each one-way road stores its length in miles. The examples below share this network.
+[Run the full network](Snippets/CityNetwork.swift) with `swift run --traits Full CityNetwork`. **`WeightedGraph` uses city names as vertex IDs.** Each one-way road stores its length in miles. The examples below share this network.
 
 ```swift
 import Graphs
 
-typealias Network = KeyedGraph<String, Void, UInt>
-var roads = Network()
-for city in ["SF", "LA", "San Diego", "Vegas", "Phoenix", "Denver"] {
-    roads[city] = ()
+typealias Network = WeightedGraph<String, UInt>
+let roads = Network {
+    ("SF", "LA", 380)
+    ("SF", "Vegas", 570)
+    ("LA", "San Diego", 120)
+    ("LA", "Vegas", 270)
+    ("San Diego", "Phoenix", 355)
+    ("Vegas", "Phoenix", 300)
+    ("Phoenix", "Denver", 600)
 }
-roads.addEdge(from: "SF", to: "LA", value: 380)
-roads.addEdge(from: "SF", to: "Vegas", value: 570)
-roads.addEdge(from: "LA", to: "San Diego", value: 120)
-roads.addEdge(from: "LA", to: "Vegas", value: 270)
-roads.addEdge(from: "San Diego", to: "Phoenix", value: 355)
-roads.addEdge(from: "Vegas", to: "Phoenix", value: 300)
-roads.addEdge(from: "Phoenix", to: "Denver", value: 600)
 
-let miles = CostDefinition<Network, UInt>.value { $0 }
+let miles = CostDefinition<Network, UInt>.value
 ```
 
 ### Traversal and views
