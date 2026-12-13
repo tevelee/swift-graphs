@@ -56,6 +56,35 @@ func registerShortestPathBenchmarks() {
         }
     }
 
+    // Same 500-edge path, with and without reusing the search and reconstruction.
+    Benchmark("ShortestPath/Dijkstra/repeated-chain-500/search") { benchmark in
+        let graph = InlineGraph<Int, SimpleEdge<Int>>(edges: (0 ..< 500).map { ($0, $0 + 1) })
+        benchmark.startMeasurement()
+        for _ in benchmark.scaledIterations {
+            let result = graph.shortestPaths(from: 0, using: .dijkstra(weight: .uniform(UInt(1))))
+            blackHole(result.path(to: 500, in: graph))
+        }
+    }
+
+    Benchmark("ShortestPath/Dijkstra/repeated-chain-500/reconstruct") { benchmark in
+        let graph = InlineGraph<Int, SimpleEdge<Int>>(edges: (0 ..< 500).map { ($0, $0 + 1) })
+        let result = graph.shortestPaths(from: 0, using: .dijkstra(weight: .uniform(UInt(1))))
+        benchmark.startMeasurement()
+        for _ in benchmark.scaledIterations {
+            blackHole(result.path(to: 500, in: graph))
+        }
+    }
+
+    Benchmark("ShortestPath/Dijkstra/repeated-chain-500/memoized") { benchmark in
+        let graph = InlineGraph<Int, SimpleEdge<Int>>(edges: (0 ..< 500).map { ($0, $0 + 1) })
+        let routes = graph.memoizedShortestPaths(using: .dijkstra(weight: .uniform(UInt(1))))
+        blackHole(routes.path(from: 0, to: 500))
+        benchmark.startMeasurement()
+        for _ in benchmark.scaledIterations {
+            blackHole(routes.path(from: 0, to: 500))
+        }
+    }
+
     // MARK: Bidirectional Dijkstra
 
     Benchmark("ShortestPath/BidirectionalDijkstra/sparse-10k-d8") { benchmark in
