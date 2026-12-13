@@ -10,6 +10,50 @@
     @Suite(.replaySeed)
     struct ShortestPathProperties {
 
+        /// Compute distances in Int so overflowing UInt8 detours cannot affect the reference.
+        @Test func narrowIntegerDistancesMatchWideReference() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph(weights: 0 ... 255), GraphGen.vertex, GraphGen.vertex) { spec, a, b in
+                let s = a % spec.vertexCount
+                let t = b % spec.vertexCount
+                let built = Built(spec)
+                let source = built.vertices[s]
+                let target = built.vertices[t]
+                let weight = CostDefinition<AdjacencyList, UInt8> { edge, _ in UInt8(spec.arcs[built.id(edge)].weight) }
+                let expected = spec.distances(from: s)[t].flatMap(UInt8.init(exactly:))
+                let graph = built.graph
+                let distance = graph.shortestDistances(from: source, using: .dijkstra(weight: weight))[target]
+                let bidirectional = BidirectionalDijkstra(on: graph, edgeWeight: weight).shortestPath(from: source, to: target)
+                let estimate = graph.shortestDistance(from: source, until: { $0 == target }, using: .aStar(weight: weight, heuristic: .uniform(UInt8.zero)))
+                let hierarchy = graph.contractionHierarchy(weight: weight).shortestDistance(from: source, to: target)
+                let wanted = expected.map(String.init) ?? "nil"
+                func check(_ actual: Int?, _ call: String) {
+                    verify(
+                        actual == expected.map(Int.init),
+                        else: Counterexample(
+                            summary: "UInt8 distance disagrees with the wide reference",
+                            call: call,
+                            spec: spec,
+                            expected: wanted,
+                            actual: actual.map(String.init) ?? "nil",
+                            assertion: "result == \(wanted)",
+                            steps: ["let weight = CostDefinition<AdjacencyList, UInt8> { edge, graph in UInt8(graph[edge].weight) }"]
+                        )
+                    )
+                }
+                check(distance.map(Int.init), "graph.shortestDistances(from: v[\(s)], using: .dijkstra(weight: weight))[v[\(t)]]")
+                check(
+                    estimate.map(Int.init),
+                    "graph.shortestDistance(from: v[\(s)], until: { $0 == v[\(t)] }, using: .aStar(weight: weight, heuristic: .uniform(UInt8.zero)))"
+                )
+                check(hierarchy.map(Int.init), "graph.contractionHierarchy(weight: weight).shortestDistance(from: v[\(s)], to: v[\(t)])")
+                check(
+                    bidirectional.path.map(built.cost),
+                    "graph.shortestPath(from: v[\(s)], to: v[\(t)], using: .bidirectionalDijkstra(weight: weight))"
+                        + ".map { $0.edges.reduce(0) { $0 + Int(graph[$1].weight) } }"
+                )
+            }
+        }
+
         /// Uniform-cost search visits each reachable vertex once, in nondecreasing distance, and each visit's
         /// distance and route match the reference.
         @Test func uniformCostSearchVisitsByDistance() async {
