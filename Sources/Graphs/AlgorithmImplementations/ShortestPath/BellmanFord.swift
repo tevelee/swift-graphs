@@ -152,41 +152,7 @@
 
         @inlinable
         public func shortestPath(from source: Vertex, to destination: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Path<Vertex, Edge>? {
-            let result = shortestPathsFromSource(source, observation: observation)
-
-            guard !result.hasNegativeCycle else {
-                return nil
-            }
-
-            guard case .finite = result.distances[destination] else {
-                return nil
-            }
-
-            var currentVertex = destination
-            var pathVertices: [Vertex] = [destination]
-            var pathEdges: [Edge] = []
-
-            while let edge = result.predecessors[currentVertex] {
-                guard let validEdge = edge else { break }
-                pathEdges.append(validEdge)
-                guard let predecessor = graph.source(of: validEdge) else { break }
-                pathVertices.append(predecessor)
-                currentVertex = predecessor
-                if predecessor == source { break }
-            }
-
-            if pathVertices.last != source {
-                pathVertices.append(source)
-            }
-
-            pathVertices.reverse()
-            pathEdges.reverse()
-            return Path(
-                source: source,
-                destination: destination,
-                vertices: pathVertices,
-                edges: pathEdges
-            )
+            shortestPath(from: source, to: destination, in: graph, observation: observation)
         }
     }
 

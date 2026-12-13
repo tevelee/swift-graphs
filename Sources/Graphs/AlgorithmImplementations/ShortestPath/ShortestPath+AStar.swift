@@ -232,19 +232,11 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            let sequence = AStar(
-                on: graph,
-                from: source,
-                edgeWeight: weight,
+            AStarShortestPathAlgorithm(
+                weight: weight,
                 heuristic: heuristicForDestination.estimatedCost(destination),
                 calculateTotalCost: calculateTotalCost
-            ).makeIterator(observation: observation)
-            var iterator = sequence
-            while let result = iterator.next() {
-                guard result.currentVertex == destination else { continue }
-                return result.shortestPath(to: destination, in: graph)
-            }
-            return nil
+            ).shortestPath(from: source, to: destination, in: graph, observation: observation)
         }
     }
 
