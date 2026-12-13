@@ -38,9 +38,8 @@ extension BFSSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
 extension DFSSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     /// Finishes the active DFS stack once the discovery budget is spent.
     public func stoppingAfterDiscovering(_ limit: Int) -> Self {
-        precondition(limit >= 0)
         var copy = self
-        copy.vertexLimit = min(vertexLimit ?? limit, limit)
+        copy.budget.limit(to: limit)
         return copy
     }
 
@@ -53,9 +52,8 @@ extension DFSSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
 extension DFSOrderedSearch: DiscoveryLimitConfigurable, ExpansionLimitConfigurable {
     /// Finishes the active DFS stack once the discovery budget is spent.
     public func stoppingAfterDiscovering(_ limit: Int) -> Self {
-        precondition(limit >= 0)
         var copy = self
-        copy.vertexLimit = min(vertexLimit ?? limit, limit)
+        copy.base = base.stoppingAfterDiscovering(limit)
         return copy
     }
 

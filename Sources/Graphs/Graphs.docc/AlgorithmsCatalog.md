@@ -319,7 +319,7 @@ BFS, DFS and orbit queries are core. Best-first and uniform-cost search use Path
 `reachableVertices(fromAnyOf:)` expands each reachable vertex once across all sources. To apply a traversal policy, pass a ``TraversalAlgorithm``. A depth limit applies independently at each distinct source.
 
 ```swift
-let nearby = routes.reachableVertices(fromAnyOf: depots, using: .depthLimitedDFS(maxDepth: 2))
+let nearby = routes.reachableVertices(fromAnyOf: depots, using: .dfs().withinDepth(2, revisiting: .whenShallower))
 ```
 
 ### Walks with one successor per vertex
@@ -447,22 +447,16 @@ for step in graph.search(from: start, using: .uniformCostSearch(weight: .nonnega
 
 ### Depth-Limited Search
 
-**Best for:** Memory-constrained depth searches
+Use `withinDepth(_:)` to bound each branch of the DFS tree. Add `revisiting: .whenShallower` to explore every vertex reachable within the limit, even if DFS takes a longer route first.
 
 ```swift
-let result = graph.traverse(from: start, using: .depthLimitedDFS(maxDepth: 10))
+let branch = graph.traverse(from: start, using: .dfs().withinDepth(2))
+let nearby = graph.traverse(from: start, using: .dfs().withinDepth(2, revisiting: .whenShallower))
 ```
 
-**Characteristics:**
-- **Time Complexity:** O(V + E)
-- **Space Complexity:** O(depth)
-- **Limits:** Search depth
-- **Memory efficient:** Yes
+With a depth limit of two, DFS can reach C through A → B → C and finish C before following A → C. Reopening C at depth one lets DFS follow C → D. The traversal lists C once and includes both tree edges into C.
 
-**Use when:**
-- Known maximum depth
-- Memory constrained
-- Want to limit exploration
+Ordinary DFS takes O(V + E) time. With reopening and a limit of *d*, a vertex can be examined at most *d + 1* times because its depth must decrease on every revisit. If only the hop count matters, `.bfs().withinHops(2)` reaches each vertex at its minimum depth on the first visit.
 
 ### Iteratively Deepening DFS
 

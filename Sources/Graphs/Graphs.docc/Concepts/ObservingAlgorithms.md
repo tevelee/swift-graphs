@@ -115,11 +115,16 @@ Use `.excluding(["Bridge"])` directly for a single search. Chain rules in evalua
 | --- | --- | --- |
 | Which vertices are at most three steps away? | `.bfs().withinHops(3)` | Shortest allowed hop count |
 | How deep can this DFS branch go? | `.dfs().withinDepth(3)` | Depth of the current search tree |
+| Which vertices can DFS reach within three steps, even if it takes a detour first? | `.dfs().withinDepth(3, revisiting: .whenShallower)` | Depth of the shortest allowed route to each vertex |
 | Which trips cost at most 30? | `.dijkstra(weight: cost).withinCost(30)` | Accumulated cost, also available on uniform-cost search and A* |
 | How many vertices may enter the search? | `.stoppingAfterDiscovering(100)` | BFS and DFS discoveries, including the source |
 | How much work may the search do? | `.stoppingAfterExpanding(100)` | Vertex examinations in BFS, DFS, Dijkstra, uniform-cost search and A* |
 
-DFS leaves finished vertices closed even if a shorter route appears later. Use `depthLimitedDFS(maxDepth:)` for a traversal that revisits such vertices. A BFS discovery limit lets the existing queue drain. An expansion limit can leave discovered vertices unexamined. DFS examines vertices on discovery, so its two budgets coincide. Reopened vertices consume another expansion.
+By default, DFS keeps finished vertices closed. With ``DFSRevisitPolicy/whenShallower``, a shorter route reopens a finished vertex. Observers see each discovery, and `search` with `.dfs()` yields a snapshot each time the vertex finishes. Earlier snapshots retain their paths. Ordered searches and traversals list the vertex once, at its first occurrence in the requested order.
+
+Ordinary DFS traversal returns every examined edge. With `.whenShallower`, it returns the tree edges used to discover or reopen vertices. The preorder traversal `.dfs().withinDepth(3, revisiting: .whenShallower)` gives the same result as `.depthLimitedDFS(maxDepth: 3)`. Repeated depth limits keep the smallest bound and the last explicit revisit policy.
+
+A BFS discovery limit lets the existing queue drain. An expansion limit can leave discovered vertices unexamined. DFS examines vertices on discovery, so its two budgets coincide. Reopened vertices consume another expansion.
 
 For a generic helper, constrain the strategy to ``TraversalConfigurable`` for endpoint rules, ``DiscoveryLimitConfigurable`` or ``ExpansionLimitConfigurable`` for work budgets, or ``CostLimitConfigurable`` for accumulated cost.
 

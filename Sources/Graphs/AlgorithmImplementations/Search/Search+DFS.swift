@@ -8,34 +8,33 @@ extension SearchAlgorithm {
     }
 }
 
-/// A depth-first search algorithm implementation for the SearchAlgorithm protocol.
+/// A lazy depth-first search that yields a snapshot each time a vertex finishes.
 ///
-/// This struct wraps the core DFS algorithm to provide a SearchAlgorithm interface,
-/// making it easy to use DFS as a general search algorithm.
+/// With ``DFSRevisitPolicy/whenShallower``, a vertex can yield another snapshot
+/// with a shorter path. Earlier snapshots retain their original paths.
 ///
-/// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
+/// - Complexity: O(V + E) by default. With reopening, each vertex can be
+///   examined once per distinct depth, in strictly decreasing order.
 public struct DFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
     public typealias Event = DepthFirstSearch<Graph>.Event
 
-    @usableFromInline
-    var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
+    @usableFromInline var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
+    @usableFromInline var budget = SearchBudget()
+    @usableFromInline var reopeningDepth: UInt?
 
     /// Creates a new DFS search algorithm.
     @inlinable
-    public init() {
-        self.shouldTraverse = nil
-    }
-
-    @usableFromInline var vertexLimit: Int?
+    public init() {}
 
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
     public func allowingTraversal(
         _ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
+        let earlier = shouldTraverse
         var copy = self
         copy.shouldTraverse = { candidate in
-            (shouldTraverse?(candidate) ?? true) && predicate(candidate)
+            (earlier?(candidate) ?? true) && predicate(candidate)
         }
         return copy
     }
@@ -53,14 +52,7 @@ public struct DFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> DepthFirstSearch<Graph> {
-        var search = DepthFirstSearch(
-            on: graph,
-            from: source,
-            observation: observation,
-            shouldTraverse: shouldTraverse
-        )
-        search.vertexLimit = vertexLimit
-        return search
+        DepthFirstSearch(on: graph, from: source, observation: observation, strategy: self)
     }
 }
 

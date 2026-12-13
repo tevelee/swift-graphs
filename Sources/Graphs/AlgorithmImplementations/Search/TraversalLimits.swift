@@ -6,15 +6,39 @@ extension BFSSearch: TraversalConfigurable {
     }
 }
 
+/// Determines when a bounded depth-first search can reopen a finished vertex.
+public enum DFSRevisitPolicy: Sendable {
+    /// Keep a vertex closed after its first visit.
+    case never
+    /// Reopen a vertex only when its new depth is strictly smaller.
+    case whenShallower
+}
+
 extension DFSSearch: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
         allowingTraversal { predicate($0.from, $0.to) }
     }
 
-    /// Bounds the DFS tree depth. A finished vertex is not reopened on a shorter route.
+    /// Bounds the DFS tree depth, preserving the current revisit policy (initially `.never`).
     public func withinDepth(_ maximum: UInt) -> Self {
         allowingTraversal { $0.context.depth() < maximum }
+    }
+
+    /// Bounds the tree depth and selects when to reopen finished vertices.
+    /// Each reopening yields another visit with its own path and spends another unit of the search budget.
+    /// Repeated limits use the smallest depth and the last explicit revisit policy.
+    public func withinDepth(_ maximum: UInt, revisiting policy: DFSRevisitPolicy) -> Self {
+        let limit = min(reopeningDepth ?? maximum, maximum)
+        var copy = self
+        switch policy {
+            case .never:
+                copy.reopeningDepth = nil
+                return copy.withinDepth(limit)
+            case .whenShallower:
+                copy.reopeningDepth = limit
+                return copy
+        }
     }
 }
 
@@ -24,9 +48,19 @@ extension DFSOrderedSearch: TraversalConfigurable {
         allowingTraversal { predicate($0.from, $0.to) }
     }
 
-    /// Bounds the DFS tree depth. A finished vertex is not reopened on a shorter route.
+    /// Bounds the DFS tree depth, preserving the current revisit policy (initially `.never`).
     public func withinDepth(_ maximum: UInt) -> Self {
-        allowingTraversal { $0.context.depth() < maximum }
+        var copy = self
+        copy.base = base.withinDepth(maximum)
+        return copy
+    }
+
+    /// Bounds the tree depth and selects when to reopen finished vertices.
+    /// Each vertex appears once in the specified order, even when it reopens.
+    public func withinDepth(_ maximum: UInt, revisiting policy: DFSRevisitPolicy) -> Self {
+        var copy = self
+        copy.base = base.withinDepth(maximum, revisiting: policy)
+        return copy
     }
 }
 
@@ -36,9 +70,19 @@ extension DFSTraversal: TraversalConfigurable {
         allowingTraversal { predicate($0.from, $0.to) }
     }
 
-    /// Bounds the DFS tree depth. A finished vertex is not reopened on a shorter route.
+    /// Bounds the DFS tree depth, preserving the current revisit policy (initially `.never`).
     public func withinDepth(_ maximum: UInt) -> Self {
-        allowingTraversal { $0.context.depth() < maximum }
+        var copy = self
+        copy.base = base.withinDepth(maximum)
+        return copy
+    }
+
+    /// Bounds the tree depth and selects when to reopen finished vertices.
+    /// With `.whenShallower`, the result lists distinct vertices and every tree edge used to discover or reopen them.
+    public func withinDepth(_ maximum: UInt, revisiting policy: DFSRevisitPolicy) -> Self {
+        var copy = self
+        copy.base = base.withinDepth(maximum, revisiting: policy)
+        return copy
     }
 }
 

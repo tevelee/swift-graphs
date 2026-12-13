@@ -9,19 +9,15 @@ extension SearchAlgorithm {
     }
 }
 
-/// A depth-first search algorithm with specific ordering for the SearchAlgorithm protocol.
-///
-/// This struct wraps the core DFS algorithm with a specific order to provide a
-/// SearchAlgorithm interface, making it easy to use ordered DFS as a general search algorithm.
-///
-/// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
+/// A lazy depth-first search that emits vertices in the requested order.
+/// If a vertex reopens, only its first occurrence in that order is returned.
+/// Observers still receive all discoveries and finishes.
 public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
     public typealias Event = DepthFirstSearch<Graph>.Event
 
     /// The DFS order to use for traversal.
     public let order: DFSOrder<Graph>
-    @usableFromInline
-    var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
+    @usableFromInline var base = DFSSearch<Graph>()
 
     /// Creates a new DFS ordered search algorithm.
     ///
@@ -29,18 +25,13 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
     @inlinable
     public init(order: DFSOrder<Graph>) {
         self.order = order
-        self.shouldTraverse = nil
     }
-
-    @usableFromInline var vertexLimit: Int?
 
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
     public func allowingTraversal(_ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool) -> Self {
         var copy = self
-        copy.shouldTraverse = { candidate in
-            (shouldTraverse?(candidate) ?? true) && predicate(candidate)
-        }
+        copy.base = base.allowingTraversal(predicate)
         return copy
     }
 
@@ -57,29 +48,38 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> AnySequence<Graph.VertexDescriptor> {
-        return AnySequence {
+        AnySequence {
             let buffer = SharedBuffer<Graph.VertexDescriptor>()
-            var iterator = DepthFirstSearch(
-                on: graph,
-                from: source,
-                shouldTraverse: shouldTraverse
-            ).makeIterator(observation: order.makeObservation(graph, buffer).followed(by: observation))
-            // The order observes vertices directly. Only traversal policies consult visit snapshots.
-            iterator.forest.vertexLimit = vertexLimit
-            iterator.recordsResults = shouldTraverse != nil
+            var iterator = base.orderedIterator(from: source, in: graph, order: order, buffer: buffer, observation: observation)
+            var emitted: Set<Graph.VertexDescriptor>? = base.reopeningDepth == nil ? nil : []
             return AnyIterator {
-                if !buffer.elements.isEmpty {
-                    return buffer.elements.removeFirst()
-                }
-                while iterator.advance() != nil {
-                    if !buffer.elements.isEmpty {
-                        return buffer.elements.removeFirst()
+                while true {
+                    while !buffer.elements.isEmpty {
+                        let vertex = buffer.elements.removeFirst()
+                        if emitted?.insert(vertex).inserted ?? true { return vertex }
                     }
+                    guard iterator.advance() != nil else { return nil }
                 }
-                return nil
             }
         }
     }
 }
 
 extension DFSOrderedSearch: AlgorithmObserving {}
+
+extension DFSSearch {
+    /// Ordered consumers collect vertices from events. Only candidate policies need visit snapshots.
+    @inlinable
+    func orderedIterator(
+        from source: Graph.VertexDescriptor,
+        in graph: Graph,
+        order: DFSOrder<Graph>,
+        buffer: SharedBuffer<Graph.VertexDescriptor>,
+        observation: AlgorithmObservation<Event>?
+    ) -> DepthFirstSearch<Graph>.Iterator {
+        let events = order.makeObservation(graph, buffer).followed(by: observation)
+        var iterator = search(from: source, in: graph, observation: events).makeIterator()
+        iterator.recordsResults = shouldTraverse != nil
+        return iterator
+    }
+}
