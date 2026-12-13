@@ -47,6 +47,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Lazy incidence graph**. A graph that supplies outgoing **edges** when a **vertex** is queried. Enumerating its vertices is a separate capability that requires a supplied vertex collection.
 
+**Memoization**. Saving a computed answer under its input key for later reads. A memoized graph saves incidence rows by vertex. A memoized **property map** saves values by key, including a missing route represented by `nil`. See [Reusing Results Across Calls](Sources/Graphs/Graphs.docc/Concepts/ReusingResults.md).
+
 **Incidence snapshot**. A fixed record of the outgoing **incidences** of a finite graph or of the part reachable from chosen roots. It retains the original **descriptors** and includes isolated roots, while separately stored properties stay with the base graph.
 
 **Graph product**. A graph whose **vertices** are pairs, one from each factor graph. In a Cartesian product a step follows an **edge** in one factor while the other coordinate stays fixed.
@@ -77,6 +79,10 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Search**. An exploration that yields visits as the caller advances it. The caller can stop after a matching **vertex** and leave the rest of the graph unexplored.
 
+**Discovery**. The first time a search accepts a **vertex**. A discovery limit counts the source and can stop a breadth-first search from adding more vertices to the queue.
+
+**Expansion**. Examining a **vertex** to explore its outgoing edges. A search can discover a vertex before it expands it. A reopened vertex can consume another expansion.
+
 **Traversal policy**. A rule for accepting a candidate edge during exploration. Rejecting a step from A to B leaves B eligible for discovery along another **edge**.
 
 **Algorithm observation**. A way for a caller to receive events synchronously during an algorithm run, such as the discovery of a **vertex**. A **traversal policy** supplies any decision about whether to follow an edge.
@@ -98,6 +104,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 **Simple path**. A **path** that visits each of its **vertices** at most once. A limit on path length counts edges, so a simple path of length two visits three vertices.
 
 **Predecessor edge**. The particular **edge** by which a **path** reaches a **vertex**. Following predecessor edges back to the source reconstructs the route even when **parallel edges** connect the same vertices.
+
+**Settled distance**. A distance that a **search** has established as final. Dijkstra can discover a vertex through an expensive direct edge and improve its distance before settling it.
 
 **Unweighted distance**. The minimum number of allowed **edges** from a source to a destination. With several sources it is the minimum from any source, so each source is at distance zero.
 

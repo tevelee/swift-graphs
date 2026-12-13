@@ -37,7 +37,7 @@ let stops = InlineGraph {
 }
 ```
 
-Here the declared rows come first and School is appended as a sink. Additional rows for the same vertex append outgoing edges, preserving parallel services.
+If your app already defines `Vertex`, qualify the row as `Graphs.Vertex("Island")`. Here the declared rows come first and School is appended as a sink. Additional rows for the same vertex append outgoing edges, preserving parallel services.
 
 ## When each edge carries one value
 

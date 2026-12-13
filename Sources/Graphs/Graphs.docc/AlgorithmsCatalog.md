@@ -29,7 +29,7 @@ The mark is your promise that no weight is negative. It checks each weight that 
 enum Toll: EdgeProperty { static let defaultValue = Nonnegative(0.0) }
 ```
 
-Either way, distances keep the original type.
+Either way, distances keep the original type. Choose an integer type wide enough for a whole route. For example, two `UInt8` fares of 200 each fit individually, but their sum does not. Dijkstra skips that detour. If no representable route remains, a distance lookup can return `nil`. Use `.value { UInt($0) }` to widen a keyed graph’s unsigned fares before the search.
 
 ### Unweighted routes and distances
 
