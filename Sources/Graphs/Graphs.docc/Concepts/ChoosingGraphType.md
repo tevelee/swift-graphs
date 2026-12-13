@@ -26,6 +26,18 @@ Use ``InlineGraph` when equality of a vertex means identity. A pair of strings i
 
 Vertices must be hashable. Custom edges conform to ``EdgeProtocol` and can carry fields such as travel time. The edge-list initializer accepts edges without a hashing conformance. Adding a custom edge later requires equality. Equal edges share one descriptor, even when they occur multiple times. Give services unique IDs or use a keyed graph when you need to remove individual parallel services.
 
+For a small graph written by hand, use one row per vertex. A row without destinations declares a vertex even when no edge touches it.
+
+```swift
+let stops = InlineGraph {
+    Vertex("Home", to: "School", "Park")
+    Vertex("Park", to: "School")
+    Vertex("Island")
+}
+```
+
+Here the declared rows come first and School is appended as a sink. Additional rows for the same vertex append outgoing edges, preserving parallel services.
+
 ## When records change
 
 Use ``KeyedGraph` when a name or ID stays the same while the record changes. Each vertex and edge has a value. Use `Void` and `()` when you need only identity. Each parallel edge has a distinct descriptor.
