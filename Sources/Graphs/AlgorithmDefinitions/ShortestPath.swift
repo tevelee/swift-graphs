@@ -118,3 +118,44 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         shortestPath(from: source, to: destination, using: .bfs())
     }
 }
+
+extension ShortestPathAlgorithm where Self: KShortestPathsAlgorithm {
+    /// Selects the first alternative by requesting one path.
+    @inlinable
+    public func shortestPath(
+        from source: Graph.VertexDescriptor,
+        to destination: Graph.VertexDescriptor,
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+        kShortestPaths(from: source, to: destination, k: 1, in: graph, observation: observation).first
+    }
+}
+
+extension ShortestPathAlgorithm where Self: ShortestPathsForAllPairsAlgorithm {
+    /// Computes the entire table for this query. Save the table to reuse it across destinations.
+    @inlinable
+    public func shortestPath(
+        from source: Graph.VertexDescriptor,
+        to destination: Graph.VertexDescriptor,
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+        shortestPathsForAllPairs(in: graph, observation: observation)
+            .path(from: source, to: destination, in: graph)
+    }
+}
+
+extension ShortestPathAlgorithm where Self: SingleSourceShortestPathAlgorithm {
+    /// Selects a route from the saved predecessor tree, rejecting negative cycles.
+    @inlinable
+    public func shortestPath(
+        from source: Graph.VertexDescriptor,
+        to destination: Graph.VertexDescriptor,
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+        shortestPaths(from: source, in: graph, observation: observation)
+            .path(from: source, to: destination, in: graph)
+    }
+}

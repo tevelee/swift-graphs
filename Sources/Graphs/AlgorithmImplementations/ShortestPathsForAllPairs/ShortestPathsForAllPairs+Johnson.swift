@@ -16,7 +16,7 @@
         public static func johnson<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
             edgeWeight: CostDefinition<Graph, Weight>
         ) -> Johnson<Graph, Weight> where Self == Johnson<Graph, Weight>, Graph.VertexDescriptor: Hashable {
-            .johnson(weight: edgeWeight)
+            Johnson(edgeWeight: edgeWeight)
         }
     }
 #endif
