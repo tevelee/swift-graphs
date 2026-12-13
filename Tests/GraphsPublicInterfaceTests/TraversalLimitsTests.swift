@@ -57,3 +57,30 @@ import Testing
     #expect(graph.traverse(from: 0, using: .depthLimitedDFS(maxDepth: 1).excluding([1])).vertices == [0, 2])
     #expect(Set(graph.traverse(from: 0, using: .iterativelyDeepeningDFS(maxDepth: 1).excluding([1])).vertices) == [0, 2])
 }
+
+@Test func endpointModifiersComposeInOrderAcrossSearches() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (2, 1), (2, 3)])
+    let open: (Int, Int) -> Bool = { from, to in from != 0 || to != 1 }
+    var checked: [Int] = []
+    let bfs = graph.search(
+        from: 0,
+        using: .bfs().excluding([0, 3]).allowing(open).disallowing { _, to in
+            checked.append(to)
+            return false
+        }.withinHops(2)
+    )
+    #expect(bfs.map(\.currentVertex) == [0, 2, 1])
+    #expect(checked == [2, 1])
+    let dfs = graph.traverse(from: 0, using: .dfs().allowing(open).disallowing { _, to in to == 3 })
+    #expect(dfs.vertices == [0, 2, 1])
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        var reads: [Int] = []
+        let cost = CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, UInt>.edge { edge in
+            reads.append(edge.destination)
+            return 1
+        }
+        let search = graph.search(from: 0, using: .dijkstra(weight: cost).allowing(open).disallowing { _, to in to == 3 }.withinCost(2))
+        #expect(search.map(\.currentVertex) == [0, 2, 1])
+        #expect(reads == [2, 1])
+    #endif
+}

@@ -77,7 +77,7 @@
     /// Rules shared by weighted goal queries, distance maps and lazy searches.
     @usableFromInline
     struct WeightedSearchConfiguration<G: IncidenceGraph, EdgeWeight: NonnegativeWeight> {
-        @usableFromInline var policy: TraversalPolicy<G.VertexDescriptor>?
+        @usableFromInline var allows: ((G.VertexDescriptor, G.VertexDescriptor) -> Bool)?
         @usableFromInline let weight: CostDefinition<G, EdgeWeight>
         @usableFromInline var maximumCost: EdgeWeight.Distance?
 
@@ -97,7 +97,7 @@
             to destination: G.VertexDescriptor,
             in graph: G
         ) -> EdgeWeight.Distance? {
-            if let policy, !policy.allows(source, destination) { return nil }
+            if let allows, !allows(source, destination) { return nil }
             guard case .finite(let total) = distance.addingNonnegative(weight.costToExplore(edge, graph).distance) else { return nil }
             if let maximumCost, total > maximumCost { return nil }
             return total

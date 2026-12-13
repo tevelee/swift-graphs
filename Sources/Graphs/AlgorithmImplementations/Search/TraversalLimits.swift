@@ -79,7 +79,11 @@ extension IterativelyDeepeningDFSTraversal: TraversalConfigurable {
     extension WeightedSearchConfiguration {
         func allowingTraversal(_ predicate: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool) -> Self {
             var copy = self
-            copy.policy = policy?.allowing(predicate) ?? TraversalPolicy(predicate)
+            if let allows {
+                copy.allows = { allows($0, $1) && predicate($0, $1) }
+            } else {
+                copy.allows = predicate
+            }
             return copy
         }
     }

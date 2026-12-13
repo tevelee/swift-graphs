@@ -101,13 +101,13 @@ semantics. Evaluation stops at the first `false` result.
 
 ### Reusing endpoint policies
 
-A ``TraversalPolicy`` checks the current vertex and proposed destination. A rejected step leaves other routes to the same destination available. The initial source can still be visited even when it is excluded as a destination.
+Use `.allowing` or `.disallowing` with a closure that receives the current vertex and proposed destination. A rejected step leaves other routes to the same destination available. The initial source can still be visited even when it is excluded as a destination.
 
 Run `swift run SearchLimits` to apply the same road closure to three searches. The weighted example uses the Pathfinding trait.
 
 @Snippet(path: "Graphs/Snippets/SearchLimits")
 
-Use `.excluding(["Bridge"])` directly for a single search. Compose reusable rules with `policy.allowing { from, to in … }`. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. Dijkstra, uniform-cost search and A* check endpoint policies before evaluating an edge weight. Observers see rejected candidates as unrelaxed edges.
+Use `.excluding(["Bridge"])` directly for a single search. Chain rules in evaluation order. For example, `.excluding(["Bridge"]).allowing { from, to in … }` checks the destination first. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. Dijkstra, uniform-cost search and A* check endpoint policies before evaluating an edge weight. Observers see rejected candidates as unrelaxed edges.
 
 ### Choose a limit
 

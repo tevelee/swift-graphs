@@ -9,21 +9,21 @@
         Vertex("Bridge", to: "Market")
         Vertex("Market", to: "School")
     }
-    let open = TraversalPolicy<String>.excluding(["Bridge"])
+    let closed: (String, String) -> Bool = { _, to in to == "Bridge" }
 
-    let nearby = roads.search(from: "Home", using: .bfs().applying(open).withinHops(1))
-    let shallow = roads.search(from: "Home", using: .dfs().applying(open).withinDepth(2))
+    let nearby = roads.search(from: "Home", using: .bfs().disallowing(closed).withinHops(1))
+    let shallow = roads.search(from: "Home", using: .dfs().disallowing(closed).withinDepth(2))
 
     precondition(nearby.map(\.currentVertex) == ["Home", "Park", "Depot"])
     precondition(Set(shallow.map(\.currentVertex)) == ["Home", "Park", "Market", "Depot"])
 
-    let distance = roads.shortestDistance(from: "Home", to: "Market", using: .dijkstra(weight: .unit).applying(open).withinCost(2))
+    let distance = roads.shortestDistance(from: "Home", to: "Market", using: .dijkstra(weight: .unit).disallowing(closed).withinCost(2))
     precondition(distance == 2)
 
     let affordable = roads.search(
         from: "Home",
         using: .dijkstra(weight: .unit)
-            .applying(open)
+            .disallowing(closed)
             .withinCost(2)
             .stoppingAfterExpanding(20)
     )
