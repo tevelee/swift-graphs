@@ -273,6 +273,16 @@
                 shortcutLookup: &shortcutLookup
             )
 
+            let importance = ContractionHierarchy<G, Nonnegative<Double>>.evaluateContraction(
+                of: b,
+                in: g,
+                weight: .nonnegative(.property(\.weight)),
+                contractedVertices: [],
+                shortcuts: [:],
+                shortcutsByTarget: [:]
+            )
+            #expect(importance == shortcutLookup.count - 4)
+
             // Should add A→C (weight 3, via B) and C→A (weight 3, via B)
             #expect(shortcutLookup[Pair(a, c)]?.weight == 3.0)
             #expect(shortcutLookup[Pair(a, c)]?.via == b)

@@ -212,57 +212,18 @@
             shortcutsByTarget: inout [Vertex: [IncomingShortcut]],
             shortcutLookup: inout [Pair<Vertex, Vertex>: Shortcut]
         ) {
-            // Build minimum-weight predecessor map (original edges + incoming shortcuts)
-            var predMap: [Vertex: Weight] = [:]
-            for e in graph.incomingEdges(of: v) {
-                guard let u = graph.source(of: e), u != v, !contractedVertices.contains(u) else { continue }
-                let w = weight.costToExplore(e, graph).distance
-                predMap[u] = predMap[u].map { Swift.min($0, w) } ?? w
-            }
-            for sc in shortcutsByTarget[v, default: []] {
-                guard !contractedVertices.contains(sc.source) else { continue }
-                predMap[sc.source] = predMap[sc.source].map { Swift.min($0, sc.weight) } ?? sc.weight
-            }
-
-            // Build minimum-weight successor map (original edges + outgoing shortcuts)
-            var succMap: [Vertex: Weight] = [:]
-            for e in graph.outgoingEdges(of: v) {
-                guard let w = graph.destination(of: e), w != v, !contractedVertices.contains(w) else { continue }
-                let wt = weight.costToExplore(e, graph).distance
-                succMap[w] = succMap[w].map { Swift.min($0, wt) } ?? wt
-            }
-            for sc in shortcuts[v, default: []] {
-                guard !contractedVertices.contains(sc.target) else { continue }
-                succMap[sc.target] = succMap[sc.target].map { Swift.min($0, sc.weight) } ?? sc.weight
-            }
-
+            // All witnesses must be searched before any new shortcuts are visible.
             var pending: [(source: Vertex, shortcut: Shortcut)] = []
-            // Witnesses must survive removal of v in the remaining graph.
-            for (u, uvWeight) in predMap {
-                let candidates = shortcutCosts(from: u, incoming: uvWeight, successors: succMap)
-                guard let maxCost = candidates.values.max() else { continue }
-                let witnesses = witnessSearch(
-                    from: u,
-                    to: Set(candidates.keys),
-                    excluding: v,
-                    contractedVertices: contractedVertices,
-                    maxCost: maxCost,
-                    hopLimit: 5,
-                    in: graph,
-                    weight: weight,
-                    additionalEdges: shortcuts
-                )
-
-                for (w, shortcutCost) in candidates {
-                    let witnessed = witnesses[w].map { $0 <= shortcutCost } ?? false
-                    guard !witnessed else { continue }
-
-                    let key = Pair(u, w)
-                    // Only add if better than any existing shortcut for this (u, w) pair
-                    if let existing = shortcutLookup[key], existing.weight <= shortcutCost { continue }
-
-                    pending.append((u, Shortcut(target: w, weight: shortcutCost, via: v)))
-                }
+            _ = evaluateContraction(
+                of: v,
+                in: graph,
+                weight: weight,
+                contractedVertices: contractedVertices,
+                shortcuts: shortcuts,
+                shortcutsByTarget: shortcutsByTarget
+            ) { source, shortcut in
+                if let existing = shortcutLookup[Pair(source, shortcut.target)], existing.weight <= shortcut.weight { return }
+                pending.append((source, shortcut))
             }
 
             for (source, sc) in pending {
@@ -283,18 +244,19 @@
             return costs
         }
 
-        /// Estimates the importance of contracting vertex `v` using the edge-difference heuristic.
+        /// Reports each necessary shortcut and returns the edge difference for contracting `v`.
         ///
         /// Lower importance = should be contracted sooner.
         /// `importance = shortcuts_that_would_be_added − (in_degree + out_degree)` among uncontracted neighbors.
         @usableFromInline
-        static func computeImportance(
+        static func evaluateContraction(
             of v: Vertex,
             in graph: G,
             weight: CostDefinition<G, EdgeWeight>,
             contractedVertices: Set<Vertex>,
             shortcuts: [Vertex: [Shortcut]],
-            shortcutsByTarget: [Vertex: [IncomingShortcut]]
+            shortcutsByTarget: [Vertex: [IncomingShortcut]],
+            requiredShortcut: (Vertex, Shortcut) -> Void = { _, _ in }
         ) -> Int {
             var predMap: [Vertex: Weight] = [:]
             for e in graph.incomingEdges(of: v) {
@@ -335,7 +297,9 @@
                 )
                 for (w, shortcutCost) in candidates {
                     let witnessed = witnesses[w].map { $0 <= shortcutCost } ?? false
-                    if !witnessed { shortcutsAdded += 1 }
+                    guard !witnessed else { continue }
+                    shortcutsAdded += 1
+                    requiredShortcut(u, Shortcut(target: w, weight: shortcutCost, via: v))
                 }
             }
 
@@ -388,7 +352,7 @@
                 // Automatic: priority queue with lazy importance re-evaluation
                 var queue = PriorityQueue<ImportanceEntry>()
                 for v in graph.vertices() {
-                    let imp = computeImportance(
+                    let imp = evaluateContraction(
                         of: v,
                         in: graph,
                         weight: weight,
@@ -404,7 +368,7 @@
                     guard !contractedVertices.contains(v) else { continue }
 
                     // Lazy re-evaluation: recompute and re-insert if importance increased
-                    let currentImp = computeImportance(
+                    let currentImp = evaluateContraction(
                         of: v,
                         in: graph,
                         weight: weight,
