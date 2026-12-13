@@ -65,6 +65,19 @@
             #expect(distance == 4)
         }
 
+        @Test func contractionSkipsOverflowingShortcutsAndMeetings() {
+            let graph = Self.network([("s", "a", 1), ("a", "t", 255), ("s", "b", 2), ("b", "t", 2), ("a", "x", 254)])
+            let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
+            for order in ["asbtx", "sbxta", "tbxas", ""] {
+                let ranks = Dictionary(uniqueKeysWithValues: order.enumerated().map { (String($0.element), $0.offset) })
+                let hierarchy = graph.contractionHierarchy(weight: weight, vertexRank: order.isEmpty ? nil : { ranks[$0] ?? 0 })
+                #expect(hierarchy.shortestDistance(from: "s", to: "t") == 4)
+                #expect(hierarchy.shortestPath(from: "s", to: "t")?.vertices == ["s", "b", "t"])
+                #expect(hierarchy.shortestDistance(from: "s", to: "x") == UInt8.max)
+                #expect(hierarchy.shortestPath(from: "s", to: "x")?.vertices == ["s", "a", "x"])
+            }
+        }
+
         @Test func unsignedWeightsNeedNoMark() {
             let graph = Self.network([("a", "b", 2), ("b", "c", 3), ("a", "c", 9)])
             let weight = CostDefinition<Network, UInt>.value { UInt($0) }

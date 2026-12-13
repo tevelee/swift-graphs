@@ -64,8 +64,7 @@
                     fwdSettled.insert(v)
 
                     // Update meeting if backward has settled this vertex
-                    if let bwdD = bwdDist[v], bwdSettled.contains(v) {
-                        let total = d + bwdD
+                    if let bwdD = bwdDist[v], bwdSettled.contains(v), case .finite(let total) = Cost.finite(d).addingNonnegative(bwdD) {
                         if bestCost == nil || total < bestCost! {
                             bestCost = total
                             meetingVertex = v
@@ -80,8 +79,7 @@
                     guard bwdDist[v] == d else { continue }
                     bwdSettled.insert(v)
 
-                    if let fwdD = fwdDist[v], fwdSettled.contains(v) {
-                        let total = fwdD + d
+                    if let fwdD = fwdDist[v], fwdSettled.contains(v), case .finite(let total) = Cost.finite(fwdD).addingNonnegative(d) {
                         if bestCost == nil || total < bestCost! {
                             bestCost = total
                             meetingVertex = v
@@ -134,8 +132,7 @@
                     guard fwdDist[v] == d else { continue }
                     fwdSettled.insert(v)
 
-                    if let bwdD = bwdDist[v], bwdSettled.contains(v) {
-                        let total = d + bwdD
+                    if let bwdD = bwdDist[v], bwdSettled.contains(v), case .finite(let total) = Cost.finite(d).addingNonnegative(bwdD) {
                         if bestCost == nil || total < bestCost! { bestCost = total }
                     }
 
@@ -146,8 +143,7 @@
                     guard bwdDist[v] == d else { continue }
                     bwdSettled.insert(v)
 
-                    if let fwdD = fwdDist[v], fwdSettled.contains(v) {
-                        let total = fwdD + d
+                    if let fwdD = fwdDist[v], fwdSettled.contains(v), case .finite(let total) = Cost.finite(fwdD).addingNonnegative(d) {
                         if bestCost == nil || total < bestCost! { bestCost = total }
                     }
 
@@ -170,7 +166,7 @@
             let vLevel = vertexLevel[v, default: -1]
             for e in graph.outgoingEdges(of: v) {
                 guard let nb = graph.destination(of: e), vertexLevel[nb, default: -1] > vLevel else { continue }
-                let nc = d + weight.costToExplore(e, graph).distance
+                guard case .finite(let nc) = Cost.finite(d).addingNonnegative(weight.costToExplore(e, graph).distance) else { continue }
                 if fwdDist[nb].map({ nc < $0 }) ?? true {
                     fwdDist[nb] = nc
                     fwdPred[nb] = .original(e)
@@ -179,7 +175,7 @@
             }
             for sc in shortcuts[v, default: []] {
                 guard vertexLevel[sc.target, default: -1] > vLevel else { continue }
-                let nc = d + sc.weight
+                guard case .finite(let nc) = Cost.finite(d).addingNonnegative(sc.weight) else { continue }
                 if fwdDist[sc.target].map({ nc < $0 }) ?? true {
                     fwdDist[sc.target] = nc
                     fwdPred[sc.target] = .shortcut(from: v, sc)
@@ -198,7 +194,7 @@
             let vLevel = vertexLevel[v, default: -1]
             for e in graph.incomingEdges(of: v) {
                 guard let nb = graph.source(of: e), vertexLevel[nb, default: -1] > vLevel else { continue }
-                let nc = d + weight.costToExplore(e, graph).distance
+                guard case .finite(let nc) = Cost.finite(d).addingNonnegative(weight.costToExplore(e, graph).distance) else { continue }
                 if bwdDist[nb].map({ nc < $0 }) ?? true {
                     bwdDist[nb] = nc
                     bwdPred[nb] = .original(e)
@@ -207,7 +203,7 @@
             }
             for sc in shortcutsByTarget[v, default: []] {
                 guard vertexLevel[sc.source, default: -1] > vLevel else { continue }
-                let nc = d + sc.weight
+                guard case .finite(let nc) = Cost.finite(d).addingNonnegative(sc.weight) else { continue }
                 if bwdDist[sc.source].map({ nc < $0 }) ?? true {
                     bwdDist[sc.source] = nc
                     bwdPred[sc.source] = .shortcut(from: sc.source, Shortcut(target: v, weight: sc.weight, via: sc.via))
@@ -225,7 +221,7 @@
             let vLevel = vertexLevel[v, default: -1]
             for e in graph.outgoingEdges(of: v) {
                 guard let nb = graph.destination(of: e), vertexLevel[nb, default: -1] > vLevel else { continue }
-                let nc = d + weight.costToExplore(e, graph).distance
+                guard case .finite(let nc) = Cost.finite(d).addingNonnegative(weight.costToExplore(e, graph).distance) else { continue }
                 if fwdDist[nb].map({ nc < $0 }) ?? true {
                     fwdDist[nb] = nc
                     queue.enqueue(CHQueryItem(cost: nc, vertex: nb, isForward: true))
@@ -233,7 +229,7 @@
             }
             for sc in shortcuts[v, default: []] {
                 guard vertexLevel[sc.target, default: -1] > vLevel else { continue }
-                let nc = d + sc.weight
+                guard case .finite(let nc) = Cost.finite(d).addingNonnegative(sc.weight) else { continue }
                 if fwdDist[sc.target].map({ nc < $0 }) ?? true {
                     fwdDist[sc.target] = nc
                     queue.enqueue(CHQueryItem(cost: nc, vertex: sc.target, isForward: true))
@@ -250,7 +246,7 @@
             let vLevel = vertexLevel[v, default: -1]
             for e in graph.incomingEdges(of: v) {
                 guard let nb = graph.source(of: e), vertexLevel[nb, default: -1] > vLevel else { continue }
-                let nc = d + weight.costToExplore(e, graph).distance
+                guard case .finite(let nc) = Cost.finite(d).addingNonnegative(weight.costToExplore(e, graph).distance) else { continue }
                 if bwdDist[nb].map({ nc < $0 }) ?? true {
                     bwdDist[nb] = nc
                     queue.enqueue(CHQueryItem(cost: nc, vertex: nb, isForward: false))
@@ -258,7 +254,7 @@
             }
             for sc in shortcutsByTarget[v, default: []] {
                 guard vertexLevel[sc.source, default: -1] > vLevel else { continue }
-                let nc = d + sc.weight
+                guard case .finite(let nc) = Cost.finite(d).addingNonnegative(sc.weight) else { continue }
                 if bwdDist[sc.source].map({ nc < $0 }) ?? true {
                     bwdDist[sc.source] = nc
                     queue.enqueue(CHQueryItem(cost: nc, vertex: sc.source, isForward: false))

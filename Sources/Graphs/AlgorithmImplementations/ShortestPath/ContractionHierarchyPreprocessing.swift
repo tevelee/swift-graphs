@@ -174,7 +174,7 @@
                 for e in graph.outgoingEdges(of: v) {
                     guard let neighbor = graph.destination(of: e), neighbor != excluded else { continue }
                     let edgeCost = weight.costToExplore(e, graph).distance
-                    let newCost = d + edgeCost
+                    guard case .finite(let newCost) = Cost.finite(d).addingNonnegative(edgeCost) else { continue }
                     guard newCost <= maxCost else { continue }
                     if distances[neighbor].map({ newCost < $0 }) ?? true {
                         distances[neighbor] = newCost
@@ -185,7 +185,7 @@
                 // Explore shortcuts added so far
                 for sc in additionalEdges[v, default: []] {
                     guard sc.target != excluded else { continue }
-                    let newCost = d + sc.weight
+                    guard case .finite(let newCost) = Cost.finite(d).addingNonnegative(sc.weight) else { continue }
                     guard newCost <= maxCost else { continue }
                     if distances[sc.target].map({ newCost < $0 }) ?? true {
                         distances[sc.target] = newCost
@@ -247,16 +247,11 @@
             var pending: [(source: Vertex, shortcut: Shortcut)] = []
             // Witnesses must survive removal of v in the remaining graph.
             for (u, uvWeight) in predMap {
-                let targets = Set(succMap.keys.filter { $0 != u })
-                guard !targets.isEmpty else { continue }
-
-                let maxCost = targets.reduce(uvWeight) { result, w in
-                    Swift.max(result, uvWeight + succMap[w]!)
-                }
-
+                let candidates = shortcutCosts(from: u, incoming: uvWeight, successors: succMap)
+                guard let maxCost = candidates.values.max() else { continue }
                 let witnesses = witnessSearch(
                     from: u,
-                    to: targets,
+                    to: Set(candidates.keys),
                     excluding: v,
                     contractedVertices: contractedVertices,
                     maxCost: maxCost,
@@ -266,8 +261,7 @@
                     additionalEdges: shortcuts
                 )
 
-                for (w, vwWeight) in succMap where w != u {
-                    let shortcutCost = uvWeight + vwWeight
+                for (w, shortcutCost) in candidates {
                     let witnessed = witnesses[w].map { $0 <= shortcutCost } ?? false
                     guard !witnessed else { continue }
 
@@ -284,6 +278,17 @@
                 shortcutLookup[Pair(source, sc.target)] = sc
                 shortcutsByTarget[sc.target, default: []].append(IncomingShortcut(source: source, weight: sc.weight, via: v))
             }
+        }
+
+        // A shortcut and its witness bound must both fit in the distance type.
+        private static func shortcutCosts(from source: Vertex, incoming: Weight, successors: [Vertex: Weight]) -> [Vertex: Weight] {
+            var costs: [Vertex: Weight] = [:]
+            for (target, outgoing) in successors where target != source {
+                if case .finite(let cost) = Cost.finite(incoming).addingNonnegative(outgoing) {
+                    costs[target] = cost
+                }
+            }
+            return costs
         }
 
         /// Estimates the importance of contracting vertex `v` using the edge-difference heuristic.
@@ -323,12 +328,11 @@
 
             var shortcutsAdded = 0
             for (u, uvWeight) in predMap {
-                let targets = Set(succMap.keys.filter { $0 != u })
-                guard !targets.isEmpty else { continue }
-                let maxCost = targets.reduce(uvWeight) { Swift.max($0, uvWeight + succMap[$1]!) }
+                let candidates = shortcutCosts(from: u, incoming: uvWeight, successors: succMap)
+                guard let maxCost = candidates.values.max() else { continue }
                 let witnesses = witnessSearch(
                     from: u,
-                    to: targets,
+                    to: Set(candidates.keys),
                     excluding: v,
                     contractedVertices: contractedVertices,
                     maxCost: maxCost,
@@ -337,8 +341,7 @@
                     weight: weight,
                     additionalEdges: shortcuts
                 )
-                for (w, vwWeight) in succMap where w != u {
-                    let shortcutCost = uvWeight + vwWeight
+                for (w, shortcutCost) in candidates {
                     let witnessed = witnesses[w].map { $0 <= shortcutCost } ?? false
                     if !witnessed { shortcutsAdded += 1 }
                 }
