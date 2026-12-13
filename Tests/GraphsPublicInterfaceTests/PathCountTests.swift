@@ -24,6 +24,16 @@
             #expect(beside.pathCount(from: "a", to: "b") == 1)
         }
 
+        @Test func pathCountIgnoresBranchesThatCannotReachTheDestination() {
+            // The dead end has more routes than UInt8 can represent.
+            let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
+                if vertex == 0 { return [1, 1, 2] }
+                if vertex == 1 || vertex >= 12 { return [] }
+                return [vertex + 1, vertex + 1]
+            }
+            #expect(graph.pathCount(from: 0, to: 1, as: UInt8.self) == 2)
+        }
+
         /// A ladder of 80 two-way choices has 2⁸⁰ routes, which needs a wider type than Int.
         @Test func countsInTheRequestedTypeWithoutListingPaths() {
             let ladder = LazyIncidenceGraph { (step: Int) in step < 80 ? [step + 1, step + 1] : [] }

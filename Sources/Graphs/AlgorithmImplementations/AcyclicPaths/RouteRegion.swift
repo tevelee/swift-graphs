@@ -33,22 +33,22 @@
                 return
             }
 
+            // Every incoming edge of a vertex in the region is itself on a route.
+            var inDegree = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
             let region = reachableVertices(from: destination) { vertex, visit in
                 guard !graph.hasRunOut else { return }
-                incoming[vertex]?.forEach(visit)
-            }
-
-            // Every other vertex of the region has an incoming edge within it, so the source must come first.
-            var inDegree = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
-            var routes: [Vertex: [(edge: Edge, destination: Vertex)]] = [:]
-            for vertex in region {
-                guard !graph.hasRunOut else { return nil }
-                inDegree[vertex] = incoming[vertex]?.count ?? 0
-                routes[vertex] = (outgoing[vertex] ?? []).filter { region.contains($0.destination) }
+                let predecessors = incoming[vertex, default: []]
+                inDegree[vertex] = predecessors.count
+                predecessors.forEach(visit)
             }
             guard inDegree[source] == 0 else { return nil }
+
+            var routes: [Vertex: [(edge: Edge, destination: Vertex)]] = [:]
+            routes.reserveCapacity(region.count)
             let order = graph.kahnOrder(startingWith: [source], inDegree: &inDegree) { vertex, visit in
-                for route in routes[vertex, default: []] { visit(route.destination) }
+                let edges = (outgoing[vertex] ?? []).filter { region.contains($0.destination) }
+                routes[vertex] = edges
+                for route in edges { visit(route.destination) }
             }
             guard order.count == region.count else { return nil }
             self.order = order
