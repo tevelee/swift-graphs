@@ -197,8 +197,8 @@
                 for edge in graph.outgoingEdges(of: entry.vertex) {
                     observation?.receive(.edgeExamined(edge))
                     guard let next = graph.destination(of: edge) else { continue }
-                    let candidate = entry.distance + weight.costToExplore(edge, graph).distance
-                    if let known = distances[next], known <= candidate {
+                    let cost = Cost.finite(entry.distance).addingNonnegative(weight.costToExplore(edge, graph).distance)
+                    guard case .finite(let candidate) = cost, distances[next].map({ candidate < $0 }) ?? true else {
                         observation?.receive(.edgeNotRelaxed(edge))
                         continue
                     }

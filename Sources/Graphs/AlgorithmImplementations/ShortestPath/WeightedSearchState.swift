@@ -1,4 +1,20 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    // With nonnegative edges, extending an overflowing route can never bring it back into range.
+    extension Cost where Weight: AdditiveArithmetic {
+        @inlinable
+        func addingNonnegative(_ weight: Weight) -> Self {
+            guard case .finite(let distance) = self else { return .infinite }
+            func add<Integer: FixedWidthInteger>(_ lhs: Integer) -> Self {
+                guard let rhs = weight as? Integer else { preconditionFailure("Distance and edge weight types must match") }
+                let (sum, overflow) = lhs.addingReportingOverflow(rhs)
+                guard !overflow, let value = sum as? Weight else { return .infinite }
+                return .finite(value)
+            }
+            if let integer = distance as? any FixedWidthInteger { return add(integer) }
+            return .finite(distance + weight)
+        }
+    }
+
     /// The two iterators publish distinct public event types at the same transitions.
     @usableFromInline
     protocol WeightedSearchEvent {
@@ -51,7 +67,7 @@
                     guard let next = graph.destination(of: edge) else { continue }
                     if skippingSettledDestinations && settled.contains(next) { continue }
 
-                    let cost = item.cost + weight.costToExplore(edge, graph).distance
+                    let cost = item.cost.addingNonnegative(weight.costToExplore(edge, graph).distance)
                     if cost < labels.distance(to: next), case .finite(let value) = cost {
                         labels.record(value, at: next, via: edge)
                         queue.enqueue(.init(vertex: next, cost: cost))

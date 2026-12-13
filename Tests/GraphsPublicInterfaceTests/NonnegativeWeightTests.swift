@@ -34,6 +34,23 @@
             #expect(rejected.isEmpty)
         }
 
+        @Test func dijkstraSkipsOverflowingDetours() {
+            let graph = Self.network([("s", "a", 1), ("a", "t", .max), ("s", "b", 2), ("b", "t", 2)])
+            let weight = CostDefinition<Network, Nonnegative<Int>>.nonnegative(.value { $0 })
+            #expect(graph.shortestPath(from: "s", to: "t", using: .dijkstra(weight: weight))?.vertices == ["s", "b", "t"])
+            #expect(graph.shortestDistances(from: "s", using: .dijkstra(weight: weight))["t"] == 4)
+        }
+
+        @Test func dijkstraKeepsExactMaximumAndSkipsUnrepresentableDistances() {
+            let graph = Self.network([("s", "a", 254), ("a", "b", 1), ("b", "c", 1), ("b", "d", 0)])
+            let weight = CostDefinition<Network, UInt8>.value { UInt8($0) }
+            let distances = graph.shortestDistances(from: "s", using: .dijkstra(weight: weight))
+            #expect(distances["b"] == UInt8.max)
+            #expect(distances["d"] == UInt8.max)
+            #expect(distances["c"] == nil)
+            #expect(graph.shortestPath(from: "s", to: "c", using: .dijkstra(weight: weight)) == nil)
+        }
+
         @Test func unsignedWeightsNeedNoMark() {
             let graph = Self.network([("a", "b", 2), ("b", "c", 3), ("a", "c", 9)])
             let weight = CostDefinition<Network, UInt>.value { UInt($0) }
