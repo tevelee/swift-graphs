@@ -29,7 +29,7 @@
         /// Creates a new eigenvector centrality algorithm.
         ///
         /// - Parameters:
-        ///   - maxIterations: Maximum number of iterations (default: 100)
+        ///   - maxIterations: Maximum number of iterations (default: 100). Nonpositive limits run zero iterations.
         ///   - tolerance: Convergence threshold (default: 1e-6)
         @inlinable
         public init(maxIterations: Int = 100, tolerance: Double = 1e-6) {
@@ -136,7 +136,7 @@
             var centrality = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 1.0) })
             var newCentrality: [Graph.VertexDescriptor: Double] = [:]
 
-            for iteration in 0 ..< maxIterations {
+            for iteration in 0 ..< max(0, maxIterations) {
                 if graph.hasRunOut { break }
                 observation?.receive(.iterationStarted(iteration))
 

@@ -546,6 +546,20 @@
             }
         }
 
+        @Test(arguments: [Int.min, -1, 0])
+        func nonpositiveEigenvectorBudgetRunsNoIterations(limit: Int) {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            var steps = 0
+            let algorithm = EigenvectorCentralityAlgorithm<AdjacencyList>(maxIterations: limit)
+                .observing(EigenvectorCentrality<AdjacencyList>.EventCases.iterationStarted) { _ in steps += 1 }
+            let result = graph.centrality(using: algorithm)
+            #expect(steps == 0)
+            #expect(result.values == [a: 1, b: 1])
+        }
+
         @Test func eigenvectorConvergence() {
             var graph = AdjacencyList()
             let a = graph.addVertex()
