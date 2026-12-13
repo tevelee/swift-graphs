@@ -5,6 +5,18 @@
 
     struct ContractionHierarchyTests {
 
+        @Test func distanceAndPathAgreeAfterAnEarlierMeetingIsImproved() {
+            var graph = G()
+            let v = (0 ..< 4).map { _ in graph.addVertex() }
+            let ranks = Dictionary(uniqueKeysWithValues: zip(v, v.indices))
+            for (a, b, cost) in [(0, 3, 10.0), (0, 2, 3), (2, 3, 1), (3, 1, 2)] {
+                graph.addEdge(from: v[a], to: v[b]) { $0.weight = cost }
+            }
+            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.property(\.weight)), vertexRank: { ranks[$0]! })
+            #expect(hierarchy.shortestDistance(from: v[0], to: v[1]) == 6)
+            #expect(hierarchy.shortestPath(from: v[0], to: v[1])?.vertices == [v[0], v[2], v[3], v[1]])
+        }
+
         @Test func shortcutKeepsCheapestParallelEdgeAfterRestore() throws {
             var graph = G()
             let middle = graph.addVertex()
