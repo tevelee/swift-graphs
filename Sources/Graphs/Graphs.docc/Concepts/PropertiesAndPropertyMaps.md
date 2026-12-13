@@ -179,7 +179,20 @@ precondition(distances["terminal"] == 0 && distances["junction"] == 1)
 
 ### Reusing a cost through a graph view
 
-A filtered, reversed, or undirected view can adapt a cost defined on its base graph. For a road with a toll of 7, the return journey uses the same stored road descriptor.
+For a stored edge value, keep using `.value` through a view. An undirected view reads the same value in either direction. A field reader such as `.value(\.minutes)` works the same way.
+
+```swift
+let trains = WeightedGraph<String, UInt> {
+    ("Center", "Airport", 45)
+    ("Center", "Junction", 10)
+    ("Junction", "Airport", 15)
+}
+let inbound = trains.filterVertices { $0 != "Junction" }.reversed()
+let minutes = inbound.shortestDistance(from: "Airport", to: "Center", using: .dijkstra(weight: .value))
+precondition(minutes == 45)
+```
+
+For a cost definition tied to the base graph, use `costFromBase`. For a road with a toll of 7, the return journey uses the same stored road descriptor.
 
 ```swift
 var roads = AdjacencyList()

@@ -54,3 +54,52 @@ struct GraphViewCostTests {
         #expect(filteredFare.costToExplore(road, roads.filtered()) == 11)
     }
 }
+
+@Test func storedValuesFollowTheVisibleEdgeAcrossViews() throws {
+    var roads = WeightedGraph<String, UInt> {
+        ("A", "B", 9)
+        ("A", "B", 3)
+    }
+    let express = try #require(roads.edges(from: "A", to: "B").first)
+    let open = roads.filterEdges { $0 == express }
+    let back = open.reversed().memoized().orderingOutgoingEdges { _, _ in false }
+    let walk = open.undirected()
+    #expect(back.costs(.value)[express] == 9)
+    for vertex in ["A", "B"] {
+        #expect(walk.outgoingEdges(of: vertex).map(walk.costs(.value)) == [9])
+    }
+    let known = try #require(open.bipartiteView())
+    #expect(known.costs(.value)[express] == 9)
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        let route = back.shortestPath(from: "B", to: "A", weight: .value)
+        #expect(route?.edges == [express])
+        #expect(walk.shortestDistance(from: "B", to: "A", using: .dijkstra(weight: .value)) == 9)
+    #endif
+    roads[express] = 12
+    #expect(roads.reversed().costs(.value)[express] == 12)
+    #expect(back.costs(.value)[express] == 9)
+}
+
+@Test func storedValueReadersProjectFieldsOnViews() throws {
+    struct Trip { let minutes: Int }
+    let trips = WeightedGraph<String, Trip> { ("A", "B", Trip(minutes: 7)) }
+    let inbound = trips.reversed().filterVertices { _ in true }
+    let edge = try #require(inbound.outgoingEdges(of: "B").first { _ in true })
+    #expect(inbound.costs(.value(\.minutes))[edge] == 7)
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        #expect(inbound.shortestDistance(from: "B", to: "A", using: .dijkstra(weight: .nonnegativeValue(\.minutes))) == 7)
+    #endif
+}
+
+@Test func computedPropertiesAndStoredEdgeValuesRemainIndependent() throws {
+    enum Fee: EdgeProperty, VertexProperty { static let defaultValue = 0 }
+    let roads = WeightedGraph<String, UInt> { ("A", "B", 8) }
+    let edge = try #require(roads.edge(from: "A", to: "B"))
+    let view = roads.withVertexProperty(for: Fee.self) { _, _ in 2 }
+        .withEdgeProperty(for: Fee.self) { _, _ in 3 }.reversed()
+    let properties = view[edge]
+    #expect(properties[Fee.self] == 3)
+    #expect(view["A"][Fee.self] == 2)
+    let fare = try view.withTaskCancellation { $0.costs(.value)[edge] }
+    #expect(fare == 8)
+}
