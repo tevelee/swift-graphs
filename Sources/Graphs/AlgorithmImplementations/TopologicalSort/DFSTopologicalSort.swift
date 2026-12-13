@@ -1,6 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    import OrderedCollections
-
     /// DFS-based algorithm for topological sorting.
     ///
     /// This algorithm uses depth-first search and processes vertices in reverse finish time order.
@@ -75,23 +73,6 @@
             }
         }
 
-        /// The color of a vertex in the algorithm.
-        @usableFromInline
-        enum Color: Sendable {
-            /// Undiscovered vertex.
-            case white
-            /// Discovered but not fully processed vertex.
-            case gray
-            /// Fully processed vertex.
-            case black
-        }
-
-        @usableFromInline
-        enum ColorProperty: VertexProperty {
-            @usableFromInline
-            static var defaultValue: Color { .white }
-        }
-
         /// Creates a new DFS topological sort algorithm.
         @inlinable
         public init() {}
@@ -107,112 +88,29 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> TopologicalSortResult<Graph.VertexDescriptor> {
-            var sortedVertices: [Vertex] = []
-            var hasCycle = false
-            var cycleVertices: [Vertex] = []
-            var propertyMap: DictionaryPropertyMap<Vertex, VertexPropertyValues> = graph.makeVertexPropertyMap()
-            let colorProperty: any VertexProperty<Color>.Type = ColorProperty.self
-
-            // Process all vertices to handle disconnected components
-            for vertex in graph.vertices() {
-                let color = propertyMap[vertex][colorProperty]
-                if color == .white {
-                    let (cycle, cycleNodes) = dfsVisit(
-                        from: vertex,
-                        in: graph,
-                        propertyMap: &propertyMap,
-                        colorProperty: colorProperty,
-                        sortedVertices: &sortedVertices,
-                        observation: observation
-                    )
-                    if cycle {
-                        hasCycle = true
-                        if cycleVertices.isEmpty { cycleVertices = cycleNodes }
+            let tracking = observation.map { downstream in
+                AlgorithmObservation<DepthFirstSearch<Graph>.Event> { event in
+                    switch event {
+                        case .vertexDiscovered(let vertex): downstream.receive(.vertexDiscovered(vertex))
+                        case .edgeExamined(let edge): downstream.receive(.edgeExamined(edge))
+                        case .treeEdgeTraversed(let edge): downstream.receive(.treeEdgeTraversed(edge))
+                        case .backEdgeTraversed(let edge): downstream.receive(.backEdgeDetected(edge))
+                        case .forwardEdgeTraversed(let edge): downstream.receive(.forwardEdgeTraversed(edge))
+                        case .crossEdgeTraversed(let edge): downstream.receive(.crossEdgeTraversed(edge))
+                        case .vertexFinished(let vertex): downstream.receive(.vertexFinished(vertex))
+                        case .vertexExamined: break
                     }
                 }
             }
 
-            if hasCycle {
-                observation?.receive(.cycleDetected(cycleVertices))
+            var cycle: [Vertex] = []
+            var order = graph.depthFirstFinishOrder(observation: tracking) { destination, path in
+                guard cycle.isEmpty, let start = path.lastIndex(where: { $0.vertex == destination }) else { return }
+                cycle = path[start...].map(\.vertex)
             }
-
-            // Vertices were appended in finish order; reverse to get topological order
-            sortedVertices.reverse()
-
-            return TopologicalSortResult(
-                sortedVertices: sortedVertices,
-                hasCycle: hasCycle,
-                cycleVertices: cycleVertices
-            )
-        }
-
-        @usableFromInline
-        func dfsVisit(
-            from vertex: Vertex,
-            in graph: Graph,
-            propertyMap: inout DictionaryPropertyMap<Vertex, VertexPropertyValues>,
-            colorProperty: any VertexProperty<Color>.Type,
-            sortedVertices: inout [Vertex],
-            observation: AlgorithmObservation<Event>?
-        ) -> (hasCycle: Bool, cycleVertices: [Vertex]) {
-            var hasCycle = false
-            var cycleVertices: [Vertex] = []
-            var stack: [Vertex] = []
-            // The gray vertices in discovery order, each with an edge to the next.
-            var path: [Vertex] = []
-
-            stack.push(vertex)
-
-            while !stack.isEmpty {
-                guard let current = stack.pop() else { break }
-                let color = propertyMap[current][colorProperty]
-
-                switch color {
-                    case .white:
-                        // Mark as discovered
-                        propertyMap[current][colorProperty] = .gray
-                        path.append(current)
-                        observation?.receive(.vertexDiscovered(current))
-
-                        // Push back for processing after neighbors
-                        stack.push(current)
-
-                        // Process all outgoing edges
-                        for edge in graph.outgoingEdges(of: current) {
-                            observation?.receive(.edgeExamined(edge))
-                            guard let destination = graph.destination(of: edge) else { continue }
-
-                            let destColor = propertyMap[destination][colorProperty]
-                            switch destColor {
-                                case .white:
-                                    observation?.receive(.treeEdgeTraversed(edge))
-                                    stack.push(destination)
-                                case .gray:
-                                    // Back edge detected - cycle found
-                                    observation?.receive(.backEdgeDetected(edge))
-                                    hasCycle = true
-                                    if cycleVertices.isEmpty, let start = path.lastIndex(of: destination) {
-                                        cycleVertices = Array(path[start...])
-                                    }
-                                case .black:
-                                    observation?.receive(.crossEdgeTraversed(edge))
-                            }
-                        }
-
-                    case .gray:
-                        // Mark as finished and add to sorted list
-                        propertyMap[current][colorProperty] = .black
-                        path.removeLast()
-                        observation?.receive(.vertexFinished(current))
-                        sortedVertices.append(current)  // Appended in finish order; reversed after all DFS visits
-
-                    case .black:
-                        // Already processed
-                        break
-                }
-            }
-
-            return (hasCycle, cycleVertices)
+            if !cycle.isEmpty { observation?.receive(.cycleDetected(cycle)) }
+            order.reverse()
+            return TopologicalSortResult(sortedVertices: order, hasCycle: !cycle.isEmpty, cycleVertices: cycle)
         }
     }
 
