@@ -10,14 +10,13 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
     /// Returns the edge count when the supplied breadth-first search yields the destination.
     /// An endpoint-only BFS stops at discovery. Observed searches run until they yield the destination.
-    /// A traversal policy may make the destination unreachable. A vertex is zero edges from itself.
+    /// The source has distance zero when visited. A zero discovery or expansion budget yields no distance.
     @inlinable
     public func unweightedDistance<Algorithm: SearchAlgorithm<Self>>(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
         using algorithm: Algorithm
     ) -> Int? where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
-        if source == destination { return 0 }
         if let bfs = algorithm as? BFSSearch<Self> {
             return shortestDistance(from: source, to: destination, using: bfs)
         }

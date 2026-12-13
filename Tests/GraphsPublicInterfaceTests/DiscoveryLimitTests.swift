@@ -102,3 +102,27 @@ import Testing
     #expect(Array(visits).isEmpty)
     #expect(found.isEmpty)
 }
+
+@Test func boundedSelfDistanceRequiresASourceVisit() {
+    var rows: [Int] = []
+    let graph = LazyIncidenceGraph { (v: Int) -> [Int] in
+        rows.append(v)
+        return [v + 1]
+    }
+    let bfs = BFSSearch<LazyIncidenceGraph<Int, SimpleEdge<Int>, LazyMapCollection<[Int], SimpleEdge<Int>>>>()
+    for limited in [bfs.stoppingAfterDiscovering(0), bfs.stoppingAfterExpanding(0)] {
+        var seen: [Int] = []
+        let observed = limited.observing(.vertexExamined) { seen.append($0) }
+        #expect(graph.unweightedDistance(from: 0, to: 0, using: limited) == nil)
+        #expect(graph.unweightedDistance(from: 0, to: 0, using: observed) == nil)
+        #expect(graph.shortestDistance(from: 0, to: 0, using: limited) == nil)
+        #expect(graph.shortestPath(from: 0, to: 0, using: limited) == nil)
+        #expect(graph.unweightedDistances(from: 0, using: limited).isEmpty)
+        #expect(graph.search(from: 0, using: limited).settledPaths()[0] == nil)
+        #expect(seen.isEmpty && rows.isEmpty)
+    }
+    #expect(graph.unweightedDistance(from: 0, to: 0, using: .bfs().stoppingAfterDiscovering(1)) == 0)
+    #expect(graph.unweightedDistance(from: 0, to: 0, using: .bfs()) == 0)
+    #expect(rows.isEmpty)
+    #expect(graph.unweightedDistance(from: 0, to: 0, using: .bfs().withinHops(0)) == 0)
+}
