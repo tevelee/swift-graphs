@@ -29,6 +29,35 @@
 
         // MARK: - Basic correctness
 
+        @Test func minimumIntegerUnitCostCanBeSentAndRerouted() throws {
+            var graph = AdjacencyList()
+            let s = graph.addVertex()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let t = graph.addVertex()
+            graph.addEdge(from: s, to: a)
+            let cheapEdge = graph.addEdge(from: a, to: b)
+            let cheap = try #require(cheapEdge)
+            graph.addEdge(from: b, to: t)
+            let alternateEdge = graph.addEdge(from: s, to: b)
+            let alternate = try #require(alternateEdge)
+            graph.addEdge(from: a, to: t)
+            let price = CostDefinition<G, Int> { edge, _ in
+                if edge == cheap { return .min }
+                return edge == alternate ? -1 : 0
+            }
+            let first = graph.minimumCostFlow(from: s, to: t, capacity: .uniform(1), unitCost: price, demand: 1)
+            #expect(first.totalCost == Int.min)
+            #expect(first.flow(through: cheap) == 1)
+
+            // The second path reaches b at -1 and returns to a at Int.max.
+            let both = graph.minimumCostFlow(from: s, to: t, capacity: .uniform(1), unitCost: price)
+            #expect(both.flowValue == 2)
+            #expect(both.totalCost == -1)
+            #expect(both.flow(through: cheap) == 0)
+            #expect(both.flow(through: alternate) == 1)
+        }
+
         @Test func singleEdge() {
             var graph = AdjacencyList()
             let s = graph.addVertex { $0.label = "s" }
