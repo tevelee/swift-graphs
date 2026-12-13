@@ -1,0 +1,25 @@
+import Graphs
+import Testing
+
+@Test func projectsSequencesThroughMaps() {
+    let costs = DictionaryPropertyMap([1: 4, 2: 2, 3: 1], defaultValue: 0)
+    let open = DictionaryPropertyMap([2: true], defaultValue: false)
+    let list = [1, 2, 3]
+    #expect(list.map(costs) == [4, 2, 1])
+    #expect(list.filter(open) == [2])
+    #expect(list.sorted(by: costs) == [3, 2, 1])
+    #expect(list.min(by: costs) == 3)
+    #expect(list.sum(of: costs) == 7)
+    #expect([Int]().sum(of: costs) == 0)
+}
+
+@Test func concatenatesKeyPathMapsFromDifferentElementTypes() {
+    // GraphProbe builds its worker registry from four different catalogs in one expression.
+    struct Entry<Kind> { let id: Int }
+    let a = [Entry<Int>(id: 1)]
+    let b = [Entry<Bool>(id: 2)]
+    let c = [Entry<String>(id: 3)]
+    let d = [Entry<Double>(id: 4)]
+    let ids = a.map(\.id) + b.map(\.id) + c.map(\.id) + d.map(\.id) + [5]
+    #expect(ids == [1, 2, 3, 4, 5])
+}

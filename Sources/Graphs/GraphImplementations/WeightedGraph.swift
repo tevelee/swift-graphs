@@ -1,0 +1,23 @@
+/// A keyed graph with values only on its edges.
+public typealias WeightedGraph<Key: Hashable, Weight> = KeyedGraph<Key, Void, Weight>
+
+extension KeyedGraph where VertexValue == Void {
+    /// Declares optional vertices first, then creates missing endpoints in encounter order.
+    /// Each tuple adds a distinct directed edge, including repeated endpoint pairs.
+    ///
+    /// ```swift
+    /// let roads = WeightedGraph<String, UInt>(vertices: ["Island"]) {
+    ///     ("SF", "LA", 380)
+    ///     ("SF", "Vegas", 570)
+    /// }
+    /// ```
+    public init(vertices: [Key] = [], @ArrayBuilder<(Key, Key, EdgeValue)> edges: () -> [(Key, Key, EdgeValue)]) {
+        self.init()
+        for vertex in vertices { self[vertex] = () }
+        for (source, destination, value) in edges() {
+            if !contains(vertex: source) { self[source] = () }
+            if !contains(vertex: destination) { self[destination] = () }
+            addEdge(from: source, to: destination, value: value)
+        }
+    }
+}

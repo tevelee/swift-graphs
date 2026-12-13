@@ -70,6 +70,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | File                    | Family                              | Algorithms                              |
 |-------------------------|-------------------------------------|-----------------------------------------|
 | `ShortestPath.swift`    | Single-source / single-pair         | Dijkstra, BidirectionalDijkstra, BellmanFord, SPFA |
+| `DijkstraMemoization.swift` | Repeated distance queries | Uncached, cold, warm and capacity-one Dijkstra result maps |
 | `AllPairs.swift`        | All-pairs shortest paths            | FloydWarshall, Johnson                  |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
@@ -83,6 +84,29 @@ Benchmarks are grouped by algorithm family. Names follow
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
 (BellmanFord, Betweenness, FloydWarshall) so the full suite runs in
 single-digit minutes.
+
+### Dijkstra memoization
+
+```sh
+swift package --package-path Benchmarks benchmark --benchmark-build-configuration debug --filter '.*DijkstraMemoization.*'
+```
+
+Each sample answers **eight distance queries** on the same seeded 1,000-vertex
+graph. For each of four destinations, the queries alternate between two
+sources. The property map caches a complete single-source result per source,
+so a new destination can reuse an earlier search.
+
+| Case | Cache at the start of each sample | Timed Dijkstra runs | Cache hits |
+|------|-----------------------------------|---------------------|------------|
+| `uncached` | No cache | 8 | 0 |
+| `cold` | Empty, unbounded | 2 | 6 |
+| `warm` | Both sources cached | 0 | 8 |
+| `lru-1` | Empty, holds one source | 8 | 0 |
+
+Timing excludes graph construction, cache creation and warm-cache priming.
+Compare `cold` with `uncached` for the cost of the whole batch including the
+first two searches. The `warm` case measures lookups only. With `lru-1`,
+each switch evicts the source needed next.
 
 ## Baselines and regression detection
 

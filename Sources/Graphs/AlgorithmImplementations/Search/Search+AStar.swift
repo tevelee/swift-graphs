@@ -64,7 +64,8 @@
         public typealias Weight = EdgeWeight.Distance
         public typealias Event = AStar<Graph, EdgeWeight, HScore, FScore>.Event
 
-        public let edgeWeight: CostDefinition<Graph, EdgeWeight>
+        public var edgeWeight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
+        @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
         public let heuristic: Heuristic<Graph, HScore>
         public let calculateTotalCost: (Weight, HScore) -> FScore
 
@@ -74,7 +75,7 @@
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight, HScore) -> FScore
         ) {
-            self.edgeWeight = edgeWeight
+            self.configuration = .init(edgeWeight)
             self.heuristic = heuristic
             self.calculateTotalCost = calculateTotalCost
         }
@@ -85,13 +86,15 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ObservedAlgorithm<AStar<Graph, EdgeWeight, HScore, FScore>> {
-            AStar(
+            var search = AStar(
                 on: graph,
                 from: source,
                 edgeWeight: edgeWeight,
                 heuristic: heuristic,
                 calculateTotalCost: calculateTotalCost
-            ).observing { event in observation?.receive(event) }
+            )
+            search.configuration = configuration
+            return search.observing { event in observation?.receive(event) }
         }
     }
 

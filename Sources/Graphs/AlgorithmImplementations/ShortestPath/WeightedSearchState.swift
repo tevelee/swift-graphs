@@ -74,6 +74,21 @@
         static func vertexFinished(_ vertex: Vertex) -> Self
     }
 
+    /// Settings copied from a lazy weighted strategy into each fresh iterator.
+    @usableFromInline
+    struct WeightedSearchConfiguration<G: IncidenceGraph, EdgeWeight: NonnegativeWeight> {
+        @usableFromInline var policy: TraversalPolicy<G.VertexDescriptor>?
+        @usableFromInline let weight: CostDefinition<G, EdgeWeight>
+        @usableFromInline var maximumCost: EdgeWeight.Distance?
+
+        @inlinable
+        init(_ weight: CostDefinition<G, EdgeWeight>) {
+            self.weight = weight
+        }
+
+        @usableFromInline var expansions = SearchBudget()
+    }
+
     /// The queue and relaxation state for a single lazy, nonnegative-weight search.
     @usableFromInline
     struct WeightedSearchState<G: IncidenceGraph, EdgeWeight: NonnegativeWeight>
@@ -82,7 +97,7 @@
 
         @usableFromInline let graph: G
         @usableFromInline let source: G.VertexDescriptor
-        @usableFromInline let weight: CostDefinition<G, EdgeWeight>
+        @usableFromInline var configuration: WeightedSearchConfiguration<G, EdgeWeight>
         @usableFromInline var queue = PriorityQueue<Dijkstra<G, EdgeWeight>.PriorityItem>()
         @usableFromInline var settled = Set<G.VertexDescriptor>()
         @usableFromInline var labels = WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
@@ -91,7 +106,7 @@
         init(graph: G, source: G.VertexDescriptor, weight: CostDefinition<G, EdgeWeight>, initialDistance: Weight = .zero) {
             self.graph = graph
             self.source = source
-            self.weight = weight
+            self.configuration = .init(weight)
             labels.record(initialDistance, at: source)
             queue.enqueue(.init(vertex: source, cost: .finite(initialDistance)))
         }
@@ -102,6 +117,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> G.VertexDescriptor?
         where Event.Vertex == G.VertexDescriptor, Event.Edge == G.EdgeDescriptor, Event.Weight == Weight {
+            guard configuration.expansions.take() else { return nil }
             while let item = queue.dequeue() {
                 guard !settled.contains(item.vertex) else { continue }
                 if skippingSettledDestinations && item.cost != labels.distance(to: item.vertex) { continue }
@@ -112,7 +128,15 @@
                     guard let next = graph.destination(of: edge) else { continue }
                     if skippingSettledDestinations && settled.contains(next) { continue }
 
-                    let cost = item.cost.addingNonnegative(weight.costToExplore(edge, graph).distance)
+                    if let policy = configuration.policy, !policy.allows(item.vertex, next) {
+                        observation?.receive(.edgeNotRelaxed(edge))
+                        continue
+                    }
+                    let cost = item.cost.addingNonnegative(configuration.weight.costToExplore(edge, graph).distance)
+                    if let maximumCost = configuration.maximumCost, cost > .finite(maximumCost) {
+                        observation?.receive(.edgeNotRelaxed(edge))
+                        continue
+                    }
                     if cost < labels.distance(to: next), case .finite(let value) = cost {
                         labels.record(value, at: next, via: edge)
                         queue.enqueue(.init(vertex: next, cost: cost))

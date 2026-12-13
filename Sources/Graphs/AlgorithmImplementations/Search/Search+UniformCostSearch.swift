@@ -38,14 +38,15 @@
         public typealias Event = UniformCostSearch<Graph, EdgeWeight>.Event
 
         /// The cost definition for edge weights.
-        public let edgeWeight: CostDefinition<Graph, EdgeWeight>
+        public var edgeWeight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
+        @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
 
         /// Creates a new uniform cost search algorithm.
         ///
         /// - Parameter edgeWeight: The cost definition for edge weights.
         @inlinable
         public init(edgeWeight: CostDefinition<Graph, EdgeWeight>) {
-            self.edgeWeight = edgeWeight
+            self.configuration = .init(edgeWeight)
         }
 
         /// Performs a uniform cost search from the source vertex.
@@ -61,8 +62,9 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ObservedAlgorithm<UniformCostSearch<Graph, EdgeWeight>> {
-            UniformCostSearch(on: graph, from: source, edgeWeight: edgeWeight)
-                .observing { event in observation?.receive(event) }
+            var search = UniformCostSearch(on: graph, from: source, edgeWeight: edgeWeight)
+            search.configuration = configuration
+            return search.observing { event in observation?.receive(event) }
         }
     }
 

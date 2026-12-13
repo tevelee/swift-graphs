@@ -13,7 +13,7 @@ let benchmarks: @Sendable () -> Void = {
             .cpuTotal,
             .mallocCountTotal,
             .peakMemoryResident,
-            .throughput
+            .throughput,
         ],
         warmupIterations: 2,
         scalingFactor: .one,
@@ -22,6 +22,7 @@ let benchmarks: @Sendable () -> Void = {
     )
 
     registerShortestPathBenchmarks()
+    registerDijkstraMemoizationBenchmarks()
     registerAllPairsBenchmarks()
     registerMinimumCostFlowBenchmarks()
     registerTraversalBenchmarks()

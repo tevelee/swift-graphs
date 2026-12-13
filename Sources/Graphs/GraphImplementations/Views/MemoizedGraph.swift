@@ -1,3 +1,5 @@
+import OrderedCollections
+
 /// A graph wrapper that caches each vertex's edge computation on first access.
 ///
 /// Unlike `CacheInOutEdges` (which eagerly pre-populates at initialisation), `MemoizedGraph`
@@ -18,7 +20,27 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline var outgoing: [Base.VertexDescriptor: [Base.EdgeDescriptor]] = [:]
         @usableFromInline var incoming: [Base.VertexDescriptor: [Base.EdgeDescriptor]] = [:]
         @usableFromInline var adjacent: [Base.VertexDescriptor: [Base.VertexDescriptor]] = [:]
-        @inlinable init() {}
+        @usableFromInline let capacity: Int?
+        @usableFromInline var recency: OrderedSet<Base.VertexDescriptor> = []
+
+        @inlinable init(capacity: Int? = nil) {
+            if let capacity { precondition(capacity >= 0) }
+            self.capacity = capacity
+        }
+
+        // All representations of one vertex age together. Unbounded caches skip bookkeeping.
+        @usableFromInline
+        func touch(_ vertex: Base.VertexDescriptor) {
+            guard let capacity, capacity > 0 else { return }
+            recency.remove(vertex)
+            recency.append(vertex)
+            if recency.count > capacity {
+                let expired = recency.removeFirst()
+                outgoing[expired] = nil
+                incoming[expired] = nil
+                adjacent[expired] = nil
+            }
+        }
     }
 
     @usableFromInline
@@ -31,12 +53,18 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         self.cache = Cache()
     }
 
+    fileprivate init(_ base: Base, capacity: Int) {
+        self.base = base
+        self.cache = Cache(capacity: capacity)
+    }
+
     /// Clears cached edges and adjacent vertices, forcing recomputation on the next access.
     @inlinable
     public func invalidate() {
         cache.outgoing.removeAll()
         cache.incoming.removeAll()
         cache.adjacent.removeAll()
+        cache.recency.removeAll()
     }
 }
 
@@ -54,9 +82,16 @@ extension MemoizedGraph: IncidenceGraph {
 
     @inlinable
     public func outgoingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
-        if let hit = cache.outgoing[vertex] { return hit }
+        if base.hasRunOut { return [] }
+        if let hit = cache.outgoing[vertex] {
+            cache.touch(vertex)
+            return hit
+        }
         let edges = Array(base.outgoingEdges(of: vertex))
-        cache.outgoing[vertex] = edges
+        if cache.capacity != 0 && !base.hasRunOut {
+            cache.touch(vertex)
+            cache.outgoing[vertex] = edges
+        }
         return edges
     }
 
@@ -83,9 +118,16 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
 
     @inlinable
     public func incomingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
-        if let hit = cache.incoming[vertex] { return hit }
+        if base.hasRunOut { return [] }
+        if let hit = cache.incoming[vertex] {
+            cache.touch(vertex)
+            return hit
+        }
         let edges = Array(base.incomingEdges(of: vertex))
-        cache.incoming[vertex] = edges
+        if cache.capacity != 0 && !base.hasRunOut {
+            cache.touch(vertex)
+            cache.incoming[vertex] = edges
+        }
         return edges
     }
 
@@ -128,14 +170,21 @@ extension MemoizedGraph: AdjacencyGraph {
     /// For bases without direct adjacency access, returns the destinations of cached outgoing edges.
     @inlinable
     public func adjacentVertices(of vertex: Base.VertexDescriptor) -> [Base.VertexDescriptor] {
-        if let hit = cache.adjacent[vertex] { return hit }
+        if base.hasRunOut { return [] }
+        if let hit = cache.adjacent[vertex] {
+            cache.touch(vertex)
+            return hit
+        }
         // Open the base's optional conformance on runtimes predating constrained existential casts.
         func neighbors<G: AdjacencyGraph>(_ graph: G) -> [VertexDescriptor]? {
             guard let query = vertex as? G.VertexDescriptor else { return nil }
             return Array(graph.adjacentVertices(of: query)) as? [VertexDescriptor]
         }
         if let graph = base as? any AdjacencyGraph, let vertices = neighbors(graph) {
-            cache.adjacent[vertex] = vertices
+            if cache.capacity != 0 && !base.hasRunOut {
+                cache.touch(vertex)
+                cache.adjacent[vertex] = vertices
+            }
             return vertices
         }
         return outgoingEdges(of: vertex).compactMap { destination(of: $0) }
@@ -170,6 +219,13 @@ extension MemoizedGraph: EdgePropertyGraph where Base: EdgePropertyGraph {
 // MARK: - Factory
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Retains rows for at most this many vertices. Zero disables caching.
+    /// Evicts the least recently accessed vertex, including all its representations.
+    /// Recency updates can take linear time in the capacity.
+    public func memoized(capacity: Int) -> MemoizedGraph<Self> {
+        MemoizedGraph(self, capacity: capacity)
+    }
+
     /// Returns a memoized view of this graph that caches each vertex's outgoing edges on first
     /// access, so repeated queries for the same vertex skip the underlying computation.
     @inlinable

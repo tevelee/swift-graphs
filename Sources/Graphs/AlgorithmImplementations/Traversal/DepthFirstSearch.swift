@@ -179,6 +179,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     let observation: AlgorithmObservation<Event>?
     @usableFromInline
     let shouldTraverse: ((TraversalCandidate) -> Bool)?
+    @usableFromInline var vertexLimit: Int?
 
     /// Creates a new depth-first search algorithm instance.
     ///
@@ -213,7 +214,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     @inlinable
     public func allowingTraversal(_ predicate: @escaping (TraversalCandidate) -> Bool) -> Self {
         let earlier = shouldTraverse
-        return .init(
+        var copy = Self(
             on: graph,
             from: source,
             observation: observation,
@@ -221,6 +222,8 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                 (earlier?(candidate) ?? true) && predicate(candidate)
             }
         )
+        copy.vertexLimit = vertexLimit
+        return copy
     }
 
     /// Creates an iterator for the depth-first search.
@@ -230,7 +233,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     @inlinable
     public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
         let combined = self.observation.map { $0.followed(by: observation) } ?? observation
-        return Iterator(graph: graph, source: source, observation: combined, shouldTraverse: shouldTraverse)
+        var iterator = Iterator(graph: graph, source: source, observation: combined, shouldTraverse: shouldTraverse)
+        iterator.forest.vertexLimit = vertexLimit
+        return iterator
     }
 
     /// One pass over a sequence of roots. A parent resumes its outgoing edges
@@ -267,6 +272,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         @usableFromInline var visits = SparsePropertyMap<Vertex, Visit>()
         @usableFromInline var stack: [DFSFrame] = []
         @usableFromInline var pendingRoot: Vertex?
+        @usableFromInline var vertexLimit: Int?
         @usableFromInline var time: UInt = 0
 
         @inlinable
@@ -303,6 +309,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             until stop: (Edge) -> Bool = { _ in false },
             allowing: (Vertex, Vertex, Edge) -> Bool
         ) -> Step? {
+            guard vertexLimit != 0 else { return nil }
             if let root = pendingRoot {
                 pendingRoot = nil
                 return discover(root, via: nil)
@@ -310,7 +317,8 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
 
             while let index = stack.indices.last {
                 let vertex = stack[index].vertex
-                if stack[index].isFirstVisit {
+                let exhausted = vertexLimit == visits.values.count
+                if !exhausted && stack[index].isFirstVisit {
                     stack[index].isFirstVisit = false
                     let outgoing = graph.outgoingEdges(of: vertex)
                     if let observation {
@@ -328,7 +336,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                     }
                 }
 
-                let nextEdge = observation == nil ? stack[index].edges?.next() : stack[index].examinedEdges?.next()
+                let nextEdge = exhausted ? nil : (observation == nil ? stack[index].edges?.next() : stack[index].examinedEdges?.next())
                 guard let edge = nextEdge else {
                     time += 1
                     visits[vertex] = .finished(discoveryTime: stack.removeLast().discoveryTime)

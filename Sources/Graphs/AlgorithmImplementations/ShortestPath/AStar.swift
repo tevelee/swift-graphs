@@ -139,7 +139,7 @@
         @usableFromInline
         let source: Vertex
         @usableFromInline
-        let edgeWeight: CostDefinition<Graph, EdgeWeight>
+        var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
         @usableFromInline
         let heuristic: Heuristic<Graph, HScore>
         @usableFromInline
@@ -155,7 +155,7 @@
         ) {
             self.graph = graph
             self.source = source
-            self.edgeWeight = edgeWeight
+            self.configuration = .init(edgeWeight)
             self.heuristic = heuristic
             self.calculateTotalCost = { gScore, hScore in
                 switch gScore {
@@ -170,14 +170,16 @@
 
         @inlinable
         public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
-            Iterator(
+            var iterator = Iterator(
                 graph: graph,
                 source: source,
-                edgeWeight: edgeWeight,
+                edgeWeight: configuration.weight,
                 heuristic: heuristic,
                 calculateTotalCost: calculateTotalCost,
                 observation: observation
             )
+            iterator.configuration = configuration
+            return iterator
         }
 
         /// An iterator for A* search results.
@@ -192,7 +194,7 @@
             @usableFromInline
             let source: Vertex
             @usableFromInline
-            let edgeWeight: CostDefinition<Graph, EdgeWeight>
+            var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
             @usableFromInline
             let heuristic: Heuristic<Graph, HScore>
             @usableFromInline
@@ -218,7 +220,7 @@
             ) {
                 self.graph = graph
                 self.source = source
-                self.edgeWeight = edgeWeight
+                self.configuration = .init(edgeWeight)
                 self.heuristic = heuristic
                 self.calculateTotalCost = calculateTotalCost
                 self.observation = observation
@@ -232,6 +234,7 @@
 
             @inlinable
             public mutating func next() -> Result? {
+                guard configuration.expansions.take() else { return nil }
                 // Find next valid vertex to process
                 var current: Vertex?
                 while let popped = queue.dequeue() {
@@ -254,9 +257,18 @@
 
                     guard let neighbor = graph.destination(of: edge) else { continue }
 
-                    let weight = edgeWeight.costToExplore(edge, graph).distance
+                    if let policy = configuration.policy, !policy.allows(current, neighbor) {
+                        observation?.receive(.edgeNotRelaxed(edge))
+                        continue
+                    }
+                    let weight = configuration.weight.costToExplore(edge, graph).distance
                     let tentativeG = currentG.addingNonnegative(weight)
 
+                    // The priority may use a different type and need not be a lower bound.
+                    if let maximumCost = configuration.maximumCost, tentativeG > .finite(maximumCost) {
+                        observation?.receive(.edgeNotRelaxed(edge))
+                        continue
+                    }
                     let neighborG = labels.distance(to: neighbor)
                     if tentativeG < neighborG {
                         guard case .finite(let newCost) = tentativeG else {

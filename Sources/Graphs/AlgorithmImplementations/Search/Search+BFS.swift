@@ -30,7 +30,11 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
         }
     }
 
-    @usableFromInline let policy: TraversalPolicy?
+    @usableFromInline var policy: TraversalPolicy?
+    @usableFromInline var discoveryLimit: Int?
+    @usableFromInline var expansions = SearchBudget()
+
+    @inlinable var hasBudget: Bool { discoveryLimit != nil || expansions.remaining != nil }
 
     /// Creates a new BFS search algorithm.
     @inlinable
@@ -38,8 +42,10 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
         self.policy = nil
     }
 
-    @inlinable init(policy: TraversalPolicy) {
-        self.policy = policy
+    @inlinable func replacingPolicy(_ policy: TraversalPolicy) -> Self {
+        var copy = self
+        copy.policy = policy
+        return copy
     }
 
     /// Allows steps according to their source and destination, in that order.
@@ -49,8 +55,8 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
         _ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool
     ) -> Self {
         switch policy {
-            case nil: return .init(policy: .endpoints(predicate))
-            case .endpoints(let earlier): return .init(policy: .endpoints { earlier($0, $1) && predicate($0, $1) })
+            case nil: return replacingPolicy(.endpoints(predicate))
+            case .endpoints(let earlier): return replacingPolicy(.endpoints { earlier($0, $1) && predicate($0, $1) })
             case .contextual: return allowingTraversal { predicate($0.from, $0.to) }
         }
     }
@@ -61,8 +67,8 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
     public func allowingTraversal(
         _ predicate: @escaping (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
-        guard let earlier = policy?.allowsCandidate else { return .init(policy: .contextual(predicate)) }
-        return .init(policy: .contextual { earlier($0) && predicate($0) })
+        guard let earlier = policy?.allowsCandidate else { return replacingPolicy(.contextual(predicate)) }
+        return replacingPolicy(.contextual { earlier($0) && predicate($0) })
     }
 
     /// Performs a breadth-first search from the source vertex.
@@ -78,12 +84,15 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> BreadthFirstSearch<Graph> {
-        BreadthFirstSearch(
+        var search = BreadthFirstSearch(
             on: graph,
             from: source,
             observation: observation,
             shouldTraverse: policy?.allowsCandidate
         )
+        search.discoveryLimit = discoveryLimit
+        search.expansions = expansions
+        return search
     }
 }
 

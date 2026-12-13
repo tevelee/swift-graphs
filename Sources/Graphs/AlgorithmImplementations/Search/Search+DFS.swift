@@ -18,7 +18,7 @@ public struct DFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
     public typealias Event = DepthFirstSearch<Graph>.Event
 
     @usableFromInline
-    let shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
+    var shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
 
     /// Creates a new DFS search algorithm.
     @inlinable
@@ -26,20 +26,18 @@ public struct DFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
         self.shouldTraverse = nil
     }
 
-    @inlinable
-    init(shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?) {
-        self.shouldTraverse = shouldTraverse
-    }
+    @usableFromInline var vertexLimit: Int?
 
     /// Adds a policy that decides whether candidate tree edges may be traversed.
     @inlinable
     public func allowingTraversal(
         _ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
-        let earlier = shouldTraverse
-        return .init { candidate in
-            (earlier?(candidate) ?? true) && predicate(candidate)
+        var copy = self
+        copy.shouldTraverse = { candidate in
+            (shouldTraverse?(candidate) ?? true) && predicate(candidate)
         }
+        return copy
     }
 
     /// Performs a depth-first search from the source vertex.
@@ -55,12 +53,14 @@ public struct DFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> DepthFirstSearch<Graph> {
-        DepthFirstSearch(
+        var search = DepthFirstSearch(
             on: graph,
             from: source,
             observation: observation,
             shouldTraverse: shouldTraverse
         )
+        search.vertexLimit = vertexLimit
+        return search
     }
 }
 

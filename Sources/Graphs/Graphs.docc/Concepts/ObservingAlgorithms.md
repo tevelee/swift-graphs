@@ -87,6 +87,27 @@ let visits = graph.search(from: source, using: restricted)
 Repeated traversal policies are evaluated in attachment order with veto
 semantics. Evaluation stops at the first `false` result.
 
+### Reusing endpoint policies
+
+A `TraversalPolicy` checks the current vertex and proposed destination. A rejected
+step leaves other routes to the same destination available. The initial source
+does not need to pass the predicate.
+
+```swift
+let rules = TraversalPolicy<String>.excluding(["Closed"]).allowing { from, to in
+    from != "Park" || to != "Market"
+}
+let nearby = roads.search(from: "Home", using: .bfs().applying(rules).withinHops(3))
+let route = roads.search(from: "Home", using: .dijkstra(weight: .unit).applying(rules))
+```
+
+BFS bounds the number of hops along a shortest allowed route. For DFS,
+`withinDepth(_:)` caps the depth of the current search tree. A finished vertex
+stays finished even if a shorter route appears later. Use
+`depthLimitedDFS(maxDepth:)` for a traversal that revisits such vertices.
+Dijkstra, uniform-cost search and A* check endpoint policies before evaluating
+an edge weight. Observers see rejected candidates as unrelaxed edges.
+
 ## Lazy algorithms
 
 Search sequences publish events only after iteration begins. Creating an
@@ -104,6 +125,14 @@ let search = BreadthFirstSearch(on: graph, from: source)
 var iterator = search.makeIterator()
 _ = iterator.next() // Publishes only the events needed for this result.
 ```
+
+### Limiting accumulated cost
+
+Use `withinCost(_:)` on lazy Dijkstra, uniform-cost and A* searches.
+An edge that would exceed the limit emits `edgeNotRelaxed` and leaves the
+destination eligible for a cheaper route. A path at the limit can still
+continue across zero-cost edges. A* checks the distance already traveled
+before computing the candidate's heuristic or queue priority.
 
 ## Event contracts
 
@@ -172,3 +201,18 @@ Every conforming strategy can now use `counter.observing { print($0) }.count(in:
 - <doc:AlgorithmInterfaces>
 - <doc:Architecture>
 - <doc:AddingAnAlgorithm>
+
+## Bounding search work
+
+`stoppingAfterDiscovering(_:)` counts the source and each newly accepted vertex.
+BFS finishes the queued vertices without asking for more edges. DFS finishes
+its active stack in the requested order.
+
+`stoppingAfterExpanding(_:)` counts vertex examinations. BFS can discover more
+vertices than it examines. DFS examines vertices on discovery, so the two
+limits coincide. Dijkstra, uniform-cost search and A* ignore stale queue
+entries. A* charges a new examination when a cheaper route reopens a vertex.
+
+Each iterator starts with a fresh budget. Repeated limits take the smaller
+value. Zero yields no visits. An exhausted budget can leave reachable vertices
+unvisited, so a missing result does not prove that no path exists.

@@ -160,6 +160,9 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
     @usableFromInline
     let shouldTraverse: ((TraversalCandidate) -> Bool)?
 
+    @usableFromInline var discoveryLimit: Int?
+    @usableFromInline var expansions = SearchBudget()
+
     /// Creates a new breadth-first search algorithm instance.
     ///
     /// - Parameters:
@@ -198,7 +201,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         _ predicate: @escaping (TraversalCandidate) -> Bool
     ) -> Self {
         let earlier = shouldTraverse
-        return .init(
+        var copy = Self(
             on: graph,
             from: source,
             observation: observation,
@@ -206,6 +209,9 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                 (earlier?(candidate) ?? true) && predicate(candidate)
             }
         )
+        copy.discoveryLimit = discoveryLimit
+        copy.expansions = expansions
+        return copy
     }
 
     /// Creates an iterator for the breadth-first search.
@@ -215,7 +221,11 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
     @inlinable
     public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
         let combined = self.observation.map { $0.followed(by: observation) } ?? observation
-        return Iterator(graph: graph, source: source, observation: combined, shouldTraverse: shouldTraverse)
+        let empty = discoveryLimit == 0 || expansions.remaining == 0
+        var iterator = Iterator(graph: graph, source: source, observation: empty ? nil : combined, shouldTraverse: shouldTraverse)
+        iterator.discoveryLimit = discoveryLimit
+        iterator.expansions = expansions
+        return iterator
     }
 
     /// An iterator for breadth-first search.
@@ -232,6 +242,8 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         var queue: Deque<Vertex> = []
 
         @usableFromInline var discoveries = Discoveries()
+        @usableFromInline var discoveryLimit: Int?
+        @usableFromInline var expansions = SearchBudget()
 
         /// Creates a new iterator.
         ///
@@ -260,7 +272,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         /// The next queued vertex already has a shortest predecessor chain. Avoid asking
         /// a lazy graph for its successors when no observer needs the final visit.
         mutating func firstPath(until isGoal: (Vertex) -> Bool) -> Path<Vertex, Edge>? {
-            while let vertex = queue.first {
+            while discoveryLimit != 0, expansions.remaining != 0, let vertex = queue.first {
                 if observation != nil { _ = next() }
                 if isGoal(vertex) {
                     return Path(from: source, to: vertex, in: graph, limit: discoveries.vertices.count) {
@@ -277,7 +289,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         /// - Returns: The next result, or `nil` if the search is complete.
         @inlinable
         public mutating func next() -> Result? {
-            guard let current = queue.dequeue() else {
+            guard discoveryLimit != 0, expansions.take(), let current = queue.dequeue() else {
                 return nil
             }
 
@@ -285,36 +297,39 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
             var currentDiscovery = discoveries.vertices[current]!
             let nextDepth = currentDiscovery.depth + 1
-            for edge in graph.outgoingEdges(of: current) {
-                observation?.receive(.edgeExamined(edge))
+            if discoveryLimit == nil || discoveries.vertices.count != discoveryLimit {
+                expansion: for edge in graph.outgoingEdges(of: current) {
+                    observation?.receive(.edgeExamined(edge))
 
-                guard let destination = graph.destination(of: edge) else { continue }
+                    guard let destination = graph.destination(of: edge) else { continue }
 
-                let destinationColor: Color = discoveries.vertices[destination]?.color ?? .white
+                    let destinationColor: Color = discoveries.vertices[destination]?.color ?? .white
 
-                switch destinationColor {
-                    case .white:
-                        // Tree edge - first time discovering this vertex
-                        if let shouldTraverse {
-                            let context = Result(
-                                source: source,
-                                currentVertex: current,
-                                discoveries: discoveries
-                            )
-                            guard shouldTraverse(.init(from: current, to: destination, via: edge, context: context)) else { continue }
-                        }
-                        discoveries.vertices[destination] = Discovery(depth: nextDepth, predecessor: edge)
-                        observation?.receive(.vertexDiscovered(destination))
-                        queue.enqueue(destination)
-                        observation?.receive(.treeEdgeTraversed(edge))
-                    case .gray:
-                        // Non-tree edge to an in-progress vertex
-                        observation?.receive(.grayTargetEdgeTraversed(edge))
-                        observation?.receive(.nonTreeEdgeTraversed(edge))
-                    case .black:
-                        // Non-tree edge to a finished vertex
-                        observation?.receive(.blackTargetEdgeTraversed(edge))
-                        observation?.receive(.nonTreeEdgeTraversed(edge))
+                    switch destinationColor {
+                        case .white:
+                            // Tree edge - first time discovering this vertex
+                            if let shouldTraverse {
+                                let context = Result(
+                                    source: source,
+                                    currentVertex: current,
+                                    discoveries: discoveries
+                                )
+                                guard shouldTraverse(.init(from: current, to: destination, via: edge, context: context)) else { continue }
+                            }
+                            discoveries.vertices[destination] = Discovery(depth: nextDepth, predecessor: edge)
+                            observation?.receive(.vertexDiscovered(destination))
+                            queue.enqueue(destination)
+                            observation?.receive(.treeEdgeTraversed(edge))
+                            if let discoveryLimit, discoveries.vertices.count == discoveryLimit { break expansion }
+                        case .gray:
+                            // Non-tree edge to an in-progress vertex
+                            observation?.receive(.grayTargetEdgeTraversed(edge))
+                            observation?.receive(.nonTreeEdgeTraversed(edge))
+                        case .black:
+                            // Non-tree edge to a finished vertex
+                            observation?.receive(.blackTargetEdgeTraversed(edge))
+                            observation?.receive(.nonTreeEdgeTraversed(edge))
+                    }
                 }
             }
 

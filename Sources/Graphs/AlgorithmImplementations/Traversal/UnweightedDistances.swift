@@ -230,7 +230,7 @@ extension BFSSearch: ShortestDistanceAlgorithm {
             return graph.recordDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances, allowingStep: allowingStep, until: isGoal)
         }
 
-        if observation == nil {
+        if observation == nil && !hasBudget {
             switch policy {
                 case nil: return distance { _, _ in true }
                 case .endpoints(let allows): return distance(allowingStep: allows)
@@ -275,7 +275,7 @@ extension BFSSearch: ShortestDistancesAlgorithm {
         storingIn distances: inout Map,
         observation: AlgorithmObservation<Event>?
     ) {
-        if observation == nil {
+        if observation == nil && !hasBudget {
             switch policy {
                 case nil: return graph.unweightedDistances(from: source, storingIn: &distances)
                 case .endpoints(let allows):
