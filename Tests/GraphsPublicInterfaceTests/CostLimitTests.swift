@@ -64,4 +64,50 @@ import Testing
         #expect(uniform.map(\.currentVertex) == [0, 1, 2])
         #expect(informed.map(\.currentVertex) == [0, 1, 2])
     }
+
+    @Test func goalQueriesKeepLimitsPoliciesAndObservations() {
+        var expanded: [Int] = []
+        let graph = LazyIncidenceGraph { (v: Int) -> [Int] in
+            expanded.append(v)
+            return [[1, 2, 3], [4], [], [], []][v]
+        }
+        var seen: [Int] = []
+        var priced: [Int] = []
+        func price(_ edge: SimpleEdge<Int>) -> UInt {
+            priced.append(edge.destination)
+            return edge.source == 1 ? 0 : (edge.destination == 2 ? 4 : 3)
+        }
+        let cost = graph.shortestDistance(
+            from: 0,
+            to: 4,
+            using: .dijkstra(weight: .edge(price))
+                .excluding([3]).withinCost(3).withinCost(5).observing(.vertexExamined) { seen.append($0) }
+        )
+        #expect(cost == 3)
+        #expect(expanded == [0, 1, 4] && seen == expanded)
+        #expect(priced == [1, 2, 4])
+        expanded.removeAll()
+        let missing = graph.shortestPath(from: 0, until: { $0 == 4 }, using: .dijkstra(weight: .unit).withinCost(1))
+        #expect(missing == nil && !expanded.contains(4))
+        let allowed = graph.shortestPath(from: 0, to: 4, using: .aStar(weight: .unit, heuristic: .uniform(0)).withinCost(2))
+        #expect(allowed?.vertices == [0, 1, 4])
+        #expect(graph.shortestDistance(from: 0, until: { $0 == 4 }, using: .aStar(weight: .unit, heuristic: .uniform(0)).withinCost(1)) == nil)
+    }
+
+    @Test func configuredDijkstraAgreesAcrossSavedAndDirectQueries() {
+        let graph = WeightedGraph<Int, UInt> {
+            (0, 1, 3)
+            (1, 2, 0)
+            (0, 3, 1)
+            (2, 4, 1)
+        }
+        let base = DijkstraShortestPathAlgorithm<WeightedGraph<Int, UInt>, UInt>(weight: .value)
+        let limited = base.withinCost(3).excluding([3])
+        #expect(graph.shortestDistances(from: 0, using: limited) == [0: 0, 1: 3, 2: 3])
+        let paths = graph.shortestPaths(from: 0, using: limited)
+        #expect(paths.distance(to: 3) == .infinite && paths.distance(to: 4) == .infinite)
+        #expect(paths.path(to: 2, in: graph)?.vertices == [0, 1, 2])
+        #expect(graph.shortestDistance(from: 0, to: 4, using: limited) == nil)
+        #expect(graph.shortestDistance(from: 0, to: 4, using: base) == 4)
+    }
 #endif

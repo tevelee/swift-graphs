@@ -257,28 +257,14 @@
 
                     guard let neighbor = graph.destination(of: edge) else { continue }
 
-                    if let policy = configuration.policy, !policy.allows(current, neighbor) {
-                        observation?.receive(.edgeNotRelaxed(edge))
-                        continue
-                    }
-                    let weight = configuration.weight.costToExplore(edge, graph).distance
-                    let tentativeG = currentG.addingNonnegative(weight)
-
-                    // The priority may use a different type and need not be a lower bound.
-                    if let maximumCost = configuration.maximumCost, tentativeG > .finite(maximumCost) {
-                        observation?.receive(.edgeNotRelaxed(edge))
-                        continue
-                    }
-                    let neighborG = labels.distance(to: neighbor)
-                    if tentativeG < neighborG {
-                        guard case .finite(let newCost) = tentativeG else {
-                            preconditionFailure("An improved A* score must be finite")
-                        }
+                    if let newCost = configuration.candidate(from: current, at: currentG, via: edge, to: neighbor, in: graph),
+                        Cost.finite(newCost) < labels.distance(to: neighbor)
+                    {
                         labels.record(newCost, at: neighbor, via: edge)
                         // An admissible but inconsistent heuristic can expand a vertex before its best g-score is known.
                         // Reopen it so this improvement can reach its successors.
                         visited.remove(neighbor)
-                        let fScore = calculateTotalCost(tentativeG, heuristic.estimatedCost(neighbor, graph))
+                        let fScore = calculateTotalCost(.finite(newCost), heuristic.estimatedCost(neighbor, graph))
                         queue.enqueue(.init(vertex: neighbor, totalCost: fScore))
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: newCost)))
                     } else {

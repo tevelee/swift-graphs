@@ -74,7 +74,7 @@
         static func vertexFinished(_ vertex: Vertex) -> Self
     }
 
-    /// Settings copied from a lazy weighted strategy into each fresh iterator.
+    /// Rules shared by weighted goal queries, distance maps and lazy searches.
     @usableFromInline
     struct WeightedSearchConfiguration<G: IncidenceGraph, EdgeWeight: NonnegativeWeight> {
         @usableFromInline var policy: TraversalPolicy<G.VertexDescriptor>?
@@ -87,6 +87,21 @@
         }
 
         @usableFromInline var expansions = SearchBudget()
+
+        /// Check the step before reading its weight and the accumulated distance before computing a priority.
+        @inlinable
+        func candidate(
+            from source: G.VertexDescriptor,
+            at distance: Cost<EdgeWeight.Distance>,
+            via edge: G.EdgeDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G
+        ) -> EdgeWeight.Distance? {
+            if let policy, !policy.allows(source, destination) { return nil }
+            guard case .finite(let total) = distance.addingNonnegative(weight.costToExplore(edge, graph).distance) else { return nil }
+            if let maximumCost, total > maximumCost { return nil }
+            return total
+        }
     }
 
     /// The queue and relaxation state for a single lazy, nonnegative-weight search.
@@ -128,18 +143,11 @@
                     guard let next = graph.destination(of: edge) else { continue }
                     if skippingSettledDestinations && settled.contains(next) { continue }
 
-                    if let policy = configuration.policy, !policy.allows(item.vertex, next) {
-                        observation?.receive(.edgeNotRelaxed(edge))
-                        continue
-                    }
-                    let cost = item.cost.addingNonnegative(configuration.weight.costToExplore(edge, graph).distance)
-                    if let maximumCost = configuration.maximumCost, cost > .finite(maximumCost) {
-                        observation?.receive(.edgeNotRelaxed(edge))
-                        continue
-                    }
-                    if cost < labels.distance(to: next), case .finite(let value) = cost {
+                    if let value = configuration.candidate(from: item.vertex, at: item.cost, via: edge, to: next, in: graph),
+                        Cost.finite(value) < labels.distance(to: next)
+                    {
                         labels.record(value, at: next, via: edge)
-                        queue.enqueue(.init(vertex: next, cost: cost))
+                        queue.enqueue(.init(vertex: next, cost: .finite(value)))
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value)))
                     } else {
                         observation?.receive(.edgeNotRelaxed(edge))

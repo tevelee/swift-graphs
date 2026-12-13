@@ -125,7 +125,7 @@ For a generic helper, constrain the strategy to ``TraversalConfigurable`` for en
 
 Each iterator gets a fresh budget. Zero discoveries or expansions means no visits. A zero hop or depth limit still includes the source. Repeated limits of the same kind use the tighter bound. Use `prefix(_:)` when you only need to limit the number of results consumed. One visit can require examining many edges.
 
-The graph operation determines which modifiers are available. For example, to find a route under a cost limit, use `graph.search(from: start, using: .dijkstra(weight: cost).withinCost(30)).settledPaths().path(to: goal)`. See <doc:ReusingResults> to keep the search for more queries.
+For one goal, use `graph.shortestPath(from: start, to: goal, using: .dijkstra(weight: cost).withinCost(30))`. The same limit works on `shortestDistance` and with A*. Both strategies can apply a traversal policy before reading costs. A route at the limit can still follow zero-cost edges. Dijkstra also accepts these rules when computing a distance map or saving predecessor edges. Vertices beyond the limit are absent from the map and have infinite distance in a saved result. See <doc:ReusingResults> to keep the search for more queries.
 
 ### Break ties consistently
 
