@@ -142,6 +142,15 @@
             #expect(isolated.path(to: "t", in: graph)?.vertices == ["x", "y", "z", "t"])
         }
 
+        @Test(arguments: [-1, 1])
+        func floydWarshallCombinesOutOfRangeSubpaths(_ sign: Int) {
+            let graph = Self.network([("s", "a", sign * 100), ("a", "b", sign * 50), ("b", "t", -sign * 100)])
+            let weight = CostDefinition<Network, Int8>.value { Int8($0) }
+            let result = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
+            #expect(result.distance(from: "s", to: "t") == .finite(Int8(sign * 50)))
+            #expect(result.path(from: "s", to: "t", in: graph)?.vertices == ["s", "a", "b", "t"])
+        }
+
         @Test func unsignedWeightsNeedNoMark() {
             let graph = Self.network([("a", "b", 2), ("b", "c", 3), ("a", "c", 9)])
             let weight = CostDefinition<Network, UInt>.value { UInt($0) }

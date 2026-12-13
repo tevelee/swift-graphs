@@ -32,6 +32,12 @@
         }
 
         @inlinable
+        static func + (lhs: Self, rhs: Self) -> Self {
+            let sum = lhs.adding(rhs.value)
+            return Self(sum.value, wraps: sum.wraps + rhs.wraps)
+        }
+
+        @inlinable
         var cost: Cost<Weight> {
             wraps == 0 ? .finite(value) : .infinite
         }
@@ -42,15 +48,6 @@
         func addingNonnegative(_ weight: Weight) -> Self {
             guard case .finite(let distance) = self else { return .infinite }
             return RelaxationDistance(distance).adding(weight).cost
-        }
-    }
-
-    extension Cost where Weight: AdditiveArithmetic & Comparable {
-        // A nonnegative step can overflow even when every simple path fits, for example
-        // when relaxing the return edge of a cycle. Keep signed decreases unchanged.
-        @inlinable
-        func addingPathWeight(_ weight: Weight) -> Self {
-            weight < .zero ? self + weight : addingNonnegative(weight)
         }
     }
 
