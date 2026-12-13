@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from api_diff import changes, compare, diagnose, render
+from api_diff import changes, compare, diagnose, main, render
 
 
 class APIDiffTests(unittest.TestCase):
@@ -75,6 +75,21 @@ class APIDiffTests(unittest.TestCase):
         report = render({"Default": ([], []), "All": ([], [])})
         self.assertIn("No public API changes", report)
         self.assertIn("No breaking changes detected", report)
+
+    @patch("api_diff.compare")
+    def test_only_clean_comparisons_suppress_the_comment(self, compare_modules):
+        for edits, diagnostics, expected in [
+            ([], [], "false"),
+            ([("Grid", "", "func path()")], [], "true"),
+            ([], ["func Grid.path() has been removed"], "true"),
+        ]:
+            with self.subTest(expected=expected), tempfile.TemporaryDirectory() as root:
+                output = Path(root) / "output"
+                compare_modules.return_value = {"Default": ([], []), "All": (edits, diagnostics)}
+                with patch("sys.stdout", new=io.StringIO()) as summary:
+                    main(["base", "pr", "--github-output", str(output)])
+                self.assertIn("## Public API changes", summary.getvalue())
+                self.assertEqual(output.read_text(), f"has_changes={expected}\n")
 
     @patch("api_diff.sys.stderr", new=io.StringIO())
     @patch("api_diff.subprocess.run")

@@ -140,6 +140,7 @@ def render(results):
     modified = len(diff) - added - removed
     lines = ["## Public API changes", "",
              f"**{added} added · {modified} modified · {removed} removed**" if diff
+             else "No declaration changes detected with default or all traits." if diagnostics
              else "No public API changes detected with default or all traits.", ""]
     if diagnostics:
         lines.extend(["> [!WARNING]", "> Swift detected potential breaking changes.", ""])
@@ -182,9 +183,19 @@ def render(results):
     return "\n".join(lines)
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base", type=Path)
     parser.add_argument("pr", type=Path)
-    args = parser.parse_args()
-    print(render(compare(args.base.resolve(), args.pr.resolve())))
+    parser.add_argument("--github-output", type=Path)
+    args = parser.parse_args(argv)
+    results = compare(args.base.resolve(), args.pr.resolve())
+    print(render(results))
+    if args.github_output:
+        has_changes = any(edits or warnings for edits, warnings in results.values())
+        with args.github_output.open("a") as output:
+            print(f"has_changes={str(has_changes).lower()}", file=output)
+
+
+if __name__ == "__main__":
+    main()

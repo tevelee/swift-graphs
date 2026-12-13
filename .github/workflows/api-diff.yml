@@ -15,6 +15,7 @@ jobs:
     timeout-minutes: 25
     continue-on-error: true
     outputs:
+      has_changes: ${{ steps.diff.outputs.has_changes }}
       report: ${{ steps.summary.outputs.report }}
     steps:
       # Compare the prospective merge with its exact base, including on forks.
@@ -34,7 +35,8 @@ jobs:
         run: python3 -B .github/api-diff/test_api_diff.py
 
       - name: Compare default and all traits
-        run: python3 .github/api-diff/api_diff.py .build/api-base . > "$RUNNER_TEMP/api.md"
+        id: diff
+        run: python3 .github/api-diff/api_diff.py .build/api-base . --github-output "$GITHUB_OUTPUT" > "$RUNNER_TEMP/api.md"
 
       - name: Summarize public API changes
         id: summary
@@ -66,16 +68,34 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    env:
+      API_MARKER: '<!-- swift-graphs-api-diff -->'
     steps:
+      - name: Remove stale API reports after a clean comparison
+        if: needs.compare.outputs.has_changes == 'false'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number: context.issue.number, per_page: 100,
+            });
+            for (const comment of comments) {
+              if (comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(process.env.API_MARKER)) {
+                await github.rest.issues.deleteComment({ ...context.repo, comment_id: comment.id });
+              }
+            }
+
       # Only run the base branch's comment action with write permission.
       - uses: actions/checkout@v7
+        if: needs.compare.outputs.has_changes != 'false'
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           sparse-checkout: .github/actions/pr-comment-upsert
           persist-credentials: false
       - uses: ./.github/actions/pr-comment-upsert
+        if: needs.compare.outputs.has_changes != 'false'
         with:
-          marker: '<!-- swift-graphs-api-diff -->'
+          marker: ${{ env.API_MARKER }}
           body: |
             ${{ needs.compare.outputs.report || '⚠️ Public API comparison unavailable.' }}
 
