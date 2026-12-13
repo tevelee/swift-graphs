@@ -74,6 +74,17 @@
         static func vertexFinished(_ vertex: Vertex) -> Self
     }
 
+    /// Settings copied from a lazy weighted strategy into each fresh iterator.
+    @usableFromInline
+    struct WeightedSearchConfiguration<G: IncidenceGraph, EdgeWeight: NonnegativeWeight> {
+        @usableFromInline let weight: CostDefinition<G, EdgeWeight>
+
+        @inlinable
+        init(_ weight: CostDefinition<G, EdgeWeight>) {
+            self.weight = weight
+        }
+    }
+
     /// The queue and relaxation state for a single lazy, nonnegative-weight search.
     @usableFromInline
     struct WeightedSearchState<G: IncidenceGraph, EdgeWeight: NonnegativeWeight>
@@ -82,7 +93,7 @@
 
         @usableFromInline let graph: G
         @usableFromInline let source: G.VertexDescriptor
-        @usableFromInline let weight: CostDefinition<G, EdgeWeight>
+        @usableFromInline var configuration: WeightedSearchConfiguration<G, EdgeWeight>
         @usableFromInline var queue = PriorityQueue<Dijkstra<G, EdgeWeight>.PriorityItem>()
         @usableFromInline var settled = Set<G.VertexDescriptor>()
         @usableFromInline var labels = WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
@@ -91,7 +102,7 @@
         init(graph: G, source: G.VertexDescriptor, weight: CostDefinition<G, EdgeWeight>, initialDistance: Weight = .zero) {
             self.graph = graph
             self.source = source
-            self.weight = weight
+            self.configuration = .init(weight)
             labels.record(initialDistance, at: source)
             queue.enqueue(.init(vertex: source, cost: .finite(initialDistance)))
         }
@@ -112,7 +123,7 @@
                     guard let next = graph.destination(of: edge) else { continue }
                     if skippingSettledDestinations && settled.contains(next) { continue }
 
-                    let cost = item.cost.addingNonnegative(weight.costToExplore(edge, graph).distance)
+                    let cost = item.cost.addingNonnegative(configuration.weight.costToExplore(edge, graph).distance)
                     if cost < labels.distance(to: next), case .finite(let value) = cost {
                         labels.record(value, at: next, via: edge)
                         queue.enqueue(.init(vertex: next, cost: cost))

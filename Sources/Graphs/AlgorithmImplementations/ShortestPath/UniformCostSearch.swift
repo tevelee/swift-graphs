@@ -144,7 +144,7 @@
         @usableFromInline
         let source: Vertex
         @usableFromInline
-        let edgeWeight: CostDefinition<Graph, EdgeWeight>
+        var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
 
         /// Creates a new uniform cost search algorithm instance.
         ///
@@ -160,7 +160,7 @@
         ) {
             self.graph = graph
             self.source = source
-            self.edgeWeight = edgeWeight
+            self.configuration = .init(edgeWeight)
         }
 
         /// Creates an iterator for the uniform cost search.
@@ -169,12 +169,14 @@
         /// - Returns: An iterator for the search.
         @inlinable
         public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
-            Iterator(
+            var iterator = Iterator(
                 graph: graph,
                 source: source,
-                edgeWeight: edgeWeight,
+                edgeWeight: configuration.weight,
                 observation: observation
             )
+            iterator.state.configuration = configuration
+            return iterator
         }
 
         /// An iterator for uniform cost search.

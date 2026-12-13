@@ -129,7 +129,7 @@
         @usableFromInline
         let source: Vertex
         @usableFromInline
-        let edgeWeight: CostDefinition<Graph, EdgeWeight>
+        var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
 
         @inlinable
         public init(
@@ -139,17 +139,19 @@
         ) {
             self.graph = graph
             self.source = source
-            self.edgeWeight = edgeWeight
+            self.configuration = .init(edgeWeight)
         }
 
         @inlinable
         public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
-            Iterator(
+            var iterator = Iterator(
                 graph: graph,
                 source: source,
-                edgeWeight: edgeWeight,
+                edgeWeight: configuration.weight,
                 observation: observation
             )
+            iterator.state.configuration = configuration
+            return iterator
         }
 
         public struct Iterator: IteratorProtocol {
