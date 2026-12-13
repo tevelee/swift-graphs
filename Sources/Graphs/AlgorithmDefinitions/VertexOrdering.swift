@@ -70,8 +70,13 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
     public func orderVertices<Algorithm: VertexOrderingAlgorithm>(
         using algorithm: Algorithm
     ) -> VertexOrdering<VertexDescriptor> where Algorithm.Graph == Self {
-        let orderedVertices = algorithm.orderVertices(in: self, observation: nil)
-        return VertexOrdering(orderedVertices: orderedVertices)
+        VertexOrdering(orderedVertices: orderedVertices(using: algorithm))
+    }
+
+    /// Skip the position index when only the sequence of vertices is needed.
+    @inlinable
+    func orderedVertices(using algorithm: some VertexOrderingAlgorithm<Self>) -> [VertexDescriptor] {
+        algorithm.orderVertices(in: self, observation: nil)
     }
 }
 

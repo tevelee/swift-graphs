@@ -103,13 +103,8 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {
             observation?.receive(.orderingSelected)
-            // Swift 5.9 through 6.0 erase the result to [any Hashable] when
-            // calling the stored existential directly. Open it in a generic context.
-            func order(using ordering: some VertexOrderingAlgorithm<Graph>) -> [Graph.VertexDescriptor] {
-                ordering.orderVertices(in: graph, observation: nil)
-            }
             return graph.greedyColor(
-                in: order(using: orderingAlgorithm),
+                in: graph.orderedVertices(using: orderingAlgorithm),
                 storingIn: &colors,
                 predecessors: graph.predecessors(of:),
                 examine: { observation?.receive(.vertexExamined($0)) },

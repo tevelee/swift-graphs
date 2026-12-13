@@ -4,7 +4,7 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
     public typealias Event = Traversal.Event
 
     @usableFromInline
-    let using: Traversal
+    let traversal: Traversal
     @usableFromInline
     let startingVertex: (Graph) -> Graph.VertexDescriptor?
 
@@ -18,7 +18,7 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         using traversalAlgorithm: Traversal,
         startingVertex: @escaping (Graph) -> Graph.VertexDescriptor?
     ) {
-        self.using = traversalAlgorithm
+        self.traversal = traversalAlgorithm
         self.startingVertex = startingVertex
     }
 
@@ -39,7 +39,7 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
 
         // Reaching everyone is sufficient for weak connectivity. A supplied root
         // asks the stronger, directed question and only uses this traversal.
-        let reached = Set(using.traverse(from: start, in: graph, observation: observation).vertices)
+        let reached = reachedVertices(in: graph, from: start, observation: observation)
         if reached.count == graph.vertexCount { return true }
         guard root == nil, !graph.isUndirected else { return false }
 
@@ -58,7 +58,15 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
         guard count > 1 else { return true }
-        let result = using.traverse(from: start, in: graph, observation: observation)
-        return Set(result.vertices).count == count
+        return reachedVertices(in: graph, from: start, observation: observation).count == count
+    }
+
+    @inlinable
+    func reachedVertices(
+        in graph: Graph,
+        from start: Graph.VertexDescriptor,
+        observation: AlgorithmObservation<Event>?
+    ) -> Set<Graph.VertexDescriptor> {
+        Set(graph.traverse(from: start, using: traversal, observation: observation).vertices)
     }
 }

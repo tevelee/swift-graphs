@@ -19,7 +19,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     ) -> Int? where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
         if source == destination { return 0 }
         if let bfs = algorithm as? BFSSearch<Self> {
-            return bfs.shortestDistance(from: source, until: { $0 == destination }, in: self, observation: nil)
+            return shortestDistance(from: source, to: destination, using: bfs)
         }
         for visit in search(from: source, using: algorithm) where visit.currentVertex == destination {
             return Int(visit.depth())
@@ -75,7 +75,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         using algorithm: Algorithm
     ) where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
         if let bfs = algorithm as? BFSSearch<Self> {
-            bfs.shortestDistances(from: source, in: self, storingIn: &distances)
+            shortestDistances(from: source, storingIn: &distances, using: bfs)
         } else {
             search(from: source, using: algorithm).recordDepths(in: &distances)
         }
