@@ -95,6 +95,20 @@ let nearest = trains.shortestDistance(
 // nearest == 3
 ```
 
+### Choosing how much search to retain
+
+Use `shortestPath(from:to:)` for one destination. Use `shortestPaths(from:using:)` for a complete row when you expect to need most of the destinations. For a series of requests from one origin, `settledPaths()` advances one BFS or Dijkstra iterator only until the requested vertex has a final distance.
+
+```swift
+let roads = InlineGraph(edges: [(0, 1), (1, 2), (2, 3)])
+let routes = roads.search(from: 0, using: .bfs()).settledPaths()
+precondition(routes[1] == 1)
+precondition(!routes.hasReached(3))
+precondition(routes.path(to: 3, in: roads)?.vertices == [0, 1, 2, 3])
+```
+
+The index retains distances and predecessor edges for settled vertices. A query for an unreachable destination exhausts the search, which can run forever on an infinite graph. Use the same graph for reconstruction, keep the graph and costs stable, and confine the index to one execution context.
+
 ### Traversal Algorithms
 
 ```swift
