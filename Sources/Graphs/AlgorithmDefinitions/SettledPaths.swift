@@ -125,4 +125,10 @@ extension SettledPaths where Search: SettledSearch {
     public func path(to destination: Key) -> Path<Key, Edge>? {
         path(to: destination, in: search.searchedGraph)
     }
+
+    /// Projects destinations to paths, sharing this search across all reads.
+    /// Each read reconstructs the path. Apply `memoized()` to retain requested paths.
+    public func paths() -> ComputedPropertyMap<Key, Path<Key, Edge>?> {
+        .init { self.path(to: $0) }
+    }
 }

@@ -90,3 +90,54 @@ import Testing
         #expect(visits == [0, 1, 2, 3])
     }
 #endif
+
+@Test func memoizedPathsSkipReconstructionAndResumeAfterCacheMisses() {
+    var visits: [Int] = []
+    var edgeReads = 0
+    let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 3)]).filterEdges { _ in
+        edgeReads += 1
+        return true
+    }
+    let search = graph.search(from: 0, using: .bfs().observing(.vertexExamined) { visits.append($0) }).settledPaths()
+    let paths = search.paths().memoized(capacity: 2)
+    #expect(visits.isEmpty)
+    #expect(search.distance(to: 2) == 2)
+    #expect(visits == [0, 1, 2])
+
+    // The destination is already settled, so only reconstruction can read edges.
+    edgeReads = 0
+    #expect(paths[2]?.vertices == [0, 1, 2])
+    #expect(edgeReads > 0)
+    edgeReads = 0
+    #expect(paths[2]?.vertices == [0, 1, 2])
+    #expect(edgeReads == 0)
+    #expect(paths[3]?.vertices == [0, 1, 2, 3])
+    #expect(visits == [0, 1, 2, 3])
+
+    paths.invalidate(2)
+    edgeReads = 0
+    #expect(paths[3]?.edges.count == 3)
+    #expect(edgeReads == 0)
+    #expect(paths[2]?.edges.count == 2)
+    #expect(edgeReads > 0)
+    #expect(visits == [0, 1, 2, 3])
+}
+
+@Test func invalidatingAnOriginRestartsOnlyThatSearch() {
+    var visits: [Int] = []
+    let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+    let routes = graph.vertexMap { source in
+        graph.search(from: source, using: .bfs().observing(.vertexExamined) { visits.append($0) })
+            .settledPaths().paths().memoized()
+    }.memoized(capacity: 2)
+    #expect(routes[0][1]?.edges.count == 1)
+    #expect(routes[1][2]?.edges.count == 1)
+    #expect(routes[0][2]?.edges.count == 2)
+    #expect(visits == [0, 1, 1, 2, 2])
+    routes.invalidate(0)
+    visits.removeAll()
+    #expect(routes[1][2]?.edges.count == 1)
+    #expect(visits.isEmpty)
+    #expect(routes[0][1]?.edges.count == 1)
+    #expect(visits == [0, 1])
+}

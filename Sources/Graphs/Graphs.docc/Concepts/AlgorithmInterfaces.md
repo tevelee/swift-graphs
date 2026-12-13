@@ -109,6 +109,23 @@ precondition(routes.path(to: 3)?.vertices == [0, 1, 2, 3])
 
 The index retains distances and predecessor edges for settled vertices. A query for an unreachable destination exhausts the search, which can run forever on an infinite graph. BFS and Dijkstra use the original graph to reconstruct each path. Keep the graph and costs stable and confine the index to one execution context.
 
+Use `paths()` to read paths by destination. Each read reconstructs a path from the shared predecessor edges. Apply `memoized(capacity:)` to retain the vertex and edge arrays of frequently requested paths. A second map can retain independent searches by origin.
+
+```swift
+let trips = roads.vertexMap { origin in
+    roads.search(from: origin, using: .bfs())
+        .settledPaths().paths().memoized(capacity: 64)
+}.memoized(capacity: 8)
+
+let first = trips[0][1]
+let farther = trips[0][3]  // Continues the search from 0.
+let again = trips[0][1]    // Reuses the reconstructed path.
+trips[0].invalidate(1)     // Keeps the settled distances and predecessors.
+trips.invalidate(0)        // The next lookup from 0 starts a fresh search.
+```
+
+If shared costs or topology change, discard all affected searches. Clearing only the reconstructed paths leaves the old predecessor edges in place.
+
 ### Traversal Algorithms
 
 ```swift
