@@ -193,7 +193,7 @@ extension AlgorithmObserving {
 
 /// An algorithm paired with a synchronous observation.
 ///
-/// Values of this type are produced by ``AlgorithmObserving/observing(_:)``.
+/// Call `observing(_:)` on an ``AlgorithmObserving`` strategy to attach a handler or a reusable observation.
 public struct ObservedAlgorithm<Base: AlgorithmObserving>: AlgorithmObserving {
     /// The event type published by the base algorithm.
     public typealias Event = Base.Event
