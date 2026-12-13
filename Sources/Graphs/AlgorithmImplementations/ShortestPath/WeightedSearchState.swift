@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING || GRAPHS_CONNECTIVITY
     // Bellman-Ford can traverse a negative cycle many times before the final
     // cycle check. Keep the signed number of integer wraps alongside the low
     // word, so the order of those distances remains exact across a wrap.
@@ -52,6 +52,9 @@
         }
     }
 
+#endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension Cost where Weight: AdditiveArithmetic & Comparable {
         @inlinable
         func addingNonnegative(_ weight: Weight) -> Self {
