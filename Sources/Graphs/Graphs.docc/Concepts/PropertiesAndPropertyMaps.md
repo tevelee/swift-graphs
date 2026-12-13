@@ -43,6 +43,24 @@ routes.shortestDistances(
 precondition(fares[end] == 2 && fares[isolated] == nil)
 ```
 
+### Making a query into a map
+
+Use a vertex map when a caller chooses the sources. The closure runs on each read and can call any existing graph operation. For a single origin, call that operation directly.
+
+```swift
+let routes = InlineGraph(edges: [(0, 1), (1, 2)])
+let hops = routes.vertexMap { routes.unweightedDistances(from: $0) }
+let reachable = routes.vertexMap { routes.reachableVertices(from: $0) }
+let eccentricity = routes.vertexMap { source in
+    let row = hops[source]
+    return row.count == routes.vertexCount ? row.values.max() : nil
+}
+precondition(hops[0][2] == 2 && reachable[1] == [1, 2])
+precondition(eccentricity[0] == 2 && eccentricity[1] == nil)
+```
+
+Here eccentricity is undefined when any vertex is unreachable. Use `edgeMap` for a function of an edge descriptor, or `costs(_:)` to bind a cost definition to one graph value.
+
 ## Choose a cost by where the data lives
 
 Dijkstra minimizes total cost. The unweighted overload counts steps. Use the same graph for either question.
