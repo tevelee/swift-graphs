@@ -47,9 +47,26 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// - Complexity: O(V + E) time and O(V) space over the reachable graph.
     @inlinable
     public func reachableVertices(fromAnyOf sources: some Sequence<VertexDescriptor>) -> Set<VertexDescriptor> {
-        Graphs.reachableVertices(fromAnyOf: sources) { vertex, visit in
+        var reached = Set(sources)
+        expandReachability(from: Array(reached), into: &reached)
+        return reached
+    }
+
+    /// The seeds are already in the reached set. Reuse that set across branches
+    /// of a reduction or stop at the last incident vertex of an Eulerian graph.
+    @inlinable
+    func expandReachability(
+        from seeds: [VertexDescriptor],
+        into reached: inout Set<VertexDescriptor>,
+        untilCount limit: Int = .max,
+        allowing: (VertexDescriptor) -> Bool = { _ in true }
+    ) {
+        var pending = seeds
+        while let vertex = pending.popLast() {
             for edge in outgoingEdges(of: vertex) {
-                if let next = destination(of: edge) { visit(next) }
+                guard let next = destination(of: edge), allowing(next), reached.insert(next).inserted else { continue }
+                if reached.count == limit { return }
+                pending.append(next)
             }
         }
     }
