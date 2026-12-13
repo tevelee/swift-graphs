@@ -34,6 +34,44 @@
             #expect(path?.edges == other?.edges)
         }
 
+        @Test func pointQueriesForwardTheUnderlyingStrategyEvents() {
+            typealias Roads = InlineGraph<Int, SimpleEdge<Int>>
+            let graph = Roads(edges: [(0, 1), (1, 2)])
+            let weight = CostDefinition<Roads, Int>.uniform(1)
+            var intermediates: [Int] = []
+            var sources: [Int] = []
+            var paths: [[Int]] = []
+
+            let floyd = graph.shortestPath(
+                from: 0,
+                to: 2,
+                using: .floydWarshall(weight: weight).observing { event in
+                    if case .intermediateVertexCompleted(let index) = event { intermediates.append(index) }
+                }
+            )
+            let johnson = graph.shortestPath(
+                from: 0,
+                to: 2,
+                using: .johnson(weight: weight).observing { event in
+                    if case .dijkstraCompleted(let source) = event { sources.append(source) }
+                }
+            )
+            let yen = graph.shortestPath(
+                from: 0,
+                to: 2,
+                using: .yen(weight: .nonnegative(weight)).observing { event in
+                    if case .pathFound(let path) = event { paths.append(path.vertices) }
+                }
+            )
+
+            #expect(intermediates == [0, 1, 2])
+            #expect(sources.sorted() == [0, 1, 2])
+            #expect(paths == [[0, 1, 2]])
+            #expect(floyd?.vertices == [0, 1, 2])
+            #expect(johnson?.vertices == floyd?.vertices)
+            #expect(yen?.vertices == floyd?.vertices)
+        }
+
         func createLinearGraph() -> AdjacencyList {
             var graph = AdjacencyList()
 
@@ -240,9 +278,6 @@
 
         // MARK: - BellmanFord Direct API Coverage
 
-        /// `BellmanFord.shortestPath(from:to:)` is the direct method that returns a `Path` struct.
-        /// It differs from `BellmanFordShortestPath` (used via `.bellmanFord(...)`) which delegates
-        /// to `shortestPathsFromSource`.
         @Test func bellmanFordShortestPathDirectAPI() {
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
