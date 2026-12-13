@@ -331,6 +331,20 @@
             #expect(result.centrality(for: middleVertex) > result.centrality(for: vertices[2]))
         }
 
+        @Test func betweennessWeightsParallelRoutesAcrossLevels() {
+            var graph = AdjacencyList()
+            let v = (0 ..< 6).map { _ in graph.addVertex() }
+            for (a, b) in [(0, 1), (0, 1), (0, 2), (1, 3), (2, 3), (3, 4)] {
+                graph.addEdge(from: v[a], to: v[b])
+            }
+            // Two of the three shortest routes from 0 to each of 3 and 4 pass through 1.
+            let result = graph.centrality(using: .betweenness(normalized: false))
+            let expected = [0, 4.0 / 3, 2.0 / 3, 3, 0, 0]
+            for (vertex, score) in zip(v, expected) {
+                #expect(abs(result.centrality(for: vertex) - score) < 1e-12)
+            }
+        }
+
         @Test func betweennessPathGraphExactValues() {
             var graph = AdjacencyList()
             let a = graph.addVertex()
