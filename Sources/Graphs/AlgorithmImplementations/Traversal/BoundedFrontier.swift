@@ -1,0 +1,72 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import DequeModule
+
+    /// A circular buffer of distance buckets. Binary costs need only the two ends of a deque.
+    @usableFromInline
+    struct BoundedFrontier<Vertex>: DistanceFrontier {
+        @usableFromInline let maximum: Int
+        @usableFromInline var buckets: [[Vertex]]
+        @usableFromInline var binary = Deque<(Vertex, Int)>()
+        @usableFromInline var pending = 0
+        @usableFromInline var current = 0
+
+        @inlinable init(maximum: Int, useDeque: Bool) {
+            precondition(maximum >= 0 && maximum < Int.max)
+            self.maximum = maximum
+            buckets = useDeque ? [] : Array(repeating: [], count: maximum + 1)
+        }
+
+        @inlinable mutating func insert(_ vertex: Vertex, at distance: Int) {
+            if buckets.isEmpty {
+                if distance == current { binary.prepend((vertex, distance)) } else { binary.append((vertex, distance)) }
+            } else {
+                buckets[distance % buckets.count].append(vertex)
+                pending += 1
+            }
+        }
+
+        @inlinable mutating func pop() -> (vertex: Vertex, distance: Int)? {
+            if buckets.isEmpty {
+                guard let entry = binary.popFirst() else { return nil }
+                current = entry.1
+                return entry
+            }
+            while pending > 0 {
+                if let vertex = buckets[current % buckets.count].popLast() {
+                    pending -= 1
+                    return (vertex, current)
+                }
+                current += 1
+            }
+            return nil
+        }
+
+        @inlinable mutating func advance<G: IncidenceGraph, Map: MutablePropertyMap<Vertex, Int?>>(
+            in graph: G,
+            distances: inout Map,
+            weight: (G.EdgeDescriptor) -> Int,
+            observation: AlgorithmObservation<DialShortestDistances<G>.Event>?,
+            predecessor: (Vertex, G.EdgeDescriptor) -> Void
+        ) -> (vertex: Vertex, distance: Int)? where G.VertexDescriptor == Vertex {
+            guard let entry = next(in: distances) else { return nil }
+            observation?.receive(.vertexExamined(entry.vertex))
+            let limit = maximum
+            relax(
+                from: entry.vertex,
+                in: graph,
+                distances: &distances,
+                candidate: { edge, _ in
+                    let cost = weight(edge)
+                    precondition((0 ... limit).contains(cost))
+                    return entry.distance + cost
+                },
+                improved: { edge, next, cost in
+                    predecessor(next, edge)
+                    observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
+                },
+                unchanged: { _, _, _ in }
+            )
+            return entry
+        }
+    }
+#endif
