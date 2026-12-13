@@ -116,7 +116,7 @@
 
             var queue: Deque<Vertex> = []
             var inQueue = Set<Vertex>()
-            var enqueueCount: [Vertex: Int] = [:]
+            var enqueueCount = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
 
             queue.enqueue(source)
             inQueue.insert(source)
@@ -143,10 +143,9 @@
                             observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
                         }
 
-                        if !inQueue.contains(destinationVertex) {
+                        if inQueue.insert(destinationVertex).inserted {
                             queue.enqueue(destinationVertex)
-                            inQueue.insert(destinationVertex)
-                            let count = (enqueueCount[destinationVertex] ?? 0) + 1
+                            let count = enqueueCount[destinationVertex] + 1
                             enqueueCount[destinationVertex] = count
 
                             if count > vertexCount {

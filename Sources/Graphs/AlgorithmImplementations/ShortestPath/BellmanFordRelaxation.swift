@@ -4,7 +4,7 @@
     @usableFromInline
     struct RelaxationLabels<Vertex: Hashable, Weight: AdditiveArithmetic & Comparable> {
         @usableFromInline var costs: [Vertex: Cost<Weight>] = [:]
-        @usableFromInline var outOfRange: [Vertex: RelaxationDistance<Weight>] = [:]
+        @usableFromInline var outOfRange = SparsePropertyMap<Vertex, RelaxationDistance<Weight>>()
 
         @inlinable init() {}
 
@@ -27,7 +27,7 @@
             costs[vertex] = distance.cost
             if distance.wraps != 0 {
                 outOfRange[vertex] = distance
-            } else if !outOfRange.isEmpty {
+            } else if !outOfRange.values.isEmpty {
                 outOfRange[vertex] = nil
             }
         }
