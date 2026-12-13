@@ -60,6 +60,12 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension ShortestDistanceAlgorithm {
+        public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func spfa<Graph, Weight: AdditiveArithmetic>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }

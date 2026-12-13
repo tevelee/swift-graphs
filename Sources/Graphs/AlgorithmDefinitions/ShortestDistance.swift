@@ -50,3 +50,23 @@ extension ObservedAlgorithm: ShortestDistanceAlgorithm where Base: ShortestDista
         withObservation(observation) { base, combined in base.shortestDistance(from: source, until: isGoal, in: graph, observation: combined) }
     }
 }
+
+extension ShortestDistanceAlgorithm where Self: SingleSourceShortestPathAlgorithm, Distance == Weight {
+    /// Returns the least finite distance among matching vertices after all relaxations.
+    /// A reachable negative cycle or an interrupted search invalidates the entire row.
+    public func shortestDistance(
+        from source: Graph.VertexDescriptor,
+        until isGoal: (Graph.VertexDescriptor) -> Bool,
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> Distance? {
+        let row = shortestPaths(from: source, in: graph, observation: observation)
+        guard !row.hasNegativeCycle, !graph.hasRunOut else { return nil }
+        var best: Distance?
+        for (vertex, cost) in row.distances {
+            guard case .finite(let distance) = cost, isGoal(vertex) else { continue }
+            best = best.map { min($0, distance) } ?? distance
+        }
+        return best
+    }
+}
