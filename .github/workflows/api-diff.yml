@@ -1,0 +1,82 @@
+name: Public API changes
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-diff-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: macos-26
+    timeout-minutes: 25
+    continue-on-error: true
+    outputs:
+      report: ${{ steps.summary.outputs.report }}
+    steps:
+      # Compare the prospective merge with its exact base, including on forks.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .build/api-base
+          persist-credentials: false
+      - uses: ./.github/actions/setup-xcode
+        with:
+          xcode-version: "26.4"
+
+      - name: Test the API comparison
+        run: python3 -B .github/api-diff/test_api_diff.py
+
+      - name: Compare default and all traits
+        run: python3 .github/api-diff/api_diff.py .build/api-base . > "$RUNNER_TEMP/api.md"
+
+      - name: Summarize public API changes
+        id: summary
+        if: ${{ !cancelled() }}
+        env:
+          OUTCOME: ${{ job.status }}
+        run: |
+          report="$RUNNER_TEMP/api.md"
+          if [[ "$OUTCOME" != success || ! -s "$report" ]]; then
+            printf '## Public API changes\n\n⚠️ Comparison unavailable. Check the workflow logs.\n' > "$report"
+          fi
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          delimiter=$(uuidgen)
+          {
+            echo "report<<$delimiter"
+            cat "$report"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+  comment:
+    needs: compare
+    if: >-
+      !cancelled() &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Only run the base branch's comment action with write permission.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/actions/pr-comment-upsert
+          persist-credentials: false
+      - uses: ./.github/actions/pr-comment-upsert
+        with:
+          marker: '<!-- swift-graphs-api-diff -->'
+          body: |
+            ${{ needs.compare.outputs.report || '⚠️ Public API comparison unavailable.' }}
+
+            [Workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) · `${{ github.event.pull_request.head.sha }}`

@@ -1,0 +1,190 @@
+"""Compare the public Graphs module in two checkouts using the selected Xcode."""
+
+import argparse
+import json
+import platform
+import re
+import subprocess
+import sys
+import tempfile
+from collections import defaultdict
+from pathlib import Path
+
+
+def build(package, traits, output):
+    subprocess.run(["swift", "build", "--target", "Graphs", *traits], cwd=package,
+                   stdout=sys.stderr, check=True)
+    build_dir = (package / ".build/debug").resolve()
+    flags = ["-I", build_dir / "Modules",
+             "-sdk", Path(subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()).resolve(),
+             "-target", f"{platform.machine()}-apple-macosx10.15"]
+    # Clang modules imported by Swift dependencies (e.g. _NumericsShims).
+    for module_map in (package / ".build/checkouts").glob("*/Sources/*/include/module.modulemap"):
+        flags.extend(["-I", module_map.parent])
+    output.mkdir()
+    subprocess.run(["xcrun", "swift-symbolgraph-extract", "-module-name", "Graphs", *flags,
+                    "-minimum-access-level", "public", "-skip-synthesized-members",
+                    "-omit-extension-block-symbols", "-output-dir", output], check=True)
+    return flags
+
+
+def diagnose(flags, *options):
+    result = subprocess.run(["xcrun", "swift-api-digester", "-module", "Graphs", *flags,
+                             *options], capture_output=True, text=True)
+    print(result.stderr, file=sys.stderr, end="")
+    result.check_returncode()
+    # The digester can exit successfully even if a module failed to load.
+    if re.search(r"^(?:(?:.*: )?error: |Failed to load module)", result.stderr, re.MULTILINE):
+        raise RuntimeError("Could not inspect Graphs")
+    return re.findall(r"API breakage: (.*?)(?: \[#.*?\])?$", result.stderr, re.MULTILINE)
+
+
+def compare(base, pr):
+    results = {}
+    for name, traits in [("Default", []), ("All", ["--enable-all-traits"])]:
+        print(f"Comparing {name.lower()} traits", file=sys.stderr, flush=True)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # SwiftPM 6.3 diagnose-api-breaking-changes builds its baseline with
+            # default traits even when the candidate uses --enable-all-traits.
+            before = build(base, traits, root / "base")
+            baseline = root / "baseline.json"
+            diagnose(before, "-dump-sdk", "-o", baseline)
+            after = build(pr, traits, root / "pr")
+            breaks = diagnose(after, "-diagnose-sdk", "-baseline-path", baseline, "-compiler-style-diags")
+            results[name] = changes(symbols(root / "base"), symbols(root / "pr")), breaks
+    return results
+
+
+def constrained(declaration, constraints):
+    if not constraints:
+        return declaration
+    predicates = []
+    for constraint in constraints:
+        operator = "==" if constraint["kind"] == "sameType" else ":"
+        predicates.append(f"{constraint['lhs']} {operator} {constraint['rhs']}")
+    return declaration + (", " if " where " in declaration else " where ") + ", ".join(sorted(predicates))
+
+
+def symbols(directory):
+    # Extensions on types from other modules have their own Graphs@*.symbols.json.
+    paths = [directory / "Graphs.symbols.json", *directory.glob("Graphs@*.symbols.json")]
+    declarations = defaultdict(set)
+    names = {}
+    relationships = []
+    for path in paths:
+        graph = json.loads(path.read_text())
+        relationships.extend(graph["relationships"])
+        defaults = {r["source"] for r in graph["relationships"] if r["kind"] == "defaultImplementationOf"}
+        inherited = {
+            tuple(s["pathComponents"]): s["swiftGenerics"].get("constraints", [])
+            for s in graph["symbols"] if "swiftGenerics" in s and "swiftExtension" not in s
+        }
+        for symbol in graph["symbols"]:
+            *parents, name = symbol["pathComponents"]
+            identifier = symbol["identifier"]["precise"]
+            names[identifier] = ".".join(symbol["pathComponents"])
+            key = ".".join(parents) or "Graphs", symbol["kind"]["identifier"], name
+            declaration = "".join(f["spelling"] for f in symbol["declarationFragments"])
+            constraints = symbol.get("swiftExtension", {}).get("constraints", [])
+            extra = [c for c in constraints if c not in inherited.get(tuple(parents), [])]
+            declaration = constrained(declaration, extra)
+            if identifier in defaults:
+                declaration += " // default implementation"
+            declarations[key].add(declaration)
+
+    # A conformance can change without any member declaration changing.
+    for relation in relationships:
+        if "targetFallback" in relation:
+            names[relation["target"]] = relation["targetFallback"]
+    for relation in relationships:
+        if relation["kind"] != "conformsTo":
+            continue
+        source = names.get(relation["source"])
+        target = names.get(relation["target"])
+        if not source or not target or target in ("Swift.Copyable", "Swift.Escapable"):
+            continue
+        declaration = f"extension {source} : {target}"
+        declarations[source, "conformance", target].add(constrained(declaration, relation.get("swiftConstraints")))
+    return declarations
+
+
+def changes(before, after):
+    result = []
+    for key in sorted(before.keys() | after.keys()):
+        old, new = before.get(key, set()), after.get(key, set())
+        removed, added = old - new, new - old
+        # A signature edit can change the compiler identifier. Only pair
+        # overloads if exactly one candidate remains on each side.
+        if len(removed) == len(added) == 1:
+            result.append((key[0], removed.pop(), added.pop()))
+        else:
+            result.extend((key[0], text, "") for text in sorted(removed))
+            result.extend((key[0], "", text) for text in sorted(added))
+    return result
+
+
+def render(results):
+    diff, diagnostics = defaultdict(list), defaultdict(list)
+    for traits, (edits, warnings) in results.items():
+        for edit in edits:
+            diff[edit].append(traits)
+        for warning in sorted(set(warnings)):
+            diagnostics[warning].append(traits)
+
+    def label(configs):
+        return "Default and all traits" if len(configs) == 2 else configs[0] + " traits only"
+
+    added = sum(not old for _, old, new in diff)
+    removed = sum(not new for _, old, new in diff)
+    modified = len(diff) - added - removed
+    lines = ["## Public API changes", "",
+             f"**{added} added · {modified} modified · {removed} removed**" if diff
+             else "No public API changes detected with default or all traits.", ""]
+    if diagnostics:
+        lines.extend(["> [!WARNING]", "> Swift detected potential breaking changes.", ""])
+    else:
+        lines.extend(["✅ No breaking changes detected by Swift.", ""])
+
+    groups = defaultdict(list)
+    for (owner, old, new), configs in sorted(diff.items()):
+        group = groups[label(configs), owner]
+        if old:
+            group.append("- " + old)
+        if new:
+            group.append("+ " + new)
+
+    # Keep whole Markdown fences and reserve space for the comment marker and link.
+    budget = 57000
+    omitted = 0
+
+    def append_block(title, language, entries):
+        nonlocal budget, omitted
+        header = f"{title}\n\n```{language}"
+        budget -= len(header.encode()) + 8
+        visible = []
+        for entry in entries:
+            size = len(entry.encode()) + 1
+            if size > budget:
+                omitted += 1
+            else:
+                visible.append(entry)
+                budget -= size
+        if visible:
+            lines.extend([header, *visible, "```", ""])
+
+    if diagnostics:
+        append_block("### Compatibility", "", [f"{label(configs)} — {message}" for message, configs in diagnostics.items()])
+    for (config, owner), entries in groups.items():
+        append_block(f"**`{owner}`** · {config}", "diff", entries)
+    if omitted:
+        lines.append(f"_{omitted} lines omitted due to the comment size limit._")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("base", type=Path)
+    parser.add_argument("pr", type=Path)
+    args = parser.parse_args()
+    print(render(compare(args.base.resolve(), args.pr.resolve())))

@@ -1,0 +1,100 @@
+import io
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from api_diff import changes, compare, diagnose, render
+
+
+class APIDiffTests(unittest.TestCase):
+    def test_real_modules(self):
+        # A non-default trait must be enabled on BOTH sides of the comparison.
+        with tempfile.TemporaryDirectory() as root:
+            base, pr = Path(root) / "base", Path(root) / "pr"
+            for package in (base, pr):
+                sources = package / "Sources/Graphs"
+                sources.mkdir(parents=True)
+                (package / "Package.swift").write_text("""
+                    // swift-tools-version: 6.2
+                    import PackageDescription
+                    let package = Package(name: "Graphs", traits: [.trait(name: "GridGraph")],
+                                          targets: [.target(name: "Graphs")])
+                """.lstrip())
+                (sources / "Graphs.swift").write_text("""
+                    public struct Grid<T: Equatable> {
+                        public func cost() -> Int { 1 }
+                        #if GridGraph
+                        public var distance: Int { 0 }
+                        #endif
+                    }
+                    public protocol Marker { func mark() }
+                    private func helper() {}
+                """)
+            source = pr / "Sources/Graphs/Graphs.swift"
+            source.write_text(source.read_text().replace("-> Int", "-> Double")
+                              .replace("public var distance", "private var distance")
+                              .replace("private func helper", "private func changed") + """
+                #if GridGraph
+                extension Marker { public func mark() {} }
+                extension Grid: Marker where T: Hashable {}
+                extension Grid {
+                    public func path() {}
+                }
+                extension Int { public func adjacent() {} }
+                #endif
+            """)
+            report = render(compare(base, pr))
+            self.assertIn("4 added", report)
+            self.assertIn("1 modified", report)
+            self.assertIn("1 removed", report)
+            self.assertIn("- func cost() -> Int", report)
+            self.assertIn("+ func cost() -> Double", report)
+            self.assertIn("+ func path()\n", report)
+            self.assertIn("+ func adjacent()", report)
+            self.assertIn("+ func mark() // default implementation", report)
+            self.assertIn("+ extension Grid : Marker where T : Hashable", report)
+            self.assertIn("Grid.distance has been removed", report)
+            self.assertIn("return type change", report)
+            self.assertNotIn("helper", report)
+            self.assertNotIn("changed()", report)
+            self.assertEqual(report.count("+ func cost()"), 1)
+
+    def test_ambiguous_overloads_are_not_arbitrarily_paired(self):
+        def overloads(*types):
+            return {("Graph", "func", "add(_:)"): {f"func add(_ x: {t})" for t in types}}
+
+        before = overloads("String", "UInt", "Int")
+        after = overloads("String", "Float", "Double")
+        diff = changes(before, after)
+        self.assertEqual(len(diff), 4)
+        self.assertFalse(any(old and new for _, old, new in diff))
+
+    def test_empty_report(self):
+        report = render({"Default": ([], []), "All": ([], [])})
+        self.assertIn("No public API changes", report)
+        self.assertIn("No breaking changes detected", report)
+
+    @patch("api_diff.sys.stderr", new=io.StringIO())
+    @patch("api_diff.subprocess.run")
+    def test_digester_diagnostics(self, run):
+        removal = "func Graph.visit(error:) has been removed"
+        run.return_value = subprocess.CompletedProcess([], 0, stderr=f"<unknown>:0: warning: API breakage: {removal}\n")
+        self.assertEqual(diagnose([]), [removal])
+        run.return_value = subprocess.CompletedProcess([], 0, stderr="<unknown>:0: error: missing required module")
+        with self.assertRaises(RuntimeError):
+            diagnose([])
+
+    def test_bounded_report_keeps_diagnostics_and_closes_fences(self):
+        diff = [("Graph", "", f"func test{i}()") for i in range(5000)]
+        report = render({"Default": (diff, ["var Graph.x has been removed"]), "All": ([], [])})
+        self.assertLess(len(report.encode()), 60000)
+        self.assertIn("5000 added", report)
+        self.assertIn("var Graph.x has been removed", report)
+        self.assertIn("omitted", report)
+        self.assertEqual(report.count("```") % 2, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
