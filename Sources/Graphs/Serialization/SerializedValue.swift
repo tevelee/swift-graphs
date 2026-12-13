@@ -42,7 +42,9 @@
         private static func parse<Value>(_ text: String, as type: Value.Type) -> Value? {
             let wrapped = (type as? any OptionalValue.Type)?.wrappedType ?? type
             guard let parseable = wrapped as? any LosslessStringConvertible.Type else { return nil }
-            return (parseable.init(text) ?? parseable.init(text.trimmingCharacters(in: .whitespacesAndNewlines))) as? Value
+            // Casting a failed parse to an optional property would turn it into a successful nil.
+            guard let parsed = parseable.init(text) ?? parseable.init(text.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
+            return parsed as? Value
         }
     }
 

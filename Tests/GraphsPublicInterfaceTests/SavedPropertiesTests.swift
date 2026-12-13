@@ -359,6 +359,30 @@
             #expect(values[Flag.self])
         }
 
+        private enum Population: VertexProperty { static let defaultValue: Int? = 27 }
+
+        @Test(arguments: ["", "twelve", "12.5"])
+        func malformedOptionalNumbersAreReported(_ text: String) {
+            let formatter = GraphFormatter()
+            let dot = "digraph { a [Population=\"\(text)\"] }"
+            let xml = #"<graphml><graph><node id="a"><data key="Population">\#(text)</data></node></graph></graphml>"#
+            #expect(throws: SerializationError.self) {
+                var graph = AdjacencyList()
+                try formatter.read(dot, using: .dot(), into: &graph, vertexProperties: [Population.self])
+            }
+            #expect(throws: SerializationError.self) {
+                var graph = AdjacencyList()
+                try formatter.read(xml, using: .graphML(), into: &graph, vertexProperties: [Population.self])
+            }
+        }
+
+        @Test func optionalNumbersKeepMissingAndExplicitValuesDistinct() throws {
+            var graph = AdjacencyList()
+            let dot = #"digraph { a; b [Population=" 12 "]; c [Population=0] }"#
+            try GraphFormatter().read(dot, using: .dot(), into: &graph, vertexProperties: [Population.self])
+            #expect(graph.vertices().map { graph[$0][Population.self] } == [27, 12, 0])
+        }
+
         @Test func valuesThatCannotBeReadAreReported() throws {
             func message(_ text: String, _ property: any GraphProperty.Type) -> String? {
                 var graph = AdjacencyList()
