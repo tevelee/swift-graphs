@@ -2,7 +2,7 @@
     /// The heaviest known route to each vertex, filled in by visiting vertices in topological order.
     @usableFromInline
     struct LongestPathSearch<Vertex: Hashable, Edge, Weight: AdditiveArithmetic & Comparable> {
-        @usableFromInline var best: [Vertex: (total: Weight, via: (edge: Edge, source: Vertex)?)] = [:]
+        @usableFromInline var best = SparsePropertyMap<Vertex, (total: Weight, via: (edge: Edge, source: Vertex))>()
 
         @inlinable
         init() {}

@@ -57,10 +57,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            let floydWarshall = FloydWarshall(on: graph, edgeWeight: weight)
-            let allPairs = floydWarshall.shortestPathsForAllPairs(observation: observation)
-
-            return allPairs.path(from: source, to: destination, in: graph)
+            graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight), observation: observation)
+                .path(from: source, to: destination, in: graph)
         }
     }
 

@@ -254,7 +254,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         @usableFromInline
         struct DepthBound {
             @usableFromInline let limit: UInt
-            @usableFromInline var depths: [Vertex: UInt] = [:]
+            @usableFromInline var depths = SparsePropertyMap<Vertex, UInt>()
             @usableFromInline var encounteredCutoff = false
 
             @inlinable
@@ -264,7 +264,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         @usableFromInline var depthBound: DepthBound?
         @usableFromInline let graph: Graph
         @usableFromInline let observation: AlgorithmObservation<Event>?
-        @usableFromInline var visits: [Vertex: Visit] = [:]
+        @usableFromInline var visits = SparsePropertyMap<Vertex, Visit>()
         @usableFromInline var stack: [DFSFrame] = []
         @usableFromInline var pendingRoot: Vertex?
         @usableFromInline var time: UInt = 0
@@ -298,7 +298,11 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         }
 
         @inlinable
-        mutating func advance(allowing: (Vertex, Vertex, Edge) -> Bool) -> Step? {
+        mutating func advance(
+            onBackEdge: (Vertex, [DFSFrame]) -> Void = { _, _ in },
+            until stop: (Edge) -> Bool = { _ in false },
+            allowing: (Vertex, Vertex, Edge) -> Bool
+        ) -> Step? {
             if let root = pendingRoot {
                 pendingRoot = nil
                 return discover(root, via: nil)
@@ -331,6 +335,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                     observation?.receive(.vertexFinished(vertex))
                     return .finished(vertex)
                 }
+                // Internal consumers may stop at an incidence before descending or
+                // resuming the parent. Event observers still see adjacency batches.
+                if stop(edge) { return nil }
                 guard let destination = graph.destination(of: edge) else { continue }
                 switch visits[destination] {
                     case nil:
@@ -342,6 +349,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                         observation?.receive(.treeEdgeTraversed(edge))
                         return discover(destination, via: edge)
                     case .active:
+                        onBackEdge(destination, stack)
                         observation?.receive(.backEdgeTraversed(edge))
                     case .finished(let discoveryTime):
                         if let previousDepth = depthBound?.depths[destination], UInt(stack.count) < previousDepth {
@@ -441,6 +449,27 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     }
 }
 
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Visits every tree once without building search snapshots. A back edge closes
+    /// the suffix of the active path beginning at its destination.
+    @inlinable
+    func depthFirstFinishOrder(
+        observation: AlgorithmObservation<DepthFirstSearch<Self>.Event>?,
+        onBackEdge: (VertexDescriptor, [DepthFirstSearch<Self>.DFSFrame]) -> Void = { _, _ in }
+    ) -> [VertexDescriptor] {
+        let roots = vertices()
+        var order: [VertexDescriptor] = []
+        order.reserveCapacity(roots.underestimatedCount)
+        var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: observation)
+        for root in roots where forest.startTree(at: root) {
+            while let step = forest.advance(onBackEdge: onBackEdge, allowing: { _, _, _ in true }) {
+                if case .finished(let vertex) = step { order.append(vertex) }
+            }
+        }
+        return order
+    }
+}
+
 extension DepthFirstSearch.Event: Sendable where Graph.VertexDescriptor: Sendable, Graph.EdgeDescriptor: Sendable {}
 
 extension DepthFirstSearch.Event: VertexDiscoveredEvent, VertexExaminedEvent, EdgeExaminedEvent {
@@ -519,7 +548,7 @@ extension DepthFirstSearch.Result {
     /// - Returns: The vertices to the destination.
     @inlinable
     public func vertices(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-        [source] + path(to: destination, in: graph).map(\.vertex)
+        graph.predecessorPath(to: destination, including: source, predecessor: predecessorEdge(of:)) { vertex, _ in vertex }
     }
 
     /// Gets the edges to a destination.
@@ -530,7 +559,7 @@ extension DepthFirstSearch.Result {
     /// - Returns: The edges to the destination.
     @inlinable
     public func edges(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-        path(to: destination, in: graph).map(\.edge)
+        graph.predecessorPath(to: destination, predecessor: predecessorEdge(of:)) { _, edge in edge }
     }
 
     /// Gets the path to a destination.
@@ -541,15 +570,7 @@ extension DepthFirstSearch.Result {
     /// - Returns: The path to the destination.
     @inlinable
     public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-        var current = destination
-        var result: [(Vertex, Edge)] = []
-        while let predecessorEdge = predecessorEdge(of: current) {
-            result.append((current, predecessorEdge))
-            guard let predecessor = graph.source(of: predecessorEdge) else { break }
-            current = predecessor
-        }
-        result.reverse()
-        return result
+        graph.predecessorPath(to: destination, predecessor: predecessorEdge(of:)) { ($0, $1) }
     }
 
     /// Gets the current depth.

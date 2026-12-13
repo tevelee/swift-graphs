@@ -56,10 +56,7 @@ extension ShortestPathResult {
         to destination: Vertex,
         in graph: G
     ) -> [(vertex: Vertex, edge: Edge)] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        var result: [(Vertex, Edge)] = []
-        walkPredecessors(from: destination, in: graph) { result.append(($0, $1)) }
-        result.reverse()
-        return result
+        graph.predecessorPath(to: destination, predecessor: predecessorEdge(of:)) { ($0, $1) }
     }
 
     /// All vertices on the shortest path from ``source`` to `destination`, in order.
@@ -70,11 +67,7 @@ extension ShortestPathResult {
         to destination: Vertex,
         in graph: G
     ) -> [Vertex] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        var result: [Vertex] = []
-        walkPredecessors(from: destination, in: graph) { vertex, _ in result.append(vertex) }
-        result.append(source)
-        result.reverse()
-        return result
+        graph.predecessorPath(to: destination, including: source, predecessor: predecessorEdge(of:)) { vertex, _ in vertex }
     }
 
     /// All edges on the shortest path from ``source`` to `destination`, in order.
@@ -84,24 +77,30 @@ extension ShortestPathResult {
         to destination: Vertex,
         in graph: G
     ) -> [Edge] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        var result: [Edge] = []
-        walkPredecessors(from: destination, in: graph) { _, edge in result.append(edge) }
-        result.reverse()
-        return result
+        graph.predecessorPath(to: destination, predecessor: predecessorEdge(of:)) { _, edge in edge }
     }
+}
 
+extension IncidenceGraph {
+    /// Projects a predecessor chain directly into the requested representation.
+    /// Vertex queries include the source even when the chain is empty.
     @inlinable
-    internal func walkPredecessors<G: IncidenceGraph>(
-        from destination: Vertex,
-        in graph: G,
-        visit: (Vertex, Edge) -> Void
-    ) where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
+    func predecessorPath<Element>(
+        to destination: VertexDescriptor,
+        including source: Element? = nil,
+        predecessor: (VertexDescriptor) -> EdgeDescriptor?,
+        transform: (VertexDescriptor, EdgeDescriptor) -> Element
+    ) -> [Element] {
+        var result: [Element] = []
         var current = destination
-        while let edge = predecessorEdge(of: current) {
-            visit(current, edge)
-            guard let previous = graph.source(of: edge) else { break }
+        while let edge = predecessor(current) {
+            result.append(transform(current, edge))
+            guard let previous = self.source(of: edge) else { break }
             current = previous
         }
+        if let source { result.append(source) }
+        result.reverse()
+        return result
     }
 }
 

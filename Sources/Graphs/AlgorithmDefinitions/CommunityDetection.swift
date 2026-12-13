@@ -79,13 +79,7 @@ public struct CommunityDetectionResult<Vertex: Hashable> {
     public init(communities: [[Vertex]], modularity: Double = 0.0) {
         self.communities = communities
         self.modularity = modularity
-        var mapping: [Vertex: Int] = [:]
-        for (communityIndex, community) in communities.enumerated() {
-            for vertex in community {
-                mapping[vertex] = communityIndex
-            }
-        }
-        self.vertexToCommunity = mapping
+        self.vertexToCommunity = Dictionary(groupIndices: communities)
     }
 
     /// Returns the community index for the given vertex.

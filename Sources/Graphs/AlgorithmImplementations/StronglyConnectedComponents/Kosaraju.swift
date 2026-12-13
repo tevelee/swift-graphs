@@ -89,14 +89,7 @@
                 }
             }
 
-            var finishOrder: [Vertex] = []
-            finishOrder.reserveCapacity(graph.vertexCount)
-            var firstPass = DepthFirstSearch<Graph>.Forest(graph: graph, observation: passObservation(for: Graph.self))
-            for root in graph.vertices() where firstPass.startTree(at: root) {
-                while let step = firstPass.advance(allowing: { _, _, _ in true }) {
-                    if case .finished(let vertex) = step { finishOrder.append(vertex) }
-                }
-            }
+            let finishOrder = graph.depthFirstFinishOrder(observation: passObservation(for: Graph.self))
 
             let transpose = graph.transpose()
             var secondPass = DepthFirstSearch<ReversedGraphView<Graph>>.Forest(

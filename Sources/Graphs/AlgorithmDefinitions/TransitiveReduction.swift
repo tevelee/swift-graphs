@@ -20,32 +20,27 @@
         public func transitiveReduction() -> FilteredGraphView<Self>? {
             let order = topologicalSort(using: .kahn())
             guard order.isValid else { return nil }
-            var position: [VertexDescriptor: Int] = [:]
-            for (index, vertex) in order.sortedVertices.enumerated() { position[vertex] = index }
+            let ordering = VertexOrdering(orderedVertices: order.sortedVertices)
 
             var implied: Set<EdgeDescriptor> = []
             for vertex in order.sortedVertices {
                 // Nearer successors first, so a route to a successor is known before its direct edge is considered.
                 let edges = outgoingEdges(of: vertex).enumerated().compactMap { offset, edge in
-                    destination(of: edge).map { (edge: edge, destination: $0, rank: (position[$0, default: 0], offset)) }
+                    destination(of: edge).map { (edge: edge, destination: $0, rank: (ordering.position(of: $0) ?? 0, offset)) }
                 }
                 .sorted { $0.rank < $1.rank }
                 guard edges.count > 1, let furthest = edges.last?.rank.0 else { continue }
 
                 var reached: Set<VertexDescriptor> = []
-                var kept: [VertexDescriptor: EdgeDescriptor] = [:]
-                for (edge, destination, _) in edges {
+                var kept = SparsePropertyMap<VertexDescriptor, EdgeDescriptor>()
+                for (edge, destination, rank) in edges {
                     guard reached.insert(destination).inserted else {
                         if kept[destination] != edge { implied.insert(edge) }
                         continue
                     }
                     kept[destination] = edge
-                    var pending = [destination]
-                    while let current = pending.popLast() {
-                        for next in successors(of: current) where position[next, default: 0] <= furthest && reached.insert(next).inserted {
-                            pending.append(next)
-                        }
-                    }
+                    guard rank.0 < furthest else { continue }
+                    expandReachability(from: [destination], into: &reached) { (ordering.position(of: $0) ?? 0) <= furthest }
                 }
             }
             return filterEdges { !implied.contains($0) }

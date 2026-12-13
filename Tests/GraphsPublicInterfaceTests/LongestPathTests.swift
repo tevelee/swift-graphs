@@ -29,6 +29,19 @@
             #expect(tasks.longestPath(from: "ship", to: "design", weight: .value { $0 }) == nil)
         }
 
+        @Test func routeQueriesReadLazyAdjacencyOnceAndBreakTiesInDiscoveryOrder() {
+            let neighbors = [[2, 1, 4], [3], [3], [], [4]]
+            var reads = Array(repeating: 0, count: neighbors.count)
+            let graph = LazyIncidenceGraph { (vertex: Int) in
+                reads[vertex] += 1
+                return neighbors[vertex]
+            }
+            #expect(graph.pathCount(from: 0, to: 3) == 2)
+            #expect(reads == [1, 1, 1, 1, 1])
+            #expect(graph.longestPath(from: 0, to: 3, weight: .uniform(1))?.vertices == [0, 2, 3])
+            #expect(reads == [2, 2, 2, 2, 2])
+        }
+
         @Test func theHeaviestOfParallelEdgesIsUsed() {
             var graph = KeyedGraph<String, Int, Int>(vertices: 0 ..< 2) { ["a", "b"][$0] }
             for weight in [2, 7, 4] { graph.addEdge(from: "a", to: "b", value: weight) }

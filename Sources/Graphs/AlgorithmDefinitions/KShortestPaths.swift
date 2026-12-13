@@ -32,7 +32,18 @@ extension IncidenceGraph {
         k: Int,
         using algorithm: some KShortestPathsAlgorithm<Self, Weight>
     ) -> [Path<VertexDescriptor, EdgeDescriptor>] {
-        algorithm.kShortestPaths(from: source, to: destination, k: k, in: self, observation: nil)
+        kShortestPaths(from: source, to: destination, k: k, using: algorithm, observation: nil)
+    }
+
+    @inlinable
+    func kShortestPaths<Algorithm: KShortestPathsAlgorithm>(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor,
+        k: Int,
+        using algorithm: Algorithm,
+        observation: AlgorithmObservation<Algorithm.Event>?
+    ) -> [Path<VertexDescriptor, EdgeDescriptor>] where Algorithm.Graph == Self {
+        algorithm.kShortestPaths(from: source, to: destination, k: k, in: self, observation: observation)
     }
 }
 

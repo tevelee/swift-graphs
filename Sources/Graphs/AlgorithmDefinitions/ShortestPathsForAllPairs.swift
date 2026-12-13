@@ -108,7 +108,15 @@ extension IncidenceGraph where Self: VertexListGraph {
     public func shortestPathsForAllPairs<Weight: AdditiveArithmetic & Comparable>(
         using algorithm: some ShortestPathsForAllPairsAlgorithm<Self, Weight>
     ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Weight> {
-        algorithm.shortestPathsForAllPairs(in: self, observation: nil)
+        shortestPathsForAllPairs(using: algorithm, observation: nil)
+    }
+
+    @inlinable
+    func shortestPathsForAllPairs<Algorithm: ShortestPathsForAllPairsAlgorithm>(
+        using algorithm: Algorithm,
+        observation: AlgorithmObservation<Algorithm.Event>?
+    ) -> AllPairsShortestPaths<VertexDescriptor, EdgeDescriptor, Algorithm.Weight> where Algorithm.Graph == Self {
+        algorithm.shortestPathsForAllPairs(in: self, observation: observation)
     }
 }
 

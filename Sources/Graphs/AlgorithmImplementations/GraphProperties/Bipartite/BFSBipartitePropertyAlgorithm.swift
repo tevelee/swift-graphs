@@ -76,45 +76,35 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        let incoming = graph.incomingIncidencesForWeakTraversal()
-        // Color map: 0 = uncolored, 1 = color A, 2 = color B
-        var color = [Graph.VertexDescriptor: Int]()
-        var isBipartite = true
+        // The indexed bipartition already colors components breadth first. Only
+        // observers need the original edge descriptors on the reverse incidences.
+        guard let observation else { return graph.bipartition() != nil }
+        let weak = WeakIncidenceGraph(graph)
+        var colors = SparsePropertyMap<Vertex, Int>()
+        var queue = Deque<(Vertex, Int)>()
+        for root in graph.vertices() where colors[root] == nil {
+            colors[root] = 1
+            observation.receive(.colorAssigned(.init(vertex: root, color: 1)))
+            queue.append((root, 1))
 
-        // Process each connected component
-        for vertex in graph.vertices() where color[vertex] == nil && isBipartite {
-            // Start BFS from this unvisited vertex
-            var queue: Deque<Graph.VertexDescriptor> = [vertex]
-            color[vertex] = 1  // Assign first color
-            observation?.receive(.colorAssigned(.init(vertex: vertex, color: 1)))
-
-            while isBipartite, let currentVertex = queue.popFirst() {
-                guard let currentColor = color[currentVertex] else { continue }
-                let nextColor = currentColor == 1 ? 2 : 1
-
-                observation?.receive(.vertexExamined(currentVertex))
-
-                // Check all neighbors
-                for (edge, neighbor) in graph.weakIncidences(of: currentVertex, incoming: incoming) {
-                    observation?.receive(.edgeExamined(edge))
-
-                    if color[neighbor] == nil {
-                        // Neighbor is uncolored, assign opposite color
-                        color[neighbor] = nextColor
-                        observation?.receive(.colorAssigned(.init(vertex: neighbor, color: nextColor)))
-                        queue.append(neighbor)
-                    } else if color[neighbor] == currentColor {
-                        // Neighbor has same color as current vertex
-                        // This violates bipartite property
-                        isBipartite = false
-                        observation?.receive(.colorConflictDetected(.init(first: currentVertex, second: neighbor, color: currentColor)))
-                        break
+            while let (vertex, color) = queue.popFirst() {
+                observation.receive(.vertexExamined(vertex))
+                let opposite = color == 1 ? 2 : 1
+                for (_, neighbor, edge) in weak.outgoingEdges(of: vertex) {
+                    observation.receive(.edgeExamined(edge))
+                    if let assigned = colors[neighbor] {
+                        guard assigned == color else { continue }
+                        observation.receive(.colorConflictDetected(.init(first: vertex, second: neighbor, color: color)))
+                        return false
                     }
+                    colors[neighbor] = opposite
+                    observation.receive(.colorAssigned(.init(vertex: neighbor, color: opposite)))
+                    queue.append((neighbor, opposite))
                 }
             }
         }
 
-        return isBipartite
+        return true
     }
 }
 

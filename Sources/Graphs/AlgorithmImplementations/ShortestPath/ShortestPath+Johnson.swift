@@ -58,10 +58,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            let johnson = Johnson(edgeWeight: weight)
-            let allPairs = johnson.shortestPathsForAllPairs(in: graph, observation: observation)
-
-            return allPairs.path(from: source, to: destination, in: graph)
+            graph.shortestPathsForAllPairs(using: .johnson(weight: weight), observation: observation)
+                .path(from: source, to: destination, in: graph)
         }
     }
 

@@ -1,3 +1,5 @@
+import OrderedCollections
+
 /// Union-Find-based algorithm for checking if a graph is cyclic.
 public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
     public typealias Vertex = Graph.VertexDescriptor
@@ -62,58 +64,19 @@ public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        var parent = [Graph.VertexDescriptor: Graph.VertexDescriptor]()
-        var rank = [Graph.VertexDescriptor: Int]()
-
-        // Initialize each vertex as its own parent
-        for vertex in graph.vertices() {
-            parent[vertex] = vertex
-            rank[vertex] = 0
-        }
-
-        // Find root with path compression
-        func findRoot(_ vertex: Graph.VertexDescriptor) -> Graph.VertexDescriptor {
-            guard var currentParent = parent[vertex] else { return vertex }
-            if currentParent != vertex {
-                currentParent = findRoot(currentParent)
-                parent[vertex] = currentParent
-            }
-            return currentParent
-        }
-
-        // Union two sets by rank
-        func union(_ x: Graph.VertexDescriptor, _ y: Graph.VertexDescriptor) {
-            let rootX = findRoot(x)
-            let rootY = findRoot(y)
-
-            if rootX == rootY {
-                return  // Already in the same set
-            }
-
-            // Union by rank
-            guard let rankX = rank[rootX], let rankY = rank[rootY] else { return }
-
-            if rankX < rankY {
-                parent[rootX] = rootY
-            } else if rankX > rankY {
-                parent[rootY] = rootX
-            } else {
-                parent[rootY] = rootX
-                rank[rootX] = rankX + 1
-            }
-        }
-
-        // Process all edges
+        let vertices = OrderedSet(graph.vertices())
+        var forest = DisjointSetForest(count: vertices.count)
         for edge in graph.edges() {
-            guard let source = graph.source(of: edge),
-                let destination = graph.destination(of: edge)
+            guard let source = graph.source(of: edge), let start = vertices.firstIndex(of: source),
+                let destination = graph.destination(of: edge), let end = vertices.firstIndex(of: destination)
             else { continue }
 
             observation?.receive(.edgeExamined(edge))
 
-            let rootSource = findRoot(source)
-            let rootDestination = findRoot(destination)
-            observation?.receive(.rootsFound(.init(first: rootSource, second: rootDestination)))
+            let rootSource = forest.root(of: start)
+            let rootDestination = forest.root(of: end)
+            let roots = RootPair(first: vertices[rootSource], second: vertices[rootDestination])
+            observation?.receive(.rootsFound(roots))
 
             if rootSource == rootDestination {
                 // Union-find proves a cycle in the undirected projection. A directed
@@ -133,8 +96,8 @@ public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
                 )
             }
 
-            union(source, destination)
-            observation?.receive(.verticesUnioned(.init(first: rootSource, second: rootDestination)))
+            forest.joinRoots(rootSource, rootDestination)
+            observation?.receive(.verticesUnioned(roots))
         }
 
         return false

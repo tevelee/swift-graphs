@@ -1,11 +1,13 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     /// Smallest Last Vertex Ordering algorithm.
     ///
     /// This algorithm orders vertices by repeatedly removing the vertex with the smallest degree
     /// and placing it last in the sequence. This ordering is particularly effective for graph
     /// coloring algorithms as it tends to reduce the number of colors needed.
     ///
-    /// - Complexity: O(V²) where V is the number of vertices
+    /// - Complexity: O((V + E) log(V + E)) time and O(V + E) space.
     public struct SmallestLastVertexOrderingAlgorithm<
         Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph
     > where Graph.VertexDescriptor: Hashable {
@@ -62,43 +64,30 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> [Graph.VertexDescriptor] {
-            let vertexList = Array(graph.vertices())
-            var remainingVertices = Set(vertexList)
-            var degrees: [Graph.VertexDescriptor: Int] = [:]
+            let vertices = OrderedSet(graph.vertices())
+            var degrees = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
+            var queue = PriorityQueue<VertexPriority>()
             var ordering: [Graph.VertexDescriptor] = []
-
-            // Initialize degrees and create deterministic vertex ordering
             let isUndirected = graph.isUndirected
-            for vertex in vertexList {
-                degrees[vertex] = graph.degree(of: vertex, isUndirected: isUndirected)
+            for (index, vertex) in vertices.enumerated() {
+                let degree = graph.degree(of: vertex, isUndirected: isUndirected)
+                degrees[index] = degree
+                queue.enqueue(.init(index: index, degree: degree))
             }
 
-            // Process vertices in reverse order (smallest degree first)
-            while !remainingVertices.isEmpty && !graph.hasRunOut {
-                // Find vertex with minimum degree (use deterministic tie-breaking)
-                let minDegree = degrees.values.min() ?? 0
-                let minDegreeVertices = vertexList.filter { remainingVertices.contains($0) && degrees[$0] == minDegree }
-
-                // If there are ties, choose the first one in vertex list order (deterministic)
-                guard let vertexToRemove = minDegreeVertices.first else {
-                    preconditionFailure("minDegreeVertices should not be empty - there should always be vertices with minimum degree")
-                }
-
+            while ordering.count < vertices.count, !graph.hasRunOut, let entry = queue.dequeue() {
+                guard let minDegree = degrees[entry.index] else { continue }
+                let vertexToRemove = vertices[entry.index]
                 observation?.receive(.vertexExamined(vertexToRemove))
                 observation?.receive(.vertexRemoved(vertex: vertexToRemove, degree: minDegree))
-
-                // Remove vertex from remaining set
-                remainingVertices.remove(vertexToRemove)
-                degrees.removeValue(forKey: vertexToRemove)
-
-                // Add to ordering (we'll reverse at the end)
+                degrees[entry.index] = nil
                 ordering.append(vertexToRemove)
 
-                // Update degrees of neighbors
                 func removeIncidence(at neighbor: Graph.VertexDescriptor) {
-                    guard let oldDegree = degrees[neighbor] else { return }
+                    guard let index = vertices.firstIndex(of: neighbor), let oldDegree = degrees[index] else { return }
                     let newDegree = oldDegree - 1
-                    degrees[neighbor] = newDegree
+                    degrees[index] = newDegree
+                    queue.enqueue(.init(index: index, degree: newDegree))
                     observation?.receive(.degreeUpdated(vertex: neighbor, oldDegree: oldDegree, newDegree: newDegree))
                 }
                 for neighbor in graph.successors(of: vertexToRemove) {

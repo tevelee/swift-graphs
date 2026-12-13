@@ -43,4 +43,16 @@ func registerConnectivityBenchmarks() {
             blackHole(result)
         }
     }
+
+    Benchmark("Connectivity/EulerianCycle/ring-10k") { benchmark in
+        var graph = BenchGraph()
+        let vertices = (0 ..< 10_000).map { _ in graph.addVertex() }
+        for i in vertices.indices {
+            graph.addEdge(from: vertices[i], to: vertices[(i + 1) % vertices.count])
+        }
+        benchmark.startMeasurement()
+        for _ in benchmark.scaledIterations {
+            blackHole(graph.hasEulerianCycle())
+        }
+    }
 }

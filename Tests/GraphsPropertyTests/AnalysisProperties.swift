@@ -41,6 +41,39 @@ import Testing
             }
         }
 
+        /// Recompute every candidate's saturation from the input arcs at each step.
+        @Test func dsaturBreaksTiesByDistinctDegreeThenVertexOrder() async {
+            await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
+                let built = Built(spec)
+                let neighbors = spec.vertices.map { vertex in
+                    Set(
+                        spec.arcs.compactMap { arc in
+                            arc.source == vertex ? arc.target : arc.target == vertex ? arc.source : nil
+                        }
+                    )
+                }
+                var colors = [Int?](repeating: nil, count: spec.vertexCount)
+                var expected: [Int] = []
+                for _ in spec.vertices {
+                    let taken = neighbors.map { Set($0.compactMap { colors[$0] }) }
+                    func priority(_ vertex: Int) -> (Int, Int, Int) {
+                        (taken[vertex].count, neighbors[vertex].count, -vertex)
+                    }
+                    guard let next = spec.vertices.filter({ colors[$0] == nil }).max(by: { priority($0) < priority($1) }) else { break }
+                    expected.append(next)
+                    colors[next] = (0...).first { !taken[next].contains($0) }
+                }
+
+                typealias Strategy = DSaturColoringAlgorithm<AdjacencyList, Int>
+                var actual: [Int] = []
+                let strategy = Strategy().observing(Strategy.EventCases.colorAssigned) { actual.append(built.id($0.vertex)) }
+                let result = built.graph.colorGraph(using: strategy)
+                #expect(actual == expected)
+                #expect(built.vertices.map(result.color(for:)) == colors)
+                #expect(result.isProper == !spec.arcs.contains { $0.source == $0.target })
+            }
+        }
+
         /// Sequential coloring takes the vertices in the order its ordering algorithm returns, whichever algorithm
         /// that is, and gives each the smallest color no colored neighbor holds, across edges in either direction.
         @Test func sequentialColoringIsFirstFitAlongItsOrdering() async {

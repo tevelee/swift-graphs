@@ -1,6 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    import DequeModule
-
     /// Closeness centrality algorithm implementation.
     ///
     /// Closeness centrality measures how close a vertex is to all other vertices in the graph.
@@ -72,6 +70,7 @@
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let count = graph.vertexCount
             var closeness: [Graph.VertexDescriptor: Double] = [:]
+            var distances = DictionaryPropertyMap<Graph.VertexDescriptor, Int?>(defaultValue: nil)
             for source in graph.vertices() {
                 if graph.hasRunOut { break }
                 guard count > 1 else {
@@ -79,20 +78,17 @@
                     continue
                 }
                 observation?.receive(.vertexExamined(source))
-                var seen: Set<Graph.VertexDescriptor> = [source]
-                var queue: Deque<(Graph.VertexDescriptor, Int)> = [(source, 0)]
+                distances.removeAll(keepingCapacity: true)
                 var total = 0.0
-                while let (vertex, depth) = queue.popFirst() {
-                    for edge in graph.outgoingEdges(of: vertex) {
-                        guard let next = graph.destination(of: edge), seen.insert(next).inserted else { continue }
-                        let distance = depth + 1
+                graph.recordDistances(
+                    fromAnyOf: CollectionOfOne(source),
+                    storingIn: &distances,
+                    onDiscovery: { vertex, distance in
                         total += Double(distance)
-                        queue.append((next, distance))
-                        observation?.receive(.distanceComputed(source: source, destination: next, distance: distance))
+                        observation?.receive(.distanceComputed(source: source, destination: vertex, distance: distance))
                     }
-                }
-                // A source has positive closeness only if it can reach every other vertex.
-                closeness[source] = seen.count == count ? Double(count - 1) / total : 0
+                )
+                closeness[source] = distances.values.count == count ? Double(count - 1) / total : 0
             }
             return CentralityResult(values: closeness)
         }

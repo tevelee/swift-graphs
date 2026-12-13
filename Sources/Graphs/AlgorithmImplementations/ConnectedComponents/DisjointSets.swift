@@ -4,9 +4,7 @@
     public struct DisjointSets<Vertex: Hashable> {
         @usableFromInline var vertices: [Vertex] = []
         @usableFromInline var indices: [Vertex: Int] = [:]
-        /// Roots store the negative size of their component. Other entries store a parent index.
-        @usableFromInline var parents: [Int] = []
-        @usableFromInline var numberOfComponents = 0
+        @usableFromInline var forest = DisjointSetForest()
 
         @inlinable public init() {}
 
@@ -15,15 +13,15 @@
             let capacity = vertices.underestimatedCount
             self.vertices.reserveCapacity(capacity)
             indices.reserveCapacity(capacity)
-            parents.reserveCapacity(capacity)
+            forest.parents.reserveCapacity(capacity)
             for vertex in vertices { insert(vertex) }
         }
 
-        @inlinable public var componentCount: Int { numberOfComponents }
+        @inlinable public var componentCount: Int { forest.numberOfComponents }
 
         /// Sizes of the current components, in unspecified order.
         @inlinable public var componentSizes: [Int] {
-            parents.compactMap { $0 < 0 ? -$0 : nil }
+            forest.parents.compactMap { $0 < 0 ? -$0 : nil }
         }
 
         /// Inserts a singleton. An existing vertex keeps its component.
@@ -32,8 +30,8 @@
             guard indices[vertex] == nil else { return false }
             indices[vertex] = vertices.count
             vertices.append(vertex)
-            parents.append(-1)
-            numberOfComponents += 1
+            forest.parents.append(-1)
+            forest.numberOfComponents += 1
             return true
         }
 
@@ -41,26 +39,26 @@
         @inlinable @discardableResult
         public mutating func union(_ first: Vertex, _ second: Vertex) -> Bool {
             guard let a = indices[first], let b = indices[second] else { return false }
-            let firstRoot = root(of: a)
-            let secondRoot = root(of: b)
+            let firstRoot = forest.root(of: a)
+            let secondRoot = forest.root(of: b)
             guard firstRoot != secondRoot else { return false }
-            joinRoots(firstRoot, secondRoot)
+            forest.joinRoots(firstRoot, secondRoot)
             return true
         }
 
         /// Returns false if either vertex has not been inserted.
         @inlinable public mutating func areConnected(_ first: Vertex, _ second: Vertex) -> Bool {
             guard let a = indices[first], let b = indices[second] else { return false }
-            return root(of: a) == root(of: b)
+            return forest.root(of: a) == forest.root(of: b)
         }
 
         /// The sets, each in vertex order, listed by their first vertex. Dictionary order would follow storage
         /// addresses and change from call to call.
         @inlinable mutating func groupedVertices() -> [[Vertex]] {
-            var position: [Int: Int] = [:]
+            var position = SparsePropertyMap<Int, Int>()
             var groups: [[Vertex]] = []
             for index in vertices.indices {
-                let component = root(of: index)
+                let component = forest.root(of: index)
                 if let existing = position[component] {
                     groups[existing].append(vertices[index])
                 } else {
@@ -70,28 +68,42 @@
             }
             return groups
         }
-
-        @inlinable
-        mutating func root(of vertex: Int) -> Int {
-            var index = vertex
-            while parents[index] >= 0 {
-                let parent = parents[index]
-                if parents[parent] < 0 { return parent }
-                parents[index] = parents[parent]
-                index = parents[index]
-            }
-            return index
-        }
-
-        /// Joins two distinct roots previously returned by this partition.
-        @inlinable
-        mutating func joinRoots(_ first: Int, _ second: Int) {
-            let (larger, smaller) = parents[first] <= parents[second] ? (first, second) : (second, first)
-            parents[larger] += parents[smaller]
-            parents[smaller] = larger
-            numberOfComponents -= 1
-        }
     }
 
     extension DisjointSets: Sendable where Vertex: Sendable {}
 #endif
+
+/// Index-based union-find is also needed by cycle detection with all traits disabled.
+@usableFromInline
+struct DisjointSetForest: Sendable {
+    /// Roots store the negative size of their component. Other entries store a parent index.
+    @usableFromInline var parents: [Int]
+    @usableFromInline var numberOfComponents: Int
+
+    @inlinable
+    init(count: Int = 0) {
+        parents = Array(repeating: -1, count: count)
+        numberOfComponents = count
+    }
+
+    @inlinable
+    mutating func root(of vertex: Int) -> Int {
+        var index = vertex
+        while parents[index] >= 0 {
+            let parent = parents[index]
+            if parents[parent] < 0 { return parent }
+            parents[index] = parents[parent]
+            index = parents[index]
+        }
+        return index
+    }
+
+    /// Joins two distinct roots previously returned by this partition.
+    @inlinable
+    mutating func joinRoots(_ first: Int, _ second: Int) {
+        let (larger, smaller) = parents[first] <= parents[second] ? (first, second) : (second, first)
+        parents[larger] += parents[smaller]
+        parents[smaller] = larger
+        numberOfComponents -= 1
+    }
+}

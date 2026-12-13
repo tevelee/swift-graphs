@@ -14,6 +14,23 @@ struct BipartitePropertyTests {
         #expect(graph.isBipartite(using: .dfs()))
     }
 
+    @Test func depthFirstColoringPreservesIncomingEdgesAndStopsAtTheFirstConflict() {
+        typealias Roads = InlineGraph<Int, SimpleEdge<Int>>
+        let graph = Roads(vertices: 0 ..< 5) { vertex in [[Int](), [0, 2], [0, 3], [], []][vertex] }
+        typealias Cases = DFSBipartitePropertyAlgorithm<Roads>.EventCases
+        var assigned: [[Int]] = []
+        var examined: [[Int]] = []
+        var conflicts: [[Int]] = []
+        let algorithm = DFSBipartitePropertyAlgorithm<Roads>()
+            .observing(Cases.colorAssigned) { assigned.append([$0.vertex, $0.color]) }
+            .observing(Cases.edgeExamined) { examined.append([$0.source, $0.destination]) }
+            .observing(Cases.colorConflictDetected) { conflicts.append([$0.first, $0.second, $0.color]) }
+        #expect(!graph.isBipartite(using: algorithm))
+        #expect(assigned == [[0, 1], [1, 2], [2, 1]])
+        #expect(examined == [[1, 0], [1, 0], [1, 2], [2, 0]])
+        #expect(conflicts == [[2, 0, 1]])
+    }
+
     @Test func singletonLoopConflictsWithBothBipartiteTraversals() {
         var graph = AdjacencyList()
         let vertex = graph.addVertex()
