@@ -1,4 +1,4 @@
-/// One finalized distance in a single-source search. Predecessors must settle before their children.
+/// One finalized distance in a search. Predecessors must settle before their children.
 public protocol SettledVisit {
     /// Vertex descriptor in the searched graph.
     associatedtype Vertex: Hashable
@@ -127,5 +127,21 @@ extension SettledPaths where Search: SettledSearch {
     /// Each read reconstructs the path. Apply `memoized()` to retain requested paths.
     public func paths() -> ComputedPropertyMap<Key, Path<Key, Edge>?> {
         .init { self.path(to: $0) }
+    }
+}
+
+extension SettledSearch where SearchedGraph: VertexListGraph {
+    /// Saves only final visits. Vertices beyond a budget retain infinite distances.
+    func savedPaths<Weight: AdditiveArithmetic & Comparable>(
+        from source: Element.Vertex,
+        distance: (Element.SettledDistance) -> Weight
+    ) -> SingleSourceShortestPaths<Element.Vertex, Element.Edge, Weight> {
+        var distances = Dictionary(uniqueKeysWithValues: searchedGraph.vertices().lazy.map { ($0, Cost<Weight>.infinite) })
+        var predecessors: [Element.Vertex: Element.Edge?] = [:]
+        for visit in self {
+            distances[visit.currentVertex] = .finite(distance(visit.settledDistance))
+            predecessors[visit.currentVertex] = visit.settledPredecessor
+        }
+        return .init(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: false)
     }
 }

@@ -101,13 +101,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Int> {
-            var distances = Dictionary(uniqueKeysWithValues: graph.vertices().map { ($0, Cost<Int>.infinite) })
-            var predecessors: [Graph.VertexDescriptor: Graph.EdgeDescriptor?] = [:]
-            for visit in search(from: source, in: graph, observation: observation) {
-                distances[visit.currentVertex] = .finite(visit.settledDistance)
-                predecessors[visit.currentVertex] = visit.settledPredecessor
-            }
-            return .init(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: false)
+            search(from: source, in: graph, observation: observation).savedPaths(from: source, distance: { $0 })
         }
     }
 #endif

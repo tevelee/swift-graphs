@@ -58,6 +58,18 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
     let start: (AlgorithmObservation<Event>?) -> Base.Iterator?
     let distance: (Base.Element) -> Distance
 
+    /// Adapts a strategy's seeded iterators to the distance type of its map queries.
+    /// Each call to `start` must produce a fresh iterator, or nil for an empty search.
+    public init(
+        searchedGraph: Graph,
+        start: @escaping (AlgorithmObservation<Event>?) -> Base.Iterator?,
+        distance: @escaping (Base.Element) -> Distance
+    ) {
+        self.searchedGraph = searchedGraph
+        self.start = start
+        self.distance = distance
+    }
+
     /// A final label and its originating source.
     public struct Visit: SettledVisit {
         public let origin: Vertex

@@ -41,3 +41,37 @@ import Testing
         #expect(graph.shortestPathsForAllPairs(using: .dial(maximumEdgeWeight: 3, weight: .value).allPairs()).distance(from: 0, to: 4) == .finite(8))
     }
 #endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    /// All 3^6 directed graphs on three vertices with absent, free or unit-cost edges.
+    @Test func binaryFrontiersAgreeWithDirectAndTwoStepRoutes() {
+        let vertices = [0, 1, 2]
+        for mask in 0 ..< 729 {
+            var graph = WeightedGraph<Int, Int>(vertices: vertices) {}
+            var choices = mask
+            var cost = Array(repeating: Array(repeating: 3, count: 3), count: 3)
+            for u in vertices {
+                cost[u][u] = 0
+                for v in vertices where u != v {
+                    let digit = choices % 3
+                    choices /= 3
+                    guard digit > 0 else { continue }
+                    cost[u][v] = digit - 1
+                    graph.addEdge(from: u, to: v, value: digit - 1)
+                }
+            }
+            // Every minimum has a simple representative with at most one intermediate vertex.
+            let expected = vertices.map { v in min(cost[0][v], cost[0][1] + cost[1][v], cost[0][2] + cost[2][v]) }
+            let dial = graph.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .value))
+            let binary = graph.search(from: 0, using: .zeroOneBFS(weight: .value)).settledPaths()
+            let nearest = graph.shortestDistances(fromAnyOf: [0, 1], using: .dijkstra(weight: .nonnegative(.value)))
+            for v in vertices {
+                let single = expected[v] < 3 ? expected[v] : nil
+                let either = min(expected[v], cost[1][v])
+                #expect(dial[v] == single, "graph \(mask), vertex \(v)")
+                #expect(binary.distance(to: v) == single, "graph \(mask), vertex \(v)")
+                #expect(nearest[v] == (either < 3 ? either : nil), "graph \(mask), vertex \(v)")
+            }
+        }
+    }
+#endif
