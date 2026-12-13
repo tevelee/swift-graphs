@@ -38,16 +38,15 @@
     }
     streets.addEdge(from: park, to: school) { $0.name = "Park Walk" }
 
-    let route = streets.shortestPath(from: home, to: school, weight: .property(\.minutes))
-    if let route {
-        let names = route.edges.map(streets.edgeMap(of: \.name))
-        let minutes = route.total(using: streets.edgeMap(of: \.minutes))
+    let trip = streets.shortestPathWithDistance(from: home, to: school, weight: .property(\.minutes))
+    if let trip {
+        let names = trip.path.edges.map(streets.edgeMap(of: \.name))
         print(names.joined(separator: " → "))  // Oak Lane → Park Walk
-        print(minutes)  // 4
+        print(trip.distance)  // 4
     }
     // snippet.hide
-    precondition(route?.total(using: streets.edgeMap(of: \.minutes)) == 4)
-    precondition(route?.edges.map(streets.edgeMap(of: \.name)) == ["Oak Lane", "Park Walk"])
-    precondition(route?.edges.map { streets[$0][Name.self] } == ["Oak Lane", "Park Walk"])
-    precondition(route?.edges.map { streets[$0][Minutes.self] } == [3, 1])
+    precondition(trip?.distance == 4)
+    precondition(trip?.path.edges.map(streets.edgeMap(of: \.name)) == ["Oak Lane", "Park Walk"])
+    precondition(trip?.path.edges.map { streets[$0][Name.self] } == ["Oak Lane", "Park Walk"])
+    precondition(trip?.path.edges.map { streets[$0][Minutes.self] } == [3, 1])
 #endif

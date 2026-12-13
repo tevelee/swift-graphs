@@ -126,12 +126,11 @@ streets.addEdge(from: home, to: park) {
 }
 streets.addEdge(from: park, to: school) { $0.name = "Park Walk" }
 
-let route = streets.shortestPath(from: home, to: school, weight: .property(\.minutes))
-if let route {
-    let names = route.edges.map(streets.edgeMap(of: \.name))
-    let minutes = route.total(using: streets.edgeMap(of: \.minutes))
+let trip = streets.shortestPathWithDistance(from: home, to: school, weight: .property(\.minutes))
+if let trip {
+    let names = trip.path.edges.map(streets.edgeMap(of: \.name))
     print(names.joined(separator: " → "))  // Oak Lane → Park Walk
-    print(minutes)  // 4
+    print(trip.distance)  // 4
 }
 ```
 
@@ -146,9 +145,9 @@ High Street takes eight minutes. **Oak Lane → Park Walk** takes four because P
 You’re heading to the airport. **Go direct, save 20 minutes, or pay half the fare?** On [the same timetable](Snippets/TrainCosts.swift), only the `weight` argument changes.
 
 ```swift
-let fewest = trips.shortestPath(from: "Center", to: "Airport")
-let fastest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.minutes))
-let cheapest = trips.shortestPath(from: "Center", to: "Airport", weight: .edge(\.fare))
+let fewest = trips.shortestPathWithDistance(from: "Center", to: "Airport")
+let fastest = trips.shortestPathWithDistance(from: "Center", to: "Airport", weight: .edge(\.minutes))
+let cheapest = trips.shortestPathWithDistance(from: "Center", to: "Airport", weight: .edge(\.fare))
 ```
 
 | Goal | Route | Time | Fare |
@@ -178,12 +177,12 @@ let trips = InlineGraph(edges: [
 ])
 ```
 
-Without a weight, `shortestPath` uses breadth-first search. Pass a nonnegative cost and it uses Dijkstra. Both fields are `UInt`, so the compiler can guarantee that neither is negative. The path gives you the stations **and the original trains**.
+Without a weight, `shortestPathWithDistance` uses breadth-first search. Pass a nonnegative cost and it uses Dijkstra. Both fields are `UInt`, so the compiler can guarantee that neither is negative. The result pairs the path with its hop count, minutes or fare. Use `shortestPath` when you only need the stations and trains.
 
 ```swift
 if let fastest {
-    print(fastest.vertices.joined(separator: " → "))  // Center → Junction → Airport
-    print(fastest.edges.reduce(0) { $0 + $1.minutes })  // 25
+    print(fastest.path.vertices.joined(separator: " → "))  // Center → Junction → Airport
+    print(fastest.distance)  // 25
 }
 ```
 

@@ -177,6 +177,21 @@
         }
     }
 
+    extension AStarShortestPathAlgorithm: ShortestPathWithDistanceAlgorithm {
+        /// Reconstructs the path and reads the accumulated distance at the same goal visit.
+        public func shortestPathWithDistance(
+            from source: Graph.VertexDescriptor,
+            until isGoal: @escaping (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> (path: Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, distance: Weight)? {
+            guard let result = firstGoal(from: source, until: isGoal, in: graph, observation: observation),
+                let path = result.shortestPath(to: result.currentVertex, in: graph)
+            else { return nil }
+            return (path, result.currentDistance())
+        }
+    }
+
     extension AStarShortestPathAlgorithm: ShortestDistanceAlgorithm {
         /// Returns the travel cost at the first goal reached by the search.
         @inlinable

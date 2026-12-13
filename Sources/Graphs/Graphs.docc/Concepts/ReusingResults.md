@@ -4,7 +4,7 @@ Choose how much work to save when several questions share the same graph.
 
 ## Start with the question that repeats
 
-For one trip, call `shortestPath(from:to:)` for the fewest edges or add `weight:` for the lowest nonnegative cost. If the very same question comes up again, keep the returned path. A cache earns its keep when the inputs vary.
+For one trip, call `shortestPath(from:to:)` for the fewest edges or add `weight:` for the lowest nonnegative cost. When you want the route and its total together, use `shortestPathWithDistance(from:to:weight:)`. Read `.path` and `.distance` from the same result. Omitting the weight gives the hop count. If the very same question comes up again, keep the returned path. A cache earns its keep when the inputs vary.
 
 | What changes between calls? | Start with | What you keep |
 | --- | --- | --- |
