@@ -300,6 +300,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         @inlinable
         mutating func advance(
             onBackEdge: (Vertex, [DFSFrame]) -> Void = { _, _ in },
+            until stop: (Edge) -> Bool = { _ in false },
             allowing: (Vertex, Vertex, Edge) -> Bool
         ) -> Step? {
             if let root = pendingRoot {
@@ -334,6 +335,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                     observation?.receive(.vertexFinished(vertex))
                     return .finished(vertex)
                 }
+                // Internal consumers may stop at an incidence before descending or
+                // resuming the parent. Event observers still see adjacency batches.
+                if stop(edge) { return nil }
                 guard let destination = graph.destination(of: edge) else { continue }
                 switch visits[destination] {
                     case nil:

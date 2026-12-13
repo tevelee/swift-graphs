@@ -79,6 +79,9 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
         let built = Built(spec)
         let expected = spec.isTwoColorable
         #expect(built.graph.undirected().isBipartite() == expected)
+        #expect(built.graph.isBipartite(using: .dfs()) == expected)
+        #expect(built.graph.isBipartite(using: .bfs()) == expected)
+        #expect(built.graph.isBipartite(using: .bfs().observing(.edgeExamined) { _ in }) == expected)
     }
 }
 

@@ -13,6 +13,27 @@
             #expect(graph.connectedComponents().components.map(Set.init) == [Set([source, sink])])
         }
 
+        @Test func componentVisitsAgreeWithLabelsAcrossIncomingAndParallelEdges() {
+            typealias Roads = InlineGraph<Int, SimpleEdge<Int>>
+            let graph = Roads(vertices: 0 ..< 5) { vertex in [[Int](), [0, 0], [1], [], [4]][vertex] }
+            var labels = DictionaryPropertyMap<Int, Int?>(defaultValue: 99)
+            let count = graph.labelWeaklyConnectedComponents(storingIn: &labels)
+            var examined: [SimpleEdge<Int>] = []
+            var completed: [[Int]] = []
+            typealias Cases = DFSConnectedComponents<Roads>.EventCases
+            let dfs = DFSConnectedComponents(on: graph)
+                .observing(Cases.edgeExamined) { examined.append($0) }
+                .observing(Cases.componentFinished) { completed.append($0) }
+            let result = graph.connectedComponents(using: dfs)
+            #expect(count == 3)
+            #expect(result.components == [[0, 1, 2], [3], [4]])
+            #expect(completed == result.components)
+            #expect(examined.count == 7)
+            for (index, vertices) in completed.enumerated() {
+                #expect(vertices.allSatisfy { labels[$0] == index })
+            }
+        }
+
         // MARK: - Core Behavior
 
         /// Union–find grouped vertices in a dictionary keyed by root and listed the groups in dictionary

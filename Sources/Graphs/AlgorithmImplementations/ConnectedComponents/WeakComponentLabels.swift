@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    import Algorithms
+
     extension BidirectionalGraph where Self: VertexListGraph {
         /// Labels vertices in the same weakly connected component with the same integer.
         ///
@@ -10,7 +12,8 @@
         public func labelWeaklyConnectedComponents(
             storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
         ) -> Int {
-            labelWeaklyConnectedComponents(storingIn: &labels, predecessors: predecessors(of:))
+            for vertex in vertices() { labels[vertex] = nil }
+            return visitWeakComponents(storingIn: &labels, neighbors: { chain(successors(of: $0), predecessors(of: $0)) })
         }
     }
 
@@ -20,32 +23,35 @@
         @inlinable
         public func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>) -> Int {
             let incoming = predecessorIndex()
-            return labelWeaklyConnectedComponents(storingIn: &labels, predecessors: { incoming[$0] ?? [] })
+            for vertex in vertices() { labels[vertex] = nil }
+            return visitWeakComponents(storingIn: &labels, neighbors: { chain(successors(of: $0), incoming[$0, default: []]) })
         }
     }
 
     extension IncidenceGraph where Self: VertexListGraph {
+        /// The initially empty label map doubles as the discovery set. Label on push
+        /// so that parallel edges can never put the same vertex on the stack twice.
         @inlinable
-        func labelWeaklyConnectedComponents<Incoming: Sequence<VertexDescriptor>>(
+        @discardableResult
+        func visitWeakComponents<Neighbors: Sequence<VertexDescriptor>>(
             storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>,
-            predecessors: (VertexDescriptor) -> Incoming
+            neighbors: (VertexDescriptor) -> Neighbors,
+            visit: (VertexDescriptor) -> Void = { _ in },
+            finishComponent: () -> Void = {}
         ) -> Int {
-            for vertex in vertices() { labels[vertex] = nil }
             var count = 0
             var pending: [VertexDescriptor] = []
             for root in vertices() where labels[root] == nil {
                 labels[root] = count
                 pending.append(root)
                 while let vertex = pending.popLast() {
-                    for neighbor in successors(of: vertex) where labels[neighbor] == nil {
-                        labels[neighbor] = count
-                        pending.append(neighbor)
-                    }
-                    for neighbor in predecessors(vertex) where labels[neighbor] == nil {
+                    visit(vertex)
+                    for neighbor in neighbors(vertex) where labels[neighbor] == nil {
                         labels[neighbor] = count
                         pending.append(neighbor)
                     }
                 }
+                finishComponent()
                 count += 1
             }
             return count

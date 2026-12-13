@@ -1,4 +1,3 @@
-import Algorithms
 import OrderedCollections
 
 /// A protocol that defines the incidence structure of a graph.
@@ -94,18 +93,6 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             }
         }
         return incoming
-    }
-
-    /// Visits the neighboring endpoint while retaining the original edge for observations.
-    @inlinable
-    func weakIncidences(
-        of vertex: VertexDescriptor,
-        incoming: [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]]
-    ) -> some Sequence<(edge: EdgeDescriptor, neighbor: VertexDescriptor)> {
-        let outgoing = outgoingEdges(of: vertex).lazy.compactMap { edge in
-            self.destination(of: edge).map { (edge: edge, neighbor: $0) }
-        }
-        return chain(outgoing, incoming[vertex, default: []])
     }
 
     /// Indexes incoming neighbors for algorithms that also accept outgoing-only graphs.
