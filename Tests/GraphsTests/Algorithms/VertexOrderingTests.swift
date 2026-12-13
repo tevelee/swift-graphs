@@ -4,6 +4,23 @@
 
     struct VertexOrderingTests {
 
+        @Test func smallestLastUpdatesEveryParallelIncidenceBeforeBreakingDegreeTies() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let c = graph.addVertex()
+            for _ in 0 ..< 2 {
+                graph.addEdge(from: a, to: b)
+                graph.addEdge(from: c, to: b)
+            }
+            typealias Strategy = SmallestLastVertexOrderingAlgorithm<AdjacencyList>
+            var degrees: [Int] = []
+            let strategy = Strategy().observing(Strategy.EventCases.degreeUpdated) { degrees.append($0.newDegree) }
+            let order = graph.orderVertices(using: strategy)
+            #expect(order.orderedVertices == [c, b, a])
+            #expect(degrees == [3, 2, 1, 0])
+        }
+
         @Test func smallestLastRemovesNewlyIsolatedVertex() {
             var graph = AdjacencyList()
             let v = (0 ..< 5).map { _ in graph.addVertex() }
