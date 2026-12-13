@@ -645,10 +645,11 @@ let build = InlineGraph(edges: [
     ("UI", "App"), ("Network", "App"),
 ])
 
-if let batches = build.topologicalGenerations() {
+switch build.topologicalGenerationsResult() {
+case .generations(let batches):
     for batch in batches { print(batch.joined(separator: " + ")) }
-} else if let cycle = build.findCycle() {
-    print("Dependency cycle", cycle.vertices.joined(separator: " → "))
+case .cycle(let vertices):
+    print("Dependency cycle", vertices.joined(separator: " → "))
 }
 ```
 
@@ -658,7 +659,7 @@ UI + Network
 App
 ```
 
-Try adding `("App", "Core")` to see the cycle. If your edges point from a module to its imports, reverse the graph to see who depends on Core. Here’s the [complete rebuild example](Snippets/ModuleDependencies.swift).
+Try adding `("App", "Core")` to see the cycle. The last vertex points back to the first. Use `topologicalGenerations()` if you only need the batches. If your edges point from a module to its imports, reverse the graph to see who depends on Core. Here’s the [complete rebuild example](Snippets/ModuleDependencies.swift).
 
 ```swift
 import Graphs

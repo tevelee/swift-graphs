@@ -9,6 +9,7 @@
                 builds.addEdge(from: first, to: then, value: 0)
             }
             #expect(builds.topologicalGenerations() == [["Log"], ["Core"], ["Net", "UI"], ["App"]])
+            #expect(builds.topologicalGenerationsResult() == .generations([["Log"], ["Core"], ["Net", "UI"], ["App"]]))
             #expect(builds.reversed().topologicalGenerations() == [["App"], ["Net", "UI"], ["Core"], ["Log"]])
         }
 
@@ -38,6 +39,18 @@
                     }
                 }
             }
+        }
+
+        @Test func generationsDistinguishEmptyWorkFromABlockingCycle() {
+            let empty = InlineGraph<String, SimpleEdge<String>>()
+            #expect(empty.topologicalGenerationsResult() == .generations([]))
+
+            let graph = InlineGraph(edges: [("Core", "UI"), ("UI", "Core"), ("UI", "App")])
+            let cycle = graph.topologicalSort(using: .kahn()).cycleVertices
+            #expect(Set(cycle) == ["Core", "UI"])
+            #expect(graph.topologicalGenerationsResult() == .cycle(cycle))
+            #expect(graph.topologicalGenerations() == nil)
+            #expect(InlineGraph(edges: [(1, 1)]).topologicalGenerationsResult() == .cycle([1]))
         }
     }
 #endif
