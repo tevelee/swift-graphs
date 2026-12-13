@@ -497,6 +497,25 @@
             #expect(result.centrality(for: isolated) == 0.0)
         }
 
+        @Test func centralitiesReportOnlyFirstDiscoveriesEvenWithTiedPaths() {
+            typealias Roads = InlineGraph<Int, SimpleEdge<Int>>
+            let graph = Roads(edges: [(0, 1), (0, 1), (0, 2), (1, 3), (2, 3), (3, 0), (3, 3)])
+            var closenessVisits: [[Int]] = []
+            var betweennessVisits: [[Int]] = []
+            let closeness = ClosenessCentralityAlgorithm<Roads>().observing(ClosenessCentrality<Roads>.EventCases.distanceComputed) {
+                if $0.source == 0 { closenessVisits.append([$0.destination, $0.distance]) }
+            }
+            let betweenness = BetweennessCentralityAlgorithm<Roads>(normalized: false).observing(BetweennessCentrality<Roads>.EventCases.shortestPathFound) {
+                if $0.source == 0 { betweennessVisits.append([$0.destination, $0.distance]) }
+            }
+            #expect(graph.centrality(using: closeness).centrality(for: 0) == 0.75)
+            let scores = graph.centrality(using: betweenness)
+            #expect(closenessVisits == [[1, 1], [2, 1], [3, 2]])
+            #expect(betweennessVisits == closenessVisits)
+            #expect(abs(scores.centrality(for: 1) - 2.0 / 3.0) < 1e-12)
+            #expect(abs(scores.centrality(for: 2) - 1.0 / 3.0) < 1e-12)
+        }
+
         @Test func closenessObservation() {
             var examinedVertices: Set<AdjacencyList.VertexDescriptor> = []
             var computedDistances: [(AdjacencyList.VertexDescriptor, AdjacencyList.VertexDescriptor, Int)] = []

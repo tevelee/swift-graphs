@@ -135,49 +135,37 @@
                 if graph.hasRunOut { break }
                 observation?.receive(.vertexExamined(source))
 
-                // Single-source shortest paths using BFS
-                var distances = [source: 0]
-                var pathCounts = [source: ShortestPathCount(1)]
+                var distances = SparsePropertyMap<Graph.VertexDescriptor, Int>()
+                var pathCounts = DictionaryPropertyMap<Graph.VertexDescriptor, ShortestPathCount>(defaultValue: ShortestPathCount(0))
+                pathCounts[source] = ShortestPathCount(1)
                 var predecessors: [Graph.VertexDescriptor: [Graph.VertexDescriptor]] = [:]
-                var order = [source]
-                var next = 0
-                while next < order.count {
-                    let v = order[next]
-                    next += 1
-                    guard let count = pathCounts[v], let vDistance = distances[v] else { continue }
-
-                    for edge in graph.outgoingEdges(of: v) {
-                        guard let w = graph.destination(of: edge) else { continue }
-
-                        // Discover w for the first time
-                        if distances[w] == nil {
-                            let wDistance = vDistance + 1
-                            distances[w] = wDistance
-                            order.append(w)
-                            observation?.receive(.shortestPathFound(source: source, destination: w, distance: wDistance))
-                        }
-
-                        // Count shortest paths to w through v
-                        if distances[w] == vDistance + 1 {
-                            pathCounts[w, default: ShortestPathCount(0)].add(count)
-                            predecessors[w, default: []].append(v)
-                        }
+                var order: [Graph.VertexDescriptor] = []
+                graph.recordDistances(
+                    fromAnyOf: CollectionOfOne(source),
+                    storingIn: &distances,
+                    onDiscovery: { vertex, distance in
+                        order.append(vertex)
+                        observation?.receive(.shortestPathFound(source: source, destination: vertex, distance: distance))
+                    },
+                    onNextLevelEdge: { from, to in
+                        let count = pathCounts[from]
+                        pathCounts[to].add(count)
+                        predecessors[to, default: []].append(from)
                     }
-                }
+                )
 
                 // BFS already discovered the reachable vertices in distance order.
                 // Each predecessor is one level earlier, so ties can be visited in either order.
-                var dependencies: [Graph.VertexDescriptor: Double] = [:]
-                for v in order.dropFirst().reversed() {
-                    guard let preds = predecessors[v], let pathCount = pathCounts[v] else { continue }
-                    let delta = 1.0 + (dependencies[v] ?? 0.0)
+                var dependencies = DictionaryPropertyMap<Graph.VertexDescriptor, Double>(defaultValue: 0)
+                for v in order.reversed() {
+                    let pathCount = pathCounts[v]
+                    let delta = 1.0 + dependencies[v]
 
-                    for pred in preds {
-                        guard let predPathCount = pathCounts[pred] else { continue }
-                        dependencies[pred, default: 0.0] += predPathCount.fraction(of: pathCount) * delta
+                    for pred in predecessors[v, default: []] {
+                        dependencies[pred] += pathCounts[pred].fraction(of: pathCount) * delta
                     }
 
-                    betweenness[v, default: 0.0] += dependencies[v] ?? 0.0
+                    betweenness[v, default: 0.0] += dependencies[v]
                 }
             }
 
