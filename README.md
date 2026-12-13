@@ -229,6 +229,8 @@ let again = paths["Airport"]  // Reuses the vertex and edge arrays.
 
 For a departures board covering every stop, prefer `shortestPaths(from:using:)` up front. Keep the timetable stable while using saved results. [Run the example](Snippets/ReuseRoutes.swift) or [compare cache lifetimes and invalidation](Sources/Graphs/Graphs.docc/Concepts/ReusingResults.md).
 
+When several stations can serve the same destination, start one search with `fromAnyOf:`. Each visit identifies the nearest station in `origin`. [Find the nearest station and compare tied routes](Snippets/NearestStations.swift).
+
 ## API showcase
 
 **Which way would you drive from San Francisco to Denver?** The highlighted route saves 15 miles over the route with the fewest stops. Every route shares the same bottleneck. The numbers on the roads are miles.

@@ -89,6 +89,10 @@ let result = trains.traverse(from: "Center", using: .dijkstra(weight: .value).tr
 
 For greedy best-first traversal, `.bestFirst(heuristic: estimate)` uses A* with zero edge costs, ranks vertices by the estimate alone and collects relaxed edges.
 
+### Bipartite graphs
+
+Use `graph.bipartition(using: .bfs())` or `graph.bipartition(using: .dfs())` to collect both sides in discovery order. Each weak component starts on the left. Edges constrain both endpoints regardless of direction. An odd cycle or a self-loop makes the partition invalid and the call returns `nil`. Use `isBipartite(using:)` to check the same coloring without collecting the two arrays.
+
 ### Search Algorithms
 
 ``SearchAlgorithm`` produces a lazy sequence. For example, `.bfs()` selects ``BFSSearch``, which returns a ``BreadthFirstSearch`` sequence. Inspect each visit and stop when you have enough information.
