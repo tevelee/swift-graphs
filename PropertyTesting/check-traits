@@ -37,14 +37,14 @@ check_configuration() {
     index=$((index % total + 1))
     [ "$index" -eq "$shard" ] || return 0
     set -- -Xswiftc -warnings-as-errors "$@"
-    echo "+ swift test $*"
+    echo "+ GRAPHS_PROPERTY_TESTS=1 swift test $*"
     started=$(date +%s)
-    if swift test "$@" > "$log" 2>&1; then
+    if GRAPHS_PROPERTY_TESTS=1 swift test "$@" > "$log" 2>&1; then
         grep 'Test run with' "$log" || tail -5 "$log"
     else
         cat "$log"
         failed="$failed
-swift test $*"
+GRAPHS_PROPERTY_TESTS=1 swift test $*"
     fi
     echo "Elapsed $(( $(date +%s) - started ))s"
 }

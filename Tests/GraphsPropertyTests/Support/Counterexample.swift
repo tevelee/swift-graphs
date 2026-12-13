@@ -55,7 +55,7 @@ enum Replay {
     /// The shell command that reruns the running test from `seed`.
     static func command(seed: String) -> String {
         let name = (Test.current?.name ?? "GraphsPropertyTests").replacingOccurrences(of: "()", with: "")
-        return "PROPERTY_SEED='\(seed)' swift test --enable-all-traits --filter '\(name)'"
+        return "GRAPHS_PROPERTY_TESTS=1 PROPERTY_SEED='\(seed)' swift test --enable-all-traits --filter '\(name)'"
     }
 }
 

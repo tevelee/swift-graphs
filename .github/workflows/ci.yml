@@ -126,6 +126,8 @@ jobs:
           configuration: ${{ matrix.traits || 'default' }}
       - name: Test
         id: test
+        env:
+          GRAPHS_PROPERTY_TESTS: "1"
         run: swift test -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }} --xunit-output /tmp/test-results-${{ matrix.swift }}.xml
       - name: Public API snapshot
         if: >-
@@ -186,6 +188,8 @@ jobs:
         run: swift build -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
       - name: Test
         if: ${{ !matrix.build_only }}
+        env:
+          GRAPHS_PROPERTY_TESTS: "1"
         run: swift test -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
 
   lint:

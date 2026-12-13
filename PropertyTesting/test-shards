@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
+unset GRAPHS_PROPERTY_TESTS
 export fixture
 export real_swift
 real_swift=$(command -v swift)
@@ -14,6 +15,7 @@ case "$1" in
         echo '{"traits":[{"name":"C","enabledTraits":[]},{"name":"Full","enabledTraits":["A","B","C","D"]},{"name":"A","enabledTraits":[]},{"name":"default","enabledTraits":[]},{"name":"B","enabledTraits":[]},{"name":"D","enabledTraits":[]}]}'
         ;;
     test)
+        [ "${GRAPHS_PROPERTY_TESTS:-}" = 1 ] || exit 1
         echo "$*" >> "$fixture/calls"
         [ "$*" != "${fail_on:-}" ]
         ;;

@@ -35,7 +35,7 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: context.issue.number,
-                body: `👋 Thanks for your first pull request to swift-graphs, @${sender}!\n\nA maintainer will review it shortly. While you wait, please make sure:\n- [ ] \`swift test --enable-all-traits\` passes locally (this runs the full suite including trait-gated algorithms)\n- [ ] New public API has \`///\` doc comments\n- [ ] The PR has a label set (helps the automated release notes)\n\nSee [CONTRIBUTING.md](https://github.com/tevelee/swift-graphs/blob/main/CONTRIBUTING.md) for the full guide.`,
+                body: `👋 Thanks for your first pull request to swift-graphs, @${sender}!\n\nA maintainer will review it shortly. While you wait, please make sure:\n- [ ] \`GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits\` passes locally (all algorithms and property tests)\n- [ ] New public API has \`///\` doc comments\n- [ ] The PR has a label set (helps the automated release notes)\n\nSee [CONTRIBUTING.md](https://github.com/tevelee/swift-graphs/blob/main/CONTRIBUTING.md) for the full guide.`,
               });
             } else {
               const issues = await github.paginate(github.rest.issues.listForRepo, {

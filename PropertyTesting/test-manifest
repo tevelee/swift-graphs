@@ -1,0 +1,17 @@
+#!/bin/sh
+# Check both modes in the same checkout so a cached manifest cannot mask a change.
+set -eu
+cd "$(dirname "$0")/.."
+unset GRAPHS_PROPERTY_TESTS
+ordinary=$(swift package dump-package)
+properties=$(GRAPHS_PROPERTY_TESTS=1 swift package dump-package)
+for name in swift-property-based GraphChecks GraphsPropertyTests; do
+    if echo "$ordinary" | grep -Fq "\"$name\""; then
+        echo "Unexpected $name in the default manifest" >&2
+        exit 1
+    fi
+    if ! echo "$properties" | grep -Fq "\"$name\""; then
+        echo "Missing $name with GRAPHS_PROPERTY_TESTS=1" >&2
+        exit 1
+    fi
+done

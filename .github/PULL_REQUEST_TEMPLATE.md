@@ -17,7 +17,7 @@
 
 ## Checklist
 
-- [ ] `swift test --enable-all-traits` passes locally (full suite including trait-gated algorithms)
+- [ ] `GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits` passes locally (all algorithms and property tests)
 - [ ] `swift test` passes (default traits, what most users run)
 - [ ] New public API has `///` doc comments
 - [ ] New algorithm / graph type has at least one test
