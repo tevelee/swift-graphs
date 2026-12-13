@@ -80,4 +80,56 @@
     }
 
     extension UniformCostSearchAlgorithm: AlgorithmObserving {}
+
+    extension UniformCostSearch: SettledSearch {
+        /// The graph used to settle these vertices.
+        public var searchedGraph: Graph { graph }
+    }
+
+    extension UniformCostSearchAlgorithm: ShortestPathUntilAlgorithm, ShortestDistanceAlgorithm {
+        /// Returns the cost of the first matching settled vertex.
+        public func shortestDistance(
+            from source: Graph.VertexDescriptor,
+            until isGoal: (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> Weight? {
+            search(from: source, in: graph, observation: observation).first { isGoal($0.currentVertex) }?.currentDistance()
+        }
+
+        /// Reconstructs a path to the first matching settled vertex.
+        public func shortestPath(
+            from source: Graph.VertexDescriptor,
+            until condition: @escaping (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+            guard let goal = search(from: source, in: graph, observation: observation).first(where: { condition($0.currentVertex) }) else { return nil }
+            return goal.shortestPath(to: goal.currentVertex, in: graph)
+        }
+    }
+    extension ShortestPathAlgorithm {
+        /// Uses uniform-cost search, skipping costs of edges into settled vertices.
+        @_disfavoredOverload
+        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
+        where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
+            .init(edgeWeight: weight)
+        }
+    }
+    extension ShortestPathUntilAlgorithm {
+        /// Uses uniform-cost search, skipping costs of edges into settled vertices.
+        @_disfavoredOverload
+        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
+        where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
+            .init(edgeWeight: weight)
+        }
+    }
+    extension ShortestDistanceAlgorithm {
+        /// Uses uniform-cost search, skipping costs of edges into settled vertices.
+        @_disfavoredOverload
+        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
+        where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
+            .init(edgeWeight: weight)
+        }
+    }
 #endif
