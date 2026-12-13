@@ -26,17 +26,6 @@ extension BFSSearch: TraversalAlgorithm {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
-        var vertices: [Graph.VertexDescriptor] = []
-        var edges: [Graph.EdgeDescriptor] = []
-
-        let collector = AlgorithmObservation<Event> { event in
-            switch event {
-                case .vertexExamined(let vertex): vertices.append(vertex)
-                case .edgeExamined(let edge): edges.append(edge)
-                default: break
-            }
-        }
-        for _ in search(from: source, in: graph, observation: collector.followed(by: observation)) {}
-        return TraversalResult(vertices: vertices, edges: edges)
+        traversal().traverse(from: source, in: graph, observation: observation)
     }
 }
