@@ -141,7 +141,7 @@
                 },
                 relaxed: { edge, destination, cost in
                     predecessors[destination] = edge
-                    observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
+                    if case .finite(let value) = cost { observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value))) }
                 },
                 unchanged: { observation?.receive(.edgeNotRelaxed($0)) },
                 passCompleted: { observation?.receive(.relaxationIterationCompleted($0)) }

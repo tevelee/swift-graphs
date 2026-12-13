@@ -113,6 +113,25 @@
             #expect(distances.distance(to: "b") == .finite(200))
         }
 
+        @Test func bellmanFordAndJohnsonDetectCyclesBeyondTheSignedRange() {
+            let graph = Self.network([("s", "a", 0), ("a", "b", -100), ("b", "a", 10), ("x", "y", -128)])
+            let weight = CostDefinition<Network, Int8>.value { Int8($0) }
+            #expect(graph.shortestPaths(from: "s", using: .bellmanFord(weight: weight)).hasNegativeCycle)
+            let isolated = graph.shortestPaths(from: "x", using: .bellmanFord(weight: weight))
+            #expect(!isolated.hasNegativeCycle)
+            #expect(isolated.distance(to: "y") == .finite(.min))
+            #expect(graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distances.isEmpty)
+        }
+
+        @Test func bellmanFordPreservesPredecessorsAcrossOutOfRangePrefixes() {
+            let graph = Self.network([("s", "a", 100), ("a", "b", 50), ("b", "t", -100)])
+            let weight = CostDefinition<Network, Int8>.value { Int8($0) }
+            let result = graph.shortestPaths(from: "s", using: .bellmanFord(weight: weight))
+            #expect(!result.hasNegativeCycle)
+            #expect(result.distance(to: "t") == .finite(50))
+            #expect(result.path(to: "t", in: graph)?.vertices == ["s", "a", "b", "t"])
+        }
+
         @Test func unsignedWeightsNeedNoMark() {
             let graph = Self.network([("a", "b", 2), ("b", "c", 3), ("a", "c", 9)])
             let weight = CostDefinition<Network, UInt>.value { UInt($0) }

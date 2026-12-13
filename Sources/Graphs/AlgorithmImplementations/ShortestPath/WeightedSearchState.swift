@@ -1,17 +1,47 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    // With nonnegative edges, extending an overflowing route can never bring it back into range.
-    extension Cost where Weight: AdditiveArithmetic {
+    // Bellman-Ford can traverse a negative cycle many times before the final
+    // cycle check. Keep the signed number of integer wraps alongside the low
+    // word, so the order of those distances remains exact across a wrap.
+    @usableFromInline
+    struct RelaxationDistance<Weight: AdditiveArithmetic & Comparable>: Comparable {
+        @usableFromInline let wraps: Int
+        @usableFromInline let value: Weight
+
         @inlinable
-        func addingNonnegative(_ weight: Weight) -> Self {
-            guard case .finite(let distance) = self else { return .infinite }
+        init(_ value: Weight, wraps: Int = 0) {
+            self.value = value
+            self.wraps = wraps
+        }
+
+        @inlinable
+        static func < (lhs: Self, rhs: Self) -> Bool {
+            lhs.wraps == rhs.wraps ? lhs.value < rhs.value : lhs.wraps < rhs.wraps
+        }
+
+        @inlinable
+        func adding(_ weight: Weight) -> Self {
             func add<Integer: FixedWidthInteger>(_ lhs: Integer) -> Self {
                 guard let rhs = weight as? Integer else { preconditionFailure("Distance and edge weight types must match") }
                 let (sum, overflow) = lhs.addingReportingOverflow(rhs)
-                guard !overflow, let value = sum as? Weight else { return .infinite }
-                return .finite(value)
+                guard let result = sum as? Weight else { preconditionFailure("Sum and distance types must match") }
+                let carry = overflow ? (rhs < 0 ? -1 : 1) : 0
+                return Self(result, wraps: wraps + carry)
             }
-            if let integer = distance as? any FixedWidthInteger { return add(integer) }
-            return .finite(distance + weight)
+            if let integer = value as? any FixedWidthInteger { return add(integer) }
+            return Self(value + weight)
+        }
+
+        @inlinable
+        var cost: Cost<Weight> {
+            wraps == 0 ? .finite(value) : .infinite
+        }
+    }
+
+    extension Cost where Weight: AdditiveArithmetic & Comparable {
+        @inlinable
+        func addingNonnegative(_ weight: Weight) -> Self {
+            guard case .finite(let distance) = self else { return .infinite }
+            return RelaxationDistance(distance).adding(weight).cost
         }
     }
 
