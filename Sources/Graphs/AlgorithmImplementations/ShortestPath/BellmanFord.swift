@@ -152,7 +152,7 @@
 
         @inlinable
         public func shortestPath(from source: Vertex, to destination: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Path<Vertex, Edge>? {
-            shortestPath(from: source, to: destination, in: graph, observation: observation)
+            graph.shortestPath(from: source, to: destination, using: self, observation: observation)
         }
     }
 
@@ -164,8 +164,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Vertex, Edge>? {
-            BellmanFordShortestPath(weight: edgeWeight)
-                .shortestPath(from: source, to: destination, in: graph, observation: observation)
+            graph.shortestPath(from: source, to: destination, using: .bellmanFord(weight: edgeWeight), observation: observation)
         }
     }
 

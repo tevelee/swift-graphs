@@ -232,11 +232,16 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            AStarShortestPathAlgorithm(
-                weight: weight,
-                heuristic: heuristicForDestination.estimatedCost(destination),
-                calculateTotalCost: calculateTotalCost
-            ).shortestPath(from: source, to: destination, in: graph, observation: observation)
+            graph.shortestPath(
+                from: source,
+                to: destination,
+                using: .aStar(
+                    weight: weight,
+                    heuristic: heuristicForDestination.estimatedCost(destination),
+                    calculateTotalCost: calculateTotalCost
+                ),
+                observation: observation
+            )
         }
     }
 

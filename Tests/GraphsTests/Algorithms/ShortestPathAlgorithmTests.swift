@@ -15,10 +15,18 @@
             }
             var pointVisits: [Int] = []
             var goalVisits: [Int] = []
-            let point = AStarShortestPathToDestination(weight: weight, heuristicForDestination: estimate, calculateTotalCost: +)
-            let goal = AStarShortestPathAlgorithm(weight: weight, heuristic: .uniform(0), calculateTotalCost: +)
-            let path = graph.shortestPath(from: 0, to: 2, using: point.observing(.vertexExamined) { pointVisits.append($0) })
-            let other = graph.shortestPath(from: 0, until: { $0 == 2 }, using: goal.observing(.vertexExamined) { goalVisits.append($0) })
+            let path = graph.shortestPath(
+                from: 0,
+                to: 2,
+                using: .aStar(weight: weight, heuristic: estimate, calculateTotalCost: +)
+                    .observing(.vertexExamined) { pointVisits.append($0) }
+            )
+            let other = graph.shortestPath(
+                from: 0,
+                until: { $0 == 2 },
+                using: .aStar(weight: weight, heuristic: .uniform(0), calculateTotalCost: +)
+                    .observing(.vertexExamined) { goalVisits.append($0) }
+            )
             #expect(targets == [2])
             #expect(pointVisits == [0, 1, 2])
             #expect(pointVisits == goalVisits)
