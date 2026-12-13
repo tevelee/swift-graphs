@@ -10,6 +10,20 @@
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
     }
 
+    extension DisabledAlgorithm: ShortestPathWithDistanceAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Equatable {
+        public func shortestPathWithDistance(
+            from source: Graph.VertexDescriptor,
+            until isGoal: @escaping (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> (path: Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, distance: Value)? { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension DisabledAlgorithm {
+        public func withinCost(_ limit: Value) -> Self { disabledTrait() }
+    }
+
     extension DisabledAlgorithm: SingleSourceShortestPathAlgorithm
     where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
         public func shortestPaths(
@@ -207,6 +221,18 @@
             until condition: @escaping (VertexDescriptor) -> Bool,
             weight: CostDefinition<Self, Weight>
         ) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
+
+        public func shortestPathWithDistance<Weight: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, Weight>
+        ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight.Distance)? { disabledTrait() }
+
+        public func shortestPathWithDistance<Weight: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            until isGoal: @escaping (VertexDescriptor) -> Bool,
+            weight: CostDefinition<Self, Weight>
+        ) -> (path: Path<VertexDescriptor, EdgeDescriptor>, distance: Weight.Distance)? { disabledTrait() }
 
         public func allShortestPaths<Weight>(
             from source: VertexDescriptor,

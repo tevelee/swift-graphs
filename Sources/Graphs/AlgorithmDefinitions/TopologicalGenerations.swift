@@ -1,15 +1,15 @@
+/// The earliest parallel batches of a directed graph or a cycle that prevents scheduling.
+public enum TopologicalGenerationsResult<Vertex> {
+    /// Every vertex in its earliest possible generation, in vertex order within each batch.
+    case generations([[Vertex]])
+    /// Vertices of one blocking cycle. The last vertex points back to the first.
+    case cycle([Vertex])
+}
+
+extension TopologicalGenerationsResult: Equatable where Vertex: Equatable {}
+extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    /// The earliest parallel batches of a directed graph or a cycle that prevents scheduling.
-    public enum TopologicalGenerationsResult<Vertex> {
-        /// Every vertex in its earliest possible generation, in vertex order within each batch.
-        case generations([[Vertex]])
-        /// Vertices of one blocking cycle. The last vertex points back to the first.
-        case cycle([Vertex])
-    }
-
-    extension TopologicalGenerationsResult: Equatable where Vertex: Equatable {}
-    extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
-
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Groups the vertices into generations that can each be processed in parallel.
         ///

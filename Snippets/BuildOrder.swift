@@ -9,10 +9,10 @@
     ])
 
     switch build.topologicalGenerationsResult() {
-    case .generations(let batches):
-        for batch in batches { print(batch.joined(separator: " + ")) }
-    case .cycle(let vertices):
-        print("Dependency cycle", vertices.joined(separator: " → "))
+        case .generations(let batches):
+            for batch in batches { print(batch.joined(separator: " + ")) }
+        case .cycle(let vertices):
+            print("Dependency cycle", vertices.joined(separator: " → "))
     }
     // snippet.hide
     precondition(build.topologicalGenerations() == [["Core"], ["UI", "Network"], ["App"]])
