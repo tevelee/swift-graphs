@@ -183,25 +183,48 @@
             matching condition: (Vertex) -> Bool,
             observation: AlgorithmObservation<Event>?
         ) -> Result {
+            guard let labels = collect(from: source, destination: destination, matching: condition, observation: observation) else {
+                return Result(source: source, destination: destination ?? source, paths: [], optimalCost: nil)
+            }
+            var paths: [Path<Vertex, Edge>] = []
+            for target in labels.goals {
+                if graph.hasRunOut { break }
+                graph.enumeratePaths(from: source, to: target, predecessors: labels.predecessors) { path in
+                    paths.append(path)
+                    observation?.receive(.pathFound(.init(vertices: path.vertices, edges: path.edges)))
+                }
+            }
+            return Result(
+                source: source,
+                destination: labels.goals.first ?? destination ?? source,
+                paths: paths,
+                optimalCost: labels.goals.first.flatMap { labels.costs[$0] }
+            )
+        }
+
+        @inlinable
+        func collect(
+            from source: Vertex,
+            destination: Vertex?,
+            matching condition: (Vertex) -> Bool,
+            observation: AlgorithmObservation<Event>?
+        ) -> OptimalPredecessors<Graph, Weight>? {
             var frontier = HeapFrontier<Vertex, Weight>()
             frontier.insert(source, at: .zero)
-            var costs = SparsePropertyMap<Vertex, Weight>()
-            costs[source] = .zero
-            var predecessors = OptimalPredecessors<Graph>()
-            var destinations: [Vertex] = []
+            var labels = OptimalPredecessors<Graph, Weight>(source: source)
             var optimalCost: Weight?
             var budget = configuration.expansions
 
-            while !graph.hasRunOut, let (vertex, cost) = frontier.next(in: costs) {
+            while !graph.hasRunOut, let (vertex, cost) = frontier.next(in: labels.costs) {
                 if let optimalCost, cost > optimalCost { break }
                 // A partial level cannot certify that all equally good paths were found.
                 guard budget.take() else {
-                    return Result(source: source, destination: destination ?? source, paths: [], optimalCost: nil)
+                    return nil
                 }
                 observation?.receive(.vertexExamined(vertex))
                 if condition(vertex) {
                     optimalCost = cost
-                    destinations.append(vertex)
+                    labels.goals.append(vertex)
                     if destination != nil {
                         observation?.receive(.vertexFinished(vertex))
                         continue
@@ -210,7 +233,7 @@
                 frontier.relax(
                     from: vertex,
                     in: graph,
-                    distances: &costs,
+                    distances: &labels.costs,
                     candidate: { edge, next in
                         observation?.receive(.edgeExamined(edge))
                         guard let value = configuration.candidate(from: vertex, at: .finite(cost), via: edge, to: next, in: graph) else { return nil }
@@ -218,27 +241,19 @@
                         return value
                     },
                     improved: { edge, next, _ in
-                        predecessors.record(from: vertex, to: next, via: edge, replacing: true)
+                        labels.predecessors[next] = [edge]
                         observation?.receive(.edgeFoundOnShortestPath(edge))
                     },
                     unchanged: { edge, next, tied in
                         guard tied else { return }
-                        predecessors.record(from: vertex, to: next, via: edge)
+                        labels.predecessors[next, default: []].append(edge)
                         observation?.receive(.edgeFoundOnShortestPath(edge))
                     }
                 )
                 observation?.receive(.vertexFinished(vertex))
             }
 
-            var paths: [Path<Vertex, Edge>] = []
-            for target in destinations {
-                if graph.hasRunOut { break }
-                predecessors.enumeratePaths(from: source, to: target, in: graph) { path in
-                    paths.append(path)
-                    observation?.receive(.pathFound(.init(vertices: path.vertices, edges: path.edges)))
-                }
-            }
-            return Result(source: source, destination: destinations.first ?? destination ?? source, paths: paths, optimalCost: optimalCost)
+            return labels
         }
 
     }

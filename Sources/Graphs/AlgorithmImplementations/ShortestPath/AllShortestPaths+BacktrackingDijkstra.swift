@@ -105,6 +105,19 @@
     }
 
     extension BacktrackingDijkstraAllShortestPathsAlgorithm: AlgorithmObserving {}
+
+    extension BacktrackingDijkstraAllShortestPathsAlgorithm: SingleSourceAllShortestPathsAlgorithm where Graph: VertexListGraph {
+        /// Collects all final labels and tied predecessors, without emitting path-found events.
+        public func shortestPaths(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> ShortestPathsWithAllPredecessors<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
+            let labels = algorithm(in: graph).collect(from: source, destination: nil, matching: { _ in false }, observation: observation)
+            return graph.savedPaths(from: source, recording: labels)
+        }
+    }
+
     extension DijkstraSearch where Graph.VertexDescriptor: Hashable {
         /// Records all equally cheap predecessors and finishes the optimal distance level.
         /// If an expansion limit interrupts that level, the result is empty.

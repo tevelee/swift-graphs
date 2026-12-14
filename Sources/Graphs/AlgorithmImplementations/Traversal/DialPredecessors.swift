@@ -2,30 +2,28 @@
     extension DialShortestDistances where Graph.VertexDescriptor: Hashable {
         /// Completes the minimum-cost level so that later zero-cost arrivals are included.
         public func recordingAllPredecessors() -> AllPredecessors<Graph, Event> {
-            AllPredecessors { graph, source, condition, observation, predecessors in
+            AllPredecessors { graph, source, condition, observation in
                 var frontier = BoundedFrontier<Graph.VertexDescriptor>(maximum: maximumEdgeWeight, useDeque: useDeque)
-                var costs = SparsePropertyMap<Graph.VertexDescriptor, Int>()
-                costs[source] = 0
+                var labels = OptimalPredecessors<Graph, Int>(source: source)
                 frontier.insert(source, at: 0)
                 var best: Int?
-                var goals: [Graph.VertexDescriptor] = []
                 while !graph.hasRunOut,
                     let (vertex, distance) = frontier.advance(
                         in: graph,
-                        distances: &costs,
+                        distances: &labels.costs,
                         weight: { weight.costToExplore($0, graph) },
                         observation: observation,
                         until: best,
-                        tied: { predecessors.record(from: $0, to: $1, via: $2) },
-                        predecessor: { predecessors.record(from: $0, to: $1, via: $2, replacing: true) }
+                        tied: { _, next, edge in labels.predecessors[next, default: []].append(edge) },
+                        predecessor: { _, next, edge in labels.predecessors[next] = [edge] }
                     )
                 {
-                    if condition(vertex) {
+                    if condition?(vertex) == true {
                         best = distance
-                        goals.append(vertex)
+                        labels.goals.append(vertex)
                     }
                 }
-                return goals
+                return labels
             }
         }
     }

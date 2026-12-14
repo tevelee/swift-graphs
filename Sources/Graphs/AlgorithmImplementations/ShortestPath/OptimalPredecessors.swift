@@ -1,40 +1,56 @@
-/// The incoming edges of the best labels seen so far, including distinct parallel edges.
+/// Tentative labels and optimal edges shared by full-source and goal-directed searches.
 @usableFromInline
-struct OptimalPredecessors<G: IncidenceGraph> where G.VertexDescriptor: Hashable {
+struct OptimalPredecessors<G: IncidenceGraph, Weight: AdditiveArithmetic & Comparable> where G.VertexDescriptor: Hashable {
     @usableFromInline typealias Vertex = G.VertexDescriptor
     @usableFromInline typealias Edge = G.EdgeDescriptor
-    @usableFromInline var predecessors: [Vertex: [(vertex: Vertex, edge: Edge)]] = [:]
-    @usableFromInline init() {}
+    @usableFromInline var costs = SparsePropertyMap<Vertex, Weight>()
+    @usableFromInline var predecessors: [Vertex: [Edge]] = [:]
+    @usableFromInline var goals: [Vertex] = []
 
-    @inlinable mutating func record(from vertex: Vertex, to next: Vertex, via edge: Edge, replacing: Bool = false) {
-        if replacing {
-            predecessors[next] = [(vertex, edge)]
-        } else {
-            predecessors[next, default: []].append((vertex, edge))
-        }
+    @inlinable init(source: Vertex) {
+        costs[source] = .zero
     }
+}
 
-    /// Walks the predecessor branches with one mutable path. Keeping membership on the
-    /// current branch permits distinct paths through a zero-weight cycle without revisiting a vertex.
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Only a completed search can certify every tie, especially across zero-cost edges.
+    func savedPaths<W>(
+        from source: VertexDescriptor,
+        recording labels: OptimalPredecessors<Self, W>?
+    )
+        -> ShortestPathsWithAllPredecessors<VertexDescriptor, EdgeDescriptor, W>
+    {
+        guard var labels, !hasRunOut else {
+            return .init(source: source, distances: [:], predecessors: [:], isComplete: false)
+        }
+        labels.predecessors[source] = nil
+        var distances = labels.costs.values.mapValues(Cost.finite)
+        for vertex in vertices() where distances[vertex] == nil { distances[vertex] = .infinite }
+        return .init(source: source, distances: distances, predecessors: labels.predecessors, isComplete: !hasRunOut)
+    }
+}
+
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Keep membership local to a single branch so zero-cost cycles cannot repeat vertices.
     @inlinable
     func enumeratePaths(
-        from source: Vertex,
-        to target: Vertex,
-        in graph: G,
-        emit: (Path<Vertex, Edge>) -> Void
+        from source: VertexDescriptor,
+        to target: VertexDescriptor,
+        predecessors: [VertexDescriptor: [EdgeDescriptor]],
+        emit: (Path<VertexDescriptor, EdgeDescriptor>) -> Void
     ) {
-        var arrivals: [(vertex: Vertex, edge: Edge)] = []
-        var active: Set<Vertex> = [target]
+        var arrivals: [(vertex: VertexDescriptor, edge: EdgeDescriptor)] = []
+        var active: Set<VertexDescriptor> = [target]
         var stack = [(vertex: target, incoming: (predecessors[target] ?? []).makeIterator())]
-        while !stack.isEmpty, !graph.hasRunOut {
+        while !stack.isEmpty, !hasRunOut {
             let index = stack.count - 1
             let vertex = stack[index].vertex
             if vertex == source {
                 emit(Path(from: source, following: arrivals.reversed()))
-            } else if let predecessor = stack[index].incoming.next() {
-                if active.insert(predecessor.vertex).inserted {
-                    arrivals.append((vertex, predecessor.edge))
-                    stack.append((predecessor.vertex, (predecessors[predecessor.vertex] ?? []).makeIterator()))
+            } else if let edge = stack[index].incoming.next() {
+                if let parent = self.source(of: edge), active.insert(parent).inserted {
+                    arrivals.append((vertex, edge))
+                    stack.append((parent, (predecessors[parent] ?? []).makeIterator()))
                 }
                 continue
             }
@@ -49,7 +65,7 @@ struct OptimalPredecessors<G: IncidenceGraph> where G.VertexDescriptor: Hashable
 public struct AllPredecessors<Graph: IncidenceGraph, Event>: AllShortestPathsUntilAlgorithm where Graph.VertexDescriptor: Hashable {
     public typealias Weight = Int
     typealias Vertex = Graph.VertexDescriptor
-    let collect: (Graph, Vertex, (Vertex) -> Bool, AlgorithmObservation<Event>?, inout OptimalPredecessors<Graph>) -> [Vertex]
+    let collect: (Graph, Vertex, ((Vertex) -> Bool)?, AlgorithmObservation<Event>?) -> OptimalPredecessors<Graph, Int>?
 
     /// Enumerates vertex-simple paths to every matching goal on the closest level.
     public func allShortestPaths(
@@ -58,13 +74,23 @@ public struct AllPredecessors<Graph: IncidenceGraph, Event>: AllShortestPathsUnt
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
-        var predecessors = OptimalPredecessors<Graph>()
-        let goals = collect(graph, source, condition, observation, &predecessors)
+        guard let labels = collect(graph, source, condition, observation) else { return [] }
         var paths: [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] = []
-        for goal in goals {
+        for goal in labels.goals {
             if graph.hasRunOut { break }
-            predecessors.enumeratePaths(from: source, to: goal, in: graph) { paths.append($0) }
+            graph.enumeratePaths(from: source, to: goal, predecessors: labels.predecessors) { paths.append($0) }
         }
         return paths
+    }
+}
+
+extension AllPredecessors: SingleSourceAllShortestPathsAlgorithm where Graph: VertexListGraph {
+    /// Retains every optimal edge without walking the predecessor branches.
+    public func shortestPaths(
+        from source: Graph.VertexDescriptor,
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> ShortestPathsWithAllPredecessors<Graph.VertexDescriptor, Graph.EdgeDescriptor, Int> {
+        graph.savedPaths(from: source, recording: collect(graph, source, nil, observation))
     }
 }

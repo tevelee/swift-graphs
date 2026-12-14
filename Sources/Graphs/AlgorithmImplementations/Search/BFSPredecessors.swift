@@ -4,21 +4,25 @@ extension BFSSearch {
     func closestGoals(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
-        matching condition: (Graph.VertexDescriptor) -> Bool,
+        matching condition: ((Graph.VertexDescriptor) -> Bool)?,
         observation: AlgorithmObservation<Event>?,
+        onVisit: (BreadthFirstSearch<Graph>.Result) -> Void = { _ in },
         onNextLevelEdge: (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.EdgeDescriptor) -> Void
     ) -> [Graph.VertexDescriptor]? {
         guard discoveryLimit != 0, expansions.remaining != 0 else { return nil }
         var iterator = search(from: source, in: graph, observation: observation).makeIterator()
         while !iterator.queue.isEmpty {
             guard !graph.hasRunOut else { return nil }
-            let goals = iterator.queue.filter(condition)
-            if !goals.isEmpty { return Array(goals) }
+            if let condition {
+                let goals = iterator.queue.filter(condition)
+                if !goals.isEmpty { return Array(goals) }
+            }
             for _ in 0 ..< iterator.queue.count {
                 guard !graph.hasRunOut, iterator.discoveries.vertices.count != discoveryLimit,
-                    iterator.advance(recordingTies: true, onNextLevelEdge: onNextLevelEdge) != nil,
+                    let visit = iterator.advance(recordingTies: true, onNextLevelEdge: onNextLevelEdge),
                     iterator.discoveries.vertices.count != discoveryLimit
                 else { return nil }
+                onVisit(visit)
             }
         }
         return []
@@ -27,10 +31,21 @@ extension BFSSearch {
     /// Retains every allowed predecessor from the preceding BFS level.
     /// Returns no paths when a budget interrupts that level.
     public func recordingAllPredecessors() -> AllPredecessors<Graph, Event> {
-        AllPredecessors { graph, source, condition, observation, predecessors in
-            closestGoals(from: source, in: graph, matching: condition, observation: observation) { from, to, edge in
-                predecessors.record(from: from, to: to, via: edge)
-            } ?? []
+        AllPredecessors { graph, source, condition, observation in
+            var labels = OptimalPredecessors<Graph, Int>(source: source)
+            let goals = closestGoals(
+                from: source,
+                in: graph,
+                matching: condition,
+                observation: observation,
+                onVisit: { visit in
+                    if condition == nil { labels.costs[visit.currentVertex] = Int(visit.depth()) }
+                },
+                onNextLevelEdge: { _, to, edge in labels.predecessors[to, default: []].append(edge) }
+            )
+            guard let goals else { return nil }
+            labels.goals = goals
+            return labels
         }
     }
 }
