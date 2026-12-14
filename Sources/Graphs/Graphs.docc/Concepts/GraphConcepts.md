@@ -76,6 +76,39 @@ Without a vertex list or edge list, a filter conservatively uses directed semant
 
 Filtered, reversed and undirected views expose the base properties of retained vertices and edges. A filter over a bidirectional graph also exposes incoming incidences, so you can reverse the filtered result.
 
+### When a route changes what you can do
+
+Imagine a hall with two doors. One leads to a key, the other to a locked exit.
+Returning to the hall with the key changes where you can go. A search that remembers
+only room names would skip that second visit.
+
+@Snippet(path: "Graphs/Snippets/LockedDoor")
+
+The two visits to Hall have different vertex descriptors. The first pairs
+`"Hall"` with `false`, the second with `true`. BFS still finds a route with
+the fewest steps. Use `until:` when any arrival state will do, or pass an exact
+destination such as `to: .init(vertex: "Exit", state: true)`.
+
+``StateExpandedGraphView`` reads outgoing edges on demand. The transition receives
+the current state and an original edge. Return one next state to allow the step,
+or `nil` to skip it. The initial state applies at the start, before any edge is taken.
+Include everything that can change future choices in the state and keep the rule
+stable across calls. To avoid recomputing transitions across queries, use
+`maze.memoized()` to cache rows by both location and state.
+
+Read `route.vertices.map(\.vertex)` for the original locations and
+`route.edges.map(\.edge)` for the original edges. Each step stores its expanded
+`source` and `destination`. Dijkstra and A* can read stored edge values with
+`.value`, read properties with `.property`, or reuse a cost with
+`view.costFromBase(cost)`. For a state-dependent price, use `.edge { step in … }`
+and inspect `step.source.state` or `step.destination.state`.
+
+The view provides outgoing incidences even on a base graph with no vertex list.
+It cannot infer all possible states or invert a transition. A state that counts
+every step can turn a finite cycle into an infinite search. Use a finite state
+such as parity when that captures the rule, or bound the search with
+`.bfs().withinHops(limit)`.
+
 ## Graph Terminology
 
 ### Neighbors and Adjacency
