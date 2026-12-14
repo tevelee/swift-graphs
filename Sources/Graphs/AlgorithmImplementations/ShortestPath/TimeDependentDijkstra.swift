@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension ShortestPathUntilAlgorithm {
+    extension ShortestPathAlgorithm {
         /// Supply the earliest possible arrival when ready at the given time, including waiting.
         /// The function must be nondecreasing (FIFO). Nil means no later service exists.
         public static func timeDependentDijkstra<G, T>(departingAt time: T, arrival: @escaping (G.EdgeDescriptor, T) -> T?) -> Self

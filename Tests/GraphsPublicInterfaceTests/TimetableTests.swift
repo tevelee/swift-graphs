@@ -17,6 +17,7 @@
         #expect(trip.path.vertices == [0, 1, 2])
         let late = graph.shortestPath(from: 0, until: { $0 == 2 }, using: .timeDependentDijkstra(departingAt: 4, arrival: service))
         #expect(late?.vertices == [0, 2])
+        #expect(graph.shortestPath(from: 0, to: 2, using: .timeDependentDijkstra(departingAt: 4, arrival: service))?.vertices == [0, 2])
         #expect(graph.earliestArrival(from: 1, to: 2, using: .timeDependentDijkstra(departingAt: 7, arrival: service)) == nil)
         #expect(graph.earliestArrival(from: 1, to: 1, using: .timeDependentDijkstra(departingAt: 7, arrival: service))?.time == 7)
     }
