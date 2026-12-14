@@ -10,7 +10,7 @@ struct AlgorithmObservationTests {
             let dijkstra = DijkstraSearch(weight: weight)
             let uniform = dijkstra.skippingSettledDestinations()
             let aStar = AStarSearch(weight: weight, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
-            let dial = graph.search(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .unit))
+            let dial = graph.search(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
             #expect(dial.makeIterator().observation == nil)
             let visits = graph.search(from: 0, using: dijkstra)
             #expect(visits.makeIterator().observation == nil)
