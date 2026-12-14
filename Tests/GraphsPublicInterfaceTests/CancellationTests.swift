@@ -626,7 +626,7 @@ struct CancellationTests {
                     _ = view.shortestPath(
                         from: 0,
                         to: 11,
-                        using: .bidirectionalBFS().observing { vertex in
+                        using: .bidirectionalBFS().observing(.vertexExamined) { vertex in
                             visits.append(vertex)
                             if visits.count == 3 { withUnsafeCurrentTask { $0?.cancel() } }
                         }

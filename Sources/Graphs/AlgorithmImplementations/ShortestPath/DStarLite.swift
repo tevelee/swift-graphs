@@ -10,7 +10,7 @@
     public struct DStarLite<G: BidirectionalGraph, W: NonnegativeWeight>: IncrementalPathAlgorithm
     where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
         public typealias Graph = G
-        public typealias Event = G.VertexDescriptor
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         let weight: CostDefinition<G, W>
 
         /// Configures the original costs of traversable edges.
@@ -51,7 +51,7 @@
         private let goal: Vertex
         private let graph: G
         private let weight: CostDefinition<G, W>
-        private let observation: AlgorithmObservation<Vertex>?
+        private let observation: AlgorithmObservation<RouteSearchEvent<Vertex>>?
         private var overrides: [Edge: Cost<W.Distance>] = [:]
         private var changed: Set<Vertex> = []
         private var distances: [Vertex: Rank] = [:]
@@ -60,7 +60,7 @@
         private var forwardResult: (path: Path<Vertex, Edge>, cost: W.Distance)?
         private var queue = HeapFrontier<Vertex, Rank>()
 
-        init(start: Vertex, goal: Vertex, graph: G, weight: CostDefinition<G, W>, observation: AlgorithmObservation<Vertex>?) {
+        init(start: Vertex, goal: Vertex, graph: G, weight: CostDefinition<G, W>, observation: AlgorithmObservation<RouteSearchEvent<Vertex>>?) {
             self.start = start
             self.goal = goal
             self.graph = graph
@@ -120,7 +120,7 @@
                 return Nonnegative(weight.costToExplore(edge, view.base).distance)
             }
             for visit in open.search(from: start, using: .dijkstra(weight: cost)) {
-                observation?.receive(visit.currentVertex)
+                observation?.receive(.vertexExamined(visit.currentVertex))
                 if visit.currentVertex == goal {
                     guard !graph.hasRunOut, let path = visit.shortestPath(to: goal, in: open) else { return nil }
                     forwardResult = (path, visit.currentDistance())
@@ -169,7 +169,7 @@
                     queue.insert(vertex, at: priority)
                     break
                 }
-                observation?.receive(vertex)
+                observation?.receive(.vertexExamined(vertex))
                 if let offer = lookahead[vertex], offer == priority {
                     distances[vertex] = offer
                 } else {

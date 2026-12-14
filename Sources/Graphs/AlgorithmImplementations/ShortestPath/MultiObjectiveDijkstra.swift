@@ -15,7 +15,7 @@
     /// Observers receive the vertex of each accepted label. A sum that overflows is skipped.
     public struct MultiObjectiveDijkstra<G: IncidenceGraph, W: NonnegativeWeight>: ParetoPathsAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
-        public typealias Event = G.VertexDescriptor
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         public typealias Distance = W.Distance
         let objectives: [CostDefinition<G, W>]
 
@@ -53,7 +53,7 @@
                         // An accepted vector therefore never needs to be withdrawn.
                         if accepted[vertex]?.contains(where: { $0.covers(vector) }) == true { continue }
                         accepted[vertex, default: []].append(vector)
-                        observation?.receive(vertex)
+                        observation?.receive(.vertexExamined(vertex))
                         if vertex == destination {
                             var steps: [(vertex: G.VertexDescriptor, edge: G.EdgeDescriptor)] = []
                             var cursor = label

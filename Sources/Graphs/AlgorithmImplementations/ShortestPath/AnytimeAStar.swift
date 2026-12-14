@@ -18,7 +18,7 @@
     public struct AnytimeAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
     where G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
         public typealias Graph = G
-        public typealias Event = G.VertexDescriptor
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         public typealias Distance = W.Distance
         let weight: CostDefinition<G, W>
         let heuristic: Heuristic<G, Distance>
@@ -103,7 +103,7 @@
                             }
                             return PathSolution(path: Path(from: source, following: steps.reversed()), cost: label.cost, bound: complete ? 1 : factor)
                         }
-                        observation?.receive(label.vertex)
+                        observation?.receive(.vertexExamined(label.vertex))
                         for edge in graph.outgoingEdges(of: label.vertex) {
                             guard let next = graph.destination(of: edge),
                                 case .finite(let cost) = Cost.finite(label.cost).addingNonnegative(weight.costToExplore(edge, graph).distance)

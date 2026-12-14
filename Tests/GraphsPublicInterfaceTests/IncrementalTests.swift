@@ -13,7 +13,7 @@
         }
         var visited = [Int]()
         let strategy = DStarLite<WeightedGraph<Int, UInt>, UInt>(weight: .value)
-        let plan = graph.planner(from: 0, to: 3, using: strategy.observing { visited.append($0) })
+        let plan = graph.planner(from: 0, to: 3, using: strategy.observing(.vertexExamined) { visited.append($0) })
         let link = try #require(graph.outgoingEdges(of: 2).first { graph.destination(of: $0) == 3 })
         #expect(plan.path()?.vertices == [0, 1, 2, 3])
         let count = visited.count
