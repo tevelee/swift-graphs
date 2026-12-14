@@ -56,6 +56,73 @@ struct SelfCancellingGraph: VertexListGraph, EdgeListGraph, BidirectionalGraph {
 }
 
 struct CancellationTests {
+    @Test func cancellationStopsSeedingBreadthFirstRoots() async {
+        let counts = await Task {
+            let graph = InlineGraph(vertices: 0 ..< 100) { _ in [Int]() }
+            var discoveries = 0
+            var examined = 0
+            let result = try? graph.withTaskCancellation { view in
+                view.shortestDistances(
+                    fromAnyOf: 0 ..< 100,
+                    using: .bfs().observing { event in
+                        switch event {
+                            case .vertexDiscovered:
+                                discoveries += 1
+                                withUnsafeCurrentTask { $0?.cancel() }
+                            case .vertexExamined: examined += 1
+                            default: break
+                        }
+                    }
+                )
+            }
+            return (result == nil, discoveries, examined)
+        }.value
+        #expect(counts.0)
+        #expect(counts.1 == 1)
+        #expect(counts.2 == 0)
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func cancellationStopsSettlingWeightedRoots() async {
+            let count = await Task {
+                let graph = InlineGraph(vertices: 0 ..< 100) { _ in [Int]() }
+                var examined = 0
+                _ = try? graph.withTaskCancellation { view in
+                    view.shortestDistances(
+                        fromAnyOf: 0 ..< 100,
+                        using: .dijkstra(weight: .uniform(UInt(1))).observing(.vertexExamined) { _ in
+                            examined += 1
+                            withUnsafeCurrentTask { $0?.cancel() }
+                        }
+                    )
+                }
+                return examined
+            }.value
+            #expect(count == 1)
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+        @Test func cancellationStopsEnqueuingSiblingsInReverseCuthillMcKee() async {
+            let count = await Task {
+                let graph = WeightedGraph<Int, Int> { for leaf in 1 ... 100 { (0, leaf, 1) } }
+                var enqueued = 0
+                _ = try? graph.withTaskCancellation { view in
+                    view.orderVertices(
+                        using: .reverseCuthillMcKee().observing { event in
+                            if case .vertexEnqueued = event {
+                                enqueued += 1
+                                if enqueued == 3 { withUnsafeCurrentTask { $0?.cancel() } }
+                            }
+                        }
+                    )
+                }
+                return enqueued
+            }.value
+            #expect(count == 3)
+        }
+    #endif
+
     private static let ring = (0 ..< 1_000).map { ($0, ($0 + 1) % 1_000) }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING

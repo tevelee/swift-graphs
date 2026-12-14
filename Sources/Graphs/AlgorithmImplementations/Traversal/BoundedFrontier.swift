@@ -48,7 +48,7 @@
             observation: AlgorithmObservation<DialShortestDistances<G>.Event>?,
             predecessor: (Vertex, G.EdgeDescriptor) -> Void
         ) -> (vertex: Vertex, distance: Int)? where G.VertexDescriptor == Vertex {
-            guard let entry = next(in: distances) else { return nil }
+            guard !graph.hasRunOut, let entry = next(in: distances) else { return nil }
             observation?.receive(.vertexExamined(entry.vertex))
             let limit = maximum
             relax(

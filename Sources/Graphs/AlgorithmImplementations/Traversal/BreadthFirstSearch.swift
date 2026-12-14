@@ -278,7 +278,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         mutating func seedAdditionalRoots(_ roots: ArraySlice<Vertex>) {
             origins = [source: source]
             for root in roots {
-                if discoveries.vertices.count == discoveryLimit { break }
+                if graph.hasRunOut || discoveries.vertices.count == discoveryLimit { break }
                 guard discoveries.vertices[root] == nil else { continue }
                 origins?[root] = root
                 enqueueRoot(root)
@@ -305,7 +305,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         /// - Returns: The next result, or `nil` if the search is complete.
         @inlinable
         public mutating func next() -> Result? {
-            guard discoveryLimit != 0, expansions.take(), let current = queue.dequeue() else {
+            guard !graph.hasRunOut, discoveryLimit != 0, expansions.take(), let current = queue.dequeue() else {
                 return nil
             }
 

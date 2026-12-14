@@ -123,7 +123,9 @@
 
         mutating func seedAdditionalRoots(_ roots: ArraySlice<G.VertexDescriptor>) {
             origins = [source: source]
-            for root in roots where labels.distance(to: root) == .infinite {
+            for root in roots {
+                if graph.hasRunOut { break }
+                guard labels.distance(to: root) == .infinite else { continue }
                 origins?[root] = root
                 enqueueRoot(root, at: .zero)
             }
@@ -135,7 +137,7 @@
             observation: AlgorithmObservation<DijkstraSearch<G, EdgeWeight>.Event>?
         ) -> G.VertexDescriptor? {
             guard configuration.expansions.take() else { return nil }
-            while let item = queue.dequeue() {
+            while !graph.hasRunOut, let item = queue.dequeue() {
                 guard !settled.contains(item.vertex) else { continue }
                 if skippingSettledDestinations && item.cost != labels.distance(to: item.vertex) { continue }
 
