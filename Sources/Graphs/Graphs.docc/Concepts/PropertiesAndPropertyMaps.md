@@ -192,6 +192,8 @@ let minutes = inbound.shortestDistance(from: "Airport", to: "Center", using: .di
 precondition(minutes == 45)
 ```
 
+Chaining `filterVertices` and `filterEdges` keeps a single filtered view over the original graph. An edge predicate only sees edges that survived earlier filters. Apply `costFromBase` once for the whole chain.
+
 For a cost definition tied to the base graph, use `costFromBase`. For a road with a toll of 7, the return journey uses the same stored road descriptor.
 
 ```swift

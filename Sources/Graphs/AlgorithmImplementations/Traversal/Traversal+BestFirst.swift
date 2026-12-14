@@ -52,27 +52,12 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
-            var vertices: [Graph.VertexDescriptor] = []
-            var edges: [Graph.EdgeDescriptor] = []
-
-            let collector = AlgorithmObservation<Event> { event in
-                switch event {
-                    case .vertexExamined(let vertex): vertices.append(vertex)
-                    case .edgeRelaxed(let relaxation): edges.append(relaxation.edge)
-                    default: break
-                }
-            }
-            var iterator = AStar(
-                on: graph,
-                from: source,
-                edgeWeight: .uniform(0),
+            let search: AStarSearch<Graph, UInt, HScore, HScore> = .aStar(
+                weight: .uniform(UInt(0)),
                 heuristic: heuristic,
                 calculateTotalCost: { $1 }
             )
-            .makeIterator(observation: collector.followed(by: observation))
-            while iterator.next() != nil {}
-
-            return TraversalResult(vertices: vertices, edges: edges)
+            return search.traversal(edges: .relaxed).traverse(from: source, in: graph, observation: observation)
         }
     }
 

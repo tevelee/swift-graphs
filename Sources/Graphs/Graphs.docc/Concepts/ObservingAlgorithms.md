@@ -27,7 +27,7 @@ The selected-event form delivers only the selected payload. Use the full event
 stream when one handler needs several event kinds:
 
 ```swift
-let algorithm = BFSTraversal<AdjacencyList>()
+let algorithm = BFSSearch<AdjacencyList>()
     .observing { event in
         switch event {
             case .vertexDiscovered(let vertex):
@@ -44,7 +44,7 @@ let algorithm = BFSTraversal<AdjacencyList>()
 
 - Use `traverse(from:)` to collect the visited vertices and edges. Use `search(from:)` for a lazy sequence of visits. Both default to depth-first order.
 - Use `shortestPath(from:to:)` for a route. It defaults to breadth-first search. Add `weight:` for Dijkstra or `using:` to pick and observe a strategy.
-- Use a graph view when every operation should see the same restriction. Use `.excluding([closed])` or `.allowingTraversal { from, to in … }` to restrict one strategy. An observer records events without deciding which steps to take.
+- Use a graph view when every operation should see the same restriction. Use `.excluding([closed])` or `.allowing { from, to in … }` to restrict one strategy. An observer records events without deciding which steps to take.
 
 ## Composition
 
@@ -52,7 +52,7 @@ Attach multiple observations by chaining `observing`. Handlers run
 synchronously in attachment order before the algorithm continues:
 
 ```swift
-let algorithm = BFSTraversal<AdjacencyList>()
+let algorithm = BFSSearch<AdjacencyList>()
     .observing { metrics.record($0) }
     .observing { logger.log($0) }
 ```
@@ -75,7 +75,7 @@ and depth-first traversal expose `allowingTraversal`:
 ```swift
 let result = graph.traverse(
     from: source,
-    using: BFSTraversal<AdjacencyList>()
+    using: BFSSearch<AdjacencyList>()
         .allowingTraversal { candidate in
             candidate.to != blockedVertex
         }
@@ -91,7 +91,7 @@ A caller can also configure a search after attaching an observer. The returned s
 let observed = BFSSearch<AdjacencyList>()
     .observing(.vertexDiscovered) { print($0) }
 let restricted = observed.configuring { search in
-    search.allowingTraversal { _, to in to != blockedVertex }
+    search.allowing { _, to in to != blockedVertex }
 }
 let visits = graph.search(from: source, using: restricted)
 ```
@@ -101,13 +101,15 @@ semantics. Evaluation stops at the first `false` result.
 
 ### Reusing endpoint policies
 
-A ``TraversalPolicy`` checks the current vertex and proposed destination. A rejected step leaves other routes to the same destination available. The initial source can still be visited even when it is excluded as a destination.
+Use `.allowing` or `.disallowing` with a closure that receives the current vertex and proposed destination. A rejected step leaves other routes to the same destination available. The initial source can still be visited even when it is excluded as a destination.
 
 Run `swift run SearchLimits` to apply the same road closure to three searches. The weighted example uses the Pathfinding trait.
 
 @Snippet(path: "Graphs/Snippets/SearchLimits")
 
-Use `.excluding(["Bridge"])` directly for a single search. Compose reusable rules with `policy.allowing { from, to in … }`. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. Dijkstra, uniform-cost search and A* check endpoint policies before evaluating an edge weight. Observers see rejected candidates as unrelaxed edges.
+Use `.excluding(["Bridge"])` directly for a single search. Chain rules in evaluation order. For example, `.excluding(["Bridge"]).allowing { from, to in … }` checks the destination first. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. Dijkstra, uniform-cost search and A* check endpoint policies before evaluating an edge weight. Observers see rejected candidates as unrelaxed edges.
+
+Uniform-cost search examines edges into settled vertices but skips their policy checks, weight reads and relaxation events. Use `.uniformCostSearch(weight: cost)` or call `skippingSettledDestinations()` on a configured Dijkstra strategy to keep its limits and endpoint rules.
 
 ### Choose a limit
 

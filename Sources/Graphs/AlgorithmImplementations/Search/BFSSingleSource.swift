@@ -1,8 +1,9 @@
-/// Saves the tree selected by a configured breadth-first search.
-public struct BreadthFirstPaths<Graph: IncidenceGraph & VertexListGraph>: SingleSourceShortestPathAlgorithm where Graph.VertexDescriptor: Hashable {
-    public typealias Event = BFSSearch<Graph>.Event
+/// Compatibility name for a BFS configured to save paths.
+public typealias BreadthFirstPaths<Graph: IncidenceGraph & VertexListGraph> = BFSSearch<Graph> where Graph.VertexDescriptor: Hashable
+
+extension BFSSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph {
+    /// Hop counts in a saved breadth-first tree.
     public typealias Weight = Int
-    fileprivate let base: BFSSearch<Graph>
 
     /// Records hop counts and predecessor edges, including infinite distances for unreachable vertices.
     public func shortestPaths(
@@ -14,7 +15,7 @@ public struct BreadthFirstPaths<Graph: IncidenceGraph & VertexListGraph>: Single
     {
         var distances = Dictionary(uniqueKeysWithValues: graph.vertices().lazy.map { ($0, Cost<Int>.infinite) })
         var predecessors: [Graph.VertexDescriptor: Graph.EdgeDescriptor?] = [:]
-        for visit in base.search(from: source, in: graph, observation: observation) {
+        for visit in search(from: source, in: graph, observation: observation) {
             distances[visit.currentVertex] = .finite(Int(visit.depth()))
             predecessors[visit.currentVertex] = visit.predecessorEdge(of: visit.currentVertex)
         }
@@ -22,14 +23,14 @@ public struct BreadthFirstPaths<Graph: IncidenceGraph & VertexListGraph>: Single
     }
 }
 extension BFSSearch where Graph: VertexListGraph {
-    /// Saves paths to every reachable vertex using this search's traversal policy.
-    public func singleSource() -> BreadthFirstPaths<Graph> { .init(base: self) }
+    /// Compatibility spelling. Pass the configured BFS directly to `shortestPaths(from:using:)`.
+    public func singleSource() -> BreadthFirstPaths<Graph> { self }
 }
 
 extension SingleSourceShortestPathAlgorithm {
     /// Saves hop counts and predecessor edges with `graph.shortestPaths(from: start, using: .bfs())`.
-    /// For an existing BFS with a traversal policy, pass `search.singleSource()`.
-    public static func bfs<Graph>() -> Self where Self == BreadthFirstPaths<Graph> {
-        BFSSearch<Graph>().singleSource()
+    @_disfavoredOverload
+    public static func bfs<Graph: VertexListGraph>() -> Self where Self == BFSSearch<Graph> {
+        .init()
     }
 }

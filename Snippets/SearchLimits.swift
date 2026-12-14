@@ -9,27 +9,30 @@
         Vertex("Bridge", to: "Market")
         Vertex("Market", to: "School")
     }
-    let open = TraversalPolicy<String>.excluding(["Bridge"])
+    let closed: (String, String) -> Bool = { _, to in to == "Bridge" }
 
-    let nearby = roads.search(from: "Home", using: .bfs().applying(open).withinHops(1))
-    let shallow = roads.search(from: "Home", using: .dfs().applying(open).withinDepth(2))
+    let local = BFSSearch<InlineGraph<String, SimpleEdge<String>>>().disallowing(closed).withinHops(1)
+    let nearby = roads.search(from: "Home", using: local)
+    let shallow = roads.search(from: "Home", using: .dfs().disallowing(closed).withinDepth(2))
 
     precondition(nearby.map(\.currentVertex) == ["Home", "Park", "Depot"])
     precondition(Set(shallow.map(\.currentVertex)) == ["Home", "Park", "Market", "Depot"])
 
-    let distance = roads.shortestDistance(from: "Home", to: "Market", using: .dijkstra(weight: .unit).applying(open).withinCost(2))
+    let budget = DijkstraSearch<InlineGraph<String, SimpleEdge<String>>, UInt>(weight: .unit)
+        .disallowing(closed)
+        .withinCost(2)
+        .stoppingAfterExpanding(20)
+    let distance = roads.shortestDistance(from: "Home", to: "Market", using: budget)
     precondition(distance == 2)
 
-    let affordable = roads.search(
-        from: "Home",
-        using: .dijkstra(weight: .unit)
-            .applying(open)
-            .withinCost(2)
-            .stoppingAfterExpanding(20)
-    )
-    precondition(affordable.settledPaths().distance(to: "Market") == 2)
+    let affordable = roads.search(from: "Home", using: budget).settledPaths()
+    precondition(affordable.distance(to: "Market") == 2)
     // snippet.hide
 
+    precondition(roads.traverse(from: "Home", using: local).vertices == ["Home", "Park", "Depot"])
+    precondition(roads.shortestPaths(from: "Home", using: local).distance(to: "Market") == .infinite)
+    precondition(roads.shortestPathsForAllPairs(using: local.allPairs()).distance(from: "Park", to: "Market") == .finite(1))
+    precondition(roads.traverse(from: "Home", using: budget.traversal(edges: .relaxed)).edges.count == 3)
     let limited = roads.search(from: "Home", using: .bfs().stoppingAfterDiscovering(2))
     precondition(limited.map(\.currentVertex) == ["Home", "Park"])
     precondition(limited.map(\.currentVertex) == ["Home", "Park"])

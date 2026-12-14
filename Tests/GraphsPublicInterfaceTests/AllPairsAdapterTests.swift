@@ -19,3 +19,14 @@ import Testing
         #expect(paths.distances.isEmpty && paths.predecessors.isEmpty)
     }
 #endif
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func infersDijkstraForRepeatedSources() {
+        let graph = WeightedGraph<Int, UInt> {
+            (0, 1, 3)
+            (1, 2, 1)
+        }
+        let paths = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .value).allPairs())
+        #expect(paths.distance(from: 0, to: 2) == .finite(4))
+        #expect(paths.distance(from: 2, to: 0) == .infinite)
+    }
+#endif

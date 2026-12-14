@@ -3,6 +3,23 @@ import Testing
 @testable import Graphs
 
 struct AlgorithmObservationTests {
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func weightedSearchOnlyInstallsRequestedObservers() {
+            let graph = InlineGraph(edges: [(0, 1)])
+            let weight = CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, UInt>.unit
+            let dijkstra = DijkstraSearch(weight: weight)
+            let uniform = dijkstra.skippingSettledDestinations()
+            let aStar = AStarSearch(weight: weight, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
+            let visits = graph.search(from: 0, using: dijkstra)
+            #expect(visits.makeIterator().observation == nil)
+            #expect(graph.search(from: 0, using: uniform).makeIterator().base.observation == nil)
+            #expect(graph.search(from: 0, using: aStar).makeIterator().observation == nil)
+            var seen: [Int] = []
+            _ = Array(visits.observing(.vertexExamined) { seen.append($0) })
+            #expect(seen == [0, 1])
+        }
+    #endif
+
     @Test func selectedBreadthFirstSearchEvent() {
         var graph = AdjacencyList()
         let a = graph.addVertex { $0.label = "A" }

@@ -1,4 +1,5 @@
-/// A reusable rule for directed steps. Rules run in declaration order until one vetoes a step.
+/// A compatibility wrapper for composed endpoint rules.
+/// New code can pass a reusable two-argument predicate directly to `allowing(_:)` or `disallowing(_:)`.
 public struct TraversalPolicy<Vertex> {
     @usableFromInline let allows: (Vertex, Vertex) -> Bool
 
@@ -28,13 +29,24 @@ public protocol TraversalConfigurable {
 }
 
 extension TraversalConfigurable {
-    /// Applies a reusable endpoint rule to this strategy.
+    /// Accepts a step only if this predicate and all earlier rules allow it.
+    /// The arguments are the current vertex and proposed destination, in that order.
+    public func allowing(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
+        allowingTraversal(predicate)
+    }
+
+    /// Rejects matching steps. Another route to the same destination remains eligible.
+    public func disallowing(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
+        allowing { from, to in !predicate(from, to) }
+    }
+
+    /// Applies a previously composed endpoint rule. For closures, use `allowing(_:)`.
     public func applying(_ policy: TraversalPolicy<Graph.VertexDescriptor>) -> Self {
         allowingTraversal(policy.allows)
     }
 
     /// Rejects steps into excluded vertices. The caller-supplied source is always eligible.
     public func excluding(_ vertices: Set<Graph.VertexDescriptor>) -> Self where Graph.VertexDescriptor: Hashable {
-        applying(.excluding(vertices))
+        disallowing { _, to in vertices.contains(to) }
     }
 }

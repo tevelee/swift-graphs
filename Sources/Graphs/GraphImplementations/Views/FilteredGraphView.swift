@@ -341,6 +341,22 @@ extension IncidenceGraph {
 // MARK: - Chaining Support for FilteredGraphView
 
 extension FilteredGraphView {
+    /// Combines vertex predicates while keeping the original base graph.
+    @inlinable
+    public func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> FilteredGraphView<Base> {
+        filtered(includeVertex: predicate)
+    }
+
+    /// Tests only edges visible in this view and keeps the original base graph.
+    @inlinable
+    public func filterEdges(where predicate: @escaping (EdgeDescriptor) -> Bool) -> FilteredGraphView<Base> {
+        FilteredGraphView(
+            base: base,
+            includeVertex: includeVertex,
+            includeEdge: { self.visibleEndpoints(of: $0) != nil && predicate($0) }
+        )
+    }
+
     /// Returns a further filtered view of this filtered graph.
     ///
     /// - Parameters:

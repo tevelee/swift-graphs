@@ -24,7 +24,7 @@
         public typealias Relaxation = EdgeRelaxation<Edge, Weight>
 
         /// An event emitted while Dijkstra's algorithm runs.
-        public typealias Event = DijkstraShortestPathAlgorithm<Graph, EdgeWeight>.Event
+        public typealias Event = DijkstraSearch<Graph, EdgeWeight>.Event
 
         /// Selectors for Dijkstra events.
         public enum EventCases {
@@ -84,7 +84,8 @@
             @usableFromInline
             let snapshot: WeightedSearchSnapshot<Vertex, Edge, Weight>
 
-            @inlinable var propertyMap: any PropertyMap<Vertex, VertexPropertyValues> { snapshot.propertyMap }
+            /// A snapshot of the distance and predecessor properties for this visit.
+            @inlinable public var propertyMap: any PropertyMap<Vertex, VertexPropertyValues> { snapshot.propertyMap }
 
             @inlinable
             init(source: Vertex, currentVertex: Vertex, labels: WeightedSearchLabels<Vertex, Edge, Weight>) {
@@ -144,14 +145,7 @@
 
         @inlinable
         public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
-            var iterator = Iterator(
-                graph: graph,
-                source: source,
-                edgeWeight: configuration.weight,
-                observation: observation
-            )
-            iterator.state.configuration = configuration
-            return iterator
+            Iterator(graph: graph, source: source, configuration: configuration, observation: observation)
         }
 
         public struct Iterator: IteratorProtocol {
@@ -168,7 +162,7 @@
                 edgeWeight: CostDefinition<Graph, EdgeWeight>,
                 observation: AlgorithmObservation<Event>? = nil
             ) {
-                self.init(graph: graph, source: source, edgeWeight: edgeWeight, initialDistance: .zero, observation: observation)
+                self.init(graph: graph, source: source, configuration: .init(edgeWeight), observation: observation)
             }
 
             /// Continues a weighted path from a spur with the prefix cost already accumulated.
@@ -176,23 +170,26 @@
             init(
                 graph: Graph,
                 source: Vertex,
-                edgeWeight: CostDefinition<Graph, EdgeWeight>,
-                initialDistance: Weight,
+                configuration: WeightedSearchConfiguration<Graph, EdgeWeight>,
+                initialDistance: Weight = .zero,
                 observation: AlgorithmObservation<Event>? = nil
             ) {
-                self.state = .init(graph: graph, source: source, weight: edgeWeight, initialDistance: initialDistance)
+                self.state = .init(graph: graph, source: source, configuration: configuration, initialDistance: initialDistance)
                 self.observation = observation
             }
 
             @inlinable
             public mutating func next() -> Result? {
-                guard let vertex = state.next(skippingSettledDestinations: false, observation: observation) else { return nil }
+                next(skippingSettledDestinations: false)
+            }
+
+            @inlinable
+            mutating func next(skippingSettledDestinations: Bool) -> Result? {
+                guard let vertex = state.next(skippingSettledDestinations: skippingSettledDestinations, observation: observation) else { return nil }
                 return Result(source: state.source, currentVertex: vertex, labels: state.labels)
             }
         }
     }
-
-    extension DijkstraShortestPathAlgorithm.Event: WeightedSearchEvent {}
 
     extension Dijkstra: Sequence {
         @inlinable

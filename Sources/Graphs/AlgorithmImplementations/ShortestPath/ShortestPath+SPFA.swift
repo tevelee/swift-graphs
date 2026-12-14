@@ -1,4 +1,14 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension ShortestPathAlgorithm {
+        /// Selects one path from an SPFA run. A reachable negative cycle invalidates the result.
+        @_disfavoredOverload
+        public static func spfa<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == SPFAShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
+
     extension SingleSourceShortestPathAlgorithm {
         /// Creates an SPFA single-source shortest path algorithm.
         ///
@@ -24,7 +34,7 @@
     public struct SPFAShortestPath<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
-    >: SingleSourceShortestPathAlgorithm
+    >: SingleSourceShortestPathAlgorithm, ShortestPathAlgorithm
     where
         Graph.VertexDescriptor: Hashable
     {

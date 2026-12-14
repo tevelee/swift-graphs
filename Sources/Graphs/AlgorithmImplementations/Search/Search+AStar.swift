@@ -64,11 +64,25 @@
         public typealias Weight = EdgeWeight.Distance
         public typealias Event = AStar<Graph, EdgeWeight, HScore, FScore>.Event
 
+        /// The cost used for both search and goal queries.
+        public var weight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
+
+        /// Creates a strategy with a custom priority calculation.
+        @inlinable
+        public init(
+            weight: CostDefinition<Graph, EdgeWeight>,
+            heuristic: Heuristic<Graph, HScore>,
+            calculateTotalCost: @escaping (Weight, HScore) -> FScore
+        ) {
+            self.init(edgeWeight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
+        }
+
         public var edgeWeight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
         @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
         public let heuristic: Heuristic<Graph, HScore>
         public let calculateTotalCost: (Weight, HScore) -> FScore
 
+        @_disfavoredOverload
         @inlinable
         public init(
             edgeWeight: CostDefinition<Graph, EdgeWeight>,
@@ -94,7 +108,7 @@
                 calculateTotalCost: calculateTotalCost
             )
             search.configuration = configuration
-            return search.observing { event in observation?.receive(event) }
+            return .init(base: search, observation: observation)
         }
     }
 

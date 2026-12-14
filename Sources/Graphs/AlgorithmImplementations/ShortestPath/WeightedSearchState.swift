@@ -60,24 +60,10 @@
         }
     }
 
-    /// The two iterators publish distinct public event types at the same transitions.
-    @usableFromInline
-    protocol WeightedSearchEvent {
-        associatedtype Vertex
-        associatedtype Edge
-        associatedtype Weight
-
-        static func vertexExamined(_ vertex: Vertex) -> Self
-        static func edgeExamined(_ edge: Edge) -> Self
-        static func edgeRelaxed(_ relaxation: EdgeRelaxation<Edge, Weight>) -> Self
-        static func edgeNotRelaxed(_ edge: Edge) -> Self
-        static func vertexFinished(_ vertex: Vertex) -> Self
-    }
-
     /// Rules shared by weighted goal queries, distance maps and lazy searches.
     @usableFromInline
     struct WeightedSearchConfiguration<G: IncidenceGraph, EdgeWeight: NonnegativeWeight> {
-        @usableFromInline var policy: TraversalPolicy<G.VertexDescriptor>?
+        @usableFromInline var allows: ((G.VertexDescriptor, G.VertexDescriptor) -> Bool)?
         @usableFromInline let weight: CostDefinition<G, EdgeWeight>
         @usableFromInline var maximumCost: EdgeWeight.Distance?
 
@@ -97,7 +83,7 @@
             to destination: G.VertexDescriptor,
             in graph: G
         ) -> EdgeWeight.Distance? {
-            if let policy, !policy.allows(source, destination) { return nil }
+            if let allows, !allows(source, destination) { return nil }
             guard case .finite(let total) = distance.addingNonnegative(weight.costToExplore(edge, graph).distance) else { return nil }
             if let maximumCost, total > maximumCost { return nil }
             return total
@@ -118,20 +104,19 @@
         @usableFromInline var labels = WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
 
         @inlinable
-        init(graph: G, source: G.VertexDescriptor, weight: CostDefinition<G, EdgeWeight>, initialDistance: Weight = .zero) {
+        init(graph: G, source: G.VertexDescriptor, configuration: WeightedSearchConfiguration<G, EdgeWeight>, initialDistance: Weight) {
             self.graph = graph
             self.source = source
-            self.configuration = .init(weight)
+            self.configuration = configuration
             labels.record(initialDistance, at: source)
             queue.enqueue(.init(vertex: source, cost: .finite(initialDistance)))
         }
 
         @inlinable
-        mutating func next<Event: WeightedSearchEvent>(
+        mutating func next(
             skippingSettledDestinations: Bool,
-            observation: AlgorithmObservation<Event>?
-        ) -> G.VertexDescriptor?
-        where Event.Vertex == G.VertexDescriptor, Event.Edge == G.EdgeDescriptor, Event.Weight == Weight {
+            observation: AlgorithmObservation<DijkstraSearch<G, EdgeWeight>.Event>?
+        ) -> G.VertexDescriptor? {
             guard configuration.expansions.take() else { return nil }
             while let item = queue.dequeue() {
                 guard !settled.contains(item.vertex) else { continue }

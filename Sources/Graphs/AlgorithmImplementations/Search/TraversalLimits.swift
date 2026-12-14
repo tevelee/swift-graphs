@@ -6,18 +6,6 @@ extension BFSSearch: TraversalConfigurable {
     }
 }
 
-extension BFSTraversal: TraversalConfigurable {
-    /// Checks the endpoints of each candidate tree edge.
-    public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
-        allowingTraversal { predicate($0.from, $0.to) }
-    }
-
-    /// Includes vertices at most this many steps from the source.
-    public func withinHops(_ maximum: UInt) -> Self {
-        allowingTraversal { $0.context.depth() < maximum }
-    }
-}
-
 /// Determines when a bounded depth-first search can reopen a finished vertex.
 public enum DFSRevisitPolicy: Sendable {
     /// Keep a vertex closed after its first visit.
@@ -123,21 +111,16 @@ extension IterativelyDeepeningDFSTraversal: TraversalConfigurable {
     extension WeightedSearchConfiguration {
         func allowingTraversal(_ predicate: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool) -> Self {
             var copy = self
-            copy.policy = policy?.allowing(predicate) ?? TraversalPolicy(predicate)
+            if let allows {
+                copy.allows = { allows($0, $1) && predicate($0, $1) }
+            } else {
+                copy.allows = predicate
+            }
             return copy
         }
     }
 
     extension DijkstraSearch: TraversalConfigurable {
-        /// Rejects disallowed steps before reading their edge weights.
-        public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
-            var copy = self
-            copy.configuration = configuration.allowingTraversal(predicate)
-            return copy
-        }
-    }
-
-    extension DijkstraShortestPathAlgorithm: TraversalConfigurable {
         /// Rejects disallowed steps before reading their edge weights.
         public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
             var copy = self
@@ -164,12 +147,4 @@ extension IterativelyDeepeningDFSTraversal: TraversalConfigurable {
         }
     }
 
-    extension AStarShortestPathAlgorithm: TraversalConfigurable {
-        /// Rejects disallowed steps before reading their edge weights.
-        public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
-            var copy = self
-            copy.configuration = configuration.allowingTraversal(predicate)
-            return copy
-        }
-    }
 #endif

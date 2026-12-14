@@ -94,6 +94,7 @@
         /// Creates a new Yen algorithm instance.
         ///
         /// - Parameter edgeWeight: The cost definition for edge weights.
+        @_disfavoredOverload
         @inlinable
         public init(
             edgeWeight: CostDefinition<Graph, EdgeWeight>
@@ -148,7 +149,7 @@
                     let iterator = Dijkstra<FilteredGraphView<Graph>, EdgeWeight>.Iterator(
                         graph: view,
                         source: spur,
-                        edgeWeight: view.costFromBase(edgeWeight),
+                        configuration: .init(view.costFromBase(edgeWeight)),
                         initialDistance: rootCost
                     )
                     if let match = IteratorSequence(iterator).first(where: { $0.currentVertex == destination }) {
