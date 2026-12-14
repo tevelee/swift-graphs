@@ -1,0 +1,110 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension MultiAgentPathAlgorithm {
+        /// Minimizes the sum of final arrival times among schedules of at most
+        /// maximumSteps moves per agent. A wait counts as one move.
+        public static func conflictBasedSearch<G>(maximumSteps: Int) -> Self where Self == ConflictBasedSearch<G> {
+            precondition(maximumSteps >= 0)
+            return .init(limit: maximumSteps)
+        }
+    }
+
+    /// Conflict-based search on a finite graph. Agents cannot share a vertex or swap
+    /// positions in a single step. Each observation identifies an agent being replanned.
+    /// The constraint tree can grow exponentially with the number of conflicts.
+    public struct ConflictBasedSearch<G: IncidenceGraph>: MultiAgentPathAlgorithm where G.VertexDescriptor: Hashable {
+        public typealias Graph = G
+        public typealias Event = Int
+        public typealias Vertex = G.VertexDescriptor
+        let limit: Int
+        private struct State: Hashable {
+            let vertex: Vertex
+            let time: Int
+        }
+        private enum Ban: Hashable {
+            case occupy(State)
+            case move(Vertex, State)
+        }
+        private struct Plan {
+            var routes: [[Vertex]]
+            var bans: [Set<Ban>]
+            var cost: Int { routes.reduce(0) { $0 + $1.count - 1 } }
+        }
+
+        private func route(_ trip: (from: Vertex, to: Vertex), in graph: G, bans: Set<Ban>) -> [Vertex]? {
+            let start = State(vertex: trip.from, time: 0)
+            guard !bans.contains(.occupy(start)) else { return nil }
+            // A goal can be visited earlier, but staying there is only legal after its last ban.
+            var lastBan = -1
+            for case .occupy(let state) in bans where state.vertex == trip.to { lastBan = max(lastBan, state.time) }
+            let network = LazyIncidenceGraph<State, SimpleEdge<State>, [SimpleEdge<State>]> { state in
+                guard state.time < limit, !graph.hasRunOut else { return [] }
+                var edges = [SimpleEdge<State>]()
+                func offer(_ v: Vertex) {
+                    let next = State(vertex: v, time: state.time + 1)
+                    if !bans.contains(.occupy(next)) && !bans.contains(.move(state.vertex, next)) {
+                        edges.append(.init(source: state, destination: next))
+                    }
+                }
+                for edge in graph.outgoingEdges(of: state.vertex) {
+                    if let v = graph.destination(of: edge), v != state.vertex { offer(v) }
+                }
+                offer(state.vertex)
+                return edges
+            }
+            return network.shortestPath(from: start, until: { $0.vertex == trip.to && $0.time > lastBan }, using: .bfs())?.vertices.map(\.vertex)
+        }
+
+        private func conflict(in routes: [[Vertex]]) -> [(agent: Int, ban: Ban)]? {
+            func position(_ agent: Int, _ time: Int) -> Vertex {
+                let path = routes[agent]
+                return path[min(time, path.count - 1)]
+            }
+            for time in 0 ..< (routes.map(\.count).max() ?? 0) {
+                var occupants = [Vertex: Int]()
+                for agent in routes.indices {
+                    let v = position(agent, time)
+                    if let other = occupants.updateValue(agent, forKey: v) {
+                        let ban = Ban.occupy(State(vertex: v, time: time))
+                        return [(agent, ban), (other, ban)]
+                    }
+                }
+                guard time > 0 else { continue }
+                for agent in routes.indices {
+                    let a = position(agent, time - 1)
+                    let b = position(agent, time)
+                    if a != b, let other = occupants[a], position(other, time - 1) == b {
+                        return [(agent, .move(a, State(vertex: b, time: time))), (other, .move(b, State(vertex: a, time: time)))]
+                    }
+                }
+            }
+            return nil
+        }
+
+        /// Splits each conflict into two restrictions, repairing only the affected agent via BFS.
+        public func routes(for trips: [(from: Vertex, to: Vertex)], in graph: G, observation: AlgorithmObservation<Event>?) -> [[Vertex]]? {
+            guard Set(trips.map(\.from)).count == trips.count, Set(trips.map(\.to)).count == trips.count else { return nil }
+            var root = Plan(routes: [], bans: Array(repeating: [], count: trips.count))
+            for agent in trips.indices {
+                observation?.receive(agent)
+                guard let path = route(trips[agent], in: graph, bans: []) else { return nil }
+                root.routes.append(path)
+            }
+            var queue = HeapFrontier<Plan, Int>()
+            queue.insert(root, at: root.cost)
+            var visited = Set([root.bans])
+            while !graph.hasRunOut, let (plan, _) = queue.pop() {
+                guard let conflict = conflict(in: plan.routes) else { return plan.routes }
+                for (agent, ban) in conflict {
+                    var child = plan
+                    child.bans[agent].insert(ban)
+                    guard visited.insert(child.bans).inserted else { continue }
+                    observation?.receive(agent)
+                    guard let path = route(trips[agent], in: graph, bans: child.bans[agent]) else { continue }
+                    child.routes[agent] = path
+                    queue.insert(child, at: child.cost)
+                }
+            }
+            return nil
+        }
+    }
+#endif
