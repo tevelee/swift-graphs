@@ -34,17 +34,57 @@
             let exact = expected.first?.first
             let h = graph.landmarks([1, 2], weight: .value).heuristic(to: 4)
             #expect(graph.shortestDistance(from: 0, to: 4, using: .aStar(weight: .value, heuristic: h)) == exact, "seed \(seed)")
-            let results = Array(graph.solutions(from: 0, to: 4, using: .anytimeAStar(weight: .value, heuristic: h, initialInflation: 5)))
-            #expect(results.last?.cost == exact, "seed \(seed)")
-            guard let exact else { continue }
-            #expect(results.last?.isOptimal == true, "seed \(seed)")
-            for result in results {
-                #expect(result.cost <= UInt(result.bound) * exact, "seed \(seed)")
-                #expect(result.cost == result.path.edges.reduce(UInt(0)) { $0 + graph[$1] }, "seed \(seed)")
+            let automatic = graph.landmarks(count: 2, weight: .value).heuristic(to: 4)
+            let contour = graph.shortestPath(from: 0, to: 4, using: .idaStar(weight: .value, heuristic: automatic))
+            #expect(contour?.edges.reduce(UInt.zero) { $0 + graph[$1] } == exact, "seed \(seed)")
+            let timetable = graph.earliestArrival(
+                from: 0,
+                to: 4,
+                using: .timeDependentDijkstra(departingAt: UInt(7), arrival: { edge, time in time + graph[edge] })
+            )
+            #expect(timetable?.time == exact.map { $0 + 7 }, "seed \(seed)")
+            let repairing = Array(graph.solutions(from: 0, to: 4, using: .araStar(weight: .value, heuristic: automatic, initialInflation: 5)))
+            let immediate = Array(graph.solutions(from: 0, to: 4, using: .anytimeAStar(weight: .value, heuristic: h, initialInflation: 5)))
+            for results in [repairing, immediate] {
+                #expect(results.last?.cost == exact, "seed \(seed)")
+                guard let exact else { continue }
+                #expect(results.last?.isOptimal == true, "seed \(seed)")
+                for result in results {
+                    #expect(result.cost <= UInt(result.bound) * exact, "seed \(seed)")
+                    #expect(result.cost == result.path.edges.reduce(UInt(0)) { $0 + graph[$1] }, "seed \(seed)")
+                }
+                for (first, second) in zip(results, results.dropFirst()) {
+                    #expect(first.cost > second.cost || (second.isOptimal && first.cost == second.cost), "seed \(seed)")
+                }
             }
-            for (first, second) in zip(results, results.dropFirst()) {
-                #expect(first.cost > second.cost || (second.isOptimal && first.cost == second.cost), "seed \(seed)")
+        }
+    }
+
+    @Test func boundedSchedulesMatchAllJointMoves() {
+        let links = [(0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)]
+        for mask in 0 ..< 64 {
+            let edges = links.enumerated().compactMap { mask & (1 << $0.offset) == 0 ? nil : $0.element }
+            let graph = InlineGraph(edges: edges)
+            func moves(_ v: Int) -> [Int] {
+                [v] + edges.compactMap { $0.0 == v ? $0.1 : nil }
             }
+            var best: Int?
+            // Each non-goal position at time t requires final arrival at t+1 or later.
+            func visit(_ a: Int, _ b: Int, _ t: Int, _ first: Int, _ second: Int) {
+                if a == 1 && b == 0 {
+                    best = min(best ?? Int.max, first + second)
+                    return
+                }
+                if t == 3 { return }
+                for x in moves(a) {
+                    for y in moves(b) where x != y && !(x == b && y == a) {
+                        visit(x, y, t + 1, a == 1 ? first : t + 1, b == 0 ? second : t + 1)
+                    }
+                }
+            }
+            visit(0, 1, 0, 0, 0)
+            let routes = graph.routes(for: [(0, 1), (1, 0)], using: .conflictBasedSearch(maximumSteps: 3))
+            #expect(routes?.reduce(0) { $0 + $1.count - 1 } == best, "mask \(mask)")
         }
     }
 #endif
