@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    /// Builds a reusable planner for a fixed destination and a moving start.
+    /// Builds a reusable planner for changing costs and strategy-specific endpoint moves.
     public protocol IncrementalPathAlgorithm<Graph>: AlgorithmObserving {
         /// Graph providing stable vertex and edge identities.
         associatedtype Graph: IncidenceGraph
