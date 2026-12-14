@@ -148,7 +148,7 @@
                     let iterator = Dijkstra<FilteredGraphView<Graph>, EdgeWeight>.Iterator(
                         graph: view,
                         source: spur,
-                        edgeWeight: view.costFromBase(edgeWeight),
+                        configuration: .init(view.costFromBase(edgeWeight)),
                         initialDistance: rootCost
                     )
                     if let match = IteratorSequence(iterator).first(where: { $0.currentVertex == destination }) {

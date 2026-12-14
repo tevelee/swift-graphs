@@ -145,14 +145,7 @@
 
         @inlinable
         public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
-            var iterator = Iterator(
-                graph: graph,
-                source: source,
-                edgeWeight: configuration.weight,
-                observation: observation
-            )
-            iterator.state.configuration = configuration
-            return iterator
+            Iterator(graph: graph, source: source, configuration: configuration, observation: observation)
         }
 
         public struct Iterator: IteratorProtocol {
@@ -169,7 +162,7 @@
                 edgeWeight: CostDefinition<Graph, EdgeWeight>,
                 observation: AlgorithmObservation<Event>? = nil
             ) {
-                self.init(graph: graph, source: source, edgeWeight: edgeWeight, initialDistance: .zero, observation: observation)
+                self.init(graph: graph, source: source, configuration: .init(edgeWeight), observation: observation)
             }
 
             /// Continues a weighted path from a spur with the prefix cost already accumulated.
@@ -177,11 +170,11 @@
             init(
                 graph: Graph,
                 source: Vertex,
-                edgeWeight: CostDefinition<Graph, EdgeWeight>,
-                initialDistance: Weight,
+                configuration: WeightedSearchConfiguration<Graph, EdgeWeight>,
+                initialDistance: Weight = .zero,
                 observation: AlgorithmObservation<Event>? = nil
             ) {
-                self.state = .init(graph: graph, source: source, weight: edgeWeight, initialDistance: initialDistance)
+                self.state = .init(graph: graph, source: source, configuration: configuration, initialDistance: initialDistance)
                 self.observation = observation
             }
 
