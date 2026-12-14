@@ -27,6 +27,34 @@ struct DeepGraphTests {
         return (graph, vertices)
     }
 
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+        @Test func dagStrategiesFollowLongPaths() async {
+            let lengths = await onSmallStack {
+                let (graph, vertices) = Self.path()
+                let source = vertices[0]
+                let goal = vertices[Self.vertexCount - 1]
+                let strategy = DAGPaths<AdjacencyList, Int>(weight: .uniform(1))
+                return [
+                    graph.shortestPath(from: source, to: goal, using: strategy)?.vertices.count,
+                    graph.longestPath(from: source, to: goal, using: strategy)?.vertices.count,
+                ]
+            }
+            #expect(lengths == [Self.vertexCount, Self.vertexCount])
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func dijkstraEnumeratesDeepTiedPaths() async {
+            let lengths = await onSmallStack {
+                var (graph, vertices) = Self.path()
+                graph.addEdge(from: vertices[0], to: vertices[1])
+                let strategy = DijkstraSearch<AdjacencyList, UInt>(weight: .unit).recordingAllPredecessors()
+                return graph.allShortestPaths(from: vertices[0], to: vertices[Self.vertexCount - 1], using: strategy).map { $0.vertices.count }
+            }
+            #expect(lengths == [Self.vertexCount, Self.vertexCount])
+        }
+    #endif
+
     @Test func bipartiteChecksFollowLongPaths() async {
         let answers = await onSmallStack {
             let graph = Self.path().graph

@@ -9,6 +9,18 @@
         /// The edges that stay on a route, by source.
         @usableFromInline let outgoing: [Vertex: [(edge: Edge, destination: Vertex)]]
 
+        /// Each vertex is final before its outgoing edges are processed.
+        @inlinable func propagate(in graph: some IncidenceGraph<Vertex, Edge>, _ update: (Vertex, Edge, Vertex) -> Void) -> Bool {
+            for vertex in order {
+                guard !graph.hasRunOut else { return false }
+                for (edge, next) in outgoing[vertex, default: []] {
+                    guard !graph.hasRunOut else { return false }
+                    update(vertex, edge, next)
+                }
+            }
+            return !graph.hasRunOut
+        }
+
         /// Returns `nil` when a cycle lies on a route, so that routes can be arbitrarily long.
         @inlinable
         init?(in graph: some IncidenceGraph<Vertex, Edge>, from source: Vertex, to destination: Vertex) {

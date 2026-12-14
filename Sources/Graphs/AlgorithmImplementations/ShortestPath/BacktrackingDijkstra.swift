@@ -114,7 +114,7 @@
         @usableFromInline
         let graph: Graph
         @usableFromInline
-        let edgeWeight: CostDefinition<Graph, EdgeWeight>
+        var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
 
         /// Creates a backtracking Dijkstra algorithm instance.
         ///
@@ -127,7 +127,7 @@
             edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) {
             self.graph = graph
-            self.edgeWeight = edgeWeight
+            self.configuration = .init(edgeWeight)
         }
 
         /// Finds all shortest paths from source until a condition is met.
@@ -183,44 +183,46 @@
             matching condition: (Vertex) -> Bool,
             observation: AlgorithmObservation<Event>?
         ) -> Result {
-            var queue = PriorityQueue<PriorityItem>()
-            queue.enqueue(.init(vertex: source, cost: .finite(.zero)))
-            var costs: [Vertex: Weight] = [source: .zero]
+            var frontier = HeapFrontier<Vertex, Weight>()
+            frontier.insert(source, at: .zero)
+            var costs = SparsePropertyMap<Vertex, Weight>()
+            costs[source] = .zero
             var predecessors: [Vertex: [(vertex: Vertex, edge: Edge)]] = [:]
             var destinations: [Vertex] = []
             var optimalCost: Weight?
+            var budget = configuration.expansions
 
-            while let item = queue.dequeue(), !graph.hasRunOut {
-                if let optimalCost, item.cost > .finite(optimalCost) { break }
-                let vertex = item.vertex
-                guard case .finite(let cost) = item.cost, costs[vertex] == cost else { continue }
+            while !graph.hasRunOut, let (vertex, cost) = frontier.next(in: costs) {
+                if let optimalCost, cost > optimalCost { break }
+                // A partial level cannot certify that all equally good paths were found.
+                guard budget.take() else {
+                    return Result(source: source, destination: destination ?? source, paths: [], optimalCost: nil)
+                }
                 observation?.receive(.vertexExamined(vertex))
                 if condition(vertex) {
                     optimalCost = cost
                     destinations.append(vertex)
-                    if destination != nil {
-                        observation?.receive(.vertexFinished(vertex))
-                        continue
-                    }
                 }
-                for edge in graph.outgoingEdges(of: vertex) {
-                    guard let next = graph.destination(of: edge) else { continue }
-                    observation?.receive(.edgeExamined(edge))
-                    guard case .finite(let newCost) = item.cost.addingNonnegative(edgeWeight.costToExplore(edge, graph).distance) else { continue }
-                    if let optimalCost, newCost > optimalCost { continue }
-                    if let previous = costs[next] {
-                        if newCost > previous { continue }
-                        if newCost == previous {
-                            predecessors[next, default: []].append((vertex, edge))
-                            observation?.receive(.edgeFoundOnShortestPath(edge))
-                            continue
-                        }
+                frontier.relax(
+                    from: vertex,
+                    in: graph,
+                    distances: &costs,
+                    candidate: { edge, next in
+                        observation?.receive(.edgeExamined(edge))
+                        guard let value = configuration.candidate(from: vertex, at: .finite(cost), via: edge, to: next, in: graph) else { return nil }
+                        if let optimalCost, value > optimalCost { return nil }
+                        return value
+                    },
+                    improved: { edge, next, _ in
+                        predecessors[next] = [(vertex, edge)]
+                        observation?.receive(.edgeFoundOnShortestPath(edge))
+                    },
+                    unchanged: { edge, next, tied in
+                        guard tied else { return }
+                        predecessors[next, default: []].append((vertex, edge))
+                        observation?.receive(.edgeFoundOnShortestPath(edge))
                     }
-                    costs[next] = newCost
-                    predecessors[next] = [(vertex, edge)]
-                    queue.enqueue(.init(vertex: next, cost: .finite(newCost)))
-                    observation?.receive(.edgeFoundOnShortestPath(edge))
-                }
+                )
                 observation?.receive(.vertexFinished(vertex))
             }
 

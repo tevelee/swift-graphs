@@ -9,4 +9,4 @@ extension BipartitePropertyAlgorithm {
     }
 }
 
-extension BFSBipartitePropertyAlgorithm: BipartitePropertyAlgorithm {}
+extension BFSBipartitePropertyAlgorithm: BipartitionAlgorithm {}

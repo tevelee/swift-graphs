@@ -186,7 +186,7 @@
             @inlinable
             mutating func next(skippingSettledDestinations: Bool) -> Result? {
                 guard let vertex = state.next(skippingSettledDestinations: skippingSettledDestinations, observation: observation) else { return nil }
-                return Result(source: state.source, currentVertex: vertex, labels: state.labels)
+                return Result(source: state.origins?[vertex] ?? state.source, currentVertex: vertex, labels: state.labels)
             }
         }
     }

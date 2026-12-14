@@ -22,19 +22,12 @@
             as type: Count.Type = Int.self
         ) -> Count? {
             guard let region = RouteRegion(in: self, from: source, to: destination) else { return nil }
-            // Work backward so each vertex reads the completed counts of its successors.
-            let counts = DictionaryPropertyMap<VertexDescriptor, Count>(defaultValue: 0)
-            let routes = try? counts.tabulating(region.order.reversed()) { vertex, count in
-                guard !hasRunOut else { throw CancellationError() }
-                if vertex == destination { return 1 }
-                var total: Count = 0
-                for route in region.outgoing[vertex, default: []] {
-                    guard !hasRunOut else { throw CancellationError() }
-                    total += count(route.destination)
-                }
-                return total
+            var counts = DictionaryPropertyMap<VertexDescriptor, Count>(defaultValue: 0)
+            counts[source] = 1
+            let finished = region.propagate(in: self) { vertex, _, next in
+                counts[next] += counts[vertex]
             }
-            return routes?[source]
+            return finished ? counts[destination] : nil
         }
     }
 #endif

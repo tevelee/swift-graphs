@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING || GRAPHS_CONNECTIVITY
     // Bellman-Ford can traverse a negative cycle many times before the final
     // cycle check. Keep the signed number of integer wraps alongside the low
     // word, so the order of those distances remains exact across a wrap.
@@ -52,6 +52,9 @@
         }
     }
 
+#endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension Cost where Weight: AdditiveArithmetic & Comparable {
         @inlinable
         func addingNonnegative(_ weight: Weight) -> Self {
@@ -100,6 +103,7 @@
         @usableFromInline let source: G.VertexDescriptor
         @usableFromInline var configuration: WeightedSearchConfiguration<G, EdgeWeight>
         @usableFromInline var queue = PriorityQueue<Dijkstra<G, EdgeWeight>.PriorityItem>()
+        @usableFromInline var origins: [G.VertexDescriptor: G.VertexDescriptor]?
         @usableFromInline var settled = Set<G.VertexDescriptor>()
         @usableFromInline var labels = WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
 
@@ -108,8 +112,23 @@
             self.graph = graph
             self.source = source
             self.configuration = configuration
-            labels.record(initialDistance, at: source)
-            queue.enqueue(.init(vertex: source, cost: .finite(initialDistance)))
+            enqueueRoot(source, at: initialDistance)
+        }
+
+        @inlinable
+        mutating func enqueueRoot(_ root: G.VertexDescriptor, at distance: Weight) {
+            labels.record(distance, at: root)
+            queue.enqueue(.init(vertex: root, cost: .finite(distance)))
+        }
+
+        mutating func seedAdditionalRoots(_ roots: ArraySlice<G.VertexDescriptor>) {
+            origins = [source: source]
+            for root in roots {
+                if graph.hasRunOut { break }
+                guard labels.distance(to: root) == .infinite else { continue }
+                origins?[root] = root
+                enqueueRoot(root, at: .zero)
+            }
         }
 
         @inlinable
@@ -118,7 +137,7 @@
             observation: AlgorithmObservation<DijkstraSearch<G, EdgeWeight>.Event>?
         ) -> G.VertexDescriptor? {
             guard configuration.expansions.take() else { return nil }
-            while let item = queue.dequeue() {
+            while !graph.hasRunOut, let item = queue.dequeue() {
                 guard !settled.contains(item.vertex) else { continue }
                 if skippingSettledDestinations && item.cost != labels.distance(to: item.vertex) { continue }
 
@@ -131,6 +150,8 @@
                     if let value = configuration.candidate(from: item.vertex, at: item.cost, via: edge, to: next, in: graph),
                         Cost.finite(value) < labels.distance(to: next)
                     {
+                        let origin = origins?[item.vertex] ?? source
+                        origins?[next] = origin
                         labels.record(value, at: next, via: edge)
                         queue.enqueue(.init(vertex: next, cost: .finite(value)))
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value)))

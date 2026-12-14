@@ -63,6 +63,13 @@
         }
     }
 
+    extension ShortestDistancesAlgorithm {
+        /// Uses a deque for costs restricted to zero and one.
+        public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G> {
+            .init(binaryWeight: weight)
+        }
+    }
+
     /// Dial's shortest-distance algorithm for small, bounded, nonnegative integer weights.
     /// The supplied vertex map also tracks tentative distances. Vertex descriptors need no hashing.
     public struct DialShortestDistances<Graph: IncidenceGraph>: ShortestDistancesAlgorithm {
@@ -81,9 +88,18 @@
         /// The cost of traversing each edge.
         public let weight: CostDefinition<Graph, Int>
 
+        @usableFromInline let useDeque: Bool
+
+        @usableFromInline init(binaryWeight: CostDefinition<Graph, Int>) {
+            maximumEdgeWeight = 1
+            weight = binaryWeight
+            useDeque = true
+        }
+
         /// Creates a strategy with a small edge weight bound. All path distances must fit in an Int.
         @inlinable
         public init(maximumEdgeWeight: Int, weight: CostDefinition<Graph, Int>) {
+            self.useDeque = false
             self.maximumEdgeWeight = maximumEdgeWeight
             self.weight = weight
         }
@@ -113,7 +129,8 @@
                 maximumEdgeWeight: maximumEdgeWeight,
                 storingIn: &distances,
                 weight: { weight.costToExplore($0, graph) },
-                observation: observation
+                observation: observation,
+                useDeque: useDeque
             )
         }
 
@@ -125,37 +142,13 @@
             maximumEdgeWeight: Int,
             storingIn distances: inout Map,
             weight: (Graph.EdgeDescriptor) -> Int,
-            observation: AlgorithmObservation<Event>?
+            observation: AlgorithmObservation<Event>?,
+            useDeque: Bool = false
         ) {
-            precondition(maximumEdgeWeight >= 0 && maximumEdgeWeight < Int.max)
-            let bucketCount = maximumEdgeWeight + 1
-            var buckets = Array(repeating: [Graph.VertexDescriptor](), count: bucketCount)
+            var frontier = BoundedFrontier<Graph.VertexDescriptor>(maximum: maximumEdgeWeight, useDeque: useDeque)
             distances[source] = 0
-            buckets[0].append(source)
-            var pending = 1
-            var distance = 0
-
-            while pending > 0 {
-                guard let vertex = buckets[distance % bucketCount].popLast() else {
-                    distance += 1
-                    continue
-                }
-                pending -= 1
-                guard distances[vertex] == distance else { continue }
-
-                observation?.receive(.vertexExamined(vertex))
-                for edge in graph.outgoingEdges(of: vertex) {
-                    guard let next = graph.destination(of: edge) else { continue }
-                    let cost = weight(edge)
-                    precondition((0 ... maximumEdgeWeight).contains(cost))
-                    let candidate = distance + cost
-                    if let known = distances[next], known <= candidate { continue }
-                    distances[next] = candidate
-                    observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: candidate)))
-                    buckets[candidate % bucketCount].append(next)
-                    pending += 1
-                }
-            }
+            frontier.insert(source, at: 0)
+            while frontier.advance(in: graph, distances: &distances, weight: weight, observation: observation, predecessor: { _, _ in }) != nil {}
         }
     }
 

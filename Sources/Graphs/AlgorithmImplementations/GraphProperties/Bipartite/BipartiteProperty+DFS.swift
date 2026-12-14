@@ -9,4 +9,4 @@ extension BipartitePropertyAlgorithm {
     }
 }
 
-extension DFSBipartitePropertyAlgorithm: BipartitePropertyAlgorithm {}
+extension DFSBipartitePropertyAlgorithm: BipartitionAlgorithm {}

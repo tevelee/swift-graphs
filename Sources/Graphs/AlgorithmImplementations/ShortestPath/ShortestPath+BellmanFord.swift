@@ -12,6 +12,21 @@
         }
     }
 
+    extension ShortestDistanceAlgorithm {
+        /// Selects the closest matching vertex from the completed distance labels.
+        @_disfavoredOverload
+        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph, W: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<G, W>
+        ) -> Self where Self == BellmanFordShortestPath<G, W>, G.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
+
+    extension BellmanFordShortestPath: ShortestDistanceAlgorithm {
+        /// The cost accumulated along a route.
+        public typealias Distance = Weight
+    }
+
     extension SingleSourceShortestPathAlgorithm {
         /// Creates a Bellman-Ford single-source shortest path algorithm.
         ///

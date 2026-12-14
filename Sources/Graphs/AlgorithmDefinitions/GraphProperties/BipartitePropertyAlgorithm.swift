@@ -61,3 +61,43 @@ extension BipartitePropertyAlgorithm {
         isBipartite(in: graph, observation: nil)
     }
 }
+
+/// A bipartite check that can report the side assigned to each visited vertex.
+/// A conflict invalidates all assignments from that run.
+public protocol BipartitionAlgorithm<Graph>: BipartitePropertyAlgorithm {
+    /// Visits every weak component, stopping at the first conflict.
+    func color(in graph: Graph, observation: AlgorithmObservation<Event>?, assign: (Graph.VertexDescriptor, BipartitePartition) -> Void) -> Bool
+}
+
+extension BipartitionAlgorithm {
+    /// Checks the coloring without retaining arrays of partition members.
+    public func isBipartite(in graph: Graph, observation: AlgorithmObservation<Event>?) -> Bool {
+        color(in: graph, observation: observation) { _, _ in }
+    }
+}
+
+extension ObservedAlgorithm: BipartitionAlgorithm where Base: BipartitionAlgorithm {
+    /// Forwards the assignments and both observers to the same coloring pass.
+    public func color(
+        in graph: Base.Graph,
+        observation: AlgorithmObservation<Base.Event>?,
+        assign: (Base.Graph.VertexDescriptor, BipartitePartition) -> Void
+    ) -> Bool {
+        withObservation(observation) { base, combined in base.color(in: graph, observation: combined, assign: assign) }
+    }
+}
+
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Returns both sides in discovery order, or nil if any edge joins vertices on the same side.
+    public func bipartition(using algorithm: some BipartitionAlgorithm<Self>) -> (left: [VertexDescriptor], right: [VertexDescriptor])? {
+        var left: [VertexDescriptor] = []
+        var right: [VertexDescriptor] = []
+        let valid = algorithm.color(in: self, observation: nil) { vertex, side in
+            switch side {
+                case .left: left.append(vertex)
+                case .right: right.append(vertex)
+            }
+        }
+        return valid ? (left, right) : nil
+    }
+}

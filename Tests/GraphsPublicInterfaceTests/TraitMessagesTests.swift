@@ -36,6 +36,12 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.shortestDistance(from: a, until: { $0 == b }, using: .aStar(weight: .unit, heuristic: .uniform(0)))
     _ = graph.shortestDistance(from: a, to: b, using: .aStar(weight: .unit, heuristic: .uniform(0), calculateTotalCost: +))
     _ = graph.shortestDistances(from: a, using: .dijkstra(weight: .unit))
+    _ = graph.shortestDistance(from: a, to: b, using: .bellmanFord(weight: .uniform(-1)))
+    _ = graph.shortestDistance(from: a, to: b, using: .spfa(weight: .uniform(-1)))
+    _ = graph.shortestPath(from: a, to: b, using: .uniformCostSearch(weight: .unit))
+    _ = graph.search(from: a, using: .dial(maximumEdgeWeight: 3, weight: .uniform(1)))
+    _ = graph.shortestPath(from: a, to: b, using: .zeroOneBFS(weight: .uniform(1)))
+    _ = graph.shortestPaths(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
     _ = graph.shortestDistances(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
     _ = graph.shortestPaths(from: a, using: .dijkstra(weight: .unit))
     _ = graph.shortestPaths(from: a, using: .spfa(weight: .property(\.distance)))
@@ -57,6 +63,8 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
 
 @available(*, unavailable)
 private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
+    _ = graph.shortestPath(from: a, to: b, using: .dag(weight: .uniform(-1)))
+    _ = graph.longestPath(from: a, to: b, using: .dag(weight: .uniform(1)))
     _ = graph.connectedComponents()
     _ = graph.connectedComponents(using: .dfs())
     _ = graph.connectedComponents(using: .unionFind())

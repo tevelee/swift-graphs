@@ -68,16 +68,38 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         }
     }
 
+    /// A snapshot policy may allow different continuations from the same vertex.
+    /// Keep a tree per root, sharing unchanged branches with retained snapshots.
+    @usableFromInline
+    struct Forest {
+        @usableFromInline var winners: TreeDictionary<Vertex, Vertex> = [:]
+        @usableFromInline var rows: TreeDictionary<Vertex, TreeDictionary<Vertex, Discovery>> = [:]
+        @usableFromInline var count = 0
+
+        @usableFromInline init() {}
+    }
+
     /// Retained visits share the unchanged branches of the discovery table.
     @usableFromInline
     struct Discoveries: PropertyMap {
         @usableFromInline var vertices: TreeDictionary<Vertex, Discovery> = [:]
 
+        @usableFromInline var forest: Forest?
+
         @inlinable init() {}
+
+        // Prefer the active root's own history. For a vertex only seen by another
+        // root, read that root's entire chain, even if the two trees intersect.
+        @inlinable func tree(for destination: Vertex) -> TreeDictionary<Vertex, Discovery> {
+            if let forest, vertices[destination] == nil, let root = forest.winners[destination] {
+                return forest.rows[root] ?? vertices
+            }
+            return vertices
+        }
 
         @inlinable subscript(vertex: Vertex) -> VertexPropertyValues {
             var properties = VertexPropertyValues()
-            if let discovery = vertices[vertex] {
+            if let discovery = tree(for: vertex)[vertex] {
                 properties[DistanceProperty.self] = .reachable(depth: discovery.depth)
                 properties[PredecessorEdgeProperty<Edge>.self] = discovery.predecessor
                 properties[ColorProperty.self] = discovery.color
@@ -171,7 +193,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
     @inlinable
     public init(
         on graph: Graph,
-        from source: Vertex  // TODO: multi source with a set/sequence of vertices
+        from source: Vertex
     ) {
         self.graph = graph
         self.source = source
@@ -241,6 +263,8 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         @usableFromInline
         var queue: Deque<Vertex> = []
 
+        @usableFromInline var pendingOrigins: Deque<Vertex>?
+        @usableFromInline var origins: [Vertex: Vertex]?
         @usableFromInline var discoveries = Discoveries()
         @usableFromInline var discoveryLimit: Int?
         @usableFromInline var expansions = SearchBudget()
@@ -264,15 +288,55 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             self.observation = observation
             self.shouldTraverse = shouldTraverse
 
-            discoveries.vertices[source] = Discovery(depth: 0, predecessor: nil)
-            self.queue.enqueue(source)
-            observation?.receive(.vertexDiscovered(source))
+            enqueueRoot(source)
+        }
+
+        @inlinable
+        mutating func enqueueRoot(_ root: Vertex) {
+            discoveries.vertices[root] = Discovery(depth: 0, predecessor: nil)
+            queue.enqueue(root)
+            observation?.receive(.vertexDiscovered(root))
+        }
+
+        mutating func seedAdditionalRoots(_ roots: ArraySlice<Vertex>, separatingOrigins: Bool) {
+            origins = [source: source]
+            for root in roots {
+                if graph.hasRunOut || discoveries.vertices.count == discoveryLimit { break }
+                guard discoveries.vertices[root] == nil else { continue }
+                origins?[root] = root
+                enqueueRoot(root)
+            }
+            guard separatingOrigins, queue.count > 1, !graph.hasRunOut else { return }
+            var forest = Forest()
+            for root in queue {
+                if graph.hasRunOut { return }
+                forest.winners[root] = root
+                forest.rows[root] = [root: Discovery(depth: 0, predecessor: nil)]
+            }
+            forest.count = queue.count
+            discoveries.forest = forest
+            pendingOrigins = queue
+            origins = nil
+        }
+
+        @inlinable var discoveryCount: Int { discoveries.forest?.count ?? discoveries.vertices.count }
+
+        @inlinable mutating func recordDiscovery(_ vertex: Vertex, from origin: Vertex) {
+            if pendingOrigins != nil {
+                pendingOrigins?.append(origin)
+                discoveries.forest?.count += 1
+                if discoveries.forest?.winners[vertex] == nil {
+                    discoveries.forest?.winners[vertex] = origin
+                }
+            } else {
+                origins?[vertex] = origin
+            }
         }
 
         /// The next queued vertex already has a shortest predecessor chain. Avoid asking
         /// a lazy graph for its successors when no observer needs the final visit.
         mutating func firstPath(until isGoal: (Vertex) -> Bool) -> Path<Vertex, Edge>? {
-            while discoveryLimit != 0, expansions.remaining != 0, let vertex = queue.first {
+            while !graph.hasRunOut, discoveryLimit != 0, expansions.remaining != 0, let vertex = queue.first {
                 if observation != nil { _ = next() }
                 if isGoal(vertex) {
                     return Path(from: source, to: vertex, in: graph, limit: discoveries.vertices.count) {
@@ -289,15 +353,27 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         /// - Returns: The next result, or `nil` if the search is complete.
         @inlinable
         public mutating func next() -> Result? {
-            guard discoveryLimit != 0, expansions.take(), let current = queue.dequeue() else {
-                return nil
+            while !graph.hasRunOut, discoveryLimit != 0, expansions.take(), let current = queue.dequeue() {
+                let origin = pendingOrigins?.popFirst() ?? origins?[current] ?? source
+                if let forest = discoveries.forest {
+                    discoveries.vertices = forest.rows[origin]!
+                }
+                expand(current, from: origin)
+                if discoveries.forest != nil {
+                    discoveries.forest?.rows[origin] = discoveries.vertices
+                    guard discoveries.forest?.winners[current] == origin else { continue }
+                }
+                return Result(source: origin, currentVertex: current, discoveries: discoveries)
             }
+            return nil
+        }
 
+        @inlinable mutating func expand(_ current: Vertex, from origin: Vertex) {
             observation?.receive(.vertexExamined(current))
 
             var currentDiscovery = discoveries.vertices[current]!
             let nextDepth = currentDiscovery.depth + 1
-            if discoveryLimit == nil || discoveries.vertices.count != discoveryLimit {
+            if discoveryLimit == nil || discoveryCount != discoveryLimit {
                 expansion: for edge in graph.outgoingEdges(of: current) {
                     observation?.receive(.edgeExamined(edge))
 
@@ -310,17 +386,18 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                             // Tree edge - first time discovering this vertex
                             if let shouldTraverse {
                                 let context = Result(
-                                    source: source,
+                                    source: origin,
                                     currentVertex: current,
                                     discoveries: discoveries
                                 )
                                 guard shouldTraverse(.init(from: current, to: destination, via: edge, context: context)) else { continue }
                             }
+                            recordDiscovery(destination, from: origin)
                             discoveries.vertices[destination] = Discovery(depth: nextDepth, predecessor: edge)
                             observation?.receive(.vertexDiscovered(destination))
                             queue.enqueue(destination)
                             observation?.receive(.treeEdgeTraversed(edge))
-                            if let discoveryLimit, discoveries.vertices.count == discoveryLimit { break expansion }
+                            if let discoveryLimit, discoveryCount == discoveryLimit { break expansion }
                         case .gray:
                             // Non-tree edge to an in-progress vertex
                             observation?.receive(.grayTargetEdgeTraversed(edge))
@@ -337,11 +414,6 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             discoveries.vertices[current] = currentDiscovery
             observation?.receive(.vertexFinished(current))
 
-            return Result(
-                source: source,
-                currentVertex: current,
-                discoveries: discoveries
-            )
         }
     }
 }
@@ -425,7 +497,7 @@ extension BreadthFirstSearch.Result {
     @inlinable
     public func depth(of vertex: Vertex) -> BreadthFirstSearch.Distance {
         switch storage {
-            case .discoveries(let discoveries): discoveries.vertices[vertex].map { .reachable(depth: $0.depth) } ?? .unreachable
+            case .discoveries(let discoveries): discoveries.tree(for: vertex)[vertex].map { .reachable(depth: $0.depth) } ?? .unreachable
             case .properties(let properties): properties[vertex][distanceProperty]
         }
     }
@@ -448,7 +520,7 @@ extension BreadthFirstSearch.Result {
     @inlinable
     public func predecessorEdge(of vertex: Vertex) -> Edge? {
         switch storage {
-            case .discoveries(let discoveries): discoveries.vertices[vertex]?.predecessor
+            case .discoveries(let discoveries): discoveries.tree(for: vertex)[vertex]?.predecessor
             case .properties(let properties): properties[vertex][predecessorEdgeProperty]
         }
     }
@@ -462,6 +534,16 @@ extension BreadthFirstSearch.Result {
         depth(of: vertex) != .unreachable
     }
 
+    /// Use one tree for the whole walk so a shared intermediate vertex cannot change roots.
+    @inlinable func chain(to destination: Vertex) -> (root: Vertex, predecessor: (Vertex) -> Edge?) {
+        guard case .discoveries(let discoveries) = storage, let forest = discoveries.forest else {
+            return (source, predecessorEdge(of:))
+        }
+        let tree = discoveries.tree(for: destination)
+        let root = discoveries.vertices[destination] == nil ? forest.winners[destination] ?? source : source
+        return (root, { tree[$0]?.predecessor })
+    }
+
     /// Gets the vertices to a destination.
     ///
     /// - Parameters:
@@ -470,7 +552,8 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The vertices to the destination.
     @inlinable
     public func vertices(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-        graph.predecessorPath(to: destination, including: source, predecessor: predecessorEdge(of:)) { vertex, _ in vertex }
+        let path = chain(to: destination)
+        return graph.predecessorPath(to: destination, including: path.root, predecessor: path.predecessor) { vertex, _ in vertex }
     }
 
     /// Gets the edges to a destination.
@@ -481,7 +564,7 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The edges to the destination.
     @inlinable
     public func edges(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-        graph.predecessorPath(to: destination, predecessor: predecessorEdge(of:)) { _, edge in edge }
+        graph.predecessorPath(to: destination, predecessor: chain(to: destination).predecessor) { _, edge in edge }
     }
 
     /// Gets the path to a destination.
@@ -492,7 +575,7 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The path to the destination.
     @inlinable
     public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-        graph.predecessorPath(to: destination, predecessor: predecessorEdge(of:)) { ($0, $1) }
+        graph.predecessorPath(to: destination, predecessor: chain(to: destination).predecessor) { ($0, $1) }
     }
 }
 

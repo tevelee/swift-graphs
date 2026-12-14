@@ -13,13 +13,7 @@ extension BFSSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGr
     )
         -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Int>
     {
-        var distances = Dictionary(uniqueKeysWithValues: graph.vertices().lazy.map { ($0, Cost<Int>.infinite) })
-        var predecessors: [Graph.VertexDescriptor: Graph.EdgeDescriptor?] = [:]
-        for visit in search(from: source, in: graph, observation: observation) {
-            distances[visit.currentVertex] = .finite(Int(visit.depth()))
-            predecessors[visit.currentVertex] = visit.predecessorEdge(of: visit.currentVertex)
-        }
-        return .init(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: false)
+        search(from: source, in: graph, observation: observation).savedPaths(from: source, distance: { Int($0) })
     }
 }
 extension BFSSearch where Graph: VertexListGraph {

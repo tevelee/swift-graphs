@@ -81,84 +81,53 @@
             let vertices = Array(graph.vertices())
             var neighbors: [Graph.VertexDescriptor: OrderedSet<Graph.VertexDescriptor>] = [:]
             for vertex in vertices {
+                guard !graph.hasRunOut else { return [] }
                 var adjacent = graph.weakNeighbors(of: vertex)
                 adjacent.remove(vertex)
                 neighbors[vertex] = adjacent
             }
 
-            var visited = Set<Graph.VertexDescriptor>()
+            var visited = SparsePropertyMap<Graph.VertexDescriptor, Int>()
             var ordering: [Graph.VertexDescriptor] = []
-
-            // Process each connected component from a vertex of minimum degree in it. One pass orders `vertex`,
-            // unless the graph stopped listing edges partway and shows some of them at one end only.
-            for vertex in vertices {
-                while !visited.contains(vertex) {
-                    let component = cuthillMcKeeForComponent(
-                        startingFrom: minimumDegreeVertex(connectedTo: vertex, neighbors: neighbors, excluding: visited),
-                        neighbors: neighbors,
-                        visited: &visited,
-                        observation: observation
+            for root in vertices {
+                while visited[root] == nil {
+                    guard !graph.hasRunOut else { return [] }
+                    var found = SparsePropertyMap<Graph.VertexDescriptor, Int>()
+                    var start = root
+                    breadthFirstDistances(
+                        fromAnyOf: CollectionOfOne(root),
+                        storingIn: &found,
+                        neighbors: { neighbors[$0, default: []] },
+                        isCancelled: { graph.hasRunOut },
+                        allowingStep: { _, next in visited[next] == nil },
+                        onExamination: { vertex in
+                            if neighbors[vertex, default: []].count < neighbors[start, default: []].count { start = vertex }
+                        }
                     )
-                    ordering.append(contentsOf: component)
+
+                    guard !graph.hasRunOut else { return [] }
+                    observation?.receive(.componentStarted(start))
+                    breadthFirstDistances(
+                        fromAnyOf: CollectionOfOne(start),
+                        storingIn: &visited,
+                        neighbors: { vertex in
+                            neighbors[vertex, default: []].sorted {
+                                neighbors[$0, default: []].count < neighbors[$1, default: []].count
+                            }
+                        },
+                        isCancelled: { graph.hasRunOut },
+                        onDiscovery: { vertex, _ in
+                            observation?.receive(.vertexEnqueued(vertex: vertex, degree: neighbors[vertex, default: []].count))
+                        },
+                        onExamination: { vertex in
+                            ordering.append(vertex)
+                            observation?.receive(.vertexExamined(vertex))
+                            observation?.receive(.vertexDequeued(vertex))
+                        }
+                    )
                 }
             }
-
-            // Reverse the ordering for better bandwidth reduction
             return ordering.reversed()
-        }
-
-        /// The vertex of least degree among those joined to `vertex` outside `excluded`, the first found
-        /// breadth-first on ties.
-        @inlinable
-        func minimumDegreeVertex(
-            connectedTo vertex: Graph.VertexDescriptor,
-            neighbors: [Graph.VertexDescriptor: OrderedSet<Graph.VertexDescriptor>],
-            excluding excluded: Set<Graph.VertexDescriptor>
-        ) -> Graph.VertexDescriptor {
-            var found: Set<Graph.VertexDescriptor> = [vertex]
-            var queue = [vertex]
-            var index = 0
-            var best = (vertex: vertex, degree: neighbors[vertex, default: []].count)
-            while index < queue.count {
-                let current = queue[index]
-                index += 1
-                let adjacent = neighbors[current, default: []]
-                if adjacent.count < best.degree { best = (current, adjacent.count) }
-                for neighbor in adjacent where !excluded.contains(neighbor) && found.insert(neighbor).inserted { queue.append(neighbor) }
-            }
-            return best.vertex
-        }
-
-        /// The component of `startVertex` in breadth-first order, with neighbors enqueued by increasing degree.
-        @inlinable
-        func cuthillMcKeeForComponent(
-            startingFrom startVertex: Graph.VertexDescriptor,
-            neighbors: [Graph.VertexDescriptor: OrderedSet<Graph.VertexDescriptor>],
-            visited: inout Set<Graph.VertexDescriptor>,
-            observation: AlgorithmObservation<Event>?
-        ) -> [Graph.VertexDescriptor] {
-            var queue = [startVertex]
-            var index = 0
-            visited.insert(startVertex)
-            observation?.receive(.componentStarted(startVertex))
-
-            while index < queue.count {
-                let current = queue[index]
-                index += 1
-                observation?.receive(.vertexExamined(current))
-                observation?.receive(.vertexDequeued(current))
-
-                let enqueued = neighbors[current, default: []]
-                    .filter { visited.insert($0).inserted }
-                    .map { (vertex: $0, degree: neighbors[$0, default: []].count) }
-                    .sorted { $0.degree < $1.degree }
-                for (vertex, degree) in enqueued {
-                    queue.append(vertex)
-                    observation?.receive(.vertexEnqueued(vertex: vertex, degree: degree))
-                }
-            }
-
-            return queue
         }
     }
 

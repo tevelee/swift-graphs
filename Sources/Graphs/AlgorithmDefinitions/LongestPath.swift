@@ -1,3 +1,39 @@
+/// A strategy for finding the highest-cost path between two endpoints.
+public protocol LongestPathAlgorithm<Graph>: AlgorithmObserving {
+    associatedtype Graph: IncidenceGraph
+
+    /// Returns nil when the strategy cannot establish a longest path.
+    func longestPath(
+        from source: Graph.VertexDescriptor,
+        to destination: Graph.VertexDescriptor,
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
+}
+
+extension IncidenceGraph {
+    /// Finds a longest route with the selected strategy.
+    public func longestPath(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor,
+        using algorithm: some LongestPathAlgorithm<Self>
+    ) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        algorithm.longestPath(from: source, to: destination, in: self, observation: nil)
+    }
+}
+
+extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorithm {
+    /// Forwards both observers to the selected strategy.
+    public func longestPath(
+        from source: Base.Graph.VertexDescriptor,
+        to destination: Base.Graph.VertexDescriptor,
+        in graph: Base.Graph,
+        observation: AlgorithmObservation<Base.Event>?
+    ) -> Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>? {
+        withObservation(observation) { base, combined in base.longestPath(from: source, to: destination, in: graph, observation: combined) }
+    }
+}
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     extension IncidenceGraph where VertexDescriptor: Hashable {
         /// Finds the route of greatest total weight between two vertices.
@@ -17,16 +53,7 @@
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
         ) -> Path<VertexDescriptor, EdgeDescriptor>? {
-            guard let region = RouteRegion(in: self, from: source, to: destination), !region.order.isEmpty else { return nil }
-            var search = LongestPathSearch<VertexDescriptor, EdgeDescriptor, Weight>()
-            for vertex in region.order {
-                guard !hasRunOut else { return nil }
-                for (edge, next) in region.outgoing[vertex, default: []] {
-                    guard !hasRunOut else { return nil }
-                    search.relax(edge, from: vertex, to: next, weight: weight.costToExplore(edge, self))
-                }
-            }
-            return search.path(to: destination)
+            longestPath(from: source, to: destination, using: .dag(weight: weight))
         }
     }
 
@@ -49,7 +76,7 @@
         ) -> Path<VertexDescriptor, EdgeDescriptor>? {
             let sort = topologicalSort(using: .kahn())
             guard sort.isValid, var end = sort.sortedVertices.first else { return nil }
-            var search = LongestPathSearch<VertexDescriptor, EdgeDescriptor, Weight>()
+            var search = DAGPathLabels<VertexDescriptor, EdgeDescriptor, Weight>()
             for vertex in sort.sortedVertices {
                 guard !hasRunOut else { return nil }
                 // A path can start anywhere, so never extend one that costs more than it has gained.
@@ -57,7 +84,7 @@
                 if search.total(at: vertex) > search.total(at: end) { end = vertex }
                 for edge in outgoingEdges(of: vertex) {
                     guard let next = destination(of: edge) else { continue }
-                    search.relax(edge, from: vertex, to: next, weight: weight.costToExplore(edge, self))
+                    search.relax(edge, from: vertex, to: next, weight: weight.costToExplore(edge, self), preferring: { $0 > $1 })
                 }
             }
             return search.path(to: end)

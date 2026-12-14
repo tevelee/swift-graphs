@@ -1,0 +1,77 @@
+import Graphs
+import Testing
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func boundedFrontiersShareSettledPathsAndSkipStaleOffers() {
+        let graph = WeightedGraph<Int, Int>(vertices: [4]) {
+            (0, 1, 1)
+            (0, 2, 0)
+            (2, 1, 0)
+            (1, 3, 1)
+            (2, 0, 0)
+        }
+        let visits = graph.search(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .value))
+        #expect(visits.map(\.currentVertex) == [0, 2, 1, 3])
+        #expect(visits.settledPaths().path(to: 3)?.vertices == [0, 2, 1, 3])
+        #expect(graph.shortestPath(from: 0, to: 3, using: .dial(maximumEdgeWeight: 1, weight: .value))?.vertices == [0, 2, 1, 3])
+        #expect(graph.shortestDistance(from: 0, to: 1, using: .dial(maximumEdgeWeight: 1, weight: .value)) == 0)
+        #expect(graph.shortestPaths(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .value)).distance(to: 4) == .infinite)
+        #expect(graph.shortestDistances(from: 0, using: .zeroOneBFS(weight: .value)) == [0: 0, 1: 0, 2: 0, 3: 1])
+        #expect(graph.search(from: 0, using: .zeroOneBFS(weight: .value)).map(\.currentVertex) == [0, 2, 1, 3])
+        #expect(graph.shortestPath(from: 0, until: { $0 == 1 }, using: .zeroOneBFS(weight: .value))?.vertices == [0, 2, 1])
+    }
+
+    @Test func dialWrapsBucketsAndStopsOnTheFirstGoal() {
+        let graph = WeightedGraph<Int, Int> {
+            (0, 1, 3)
+            (0, 2, 1)
+            (2, 1, 1)
+            (1, 3, 3)
+            (3, 4, 3)
+        }
+        var seen: [Int] = []
+        let distance = graph.shortestDistance(
+            from: 0,
+            until: { $0 == 1 },
+            using: .dial(maximumEdgeWeight: 3, weight: .value).observing(.vertexExamined) { seen.append($0) }
+        )
+        #expect(distance == 2)
+        #expect(seen == [0, 2, 1])
+        #expect(graph.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 3, weight: .value))[4] == 8)
+        #expect(graph.shortestPathsForAllPairs(using: .dial(maximumEdgeWeight: 3, weight: .value).allPairs()).distance(from: 0, to: 4) == .finite(8))
+    }
+#endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    /// All 3^6 directed graphs on three vertices with absent, free or unit-cost edges.
+    @Test func binaryFrontiersAgreeWithDirectAndTwoStepRoutes() {
+        let vertices = [0, 1, 2]
+        for mask in 0 ..< 729 {
+            var graph = WeightedGraph<Int, Int>(vertices: vertices) {}
+            var choices = mask
+            var cost = Array(repeating: Array(repeating: 3, count: 3), count: 3)
+            for u in vertices {
+                cost[u][u] = 0
+                for v in vertices where u != v {
+                    let digit = choices % 3
+                    choices /= 3
+                    guard digit > 0 else { continue }
+                    cost[u][v] = digit - 1
+                    graph.addEdge(from: u, to: v, value: digit - 1)
+                }
+            }
+            // Every minimum has a simple representative with at most one intermediate vertex.
+            let expected = vertices.map { v in min(cost[0][v], cost[0][1] + cost[1][v], cost[0][2] + cost[2][v]) }
+            let dial = graph.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .value))
+            let binary = graph.search(from: 0, using: .zeroOneBFS(weight: .value)).settledPaths()
+            let nearest = graph.shortestDistances(fromAnyOf: [0, 1], using: .dijkstra(weight: .nonnegative(.value)))
+            for v in vertices {
+                let single = expected[v] < 3 ? expected[v] : nil
+                let either = min(expected[v], cost[1][v])
+                #expect(dial[v] == single, "graph \(mask), vertex \(v)")
+                #expect(binary.distance(to: v) == single, "graph \(mask), vertex \(v)")
+                #expect(nearest[v] == (either < 3 ? either : nil), "graph \(mask), vertex \(v)")
+            }
+        }
+    }
+#endif

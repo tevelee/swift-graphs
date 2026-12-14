@@ -9,6 +9,21 @@
         }
     }
 
+    extension ShortestDistanceAlgorithm {
+        /// Selects the closest matching vertex from the completed distance labels.
+        @_disfavoredOverload
+        public static func spfa<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<G, W>
+        ) -> Self where Self == SPFAShortestPath<G, W>, G.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
+
+    extension SPFAShortestPath: ShortestDistanceAlgorithm {
+        /// The cost accumulated along a route.
+        public typealias Distance = Weight
+    }
+
     extension SingleSourceShortestPathAlgorithm {
         /// Creates an SPFA single-source shortest path algorithm.
         ///

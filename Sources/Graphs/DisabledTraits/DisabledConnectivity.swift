@@ -94,3 +94,37 @@
         public func stronglyConnectedComponents() -> StronglyConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
     }
 #endif
+
+#if GRAPHS_USES_TRAITS && !GRAPHS_CONNECTIVITY
+    #if GRAPHS_PATHFINDING
+        extension DisabledAlgorithm: ShortestPathAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
+            public func shortestPath(
+                from source: Graph.VertexDescriptor,
+                to destination: Graph.VertexDescriptor,
+                in graph: Graph,
+                observation: AlgorithmObservation<Never>?
+            ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+        }
+    #endif
+
+    extension DisabledAlgorithm: LongestPathAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
+        public func longestPath(
+            from source: Graph.VertexDescriptor,
+            to destination: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension ShortestPathAlgorithm {
+        public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
+        where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension LongestPathAlgorithm {
+        public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
+        where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
+    }
+#endif

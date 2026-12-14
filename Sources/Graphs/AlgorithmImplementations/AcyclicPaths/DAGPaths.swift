@@ -1,0 +1,71 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    /// Optimizes a route in topological order, including routes with negative edge costs.
+    /// A cycle on a source-to-destination route invalidates the query. Other cycles are ignored.
+    /// - Complexity: O(V + E) time and space over the region reachable from the source.
+    public struct DAGPaths<G: IncidenceGraph, Weight: AdditiveArithmetic & Comparable>: ShortestPathAlgorithm, LongestPathAlgorithm
+    where G.VertexDescriptor: Hashable {
+        /// Each edge considered in topological order.
+        public enum Event: EdgeExaminedEvent {
+            case edgeExamined(G.EdgeDescriptor)
+            public static func examinedEdge(from event: Self) -> G.EdgeDescriptor? {
+                switch event { case .edgeExamined(let edge): return edge
+                }
+            }
+        }
+
+        /// The cost assigned to each edge.
+        public let weight: CostDefinition<G, Weight>
+
+        /// Creates a strategy that can minimize or maximize the same cost.
+        public init(weight: CostDefinition<G, Weight>) { self.weight = weight }
+
+        /// Finds a minimum-cost route.
+        public func shortestPath(
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G,
+            observation: AlgorithmObservation<Event>?
+        ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+            path(from: source, to: destination, in: graph, observation: observation, preferring: { $0 < $1 })
+        }
+
+        /// Finds a maximum-cost route.
+        public func longestPath(
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G,
+            observation: AlgorithmObservation<Event>?
+        ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+            path(from: source, to: destination, in: graph, observation: observation, preferring: { $0 > $1 })
+        }
+
+        private func path(
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G,
+            observation: AlgorithmObservation<Event>?,
+            preferring better: (RelaxationDistance<Weight>, RelaxationDistance<Weight>) -> Bool
+        ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+            guard let region = RouteRegion(in: graph, from: source, to: destination), !region.order.isEmpty else { return nil }
+            var labels = DAGPathLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
+            let finished = region.propagate(in: graph) { vertex, edge, next in
+                observation?.receive(.edgeExamined(edge))
+                labels.relax(edge, from: vertex, to: next, weight: weight.costToExplore(edge, graph), preferring: better)
+            }
+            return finished ? labels.path(to: destination) : nil
+        }
+    }
+
+    extension ShortestPathAlgorithm {
+        /// Minimizes signed edge costs on an acyclic route region.
+        public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
+        where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
+    }
+
+    extension LongestPathAlgorithm {
+        /// Maximizes signed edge costs on an acyclic route region.
+        @_disfavoredOverload
+        public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
+        where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
+    }
+#endif

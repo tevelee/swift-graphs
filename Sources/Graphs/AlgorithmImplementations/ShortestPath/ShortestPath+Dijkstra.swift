@@ -179,52 +179,36 @@
         ) {
             var budget = configuration.expansions
             guard budget.remaining != 0 else { return }
-            var frontier = PriorityQueue<DistanceEntry>()
+            var frontier = HeapFrontier<Graph.VertexDescriptor, Weight>()
             distances[source] = .zero
-            frontier.enqueue(.init(vertex: source, distance: .zero))
-
-            while budget.remaining != 0, let entry = frontier.dequeue() {
-                // A cheaper route can reach the same vertex while this entry is queued.
-                guard distances[entry.vertex] == entry.distance else { continue }
+            frontier.insert(source, at: .zero)
+            while budget.remaining != 0, let entry = frontier.next(in: distances) {
                 _ = budget.take()
                 observation?.receive(.vertexExamined(entry.vertex))
-                for edge in graph.outgoingEdges(of: entry.vertex) {
-                    observation?.receive(.edgeExamined(edge))
-                    guard let next = graph.destination(of: edge) else { continue }
-                    guard let candidate = configuration.candidate(from: entry.vertex, at: .finite(entry.distance), via: edge, to: next, in: graph),
-                        distances[next].map({ candidate < $0 }) ?? true
-                    else {
-                        observation?.receive(.edgeNotRelaxed(edge))
-                        continue
-                    }
-                    distances[next] = candidate
-                    onRelaxation(next, edge)
-                    frontier.enqueue(.init(vertex: next, distance: candidate))
-                    observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: candidate)))
-                }
+                frontier.relax(
+                    from: entry.vertex,
+                    in: graph,
+                    distances: &distances,
+                    examining: { observation?.receive(.edgeExamined($0)) },
+                    candidate: { edge, next in
+                        configuration.candidate(from: entry.vertex, at: .finite(entry.distance), via: edge, to: next, in: graph)
+                    },
+                    improved: { edge, next, cost in
+                        onRelaxation(next, edge)
+                        observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
+                    },
+                    unchanged: { edge, _, _ in observation?.receive(.edgeNotRelaxed(edge)) }
+                )
                 observation?.receive(.vertexFinished(entry.vertex))
             }
 
             // A budget can leave tentative distances in the caller's map. Stale queue
             // entries for a vertex already settled at a lower cost must not erase it.
-            while let pending = frontier.dequeue() {
+            while let pending = frontier.pop() {
                 if distances[pending.vertex] == pending.distance { distances[pending.vertex] = nil }
             }
         }
 
-        @usableFromInline
-        struct DistanceEntry: Comparable {
-            @usableFromInline let vertex: Graph.VertexDescriptor
-            @usableFromInline let distance: Weight
-
-            @inlinable init(vertex: Graph.VertexDescriptor, distance: Weight) {
-                self.vertex = vertex
-                self.distance = distance
-            }
-
-            @inlinable static func < (lhs: Self, rhs: Self) -> Bool { lhs.distance < rhs.distance }
-            @inlinable static func == (lhs: Self, rhs: Self) -> Bool { lhs.distance == rhs.distance }
-        }
     }
 
     extension DijkstraSearch.Event: VertexExaminedEvent, EdgeExaminedEvent, EdgeRelaxedEvent {

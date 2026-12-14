@@ -62,6 +62,38 @@ grid.shortestDistances(
 
 The one-argument form of `allowingTraversal` also provides the edge and the current search snapshot. Both forms evaluate chained rules in order and stop at the first rejection.
 
+### Nearest sources and tied routes
+
+A school can be reached from two stations. Which station offers the fastest trip? Start BFS or Dijkstra with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept. Use `shortestDistances(fromAnyOf:using:)` when only the costs matter.
+
+@Snippet(path: "Graphs/Snippets/NearestStations")
+
+A BFS rule can inspect `candidate.context.origin`. For example, only trips from the second station may use a shuttle. Even when both stations reach the same junction, the trip from the second station can still take the shuttle. BFS keeps one discovery per station and vertex for snapshot rules. Each discovery and expansion counts towards the budget and can emit events. The search yields each vertex once. Use `settledPaths()` to follow the winning route through junctions reached by several stations. Endpoint rules and `withinHops` alone use a shared discovery table.
+
+For every cheapest route from **one** station, apply `recordingAllPredecessors()` to Dijkstra. This preserves the configured traversal rules and cost limit. The search finishes the entire cheapest distance level because a zero-cost edge can add a route after the destination settles. An expansion budget that interrupts this level produces an empty result. Routes are vertex-simple, and parallel edges count separately.
+
+For costs of zero or one, `.zeroOneBFS(weight:)` uses a deque. For larger bounded integers, `.dial(maximumEdgeWeight:weight:)` uses a circular array of buckets. Both accept `Int` costs and require all distances to fit in `Int`. Both support lazy visits, resumable paths, goal queries and complete trees. As with BFS and Dijkstra, use `settledPaths()` on uniform-cost search to share work between destinations.
+
+### Signed route costs
+
+Bellman–Ford and SPFA accept `shortestDistance(from:until:using:)`. Each completes the single-source search before choosing the cheapest matching destination. A reachable negative cycle invalidates the result.
+
+With the Connectivity trait, use `.dag(weight:)` for a signed route when the part of the graph between the endpoints is acyclic. The same strategy can minimize or maximize travel time in topological order.
+
+```swift
+let trips = WeightedGraph<Int, Int> {
+    (0, 1, 3)
+    (1, 2, -5)
+    (0, 2, 1)
+}
+let cost = DAGPaths<WeightedGraph<Int, Int>, Int>(weight: .value)
+let cheapest = trips.shortestPath(from: 0, to: 2, using: cost)  // 0 → 1 → 2
+let dearest = trips.longestPath(from: 0, to: 2, using: cost)    // 0 → 2
+let count = trips.pathCount(from: 0, to: 2)                     // 2
+```
+
+All three operations return `nil` for a cycle on a route between the endpoints. Cycles on branches that cannot reach the destination have no effect. If no route exists, the path queries return `nil` and the count is zero.
+
 ### Distances from one source
 
 Use `shortestDistances(from:using:)` to compute costs to all reachable vertices. BFS counts edges. Dial accepts integer weights in a small range, and Dijkstra accepts any ``NonnegativeWeight``.
@@ -74,7 +106,7 @@ let sameMinutes = routes.shortestDistances(from: depot, using: .dijkstra(weight:
 
 Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The dictionary includes the source at zero. Pass an initially nil vertex map with `storingIn: &distances` to read results from `distances` after the call. Custom distance strategies conform to ``ShortestDistancesAlgorithm``. A custom breadth-first search can also supply ``BreadthFirstVisit`` results to `unweightedDistances(from:using:)`.
 
-On a graph with a vertex list, use `shortestPaths` when you also need the routes. Both BFS and Dijkstra save predecessor edges. A listed but unreachable vertex has infinite distance. A missing vertex has no entry.
+On a graph with a vertex list, use `shortestPaths` when you also need the routes. BFS, Dijkstra and Dial save predecessor edges. A listed but unreachable vertex has infinite distance. A missing vertex has no entry.
 
 ```swift
 let fewestRides = routes.shortestPaths(from: depot, using: .bfs())

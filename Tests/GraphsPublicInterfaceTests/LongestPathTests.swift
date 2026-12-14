@@ -73,7 +73,10 @@
             func weight(_ edge: SimpleEdge<Int>) -> Int { [3, -2, 7, 1, 5, -4][(edge.source * 5 + edge.destination) % 6] }
             func total(_ edges: [SimpleEdge<Int>]) -> Int { edges.reduce(0) { $0 + weight($1) } }
             for graph in smallAcyclicGraphs(vertexCount: 5) {
-                let expected = routes(in: graph, from: 0, to: 4).map(total).max()
+                let costs = routes(in: graph, from: 0, to: 4).map(total)
+                let shortest = graph.shortestPath(from: 0, to: 4, using: .dag(weight: .edge(weight)))
+                #expect(shortest.map { total($0.edges) } == costs.min(), "\(graph.edges())")
+                let expected = costs.max()
                 let found = graph.longestPath(from: 0, to: 4, weight: .edge(weight))
                 #expect(found.map { total($0.edges) } == expected, "\(graph.edges())")
 

@@ -1,5 +1,3 @@
-import DequeModule
-
 /// BFS-based algorithm for checking if a graph is bipartite.
 public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
     public typealias Vertex = Graph.VertexDescriptor
@@ -65,45 +63,112 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
     @inlinable
     public init() {}
 
-    /// Checks if the graph is bipartite using BFS.
-    ///
-    /// - Parameters:
-    ///   - graph: The graph to check
-    ///   - observation: An optional observation of the algorithm progress
-    /// - Returns: `true` if the graph is bipartite, `false` otherwise
-    @inlinable
-    public func isBipartite(
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> Bool {
-        // The indexed bipartition already colors components breadth first. Only
-        // observers need the original edge descriptors on the reverse incidences.
-        guard let observation else { return graph.bipartition() != nil }
-        let weak = WeakIncidenceGraph(graph)
-        var colors = SparsePropertyMap<Vertex, Int>()
-        var queue = Deque<(Vertex, Int)>()
-        for root in graph.vertices() where colors[root] == nil {
-            colors[root] = 1
-            observation.receive(.colorAssigned(.init(vertex: root, color: 1)))
-            queue.append((root, 1))
+    /// Index the original edge slots by destination for the reverse pass.
+    private struct Incoming {
+        var starts: [Int]
+        var sources: [Int] = []
+        var slots: [Int] = []
 
-            while let (vertex, color) = queue.popFirst() {
-                observation.receive(.vertexExamined(vertex))
-                let opposite = color == 1 ? 2 : 1
-                for (_, neighbor, edge) in weak.outgoingEdges(of: vertex) {
-                    observation.receive(.edgeExamined(edge))
-                    if let assigned = colors[neighbor] {
-                        guard assigned == color else { continue }
-                        observation.receive(.colorConflictDetected(.init(first: vertex, second: neighbor, color: color)))
-                        return false
-                    }
-                    colors[neighbor] = opposite
-                    observation.receive(.colorAssigned(.init(vertex: neighbor, color: opposite)))
-                    queue.append((neighbor, opposite))
+        init?(in graph: Graph, starts outgoing: [Int], targets: [Int], observing: Bool) {
+            starts = Array(repeating: 0, count: outgoing.count)
+            // Undirected graphs already supply the reverse incidence at the other endpoint.
+            guard !graph.isUndirected else { return }
+            for target in targets { starts[target + 1] += 1 }
+            for vertex in outgoing.indices.dropLast() { starts[vertex + 1] += starts[vertex] }
+            sources = Array(repeating: 0, count: targets.count)
+            if observing { slots = Array(repeating: 0, count: targets.count) }
+            var next = starts
+            for source in outgoing.indices.dropLast() {
+                guard !graph.hasRunOut else { return nil }
+                for slot in outgoing[source] ..< outgoing[source + 1] {
+                    let target = targets[slot]
+                    if observing { slots[next[target]] = slot }
+                    sources[next[target]] = source
+                    next[target] += 1
                 }
             }
         }
+    }
 
+    /// Colors vertices in traversal order and reports conflicts on the original edges.
+    public func color(
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?,
+        assign: (Vertex, BipartitePartition) -> Void
+    ) -> Bool {
+        var members: [Vertex] = []
+        var position: [Vertex: Int] = [:]
+        for vertex in graph.vertices() where position[vertex] == nil {
+            position[vertex] = members.count
+            members.append(vertex)
+        }
+
+        // The vertex at position `p` has its successors at `successorStart[p] ..< successorStart[p + 1]`.
+        // Flat arrays of positions avoid an array and repeated hashing for each vertex.
+        // Retain original descriptors only when the caller observes edge events.
+        var edges: [Edge] = []
+        var successorPositions: [Int] = []
+        var successorStart = [0]
+        for vertex in members {
+            guard !graph.hasRunOut else { return false }
+            for edge in graph.outgoingEdges(of: vertex) {
+                guard let successor = graph.destination(of: edge) else { continue }
+                if observation != nil { edges.append(edge) }
+                guard let target = position[successor] else { return false }
+                successorPositions.append(target)
+            }
+            successorStart.append(successorPositions.count)
+        }
+
+        guard
+            let incoming = Incoming(
+                in: graph,
+                starts: successorStart,
+                targets: successorPositions,
+                observing: observation != nil
+            )
+        else { return false }
+
+        var color = [BipartitePartition?](repeating: nil, count: members.count)
+        var order: [Int] = []
+        order.reserveCapacity(members.count)
+        var examined = 0
+
+        func discover(_ index: Int, on side: BipartitePartition) {
+            color[index] = side
+            order.append(index)
+            assign(members[index], side)
+            observation?.receive(.colorAssigned(.init(vertex: members[index], color: side == .left ? 1 : 2)))
+        }
+
+        for root in members.indices where color[root] == nil {
+            guard !graph.hasRunOut else { return false }
+            discover(root, on: .left)
+            while examined < order.count {
+                guard !graph.hasRunOut else { return false }
+                let current = order[examined]
+                examined += 1
+                observation?.receive(.vertexExamined(members[current]))
+                guard let side = color[current] else { return false }
+
+                func accept(_ neighbor: Int) -> Bool {
+                    if color[neighbor] == nil { discover(neighbor, on: side.opposite) }
+                    guard color[neighbor] == side else { return true }
+                    observation?.receive(.colorConflictDetected(.init(first: members[current], second: members[neighbor], color: side == .left ? 1 : 2)))
+                    return false
+                }
+                for slot in successorStart[current] ..< successorStart[current + 1] {
+                    guard !graph.hasRunOut else { return false }
+                    observation?.receive(.edgeExamined(edges[slot]))
+                    if !accept(successorPositions[slot]) { return false }
+                }
+                for slot in incoming.starts[current] ..< incoming.starts[current + 1] {
+                    guard !graph.hasRunOut else { return false }
+                    observation?.receive(.edgeExamined(edges[incoming.slots[slot]]))
+                    if !accept(incoming.sources[slot]) { return false }
+                }
+            }
+        }
         return true
     }
 }

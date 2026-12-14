@@ -168,30 +168,61 @@ extension IncidenceGraph {
         onNextLevelEdge: (VertexDescriptor, VertexDescriptor) -> Void = { _, _ in },
         until reachedDestination: (VertexDescriptor) -> Bool = { _ in false }
     ) -> Int? {
-        var frontier = Deque<(VertexDescriptor, Int)>()
-        for source in sources where distances[source] == nil {
-            distances[source] = 0
-            if reachedDestination(source) { return 0 }
-            frontier.append((source, 0))
-        }
-        while let (vertex, depth) = frontier.popFirst() {
-            let distance = depth + 1
-            for edge in outgoingEdges(of: vertex) {
-                guard let next = destination(of: edge) else { continue }
-                if let known = distances[next] {
-                    if known == distance { onNextLevelEdge(vertex, next) }
-                    continue
-                }
-                guard allowingStep(vertex, next) else { continue }
-                distances[next] = distance
-                onDiscovery(next, distance)
-                onNextLevelEdge(vertex, next)
-                if reachedDestination(next) { return distance }
-                frontier.append((next, distance))
-            }
-        }
-        return nil
+        breadthFirstDistances(
+            fromAnyOf: sources,
+            storingIn: &distances,
+            neighbors: { vertex in outgoingEdges(of: vertex).lazy.compactMap { destination(of: $0) } },
+            isCancelled: { hasRunOut },
+            allowingStep: allowingStep,
+            onDiscovery: onDiscovery,
+            onNextLevelEdge: onNextLevelEdge,
+            until: reachedDestination
+        )
     }
+}
+
+/// A queue shared by graph incidence and precomputed neighbor rows. The caller's
+/// distance map also tracks discoveries and can span several connected components.
+@inlinable
+@discardableResult
+func breadthFirstDistances<Vertex, Neighbors: Sequence<Vertex>, Map: MutablePropertyMap<Vertex, Int?>>(
+    fromAnyOf sources: some Sequence<Vertex>,
+    storingIn distances: inout Map,
+    neighbors: (Vertex) -> Neighbors,
+    isCancelled: () -> Bool = { false },
+    allowingStep: (Vertex, Vertex) -> Bool = { _, _ in true },
+    onDiscovery: (Vertex, Int) -> Void = { _, _ in },
+    onExamination: (Vertex) -> Void = { _ in },
+    onNextLevelEdge: (Vertex, Vertex) -> Void = { _, _ in },
+    until reachedDestination: (Vertex) -> Bool = { _ in false }
+) -> Int? {
+    var frontier = Deque<(Vertex, Int)>()
+    for source in sources {
+        if isCancelled() { return nil }
+        guard distances[source] == nil else { continue }
+        distances[source] = 0
+        if reachedDestination(source) { return 0 }
+        frontier.append((source, 0))
+    }
+    while !isCancelled(), let (vertex, depth) = frontier.popFirst() {
+        onExamination(vertex)
+        if isCancelled() { return nil }
+        let distance = depth + 1
+        for next in neighbors(vertex) {
+            if isCancelled() { return nil }
+            if let known = distances[next] {
+                if known == distance { onNextLevelEdge(vertex, next) }
+                continue
+            }
+            guard allowingStep(vertex, next) else { continue }
+            distances[next] = distance
+            onDiscovery(next, distance)
+            onNextLevelEdge(vertex, next)
+            if reachedDestination(next) { return distance }
+            frontier.append((next, distance))
+        }
+    }
+    return nil
 }
 
 extension BreadthFirstSearch.Result: BreadthFirstVisit {}
