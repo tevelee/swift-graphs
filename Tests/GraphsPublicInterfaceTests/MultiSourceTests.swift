@@ -78,3 +78,34 @@ import Testing
         #expect(roads.shortestDistance(fromAnyOf: roots, to: 3, using: .dijkstra(weight: .value)) == 2)
     }
 #endif
+
+@Test func nearestSourcePathsRespectGraphCancellationOptIn() async {
+    await Task {
+        let graph = InlineGraph(edges: [(0, 1), (2, 3)])
+        let roots = [0, 2]
+        let index = graph.search(fromAnyOf: roots, using: .bfs()).settledPaths()
+        #expect(index.distance(to: 0) == 0)
+        withUnsafeCurrentTask { $0?.cancel() }
+        #expect(graph.shortestDistance(fromAnyOf: roots, to: 1, using: .bfs()) == 1)
+        #expect(graph.shortestPath(fromAnyOf: roots, to: 1, using: .bfs())?.vertices == [0, 1])
+        #expect(index.path(to: 3)?.vertices == [2, 3])
+        #expect(index.hasReached(0))
+    }.value
+}
+
+@Test func interruptedNearestSourceSearchDiscardsItsPartialIndex() async {
+    await Task {
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        _ = try? graph.withTaskCancellation { view in
+            let index = view.search(
+                fromAnyOf: [0],
+                using: .bfs().observing(.vertexExamined) { vertex in
+                    if vertex == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+            ).settledPaths()
+            #expect(index.distance(to: 0) == 0)
+            #expect(index.path(to: 2) == nil)
+            #expect(!index.hasReached(0))
+        }
+    }.value
+}

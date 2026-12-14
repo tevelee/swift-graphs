@@ -43,11 +43,19 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     public typealias Value = Search.Element.SettledDistance?
     public typealias Edge = Search.Element.Edge
     private let search: Search
+    private let checksCancellation: Bool
     private var iterator: Search.Iterator?
     private var finished = false
     private var labels: [Key: (distance: Search.Element.SettledDistance, edge: Edge?, origin: Key)] = [:]
 
-    fileprivate init(_ search: Search) { self.search = search }
+    fileprivate init(_ search: Search) {
+        self.search = search
+        // A graph-bound search follows the graph's opt-in. Other sequences can
+        // end early on cancellation without exposing a graph to check.
+        checksCancellation = (Search.self as? any SettledSearch.Type)?.usesCancellableGraph ?? true
+    }
+
+    private var interrupted: Bool { checksCancellation && Task.isCancelled }
 
     /// Checks the settled prefix without advancing the search.
     public func hasReached(_ vertex: Key) -> Bool { labels[vertex] != nil }
@@ -55,11 +63,11 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     /// Advances only until the key settles. Cancelled reads discard the interrupted iterator.
     public subscript(key: Key) -> Value {
         if let label = labels[key] { return label.distance }
-        guard !finished, !Task.isCancelled else { return nil }
+        guard !finished, !interrupted else { return nil }
         if iterator == nil { iterator = search.makeIterator() }
         while true {
             let visit = iterator?.next()
-            if Task.isCancelled {
+            if interrupted {
                 iterator = nil
                 labels.removeAll()
                 return nil
@@ -99,6 +107,10 @@ public protocol SettledSearch: AlgorithmObservationSequence where Element: Settl
     associatedtype SearchedGraph: IncidenceGraph<Element.Vertex, Element.Edge>
     /// The original graph, including any views applied before searching.
     var searchedGraph: SearchedGraph { get }
+}
+
+extension SettledSearch {
+    fileprivate static var usesCancellableGraph: Bool { SearchedGraph.self is any TaskCancellableGraph.Type }
 }
 
 extension BreadthFirstSearch: SettledSearch {
