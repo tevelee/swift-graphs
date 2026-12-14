@@ -65,6 +65,15 @@ import Testing
             let dial = graph.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .value))
             let binary = graph.search(from: 0, using: .zeroOneBFS(weight: .value)).settledPaths()
             let nearest = graph.shortestDistances(fromAnyOf: [0, 1], using: .dijkstra(weight: .nonnegative(.value)))
+            var routes = Set<[Int]>()
+            if expected[2] < 3 {
+                if cost[0][2] == expected[2] { routes.insert([0, 2]) }
+                if cost[0][1] + cost[1][2] == expected[2] { routes.insert([0, 1, 2]) }
+            }
+            let viaBuckets = graph.allShortestPaths(from: 0, to: 2, using: .dial(maximumEdgeWeight: 1, weight: .value).recordingAllPredecessors())
+            let viaDeque = graph.allShortestPaths(from: 0, to: 2, using: .zeroOneBFS(weight: .value).recordingAllPredecessors())
+            #expect(Set(viaBuckets.map(\.vertices)) == routes)
+            #expect(Set(viaDeque.map(\.vertices)) == routes)
             for v in vertices {
                 let single = expected[v] < 3 ? expected[v] : nil
                 let either = min(expected[v], cost[1][v])

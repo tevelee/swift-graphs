@@ -290,6 +290,11 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         /// - Returns: The next result, or `nil` if the search is complete.
         @inlinable
         public mutating func next() -> Result? {
+            advance(recordingTies: false, onNextLevelEdge: { _, _, _ in })
+        }
+
+        @inlinable
+        mutating func advance(recordingTies: Bool, onNextLevelEdge: (Vertex, Vertex, Edge) -> Void) -> Result? {
             guard discoveryLimit != 0, expansions.take(), let current = queue.dequeue() else {
                 return nil
             }
@@ -307,17 +312,21 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
                     let destinationColor: Color = discoveries.vertices[destination]?.color ?? .white
 
+                    if destinationColor == .white || (recordingTies && discoveries.vertices[destination]?.depth == nextDepth) {
+                        let allowed =
+                            shouldTraverse?(
+                                .init(
+                                    from: current,
+                                    to: destination,
+                                    via: edge,
+                                    context: Result(source: origin, currentVertex: current, discoveries: discoveries)
+                                )
+                            ) ?? true
+                        if allowed { onNextLevelEdge(current, destination, edge) } else if destinationColor == .white { continue }
+                    }
                     switch destinationColor {
                         case .white:
                             // Tree edge - first time discovering this vertex
-                            if let shouldTraverse {
-                                let context = Result(
-                                    source: origin,
-                                    currentVertex: current,
-                                    discoveries: discoveries
-                                )
-                                guard shouldTraverse(.init(from: current, to: destination, via: edge, context: context)) else { continue }
-                            }
                             origins?[destination] = origin
                             discoveries.vertices[destination] = Discovery(depth: nextDepth, predecessor: edge)
                             observation?.receive(.vertexDiscovered(destination))

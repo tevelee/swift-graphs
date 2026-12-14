@@ -187,7 +187,7 @@
             frontier.insert(source, at: .zero)
             var costs = SparsePropertyMap<Vertex, Weight>()
             costs[source] = .zero
-            var predecessors: [Vertex: [(vertex: Vertex, edge: Edge)]] = [:]
+            var predecessors = OptimalPredecessors<Graph>()
             var destinations: [Vertex] = []
             var optimalCost: Weight?
             var budget = configuration.expansions
@@ -218,12 +218,12 @@
                         return value
                     },
                     improved: { edge, next, _ in
-                        predecessors[next] = [(vertex, edge)]
+                        predecessors.record(from: vertex, to: next, via: edge, replacing: true)
                         observation?.receive(.edgeFoundOnShortestPath(edge))
                     },
                     unchanged: { edge, next, tied in
                         guard tied else { return }
-                        predecessors[next, default: []].append((vertex, edge))
+                        predecessors.record(from: vertex, to: next, via: edge)
                         observation?.receive(.edgeFoundOnShortestPath(edge))
                     }
                 )
@@ -233,7 +233,7 @@
             var paths: [Path<Vertex, Edge>] = []
             for target in destinations {
                 if graph.hasRunOut { break }
-                enumeratePaths(from: source, to: target, predecessors: predecessors) { path in
+                predecessors.enumeratePaths(from: source, to: target, in: graph) { path in
                     paths.append(path)
                     observation?.receive(.pathFound(.init(vertices: path.vertices, edges: path.edges)))
                 }
@@ -241,35 +241,6 @@
             return Result(source: source, destination: destinations.first ?? destination ?? source, paths: paths, optimalCost: optimalCost)
         }
 
-        /// Walks the predecessor branches with one mutable path. Keeping membership on the
-        /// current branch permits distinct paths through a zero-weight cycle without revisiting a vertex.
-        @inlinable
-        func enumeratePaths(
-            from source: Vertex,
-            to target: Vertex,
-            predecessors: [Vertex: [(vertex: Vertex, edge: Edge)]],
-            emit: (Path<Vertex, Edge>) -> Void
-        ) {
-            var arrivals: [(vertex: Vertex, edge: Edge)] = []
-            var active: Set<Vertex> = [target]
-            var stack = [(vertex: target, incoming: (predecessors[target] ?? []).makeIterator())]
-            while !stack.isEmpty, !graph.hasRunOut {
-                let index = stack.count - 1
-                let vertex = stack[index].vertex
-                if vertex == source {
-                    emit(Path(from: source, following: arrivals.reversed()))
-                } else if let predecessor = stack[index].incoming.next() {
-                    if active.insert(predecessor.vertex).inserted {
-                        arrivals.append((vertex, predecessor.edge))
-                        stack.append((predecessor.vertex, (predecessors[predecessor.vertex] ?? []).makeIterator()))
-                    }
-                    continue
-                }
-                stack.removeLast()
-                active.remove(vertex)
-                _ = arrivals.popLast()
-            }
-        }
     }
 
     extension BacktrackingDijkstra.PriorityItem: Equatable {

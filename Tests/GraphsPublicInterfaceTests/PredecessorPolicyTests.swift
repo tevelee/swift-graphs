@@ -22,3 +22,35 @@ import Testing
         #expect(closest.count == 6)
     }
 #endif
+
+@Test func minimumHopCountsAndEnumerationShareAllowedEdges() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (2, 3), (1, 3), (1, 3), (2, 4), (3, 1)])
+    let routes = graph.allShortestPaths(from: 0, to: 3, using: .bfs().recordingAllPredecessors())
+    #expect(routes.count == 3)
+    #expect(graph.shortestPathCount(from: 0, to: 3, using: .bfs()) == 3)
+    #expect(graph.shortestPathCount(from: 0, to: 3, as: UInt.self) == 3)
+    #expect(graph.shortestPathCount(from: 0, to: 3, using: .bfs().stoppingAfterExpanding(2)) == nil)
+    #expect(graph.shortestPathCount(from: 0, to: 0) == 1)
+    #expect(graph.shortestPathCount(from: 3, to: 0) == 0)
+    #expect(graph.allShortestPaths(from: 0, until: { $0 == 3 || $0 == 4 }, using: .bfs().recordingAllPredecessors()).count == 4)
+    let restricted = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal { from, to in from != 2 || to != 3 }
+    #expect(graph.allShortestPaths(from: 0, to: 3, using: restricted.recordingAllPredecessors()).count == 2)
+    #expect(graph.shortestPathCount(from: 0, to: 3, using: restricted) == 2)
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func boundedPredecessorsRetainZeroCostTiesAndParallelEdges() {
+        let graph = WeightedGraph<Int, Int> {
+            (0, 1, 1)
+            (0, 2, 1)
+            (2, 1, 0)
+            (1, 2, 0)
+            (0, 1, 1)
+        }
+        let routes = graph.allShortestPaths(from: 0, to: 1, using: .dial(maximumEdgeWeight: 1, weight: .value).recordingAllPredecessors())
+        #expect(routes.count == 3)
+        let goals = graph.allShortestPaths(from: 0, until: { $0 == 1 || $0 == 2 }, using: .zeroOneBFS(weight: .value).recordingAllPredecessors())
+        #expect(goals.count == 6)
+        #expect(graph.allShortestPaths(from: 0, to: 0, using: .zeroOneBFS(weight: .value).recordingAllPredecessors()).count == 1)
+    }
+#endif
