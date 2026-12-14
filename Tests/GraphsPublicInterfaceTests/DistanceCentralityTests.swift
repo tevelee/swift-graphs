@@ -2,6 +2,20 @@ import Graphs
 import Testing
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    @Test func eccentricitiesListFilteredVerticesOnce() {
+        let count = 100
+        var checks = 0
+        let graph = InlineGraph(vertices: 0 ..< count) { _ in [Int]() }.filterVertices { _ in
+            checks += 1
+            return true
+        }
+        let result = graph.eccentricities(using: .bfs())
+        #expect(result.values.count == count)
+        #expect(result.diameter == .infinite)
+        // One listing and one outgoing incidence query per isolated vertex.
+        #expect(checks <= 2 * count)
+    }
+
     @Test func commonDistanceMetricsAgreeWithUnweightedCloseness() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
         let scores = graph.centrality(using: .closeness(using: .bfs()))
