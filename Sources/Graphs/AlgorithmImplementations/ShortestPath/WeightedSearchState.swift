@@ -112,8 +112,21 @@
             self.graph = graph
             self.source = source
             self.configuration = configuration
-            labels.record(initialDistance, at: source)
-            queue.enqueue(.init(vertex: source, cost: .finite(initialDistance)))
+            enqueueRoot(source, at: initialDistance)
+        }
+
+        @inlinable
+        mutating func enqueueRoot(_ root: G.VertexDescriptor, at distance: Weight) {
+            labels.record(distance, at: root)
+            queue.enqueue(.init(vertex: root, cost: .finite(distance)))
+        }
+
+        mutating func seedAdditionalRoots(_ roots: ArraySlice<G.VertexDescriptor>) {
+            origins = [source: source]
+            for root in roots where labels.distance(to: root) == .infinite {
+                origins?[root] = root
+                enqueueRoot(root, at: .zero)
+            }
         }
 
         @inlinable
