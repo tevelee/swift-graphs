@@ -2,7 +2,7 @@ extension BFSSearch: TraversalConfigurable {
     /// Allows discovery through at most this many edges from the source.
     /// Boundary vertices are still examined and their outgoing candidates rejected.
     public func withinHops(_ maximum: UInt) -> Self {
-        allowingTraversal { $0.context.depth() < maximum }
+        addingCandidateRule(mayDependOnPath: false) { $0.context.depth() < maximum }
     }
 }
 

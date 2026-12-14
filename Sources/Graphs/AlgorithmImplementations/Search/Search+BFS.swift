@@ -20,12 +20,12 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
     @usableFromInline
     enum TraversalPolicy {
         case endpoints((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)
-        case contextual((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool)
+        case contextual((BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool, mayDependOnPath: Bool)
 
         @inlinable var allowsCandidate: (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool {
             switch self {
                 case .endpoints(let allows): return { allows($0.from, $0.to) }
-                case .contextual(let allows): return allows
+                case .contextual(let allows, _): return allows
             }
         }
     }
@@ -57,18 +57,34 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
         switch policy {
             case nil: return replacingPolicy(.endpoints(predicate))
             case .endpoints(let earlier): return replacingPolicy(.endpoints { earlier($0, $1) && predicate($0, $1) })
-            case .contextual: return allowingTraversal { predicate($0.from, $0.to) }
+            case .contextual: return addingCandidateRule(mayDependOnPath: false) { predicate($0.from, $0.to) }
         }
     }
 
     /// Allows candidate tree edges using the edge descriptor and the current search snapshot.
     /// Chained policies are evaluated in declaration order until one rejects the step.
+    /// Multi-source searches keep a separate discovery per origin for these rules.
+    /// A snapshot can distinguish routes that share the same vertex and depth.
     @inlinable
     public func allowingTraversal(
         _ predicate: @escaping (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
-        guard let earlier = policy?.allowsCandidate else { return replacingPolicy(.contextual(predicate)) }
-        return replacingPolicy(.contextual { earlier($0) && predicate($0) })
+        addingCandidateRule(mayDependOnPath: true, predicate)
+    }
+
+    @inlinable var mayDependOnPath: Bool {
+        if case .contextual(_, let dependent) = policy { return dependent }
+        return false
+    }
+
+    @inlinable func addingCandidateRule(
+        mayDependOnPath: Bool,
+        _ predicate: @escaping (BreadthFirstSearch<Graph>.TraversalCandidate) -> Bool
+    ) -> Self {
+        guard let earlier = policy?.allowsCandidate else {
+            return replacingPolicy(.contextual(predicate, mayDependOnPath: mayDependOnPath))
+        }
+        return replacingPolicy(.contextual({ earlier($0) && predicate($0) }, mayDependOnPath: self.mayDependOnPath || mayDependOnPath))
     }
 
     /// Performs a breadth-first search from the source vertex.

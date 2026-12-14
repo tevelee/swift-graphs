@@ -76,6 +76,7 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
 
     /// A final label and its originating source.
     public struct Visit: SettledVisit {
+        public let originPredecessors: ((Vertex) -> Edge?)?
         public let origin: Vertex
         public let currentVertex: Vertex
         public let settledDistance: Distance
@@ -91,7 +92,13 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
             guard !visits.searchedGraph.hasRunOut, let visit = base?.next(), !visits.searchedGraph.hasRunOut else { return nil }
             let vertex = visit.currentVertex
             let edge = visit.settledPredecessor
-            return Visit(origin: visit.origin, currentVertex: vertex, settledDistance: visits.distance(visit), settledPredecessor: edge)
+            return Visit(
+                originPredecessors: visit.originPredecessors,
+                origin: visit.origin,
+                currentVertex: vertex,
+                settledDistance: visits.distance(visit),
+                settledPredecessor: edge
+            )
         }
     }
 

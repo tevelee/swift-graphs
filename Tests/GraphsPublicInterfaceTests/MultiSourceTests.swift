@@ -33,3 +33,37 @@ import Testing
         #expect(graph.shortestDistances(fromAnyOf: [0, 3], using: .dijkstra(weight: .value).stoppingAfterExpanding(2)) == [0: 0, 3: 0])
     }
 #endif
+
+@Test func aPolicyCanReadTheTreeOfAnotherRoot() {
+    typealias G = InlineGraph<Int, SimpleEdge<Int>>
+    let graph = G(edges: [(0, 1), (2, 3), (3, 4)])
+    var retained: BreadthFirstSearch<G>.Result?
+    let strategy = BFSSearch<G>().allowingTraversal { step in
+        guard step.from == 2 else { return true }
+        retained = step.context
+        return step.context.vertices(to: 1, in: graph) == [0, 1]
+    }
+    #expect(graph.search(fromAnyOf: [0, 2], using: strategy).map(\.currentVertex) == [0, 2, 1, 3, 4])
+    #expect(retained?.vertices(to: 0, in: graph) == [0])
+    #expect(retained?.vertices(to: 1, in: graph) == [0, 1])
+    #expect(retained?.vertices(in: graph) == [2])
+    #expect(retained?.hasPath(to: 3) == false)
+}
+
+@Test func snapshotPoliciesMayContinueThroughAnotherRootsWinningVertex() {
+    let graph = InlineGraph(edges: [(0, 2), (1, 2), (2, 3), (3, 4), (4, 2)])
+    let strategy = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal {
+        $0.to != 3 || $0.context.origin == 1
+    }
+    for roots in [[0, 1], [1, 0], [0, 0, 1]] {
+        let visits = graph.search(fromAnyOf: roots, using: strategy)
+        #expect(visits.map(\.currentVertex) == [roots[0], 1 - roots[0], 2, 3, 4])
+        let paths = visits.settledPaths()
+        #expect(paths.path(to: 4)?.vertices == [1, 2, 3, 4])
+        #expect(paths.path(to: 2)?.vertices == [roots[0], 2])
+        #expect(paths.path(to: 3)?.vertices == [1, 2, 3])
+        #expect(graph.shortestDistances(fromAnyOf: roots, using: strategy)[3] == 2)
+    }
+    #expect(graph.shortestDistances(fromAnyOf: [0, 1], using: strategy.stoppingAfterExpanding(4))[3] == nil)
+    #expect(graph.shortestDistances(fromAnyOf: [0, 1], using: strategy.stoppingAfterDiscovering(4))[3] == nil)
+}
