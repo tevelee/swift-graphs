@@ -35,3 +35,10 @@ extension SingleSourceShortestPaths {
         .init(graph: graph, paths: self)
     }
 }
+
+extension BoundPaths {
+    /// Reconstructs a path to a closest finite match without repeating the search.
+    public func shortestPath(where matches: (Base.VertexDescriptor) -> Bool) -> Path<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+        paths.shortestPath(where: matches, in: graph)
+    }
+}

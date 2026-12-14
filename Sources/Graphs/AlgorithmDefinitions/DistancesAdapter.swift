@@ -26,3 +26,15 @@ extension SingleSourceShortestPathAlgorithm {
     /// Uses an existing single-source strategy with `shortestDistances(from:storingIn:using:)`.
     public func distancesOnly() -> DistanceProjection<Self> { .init(base: self) }
 }
+
+extension ShortestDistancesAlgorithm where Self: SingleSourceShortestPathAlgorithm, Distance == Weight {
+    /// Projects the finite costs of a completed search into caller-owned storage.
+    public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
+        from source: Graph.VertexDescriptor,
+        in graph: Graph,
+        storingIn emptyMap: Map,
+        observation: AlgorithmObservation<Event>?
+    ) -> Map {
+        distancesOnly().shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: observation)
+    }
+}
