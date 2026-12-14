@@ -40,9 +40,9 @@
             let path = graph.shortestPath(from: 0, to: 3, using: .bidirectionalBFS())
             let wide = graph.shortestPath(from: 0, to: 3, using: .widest(weight: .value))
             let low = graph.shortestPath(from: 0, to: 3, using: .minimax(weight: .value))
-            #expect(path?.edges.count == lengths.min(), "mask \\(mask)")
-            #expect(wide?.edges.map { graph[$0] }.min() == widths.max(), "mask \\(mask)")
-            #expect(low?.edges.map { graph[$0] }.max() == peaks.min(), "mask \\(mask)")
+            #expect(path?.edges.count == lengths.min(), "mask \(mask)")
+            #expect(wide?.edges.map { graph[$0] }.min() == widths.max(), "mask \(mask)")
+            #expect(low?.edges.map { graph[$0] }.max() == peaks.min(), "mask \(mask)")
         }
     }
 #endif

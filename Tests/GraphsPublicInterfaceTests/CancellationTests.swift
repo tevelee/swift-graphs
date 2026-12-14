@@ -496,6 +496,17 @@ struct CancellationTests {
             .init(name: "dfs") { _ = $0.traverse(from: 0, using: .dfs()) },
             .init(name: "search") { _ = Array($0.search(from: 0, using: .bfs())) },
             .init(name: "dijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .dijkstra(weight: .nonnegative(one))) },
+            .init(name: "bidirectionalBFS") { _ = $0.shortestPath(from: 0, to: 5, using: .bidirectionalBFS()) },
+            .init(name: "widest") { _ = $0.shortestPath(from: 0, to: 5, using: .widest(weight: one)) },
+            .init(name: "minimax") { _ = $0.shortestPath(from: 0, to: 5, using: .minimax(weight: one)) },
+            .init(name: "D* Lite") { _ = $0.planner(from: 0, to: 5, using: .dStarLite(weight: .unit)).path() },
+            .init(name: "ALT") { _ = $0.landmarks([0, 5], weight: .unit) },
+            .init(name: "flowField") { _ = $0.flowField(toward: [4, 5], using: .bfs()).nextStep(from: 0) },
+            .init(name: "predecessorSubgraph") {
+                _ = $0.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors()).predecessorSubgraph(to: 5, in: $0)
+            },
+            .init(name: "anytime A*") { _ = Array($0.solutions(from: 0, to: 5, using: .anytimeAStar(weight: .unit, heuristic: .uniform(0)))) },
+            .init(name: "Pareto") { _ = Array($0.paretoPaths(from: 0, to: 5, using: .multiObjectiveDijkstra(minimizing: .unit, .unit))) },
             .init(name: "bidirectionalDijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .bidirectionalDijkstra(weight: .nonnegative(real))) },
             .init(name: "aStar") { _ = $0.shortestPath(from: 0, to: 5, using: .aStar(weight: .nonnegative(one), heuristic: .uniform(0))) },
             .init(name: "contractionHierarchy") {
@@ -579,5 +590,50 @@ struct CancellationTests {
             .init(name: "weisfeilerLehman") { _ = $0.isIsomorphic(to: $0, using: .weisfeilerLehman()) },
             .init(name: "snapshot") { _ = $0.snapshot() },
         ]
+    }
+#endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func cancelledLandmarkBuildStopsReadingDuplicateInputs() async {
+        await Task {
+            let graph = WeightedGraph<Int, UInt> { (0, 1, 1) }
+            var count = 0
+            let inputs = (0 ..< 1_000).lazy.map { _ in
+                count += 1
+                if count == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                return 0
+            }
+            #expect(throws: CancellationError.self) {
+                try graph.withTaskCancellation { view in
+                    _ = view.landmarks(inputs, weight: view.costFromBase(.value))
+                }
+            }
+            #expect(count == 2)
+        }.value
+    }
+
+    @Test func cancelledBidirectionalLayerStopsPublishingVisits() async {
+        await Task {
+            let graph = WeightedGraph<Int, UInt> {
+                for vertex in 1 ... 5 {
+                    (0, vertex, 1)
+                    (vertex + 5, 11, 1)
+                }
+            }
+            var visits = [Int]()
+            #expect(throws: CancellationError.self) {
+                try graph.withTaskCancellation { view in
+                    _ = view.shortestPath(
+                        from: 0,
+                        to: 11,
+                        using: .bidirectionalBFS().observing { vertex in
+                            visits.append(vertex)
+                            if visits.count == 3 { withUnsafeCurrentTask { $0?.cancel() } }
+                        }
+                    )
+                }
+            }
+            #expect(visits.count == 3)
+        }.value
     }
 #endif

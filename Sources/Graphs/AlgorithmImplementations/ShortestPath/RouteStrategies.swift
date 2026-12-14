@@ -38,6 +38,7 @@
             ) -> Vertex? {
                 var next: [Vertex] = []
                 for vertex in frontier {
+                    guard !graph.hasRunOut else { return nil }
                     observation?.receive(vertex)
                     for edge in graph.outgoingEdges(of: vertex) {
                         guard let end = graph.destination(of: edge), discovered.insert(end).inserted else { continue }
