@@ -79,7 +79,15 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Landmark**. A selected vertex with precomputed distances used to estimate the remaining cost to a destination. ALT applies the triangle inequality to these distances in A*.
 
-**Incremental planner**. A retained search that repairs a route after edge costs or the starting point change.
+**FIFO timetable**. A travel rule in which being ready for the same leg earlier cannot make the earliest possible arrival later. The rule includes waiting for a service.
+
+**Jump point**. A grid cell where a search along a direction can stop to consider a turn, an obstacle-induced choice or the goal.
+
+**Waypoint**. A position on a geometric route. A straight segment between two waypoints can cross multiple grid cells.
+
+**Agent schedule**. An agent's position at each tick, starting at time zero. Consecutive equal positions represent a wait. The agent occupies its final position after the schedule ends.
+
+**Incremental planner**. A retained search that repairs a route after edge costs or an endpoint change. D* Lite keeps the destination fixed. Lifelong Planning A* keeps the start fixed.
 
 **Anytime search**. A search that yields a feasible solution and can resume to improve its cost or prove optimality.
 

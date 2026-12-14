@@ -423,6 +423,8 @@ for trip in options.prefix(3) {
 }
 ```
 
+[Plan a connection and handle a closure](Snippets/AdvancedRouting.swift) with `swift run AdvancedRouting`. [Route carts through a warehouse](Snippets/WarehouseRoutes.swift) with `swift run --traits GridGraph,Pathfinding WarehouseRoutes` to compare grid edges, free movement and coordinated schedules.
+
 [Run the train example](Snippets/RouteStrategies.swift) with `swift run RouteStrategies`. It also uses landmarks for A*, repairs a route when the express service closes, and shares one search across passengers heading to the nearest stop. [Compare the search objectives and their guarantees](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md#choose-an-objective-and-a-search-lifetime).
 
 ### Connectivity and dependencies
