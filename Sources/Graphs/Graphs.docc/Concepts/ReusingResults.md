@@ -65,6 +65,32 @@ The default `shortestPathCount(from:to:)` counts routes with the fewest hops. On
 
 Check `saved.isComplete` before interpreting a missing route. If a work limit interrupts the search, the result has empty maps. A completed search records `.infinite` for listed vertices it could not reach under the chosen rules.
 
+## Stop after the results you need
+
+If the fastest route crosses a closed bridge, the next usable route might cost more. Yen yields simple paths in nondecreasing cost order. The first request runs Dijkstra. Further requests consider deviations from previously accepted routes. For ties alone, save the optimal predecessors and follow one branch at a time.
+
+Run `swift run LazyResults` with Pathfinding, enabled by default.
+
+@Snippet(path: "Graphs/Snippets/LazyResults")
+
+Keep the iterator to resume where you stopped. Calling `makeIterator()` again starts over. Use `first(where:)`, `prefix(_:)` or `.lazy.filter` to stop early. Ordinary `filter` on a sequence builds the entire filtered array.
+
+| Query | One element | Work before the first result |
+| --- | --- | --- |
+| `allPaths(from:to:using: .yen(weight: .value))` | Next cheapest simple path | Find the cheapest route |
+| `shortestPathSequence(from:to:using:)` with `recordingAllPredecessors()` | One tied route | Finish the optimal level, including zero-cost ties |
+| `saved.paths(to:in:)` | One tied route | Follow the saved predecessor chain |
+| `distanceRows(using:)` or `shortestPathRows(using:)` | Costs or a predecessor tree for one source | Run one single-source query |
+| `weakComponents()` | One weak component | Index incoming edges and explore the first component |
+| `strongComponents()` | One strongly connected component | Run Tarjan until a component closes |
+| `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
+| `maximalCliques()` | One maximal clique | Index neighbors and explore the first successful branch |
+| `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Kruskal sorts all edges first |
+
+Component and scheduling queries use Connectivity. Clique enumeration uses Advanced. Prim and Kruskal use Optimization. For an ``AlgorithmResults`` sequence, attaching an observer records only work performed by that iteration.
+
+A partial schedule can exist even when a cycle prevents other tasks from running. Use `topologicalGenerationsResult()` before starting work if the whole schedule must be valid. Likewise, a maximal clique can be smaller than the largest clique, and an individual path row cannot certify that other sources have no reachable negative cycle.
+
 ## Keep a separate search for each origin
 
 Create one map outside the request handler and read it inside. The outer map below keeps up to four searches. Each inner map keeps up to eight reconstructed paths.

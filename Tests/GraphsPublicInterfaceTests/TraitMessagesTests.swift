@@ -19,6 +19,8 @@ extension EdgePropertyValues {
 
 @available(*, unavailable)
 private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
+    _ = graph.allPaths(from: a, to: b, using: .yen(weight: .unit))
+    _ = graph.shortestPathSequence(from: a, to: b, using: .dijkstra(weight: .unit).recordingAllPredecessors())
     _ = graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .unit).withinCost(2))
     _ = graph.shortestDistance(from: a, to: b, using: .aStar(weight: .unit, heuristic: .uniform(0)).withinCost(2))
     _ = graph.shortestPath(from: a, to: b, weight: .nonnegative(.property(\.distance)))
@@ -78,6 +80,9 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
 
 @available(*, unavailable)
 private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
+    _ = graph.strongComponents()
+    _ = graph.weakComponents()
+    _ = graph.readyGenerations()
     _ = graph.shortestPath(from: a, to: b, using: .dag(weight: .uniform(-1)))
     _ = graph.longestPath(from: a, to: b, using: .dag(weight: .uniform(1)))
     _ = graph.connectedComponents()
@@ -107,6 +112,8 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
 
 @available(*, unavailable)
 private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, from a: Vertex, to b: Vertex) {
+    _ = graph.spanningTreeEdges(using: .prim(weight: .uniform(1)))
+    _ = graph.spanningTreeEdges(using: .kruskal(weight: .uniform(1)))
     _ = graph.maximumMatching()
     _ = graph.maximumMatching(using: .blossom())
     _ = pairs.maximumMatching()
@@ -160,6 +167,7 @@ private func analysis(graph: Network) {
 
 @available(*, unavailable)
 private func advanced(graph: Network, from a: Vertex) {
+    _ = graph.maximalCliques()
     _ = graph.findCliques()
     _ = graph.findCliques(using: .bronKerbosch())
     _ = graph.eulerianPath()

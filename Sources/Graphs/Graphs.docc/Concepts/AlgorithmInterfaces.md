@@ -25,6 +25,8 @@ Existing strategy names remain available as aliases. If your code overloads a fu
 | Shared type | Other names for the same type |
 | --- | --- |
 | `BFSSearch` | `BFSTraversal`, `BreadthFirstPaths` |
+| `DFSOrderedSearch` | `DFSTraversal` |
+| `IterativelyDeepeningDFSSearch` | `IterativelyDeepeningDFSTraversal` |
 | `DijkstraSearch` | `DijkstraShortestPathAlgorithm` |
 | `AStarSearch` | `AStarShortestPathAlgorithm` |
 | `Yen` | `YenShortestPath`, `YenKShortestPath` |
@@ -122,6 +124,28 @@ for visit in graph.search(from: start, using: .bfs()) {
     }
 }
 ```
+
+### Share a strategy between search and traversal
+
+A configured BFS or DFS can supply both operations. Each call starts a fresh search with the same limits and traversal rules. For example, a dependency viewer can stop at the first finished module or collect the complete build order on an acyclic dependency graph.
+
+```swift
+let modules = InlineGraph(edges: [("App", "UI"), ("UI", "Core")])
+let order = DFSOrderedSearch<InlineGraph<String, SimpleEdge<String>>>(order: .postorder)
+let first = modules.search(from: "App", using: order).prefix(1)  // Core
+let all = modules.traverse(from: "App", using: order).vertices   // Core, UI, App
+```
+
+| Strategy | `search` yields | `traverse` collects |
+| --- | --- | --- |
+| `.bfs()` | Visits in hop order | Level order |
+| `.dfs()` | A snapshot when each vertex finishes | Preorder |
+| `.dfs(order: .postorder)` | Vertices in finish order | Postorder |
+| `.iterativelyDeepeningDFS()` | Each vertex's first finish snapshot | First discoveries across passes |
+
+BFS, DFS, Dijkstra and A* snapshots conform to ``SearchTreeVisit``. Read `visit.source`, `visit.currentVertex` and `visit.vertices(in: graph)` the same way for all four. At the root, `visit.predecessorEdge(of: visit.currentVertex)` returns `nil`.
+
+A DFS tree can reach a vertex by a longer route first. Its depth measures the path in that tree. BFS establishes minimum hop counts, so it can also supply `shortestPaths(from:using:)` and `settledPaths()`. Pass BFS directly to the single-source operation. The older `singleSource()` spelling returns the same strategy.
 
 ### Coloring Algorithms
 
