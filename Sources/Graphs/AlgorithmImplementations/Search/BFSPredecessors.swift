@@ -9,7 +9,9 @@ extension BFSSearch {
         onVisit: (BreadthFirstSearch<Graph>.Result) -> Void = { _ in },
         onNextLevelEdge: (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.EdgeDescriptor) -> Void
     ) -> [Graph.VertexDescriptor]? {
-        guard discoveryLimit != 0, expansions.remaining != 0 else { return nil }
+        // Each vertex combines all arrivals at its depth. One snapshot cannot
+        // decide which of those histories may continue along the next edge.
+        guard !mayDependOnPath, discoveryLimit != 0, expansions.remaining != 0 else { return nil }
         var iterator = search(from: source, in: graph, observation: observation).makeIterator()
         while !iterator.queue.isEmpty {
             guard !graph.hasRunOut else { return nil }
@@ -29,7 +31,8 @@ extension BFSSearch {
     }
 
     /// Retains every allowed predecessor from the preceding BFS level.
-    /// Returns no paths when a budget interrupts that level.
+    /// A budget interruption or a single-candidate traversal policy yields no paths
+    /// and an incomplete saved result. Endpoint rules and hop limits support ties.
     public func recordingAllPredecessors() -> AllPredecessors<Graph, Event> {
         AllPredecessors { graph, source, condition, observation in
             var labels = OptimalPredecessors<Graph, Int>(source: source)
@@ -52,6 +55,7 @@ extension BFSSearch {
 
 extension BFSSearch: ShortestPathCountAlgorithm {
     /// Accumulates counts from the previous level, including parallel edges.
+    /// Returns nil for single-candidate policies, which may depend on the selected path.
     public func shortestPathCount<Count: Numeric>(
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,

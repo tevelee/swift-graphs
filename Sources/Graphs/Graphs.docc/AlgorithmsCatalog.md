@@ -90,6 +90,8 @@ let trips = routes.allShortestPaths(from: depot, to: school, using: .bfs().recor
 let count = routes.shortestPathCount(from: depot, to: school, using: .bfs())
 ```
 
+BFS combines all routes that reach a vertex at the same depth. Use endpoint rules such as `allowing` or `excluding`, a `withinHops` limit, or `filterEdges` on the graph. The single-candidate form of `allowingTraversal` can inspect one particular predecessor chain. With this form, counting returns `nil`, enumeration returns no paths and saved ties report `isComplete == false`. For a rule such as “visit the station before the school”, include whether the route has visited the station in the vertex descriptor.
+
 Choose a count type large enough for intermediate levels. A result of zero means the school is unreachable. A search budget that prevents finishing the preceding level produces `nil`.
 
 For costs of zero or one, `.zeroOneBFS(weight:)` uses a deque. For larger bounded integers, `.dial(maximumEdgeWeight:weight:)` uses a circular array of buckets. Both accept `Int` costs and require all distances to fit in `Int`. Both support lazy visits, resumable paths, goal queries and complete trees. As with BFS and Dijkstra, use `settledPaths()` on uniform-cost search to share work between destinations.

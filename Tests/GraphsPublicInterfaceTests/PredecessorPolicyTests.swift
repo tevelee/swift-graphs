@@ -62,3 +62,17 @@ import Testing
     #expect(count == 2)
     #expect(Set(observed) == [0, 1, 2])
 }
+
+@Test(arguments: [false, true])
+func tiedBFSRejectsPoliciesThatCanDistinguishPathsToOneVertex(reversed: Bool) {
+    let graph = InlineGraph(edges: [(0, reversed ? 2 : 1), (0, reversed ? 1 : 2), (1, 3), (2, 3), (3, 4)])
+    let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(3).allowingTraversal { step in
+        step.to != 4 || step.context.vertices(in: graph).contains(1)
+    }.excluding([5])
+    #expect(graph.shortestPathCount(from: 0, to: 4, using: bfs) == nil)
+    #expect(graph.allShortestPaths(from: 0, to: 4, using: bfs.recordingAllPredecessors()).isEmpty)
+    let saved = graph.shortestPaths(from: 0, using: bfs.recordingAllPredecessors())
+    #expect(!saved.isComplete && saved.distances.isEmpty && saved.predecessors.isEmpty)
+    let limited = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().excluding([5]).withinHops(3).allowing { _, _ in true }
+    #expect(graph.shortestPathCount(from: 0, to: 4, using: limited) == 2)
+}
