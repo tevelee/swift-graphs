@@ -127,3 +127,13 @@ Copies of a memoized graph share storage. Memoized maps and settled searches als
 - ``BoundPaths``
 - ``MemoizedGraph``
 - ``MemoizedPropertyMap``
+
+## Find a stop on the way
+
+The closest charger adds eight minutes to a commute. A more distant charger adds only one.
+Search from home and backwards from the office, then add the two travel times for
+each candidate and subtract the direct travel time. Exclude stops missing either leg.
+The same example uses a cost limit and a lazy filter to find two nearby chargers, then
+combines one distance map per traveler to minimize the longest trip to a meeting.
+
+@Snippet(path: "Graphs/Snippets/RouteQueries")
