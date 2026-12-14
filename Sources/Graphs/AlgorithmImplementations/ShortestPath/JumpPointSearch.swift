@@ -8,29 +8,29 @@
     /// Skips symmetric paths through open cells. Observers see jump points expanded by A*.
     public struct JumpPointSearch: ShortestPathAlgorithm {
         public typealias Graph = GridGraph
-        public typealias Event = GridGraph.Vertex
-        let blocked: Set<Event>
+        public typealias Event = RouteSearchEvent<GridGraph.Vertex>
+        let blocked: Set<GridGraph.Vertex>
 
         /// Returns a path containing all the original unit edges. Requires orthogonal or all directions.
         public func shortestPath(
-            from source: Event,
-            to destination: Event,
+            from source: GridGraph.Vertex,
+            to destination: GridGraph.Vertex,
             in graph: GridGraph,
             observation: AlgorithmObservation<Event>?
-        ) -> Path<Event, GridGraph.Edge>? {
+        ) -> Path<GridGraph.Vertex, GridGraph.Edge>? {
             let directions = Set(graph.allowedDirections)
             let diagonal = directions == Set(GridDirection.allCases)
             precondition(diagonal || directions == Set([.left, .right, .up, .down]))
-            func open(_ p: Event) -> Bool { p.isInside(width: graph.width, height: graph.height) && !blocked.contains(p) }
+            func open(_ p: GridGraph.Vertex) -> Bool { p.isInside(width: graph.width, height: graph.height) && !blocked.contains(p) }
             guard open(source), open(destination) else { return nil }
-            func distance(_ a: Event, _ b: Event) -> UInt {
+            func distance(_ a: GridGraph.Vertex, _ b: GridGraph.Vertex) -> UInt {
                 let dx = UInt(abs(a.x - b.x))
                 let dy = UInt(abs(a.y - b.y))
                 return diagonal ? max(dx, dy) : dx + dy
             }
             // A straight jump ends when a side route can no longer be taken symmetrically.
             // Four-way paths take horizontal moves first, so probe the vertical rays at each turn.
-            func jump(_ start: Event, _ dx: Int, _ dy: Int) -> Event? {
+            func jump(_ start: GridGraph.Vertex, _ dx: Int, _ dy: Int) -> GridGraph.Vertex? {
                 var point = start
                 while true {
                     point = point.offset(dx, dy)
@@ -55,9 +55,9 @@
                     }
                 }
             }
-            typealias Jumps = LazyIncidenceGraph<Event, SimpleEdge<Event>, [SimpleEdge<Event>]>
+            typealias Jumps = LazyIncidenceGraph<GridGraph.Vertex, SimpleEdge<GridGraph.Vertex>, [SimpleEdge<GridGraph.Vertex>]>
             let jumps = Jumps { vertex in
-                observation?.receive(vertex)
+                observation?.receive(.vertexExamined(vertex))
                 return graph.allowedDirections.compactMap { direction in
                     let (dx, dy) = GridGraph.delta(for: direction)
                     return jump(vertex, dx, dy).map { SimpleEdge(source: vertex, destination: $0) }
@@ -66,7 +66,7 @@
             let weight = CostDefinition<Jumps, UInt> { edge, _ in distance(edge.source, edge.destination) }
             let estimate = Heuristic<Jumps, UInt> { vertex, _ in distance(vertex, destination) }
             guard let route = jumps.shortestPath(from: source, to: destination, using: .aStar(weight: weight, heuristic: estimate)) else { return nil }
-            var steps: [(vertex: Event, edge: GridGraph.Edge)] = []
+            var steps: [(vertex: GridGraph.Vertex, edge: GridGraph.Edge)] = []
             for edge in route.edges {
                 var v = edge.source
                 let dx = (edge.destination.x - v.x).signum()

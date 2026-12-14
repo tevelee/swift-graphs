@@ -27,15 +27,15 @@
     public struct AnytimeRepairingAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
     where G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
         public typealias Graph = G
-        public typealias Event = G.VertexDescriptor
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         public typealias Distance = W.Distance
         let search: AnytimeAStar<G, W>
         /// Returns successively better solutions and an optimality certificate.
         public func solutions(
-            from source: Event,
-            to destination: Event,
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
             in graph: G
-        ) -> AlgorithmResults<PathSolution<Event, G.EdgeDescriptor, Distance>, Event> {
+        ) -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event> {
             search.solutions(from: source, to: destination, in: graph, repairing: true)
         }
     }
@@ -46,7 +46,7 @@
     public struct AnytimeAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
     where G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
         public typealias Graph = G
-        public typealias Event = G.VertexDescriptor
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         public typealias Distance = W.Distance
         let weight: CostDefinition<G, W>
         let heuristic: Heuristic<G, Distance>
@@ -77,13 +77,13 @@
             solutions(from: source, to: destination, in: graph, repairing: false)
         }
         fileprivate func solutions(
-            from source: Event,
-            to destination: Event,
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
             in graph: G,
             repairing: Bool
-        ) -> AlgorithmResults<PathSolution<Event, G.EdgeDescriptor, Distance>, Event> {
+        ) -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event> {
             AlgorithmResults { observation in
-                var closed = Set<Event>()
+                var closed = Set<G.VertexDescriptor>()
                 var inconsistent = Set<Int>()
                 var factor = inflation
                 var queue = HeapFrontier<Int, Distance>()
@@ -160,7 +160,7 @@
                             return PathSolution(path: Path(from: source, following: steps.reversed()), cost: label.cost, bound: complete ? 1 : factor)
                         }
                         if repairing && factor > 1 { closed.insert(label.vertex) }
-                        observation?.receive(label.vertex)
+                        observation?.receive(.vertexExamined(label.vertex))
                         for edge in graph.outgoingEdges(of: label.vertex) {
                             guard let next = graph.destination(of: edge),
                                 case .finite(let cost) = Cost.finite(label.cost).addingNonnegative(weight.costToExplore(edge, graph).distance)

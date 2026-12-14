@@ -12,12 +12,12 @@
     public struct DStarLite<G: BidirectionalGraph, W: NonnegativeWeight>: IncrementalPathAlgorithm
     where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
         public typealias Graph = G
-        public typealias Event = G.VertexDescriptor
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         let weight: CostDefinition<G, W>
-        let heuristic: ((Event, Event) -> W.Distance)?
+        let heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?
 
         /// Configures the original costs of traversable edges.
-        public init(weight: CostDefinition<G, W>, heuristic: ((Event, Event) -> W.Distance)? = nil) {
+        public init(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) {
             self.weight = weight
             self.heuristic = heuristic
         }
@@ -37,6 +37,8 @@
     /// execution context and do not call the planner from its observation callbacks.
     /// Hop counts break ties so
     /// even a zero-cost cycle cannot support an obsolete distance after a closure.
+    /// Reverse accumulation requires associative addition. For floating-point distances
+    /// the planner caches a forward Dijkstra result and refreshes it after edits or moves.
     public final class DStarLitePlanner<G: BidirectionalGraph, W: NonnegativeWeight> where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
         /// Vertex in the original graph.
         public typealias Vertex = G.VertexDescriptor
@@ -55,12 +57,14 @@
         private let goal: Vertex
         private let graph: G
         private let weight: CostDefinition<G, W>
-        private let observation: AlgorithmObservation<Vertex>?
+        private let observation: AlgorithmObservation<RouteSearchEvent<Vertex>>?
         private var overrides: [Edge: Cost<W.Distance>] = [:]
         private var changed: Set<Vertex> = []
         private var distances: [Vertex: Rank] = [:]
         private var lookahead: [Vertex: Rank] = [:]
         private var successor: [Vertex: Edge] = [:]
+        private let needsForwardSearch: Bool
+        private var forwardResult: (path: Path<Vertex, Edge>, cost: W.Distance)?
         private struct Key: Comparable {
             let estimate: Cost<W.Distance>
             let rank: Rank
@@ -75,9 +79,14 @@
             graph: G,
             weight: CostDefinition<G, W>,
             heuristic: ((Vertex, Vertex) -> W.Distance)?,
-            observation: AlgorithmObservation<Vertex>?
+            observation: AlgorithmObservation<RouteSearchEvent<Vertex>>?,
+            accumulatingForward: Bool = false
         ) {
-            self.heuristic = heuristic
+            // LPA* reverses the graph, so its repairs already add costs in travel order.
+            // Rounded lower bounds can invalidate the termination test in either direction.
+            let floating = W.Distance.self is any FloatingPoint.Type
+            self.needsForwardSearch = floating && !accumulatingForward
+            self.heuristic = floating ? nil : heuristic
             self.start = start
             self.goal = goal
             self.graph = graph
@@ -113,23 +122,48 @@
 
         /// Repairs the search as far as the current start. Nil indicates no representable route or cancellation.
         public func distance() -> W.Distance? {
+            if needsForwardSearch { return forwardRoute()?.cost }
             repair()
             return distances[start]?.cost
         }
 
         /// Repairs affected costs and follows the best successor at each step.
         public func path() -> Path<Vertex, Edge>? {
-            guard distance() != nil else { return nil }
+            if needsForwardSearch { return forwardRoute()?.path }
+            guard distance() != nil, let hops = distances[start]?.hops else { return nil }
             var vertices = [start]
             var edges = [Edge]()
             var vertex = start
             while vertex != goal {
-                guard !graph.hasRunOut, let edge = successor[vertex], let next = graph.destination(of: edge) else { return nil }
+                guard edges.count < hops, !graph.hasRunOut, let edge = successor[vertex], let next = graph.destination(of: edge) else { return nil }
                 edges.append(edge)
                 vertices.append(next)
                 vertex = next
             }
             return Path(source: start, destination: goal, vertices: vertices, edges: edges)
+        }
+
+        // Floating-point addition can round differently when edges are summed from
+        // the goal. Accumulate in travel order, including for overridden costs.
+        private func forwardRoute() -> (path: Path<Vertex, Edge>, cost: W.Distance)? {
+            guard !graph.hasRunOut else { return nil }
+            if changed.isEmpty, let cached = forwardResult, cached.path.source == start { return cached }
+            forwardResult = nil
+            changed.removeAll()
+            let open = graph.filterEdges { [overrides] in overrides[$0] != .infinite }
+            let cost = CostDefinition<FilteredGraphView<G>, Nonnegative<W.Distance>> { [overrides, weight] edge, view in
+                if case .finite(let value) = overrides[edge] { return Nonnegative(value) }
+                return Nonnegative(weight.costToExplore(edge, view.base).distance)
+            }
+            for visit in open.search(from: start, using: .dijkstra(weight: cost)) {
+                observation?.receive(.vertexExamined(visit.currentVertex))
+                if visit.currentVertex == goal {
+                    guard !graph.hasRunOut, let path = visit.shortestPath(to: goal, in: open) else { return nil }
+                    forwardResult = (path, visit.currentDistance())
+                    break
+                }
+            }
+            return forwardResult
         }
 
         private func key(_ vertex: Vertex) -> Key? {
@@ -177,7 +211,7 @@
                     queue.insert(vertex, at: priority)
                     break
                 }
-                observation?.receive(vertex)
+                observation?.receive(.vertexExamined(vertex))
                 if let offer = lookahead[vertex], offer == priority.rank {
                     distances[vertex] = offer
                 } else {

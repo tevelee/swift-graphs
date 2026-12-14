@@ -69,8 +69,14 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// - Complexity: O(V + E) expected time and space when enumerating outgoing edges is linear.
     @inlinable
     public func weakNeighborIndex() -> [VertexDescriptor: OrderedSet<VertexDescriptor>] {
+        weakNeighborIndex(over: vertices())
+    }
+
+    @inlinable
+    func weakNeighborIndex(over vertices: some Sequence<VertexDescriptor>) -> [VertexDescriptor: OrderedSet<VertexDescriptor>] {
         var neighbors: [VertexDescriptor: OrderedSet<VertexDescriptor>] = [:]
-        for vertex in vertices() {
+        for vertex in vertices {
+            if hasRunOut { break }
             if neighbors[vertex] == nil { neighbors[vertex] = [] }
             for other in successors(of: vertex) {
                 neighbors[vertex, default: []].append(other)
@@ -85,8 +91,16 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     @inlinable
     func incomingIncidencesForWeakTraversal() -> [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] {
         guard !isUndirected else { return [:] }
+        return incomingIncidencesForWeakTraversal(over: vertices())
+    }
+
+    @inlinable
+    func incomingIncidencesForWeakTraversal(
+        over vertices: some Sequence<VertexDescriptor>
+    ) -> [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] {
         var incoming: [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] = [:]
-        for vertex in vertices() {
+        for vertex in vertices {
+            if hasRunOut { break }
             for edge in outgoingEdges(of: vertex) {
                 guard let neighbor = destination(of: edge), neighbor != vertex else { continue }
                 incoming[neighbor, default: []].append((edge, vertex))

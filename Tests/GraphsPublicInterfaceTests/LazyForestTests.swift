@@ -60,3 +60,13 @@
         #expect(counts.1 == 3)
     }
 #endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    @Test func forestWithoutEdges() {
+        for vertices in [[Int](), [0]] {
+            let graph = InlineGraph(vertices: vertices) { _ in [Int]() }
+            #expect(Array(graph.spanningTreeEdges(using: .prim(weight: .unit))).isEmpty)
+            #expect(Array(graph.spanningTreeEdges(using: .kruskal(weight: .unit))).isEmpty)
+        }
+    }
+#endif

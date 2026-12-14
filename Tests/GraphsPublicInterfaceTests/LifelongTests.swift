@@ -10,7 +10,11 @@
             (3, 0, 9)
         }
         var visited = [Int]()
-        let plan = graph.planner(from: 0, to: 2, using: .lpaStar(weight: .value, heuristic: { UInt(abs($0 - $1)) }).observing { visited.append($0) })
+        let plan = graph.planner(
+            from: 0,
+            to: 2,
+            using: .lpaStar(weight: .value, heuristic: { UInt(abs($0 - $1)) }).observing(.vertexExamined) { visited.append($0) }
+        )
         let link = try #require(graph.outgoingEdges(of: 1).first { graph.destination(of: $0) == 2 })
         #expect(plan.path()?.edges.last == link)
         let count = visited.count

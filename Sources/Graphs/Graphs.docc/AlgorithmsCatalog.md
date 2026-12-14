@@ -93,7 +93,8 @@ step. Check `distance(from:)` to distinguish them.
 
 For the optimal predecessor subgraph, start from the destination and retain every
 recorded arrival leading back to the source. Strictly positive costs give a DAG.
-Zero-cost cycles can retain detours that repeat a vertex. To inspect only simple
+The source remains the root and has no incoming predecessor edges.
+Zero-cost cycles elsewhere can retain detours that repeat a vertex. To inspect only simple
 routes, use `paths(to:in:)` on the saved result.
 
 ALT uses two Dijkstra maps per landmark, one in each direction. Reuse the index with
@@ -117,6 +118,10 @@ zero between identical vertices. Moving an endpoint with a heuristic recomputes
 frontier priorities while retaining repaired distances. Changes apply only to
 the planner and only in the specified edge direction. Batch overrides before asking
 for the next distance or path. Rebuild the planner if the graph topology changes.
+Reverse repair assumes associative addition. With floating-point distances, both
+planners use a zero heuristic. LPA* still repairs forward. D* Lite uses a cached
+forward Dijkstra search so costs accumulate in travel order. Moving the start or
+editing costs can require a fresh search. Use scaled integers for incremental reverse repair.
 Use the planner from one execution context and keep observation callbacks read-only.
 
 Anytime weighted A* starts with an integer heuristic multiplier. Keep the iterator to

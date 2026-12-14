@@ -46,8 +46,9 @@
             let reverseWeight: CostDefinition<ReversedGraphView<Self>, W> = weight.lifted(through: \.base)
             var tables: [LandmarkIndex<Self, W.Distance>.Table] = []
             var seen = Set<VertexDescriptor>()
-            for landmark in landmarks where seen.insert(landmark).inserted {
+            for landmark in landmarks {
                 if hasRunOut { break }
+                guard seen.insert(landmark).inserted else { continue }
                 let forward = shortestDistances(from: landmark, using: .dijkstra(weight: weight))
                 let backward = reverse.shortestDistances(from: landmark, using: .dijkstra(weight: reverseWeight))
                 tables.append(.init(landmark: landmark, forward: forward, backward: backward, ceiling: backward.values.max() ?? .zero))

@@ -15,6 +15,11 @@ struct WeakIncidenceGraph<Base: IncidenceGraph & VertexListGraph>: IncidenceGrap
         incoming = graph.incomingIncidencesForWeakTraversal()
     }
 
+    @inlinable init(_ graph: Base, directedVertices: [VertexDescriptor]) {
+        base = graph
+        incoming = graph.incomingIncidencesForWeakTraversal(over: directedVertices)
+    }
+
     @inlinable func outgoingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor> {
         let forward = base.outgoingEdges(of: vertex).lazy.compactMap { edge in
             base.destination(of: edge).map { (source: vertex, destination: $0, edge: edge) }

@@ -46,3 +46,17 @@ import Testing
         #expect(view.edgeCount == 4)
     }
 #endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func predecessorRootDoesNotAcquireIncomingCycleEdges() throws {
+        let graph = WeightedGraph<Int, UInt> {
+            (0, 1, 0)
+            (1, 0, 0)
+            (0, 2, 1)
+        }
+        let paths = graph.shortestPaths(from: 0, using: .dijkstra(weight: .value).recordingAllPredecessors())
+        let view = try #require(paths.predecessorSubgraph(to: 2, in: graph))
+        #expect(Set(view.vertices()) == [0, 2])
+        #expect(view.edgeCount == 1)
+    }
+#endif

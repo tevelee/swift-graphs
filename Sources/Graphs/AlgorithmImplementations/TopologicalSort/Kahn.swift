@@ -107,6 +107,21 @@
             return result
         }
 
+        @inlinable func readyGenerations(in graph: Graph) -> AlgorithmResults<[Vertex], Event> {
+            AlgorithmResults { observation in
+                var state = Generations(graph: graph, observation: observation)
+                let positions = VertexOrdering(orderedVertices: state.vertices).vertexPositions
+                return AnyIterator {
+                    guard let range = state.advance() else {
+                        if observation != nil { _ = state.remainingCycle() }
+                        return nil
+                    }
+                    // Successors may become ready in edge order. Match topologicalGenerations().
+                    return state.order[range].sorted { positions[$0, default: .max] < positions[$1, default: .max] }
+                }
+            }
+        }
+
         @usableFromInline struct Generations {
             @usableFromInline let graph: Graph
             @usableFromInline let observation: AlgorithmObservation<Event>?
@@ -151,8 +166,9 @@
             @inlinable var incomplete: Bool { order.count != vertices.count }
 
             @inlinable func remainingCycle() -> [Vertex] {
-                guard incomplete else { return [] }
+                guard incomplete, !graph.hasRunOut else { return [] }
                 let cycle = Kahn().cycle(among: vertices.filter { inDegree[$0] > 0 }, in: graph)
+                guard !graph.hasRunOut else { return [] }
                 observation?.receive(.cycleDetected(cycle))
                 return cycle
             }

@@ -9,7 +9,11 @@
             (5, 1, 4)
         }
         var repaired = [Int]()
-        let plan = graph.planner(from: 0, to: 2, using: .dStarLite(weight: .value, heuristic: { UInt(abs($0 - $1)) }).observing { repaired.append($0) })
+        let plan = graph.planner(
+            from: 0,
+            to: 2,
+            using: .dStarLite(weight: .value, heuristic: { UInt(abs($0 - $1)) }).observing(.vertexExamined) { repaired.append($0) }
+        )
         #expect(plan.distance() == 2)
         #expect(!repaired.contains(5))
         plan.moveStart(to: 5)

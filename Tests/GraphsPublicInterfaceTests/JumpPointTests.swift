@@ -31,7 +31,7 @@
     @Test func jumpsSkipCorridorExpansions() {
         let grid = GridGraph(width: 100, height: 1)
         var seen = [GridGraph.Vertex]()
-        let path = grid.shortestPath(from: .init(x: 0, y: 0), to: .init(x: 99, y: 0), using: .jumpPointSearch().observing { seen.append($0) })
+        let path = grid.shortestPath(from: .init(x: 0, y: 0), to: .init(x: 99, y: 0), using: .jumpPointSearch().observing(.vertexExamined) { seen.append($0) })
         #expect(path?.edges.count == 99)
         #expect(seen.count <= 2 && !seen.isEmpty)
     }

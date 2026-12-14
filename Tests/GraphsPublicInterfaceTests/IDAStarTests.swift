@@ -15,7 +15,7 @@
         let path = graph.shortestPath(
             from: 0,
             until: { $0 == 3 },
-            using: .idaStar(weight: .value, heuristic: .uniform(0)).observing { if $0 == 0 { contourStarts += 1 } }
+            using: .idaStar(weight: .value, heuristic: .uniform(0)).observing(.vertexExamined) { if $0 == 0 { contourStarts += 1 } }
         )
         #expect(path?.vertices == [0, 4, 3])
         #expect(contourStarts == 3)

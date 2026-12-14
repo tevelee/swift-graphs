@@ -1,4 +1,19 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    /// Progress of a route search or an incremental repair.
+    public enum RouteSearchEvent<Vertex>: VertexExaminedEvent {
+        /// The search examined this vertex. A vertex may be examined more than once.
+        case vertexExamined(Vertex)
+
+        /// Selects the examined vertex for an observation.
+        public static func examinedVertex(from event: Self) -> Vertex? {
+            switch event {
+                case .vertexExamined(let vertex): return vertex
+            }
+        }
+    }
+
+    extension RouteSearchEvent: Sendable where Vertex: Sendable {}
+
     extension ShortestPathAlgorithm {
         /// Finds a minimum-hop path by expanding the smaller of two complete BFS frontiers.
         public static func bidirectionalBFS<G>() -> Self where Self == BidirectionalBFS<G> { .init() }
@@ -18,7 +33,7 @@
     /// Observers receive each expanded vertex in forward or reverse search order.
     public struct BidirectionalBFS<G: BidirectionalGraph>: ShortestPathAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
-        public typealias Event = G.VertexDescriptor
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         typealias Vertex = G.VertexDescriptor
         typealias Edge = G.EdgeDescriptor
 
@@ -38,7 +53,8 @@
             ) -> Vertex? {
                 var next: [Vertex] = []
                 for vertex in frontier {
-                    observation?.receive(vertex)
+                    guard !graph.hasRunOut else { return nil }
+                    observation?.receive(.vertexExamined(vertex))
                     for edge in graph.outgoingEdges(of: vertex) {
                         guard let end = graph.destination(of: edge), discovered.insert(end).inserted else { continue }
                         parent[end] = edge
@@ -88,7 +104,7 @@
     /// bottleneck, so one best label per vertex suffices. Observers receive settled vertices.
     public struct BottleneckPath<G: IncidenceGraph, Weight: Comparable>: ShortestPathAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
-        public typealias Event = G.VertexDescriptor
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         let weight: CostDefinition<G, Weight>
         let maximize: Bool
 
@@ -113,7 +129,7 @@
             // The empty prefix has no bottleneck. This avoids numeric sentinels.
             var vertex = source
             while !graph.hasRunOut {
-                observation?.receive(vertex)
+                observation?.receive(.vertexExamined(vertex))
                 if vertex == destination {
                     return Path(from: source, to: destination, in: graph, predecessor: { parents[$0] })
                 }

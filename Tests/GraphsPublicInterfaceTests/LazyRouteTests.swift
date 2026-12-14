@@ -118,3 +118,17 @@ import Testing
     #expect(first.map(\.vertices) == Array(all.dropFirst(2)))
     #expect(second.map(\.vertices) == Array(all.dropFirst()))
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func rankedPathObserversComposeInAttachmentOrder() {
+        let graph = WeightedGraph<Int, UInt> { (0, 1, 1) }
+        var events: [String] = []
+        let strategy = Yen<WeightedGraph<Int, UInt>, UInt>(edgeWeight: .value)
+            .observing { _ in events.append("strategy") }
+        let paths = graph.allPaths(from: 0, to: 1, using: strategy)
+            .observing { _ in events.append("sequence") }
+        #expect(events.isEmpty)
+        #expect(Array(paths.prefix(1)).count == 1)
+        #expect(events == ["strategy", "sequence"])
+    }
+#endif

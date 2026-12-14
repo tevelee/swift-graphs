@@ -96,6 +96,11 @@ Include everything that can change future choices in the state and keep the rule
 stable across calls. To avoid recomputing transitions across queries, use
 `maze.memoized()` to cache rows by both location and state.
 
+When expanding a reversed graph, use `reversed.destination(of: edge)` in the
+transition. The original edge descriptor still describes its stored direction.
+On an undirected graph, the transition can allow a step in one direction and
+reject the return trip.
+
 Read `route.vertices.map(\.vertex)` for the original locations and
 `route.edges.map(\.edge)` for the original edges. Each step stores its expanded
 `source` and `destination`. Dijkstra and A* can read stored edge values with

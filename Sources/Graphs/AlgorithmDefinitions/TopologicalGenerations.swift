@@ -99,18 +99,7 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         /// A cycle leaves a partial schedule. Exhaustion reports a remaining cycle to observers.
         /// Use topologicalGenerationsResult() to validate the entire graph before executing any work.
         @inlinable public func readyGenerations() -> AlgorithmResults<[VertexDescriptor], Kahn<Self>.Event> {
-            AlgorithmResults { observation in
-                var state = Kahn<Self>.Generations(graph: self, observation: observation)
-                let positions = VertexOrdering(orderedVertices: state.vertices).vertexPositions
-                return AnyIterator {
-                    guard let range = state.advance() else {
-                        if observation != nil && !self.hasRunOut { _ = state.remainingCycle() }
-                        return nil
-                    }
-                    // Successors may become ready in edge order. Match topologicalGenerations().
-                    return state.order[range].sorted { positions[$0, default: .max] < positions[$1, default: .max] }
-                }
-            }
+            Kahn<Self>().readyGenerations(in: self)
         }
     }
 #endif

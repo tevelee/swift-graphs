@@ -12,7 +12,9 @@
         }
         let h = Heuristic<WeightedGraph<Int, UInt>, UInt> { vertex, _ in vertex == 3 ? 0 : 4 }
         var expanded = [Int]()
-        let results = graph.solutions(from: 0, to: 3, using: .anytimeAStar(weight: .value, heuristic: h, initialInflation: 4)).observing { expanded.append($0) }
+        let results = graph.solutions(from: 0, to: 3, using: .anytimeAStar(weight: .value, heuristic: h, initialInflation: 4)).observing(.vertexExamined) {
+            expanded.append($0)
+        }
         let iterator = results.makeIterator()
         #expect(expanded.isEmpty)
         let first = try #require(iterator.next())
@@ -41,5 +43,21 @@
         #expect(results.map(\.isOptimal) == [false, true])
         #expect(results.allSatisfy { $0.cost == 250 })
         #expect(Array(graph.solutions(from: 0, to: 3, using: .anytimeAStar(weight: .value, heuristic: .uniform(0)))).isEmpty)
+    }
+    @Test func routeObserversComposeOnDemand() {
+        let graph = WeightedGraph<Int, UInt> { (0, 1, 1) }
+        let anytime: AnytimeAStar<WeightedGraph<Int, UInt>, UInt> = .anytimeAStar(weight: .value, heuristic: .uniform(0))
+        let pareto: MultiObjectiveDijkstra<WeightedGraph<Int, UInt>, UInt> = .multiObjectiveDijkstra(minimizing: .value, .value)
+        var calls = [String]()
+        let solutions = graph.solutions(from: 0, to: 1, using: anytime.observing(.vertexExamined) { calls.append("inner \($0)") })
+            .observing(.vertexExamined) { calls.append("outer \($0)") }
+        let paths = graph.paretoPaths(from: 0, to: 1, using: pareto.observing(.vertexExamined) { calls.append("inner \($0)") })
+            .observing(.vertexExamined) { calls.append("outer \($0)") }
+        #expect(calls.isEmpty)
+        _ = solutions.makeIterator().next()
+        #expect(Array(calls.prefix(2)) == ["inner 0", "outer 0"])
+        calls.removeAll()
+        _ = paths.makeIterator().next()
+        #expect(Array(calls.prefix(2)) == ["inner 0", "outer 0"])
     }
 #endif

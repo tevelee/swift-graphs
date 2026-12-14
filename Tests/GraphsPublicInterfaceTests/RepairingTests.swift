@@ -10,8 +10,10 @@
         }
         let h = Heuristic<WeightedGraph<Int, UInt>, UInt> { v, _ in v == 2 ? 1 : 0 }
         var visits = [Int]()
-        let iterator = graph.solutions(from: 0, to: 3, using: .araStar(weight: .value, heuristic: h, initialInflation: 5)).observing { visits.append($0) }
-            .makeIterator()
+        let iterator = graph.solutions(from: 0, to: 3, using: .araStar(weight: .value, heuristic: h, initialInflation: 5)).observing(.vertexExamined) {
+            visits.append($0)
+        }
+        .makeIterator()
         #expect(visits.isEmpty)
         let first = try #require(iterator.next())
         #expect(first.cost == 14 && !first.isOptimal)

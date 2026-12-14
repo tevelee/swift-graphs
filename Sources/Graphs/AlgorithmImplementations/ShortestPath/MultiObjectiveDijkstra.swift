@@ -25,7 +25,7 @@
     /// Observers receive the vertex of each accepted label. A sum that overflows is skipped.
     public struct MultiObjectiveDijkstra<G: IncidenceGraph, W: NonnegativeWeight>: ParetoPathsAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
-        public typealias Event = G.VertexDescriptor
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         public typealias Distance = W.Distance
         let objectives: [CostDefinition<G, W>]
 
@@ -69,7 +69,7 @@
     public struct TypedMultiObjectiveDijkstra<G: IncidenceGraph, C: Comparable>: ParetoRouteAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
         public typealias Costs = C
-        public typealias Event = G.VertexDescriptor
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         let initial: C
         let extending: (C, G.EdgeDescriptor) -> C?
         let dominates: (C, C) -> Bool
@@ -79,15 +79,19 @@
         }
 
         /// Resumes until the next nondominated goal label.
-        public func paretoPaths(from source: Event, to destination: Event, in graph: G) -> AlgorithmResults<ParetoRoute<Event, G.EdgeDescriptor, C>, Event> {
+        public func paretoPaths(
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G
+        ) -> AlgorithmResults<ParetoRoute<G.VertexDescriptor, G.EdgeDescriptor, C>, Event> {
             routes(from: source, to: destination, in: graph, project: { $0 })
         }
         fileprivate func routes<Output>(
-            from source: Event,
-            to destination: Event,
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
             in graph: G,
             project: @escaping (C) -> Output
-        ) -> AlgorithmResults<ParetoRoute<Event, G.EdgeDescriptor, Output>, Event> {
+        ) -> AlgorithmResults<ParetoRoute<G.VertexDescriptor, G.EdgeDescriptor, Output>, Event> {
             AlgorithmResults { observation in
                 var queue = HeapFrontier<Label, C>()
                 var accepted: [G.VertexDescriptor: [C]] = [:]
@@ -100,7 +104,7 @@
                         // An accepted vector therefore never needs to be withdrawn.
                         if accepted[vertex]?.contains(where: { $0 == vector || dominates($0, vector) }) == true { continue }
                         accepted[vertex, default: []].append(vector)
-                        observation?.receive(vertex)
+                        observation?.receive(.vertexExamined(vertex))
                         if vertex == destination {
                             var steps: [(vertex: G.VertexDescriptor, edge: G.EdgeDescriptor)] = []
                             var cursor = label

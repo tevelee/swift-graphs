@@ -11,7 +11,7 @@
     /// Observers see each visit, including revisits in later contours.
     public struct IDAStar<G: IncidenceGraph, W: NonnegativeWeight>: ShortestPathUntilAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
-        public typealias Event = G.VertexDescriptor
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         let weight: CostDefinition<G, W>
         let heuristic: Heuristic<G, W.Distance>
 
@@ -32,7 +32,7 @@
                 var nextLimit: W.Distance?
                 var branch: Set<G.VertexDescriptor> = [source]
                 var steps: [(vertex: G.VertexDescriptor, edge: G.EdgeDescriptor)] = []
-                observation?.receive(source)
+                observation?.receive(.vertexExamined(source))
                 if condition(source) { return Path(from: source, following: steps) }
                 var stack = [Frame(edges: graph.outgoingEdges(of: source).makeIterator(), cost: .zero)]
                 while !stack.isEmpty {
@@ -52,7 +52,7 @@
                         continue
                     }
                     steps.append((vertex, edge))
-                    observation?.receive(vertex)
+                    observation?.receive(.vertexExamined(vertex))
                     if condition(vertex) { return graph.hasRunOut ? nil : Path(from: source, following: steps) }
                     branch.insert(vertex)
                     stack.append(Frame(edges: graph.outgoingEdges(of: vertex).makeIterator(), cost: cost))

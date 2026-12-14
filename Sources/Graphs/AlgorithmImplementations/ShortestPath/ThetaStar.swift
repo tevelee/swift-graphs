@@ -7,10 +7,10 @@
     /// Relaxes visible shortcuts while searching. This does not guarantee a globally shortest polyline.
     /// Use an orthogonal or eight-connected grid. Direction restrictions do not constrain visible shortcuts.
     public struct ThetaStar: WaypointAlgorithm {
-        public typealias Event = GridGraph.Vertex
-        let blocked: Set<Event>
+        public typealias Event = RouteSearchEvent<GridGraph.Vertex>
+        let blocked: Set<GridGraph.Vertex>
 
-        private func length(_ a: Event, _ b: Event) -> Double {
+        private func length(_ a: GridGraph.Vertex, _ b: GridGraph.Vertex) -> Double {
             let dx = Double(a.x - b.x)
             let dy = Double(a.y - b.y)
             return (dx * dx + dy * dy).squareRoot()
@@ -18,7 +18,7 @@
 
         // Compare the next horizontal and vertical cell boundary crossing times.
         // At an exact corner the segment touches both side cells.
-        private func visible(_ a: Event, _ b: Event) -> Bool {
+        private func visible(_ a: GridGraph.Vertex, _ b: GridGraph.Vertex) -> Bool {
             let dx = abs(b.x - a.x)
             let dy = abs(b.y - a.y)
             let sx = (b.x - a.x).signum()
@@ -43,20 +43,25 @@
         }
 
         /// Returns a sequence of mutually visible consecutive cell centers.
-        public func waypoints(from source: Event, to destination: Event, in graph: GridGraph, observation: AlgorithmObservation<Event>?) -> [Event]? {
+        public func waypoints(
+            from source: GridGraph.Vertex,
+            to destination: GridGraph.Vertex,
+            in graph: GridGraph,
+            observation: AlgorithmObservation<Event>?
+        ) -> [GridGraph.Vertex]? {
             let directions = Set(graph.allowedDirections)
             precondition(directions == Set(GridDirection.allCases) || directions == Set([.left, .right, .up, .down]))
             for vertex in [source, destination] {
                 guard vertex.isInside(width: graph.width, height: graph.height), !blocked.contains(vertex) else { return nil }
             }
-            var queue = HeapFrontier<Event, Double>()
-            var closed = Set<Event>()
+            var queue = HeapFrontier<GridGraph.Vertex, Double>()
+            var closed = Set<GridGraph.Vertex>()
             var parent = [source: source]
             var costs = [source: 0.0]
             queue.insert(source, at: length(source, destination))
             while let (v, _) = queue.pop() {
                 guard closed.insert(v).inserted, let previous = parent[v] else { continue }
-                observation?.receive(v)
+                observation?.receive(.vertexExamined(v))
                 if v == destination {
                     var route = [v]
                     var current = v

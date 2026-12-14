@@ -8,22 +8,33 @@
         }
     }
 
-    /// Forward incremental search. Observers see each repaired vertex.
+    /// Forward incremental search. Floating-point distances use a zero heuristic.
+    /// Observers see each repaired vertex.
     public struct LifelongPlanningAStar<G: BidirectionalGraph, W: NonnegativeWeight>: IncrementalPathAlgorithm
     where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
         public typealias Graph = G
-        public typealias Event = G.VertexDescriptor
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         let weight: CostDefinition<G, W>
-        let heuristic: ((Event, Event) -> W.Distance)?
+        let heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?
 
         /// Builds a session that reuses distances from the original start.
-        public func planner(from start: Event, to goal: Event, in graph: G, observation: AlgorithmObservation<Event>?) -> LifelongPlanningPlanner<G, W> {
+        public func planner(
+            from start: G.VertexDescriptor,
+            to goal: G.VertexDescriptor,
+            in graph: G,
+            observation: AlgorithmObservation<Event>?
+        ) -> LifelongPlanningPlanner<G, W> {
             // Reversing the graph makes the reverse repair engine propagate from the source.
-            let reverse = DStarLite<ReversedGraphView<G>, W>(
+            let reverse = DStarLitePlanner<ReversedGraphView<G>, W>(
+                start: goal,
+                goal: start,
+                graph: graph.reversed(),
                 weight: weight.lifted(through: \.base),
-                heuristic: heuristic.map { estimate in { goal, vertex in estimate(vertex, goal) } }
+                heuristic: heuristic.map { estimate in { goal, vertex in estimate(vertex, goal) } },
+                observation: observation,
+                accumulatingForward: true
             )
-            return LifelongPlanningPlanner(reverse.planner(from: goal, to: start, in: graph.reversed(), observation: observation))
+            return LifelongPlanningPlanner(reverse)
         }
     }
 

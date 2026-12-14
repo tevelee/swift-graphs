@@ -34,14 +34,14 @@
     // Existing vector strategies infer Distance from their method's return type.
     private struct ClientTradeOffs: ParetoPathsAlgorithm {
         typealias Graph = WeightedGraph<Int, UInt>
-        typealias Event = Int
-        func paretoPaths(from source: Int, to destination: Int, in graph: Graph) -> AlgorithmResults<ParetoPath<Int, Graph.EdgeDescriptor, UInt>, Int> {
+        typealias Event = RouteSearchEvent<Int>
+        func paretoPaths(from source: Int, to destination: Int, in graph: Graph) -> AlgorithmResults<ParetoPath<Int, Graph.EdgeDescriptor, UInt>, Event> {
             graph.paretoPaths(from: source, to: destination, using: .multiObjectiveDijkstra(minimizing: .value, .unit))
         }
     }
     @Test func clientTradeOffsInferDistanceThroughObservers() {
         let graph = WeightedGraph<Int, UInt> { (0, 1, 2) }
-        let routes = graph.paretoPaths(from: 0, to: 1, using: ClientTradeOffs().observing { _ in })
+        let routes = graph.paretoPaths(from: 0, to: 1, using: ClientTradeOffs().observing(.vertexExamined) { _ in })
         #expect(routes.map(\.costs) == [[UInt(2), UInt(1)]])
     }
 #endif

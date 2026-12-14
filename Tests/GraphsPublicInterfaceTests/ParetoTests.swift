@@ -18,7 +18,7 @@
         }
         let paths = graph.paretoPaths(from: 0, to: 2, using: .multiObjectiveDijkstra(minimizing: .value, fare))
         var events = [Int]()
-        let iterator = paths.observing { events.append($0) }.makeIterator()
+        let iterator = paths.observing(.vertexExamined) { events.append($0) }.makeIterator()
         #expect(events.isEmpty)
         #expect(iterator.next()?.costs == [5, 6])
         #expect(events.filter { $0 == 2 }.count == 1)
