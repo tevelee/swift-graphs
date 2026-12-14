@@ -88,7 +88,7 @@
                         observation?.receive(.distanceComputed(source: source, destination: vertex, distance: distance))
                     }
                 )
-                closeness[source] = distances.values.count == count ? Double(count - 1) / total : 0
+                closeness[source] = distances.values.count == count ? closenessScore(count: count, total: total) : 0
             }
             return CentralityResult(values: closeness)
         }

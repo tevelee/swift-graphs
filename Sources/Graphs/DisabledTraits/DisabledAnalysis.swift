@@ -9,6 +9,13 @@
     extension CentralityAlgorithm {
         public static func betweenness<Graph>(normalized: Bool = true) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         public static func closeness<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func harmonic<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func harmonic<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self where Self == DisabledAlgorithm<A.Graph, Never> {
+            disabledTrait()
+        }
+        public static func closeness<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self where Self == DisabledAlgorithm<A.Graph, Never> {
+            disabledTrait()
+        }
         public static func degree<Graph>(normalized: Bool = true) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         public static func eigenvector<Graph>(
             maxIterations: Int = 100,
@@ -67,6 +74,13 @@
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        public func eccentricities<A: ShortestDistancesAlgorithm>(using strategy: A) -> Eccentricities<VertexDescriptor, A.Distance>
+        where A.Graph == Self, A.Distance: Comparable { disabledTrait() }
+        public func eccentricity<D: Comparable>(of source: VertexDescriptor, using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
+            disabledTrait()
+        }
+        public func radius<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? { disabledTrait() }
+        public func diameter<D: Comparable>(using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? { disabledTrait() }
         public func centrality() -> CentralityResult<VertexDescriptor> { disabledTrait() }
         public func colorGraph() -> GraphColoring<VertexDescriptor, Int> { disabledTrait() }
     }
