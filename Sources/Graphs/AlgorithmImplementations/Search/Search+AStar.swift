@@ -82,6 +82,7 @@
         public let heuristic: Heuristic<Graph, HScore>
         public let calculateTotalCost: (Weight, HScore) -> FScore
 
+        @_disfavoredOverload
         @inlinable
         public init(
             edgeWeight: CostDefinition<Graph, EdgeWeight>,
@@ -107,7 +108,7 @@
                 calculateTotalCost: calculateTotalCost
             )
             search.configuration = configuration
-            return search.observing { event in observation?.receive(event) }
+            return .init(base: search, observation: observation)
         }
     }
 

@@ -47,7 +47,7 @@
             storingIn scores: inout some MutablePropertyMap<Base.Graph.VertexDescriptor, Double>,
             observation: AlgorithmObservation<Base.Event>?
         ) -> PageRankConvergence {
-            base.centrality(in: graph, storingIn: &scores, observation: self.observation.followed(by: observation))
+            base.centrality(in: graph, storingIn: &scores, observation: combinedObservation(observation))
         }
     }
 
