@@ -140,3 +140,29 @@ extension SingleSourceShortestPathAlgorithm {
         shortestPaths(from: source, in: graph, observation: nil).rooted(at: source)
     }
 }
+
+extension SingleSourceShortestPaths {
+    /// One closest finite match. Equal-cost matches may be returned in any order.
+    /// A reachable negative cycle invalidates all labels.
+    public func closestVertex(where matches: (Vertex) -> Bool) -> Vertex? {
+        var best: (vertex: Vertex, distance: Weight)?
+        guard !hasNegativeCycle else { return nil }
+        for (vertex, cost) in distances {
+            guard case .finite(let distance) = cost, matches(vertex) else { continue }
+            if let best, best.distance <= distance { continue }
+            best = (vertex, distance)
+        }
+        return best?.vertex
+    }
+
+    /// The least finite cost of reaching a matching vertex, if there is one.
+    public func shortestDistance(where matches: (Vertex) -> Bool) -> Weight? {
+        guard let vertex = closestVertex(where: matches), case .finite(let distance) = distances[vertex] else { return nil }
+        return distance
+    }
+
+    /// Reconstructs only the winning path from this saved source.
+    public func shortestPath(where matches: (Vertex) -> Bool, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+        closestVertex(where: matches).flatMap { path(to: $0, in: graph) }
+    }
+}

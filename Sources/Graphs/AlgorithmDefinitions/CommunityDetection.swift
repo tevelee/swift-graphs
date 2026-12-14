@@ -62,10 +62,13 @@ extension ObservedAlgorithm: CommunityDetectionAlgorithm where Base: CommunityDe
 /// Represents the result of a community detection algorithm.
 public struct CommunityDetectionResult<Vertex: Hashable> {
     /// The communities, where each inner array represents one community.
-    public let communities: [[Vertex]]
+    public var communities: [[Vertex]] { partition.groups }
+
+    /// The indexed groups shared by membership queries and quotient graphs.
+    public let partition: VertexPartition<Vertex>
 
     /// A mapping from each vertex to its community index.
-    public let vertexToCommunity: [Vertex: Int]
+    public var vertexToCommunity: [Vertex: Int] { partition.vertexToGroup }
 
     /// The modularity score of the detected communities.
     public let modularity: Double
@@ -77,28 +80,23 @@ public struct CommunityDetectionResult<Vertex: Hashable> {
 
     /// Creates a new result with the given communities.
     public init(communities: [[Vertex]], modularity: Double = 0.0) {
-        self.communities = communities
+        partition = VertexPartition(groups: communities)
         self.modularity = modularity
-        self.vertexToCommunity = Dictionary(groupIndices: communities)
     }
 
     /// Returns the community index for the given vertex.
     public func communityIndex(for vertex: Vertex) -> Int? {
-        vertexToCommunity[vertex]
+        partition.groupIndex(for: vertex)
     }
 
     /// Returns the community containing the given vertex.
     public func community(containing vertex: Vertex) -> [Vertex]? {
-        guard let index = communityIndex(for: vertex) else { return nil }
-        return communities[index]
+        partition.group(containing: vertex)
     }
 
     /// Returns whether two vertices are in the same community.
     public func areInSameCommunity(_ vertex1: Vertex, _ vertex2: Vertex) -> Bool {
-        guard let index1 = communityIndex(for: vertex1),
-            let index2 = communityIndex(for: vertex2)
-        else { return false }
-        return index1 == index2
+        partition.areInSameGroup(vertex1, vertex2)
     }
 }
 

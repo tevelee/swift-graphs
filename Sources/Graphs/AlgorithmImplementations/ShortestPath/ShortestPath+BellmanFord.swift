@@ -22,7 +22,24 @@
         }
     }
 
-    extension BellmanFordShortestPath: ShortestDistanceAlgorithm {
+    extension ShortestDistancesAlgorithm {
+        /// Copies the final finite labels into a distance map.
+        @_disfavoredOverload
+        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph, W: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<G, W>
+        ) -> Self where Self == BellmanFordShortestPath<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
+    }
+
+    extension ShortestPathsForAllPairsAlgorithm {
+        /// Configures repeated single-source searches with `allPairs()`.
+        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph, W: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<G, W>
+        ) -> BellmanFordShortestPath<G, W> where Self == RepeatedSingleSource<BellmanFordShortestPath<G, W>>, G.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
+
+    extension BellmanFordShortestPath: ShortestDistanceAlgorithm, ShortestDistancesAlgorithm, ShortestPathUntilAlgorithm {
         /// The cost accumulated along a route.
         public typealias Distance = Weight
     }

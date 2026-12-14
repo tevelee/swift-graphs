@@ -19,7 +19,22 @@
         }
     }
 
-    extension SPFAShortestPath: ShortestDistanceAlgorithm {
+    extension ShortestDistancesAlgorithm {
+        /// Copies the final finite labels into a distance map.
+        @_disfavoredOverload
+        public static func spfa<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<G, W>
+        ) -> Self where Self == SPFAShortestPath<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
+    }
+
+    extension ShortestPathsForAllPairsAlgorithm {
+        /// Configures repeated single-source searches with `allPairs()`.
+        public static func spfa<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<G, W>
+        ) -> SPFAShortestPath<G, W> where Self == RepeatedSingleSource<SPFAShortestPath<G, W>>, G.VertexDescriptor: Hashable { .init(weight: weight) }
+    }
+
+    extension SPFAShortestPath: ShortestDistanceAlgorithm, ShortestDistancesAlgorithm, ShortestPathUntilAlgorithm {
         /// The cost accumulated along a route.
         public typealias Distance = Weight
     }

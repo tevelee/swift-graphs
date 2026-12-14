@@ -5,7 +5,7 @@ extension IncidenceGraph {
     ///   - source: The starting vertex
     ///   - condition: A closure that determines when to stop searching
     ///   - algorithm: The shortest path algorithm to use
-    /// - Returns: The shortest path to the first vertex satisfying the condition, or `nil` if none exists
+    /// - Returns: The shortest path to a closest vertex satisfying the condition, or `nil` if none exists
     @inlinable
     public func shortestPath(
         from source: VertexDescriptor,
@@ -41,8 +41,8 @@ extension IncidenceGraph {
 
 /// A protocol for shortest path algorithms that search until a condition is met.
 ///
-/// These algorithms find the shortest path from a source vertex to the first vertex
-/// that satisfies a given condition, rather than searching to a specific destination.
+/// These algorithms find a shortest path to a matching vertex. Settling searches can
+/// stop on the first match. Signed searches must compare final distances.
 /// Since condition-based search is strictly more general than point-to-point search,
 /// this protocol inherits from ``ShortestPathAlgorithm`` and provides a default
 /// `from:to:` implementation that delegates to `from:until:`.
@@ -114,5 +114,19 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     @inlinable
     public func shortestPath(from source: VertexDescriptor, until isGoal: @escaping (VertexDescriptor) -> Bool) -> Path<VertexDescriptor, EdgeDescriptor>? {
         shortestPath(from: source, until: isGoal, using: .bfs())
+    }
+}
+
+extension ShortestPathUntilAlgorithm where Self: SingleSourceShortestPathAlgorithm {
+    /// Signed costs require comparing final labels before choosing a destination.
+    public func shortestPath(
+        from source: Graph.VertexDescriptor,
+        until condition: @escaping (Graph.VertexDescriptor) -> Bool,
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+        let row = shortestPaths(from: source, in: graph, observation: observation)
+        guard !graph.hasRunOut, let destination = row.closestVertex(where: condition) else { return nil }
+        return row.path(from: source, to: destination, in: graph)
     }
 }

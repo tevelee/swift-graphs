@@ -55,6 +55,18 @@ struct DeepGraphTests {
         }
     #endif
 
+    @Test func savedPredecessorsEnumerateDeepTiesOnASmallStack() async {
+        let lengths = await onSmallStack {
+            var (graph, vertices) = Self.path()
+            graph.addEdge(from: vertices[0], to: vertices[1])
+            let goal = vertices[Self.vertexCount - 1]
+            let saved = graph.shortestPaths(from: vertices[0], using: .bfs().recordingAllPredecessors())
+            let paths = saved.allPaths(to: goal, in: graph)
+            return paths.map { $0.vertices.count } + [graph.shortestPathCount(from: vertices[0], to: goal) ?? 0]
+        }
+        #expect(lengths == [Self.vertexCount, Self.vertexCount, 2])
+    }
+
     @Test func bipartiteChecksFollowLongPaths() async {
         let answers = await onSmallStack {
             let graph = Self.path().graph

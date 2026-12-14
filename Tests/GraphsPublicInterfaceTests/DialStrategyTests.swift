@@ -65,6 +65,31 @@ import Testing
             let dial = graph.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .value))
             let binary = graph.search(from: 0, using: .zeroOneBFS(weight: .value)).settledPaths()
             let nearest = graph.shortestDistances(fromAnyOf: [0, 1], using: .dijkstra(weight: .nonnegative(.value)))
+            var routes = Set<[Int]>()
+            if expected[2] < 3 {
+                if cost[0][2] == expected[2] { routes.insert([0, 2]) }
+                if cost[0][1] + cost[1][2] == expected[2] { routes.insert([0, 1, 2]) }
+            }
+            let viaBuckets = graph.allShortestPaths(from: 0, to: 2, using: .dial(maximumEdgeWeight: 1, weight: .value).recordingAllPredecessors())
+            let viaDeque = graph.allShortestPaths(from: 0, to: 2, using: .zeroOneBFS(weight: .value).recordingAllPredecessors())
+            #expect(Set(viaBuckets.map(\.vertices)) == routes)
+            #expect(Set(viaDeque.map(\.vertices)) == routes)
+            let saved = [
+                graph.shortestPaths(from: 0, using: .zeroOneBFS(weight: .value).recordingAllPredecessors()),
+                graph.shortestPaths(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .value).recordingAllPredecessors()),
+                graph.shortestPaths(from: 0, using: .dijkstra(weight: .nonnegative(.value)).recordingAllPredecessors()),
+                graph.shortestPaths(from: 0, using: .uniformCostSearch(weight: .nonnegative(.value)).recordingAllPredecessors()),
+            ]
+            for row in saved {
+                #expect(Set(row.allPaths(to: 2, in: graph).map(\.vertices)) == routes)
+                #expect(row.path(to: 2, in: graph).map { routes.contains($0.vertices) } ?? routes.isEmpty)
+                for v in [1, 2] {
+                    let parents = vertices.filter { u in
+                        u != v && expected[v] < 3 && expected[u] + cost[u][v] == expected[v]
+                    }
+                    #expect(row.predecessors[v, default: []].compactMap { graph.source(of: $0) }.sorted() == parents)
+                }
+            }
             for v in vertices {
                 let single = expected[v] < 3 ? expected[v] : nil
                 let either = min(expected[v], cost[1][v])

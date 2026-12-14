@@ -14,7 +14,7 @@
     let visits = roads.search(fromAnyOf: ["West", "East"], using: .dijkstra(weight: .value))
     let nearest = visits.settledPaths()
     precondition(nearest.distance(to: "School") == 4)
-    precondition(nearest.path(to: "School")?.vertices.first == "East")
+    precondition(nearest.origin(of: "School") == "East")
 
     let routes = roads.allShortestPaths(
         from: "East",
@@ -22,6 +22,12 @@
         using: .dijkstra(weight: .value).recordingAllPredecessors()
     )
     precondition(routes.count == 2)
+
+    let saved = roads.shortestPaths(from: "East", using: .dijkstra(weight: .value).recordingAllPredecessors())
+    precondition(saved.predecessors["Park"]?.count == 2)
+    precondition(saved.distance(to: "School") == .finite(4))
+    precondition(saved.path(to: "School", in: roads)?.source == "East")
+    precondition(saved.allPaths(to: "School", in: roads).count == 2)
 
     let minutes = WeightedGraph<String, Int> {
         ("East", "Bridge", 1)

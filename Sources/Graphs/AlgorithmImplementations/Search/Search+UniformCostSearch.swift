@@ -132,4 +132,85 @@
             .init(edgeWeight: weight)
         }
     }
+
+    extension UniformCostSearchAlgorithm: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph {
+        /// Saves only finalized visits, preserving the configured search limits.
+        public func shortestPaths(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
+            search(from: source, in: graph, observation: observation).savedPaths(from: source, distance: { $0 })
+        }
+    }
+
+    extension UniformCostSearchAlgorithm: ShortestDistancesAlgorithm {
+        /// Writes settled costs without retaining a separate predecessor tree.
+        public func shortestDistances<M: MutablePropertyMap<Graph.VertexDescriptor, Weight?>>(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            storingIn emptyMap: M,
+            observation: AlgorithmObservation<Event>?
+        ) -> M {
+            var result = emptyMap
+            for visit in search(from: source, in: graph, observation: observation) {
+                result[visit.currentVertex] = visit.settledDistance
+            }
+            return result
+        }
+    }
+
+    extension UniformCostSearchAlgorithm {
+        /// Keeps the configured rules and limits. Equal-cost arrivals must still be examined
+        /// after settlement, since zero-cost edges can add another optimal predecessor.
+        public func recordingAllPredecessors() -> BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight> {
+            var search = DijkstraSearch<Graph, EdgeWeight>(weight: edgeWeight)
+            search.configuration = configuration
+            return search.recordingAllPredecessors()
+        }
+    }
+
+    extension ShortestDistancesAlgorithm {
+        /// Configures uniform-cost search with the given edge costs.
+        @_disfavoredOverload
+        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
+        where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
+            .init(edgeWeight: weight)
+        }
+    }
+
+    extension SingleSourceShortestPathAlgorithm {
+        /// Configures uniform-cost search with the given edge costs.
+        @_disfavoredOverload
+        public static func uniformCostSearch<G: IncidenceGraph & VertexListGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
+        where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
+            .init(edgeWeight: weight)
+        }
+    }
+
+    extension ShortestPathsForAllPairsAlgorithm {
+        /// Configures uniform-cost search with the given edge costs.
+        public static func uniformCostSearch<G: IncidenceGraph & VertexListGraph, W: NonnegativeWeight>(
+            weight: CostDefinition<G, W>
+        ) -> UniformCostSearchAlgorithm<G, W>
+        where Self == RepeatedSingleSource<UniformCostSearchAlgorithm<G, W>>, G.VertexDescriptor: Hashable {
+            .init(edgeWeight: weight)
+        }
+    }
+
+    extension AllShortestPathsAlgorithm {
+        /// Configures uniform-cost search with the given edge costs.
+        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> UniformCostSearchAlgorithm<G, W>
+        where Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, W>, G.VertexDescriptor: Hashable {
+            .init(edgeWeight: weight)
+        }
+    }
+
+    extension AllShortestPathsUntilAlgorithm {
+        /// Configures uniform-cost search with the given edge costs.
+        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> UniformCostSearchAlgorithm<G, W>
+        where Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, W>, G.VertexDescriptor: Hashable {
+            .init(edgeWeight: weight)
+        }
+    }
 #endif

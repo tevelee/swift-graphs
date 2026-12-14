@@ -30,6 +30,10 @@
         @Test func everyVertexStartsAsEarlyAsItsPredecessorsAllow() throws {
             for graph in smallAcyclicGraphs(vertexCount: 4) {
                 let generations = try #require(graph.topologicalGenerations())
+                let order = graph.topologicalSort(using: .dfs())
+                #expect(order.generations(in: graph) == generations)
+                #expect(graph.topologicalGenerations(using: .dfs()) == generations)
+                #expect(graph.topologicalGenerations(using: .kahn()) == generations)
                 #expect(generations.flatMap { $0 }.sorted() == [0, 1, 2, 3])
                 for (index, generation) in generations.enumerated() {
                     for vertex in generation {
@@ -50,7 +54,24 @@
             #expect(Set(cycle) == ["Core", "UI"])
             #expect(graph.topologicalGenerationsResult() == .cycle(cycle))
             #expect(graph.topologicalGenerations() == nil)
+            let order = graph.topologicalSort(using: .dfs())
+            #expect(order.generationsResult(in: graph) == .cycle(order.cycleVertices))
+            #expect(order.transitiveReduction(in: graph) == nil)
             #expect(InlineGraph(edges: [(1, 1)]).topologicalGenerationsResult() == .cycle([1]))
         }
+    }
+#endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    @Test func savedReadyLayersDoNotExpandVerticesAgain() {
+        var reads = 0
+        let graph = LazyIncidenceGraph { (v: Int) -> [Int] in
+            reads += 1
+            return v == 0 ? [2, 1] : []
+        }.withVertices([0, 1, 2])
+        let order = graph.topologicalSort(using: .kahn())
+        let initialReads = reads
+        #expect(order.generations(in: graph) == [[0], [1, 2]])
+        #expect(reads == initialReads)
     }
 #endif

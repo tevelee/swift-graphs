@@ -27,7 +27,13 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         /// - Complexity: O(V + E).
         @inlinable
         public func topologicalGenerations() -> [[VertexDescriptor]]? {
-            guard case .generations(let batches) = topologicalGenerationsResult() else { return nil }
+            topologicalGenerations(using: .kahn())
+        }
+
+        /// Groups vertices in their earliest generation using the chosen sort.
+        @inlinable
+        public func topologicalGenerations(using algorithm: some TopologicalSortAlgorithm<Self>) -> [[VertexDescriptor]]? {
+            guard case .generations(let batches) = topologicalGenerationsResult(using: algorithm) else { return nil }
             return batches
         }
 
@@ -38,21 +44,49 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         /// - Complexity: O(V + E).
         @inlinable
         public func topologicalGenerationsResult() -> TopologicalGenerationsResult<VertexDescriptor> {
-            let order = topologicalSort(using: .kahn())
-            guard order.isValid else { return .cycle(order.cycleVertices) }
+            topologicalGenerationsResult(using: .kahn())
+        }
 
-            var generation = DictionaryPropertyMap<VertexDescriptor, Int>(defaultValue: 0)
+        /// Returns the generations or the cycle found by the chosen strategy.
+        @inlinable
+        public func topologicalGenerationsResult(using algorithm: some TopologicalSortAlgorithm<Self>) -> TopologicalGenerationsResult<VertexDescriptor> {
+            topologicalSort(using: algorithm).generationsResult(in: self)
+        }
+    }
+
+    extension TopologicalSortResult {
+        /// Groups this order using its original, unchanged graph. A cyclic order returns nil.
+        @inlinable
+        public func generations<G: IncidenceGraph & VertexListGraph>(in graph: G) -> [[Vertex]]? where G.VertexDescriptor == Vertex {
+            guard case .generations(let batches) = generationsResult(in: graph) else { return nil }
+            return batches
+        }
+
+        /// Reuses the cycle witness or ready queue boundaries saved by the sort.
+        /// Other valid orders determine earliest generations with one pass over the edges.
+        @inlinable
+        public func generationsResult<G: IncidenceGraph & VertexListGraph>(in graph: G) -> TopologicalGenerationsResult<Vertex>
+        where G.VertexDescriptor == Vertex {
+            guard isValid else { return .cycle(cycleVertices) }
+            var generation = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
             var count = 0
-            for vertex in order.sortedVertices {
-                let current = generation[vertex]
-                count = max(count, current + 1)
-                for successor in successors(of: vertex) {
-                    generation[successor] = max(generation[successor], current + 1)
+            if let generationEnds {
+                for end in generationEnds {
+                    let start = count == 0 ? 0 : generationEnds[count - 1]
+                    for vertex in sortedVertices[start ..< end] { generation[vertex] = count }
+                    count += 1
+                }
+            } else {
+                for vertex in sortedVertices {
+                    let current = generation[vertex]
+                    count = max(count, current + 1)
+                    for successor in graph.successors(of: vertex) {
+                        generation[successor] = max(generation[successor], current + 1)
+                    }
                 }
             }
-
-            var generations = [[VertexDescriptor]](repeating: [], count: count)
-            for vertex in vertices() { generations[generation[vertex]].append(vertex) }
+            var generations = [[Vertex]](repeating: [], count: count)
+            for vertex in graph.vertices() { generations[generation[vertex]].append(vertex) }
             return .generations(generations)
         }
     }

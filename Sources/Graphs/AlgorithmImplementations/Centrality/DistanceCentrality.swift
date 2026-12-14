@@ -1,0 +1,107 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    extension ShortestDistancesAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
+        /// Retain the capacity of one row while visiting sources in vertex order.
+        func forEachDistanceRow(
+            from sources: some Sequence<Graph.VertexDescriptor>,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?,
+            visit: (Graph.VertexDescriptor, [Graph.VertexDescriptor: Distance]) -> Void
+        ) {
+            var row = SparsePropertyMap<Graph.VertexDescriptor, Distance>()
+            for source in sources {
+                if graph.hasRunOut { return }
+                row.values.removeAll(keepingCapacity: true)
+                shortestDistances(from: source, in: graph, storingIn: &row, observation: observation)
+                if graph.hasRunOut { return }
+                visit(source, row.values)
+            }
+        }
+    }
+
+    /// Centrality measured using a distance strategy. Observers receive the underlying search events.
+    public struct DistanceCentrality<Base: ShortestDistancesAlgorithm>: CentralityAlgorithm
+    where Base.Graph: VertexListGraph, Base.Graph.VertexDescriptor: Hashable {
+        public typealias Graph = Base.Graph
+        public typealias Event = Base.Event
+        enum Measure { case closeness, harmonic }
+        let base: Base
+        let measure: Measure
+        let convert: (Base.Distance) -> Double
+
+        /// Computes outgoing distances once per vertex. A negative or nonfinite distance invalidates its score.
+        public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
+            var scores: [Graph.VertexDescriptor: Double] = [:]
+            let vertices = Array(graph.vertices())
+            base.forEachDistanceRow(from: vertices, in: graph, observation: observation) { source, row in
+                var total = 0.0
+                for vertex in vertices where vertex != source {
+                    guard let cost = row[vertex] else {
+                        if measure == .harmonic { continue }
+                        scores[source] = 0
+                        return
+                    }
+                    let value = convert(cost)
+                    guard value.isFinite && value >= 0 else {
+                        scores[source] = 0
+                        return
+                    }
+                    if value > 0 { total += measure == .harmonic ? 1 / value : value }
+                }
+                switch measure {
+                    case .closeness:
+                        if total.isFinite {
+                            scores[source] = closenessScore(count: vertices.count, total: total)
+                        } else {
+                            // Finite distances can overflow their sum. Rescale just that row
+                            // before taking the reciprocal of the mean.
+                            let scale = Double.greatestFiniteMagnitude
+                            let scaled = vertices.reduce(0.0) { sum, vertex in
+                                guard vertex != source, let cost = row[vertex] else { return sum }
+                                return sum + convert(cost) / scale
+                            }
+                            scores[source] = closenessScore(count: vertices.count, total: scaled) / scale
+                        }
+                    case .harmonic: scores[source] = total
+                }
+            }
+            return CentralityResult(values: scores)
+        }
+    }
+
+    @usableFromInline
+    func closenessScore(count: Int, total: Double) -> Double {
+        total > 0 ? Double(count - 1) / total : 0
+    }
+
+    extension CentralityAlgorithm {
+        /// Sums reciprocal hop counts to the other reachable vertices.
+        public static func harmonic<G: IncidenceGraph & VertexListGraph>() -> Self
+        where Self == DistanceCentrality<BFSSearch<G>>, G.VertexDescriptor: Hashable {
+            .harmonic(using: BFSSearch<G>())
+        }
+
+        /// Uses the supplied distances for closeness centrality. Returns zero for unreachable destinations or a zero total distance.
+        public static func closeness<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self
+        where Self == DistanceCentrality<A>, A.Distance: BinaryInteger, A.Graph: VertexListGraph, A.Graph.VertexDescriptor: Hashable {
+            .init(base: strategy, measure: .closeness, convert: { Double($0) })
+        }
+
+        /// Uses the supplied distances for closeness centrality. Returns zero for unreachable destinations or a zero total distance.
+        public static func closeness<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self
+        where Self == DistanceCentrality<A>, A.Distance: BinaryFloatingPoint, A.Graph: VertexListGraph, A.Graph.VertexDescriptor: Hashable {
+            .init(base: strategy, measure: .closeness, convert: { Double($0) })
+        }
+
+        /// Uses the supplied distances for harmonic centrality. Sums reciprocals of positive distances. Unreachable and zero-cost destinations contribute zero.
+        public static func harmonic<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self
+        where Self == DistanceCentrality<A>, A.Distance: BinaryInteger, A.Graph: VertexListGraph, A.Graph.VertexDescriptor: Hashable {
+            .init(base: strategy, measure: .harmonic, convert: { Double($0) })
+        }
+
+        /// Uses the supplied distances for harmonic centrality. Sums reciprocals of positive distances. Unreachable and zero-cost destinations contribute zero.
+        public static func harmonic<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self
+        where Self == DistanceCentrality<A>, A.Distance: BinaryFloatingPoint, A.Graph: VertexListGraph, A.Graph.VertexDescriptor: Hashable {
+            .init(base: strategy, measure: .harmonic, convert: { Double($0) })
+        }
+    }
+#endif

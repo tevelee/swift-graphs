@@ -64,7 +64,7 @@ The one-argument form of `allowingTraversal` also provides the edge and the curr
 
 ### Nearest sources and tied routes
 
-A school can be reached from two stations. Which station offers the fastest trip? Start BFS or Dijkstra with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept. Use `shortestDistances(fromAnyOf:using:)` when only the costs matter.
+A school can be reached from two stations. Which station offers the fastest trip? Start BFS, Dijkstra, Dial or 0–1 BFS with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept. For a single destination, use `shortestPath(fromAnyOf:to:using:)` or `shortestDistance(fromAnyOf:to:using:)`. For many destinations, read `origin(of:)` on the settled paths to identify the starting station without reconstructing the route. Pass an initially empty map to `shortestDistances(fromAnyOf:storingIn:using:)` to choose where to store the costs.
 
 @Snippet(path: "Graphs/Snippets/NearestStations")
 
@@ -72,11 +72,35 @@ A BFS rule can inspect `candidate.context.origin`. For example, only trips from 
 
 For every cheapest route from **one** station, apply `recordingAllPredecessors()` to Dijkstra. This preserves the configured traversal rules and cost limit. The search finishes the entire cheapest distance level because a zero-cost edge can add a route after the destination settles. An expansion budget that interrupts this level produces an empty result. Routes are vertex-simple, and parallel edges count separately.
 
+When several destinations matter, pass the same strategy to `shortestPaths(from:using:)`. The ordinary result keeps one predecessor per reached vertex. With `recordingAllPredecessors()`, a ``ShortestPathsWithAllPredecessors`` result keeps an array of incoming edges per reached vertex except the source. It stores O(V + E) data and creates paths only when you request them.
+
+```swift
+let saved = roads.shortestPaths(from: "East", using: .dijkstra(weight: .value).recordingAllPredecessors())
+let arrivals = saved.predecessors["Park", default: []]
+let trip = saved.path(to: "School", in: roads)
+let alternatives = saved.allPaths(to: "School", in: roads)
+```
+
+Keep the original graph unchanged. The first predecessor chain gives one path. To find all routes, the result follows every optimal incoming edge and skips vertices already on that branch. This matters when zero-cost edges form a cycle. Enumerating all paths can take exponential time.
+
+An interrupted search has `isComplete == false` and empty maps. A completed search reports `.infinite` for listed vertices it could not reach under the chosen traversal rules and cost limit.
+
+BFS, uniform-cost search, Dial and 0–1 BFS also support `recordingAllPredecessors()`. Tied routes can be numerous. To count the routes with the fewest hops, BFS adds counts from the previous level without building the paths.
+
+```swift
+let trips = routes.allShortestPaths(from: depot, to: school, using: .bfs().recordingAllPredecessors())
+let count = routes.shortestPathCount(from: depot, to: school, using: .bfs())
+```
+
+BFS combines all routes that reach a vertex at the same depth. Use endpoint rules such as `allowing` or `excluding`, a `withinHops` limit, or `filterEdges` on the graph. The single-candidate form of `allowingTraversal` can inspect one particular predecessor chain. With this form, counting returns `nil`, enumeration returns no paths and saved ties report `isComplete == false`. For a rule such as “visit the station before the school”, include whether the route has visited the station in the vertex descriptor.
+
+Choose a count type large enough for intermediate levels. A result of zero means the school is unreachable. A search budget that prevents finishing the preceding level produces `nil`.
+
 For costs of zero or one, `.zeroOneBFS(weight:)` uses a deque. For larger bounded integers, `.dial(maximumEdgeWeight:weight:)` uses a circular array of buckets. Both accept `Int` costs and require all distances to fit in `Int`. Both support lazy visits, resumable paths, goal queries and complete trees. As with BFS and Dijkstra, use `settledPaths()` on uniform-cost search to share work between destinations.
 
 ### Signed route costs
 
-Bellman–Ford and SPFA accept `shortestDistance(from:until:using:)`. Each completes the single-source search before choosing the cheapest matching destination. A reachable negative cycle invalidates the result.
+Bellman–Ford and SPFA accept `shortestDistance(from:until:using:)`, `shortestPath(from:until:using:)` and `shortestDistances(from:using:)`. Each completes the single-source search before choosing the cheapest matching destination. A reachable negative cycle invalidates the result.
 
 With the Connectivity trait, use `.dag(weight:)` for a signed route when the part of the graph between the endpoints is acyclic. The same strategy can minimize or maximize travel time in topological order.
 
@@ -114,6 +138,17 @@ let stations = fewestRides.path(to: school, in: routes)?.vertices
 let saved = routes.shortestPaths(from: depot, using: .dijkstra(weight: .nonnegative(travelTime)))
 let route = saved.path(to: school, in: routes)
 ```
+
+A saved all-pairs table can supply a single-source tree. Read as many rows as needed while the original graph stays unchanged. A missing row returns `nil`.
+
+```swift
+let table = routes.shortestPathsForAllPairs(using: .bfs().allPairs())
+let trips = table.shortestPaths(from: depot)
+let stop = trips?.closestVertex(where: isStation)
+let tree = trips?.bound(to: routes).tree()
+```
+
+The same `allPairs()` adapter works with Dijkstra, uniform-cost search, Dial, 0–1 BFS, Bellman–Ford and SPFA. It runs once per source. Reusing the table avoids repeating those searches.
 
 ### Dijkstra's Algorithm
 
@@ -598,6 +633,15 @@ let sccs = graph.stronglyConnectedComponents(using: .kosaraju())
 - Performance difference negligible
 
 ### Condensation
+
+Once you know the strongly connected components, reuse their indices and members. A quotient keeps one edge per ordered pair of groups and stores all original crossing edges on it. The quotient of another partition, such as a set of communities, can still contain cycles.
+
+```swift
+let components = imports.stronglyConnectedComponents(using: .tarjan())
+let condensed = components.condensation(in: imports)
+let communities = imports.detectCommunities()
+let network = imports.quotient(by: communities.partition)
+```
 
 **Best for:** Working with a graph that has cycles as if it had none
 
@@ -1110,6 +1154,14 @@ a cycle, in which case you can reduce its `condensation()`.
 
 - **Time Complexity:** O(V × (V + E)) in the worst case
 
+Both operations accept `using: .kahn()` or `using: .dfs()`. When you need the order as well, keep it and reuse it with the original graph. Kahn records the ready batches during sorting, so reading generations needs no additional edge scan.
+
+```swift
+let order = modules.topologicalSort(using: .kahn())
+let batches = order.generations(in: modules)
+let essential = order.transitiveReduction(in: modules)
+```
+
 ### Counting Paths
 
 **Best for:** Measuring how many ways lead from one vertex to another
@@ -1563,6 +1615,22 @@ let centrality = graph.centrality(using: .closeness())
 - Epidemic modeling
 - Finding central hubs
 - Average reachability analysis
+
+### Centrality from travel costs
+
+Use the Analysis trait to compare outgoing distances. The default `.closeness()` counts hops. For travel times, supply a complete distance strategy. The following example also uses the Pathfinding trait.
+
+```swift
+let closeness = roads.centrality(using: .closeness(using: .dijkstra(weight: .value)))
+let harmonic = roads.centrality(using: .harmonic(using: .bfs()))
+let reach = roads.eccentricities(using: .dijkstra(weight: .value))
+let radius = reach.radius
+let diameter = reach.diameter
+```
+
+Closeness is the reciprocal of the mean distance to the other vertices. A missing destination or a zero total gives zero. Harmonic centrality sums reciprocals of positive distances. Unreachable and zero-cost destinations contribute zero. Use nonnegative finite distances for both measures.
+
+Eccentricity is the greatest outgoing distance. It is infinite if any destination is unreachable. The radius is the smallest eccentricity and the diameter is the largest. Read both from one result to share the searches. Empty graphs have neither.
 
 ### Eigenvector Centrality
 

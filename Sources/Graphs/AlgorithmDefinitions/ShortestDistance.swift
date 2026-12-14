@@ -61,12 +61,7 @@ extension ShortestDistanceAlgorithm where Self: SingleSourceShortestPathAlgorith
         observation: AlgorithmObservation<Event>?
     ) -> Distance? {
         let row = shortestPaths(from: source, in: graph, observation: observation)
-        guard !row.hasNegativeCycle, !graph.hasRunOut else { return nil }
-        var best: Distance?
-        for (vertex, cost) in row.distances {
-            guard case .finite(let distance) = cost, isGoal(vertex) else { continue }
-            best = best.map { min($0, distance) } ?? distance
-        }
-        return best
+        guard !graph.hasRunOut else { return nil }
+        return row.shortestDistance(where: isGoal)
     }
 }

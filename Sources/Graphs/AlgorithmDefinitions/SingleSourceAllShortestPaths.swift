@@ -1,0 +1,75 @@
+/// A strategy that can retain every optimal incoming edge from one source.
+/// A goal query may stop after the closest matching distance level.
+public protocol SingleSourceAllShortestPathsAlgorithm<Graph, Weight>: AllShortestPathsAlgorithm
+where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
+    /// Saves distances and predecessor edges without enumerating paths.
+    func shortestPaths(
+        from source: Graph.VertexDescriptor,
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> ShortestPathsWithAllPredecessors<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight>
+}
+
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Runs one complete search. Use `recordingAllPredecessors()` to retain ties.
+    public func shortestPaths<W: AdditiveArithmetic & Comparable>(
+        from source: VertexDescriptor,
+        using algorithm: some SingleSourceAllShortestPathsAlgorithm<Self, W>
+    ) -> ShortestPathsWithAllPredecessors<VertexDescriptor, EdgeDescriptor, W> {
+        algorithm.shortestPaths(from: source, in: self, observation: nil)
+    }
+}
+
+extension ObservedAlgorithm: SingleSourceAllShortestPathsAlgorithm where Base: SingleSourceAllShortestPathsAlgorithm {
+    /// Forwards observations while collecting labels. Reading the result does not repeat the search.
+    public func shortestPaths(
+        from source: Base.Graph.VertexDescriptor,
+        in graph: Base.Graph,
+        observation: AlgorithmObservation<Base.Event>?
+    ) -> ShortestPathsWithAllPredecessors<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Weight> {
+        withObservation(observation) { base, combined in base.shortestPaths(from: source, in: graph, observation: combined) }
+    }
+}
+
+/// A saved source row with every equally cheap incoming edge. Storage is O(V + E)
+/// even when the number of minimum-cost routes is exponential.
+public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: AdditiveArithmetic & Comparable> {
+    /// The starting vertex shared by all routes.
+    public let source: Vertex
+    /// Listed unreachable vertices have infinite distance.
+    public let distances: [Vertex: Cost<Weight>]
+    /// Optimal incoming edges in discovery order. Parallel edges remain distinct.
+    /// The root has no predecessor. Zero-cost ties can form cycles among other vertices.
+    public let predecessors: [Vertex: [Edge]]
+    /// False if a budget or cancellation interrupted collection. Both maps are then empty.
+    public let isComplete: Bool
+
+    /// Creates a saved result. For each reached non-root vertex, the first incoming
+    /// edge must belong to a predecessor tree rooted at the source.
+    public init(source: Vertex, distances: [Vertex: Cost<Weight>], predecessors: [Vertex: [Edge]], isComplete: Bool = true) {
+        self.source = source
+        self.isComplete = isComplete
+        self.distances = isComplete ? distances : [:]
+        self.predecessors = isComplete ? predecessors : [:]
+    }
+
+    /// Returns nil for a missing label, including an interrupted search.
+    public func distance(to vertex: Vertex) -> Cost<Weight>? { distances[vertex] }
+
+    /// Follows the first optimal predecessor at each step in the original, unchanged graph.
+    public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+        guard case .finite = distances[destination] else { return nil }
+        return Path(from: source, to: destination, in: graph, limit: predecessors.count) { predecessors[$0]?.first }
+    }
+
+    /// Enumerates only the requested destination's vertex-simple routes in the original graph.
+    /// Parallel edges can give multiple paths with the same vertex sequence.
+    public func allPaths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Path<Vertex, Edge>] {
+        guard case .finite = distances[destination] else { return [] }
+        var paths: [Path<Vertex, Edge>] = []
+        graph.enumeratePaths(from: source, to: destination, predecessors: predecessors) { paths.append($0) }
+        return paths
+    }
+}
+
+extension ShortestPathsWithAllPredecessors: Sendable where Vertex: Sendable, Edge: Sendable, Weight: Sendable {}

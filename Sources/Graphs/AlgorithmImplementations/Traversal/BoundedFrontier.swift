@@ -46,9 +46,12 @@
             distances: inout Map,
             weight: (G.EdgeDescriptor) -> Int,
             observation: AlgorithmObservation<DialShortestDistances<G>.Event>?,
-            predecessor: (Vertex, G.EdgeDescriptor) -> Void
+            until maximumDistance: Int? = nil,
+            tied: (Vertex, Vertex, G.EdgeDescriptor) -> Void = { _, _, _ in },
+            predecessor: (Vertex, Vertex, G.EdgeDescriptor) -> Void
         ) -> (vertex: Vertex, distance: Int)? where G.VertexDescriptor == Vertex {
             guard !graph.hasRunOut, let entry = next(in: distances) else { return nil }
+            if let maximumDistance, entry.distance > maximumDistance { return nil }
             observation?.receive(.vertexExamined(entry.vertex))
             let limit = maximum
             relax(
@@ -61,10 +64,10 @@
                     return entry.distance + cost
                 },
                 improved: { edge, next, cost in
-                    predecessor(next, edge)
+                    predecessor(entry.vertex, next, edge)
                     observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
                 },
-                unchanged: { _, _, _ in }
+                unchanged: { edge, next, equal in if equal { tied(entry.vertex, next, edge) } }
             )
             return entry
         }

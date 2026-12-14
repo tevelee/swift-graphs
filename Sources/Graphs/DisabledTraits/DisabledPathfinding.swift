@@ -92,6 +92,15 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension ShortestDistancesAlgorithm {
+        public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func spfa<Graph, Weight: AdditiveArithmetic>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
         public static func zeroOneBFS<G: IncidenceGraph>(
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
@@ -148,6 +157,9 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension SingleSourceShortestPathAlgorithm {
+        public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
         public static func dial<G: IncidenceGraph>(
             maximumEdgeWeight: Int,
             weight: CostDefinition<G, Int>
@@ -175,16 +187,31 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension ShortestPathsForAllPairsAlgorithm {
-        public static func dial<G: IncidenceGraph>(
+        public static func bellmanFord<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> DisabledAlgorithm<Graph, Weight> where Self == RepeatedSingleSource<DisabledAlgorithm<Graph, Weight>>, Graph.VertexDescriptor: Hashable {
+            disabledTrait()
+        }
+        public static func spfa<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> DisabledAlgorithm<Graph, Weight> where Self == RepeatedSingleSource<DisabledAlgorithm<Graph, Weight>>, Graph.VertexDescriptor: Hashable {
+            disabledTrait()
+        }
+        public static func uniformCostSearch<Graph: IncidenceGraph & VertexListGraph, Weight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> DisabledAlgorithm<Graph, Weight.Distance>
+        where Self == RepeatedSingleSource<DisabledAlgorithm<Graph, Weight.Distance>>, Graph.VertexDescriptor: Hashable { disabledTrait() }
+        public static func dial<G: IncidenceGraph & VertexListGraph>(
             maximumEdgeWeight: Int,
             weight: CostDefinition<G, Int>
-        ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
-        public static func zeroOneBFS<G: IncidenceGraph>(
+        ) -> DisabledAlgorithm<G, Int> where Self == RepeatedSingleSource<DisabledAlgorithm<G, Int>>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func zeroOneBFS<G: IncidenceGraph & VertexListGraph>(
             weight: CostDefinition<G, Int>
-        ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
+        ) -> DisabledAlgorithm<G, Int> where Self == RepeatedSingleSource<DisabledAlgorithm<G, Int>>, G.VertexDescriptor: Hashable { disabledTrait() }
         public static func dijkstra<Graph: IncidenceGraph & VertexListGraph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
+        ) -> DisabledAlgorithm<Graph, Weight.Distance>
+        where Self == RepeatedSingleSource<DisabledAlgorithm<Graph, Weight.Distance>>, Graph.VertexDescriptor: Hashable { disabledTrait() }
         public static func floydWarshall<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
@@ -205,6 +232,42 @@
             to destination: Graph.VertexDescriptor,
             using distance: DistanceAlgorithm<Graph.VertexDescriptor, EstimatedCost>
         ) -> Self { disabledTrait() }
+    }
+
+    extension DisabledAlgorithm: SingleSourceAllShortestPathsAlgorithm
+    where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
+        public func shortestPaths(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> ShortestPathsWithAllPredecessors<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
+    }
+
+    extension DisabledAlgorithm: AllShortestPathsAlgorithm, AllShortestPathsUntilAlgorithm
+    where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
+        public func allShortestPaths(
+            from source: Graph.VertexDescriptor,
+            until condition: @escaping (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension DisabledAlgorithm {
+        public func recordingAllPredecessors() -> Self { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension AllShortestPathsAlgorithm {
+        public static func dial<G: IncidenceGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
+        where Self == DisabledAlgorithm<G, W.Distance>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
+        where Self == DisabledAlgorithm<G, W.Distance>, G.VertexDescriptor: Hashable { disabledTrait() }
     }
 
     // MARK: - Searches

@@ -36,3 +36,66 @@ import Testing
         #expect(closest.count == 6)
     }
 #endif
+
+@Test func minimumHopCountsAndEnumerationShareAllowedEdges() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (2, 3), (1, 3), (1, 3), (2, 4), (3, 1)])
+    let routes = graph.allShortestPaths(from: 0, to: 3, using: .bfs().recordingAllPredecessors())
+    #expect(routes.count == 3)
+    #expect(graph.shortestPathCount(from: 0, to: 3, using: .bfs()) == 3)
+    #expect(graph.shortestPathCount(from: 0, to: 3, as: UInt.self) == 3)
+    #expect(graph.shortestPathCount(from: 0, to: 3, using: .bfs().stoppingAfterExpanding(2)) == nil)
+    #expect(graph.shortestPathCount(from: 0, to: 0) == 1)
+    #expect(graph.shortestPathCount(from: 3, to: 0) == 0)
+    #expect(graph.allShortestPaths(from: 0, until: { $0 == 3 || $0 == 4 }, using: .bfs().recordingAllPredecessors()).count == 4)
+    let restricted = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal { from, to in from != 2 || to != 3 }
+    #expect(graph.allShortestPaths(from: 0, to: 3, using: restricted.recordingAllPredecessors()).count == 2)
+    #expect(graph.shortestPathCount(from: 0, to: 3, using: restricted) == 2)
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func boundedPredecessorsRetainZeroCostTiesAndParallelEdges() {
+        let graph = WeightedGraph<Int, Int> {
+            (0, 1, 1)
+            (0, 2, 1)
+            (2, 1, 0)
+            (1, 2, 0)
+            (0, 1, 1)
+        }
+        let routes = graph.allShortestPaths(from: 0, to: 1, using: .dial(maximumEdgeWeight: 1, weight: .value).recordingAllPredecessors())
+        #expect(routes.count == 3)
+        let goals = graph.allShortestPaths(from: 0, until: { $0 == 1 || $0 == 2 }, using: .zeroOneBFS(weight: .value).recordingAllPredecessors())
+        #expect(goals.count == 6)
+        #expect(graph.allShortestPaths(from: 0, to: 0, using: .zeroOneBFS(weight: .value).recordingAllPredecessors()).count == 1)
+    }
+#endif
+
+@Test func countsOnlyExpandTheLayersBeforeTheDestination() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (2, 3), (1, 3), (3, 4)])
+    var observed = [Int]()
+    let count = graph.shortestPathCount(from: 0, to: 3, using: .bfs().observing(.vertexExamined) { observed.append($0) })
+    #expect(count == 2)
+    #expect(Set(observed) == [0, 1, 2])
+}
+
+@Test(arguments: [false, true])
+func tiedBFSRejectsPoliciesThatCanDistinguishPathsToOneVertex(reversed: Bool) {
+    let graph = InlineGraph(edges: [(0, reversed ? 2 : 1), (0, reversed ? 1 : 2), (1, 3), (2, 3), (3, 4)])
+    let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(3).allowingTraversal { step in
+        step.to != 4 || step.context.vertices(in: graph).contains(1)
+    }.excluding([5])
+    #expect(graph.shortestPathCount(from: 0, to: 4, using: bfs) == nil)
+    #expect(graph.allShortestPaths(from: 0, to: 4, using: bfs.recordingAllPredecessors()).isEmpty)
+    let saved = graph.shortestPaths(from: 0, using: bfs.recordingAllPredecessors())
+    #expect(!saved.isComplete && saved.distances.isEmpty && saved.predecessors.isEmpty)
+    let limited = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().excluding([5]).withinHops(3).allowing { _, _ in true }
+    #expect(graph.shortestPathCount(from: 0, to: 4, using: limited) == 2)
+}
+
+@Test func tiedBFSChecksTheWholeGoalLayerWithinItsBudget() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4), (3, 5)])
+    let strategy = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(3)
+    let goals = graph.allShortestPaths(from: 0, until: { $0 >= 3 }, using: strategy.recordingAllPredecessors())
+    #expect(Set(goals.map(\.vertices)) == [[0, 1, 3], [0, 2, 3], [0, 2, 4]])
+    #expect(graph.shortestPathCount(from: 0, to: 3, using: strategy) == 2)
+    #expect(graph.shortestPathCount(from: 0, to: 5, using: strategy) == nil)
+}

@@ -35,6 +35,11 @@
         @Test func reductionIsTheSmallestGraphWithTheSameReachability() throws {
             for graph in smallAcyclicGraphs(vertexCount: 5) {
                 let reduced = try #require(graph.transitiveReduction())
+                let order = graph.topologicalSort(using: .dfs())
+                let cached = try #require(order.transitiveReduction(in: graph))
+                let chosen = try #require(graph.transitiveReduction(using: .dfs()))
+                #expect(Set(cached.edges()) == Set(reduced.edges()))
+                #expect(Set(chosen.edges()) == Set(reduced.edges()))
                 for vertex in 0 ..< 5 {
                     #expect(reduced.reachableVertices(from: vertex) == graph.reachableVertices(from: vertex), "\(graph.edges())")
                 }

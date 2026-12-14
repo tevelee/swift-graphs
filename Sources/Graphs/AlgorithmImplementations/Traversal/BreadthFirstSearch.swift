@@ -348,17 +348,49 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             return nil
         }
 
+        /// The queue holds one complete layer at each boundary. An interrupted
+        /// expansion cannot establish every predecessor of the next layer.
+        mutating func closestGoals(
+            matching condition: ((Vertex) -> Bool)?,
+            onVisit: (Result) -> Void,
+            onNextLevelEdge: (Vertex, Vertex, Edge) -> Void
+        ) -> [Vertex]? {
+            while !queue.isEmpty {
+                if let condition {
+                    var goals: [Vertex] = []
+                    for vertex in queue {
+                        guard !graph.hasRunOut else { return nil }
+                        if condition(vertex) { goals.append(vertex) }
+                    }
+                    if !goals.isEmpty { return graph.hasRunOut ? nil : goals }
+                }
+                for _ in 0 ..< queue.count {
+                    guard discoveryCount != discoveryLimit,
+                        let visit = advance(recordingTies: true, onNextLevelEdge: onNextLevelEdge),
+                        discoveryCount != discoveryLimit, !graph.hasRunOut
+                    else { return nil }
+                    onVisit(visit)
+                }
+            }
+            return []
+        }
+
         /// Gets the next result from the search.
         ///
         /// - Returns: The next result, or `nil` if the search is complete.
         @inlinable
         public mutating func next() -> Result? {
+            advance(recordingTies: false, onNextLevelEdge: { _, _, _ in })
+        }
+
+        @inlinable
+        mutating func advance(recordingTies: Bool, onNextLevelEdge: (Vertex, Vertex, Edge) -> Void) -> Result? {
             while !graph.hasRunOut, discoveryLimit != 0, expansions.take(), let current = queue.dequeue() {
                 let origin = pendingOrigins?.popFirst() ?? origins?[current] ?? source
                 if let forest = discoveries.forest {
                     discoveries.vertices = forest.rows[origin]!
                 }
-                expand(current, from: origin)
+                expand(current, from: origin, recordingTies: recordingTies, onNextLevelEdge: onNextLevelEdge)
                 if discoveries.forest != nil {
                     discoveries.forest?.rows[origin] = discoveries.vertices
                     guard discoveries.forest?.winners[current] == origin else { continue }
@@ -368,7 +400,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             return nil
         }
 
-        @inlinable mutating func expand(_ current: Vertex, from origin: Vertex) {
+        @inlinable mutating func expand(_ current: Vertex, from origin: Vertex, recordingTies: Bool, onNextLevelEdge: (Vertex, Vertex, Edge) -> Void) {
             observation?.receive(.vertexExamined(current))
 
             var currentDiscovery = discoveries.vertices[current]!
@@ -381,17 +413,21 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
                     let destinationColor: Color = discoveries.vertices[destination]?.color ?? .white
 
+                    if destinationColor == .white || (recordingTies && discoveries.vertices[destination]?.depth == nextDepth) {
+                        let allowed =
+                            shouldTraverse?(
+                                .init(
+                                    from: current,
+                                    to: destination,
+                                    via: edge,
+                                    context: Result(source: origin, currentVertex: current, discoveries: discoveries)
+                                )
+                            ) ?? true
+                        if allowed { onNextLevelEdge(current, destination, edge) } else if destinationColor == .white { continue }
+                    }
                     switch destinationColor {
                         case .white:
                             // Tree edge - first time discovering this vertex
-                            if let shouldTraverse {
-                                let context = Result(
-                                    source: origin,
-                                    currentVertex: current,
-                                    discoveries: discoveries
-                                )
-                                guard shouldTraverse(.init(from: current, to: destination, via: edge, context: context)) else { continue }
-                            }
                             recordDiscovery(destination, from: origin)
                             discoveries.vertices[destination] = Discovery(depth: nextDepth, predecessor: edge)
                             observation?.receive(.vertexDiscovered(destination))

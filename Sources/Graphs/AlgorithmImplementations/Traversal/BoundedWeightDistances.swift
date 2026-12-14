@@ -148,7 +148,7 @@
             var frontier = BoundedFrontier<Graph.VertexDescriptor>(maximum: maximumEdgeWeight, useDeque: useDeque)
             distances[source] = 0
             frontier.insert(source, at: 0)
-            while frontier.advance(in: graph, distances: &distances, weight: weight, observation: observation, predecessor: { _, _ in }) != nil {}
+            while frontier.advance(in: graph, distances: &distances, weight: weight, observation: observation, predecessor: { _, _, _ in }) != nil {}
         }
     }
 

@@ -21,7 +21,9 @@
         @Test func keysMatchTheComponentsOfTheChosenAlgorithm() {
             let graph = InlineGraph(edges: [("a", "b"), ("b", "a"), ("b", "c"), ("d", "c")])
             let components = graph.stronglyConnectedComponents(using: .tarjan())
-            let clusters = graph.condensation(using: .tarjan())
+            let clusters = components.condensation(in: graph)
+            let direct = graph.condensation(using: .tarjan())
+            #expect(clusters.vertices().map { clusters[$0] } == direct.vertices().map { direct[$0] })
             #expect(clusters.vertices().map { clusters[$0] } == components.components)
         }
 

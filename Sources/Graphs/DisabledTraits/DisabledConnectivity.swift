@@ -56,6 +56,10 @@
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         public func connectedComponents() -> ConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
         public func topologicalSort() -> TopologicalSortResult<VertexDescriptor> { disabledTrait() }
+        public func topologicalGenerations(using algorithm: some TopologicalSortAlgorithm<Self>) -> [[VertexDescriptor]]? { disabledTrait() }
+        public func topologicalGenerationsResult(using algorithm: some TopologicalSortAlgorithm<Self>) -> TopologicalGenerationsResult<VertexDescriptor> {
+            disabledTrait()
+        }
         public func topologicalGenerations() -> [[VertexDescriptor]]? { disabledTrait() }
         public func topologicalGenerationsResult() -> TopologicalGenerationsResult<VertexDescriptor> { disabledTrait() }
         public func findCycle() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
@@ -71,6 +75,7 @@
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
         public func articulationPoints() -> ArticulationPointsResult<VertexDescriptor, EdgeDescriptor> { disabledTrait() }
+        public func transitiveReduction(using algorithm: some TopologicalSortAlgorithm<Self>) -> FilteredGraphView<Self>? { disabledTrait() }
         public func transitiveReduction() -> FilteredGraphView<Self>? { disabledTrait() }
     }
 

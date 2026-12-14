@@ -18,7 +18,17 @@
         /// - Complexity: O(V × (V + E)) in the worst case.
         @inlinable
         public func transitiveReduction() -> FilteredGraphView<Self>? {
-            let order = topologicalSort(using: .kahn())
+            transitiveReduction(using: .kahn())
+        }
+
+        /// Reduces a directed acyclic graph using the chosen topological sort.
+        @inlinable
+        public func transitiveReduction(using algorithm: some TopologicalSortAlgorithm<Self>) -> FilteredGraphView<Self>? {
+            topologicalSort(using: algorithm).transitiveReduction(in: self)
+        }
+
+        @inlinable
+        func reduced(using order: TopologicalSortResult<VertexDescriptor>) -> FilteredGraphView<Self>? {
             guard order.isValid else { return nil }
             let ordering = VertexOrdering(orderedVertices: order.sortedVertices)
 
@@ -44,6 +54,15 @@
                 }
             }
             return filterEdges { !implied.contains($0) }
+        }
+    }
+
+    extension TopologicalSortResult {
+        /// Uses this order to remove implied edges from its original, unchanged graph.
+        @inlinable
+        public func transitiveReduction<G: IncidenceGraph & VertexListGraph>(in graph: G) -> FilteredGraphView<G>?
+        where G.VertexDescriptor == Vertex, G.EdgeDescriptor: Hashable {
+            graph.reduced(using: self)
         }
     }
 #endif
