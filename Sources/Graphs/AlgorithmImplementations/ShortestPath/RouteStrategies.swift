@@ -1,0 +1,139 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension ShortestPathAlgorithm {
+        /// Finds a minimum-hop path by expanding the smaller of two complete BFS frontiers.
+        public static func bidirectionalBFS<G>() -> Self where Self == BidirectionalBFS<G> { .init() }
+
+        /// Maximizes the smallest edge capacity along a path. Signed values are supported.
+        public static func widest<G, W>(weight: CostDefinition<G, W>) -> Self where Self == BottleneckPath<G, W> {
+            .init(weight: weight, maximize: true)
+        }
+
+        /// Minimizes the largest edge cost along a path. Signed values are supported.
+        public static func minimax<G, W>(weight: CostDefinition<G, W>) -> Self where Self == BottleneckPath<G, W> {
+            .init(weight: weight, maximize: false)
+        }
+    }
+
+    /// A directed, unweighted search in O(V + E) time and O(V) space.
+    /// Observers receive each expanded vertex in forward or reverse search order.
+    public struct BidirectionalBFS<G: BidirectionalGraph>: ShortestPathAlgorithm where G.VertexDescriptor: Hashable {
+        public typealias Graph = G
+        public typealias Event = G.VertexDescriptor
+        typealias Vertex = G.VertexDescriptor
+        typealias Edge = G.EdgeDescriptor
+
+        private struct Layer {
+            var frontier: [Vertex]
+            var discovered: Set<Vertex>
+            var parent = SparsePropertyMap<Vertex, Edge>()
+            init(_ root: Vertex) {
+                frontier = [root]
+                discovered = [root]
+            }
+
+            mutating func expand(
+                in graph: some IncidenceGraph<Vertex, Edge>,
+                meeting other: Set<Vertex>,
+                observation: AlgorithmObservation<Event>?
+            ) -> Vertex? {
+                var next: [Vertex] = []
+                for vertex in frontier {
+                    observation?.receive(vertex)
+                    for edge in graph.outgoingEdges(of: vertex) {
+                        guard let end = graph.destination(of: edge), discovered.insert(end).inserted else { continue }
+                        parent[end] = edge
+                        if other.contains(end) { return end }
+                        next.append(end)
+                    }
+                }
+                frontier = next
+                return nil
+            }
+        }
+
+        /// Joins the two search trees at their first intersection, preserving the original edge descriptors.
+        public func shortestPath(
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G,
+            observation: AlgorithmObservation<Event>?
+        ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+            guard !graph.hasRunOut else { return nil }
+            if source == destination { return Path(source: source, destination: destination, vertices: [source], edges: []) }
+            var front = Layer(source)
+            var back = Layer(destination)
+            let reverse = ReversedGraphView(base: graph)
+            while !front.frontier.isEmpty && !back.frontier.isEmpty && !graph.hasRunOut {
+                let join =
+                    front.frontier.count <= back.frontier.count
+                    ? front.expand(in: graph, meeting: back.discovered, observation: observation)
+                    : back.expand(in: reverse, meeting: front.discovered, observation: observation)
+                guard let join else { continue }
+                guard !graph.hasRunOut,
+                    let a = Path(from: source, to: join, in: graph, predecessor: { front.parent[$0] }),
+                    let b = Path(from: destination, to: join, in: reverse, predecessor: { back.parent[$0] })
+                else { return nil }
+                return Path(
+                    source: source,
+                    destination: destination,
+                    vertices: a.vertices + b.vertices.dropLast().reversed(),
+                    edges: a.edges + b.edges.reversed()
+                )
+            }
+            return nil
+        }
+    }
+
+    /// Label-setting search for an extremal edge value. Extension can only worsen a path's
+    /// bottleneck, so one best label per vertex suffices. Observers receive settled vertices.
+    public struct BottleneckPath<G: IncidenceGraph, Weight: Comparable>: ShortestPathAlgorithm where G.VertexDescriptor: Hashable {
+        public typealias Graph = G
+        public typealias Event = G.VertexDescriptor
+        let weight: CostDefinition<G, Weight>
+        let maximize: Bool
+
+        private struct Rank: Comparable {
+            let value: Weight
+            let maximize: Bool
+            static func < (lhs: Self, rhs: Self) -> Bool {
+                lhs.maximize ? lhs.value > rhs.value : lhs.value < rhs.value
+            }
+        }
+
+        /// Returns one optimal path or nil if no path exists. The empty path wins at the source.
+        public func shortestPath(
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G,
+            observation: AlgorithmObservation<Event>?
+        ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+            var labels = SparsePropertyMap<G.VertexDescriptor, Rank>()
+            var parents = SparsePropertyMap<G.VertexDescriptor, G.EdgeDescriptor>()
+            var queue = HeapFrontier<G.VertexDescriptor, Rank>()
+            // The empty prefix has no bottleneck. This avoids numeric sentinels.
+            var vertex = source
+            while !graph.hasRunOut {
+                observation?.receive(vertex)
+                if vertex == destination {
+                    return Path(from: source, to: destination, in: graph, predecessor: { parents[$0] })
+                }
+                let prefix = labels[vertex]
+                queue.relax(
+                    from: vertex,
+                    in: graph,
+                    distances: &labels,
+                    candidate: { edge, next in
+                        guard next != source else { return nil }
+                        let rank = Rank(value: weight.costToExplore(edge, graph), maximize: maximize)
+                        return max(prefix ?? rank, rank)
+                    },
+                    improved: { edge, next, _ in parents[next] = edge },
+                    unchanged: { _, _, _ in }
+                )
+                guard let next = queue.next(in: labels) else { break }
+                vertex = next.vertex
+            }
+            return nil
+        }
+    }
+#endif
