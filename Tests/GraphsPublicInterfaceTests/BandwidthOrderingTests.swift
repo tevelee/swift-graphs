@@ -30,3 +30,26 @@ import Testing
         #expect(order.orderedVertices == Array(examined.reversed()))
     }
 #endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    @Test func reverseCuthillMcKeeStopsWhenCancelledDuringOrdering() async {
+        let count = await Task {
+            let graph = WeightedGraph<Int, Int> {
+                (0, 1, 1)
+                (1, 2, 1)
+                (3, 4, 1)
+            }
+            var examined = 0
+            _ = try? graph.withTaskCancellation { view in
+                view.orderVertices(
+                    using: .reverseCuthillMcKee().observing(.vertexExamined) { _ in
+                        examined += 1
+                        withUnsafeCurrentTask { $0?.cancel() }
+                    }
+                )
+            }
+            return examined
+        }.value
+        #expect(count == 1)
+    }
+#endif

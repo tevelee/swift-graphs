@@ -18,6 +18,23 @@ let explicit = trains.shortestPath(from: "Center", to: "Airport", using: .dijkst
 
 Use `using:` when you need a specific strategy, configuration or observer. Swift infers the graph and compatible strategy family from the operation. For example, `.dijkstra(weight:)` saves a predecessor tree in `shortestPaths` and produces lazy visits in `search`. Chain modifiers on the strategy before passing it in. See <doc:ObservingAlgorithms> for examples.
 
+### Migrating separate strategy types
+
+Existing strategy names remain available as aliases. If your code overloads a function on two names in the same row, Swift now sees a redeclaration. Combine the overloads when their behavior matches. Otherwise, give the operations distinct names or argument labels, such as `run(search:)` and `run(traversal:)`.
+
+| Shared type | Other names for the same type |
+| --- | --- |
+| `BFSSearch` | `BFSTraversal`, `BreadthFirstPaths` |
+| `DijkstraSearch` | `DijkstraShortestPathAlgorithm` |
+| `AStarSearch` | `AStarShortestPathAlgorithm` |
+| `Yen` | `YenShortestPath`, `YenKShortestPath` |
+| `Johnson` | `JohnsonShortestPath` |
+| `FloydWarshallAllPairs` | `FloydWarshallShortestPath` |
+
+Uniform-cost search also shares its result, event, event selectors and priority item types with Dijkstra.
+
+Chaining `filterVertices` and `filterEdges` now infers a single view. Use `.base` to access the original graph and call `costFromBase` once. To keep an intermediate view, specify the nested result type explicitly, for example `FilteredGraphView<FilteredGraphView<Roads>>`.
+
 ## Common Algorithm Families
 
 Swift Graphs defines several algorithm protocol families:

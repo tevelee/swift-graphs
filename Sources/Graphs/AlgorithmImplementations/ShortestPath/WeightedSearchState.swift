@@ -108,12 +108,25 @@
         @usableFromInline var labels = WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
 
         @inlinable
-        init(graph: G, source: G.VertexDescriptor, weight: CostDefinition<G, EdgeWeight>, initialDistance: Weight = .zero) {
+        init(graph: G, source: G.VertexDescriptor, configuration: WeightedSearchConfiguration<G, EdgeWeight>, initialDistance: Weight) {
             self.graph = graph
             self.source = source
-            self.configuration = .init(weight)
-            labels.record(initialDistance, at: source)
-            queue.enqueue(.init(vertex: source, cost: .finite(initialDistance)))
+            self.configuration = configuration
+            enqueueRoot(source, at: initialDistance)
+        }
+
+        @inlinable
+        mutating func enqueueRoot(_ root: G.VertexDescriptor, at distance: Weight) {
+            labels.record(distance, at: root)
+            queue.enqueue(.init(vertex: root, cost: .finite(distance)))
+        }
+
+        mutating func seedAdditionalRoots(_ roots: ArraySlice<G.VertexDescriptor>) {
+            origins = [source: source]
+            for root in roots where labels.distance(to: root) == .infinite {
+                origins?[root] = root
+                enqueueRoot(root, at: .zero)
+            }
         }
 
         @inlinable

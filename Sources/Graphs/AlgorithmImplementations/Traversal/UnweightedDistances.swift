@@ -188,6 +188,7 @@ func breadthFirstDistances<Vertex, Neighbors: Sequence<Vertex>, Map: MutableProp
     fromAnyOf sources: some Sequence<Vertex>,
     storingIn distances: inout Map,
     neighbors: (Vertex) -> Neighbors,
+    isCancelled: () -> Bool = { false },
     allowingStep: (Vertex, Vertex) -> Bool = { _, _ in true },
     onDiscovery: (Vertex, Int) -> Void = { _, _ in },
     onExamination: (Vertex) -> Void = { _ in },
@@ -200,8 +201,9 @@ func breadthFirstDistances<Vertex, Neighbors: Sequence<Vertex>, Map: MutableProp
         if reachedDestination(source) { return 0 }
         frontier.append((source, 0))
     }
-    while let (vertex, depth) = frontier.popFirst() {
+    while !isCancelled(), let (vertex, depth) = frontier.popFirst() {
         onExamination(vertex)
+        if isCancelled() { return nil }
         let distance = depth + 1
         for next in neighbors(vertex) {
             if let known = distances[next] {

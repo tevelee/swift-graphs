@@ -265,9 +265,24 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             self.observation = observation
             self.shouldTraverse = shouldTraverse
 
-            discoveries.vertices[source] = Discovery(depth: 0, predecessor: nil)
-            self.queue.enqueue(source)
-            observation?.receive(.vertexDiscovered(source))
+            enqueueRoot(source)
+        }
+
+        @inlinable
+        mutating func enqueueRoot(_ root: Vertex) {
+            discoveries.vertices[root] = Discovery(depth: 0, predecessor: nil)
+            queue.enqueue(root)
+            observation?.receive(.vertexDiscovered(root))
+        }
+
+        mutating func seedAdditionalRoots(_ roots: ArraySlice<Vertex>) {
+            origins = [source: source]
+            for root in roots {
+                if discoveries.vertices.count == discoveryLimit { break }
+                guard discoveries.vertices[root] == nil else { continue }
+                origins?[root] = root
+                enqueueRoot(root)
+            }
         }
 
         /// The next queued vertex already has a shortest predecessor chain. Avoid asking

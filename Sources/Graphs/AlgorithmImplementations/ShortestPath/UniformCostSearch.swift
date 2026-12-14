@@ -61,20 +61,18 @@
         /// - Returns: An iterator for the search.
         @inlinable
         public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
-            var iterator = Iterator(
-                graph: graph,
-                source: source,
-                edgeWeight: configuration.weight,
-                observation: observation
-            )
-            iterator.base.state.configuration = configuration
-            return iterator
+            Iterator(base: .init(graph: graph, source: source, configuration: configuration, observation: observation))
         }
 
         /// An iterator for uniform cost search.
         public struct Iterator: IteratorProtocol {
             @usableFromInline
             var base: Dijkstra<Graph, EdgeWeight>.Iterator
+
+            @inlinable
+            init(base: Dijkstra<Graph, EdgeWeight>.Iterator) {
+                self.base = base
+            }
 
             /// Starts a new search with independent queue and distance state.
             @inlinable
