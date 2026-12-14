@@ -56,6 +56,26 @@ struct SelfCancellingGraph: VertexListGraph, EdgeListGraph, BidirectionalGraph {
 }
 
 struct CancellationTests {
+    @Test func cancellationInterruptsGoalLayerInspection() async {
+        let checks = await Task {
+            let graph = InlineGraph(edges: (1 ... 100).map { (0, $0) })
+            var checks = 0
+            _ = try? graph.withTaskCancellation { view in
+                view.allShortestPaths(
+                    from: 0,
+                    until: { vertex in
+                        checks += 1
+                        if vertex != 0 { withUnsafeCurrentTask { $0?.cancel() } }
+                        return vertex != 0
+                    },
+                    using: .bfs().recordingAllPredecessors()
+                )
+            }
+            return checks
+        }.value
+        #expect(checks == 2)
+    }
+
     @Test func cancellationStopsSeedingBreadthFirstRoots() async {
         let counts = await Task {
             let graph = InlineGraph(vertices: 0 ..< 100) { _ in [Int]() }
@@ -496,6 +516,11 @@ struct CancellationTests {
             .init(name: "topologicalSort dfs") { _ = $0.topologicalSort(using: .dfs()) },
             .init(name: "topologicalGenerations") { _ = $0.topologicalGenerations() },
             .init(name: "transitiveReduction") { _ = $0.transitiveReduction().map { Array($0.edges()) } },
+            .init(name: "BFS path count") { _ = $0.shortestPathCount(from: 0, to: 5, using: .bfs()) },
+            .init(name: "BFS predecessors") { _ = $0.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors()).allPaths(to: 5, in: $0) },
+            .init(name: "Dial predecessors") { _ = $0.shortestPaths(from: 0, using: .dial(maximumEdgeWeight: 1, weight: one).recordingAllPredecessors()) },
+            .init(name: "Dijkstra predecessors") { _ = $0.shortestPaths(from: 0, using: .dijkstra(weight: .nonnegative(one)).recordingAllPredecessors()) },
+            .init(name: "eccentricities") { _ = $0.eccentricities(using: .bfs()) },
             .init(name: "shortestPath dag") { _ = $0.shortestPath(from: 0, to: 5, using: .dag(weight: one)) },
             .init(name: "longestPath dag") { _ = $0.longestPath(from: 0, to: 5, using: .dag(weight: one)) },
             .init(name: "tied dijkstra") { _ = $0.allShortestPaths(from: 0, to: 5, using: .dijkstra(weight: .nonnegative(one)).recordingAllPredecessors()) },
