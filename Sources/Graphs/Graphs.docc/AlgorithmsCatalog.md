@@ -67,9 +67,11 @@ D* Lite keeps a reverse search toward a fixed goal. This implementation uses a z
 heuristic, so moving the start preserves frontier priorities. Changes apply only to
 the planner and only in the specified edge direction. Batch overrides before asking
 for the next distance or path. Rebuild the planner if the graph topology changes.
-Reverse repair assumes associative addition. Floating-point distances use a cached
-forward Dijkstra search so costs accumulate in travel order. Moving the start or
-editing costs can require a fresh search. Use scaled integers for incremental repair.
+D* Lite repairs floating-point routes incrementally while all examined costs
+and partial sums fit exactly. If rounding could change the ordering of routes,
+the session switches to forward Dijkstra searches and caches the current route.
+Moving the start or editing costs can then require a fresh search. Use scaled
+integers for predictable incremental repair.
 Use the planner from one execution context and keep observation callbacks read-only.
 
 Anytime weighted A* starts with an integer heuristic multiplier. Keep the iterator to
