@@ -108,7 +108,7 @@
                 calculateTotalCost: calculateTotalCost
             )
             search.configuration = configuration
-            return search.observing { event in observation?.receive(event) }
+            return .init(base: search, observation: observation)
         }
     }
 

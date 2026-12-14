@@ -85,7 +85,7 @@
         ) -> ObservedAlgorithm<Dijkstra<Graph, EdgeWeight>> {
             var search = Dijkstra(on: graph, from: source, edgeWeight: edgeWeight)
             search.configuration = configuration
-            return search.observing { event in observation?.receive(event) }
+            return .init(base: search, observation: observation)
         }
     }
 
