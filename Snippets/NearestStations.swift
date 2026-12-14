@@ -23,6 +23,12 @@
     )
     precondition(routes.count == 2)
 
+    let saved = roads.shortestPaths(from: "East", using: .dijkstra(weight: .value).recordingAllPredecessors())
+    precondition(saved.predecessors["Park"]?.count == 2)
+    precondition(saved.distance(to: "School") == .finite(4))
+    precondition(saved.path(to: "School", in: roads)?.source == "East")
+    precondition(saved.allPaths(to: "School", in: roads).count == 2)
+
     let minutes = WeightedGraph<String, Int> {
         ("East", "Bridge", 1)
         ("Bridge", "Park", 0)

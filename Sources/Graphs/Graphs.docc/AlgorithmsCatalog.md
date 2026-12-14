@@ -70,6 +70,19 @@ A school can be reached from two stations. Which station offers the fastest trip
 
 For every cheapest route from **one** station, apply `recordingAllPredecessors()` to Dijkstra. This preserves the configured traversal rules and cost limit. The search finishes the entire cheapest distance level because a zero-cost edge can add a route after the destination settles. An expansion budget that interrupts this level produces an empty result. Routes are vertex-simple, and parallel edges count separately.
 
+When several destinations matter, pass the same strategy to `shortestPaths(from:using:)`. The ordinary result keeps one predecessor per reached vertex. With `recordingAllPredecessors()`, a ``ShortestPathsWithAllPredecessors`` result keeps an array of incoming edges per reached vertex except the source. It stores O(V + E) data and creates paths only when you request them.
+
+```swift
+let saved = roads.shortestPaths(from: "East", using: .dijkstra(weight: .value).recordingAllPredecessors())
+let arrivals = saved.predecessors["Park", default: []]
+let trip = saved.path(to: "School", in: roads)
+let alternatives = saved.allPaths(to: "School", in: roads)
+```
+
+Keep the original graph unchanged. The first predecessor chain gives one path. To find all routes, the result follows every optimal incoming edge and skips vertices already on that branch. This matters when zero-cost edges form a cycle. Enumerating all paths can take exponential time.
+
+An interrupted search has `isComplete == false` and empty maps. A completed search reports `.infinite` for listed vertices it could not reach under the chosen traversal rules and cost limit.
+
 BFS, uniform-cost search, Dial and 0–1 BFS also support `recordingAllPredecessors()`. Tied routes can be numerous. To count the routes with the fewest hops, BFS adds counts from the previous level without building the paths.
 
 ```swift

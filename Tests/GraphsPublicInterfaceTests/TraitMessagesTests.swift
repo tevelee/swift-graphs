@@ -51,6 +51,10 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.shortestDistances(from: a, using: .spfa(weight: .uniform(-1)))
     _ = graph.shortestDistances(from: a, using: .uniformCostSearch(weight: .unit))
     _ = graph.shortestPaths(from: a, using: .uniformCostSearch(weight: .unit))
+    _ = graph.shortestPaths(from: a, using: .dijkstra(weight: .unit).recordingAllPredecessors()).predecessors
+    _ = graph.shortestPaths(from: a, using: .uniformCostSearch(weight: .unit).recordingAllPredecessors()).predecessors
+    _ = graph.shortestPaths(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)).recordingAllPredecessors()).predecessors
+    _ = graph.shortestPaths(from: a, using: .zeroOneBFS(weight: .uniform(1)).recordingAllPredecessors()).predecessors
     _ = graph.shortestPathsForAllPairs(using: .bellmanFord(weight: .uniform(-1)).allPairs())
     _ = graph.shortestPathsForAllPairs(using: .spfa(weight: .uniform(-1)).allPairs())
     _ = graph.shortestPathsForAllPairs(using: .uniformCostSearch(weight: .unit).allPairs())

@@ -234,6 +234,15 @@
         ) -> Self { disabledTrait() }
     }
 
+    extension DisabledAlgorithm: SingleSourceAllShortestPathsAlgorithm
+    where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
+        public func shortestPaths(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> ShortestPathsWithAllPredecessors<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
+    }
+
     extension DisabledAlgorithm: AllShortestPathsAlgorithm, AllShortestPathsUntilAlgorithm
     where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
         public func allShortestPaths(
