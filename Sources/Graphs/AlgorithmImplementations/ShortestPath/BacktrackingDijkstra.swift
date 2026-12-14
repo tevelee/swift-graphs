@@ -189,7 +189,7 @@
             var paths: [Path<Vertex, Edge>] = []
             for target in labels.goals {
                 if graph.hasRunOut { break }
-                graph.enumeratePaths(from: source, to: target, predecessors: labels.predecessors) { path in
+                for path in graph.predecessorPaths(from: source, to: target, predecessors: labels.predecessors) {
                     paths.append(path)
                     observation?.receive(.pathFound(.init(vertices: path.vertices, edges: path.edges)))
                 }

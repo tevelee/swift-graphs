@@ -24,6 +24,33 @@
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
     }
 
+    extension DisabledAlgorithm: AllPathsAlgorithm where Graph: IncidenceGraph {
+        public func allPaths(
+            from source: Graph.VertexDescriptor,
+            to destination: Graph.VertexDescriptor,
+            in graph: Graph
+        )
+            -> AlgorithmResults<Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Never>
+        { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension AllPathsAlgorithm {
+        public static func yen<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
+        where Self == DisabledAlgorithm<G, W.Distance> { disabledTrait() }
+    }
+
+    extension DisabledAlgorithm: ShortestPathSequenceAlgorithm
+    where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
+        public func shortestPathSequence(
+            from source: Graph.VertexDescriptor,
+            to destination: Graph.VertexDescriptor,
+            in graph: Graph
+        )
+            -> AlgorithmResults<Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Never>
+        { disabledTrait() }
+    }
+
     extension DisabledAlgorithm: KShortestPathsAlgorithm where Graph: IncidenceGraph, Value: AdditiveArithmetic & Comparable {
         public func kShortestPaths(
             from source: Graph.VertexDescriptor,

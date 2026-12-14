@@ -143,3 +143,26 @@
         }
     }
 #endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension BacktrackingDijkstraAllShortestPathsAlgorithm: ShortestPathSequenceAlgorithm {
+        /// Completes the destination's cost level before reconstructing even the first path.
+        public func shortestPathSequence(
+            from source: Graph.VertexDescriptor,
+            to destination: Graph.VertexDescriptor,
+            in graph: Graph
+        ) -> AlgorithmResults<Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Event> {
+            AlgorithmResults { observation in
+                guard let labels = algorithm(in: graph).collect(from: source, matching: { $0 == destination }, observation: observation),
+                    !labels.goals.isEmpty
+                else { return AnyIterator { nil } }
+                let paths = graph.predecessorPaths(from: source, to: destination, predecessors: labels.predecessors)
+                return AnyIterator {
+                    guard let path = paths.next() else { return nil }
+                    observation?.receive(.pathFound(.init(vertices: path.vertices, edges: path.edges)))
+                    return path
+                }
+            }
+        }
+    }
+#endif

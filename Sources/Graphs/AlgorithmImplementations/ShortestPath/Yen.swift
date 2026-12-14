@@ -119,59 +119,81 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> [Path<Vertex, Edge>] {
-            guard k > 0, source != destination,
-                let first = graph.shortestPath(from: source, to: destination, using: .dijkstra(weight: edgeWeight))
-            else { return [] }
-            observation?.receive(.pathFound(first))
-            if k == 1 { return [first] }
+            guard k > 0 else { return [] }
+            let paths = allPaths(from: source, to: destination, in: graph)
+            return Array(IteratorSequence(paths.makeIterator(observation: observation)).prefix(k))
+        }
+    }
 
-            var result = [first]
-            var candidates = PriorityQueue<PriorityItem>()
-            var seen: Set<[Edge]> = [first.edges]
+    extension AllPathsAlgorithm {
+        /// Enumerates simple paths in nondecreasing cost order.
+        @_disfavoredOverload
+        public static func yen<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
+        where Self == Yen<G, W>, G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
 
-            while result.count < k {
-                let previous = result[result.count - 1]
-                var matchingPrefix = result
-                var rootVertices: Set<Vertex> = []
-                var rootCost = Weight.zero
+    extension Yen: AllPathsAlgorithm {
+        /// Finds the first route with Dijkstra. Each subsequent request considers
+        /// deviations from the last route and keeps the remaining candidates queued.
+        public func allPaths(from source: Vertex, to destination: Vertex, in graph: Graph) -> AlgorithmResults<Path<Vertex, Edge>, Event> {
+            AlgorithmResults { observation in
+                var result: [Path<Vertex, Edge>] = []
+                var candidates = PriorityQueue<PriorityItem>()
+                var seen: Set<[Edge]> = []
+                return AnyIterator {
+                    guard !graph.hasRunOut, source != destination else { return nil }
+                    guard let previous = result.last else {
+                        guard let first = graph.shortestPath(from: source, to: destination, using: .dijkstra(weight: edgeWeight)) else { return nil }
+                        result.append(first)
+                        seen.insert(first.edges)
+                        observation?.receive(.pathFound(first))
+                        return first
+                    }
+                    var matchingPrefix = result
+                    var rootVertices: Set<Vertex> = []
+                    var rootCost = Weight.zero
 
-                for index in previous.edges.indices {
-                    let spur = previous.vertices[index]
-                    // Only paths sharing the exact root edges can forbid their next edge.
-                    // Parallel edges can produce distinct paths with identical vertex lists.
-                    let removed = Set(matchingPrefix.map { $0.edges[index] })
-                    let view = graph.filtered(
-                        includeVertex: { [rootVertices] in !rootVertices.contains($0) },
-                        includeEdge: { !removed.contains($0) }
-                    )
-                    // Seed the spur with its prefix cost so floating-point weights accumulate
-                    // in the same order as the edges of the complete path.
-                    let iterator = Dijkstra<FilteredGraphView<Graph>, EdgeWeight>.Iterator(
-                        graph: view,
-                        source: spur,
-                        configuration: .init(view.costFromBase(edgeWeight)),
-                        initialDistance: rootCost
-                    )
-                    if let match = IteratorSequence(iterator).first(where: { $0.currentVertex == destination }) {
-                        let path = Path(from: source, following: match.path(to: destination, in: graph), after: (previous, index))
-                        if seen.insert(path.edges).inserted {
-                            let cost = match.distance(of: destination)
-                            candidates.enqueue(.init(path: path, cost: cost))
-                            observation?.receive(.candidateAdded(.init(path: path, cost: cost)))
+                    for index in previous.edges.indices {
+                        guard !graph.hasRunOut else { return nil }
+                        let spur = previous.vertices[index]
+                        // Only paths sharing the exact root edges can forbid their next edge.
+                        // Parallel edges can produce distinct paths with identical vertex lists.
+                        let removed = Set(matchingPrefix.map { $0.edges[index] })
+                        let view = graph.filtered(
+                            includeVertex: { [rootVertices] in !rootVertices.contains($0) },
+                            includeEdge: { !removed.contains($0) }
+                        )
+                        // Seed the spur with its prefix cost so floating-point weights accumulate
+                        // in the same order as the edges of the complete path.
+                        let iterator = Dijkstra<FilteredGraphView<Graph>, EdgeWeight>.Iterator(
+                            graph: view,
+                            source: spur,
+                            configuration: .init(view.costFromBase(edgeWeight)),
+                            initialDistance: rootCost
+                        )
+                        if let match = IteratorSequence(iterator).first(where: { $0.currentVertex == destination }) {
+                            let path = Path(from: source, following: match.path(to: destination, in: graph), after: (previous, index))
+                            if seen.insert(path.edges).inserted {
+                                let cost = match.distance(of: destination)
+                                candidates.enqueue(.init(path: path, cost: cost))
+                                observation?.receive(.candidateAdded(.init(path: path, cost: cost)))
+                            }
                         }
+
+                        let rootEdge = previous.edges[index]
+                        rootVertices.insert(spur)
+                        rootCost += edgeWeight.costToExplore(rootEdge, graph).distance
+                        matchingPrefix.removeAll { $0.edges[index] != rootEdge || $0.edges.count == index + 1 }
                     }
 
-                    let rootEdge = previous.edges[index]
-                    rootVertices.insert(spur)
-                    rootCost += edgeWeight.costToExplore(rootEdge, graph).distance
-                    matchingPrefix.removeAll { $0.edges[index] != rootEdge || $0.edges.count == index + 1 }
+                    guard !graph.hasRunOut, let next = candidates.dequeue() else { return nil }
+                    result.append(next.path)
+                    observation?.receive(.pathSelected(.init(path: next.path, cost: next.cost)))
+                    return next.path
                 }
-
-                guard let next = candidates.dequeue() else { break }
-                result.append(next.path)
-                observation?.receive(.pathSelected(.init(path: next.path, cost: next.cost)))
             }
-            return result
         }
     }
 
