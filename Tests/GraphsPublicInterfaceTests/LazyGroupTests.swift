@@ -79,3 +79,16 @@ import Testing
         #expect(Array(empty.maximalCliques()).isEmpty)
     }
 #endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    @Test func tarjanResumesWithinAnUnfinishedComponent() {
+        let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 1), (1, 3), (3, 4), (4, 3), (1, 0), (0, 5)])
+        let components = graph.strongComponents()
+        let iterator = components.makeIterator()
+        #expect(iterator.next() == [4, 3])
+        let eager = graph.stronglyConnectedComponents(using: .tarjan()).components
+        #expect(eager == [[4, 3], [5], [2, 1, 0]])
+        #expect(Array(iterator) == Array(eager.dropFirst()))
+        #expect(Array(components) == eager)
+    }
+#endif

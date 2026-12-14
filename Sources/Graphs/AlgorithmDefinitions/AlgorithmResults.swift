@@ -1,18 +1,18 @@
 /// A repeatable, observable sequence. Each iterator builds its own algorithm
 /// state on the first request. Keep the graph and its inputs stable during iteration.
 public struct AlgorithmResults<Element, Event>: AlgorithmObservationSequence {
-    private let start: (AlgorithmObservation<Event>?) -> AnyIterator<Element>
+    @usableFromInline let start: (AlgorithmObservation<Event>?) -> AnyIterator<Element>
 
     /// Creates a sequence with independent state for each iteration.
-    public init(_ start: @escaping (AlgorithmObservation<Event>?) -> AnyIterator<Element>) {
+    @inlinable public init(_ start: @escaping (AlgorithmObservation<Event>?) -> AnyIterator<Element>) {
         self.start = start
     }
 
     /// Starts an independent iteration with no observer.
-    public func makeIterator() -> AnyIterator<Element> { makeIterator(observation: nil) }
+    @inlinable public func makeIterator() -> AnyIterator<Element> { makeIterator(observation: nil) }
 
     /// Forwards events as the caller requests results.
-    public func makeIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<Element> {
+    @inlinable public func makeIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<Element> {
         var iterator: AnyIterator<Element>?
         var finished = false
         return AnyIterator {

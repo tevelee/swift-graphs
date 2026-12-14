@@ -32,45 +32,68 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Keep membership local to a single branch so zero-cost cycles cannot repeat vertices.
-    @usableFromInline
+    @inlinable
     func predecessorPaths(
         from source: VertexDescriptor,
         to target: VertexDescriptor,
         predecessors: [VertexDescriptor: [EdgeDescriptor]]
-    ) -> AnyIterator<Path<VertexDescriptor, EdgeDescriptor>> {
-        var arrivals: [(vertex: VertexDescriptor, edge: EdgeDescriptor)] = []
-        var active: Set<VertexDescriptor> = [target]
-        var stack = [(vertex: target, incoming: (predecessors[target] ?? []).makeIterator())]
-        return AnyIterator {
-            while !stack.isEmpty, !self.hasRunOut {
-                let index = stack.count - 1
-                let vertex = stack[index].vertex
-                if vertex != source, let edge = stack[index].incoming.next() {
-                    if let parent = self.source(of: edge), active.insert(parent).inserted {
-                        arrivals.append((vertex, edge))
-                        stack.append((parent, (predecessors[parent] ?? []).makeIterator()))
-                    }
-                    continue
+    ) -> PredecessorPaths<Self> {
+        PredecessorPaths(graph: self, source: source, target: target, predecessors: predecessors)
+    }
+}
+
+/// Backtracks in place. Eager callers can drain the same stack without
+/// allocating a closure or dynamically dispatching each step.
+@usableFromInline
+struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.VertexDescriptor: Hashable {
+    @usableFromInline typealias Vertex = G.VertexDescriptor
+    @usableFromInline typealias Edge = G.EdgeDescriptor
+    @usableFromInline let graph: G
+    @usableFromInline let source: Vertex
+    @usableFromInline let predecessors: [Vertex: [Edge]]
+    @usableFromInline var arrivals: [(vertex: Vertex, edge: Edge)] = []
+    @usableFromInline var active: Set<Vertex>
+    @usableFromInline var stack: [(vertex: Vertex, incoming: IndexingIterator<[Edge]>)]
+
+    @inlinable
+    init(graph: G, source: Vertex, target: Vertex, predecessors: [Vertex: [Edge]]) {
+        self.graph = graph
+        self.source = source
+        self.predecessors = predecessors
+        active = [target]
+        stack = [(target, (predecessors[target] ?? []).makeIterator())]
+    }
+
+    @inlinable
+    mutating func next() -> Path<Vertex, Edge>? {
+        while !stack.isEmpty, !graph.hasRunOut {
+            let index = stack.count - 1
+            let vertex = stack[index].vertex
+            if vertex != source, let edge = stack[index].incoming.next() {
+                if let parent = graph.source(of: edge), active.insert(parent).inserted {
+                    arrivals.append((vertex, edge))
+                    stack.append((parent, (predecessors[parent] ?? []).makeIterator()))
                 }
-                let path = vertex == source ? Path(from: source, following: arrivals.reversed()) : nil
-                active.remove(vertex)
-                stack.removeLast()
-                _ = arrivals.popLast()
-                if let path { return path }
+                continue
             }
-            return nil
+            let path = vertex == source ? Path(from: source, following: arrivals.reversed()) : nil
+            active.remove(vertex)
+            stack.removeLast()
+            _ = arrivals.popLast()
+            if let path { return path }
         }
+        return nil
     }
 }
 
 /// Records equal-cost arrivals during a breadth-first or bounded integer search.
 public struct AllPredecessors<Graph: IncidenceGraph, Event>: AllShortestPathsUntilAlgorithm where Graph.VertexDescriptor: Hashable {
     public typealias Weight = Int
-    typealias Vertex = Graph.VertexDescriptor
-    let collect: (Graph, Vertex, ((Vertex) -> Bool)?, AlgorithmObservation<Event>?) -> OptimalPredecessors<Graph, Int>?
+    @usableFromInline typealias Vertex = Graph.VertexDescriptor
+    @usableFromInline let collect: (Graph, Vertex, ((Vertex) -> Bool)?, AlgorithmObservation<Event>?) -> OptimalPredecessors<Graph, Int>?
 
     /// Enumerates vertex-simple paths to every matching goal on the closest level.
-    public func allShortestPaths(
+    @inlinable public func allShortestPaths(
         from source: Graph.VertexDescriptor,
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
         in graph: Graph,
@@ -99,14 +122,15 @@ extension AllPredecessors: SingleSourceAllShortestPathsAlgorithm where Graph: Ve
 
 extension AllPredecessors: ShortestPathSequenceAlgorithm {
     /// Collects the closest level once per iterator.
-    public func shortestPathSequence(
+    @inlinable public func shortestPathSequence(
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,
         in graph: Graph
     ) -> AlgorithmResults<Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Event> {
         AlgorithmResults { observation in
             guard let labels = collect(graph, source, { $0 == destination }, observation), !labels.goals.isEmpty else { return AnyIterator { nil } }
-            return graph.predecessorPaths(from: source, to: destination, predecessors: labels.predecessors)
+            var paths = graph.predecessorPaths(from: source, to: destination, predecessors: labels.predecessors)
+            return AnyIterator { paths.next() }
         }
     }
 }

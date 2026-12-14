@@ -221,7 +221,7 @@ public protocol ShortestPathSequenceAlgorithm<Graph, Weight>: AllShortestPathsAl
 extension IncidenceGraph {
     /// Finds the optimal predecessors on the first request and yields one simple path at a time.
     /// An interrupted search cannot certify all ties and yields no routes.
-    public func shortestPathSequence<A: ShortestPathSequenceAlgorithm<Self, W>, W>(
+    @inlinable public func shortestPathSequence<A: ShortestPathSequenceAlgorithm<Self, W>, W>(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,
         using strategy: A
@@ -232,7 +232,7 @@ extension IncidenceGraph {
 
 extension ObservedAlgorithm: ShortestPathSequenceAlgorithm where Base: ShortestPathSequenceAlgorithm {
     /// Forwards both strategy and sequence observers.
-    public func shortestPathSequence(
+    @inlinable public func shortestPathSequence(
         from source: Base.Graph.VertexDescriptor,
         to destination: Base.Graph.VertexDescriptor,
         in graph: Base.Graph

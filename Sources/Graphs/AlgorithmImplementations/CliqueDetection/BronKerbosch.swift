@@ -86,13 +86,18 @@
             CliqueDetectionResult(cliques: Array(cliqueIterator(observation: observation)))
         }
 
-        private struct Frame {
-            var remaining: Set<Int>
-            var explored: Set<Int>
-            var choices: IndexingIterator<[Int]>
+        @usableFromInline struct Frame {
+            @usableFromInline var remaining: Set<Int>
+            @usableFromInline var explored: Set<Int>
+            @usableFromInline var choices: IndexingIterator<[Int]>
+            @inlinable init(remaining: Set<Int>, explored: Set<Int>, choices: IndexingIterator<[Int]>) {
+                self.remaining = remaining
+                self.explored = explored
+                self.choices = choices
+            }
         }
 
-        @usableFromInline
+        @inlinable
         func cliqueIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<[Vertex]> {
             let vertices = OrderedSet(graph.vertices())
             // An edge joins its ends in either direction, as in the colorings, so the relation is symmetric.
@@ -106,6 +111,7 @@
             }
             var clique: [Vertex] = []
             var stack: [Frame] = []
+            let cancellation = GraphCancellation(Graph.self)
 
             func push(_ candidates: Set<Int>, _ excluded: Set<Int>) {
                 observation?.receive(.cliqueExplorationStarted(clique))
@@ -124,7 +130,7 @@
             return AnyIterator {
                 // A leaf stays on the current path until the next request.
                 if !clique.isEmpty { backtrack() }
-                while !stack.isEmpty, !graph.hasRunOut {
+                while !stack.isEmpty, !cancellation.hasRunOut {
                     let top = stack.count - 1
                     guard let index = stack[top].choices.next() else {
                         stack.removeLast()

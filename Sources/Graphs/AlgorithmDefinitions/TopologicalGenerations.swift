@@ -98,7 +98,7 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         /// Sorting a batch of size k takes O(k log k) time.
         /// A cycle leaves a partial schedule. Exhaustion reports a remaining cycle to observers.
         /// Use topologicalGenerationsResult() to validate the entire graph before executing any work.
-        public func readyGenerations() -> AlgorithmResults<[VertexDescriptor], Kahn<Self>.Event> {
+        @inlinable public func readyGenerations() -> AlgorithmResults<[VertexDescriptor], Kahn<Self>.Event> {
             AlgorithmResults { observation in
                 var state = Kahn<Self>.Generations(graph: self, observation: observation)
                 let positions = VertexOrdering(orderedVertices: state.vertices).vertexPositions

@@ -103,3 +103,18 @@ import Testing
     #expect(firstTwo[0].vertices != firstTwo[1].vertices)
     #expect(firstTwo.allSatisfy { $0.edges.count == 66 })
 }
+
+@Test func savedRoutesKeepIndependentBacktrackingStacks() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4), (3, 5), (4, 6), (5, 6)])
+    let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+    let routes = saved.paths(to: 6, in: graph)
+    let first = routes.makeIterator()
+    let second = routes.makeIterator()
+    #expect(first.next()?.vertices == [0, 1, 3, 4, 6])
+    #expect(first.next()?.vertices == [0, 2, 3, 4, 6])
+    #expect(second.next()?.vertices == [0, 1, 3, 4, 6])
+    let all = saved.allPaths(to: 6, in: graph).map(\.vertices)
+    #expect(all.count == 4)
+    #expect(first.map(\.vertices) == Array(all.dropFirst(2)))
+    #expect(second.map(\.vertices) == Array(all.dropFirst()))
+}

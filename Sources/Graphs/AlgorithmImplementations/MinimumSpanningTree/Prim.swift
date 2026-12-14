@@ -30,7 +30,7 @@
             @usableFromInline
             let destination: Vertex
 
-            @usableFromInline
+            @inlinable
             init(weight: Weight, edge: Edge, destination: Vertex) {
                 self.weight = weight
                 self.edge = edge
@@ -65,7 +65,7 @@
         ///   - graph: The graph to find the MST for
         ///   - observation: An optional observation of algorithm progress.
         /// - Returns: The minimum spanning tree result
-        public func minimumSpanningTree(
+        @inlinable public func minimumSpanningTree(
             on graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
@@ -79,18 +79,19 @@
             return MinimumSpanningTree(edges: edges, totalWeight: total, vertices: selection.vertices, members: graph.membershipDescriptors(for: edges))
         }
 
-        private struct Selection {
-            let graph: Graph
-            let observation: AlgorithmObservation<Event>?
-            let edgeWeight: CostDefinition<Graph, Weight>
-            let vertexCount: Int
-            var queue = PriorityQueue<PriorityItem>()
-            var vertices: Set<Vertex> = []
-            var roots: Graph.Vertices.Iterator?
-            var explicitRoot: Vertex?
-            var pending: Vertex?
+        @usableFromInline struct Selection {
+            @usableFromInline let cancellation = GraphCancellation(Graph.self)
+            @usableFromInline let graph: Graph
+            @usableFromInline let observation: AlgorithmObservation<Event>?
+            @usableFromInline let edgeWeight: CostDefinition<Graph, Weight>
+            @usableFromInline let vertexCount: Int
+            @usableFromInline var queue = PriorityQueue<PriorityItem>()
+            @usableFromInline var vertices: Set<Vertex> = []
+            @usableFromInline var roots: Graph.Vertices.Iterator?
+            @usableFromInline var explicitRoot: Vertex?
+            @usableFromInline var pending: Vertex?
 
-            init(_ strategy: Prim, graph: Graph, observation: AlgorithmObservation<Event>?) {
+            @inlinable init(_ strategy: Prim, graph: Graph, observation: AlgorithmObservation<Event>?) {
                 self.graph = graph
                 self.observation = observation
                 edgeWeight = strategy.edgeWeight
@@ -102,8 +103,8 @@
                 }
             }
 
-            mutating func next() -> (edge: Edge, weight: Weight)? {
-                while !graph.hasRunOut {
+            @inlinable mutating func next() -> (edge: Edge, weight: Weight)? {
+                while !cancellation.hasRunOut {
                     // Defer reading the accepted vertex's edges until the next request.
                     if let vertex = pending {
                         pending = nil
@@ -136,7 +137,7 @@
 
     extension Prim: SpanningTreeEdgesAlgorithm {
         /// Yields each accepted edge before expanding its destination.
-        public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Edge, Event> {
+        @inlinable public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Edge, Event> {
             AlgorithmResults { observation in
                 var selection = Selection(self, graph: graph, observation: observation)
                 return AnyIterator { selection.next()?.edge }
@@ -145,12 +146,12 @@
     }
 
     extension Prim.PriorityItem: Comparable {
-        @usableFromInline
+        @inlinable
         static func < (lhs: Self, rhs: Self) -> Bool {
             lhs.weight < rhs.weight
         }
 
-        @usableFromInline
+        @inlinable
         static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.weight == rhs.weight
         }

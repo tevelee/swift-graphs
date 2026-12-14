@@ -110,19 +110,32 @@
         public func stronglyConnectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> StronglyConnectedComponentsResult<Vertex> {
-            StronglyConnectedComponentsResult(components: Array(componentIterator(observation: observation)))
+            StronglyConnectedComponentsResult(components: Array(Components(graph: graph, observation: observation)))
         }
 
+        /// A concrete iterator keeps the DFS stacks local to the traversal. Only
+        /// the public lazy sequence needs type erasure.
         @usableFromInline
-        func componentIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<[Vertex]> {
-            let vertices = graph.vertices()
-            var visits: [Vertex: Visit] = [:]
-            visits.reserveCapacity(vertices.underestimatedCount)
-            var sccStack: [Vertex] = []
-            var frames: [Frame] = []
-            var roots = vertices.makeIterator()
+        struct Components: IteratorProtocol, Sequence {
+            @usableFromInline let cancellation = GraphCancellation(Graph.self)
+            @usableFromInline let graph: Graph
+            @usableFromInline let observation: AlgorithmObservation<Event>?
+            @usableFromInline var visits: [Vertex: Visit]
+            @usableFromInline var sccStack: [Vertex] = []
+            @usableFromInline var frames: [Frame] = []
+            @usableFromInline var roots: Graph.Vertices.Iterator
 
-            func discover(_ vertex: Vertex) {
+            @inlinable
+            init(graph: Graph, observation: AlgorithmObservation<Event>?) {
+                self.graph = graph
+                self.observation = observation
+                let vertices = graph.vertices()
+                roots = vertices.makeIterator()
+                visits = Dictionary(minimumCapacity: vertices.underestimatedCount)
+            }
+
+            @inlinable
+            mutating func discover(_ vertex: Vertex) {
                 let index = visits.count
                 visits[vertex] = .active(index: index)
                 sccStack.append(vertex)
@@ -130,8 +143,9 @@
                 frames.append(Frame(vertex: vertex, index: index, edges: graph.outgoingEdges(of: vertex).makeIterator()))
             }
 
-            return AnyIterator {
-                while !graph.hasRunOut {
+            @inlinable
+            mutating func next() -> [Vertex]? {
+                while !cancellation.hasRunOut {
                     if frames.isEmpty {
                         guard let root = roots.next() else { return nil }
                         if visits[root] != nil { continue }
@@ -158,14 +172,14 @@
                                 observation?.receive(.crossEdgeEncountered(edge))
                                 continue
                         }
-                        frames[current].lowLink = min(frames[current].lowLink, destinationIndex)
+                        frames[current].lowLink = Swift.min(frames[current].lowLink, destinationIndex)
                         continue
                     }
 
                     let frame = frames.removeLast()
                     observation?.receive(.vertexFinished(frame.vertex))
                     if let parent = frames.indices.last {
-                        frames[parent].lowLink = min(frames[parent].lowLink, frame.lowLink)
+                        frames[parent].lowLink = Swift.min(frames[parent].lowLink, frame.lowLink)
                     }
                     if frame.index == frame.lowLink {
                         var component: [Vertex] = []

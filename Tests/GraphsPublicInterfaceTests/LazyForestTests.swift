@@ -36,4 +36,27 @@
         #expect(Array(forest.prefix(2)).count == 2)
         #expect(accepted == 2)
     }
+
+    @Test func sortedEdgesCheckForCancellationBetweenRequests() async {
+        let counts = await Task {
+            let graph = WeightedGraph<Int, Int> {
+                (0, 1, 1)
+                (1, 2, 2)
+                (2, 3, 3)
+            }
+            var accepted = 0
+            #expect(throws: CancellationError.self) {
+                try graph.withTaskCancellation { view in
+                    let edges = view.spanningTreeEdges(using: .kruskal(weight: view.costFromBase(.value)))
+                    for _ in edges {
+                        accepted += 1
+                        withUnsafeCurrentTask { $0?.cancel() }
+                    }
+                }
+            }
+            return (accepted, Array(graph.spanningTreeEdges(using: .kruskal(weight: .value))).count)
+        }.value
+        #expect(counts.0 == 1)
+        #expect(counts.1 == 3)
+    }
 #endif

@@ -7,7 +7,7 @@ public protocol SpanningTreeEdgesAlgorithm<Graph, Weight>: MinimumSpanningTreeAl
 extension IncidenceGraph {
     /// Yields accepted edges of a minimum spanning forest. An explicit Prim root
     /// limits the result to its own component. Isolated vertices yield no edges.
-    public func spanningTreeEdges<A: SpanningTreeEdgesAlgorithm<Self, W>, W>(
+    @inlinable public func spanningTreeEdges<A: SpanningTreeEdgesAlgorithm<Self, W>, W>(
         using strategy: A
     ) -> AlgorithmResults<EdgeDescriptor, A.Event> {
         strategy.spanningTreeEdges(in: self)
@@ -16,7 +16,7 @@ extension IncidenceGraph {
 
 extension ObservedAlgorithm: SpanningTreeEdgesAlgorithm where Base: SpanningTreeEdgesAlgorithm {
     /// Forwards strategy observers before sequence observers.
-    public func spanningTreeEdges(in graph: Base.Graph) -> AlgorithmResults<Base.Graph.EdgeDescriptor, Base.Event> {
+    @inlinable public func spanningTreeEdges(in graph: Base.Graph) -> AlgorithmResults<Base.Graph.EdgeDescriptor, Base.Event> {
         AlgorithmResults { later in
             base.spanningTreeEdges(in: graph).makeIterator(observation: combinedObservation(later))
         }

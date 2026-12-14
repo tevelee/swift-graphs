@@ -61,7 +61,7 @@
             ConnectedComponentsResult(components: Array(componentIterator(observation: observation)))
         }
 
-        @usableFromInline
+        @inlinable
         func componentIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<[Vertex]> {
             let weak = WeakIncidenceGraph(graph)
             var roots = graph.vertices().makeIterator()

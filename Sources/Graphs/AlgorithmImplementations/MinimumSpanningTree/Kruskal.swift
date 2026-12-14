@@ -39,7 +39,7 @@
         ///   - graph: The graph to find the MST for
         ///   - observation: An optional observation of algorithm progress.
         /// - Returns: The minimum spanning tree result
-        public func minimumSpanningTree(
+        @inlinable public func minimumSpanningTree(
             on graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
@@ -53,15 +53,14 @@
             return MinimumSpanningTree(edges: edges, totalWeight: total, vertices: selection.vertices, members: graph.membershipDescriptors(for: edges))
         }
 
-        private struct Selection {
-            let graph: Graph
-            let observation: AlgorithmObservation<Event>?
-            var components: DisjointSets<Vertex>
-            var vertices: Set<Vertex> { Set(components.vertices) }
-            var edges: IndexingIterator<[(edge: Edge, source: Int, destination: Int, weight: Weight)]>
+        @usableFromInline struct Selection {
+            @usableFromInline let cancellation = GraphCancellation(Graph.self)
+            @usableFromInline let observation: AlgorithmObservation<Event>?
+            @usableFromInline var components: DisjointSets<Vertex>
+            @inlinable var vertices: Set<Vertex> { Set(components.vertices) }
+            @usableFromInline var edges: IndexingIterator<[(edge: Edge, source: Int, destination: Int, weight: Weight)]>
 
-            init(_ strategy: Kruskal, graph: Graph, observation: AlgorithmObservation<Event>?) {
-                self.graph = graph
+            @inlinable init(_ strategy: Kruskal, graph: Graph, observation: AlgorithmObservation<Event>?) {
                 self.observation = observation
                 components = DisjointSets(graph.vertices())
                 var sorted = components.weightedEdges(in: graph, weight: strategy.edgeWeight)
@@ -69,8 +68,8 @@
                 edges = sorted.makeIterator()
             }
 
-            mutating func next() -> (edge: Edge, weight: Weight)? {
-                while !graph.hasRunOut, let item = edges.next() {
+            @inlinable mutating func next() -> (edge: Edge, weight: Weight)? {
+                while !cancellation.hasRunOut, let item = edges.next() {
                     observation?.receive(.edgeExamined(item.edge))
                     let source = components.forest.root(of: item.source)
                     let destination = components.forest.root(of: item.destination)
@@ -90,7 +89,7 @@
 
     extension Kruskal: SpanningTreeEdgesAlgorithm {
         /// Sorts edges on the first request, then yields each edge that joins two components.
-        public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Edge, Event> {
+        @inlinable public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Edge, Event> {
             AlgorithmResults { observation in
                 var selection = Selection(self, graph: graph, observation: observation)
                 return AnyIterator { selection.next()?.edge }
