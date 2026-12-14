@@ -317,6 +317,20 @@ print(twoWay.isConnected())  // true
 
 Every city can reach Denver, including Denver itself. A route follows the arrows, while `isConnected()` ignores direction. Use `reversed()` to trace incoming roads or `undirected()` to travel either way along one stored link. See [the one-way street example](Snippets/OneWayStreet.swift).
 
+### Revisit a room after collecting a key
+
+A locked door makes the same room worth visiting twice. [Expand the graph with a key flag](Snippets/LockedDoor.swift) and use ordinary BFS to find the shortest way out.
+
+```swift
+let rooms = InlineGraph(edges: [("Hall", "Exit"), ("Hall", "Key"), ("Key", "Hall")])
+let maze = rooms.expanded(initialState: false) { hasKey, edge in
+    if edge.destination == "Exit" && !hasKey { return nil }
+    return hasKey || edge.destination == "Key"
+}
+let route = maze.shortestPath(from: maze.start(at: "Hall"), until: { $0.vertex == "Exit" }, using: .bfs())
+let stops = route?.vertices.map(\.vertex)  // Hall → Key → Hall → Exit
+```
+
 ### Search for a condition
 
 You need a charging station, and the roads into Vegas are closed. Pass a predicate in place of a fixed destination. Breadth-first search finds an available charger in the fewest hops.
