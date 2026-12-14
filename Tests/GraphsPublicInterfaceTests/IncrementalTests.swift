@@ -81,4 +81,52 @@
         #expect(plan.path()?.vertices == [1, 2, 3, 4])
         #expect(plan.distance() == large + 2)
     }
+
+    @Test func exactBinaryCostsReuseSuffixesUntilPrecisionIsLost() throws {
+        let graph = WeightedGraph<Int, Float> {
+            for vertex in 0 ..< 20 { (vertex, vertex + 1, 0.5) }
+        }
+        let first = try #require(graph.outgoingEdges(of: 0).first)
+        var visits = [Int]()
+        let plan = graph.planner(from: 0, to: 20, using: .dStarLite(weight: .nonnegative(.value)).observing(.vertexExamined) { visits.append($0) })
+        #expect(plan.distance() == 10)
+        visits.removeAll()
+        plan.setCost(Nonnegative(1), for: first)
+        #expect(plan.distance() == 10.5)
+        #expect(!visits.contains(10))
+        plan.setCost(Nonnegative(16_777_216), for: first)
+        #expect(plan.distance() == 16_777_216)
+        plan.restoreCost(for: first)
+        #expect(plan.distance() == 10)
+    }
+
+    @Test func fractionalRepairsMatchFreshForwardSearches() {
+        typealias Network = WeightedGraph<Int, Double>
+        let values = [0.0, 0.25, 0.5, 1, 2, 0.1, 9_007_199_254_740_992]
+        for seed in 0 ..< 96 {
+            var random = UInt64(seed)
+            func index(_ count: Int) -> Int {
+                random = random &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+                return Int((random >> 32) % UInt64(count))
+            }
+            let graph = Network(vertices: Array(0 ..< 6)) {
+                for _ in 0 ..< 16 { (index(6), index(6), values[index(values.count)]) }
+            }
+            let planner = graph.planner(from: 0, to: 5, using: .dStarLite(weight: .nonnegative(.value)))
+            let edges = Array(graph.edges())
+            for _ in 0 ..< 6 {
+                let edge = edges[index(edges.count)]
+                let cost = values[index(values.count)]
+                let start = index(6)
+                planner.moveStart(to: start)
+                planner.setCost(Nonnegative(cost), for: edge)
+                let weight = CostDefinition<Network, Double>.edge { $0 == edge ? cost : graph[$0] }
+                let expected = graph.shortestDistance(from: start, to: 5, using: .dijkstra(weight: .nonnegative(weight)))
+                #expect(planner.distance() == expected, "seed \(seed)")
+                let actual = planner.path()?.edges.reduce(0.0) { $0 + ($1 == edge ? cost : graph[$1]) }
+                #expect(actual == expected, "seed \(seed)")
+                planner.restoreCost(for: edge)
+            }
+        }
+    }
 #endif

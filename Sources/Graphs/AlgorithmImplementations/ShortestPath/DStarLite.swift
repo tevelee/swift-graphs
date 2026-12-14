@@ -33,12 +33,32 @@
         }
     }
 
+    // Every examined cost is a multiple of the smallest bit seen. If the
+    // spacing at the largest candidate is no greater than that bit, all
+    // partial sums up to that candidate are representable in either order.
+    // Include losing edges too: any cheaper path must enter the settled
+    // region through one of these candidates. Nonnegative prefixes cannot
+    // reduce the cost of the suffix at that boundary.
+    private struct ReverseSumPrecision {
+        private var smallestBit = Int.max
+        private var largestSpacing = Int.min
+
+        mutating func accepts<T: BinaryFloatingPoint>(_ edge: T, total: Any) -> Bool {
+            guard let sum = total as? T, sum.isFinite else { return false }
+            if edge > 0 {
+                smallestBit = min(smallestBit, Int(edge.exponent) - edge.significandWidth)
+            }
+            largestSpacing = max(largestSpacing, Int(sum.ulp.exponent))
+            return largestSpacing <= smallestBit
+        }
+    }
+
     /// A single mutable planning session. Keep topology and base costs stable, use one
     /// execution context and do not call the planner from its observation callbacks.
     /// Hop counts break ties so
     /// even a zero-cost cycle cannot support an obsolete distance after a closure.
-    /// Reverse accumulation requires associative addition. For floating-point distances
-    /// the planner caches a forward Dijkstra result and refreshes it after edits or moves.
+    /// Reverse accumulation requires associative addition. If floating-point costs could
+    /// round differently, the session switches to cached forward Dijkstra searches.
     public final class DStarLitePlanner<G: BidirectionalGraph, W: NonnegativeWeight> where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
         /// Vertex in the original graph.
         public typealias Vertex = G.VertexDescriptor
@@ -63,7 +83,9 @@
         private var distances: [Vertex: Rank] = [:]
         private var lookahead: [Vertex: Rank] = [:]
         private var successor: [Vertex: Edge] = [:]
-        private let needsForwardSearch: Bool
+        private var precision = ReverseSumPrecision()
+        private let checksPrecision: Bool
+        private var needsForwardSearch = false
         private var forwardResult: (path: Path<Vertex, Edge>, cost: W.Distance)?
         private struct Key: Comparable {
             let estimate: Cost<W.Distance>
@@ -85,7 +107,7 @@
             // LPA* reverses the graph, so its repairs already add costs in travel order.
             // Rounded lower bounds can invalidate the termination test in either direction.
             let floating = W.Distance.self is any FloatingPoint.Type
-            self.needsForwardSearch = floating && !accumulatingForward
+            self.checksPrecision = floating && !accumulatingForward
             self.heuristic = floating ? nil : heuristic
             self.start = start
             self.goal = goal
@@ -122,15 +144,16 @@
 
         /// Repairs the search as far as the current start. Nil indicates no representable route or cancellation.
         public func distance() -> W.Distance? {
+            if !needsForwardSearch { repair() }
             if needsForwardSearch { return forwardRoute()?.cost }
-            repair()
             return distances[start]?.cost
         }
 
         /// Repairs affected costs and follows the best successor at each step.
         public func path() -> Path<Vertex, Edge>? {
-            if needsForwardSearch { return forwardRoute()?.path }
-            guard distance() != nil, let hops = distances[start]?.hops else { return nil }
+            guard distance() != nil else { return nil }
+            if needsForwardSearch { return forwardResult?.path }
+            guard let hops = distances[start]?.hops else { return nil }
             var vertices = [start]
             var edges = [Edge]()
             var vertex = start
@@ -190,6 +213,12 @@
                     guard let next = graph.destination(of: edge), let suffix = distances[next] else { continue }
                     let cost = overrides[edge] ?? .finite(weight.costToExplore(edge, graph).distance)
                     guard case .finite(let total) = cost.addingNonnegative(suffix.cost) else { continue }
+                    if checksPrecision, case .finite(let value) = cost {
+                        guard let edgeCost = value as? any BinaryFloatingPoint, precision.accepts(edgeCost, total: total) else {
+                            needsForwardSearch = true
+                            return
+                        }
+                    }
                     let candidate = Rank(cost: total, hops: suffix.hops + 1)
                     if .finite(candidate) < best {
                         best = .finite(candidate)
@@ -203,7 +232,10 @@
         }
 
         private func repair() {
-            for vertex in changed { update(vertex) }
+            for vertex in changed {
+                update(vertex)
+                if needsForwardSearch { return }
+            }
             changed.removeAll()
             while !graph.hasRunOut, let (vertex, priority) = queue.pop() {
                 guard key(vertex) == priority else { continue }
@@ -218,9 +250,11 @@
                     // Invalidate a too-cheap label before propagating the change backwards.
                     distances[vertex] = nil
                     update(vertex)
+                    if needsForwardSearch { return }
                 }
                 for edge in graph.incomingEdges(of: vertex) {
                     if let previous = graph.source(of: edge) { update(previous) }
+                    if needsForwardSearch { return }
                 }
             }
             if graph.hasRunOut {
