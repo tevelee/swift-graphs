@@ -172,6 +172,7 @@ extension IncidenceGraph {
             fromAnyOf: sources,
             storingIn: &distances,
             neighbors: { vertex in outgoingEdges(of: vertex).lazy.compactMap { destination(of: $0) } },
+            isCancelled: { hasRunOut },
             allowingStep: allowingStep,
             onDiscovery: onDiscovery,
             onNextLevelEdge: onNextLevelEdge,

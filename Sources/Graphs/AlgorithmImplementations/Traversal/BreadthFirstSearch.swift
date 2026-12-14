@@ -288,7 +288,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         /// The next queued vertex already has a shortest predecessor chain. Avoid asking
         /// a lazy graph for its successors when no observer needs the final visit.
         mutating func firstPath(until isGoal: (Vertex) -> Bool) -> Path<Vertex, Edge>? {
-            while discoveryLimit != 0, expansions.remaining != 0, let vertex = queue.first {
+            while !graph.hasRunOut, discoveryLimit != 0, expansions.remaining != 0, let vertex = queue.first {
                 if observation != nil { _ = next() }
                 if isGoal(vertex) {
                     return Path(from: source, to: vertex, in: graph, limit: discoveries.vertices.count) {
