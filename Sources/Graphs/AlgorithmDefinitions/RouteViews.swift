@@ -35,7 +35,8 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
     /// Restricts the unchanged graph to saved optimal predecessors leading to this destination.
     /// Returns nil for incomplete results or an unreachable target. Runs in linear time in
     /// the visited predecessor region without enumerating paths. Zero-cost cycles remain
-    /// visible and may include edges that occur only on walks with repeated vertices.
+    /// visible except at the source, which has no saved incoming edges. The view
+    /// may include edges that occur only on walks with repeated vertices.
     public func predecessorSubgraph<G: IncidenceGraph<Vertex, Edge>>(to destination: Vertex, in graph: G) -> FilteredGraphView<G>? {
         guard isComplete, case .finite = distances[destination] else { return nil }
         var vertices: Set<Vertex> = [destination]

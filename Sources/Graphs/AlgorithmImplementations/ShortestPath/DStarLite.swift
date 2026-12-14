@@ -31,6 +31,8 @@
     /// execution context and do not call the planner from its observation callbacks.
     /// The zero heuristic makes keys independent of the start. Hop counts break ties so
     /// even a zero-cost cycle cannot support an obsolete distance after a closure.
+    /// Reverse accumulation requires associative addition. For floating-point distances
+    /// the planner caches a forward Dijkstra result and refreshes it after edits or moves.
     public final class DStarLitePlanner<G: BidirectionalGraph, W: NonnegativeWeight> where G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
         /// Vertex in the original graph.
         public typealias Vertex = G.VertexDescriptor
@@ -55,6 +57,7 @@
         private var distances: [Vertex: Rank] = [:]
         private var lookahead: [Vertex: Rank] = [:]
         private var successor: [Vertex: Edge] = [:]
+        private var forwardResult: (path: Path<Vertex, Edge>, cost: W.Distance)?
         private var queue = HeapFrontier<Vertex, Rank>()
 
         init(start: Vertex, goal: Vertex, graph: G, weight: CostDefinition<G, W>, observation: AlgorithmObservation<Vertex>?) {
@@ -83,23 +86,48 @@
 
         /// Repairs the search as far as the current start. Nil indicates no representable route or cancellation.
         public func distance() -> W.Distance? {
+            if W.Distance.self is any FloatingPoint.Type { return forwardRoute()?.cost }
             repair()
             return distances[start]?.cost
         }
 
         /// Repairs affected costs and follows the best successor at each step.
         public func path() -> Path<Vertex, Edge>? {
-            guard distance() != nil else { return nil }
+            if W.Distance.self is any FloatingPoint.Type { return forwardRoute()?.path }
+            guard distance() != nil, let hops = distances[start]?.hops else { return nil }
             var vertices = [start]
             var edges = [Edge]()
             var vertex = start
             while vertex != goal {
-                guard !graph.hasRunOut, let edge = successor[vertex], let next = graph.destination(of: edge) else { return nil }
+                guard edges.count < hops, !graph.hasRunOut, let edge = successor[vertex], let next = graph.destination(of: edge) else { return nil }
                 edges.append(edge)
                 vertices.append(next)
                 vertex = next
             }
             return Path(source: start, destination: goal, vertices: vertices, edges: edges)
+        }
+
+        // Floating-point addition can round differently when edges are summed from
+        // the goal. Accumulate in travel order, including for overridden costs.
+        private func forwardRoute() -> (path: Path<Vertex, Edge>, cost: W.Distance)? {
+            guard !graph.hasRunOut else { return nil }
+            if changed.isEmpty, let cached = forwardResult, cached.path.source == start { return cached }
+            forwardResult = nil
+            changed.removeAll()
+            let open = graph.filterEdges { [overrides] in overrides[$0] != .infinite }
+            let cost = CostDefinition<FilteredGraphView<G>, Nonnegative<W.Distance>> { [overrides, weight] edge, view in
+                if case .finite(let value) = overrides[edge] { return Nonnegative(value) }
+                return Nonnegative(weight.costToExplore(edge, view.base).distance)
+            }
+            for visit in open.search(from: start, using: .dijkstra(weight: cost)) {
+                observation?.receive(visit.currentVertex)
+                if visit.currentVertex == goal {
+                    guard !graph.hasRunOut, let path = visit.shortestPath(to: goal, in: open) else { return nil }
+                    forwardResult = (path, visit.currentDistance())
+                    break
+                }
+            }
+            return forwardResult
         }
 
         private func key(_ vertex: Vertex) -> Rank? {

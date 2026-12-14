@@ -57,4 +57,28 @@
             #expect(planner.path()?.edges.reduce(UInt(0)) { $0 + weights[$1]! } == expected, "step \(step)")
         }
     }
+
+    @Test func floatingPointRoutesUseTravelOrder() throws {
+        let large = 9_007_199_254_740_992.0
+        let graph = WeightedGraph<Int, Double> {
+            (0, 1, 1)
+            (1, 2, 1)
+            (2, 3, 1)
+            (3, 4, large)
+            (0, 4, large + 2)
+        }
+        let direct = try #require(graph.outgoingEdges(of: 0).first { $0.destination == 4 })
+        let plan = graph.planner(from: 0, to: 4, using: .dStarLite(weight: .nonnegative(.value)))
+        #expect(plan.distance() == large + 2)
+        #expect(plan.path()?.edges == [direct])
+        plan.setCost(nil, for: direct)
+        #expect(plan.distance() == large + 4)
+        plan.setCost(Nonnegative(0.5), for: direct)
+        #expect(plan.distance() == 0.5)
+        plan.restoreCost(for: direct)
+        #expect(plan.distance() == large + 2)
+        plan.moveStart(to: 1)
+        #expect(plan.path()?.vertices == [1, 2, 3, 4])
+        #expect(plan.distance() == large + 2)
+    }
 #endif
