@@ -21,27 +21,7 @@
             using algorithm: some StronglyConnectedComponentsAlgorithm<Self>
         ) -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> {
             let result = algorithm.stronglyConnectedComponents(in: self)
-            var condensed = KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]>()
-            let component = result.vertexToComponent
-            for (key, members) in result.components.enumerated() {
-                condensed[key] = members
-            }
-
-            var connections: [Pair<Int, Int>: KeyedEdge<Int>] = [:]
-            for vertex in vertices() {
-                for edge in outgoingEdges(of: vertex) {
-                    guard let source = component[vertex], let destination = destination(of: edge).flatMap({ component[$0] }),
-                        source != destination
-                    else { continue }
-                    let endpoints = Pair(source, destination)
-                    if let connection = connections[endpoints] {
-                        condensed[connection].append(edge)
-                    } else {
-                        connections[endpoints] = condensed.addEdge(from: source, to: destination, value: [edge])
-                    }
-                }
-            }
-            return condensed
+            return result.condensation(in: self)
         }
 
         /// Collapses each strongly connected component into one vertex, using Tarjan's algorithm to find the components.
@@ -51,6 +31,15 @@
         @inlinable
         public func condensation() -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> {
             condensation(using: .tarjan())
+        }
+    }
+
+    extension StronglyConnectedComponentsResult {
+        /// Collapses this saved partition in its original graph without finding the components again.
+        @inlinable
+        public func condensation<G: IncidenceGraph & VertexListGraph>(in graph: G) -> KeyedGraph<Int, [Vertex], [G.EdgeDescriptor]>
+        where G.VertexDescriptor == Vertex {
+            graph.quotient(by: partition)
         }
     }
 #endif

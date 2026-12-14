@@ -63,10 +63,13 @@ where Base: StronglyConnectedComponentsAlgorithm {
 /// Represents the result of a strongly connected components algorithm.
 public struct StronglyConnectedComponentsResult<Vertex: Hashable> {
     /// The strongly connected components, where each inner array represents one component.
-    public let components: [[Vertex]]
+    public var components: [[Vertex]] { partition.groups }
+
+    /// The indexed groups shared by membership queries and quotient graphs.
+    public let partition: VertexPartition<Vertex>
 
     /// A mapping from each vertex to its component index.
-    public let vertexToComponent: [Vertex: Int]
+    public var vertexToComponent: [Vertex: Int] { partition.vertexToGroup }
 
     /// The number of strongly connected components.
     public var componentCount: Int {
@@ -75,19 +78,17 @@ public struct StronglyConnectedComponentsResult<Vertex: Hashable> {
 
     /// Creates a new result with the given components.
     public init(components: [[Vertex]]) {
-        self.components = components
-        self.vertexToComponent = Dictionary(groupIndices: components)
+        partition = VertexPartition(groups: components)
     }
 
     /// Returns the component index for the given vertex.
     public func componentIndex(for vertex: Vertex) -> Int? {
-        vertexToComponent[vertex]
+        partition.groupIndex(for: vertex)
     }
 
     /// Returns the component containing the given vertex.
     public func component(containing vertex: Vertex) -> [Vertex]? {
-        guard let index = componentIndex(for: vertex) else { return nil }
-        return components[index]
+        partition.group(containing: vertex)
     }
 }
 
@@ -96,10 +97,7 @@ extension StronglyConnectedComponentsResult: Sendable where Vertex: Sendable {}
 extension StronglyConnectedComponentsResult {
     /// Returns whether two vertices are in the same strongly connected component.
     public func areInSameComponent(_ vertex1: Vertex, _ vertex2: Vertex) -> Bool {
-        guard let index1 = componentIndex(for: vertex1),
-            let index2 = componentIndex(for: vertex2)
-        else { return false }
-        return index1 == index2
+        partition.areInSameGroup(vertex1, vertex2)
     }
 }
 
