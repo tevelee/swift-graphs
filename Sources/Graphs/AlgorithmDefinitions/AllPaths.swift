@@ -20,6 +20,18 @@ public protocol AllPathsAlgorithm<Graph> {
     ) -> PathSequence
 }
 
+extension ObservedAlgorithm: AllPathsAlgorithm
+where Base: AllPathsAlgorithm, Base.PathSequence: AlgorithmObservationSequence, Base.PathSequence.Event == Base.Event {
+    /// Attaches the strategy's observers before any observers on the returned sequence.
+    @inlinable public func allPaths(
+        from source: Base.Graph.VertexDescriptor,
+        to destination: Base.Graph.VertexDescriptor,
+        in graph: Base.Graph
+    ) -> ObservedAlgorithm<Base.PathSequence> {
+        .init(base: base.allPaths(from: source, to: destination, in: graph), observation: observation)
+    }
+}
+
 extension IncidenceGraph {
     /// Finds all paths between two vertices using the specified algorithm.
     ///

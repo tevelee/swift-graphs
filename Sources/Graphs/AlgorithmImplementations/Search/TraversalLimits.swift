@@ -64,28 +64,6 @@ extension DFSOrderedSearch: TraversalConfigurable {
     }
 }
 
-extension DFSTraversal: TraversalConfigurable {
-    /// Checks the endpoints of each candidate tree edge.
-    public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
-        allowingTraversal { predicate($0.from, $0.to) }
-    }
-
-    /// Bounds the DFS tree depth, preserving the current revisit policy (initially `.never`).
-    public func withinDepth(_ maximum: UInt) -> Self {
-        var copy = self
-        copy.base = base.withinDepth(maximum)
-        return copy
-    }
-
-    /// Bounds the tree depth and selects when to reopen finished vertices.
-    /// With `.whenShallower`, the result lists distinct vertices and every tree edge used to discover or reopen them.
-    public func withinDepth(_ maximum: UInt, revisiting policy: DFSRevisitPolicy) -> Self {
-        var copy = self
-        copy.base = base.withinDepth(maximum, revisiting: policy)
-        return copy
-    }
-}
-
 extension DepthLimitedDFSTraversal: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
@@ -94,13 +72,6 @@ extension DepthLimitedDFSTraversal: TraversalConfigurable {
 }
 
 extension IterativelyDeepeningDFSSearch: TraversalConfigurable {
-    /// Checks the endpoints of each candidate tree edge.
-    public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
-        allowingTraversal { predicate($0.from, $0.to) }
-    }
-}
-
-extension IterativelyDeepeningDFSTraversal: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
         allowingTraversal { predicate($0.from, $0.to) }

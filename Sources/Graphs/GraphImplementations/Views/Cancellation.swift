@@ -20,3 +20,16 @@ extension Graph {
         Task.isCancelled && Self.self is any TaskCancellableGraph.Type
     }
 }
+
+/// Resolve the graph's opt-in once for an iterator that polls in its inner loop.
+/// The current task can change between calls to next(), so only cache the opt-in.
+@usableFromInline
+struct GraphCancellation {
+    @usableFromInline let enabled: Bool
+
+    @inlinable init<G: Graph>(_ type: G.Type) {
+        enabled = type is any TaskCancellableGraph.Type
+    }
+
+    @inlinable var hasRunOut: Bool { enabled && Task.isCancelled }
+}

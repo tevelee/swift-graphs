@@ -114,8 +114,8 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         public typealias Vertex = Graph.VertexDescriptor
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
-        @usableFromInline
-        let source: Vertex
+        /// Starting vertex of this route.
+        public let source: Vertex
         /// The current vertex being examined.
         public let currentVertex: Vertex
         /// The distance property type.
@@ -476,54 +476,6 @@ extension BreadthFirstSearch.Result {
                 assertionFailure("The currently examined vertex should always be reachable")
                 return 0
         }
-    }
-
-    /// Gets the predecessor vertex.
-    ///
-    /// - Parameter graph: The graph.
-    /// - Returns: The predecessor vertex.
-    @inlinable
-    public func predecessor(in graph: some IncidenceGraph<Vertex, Edge>) -> Vertex {
-        predecessor(of: currentVertex, in: graph).unwrap(
-            orReport: "The currently examined vertex should always have a predecessor"
-        )
-    }
-
-    /// Gets the predecessor edge.
-    ///
-    /// - Returns: The predecessor edge.
-    @inlinable
-    public func predecessorEdge() -> Edge {
-        predecessorEdge(of: currentVertex).unwrap(
-            orReport: "The currently examined vertex should always have a predecessor edge"
-        )
-    }
-
-    /// Gets the vertices in the current path.
-    ///
-    /// - Parameter graph: The graph.
-    /// - Returns: The vertices in the current path.
-    @inlinable
-    public func vertices(in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-        vertices(to: currentVertex, in: graph)
-    }
-
-    /// Gets the edges in the current path.
-    ///
-    /// - Parameter graph: The graph.
-    /// - Returns: The edges in the current path.
-    @inlinable
-    public func edges(in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-        edges(to: currentVertex, in: graph)
-    }
-
-    /// Gets the current path.
-    ///
-    /// - Parameter graph: The graph.
-    /// - Returns: The current path.
-    @inlinable
-    public func path(in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-        path(to: currentVertex, in: graph)
     }
 
     /// Gets the depth of a vertex.

@@ -1,0 +1,138 @@
+import Benchmark
+import Graphs
+
+private enum Consumption: String, CaseIterable {
+    case eager, firstTwo, collect
+
+    func measure<S: Sequence>(
+        _ benchmark: Benchmark,
+        eager: @autoclosure () -> [S.Element],
+        stream: @autoclosure () -> S
+    ) {
+        benchmark.startMeasurement()
+        for _ in benchmark.scaledIterations {
+            switch self {
+                case .eager: blackHole(eager())
+                case .firstTwo: blackHole(Array(stream().prefix(2)))
+                case .collect: blackHole(Array(stream()))
+            }
+        }
+        benchmark.stopMeasurement()
+    }
+}
+
+private func diamonds(_ count: Int) -> InlineGraph<Int, SimpleEdge<Int>> {
+    InlineGraph(vertices: Array(0 ... 3 * count)) { v -> [Int] in
+        if v == 3 * count { return [] }
+        return v % 3 == 0 ? [v + 1, v + 2] : [v + 3 - v % 3]
+    }
+}
+
+func registerLazyResultsBenchmarks() {
+    // Limit setup time on CI. Every measured iteration creates its own iterator.
+    let config = Benchmark.Configuration(metrics: [.wallClock, .mallocCountTotal], warmupIterations: 2, maxDuration: .seconds(1), maxIterations: 40)
+    for mode in Consumption.allCases {
+        Benchmark("Results/SavedTies/12-diamonds/\(mode.rawValue)", configuration: config) { b in
+            let graph = diamonds(12)
+            let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+            mode.measure(
+                b,
+                eager: saved.allPaths(to: 36, in: graph),
+                stream: saved.paths(to: 36, in: graph)
+            )
+        }
+        Benchmark("Results/Ties/12-diamonds/\(mode.rawValue)", configuration: config) { b in
+            let graph = diamonds(12)
+            mode.measure(
+                b,
+                eager: graph.allShortestPaths(from: 0, to: 36, using: .bfs().recordingAllPredecessors()),
+                stream: graph.shortestPathSequence(from: 0, to: 36, using: .bfs().recordingAllPredecessors())
+            )
+        }
+        Benchmark("Results/Weak/1024-cycles/\(mode.rawValue)", configuration: config) { b in
+            let graph = InlineGraph(vertices: Array(0 ..< 4096)) { v in [v % 4 == 3 ? v - 3 : v + 1] }
+            mode.measure(
+                b,
+                eager: graph.connectedComponents(using: .dfs()).components,
+                stream: graph.weakComponents()
+            )
+        }
+        Benchmark("Results/Tarjan/1024-cycles/\(mode.rawValue)", configuration: config) { b in
+            let graph = InlineGraph(vertices: Array(0 ..< 4096)) { v in [v % 4 == 3 ? v - 3 : v + 1] }
+            mode.measure(
+                b,
+                eager: graph.stronglyConnectedComponents(using: .tarjan()).components,
+                stream: graph.strongComponents()
+            )
+        }
+        Benchmark("Results/Cliques/7-parts-of-3/\(mode.rawValue)", configuration: config) { b in
+            let vertices = Array(0 ..< 21)
+            let graph = InlineGraph(vertices: vertices) { v in vertices.filter { $0 / 3 != v / 3 } }
+            mode.measure(
+                b,
+                eager: graph.findCliques().cliques,
+                stream: graph.maximalCliques()
+            )
+        }
+        Benchmark("Results/Generations/DAG-4k-d8/\(mode.rawValue)", configuration: config) { b in
+            let (graph, _) = makeDAG(n: 4_000, avgDegree: 8)
+            mode.measure(
+                b,
+                eager: graph.topologicalGenerations()!,
+                stream: graph.readyGenerations()
+            )
+        }
+        Benchmark("Results/Rows/128-ring/\(mode.rawValue)", configuration: config) { b in
+            let graph = InlineGraph(vertices: Array(0 ..< 128)) { v in [(v + 1) % 128] }
+            mode.measure(
+                b,
+                eager: graph.vertices().map { (source: $0, distances: graph.shortestDistances(from: $0, using: .bfs())) },
+                stream: graph.distanceRows(using: .bfs())
+            )
+        }
+        Benchmark("Results/PathRows/128-ring/\(mode.rawValue)", configuration: config) { b in
+            let graph = InlineGraph(vertices: Array(0 ..< 128)) { v in [(v + 1) % 128] }
+            mode.measure(
+                b,
+                eager: graph.vertices().map { graph.shortestPaths(from: $0, using: .bfs()) },
+                stream: graph.shortestPathRows(using: .bfs())
+            )
+        }
+        Benchmark("Results/Prim/undirected-2k-d8/\(mode.rawValue)", configuration: config) { b in
+            let (graph, _) = makeUndirectedSparseGraph(n: 2_000, avgDegree: 8)
+            let weight: CostDefinition<BenchGraph, Double> = .property(\.weight)
+            mode.measure(
+                b,
+                eager: graph.minimumSpanningTree(using: .prim(weight: weight)).edges,
+                stream: graph.spanningTreeEdges(using: .prim(weight: weight))
+            )
+        }
+        Benchmark("Results/Kruskal/undirected-2k-d8/\(mode.rawValue)", configuration: config) { b in
+            let (graph, _) = makeUndirectedSparseGraph(n: 2_000, avgDegree: 8)
+            let weight: CostDefinition<BenchGraph, Double> = .property(\.weight)
+            mode.measure(
+                b,
+                eager: graph.minimumSpanningTree(using: .kruskal(weight: weight)).edges,
+                stream: graph.spanningTreeEdges(using: .kruskal(weight: weight))
+            )
+        }
+    }
+
+    // Yen already takes a bound. Compare equal result counts in each pair.
+    for k in [2, 16] {
+        Benchmark("Results/Yen/8-diamonds/k-\(k)", configuration: config) { b in
+            let graph = diamonds(8)
+            b.startMeasurement()
+            for _ in b.scaledIterations {
+                blackHole(graph.kShortestPaths(from: 0, to: 24, k: k, using: .yen(weight: .unit)))
+            }
+        }
+        Benchmark("Results/Yen/8-diamonds/prefix-\(k)", configuration: config) { b in
+            let graph = diamonds(8)
+            b.startMeasurement()
+            for _ in b.scaledIterations {
+                blackHole(Array(graph.allPaths(from: 0, to: 24, using: .yen(weight: .unit)).prefix(k)))
+            }
+        }
+    }
+}

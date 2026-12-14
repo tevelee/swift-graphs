@@ -108,6 +108,30 @@ Compare `cold` with `uncached` for the cost of the whole batch including the
 first two searches. The `warm` case measures lookups only. With `lru-1`,
 each switch evicts the source needed next.
 
+## Lazy algorithm results
+
+The `Results/` cases measure the same fixtures three ways. `eager` uses the existing
+collection API, `firstTwo` requests a prefix and `collect` materializes the full
+sequence. Each iteration starts fresh. Graph construction and saved predecessor
+setup are excluded. Searching, building indexes, sorting edges and reconstructing
+the requested routes are timed. For Yen, compare `k-2` with `prefix-2`, and
+`k-16` with `prefix-16`. Both calls already have the same limit.
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --time-units microseconds --filter 'Results/.*'
+```
+
+- Twelve diamond branches yield 4,096 shortest paths. `SavedTies` starts with
+  predecessor edges, while `Ties` includes the BFS search.
+- The component cases use 1,024 separate four-vertex cycles. The complete
+  multipartite graph has seven parts of three vertices, giving 2,187 maximal cliques.
+- The row cases run BFS on a directed ring, once per requested source.
+- The DAG and spanning tree cases use the seeded fixtures from the existing suite.
+  The eager tree call also builds membership metadata. A prefix of ready generations
+  cannot establish that the entire graph is acyclic.
+
+
 ## Baselines and regression detection
 
 `package-benchmark` is designed for tracking performance across commits.

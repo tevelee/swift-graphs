@@ -64,11 +64,19 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
 
     /// Enumerates only the requested destination's vertex-simple routes in the original graph.
     /// Parallel edges can give multiple paths with the same vertex sequence.
-    public func allPaths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Path<Vertex, Edge>] {
+    @inlinable public func allPaths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Path<Vertex, Edge>] {
         guard case .finite = distances[destination] else { return [] }
-        var paths: [Path<Vertex, Edge>] = []
-        graph.enumeratePaths(from: source, to: destination, predecessors: predecessors) { paths.append($0) }
-        return paths
+        return Array(graph.predecessorPaths(from: source, to: destination, predecessors: predecessors))
+    }
+
+    /// Reconstructs one vertex-simple route at a time without repeating the search.
+    /// An incomplete search or an unreachable destination yields no routes.
+    @inlinable public func paths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> AnySequence<Path<Vertex, Edge>> {
+        guard case .finite = distances[destination] else { return AnySequence([]) }
+        return AnySequence {
+            var paths = graph.predecessorPaths(from: source, to: destination, predecessors: predecessors)
+            return AnyIterator { paths.next() }
+        }
     }
 }
 

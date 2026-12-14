@@ -358,6 +358,13 @@ SF → Vegas → Phoenix → Denver 1470
 SF → LA → Vegas → Phoenix → Denver 1550
 ```
 
+If you don't know how many alternatives you'll need, [iterate over routes in cost order](Snippets/LazyResults.swift). Yen keeps its candidates between requests. The search stops as soon as a route avoids LA.
+
+```swift
+let ranked = roads.allPaths(from: "SF", to: "Denver", using: .yen(weight: miles))
+let viaVegas = ranked.first { !$0.vertices.contains("LA") }
+```
+
 For several trips from San Francisco, save the search result and reconstruct each path. For repeated queries between different cities, build a contraction hierarchy once.
 
 ```swift

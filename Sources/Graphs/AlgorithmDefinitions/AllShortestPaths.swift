@@ -207,3 +207,38 @@ extension AllShortestPathsUntilAlgorithm {
         allShortestPaths(from: source, until: condition, in: graph, observation: nil)
     }
 }
+
+/// A strategy that can finish one optimal distance level and reconstruct tied routes on demand.
+public protocol ShortestPathSequenceAlgorithm<Graph, Weight>: AllShortestPathsAlgorithm {
+    /// Returns a fresh sequence of minimum-cost routes for the given endpoints.
+    func shortestPathSequence(
+        from source: Graph.VertexDescriptor,
+        to destination: Graph.VertexDescriptor,
+        in graph: Graph
+    ) -> AlgorithmResults<Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Event>
+}
+
+extension IncidenceGraph {
+    /// Finds the optimal predecessors on the first request and yields one simple path at a time.
+    /// An interrupted search cannot certify all ties and yields no routes.
+    @inlinable public func shortestPathSequence<A: ShortestPathSequenceAlgorithm<Self, W>, W>(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor,
+        using strategy: A
+    ) -> AlgorithmResults<Path<VertexDescriptor, EdgeDescriptor>, A.Event> {
+        strategy.shortestPathSequence(from: source, to: destination, in: self)
+    }
+}
+
+extension ObservedAlgorithm: ShortestPathSequenceAlgorithm where Base: ShortestPathSequenceAlgorithm {
+    /// Forwards both strategy and sequence observers.
+    @inlinable public func shortestPathSequence(
+        from source: Base.Graph.VertexDescriptor,
+        to destination: Base.Graph.VertexDescriptor,
+        in graph: Base.Graph
+    ) -> AlgorithmResults<Path<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor>, Base.Event> {
+        AlgorithmResults { later in
+            base.shortestPathSequence(from: source, to: destination, in: graph).makeIterator(observation: combinedObservation(later))
+        }
+    }
+}

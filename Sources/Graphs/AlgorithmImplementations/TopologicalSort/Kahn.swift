@@ -6,25 +6,34 @@
         func kahnOrder(
             startingWith roots: [VertexDescriptor],
             inDegree: inout DictionaryPropertyMap<VertexDescriptor, Int>,
-            finishedGeneration: (Int) -> Void = { _ in },
             forEachSuccessor: (VertexDescriptor, (VertexDescriptor) -> Void) -> Void
         ) -> [VertexDescriptor] {
             var order = roots
             var next = 0
-            var end = roots.count
             while next < order.count && !hasRunOut {
-                forEachSuccessor(order[next]) { successor in
+                let end = order.count
+                advanceGeneration(from: next, order: &order, inDegree: &inDegree, forEachSuccessor: forEachSuccessor)
+                next = end
+            }
+            return order
+        }
+
+        @inlinable
+        func advanceGeneration(
+            from start: Int,
+            order: inout [VertexDescriptor],
+            inDegree: inout DictionaryPropertyMap<VertexDescriptor, Int>,
+            forEachSuccessor: (VertexDescriptor, (VertexDescriptor) -> Void) -> Void
+        ) {
+            // Freeze the end before appending newly ready vertices.
+            for index in start ..< order.count {
+                guard !hasRunOut else { return }
+                forEachSuccessor(order[index]) { successor in
                     let remaining = inDegree[successor] - 1
                     inDegree[successor] = remaining
                     if remaining == 0 { order.append(successor) }
                 }
-                next += 1
-                if next == end {
-                    finishedGeneration(end)
-                    end = order.count
-                }
             }
-            return order
         }
     }
 
@@ -85,49 +94,84 @@
         ///   - graph: The graph to sort topologically.
         ///   - observation: An optional observation of the algorithm progress.
         /// - Returns: The topological sort result.
-        @inlinable
-        public func topologicalSort(
+        @inlinable public func topologicalSort(
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> TopologicalSortResult<Graph.VertexDescriptor> {
-            let vertices = Array(graph.vertices())
-            var inDegree = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
-            func examineSuccessors(of vertex: Vertex, visit: (Vertex) -> Void) {
+            var state = Generations(graph: graph, observation: observation)
+            var ends: [Int] = []
+            while let range = state.advance() { ends.append(range.upperBound) }
+            let cycle = state.remainingCycle()
+            var result = TopologicalSortResult(sortedVertices: state.order, hasCycle: state.incomplete, cycleVertices: cycle)
+            result.generationEnds = ends
+            return result
+        }
+
+        @inlinable func readyGenerations(in graph: Graph) -> AlgorithmResults<[Vertex], Event> {
+            AlgorithmResults { observation in
+                var state = Generations(graph: graph, observation: observation)
+                let positions = VertexOrdering(orderedVertices: state.vertices).vertexPositions
+                return AnyIterator {
+                    guard let range = state.advance() else {
+                        if observation != nil { _ = state.remainingCycle() }
+                        return nil
+                    }
+                    // Successors may become ready in edge order. Match topologicalGenerations().
+                    return state.order[range].sorted { positions[$0, default: .max] < positions[$1, default: .max] }
+                }
+            }
+        }
+
+        @usableFromInline struct Generations {
+            @usableFromInline let graph: Graph
+            @usableFromInline let observation: AlgorithmObservation<Event>?
+            @usableFromInline let vertices: [Vertex]
+            @usableFromInline var order: [Vertex]
+            @usableFromInline var inDegree: DictionaryPropertyMap<Vertex, Int>
+            @usableFromInline var next = 0
+
+            @inlinable init(graph: Graph, observation: AlgorithmObservation<Event>?) {
+                self.graph = graph
+                self.observation = observation
+                let vertices = Array(graph.vertices())
+                self.vertices = vertices
+                var degrees = DictionaryPropertyMap<Vertex, Int>(Dictionary(minimumCapacity: vertices.count), defaultValue: 0)
+                for vertex in vertices {
+                    Self.examine(vertex, in: graph, observation: observation) { degrees[$0] += 1 }
+                }
+                order = vertices.filter { degrees[$0] == 0 }
+                order.reserveCapacity(vertices.count)
+                inDegree = degrees
+            }
+
+            @inlinable static func examine(_ vertex: Vertex, in graph: Graph, observation: AlgorithmObservation<Event>?, visit: (Vertex) -> Void) {
                 for edge in graph.outgoingEdges(of: vertex) {
                     observation?.receive(.edgeExamined(edge))
                     if let destination = graph.destination(of: edge) { visit(destination) }
                 }
             }
 
-            for vertex in vertices {
-                examineSuccessors(of: vertex) { inDegree[$0] += 1 }
-            }
-            let roots = vertices.filter { inDegree[$0] == 0 }
-            var ends: [Int] = []
-            let sortedVertices = graph.kahnOrder(
-                startingWith: roots,
-                inDegree: &inDegree,
-                finishedGeneration: { ends.append($0) },
-                forEachSuccessor: { vertex, visit in
+            @inlinable mutating func advance() -> Range<Int>? {
+                guard next < order.count, !graph.hasRunOut else { return nil }
+                let range = next ..< order.count
+                graph.advanceGeneration(from: next, order: &order, inDegree: &inDegree) { [graph, observation] vertex, visit in
                     observation?.receive(.vertexDiscovered(vertex))
                     observation?.receive(.vertexFinished(vertex))
-                    examineSuccessors(of: vertex, visit: visit)
+                    Self.examine(vertex, in: graph, observation: observation, visit: visit)
                 }
-            )
-
-            let hasCycle = sortedVertices.count != graph.vertexCount
-            let cycleVertices = hasCycle ? cycle(among: vertices.filter { inDegree[$0] > 0 }, in: graph) : []
-            if hasCycle {
-                observation?.receive(.cycleDetected(cycleVertices))
+                next = range.upperBound
+                return graph.hasRunOut ? nil : range
             }
 
-            var result = TopologicalSortResult(
-                sortedVertices: sortedVertices,
-                hasCycle: hasCycle,
-                cycleVertices: cycleVertices
-            )
-            result.generationEnds = ends
-            return result
+            @inlinable var incomplete: Bool { order.count != vertices.count }
+
+            @inlinable func remainingCycle() -> [Vertex] {
+                guard incomplete, !graph.hasRunOut else { return [] }
+                let cycle = Kahn().cycle(among: vertices.filter { inDegree[$0] > 0 }, in: graph)
+                guard !graph.hasRunOut else { return [] }
+                observation?.receive(.cycleDetected(cycle))
+                return cycle
+            }
         }
 
         /// Finds a cycle among the vertices that the sort could not process.

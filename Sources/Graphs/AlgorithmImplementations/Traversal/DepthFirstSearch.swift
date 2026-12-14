@@ -71,19 +71,19 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
     public struct Result {
         public typealias Vertex = Graph.VertexDescriptor
         public typealias Edge = Graph.EdgeDescriptor
-        @usableFromInline
-        let source: Vertex
+        /// Starting vertex of this route.
+        public let source: Vertex
         public let currentVertex: Vertex
-        @usableFromInline
-        let discoveryTimeProperty: any VertexProperty<Time>.Type
-        @usableFromInline
-        let finishTimeProperty: any VertexProperty<Time>.Type
-        @usableFromInline
-        let predecessorEdgeProperty: any VertexProperty<Edge?>.Type
-        @usableFromInline
-        let depthProperty: any VertexProperty<UInt?>.Type
-        @usableFromInline
-        let propertyMap: any PropertyMap<Vertex, VertexPropertyValues>
+        /// Property key for the discovery time.
+        public let discoveryTimeProperty: any VertexProperty<Time>.Type
+        /// Property key for the finish time.
+        public let finishTimeProperty: any VertexProperty<Time>.Type
+        /// Property key for the incoming tree edge.
+        public let predecessorEdgeProperty: any VertexProperty<Edge?>.Type
+        /// Property key for the tree depth.
+        public let depthProperty: any VertexProperty<UInt?>.Type
+        /// Vertex properties at the time of this visit.
+        public let propertyMap: any PropertyMap<Vertex, VertexPropertyValues>
 
         /// Creates a new result.
         ///

@@ -144,6 +144,11 @@
         ) -> MinimumCutResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value>? { disabledTrait() }
     }
 
+    extension DisabledAlgorithm: SpanningTreeEdgesAlgorithm
+    where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
+        public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Graph.EdgeDescriptor, Never> { disabledTrait() }
+    }
+
     extension DisabledAlgorithm: MinimumSpanningTreeAlgorithm
     where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
         public func minimumSpanningTree(
