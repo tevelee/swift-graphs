@@ -227,35 +227,6 @@
         }
 
         @inlinable
-        public func predecessor(in graph: some IncidenceGraph<Vertex, Edge>) -> Vertex {
-            predecessor(of: currentVertex, in: graph).unwrap(
-                orReport: "The currently examined vertex should always have a predecessor"
-            )
-        }
-
-        @inlinable
-        public func predecessorEdge() -> Edge {
-            predecessorEdge(of: currentVertex).unwrap(
-                orReport: "The currently examined vertex should always have a predecessor edge"
-            )
-        }
-
-        @inlinable
-        public func vertices(in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-            vertices(to: currentVertex, in: graph)
-        }
-
-        @inlinable
-        public func edges(in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-            edges(to: currentVertex, in: graph)
-        }
-
-        @inlinable
-        public func path(in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-            path(to: currentVertex, in: graph)
-        }
-
-        @inlinable
         public func distance(of vertex: Vertex) -> Cost<Weight> {
             snapshot.distance(to: vertex, property: distanceProperty)
         }

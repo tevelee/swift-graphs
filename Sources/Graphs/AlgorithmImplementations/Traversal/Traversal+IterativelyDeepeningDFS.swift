@@ -3,52 +3,17 @@ extension TraversalAlgorithm {
     ///
     /// - Parameter maxDepth: The maximum depth to traverse, or nil for unlimited.
     /// - Returns: An iteratively deepening DFS traversal algorithm instance.
+    @_disfavoredOverload
     @inlinable
     public static func iterativelyDeepeningDFS<Graph>(maxDepth: UInt? = nil) -> Self where Self == IterativelyDeepeningDFSTraversal<Graph> {
         .init(maxDepth: maxDepth)
     }
 }
 
-/// An iteratively deepening depth-first search traversal algorithm.
-///
-/// This algorithm performs multiple depth-first searches with increasing depth
-/// limits, starting from depth 0. This combines the space efficiency of DFS
-/// with the completeness of breadth-first search, making it useful for
-/// uninformed search in infinite or very large graphs.
-///
-/// - Complexity: O(b^d) where b is the branching factor and d is the depth
-public struct IterativelyDeepeningDFSTraversal<Graph: IncidenceGraph>: TraversalAlgorithm where Graph.VertexDescriptor: Hashable {
-    public typealias Event = DepthFirstSearch<Graph>.Event
+/// Compatibility name for the same strategy used by lazy searches.
+public typealias IterativelyDeepeningDFSTraversal<Graph: IncidenceGraph> = IterativelyDeepeningDFSSearch<Graph> where Graph.VertexDescriptor: Hashable
 
-    /// The maximum depth to traverse, or nil for unlimited.
-    public let maxDepth: UInt?
-    @usableFromInline
-    let shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?
-
-    /// Creates a new iteratively deepening DFS traversal algorithm.
-    ///
-    /// - Parameter maxDepth: The maximum depth to traverse, or nil for unlimited.
-    @inlinable
-    public init(maxDepth: UInt? = nil) {
-        self.maxDepth = maxDepth
-        self.shouldTraverse = nil
-    }
-
-    @inlinable
-    init(maxDepth: UInt?, shouldTraverse: ((DepthFirstSearch<Graph>.TraversalCandidate) -> Bool)?) {
-        self.maxDepth = maxDepth
-        self.shouldTraverse = shouldTraverse
-    }
-
-    /// Adds a policy that decides whether candidate tree edges may be traversed.
-    @inlinable
-    public func allowingTraversal(_ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool) -> Self {
-        let earlier = shouldTraverse
-        return .init(maxDepth: maxDepth) { candidate in
-            (earlier?(candidate) ?? true) && predicate(candidate)
-        }
-    }
-
+extension IterativelyDeepeningDFSSearch: TraversalAlgorithm {
     /// Performs an iteratively deepening DFS traversal from the source vertex.
     ///
     /// - Parameters:
@@ -89,5 +54,3 @@ public struct IterativelyDeepeningDFSTraversal<Graph: IncidenceGraph>: Traversal
     }
 
 }
-
-extension IterativelyDeepeningDFSTraversal: AlgorithmObserving {}
