@@ -176,6 +176,8 @@
                         continue
                     }
 
+                    // A cancelled row also ends with nil, even if it still has back edges.
+                    guard !cancellation.hasRunOut else { return nil }
                     let frame = frames.removeLast()
                     observation?.receive(.vertexFinished(frame.vertex))
                     if let parent = frames.indices.last {
