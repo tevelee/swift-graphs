@@ -14,7 +14,7 @@
     let visits = roads.search(fromAnyOf: ["West", "East"], using: .dijkstra(weight: .value))
     let nearest = visits.settledPaths()
     precondition(nearest.distance(to: "School") == 4)
-    precondition(nearest.path(to: "School")?.vertices.first == "East")
+    precondition(nearest.origin(of: "School") == "East")
 
     let routes = roads.allShortestPaths(
         from: "East",

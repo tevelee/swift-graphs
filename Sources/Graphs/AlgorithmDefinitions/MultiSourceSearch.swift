@@ -28,11 +28,47 @@ extension IncidenceGraph {
     )
         -> [VertexDescriptor: A.Distance] where A.Graph == Self, VertexDescriptor: Hashable
     {
-        var result: [VertexDescriptor: A.Distance] = [:]
+        shortestDistances(fromAnyOf: sources, storingIn: SparsePropertyMap<VertexDescriptor, A.Distance>(), using: algorithm).values
+    }
+
+    /// Writes each settled distance into the caller's initially empty map.
+    public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<VertexDescriptor, A.Distance?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        storingIn map: inout M,
+        using algorithm: A
+    ) where A.Graph == Self {
         for visit in search(fromAnyOf: sources, using: algorithm) {
-            result[visit.currentVertex] = visit.settledDistance
+            map[visit.currentVertex] = visit.settledDistance
         }
+    }
+
+    /// Returns the supplied map populated with costs from the nearest root.
+    public func shortestDistances<A: MultiSourceSearchAlgorithm, M: MutablePropertyMap<VertexDescriptor, A.Distance?>>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        storingIn emptyMap: M,
+        using algorithm: A
+    ) -> M where A.Graph == Self {
+        var result = emptyMap
+        shortestDistances(fromAnyOf: sources, storingIn: &result, using: algorithm)
         return result
+    }
+
+    /// Stops as soon as the destination settles.
+    public func shortestDistance<A: MultiSourceSearchAlgorithm>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        to destination: VertexDescriptor,
+        using algorithm: A
+    ) -> A.Distance? where A.Graph == Self {
+        search(fromAnyOf: sources, using: algorithm).first { $0.currentVertex == destination }?.settledDistance
+    }
+
+    /// Reconstructs one shortest path from a nearest source.
+    public func shortestPath<A: MultiSourceSearchAlgorithm>(
+        fromAnyOf sources: some Sequence<VertexDescriptor>,
+        to destination: VertexDescriptor,
+        using algorithm: A
+    ) -> Path<VertexDescriptor, EdgeDescriptor>? where A.Graph == Self {
+        search(fromAnyOf: sources, using: algorithm).settledPaths().path(to: destination)
     }
 }
 

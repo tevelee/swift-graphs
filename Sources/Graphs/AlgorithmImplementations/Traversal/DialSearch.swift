@@ -21,6 +21,7 @@
             let observation: AlgorithmObservation<Event>?
             var frontier: BoundedFrontier<G.VertexDescriptor>
             var costs = SparsePropertyMap<G.VertexDescriptor, Int>()
+            var origins: [G.VertexDescriptor: G.VertexDescriptor]?
             var predecessors: [G.VertexDescriptor: G.EdgeDescriptor] = [:]
 
             init(_ search: DialSearch, observation: AlgorithmObservation<Event>?) {
@@ -40,11 +41,14 @@
                         distances: &costs,
                         weight: { weight.costToExplore($0, graph) },
                         observation: observation,
-                        predecessor: { predecessors[$0] = $1 }
+                        predecessor: { from, next, edge in
+                            predecessors[next] = edge
+                            if let origin = origins?[from] { origins?[next] = origin }
+                        }
                     )
                 else { return nil }
                 return Visit(
-                    origin: search.source,
+                    origin: origins?[entry.vertex] ?? search.source,
                     currentVertex: entry.vertex,
                     settledDistance: entry.distance,
                     settledPredecessor: predecessors[entry.vertex]
@@ -91,6 +95,31 @@
                 }
             }
             return nil
+        }
+    }
+
+    extension DialShortestDistances: MultiSourceSearchAlgorithm where Graph.VertexDescriptor: Hashable {
+        /// Starts every distinct root at cost zero in the same buckets or deque.
+        public func search(
+            fromAnyOf sources: [Graph.VertexDescriptor],
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> MultiSourceVisits<SearchSequence, Int> {
+            MultiSourceVisits(
+                searchedGraph: graph,
+                start: { later in
+                    guard let first = sources.first else { return nil }
+                    var iterator = search(from: first, in: graph, observation: observation).makeIterator(observation: later)
+                    iterator.origins = [first: first]
+                    for root in sources.dropFirst() where iterator.costs[root] == nil {
+                        iterator.origins?[root] = root
+                        iterator.costs[root] = 0
+                        iterator.frontier.insert(root, at: 0)
+                    }
+                    return iterator
+                },
+                distance: { $0.settledDistance }
+            )
         }
     }
 

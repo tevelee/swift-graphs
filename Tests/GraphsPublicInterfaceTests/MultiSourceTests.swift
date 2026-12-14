@@ -33,3 +33,48 @@ import Testing
         #expect(graph.shortestDistances(fromAnyOf: [0, 3], using: .dijkstra(weight: .value).stoppingAfterExpanding(2)) == [0: 0, 3: 0])
     }
 #endif
+
+@Test func nearestRootQueriesUseCallerStorageAndStopAtTheGoal() {
+    let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 2), (2, 4)])
+    let roots = [0, 3, 3]
+    var costs = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+    graph.shortestDistances(fromAnyOf: roots, storingIn: &costs, using: .bfs())
+    #expect(costs[2] == 1 && costs[4] == 2)
+    #expect(graph.shortestDistance(fromAnyOf: roots, to: 4, using: .bfs()) == 2)
+    #expect(graph.shortestPath(fromAnyOf: roots, to: 4, using: .bfs())?.vertices == [3, 2, 4])
+    #expect(graph.shortestPath(fromAnyOf: [], to: 4, using: .bfs()) == nil)
+    let index = graph.search(fromAnyOf: roots, using: .bfs()).settledPaths()
+    #expect(index.origin(of: 2) == 3)
+    #expect(!index.hasReached(4))
+    #expect(index.origin(of: 4) == 3)
+    #expect(index.origin(of: 8) == nil)
+}
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func boundedSearchPropagatesAnImprovedOrigin() {
+        let graph = WeightedGraph<Int, Int> {
+            (0, 2, 1)
+            (1, 3, 0)
+            (3, 2, 0)
+            (2, 4, 1)
+        }
+        let roots = [1, 0, 0]
+        let paths = graph.search(fromAnyOf: roots, using: .zeroOneBFS(weight: .value)).settledPaths()
+        #expect(paths.origin(of: 2) == 1)
+        #expect(paths.path(to: 4)?.vertices == [1, 3, 2, 4])
+        let costs = graph.shortestDistances(
+            fromAnyOf: roots,
+            storingIn: DictionaryPropertyMap<Int, Int?>(defaultValue: nil),
+            using: .dial(maximumEdgeWeight: 1, weight: .value)
+        )
+        #expect(costs[2] == 0 && costs[4] == 1)
+        #expect(graph.shortestDistance(fromAnyOf: roots, to: 4, using: .zeroOneBFS(weight: .value)) == 1)
+        #expect(graph.shortestPath(fromAnyOf: roots, to: 4, using: .dial(maximumEdgeWeight: 1, weight: .value))?.vertices == [1, 3, 2, 4])
+        let roads = WeightedGraph<Int, UInt> {
+            (0, 2, 9)
+            (1, 2, 1)
+            (2, 3, 1)
+        }
+        #expect(roads.shortestPath(fromAnyOf: roots, to: 3, using: .dijkstra(weight: .value))?.vertices == [1, 2, 3])
+        #expect(roads.shortestDistance(fromAnyOf: roots, to: 3, using: .dijkstra(weight: .value)) == 2)
+    }
+#endif

@@ -46,7 +46,7 @@
             distances: inout Map,
             weight: (G.EdgeDescriptor) -> Int,
             observation: AlgorithmObservation<DialShortestDistances<G>.Event>?,
-            predecessor: (Vertex, G.EdgeDescriptor) -> Void
+            predecessor: (Vertex, Vertex, G.EdgeDescriptor) -> Void
         ) -> (vertex: Vertex, distance: Int)? where G.VertexDescriptor == Vertex {
             guard let entry = next(in: distances) else { return nil }
             observation?.receive(.vertexExamined(entry.vertex))
@@ -61,7 +61,7 @@
                     return entry.distance + cost
                 },
                 improved: { edge, next, cost in
-                    predecessor(next, edge)
+                    predecessor(entry.vertex, next, edge)
                     observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
                 },
                 unchanged: { _, _, _ in }

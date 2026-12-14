@@ -74,9 +74,15 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
         }
     }
 
+    /// Settles the destination if necessary, then reads its winning root without building a path.
+    public func origin(of destination: Key) -> Key? {
+        guard self[destination] != nil else { return nil }
+        return labels[destination]?.origin
+    }
+
     /// Settles the destination if necessary, then reconstructs its path in the original graph.
     public func path(to destination: Key, in graph: some IncidenceGraph<Key, Edge>) -> Path<Key, Edge>? {
-        guard self[destination] != nil, let source = labels[destination]?.origin else { return nil }
+        guard let source = origin(of: destination) else { return nil }
         return Path(from: source, to: destination, in: graph, limit: labels.count) { labels[$0]?.edge }
     }
 }
