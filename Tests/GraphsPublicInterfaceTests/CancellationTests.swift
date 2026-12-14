@@ -83,6 +83,27 @@ struct CancellationTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test(arguments: [true, false])
+        func cancellationStopsSettlingBoundedRoots(binary: Bool) async {
+            let count = await Task {
+                let graph = InlineGraph(vertices: 0 ..< 100) { _ in [Int]() }
+                var examined = 0
+                _ = try? graph.withTaskCancellation { view in
+                    let strategy: DialShortestDistances<CancellableGraphView<InlineGraph<Int, SimpleEdge<Int>>>> =
+                        binary ? .zeroOneBFS(weight: .uniform(1)) : .dial(maximumEdgeWeight: 1, weight: .uniform(1))
+                    return view.shortestDistances(
+                        fromAnyOf: 0 ..< 100,
+                        using: strategy.observing(.vertexExamined) { _ in
+                            examined += 1
+                            withUnsafeCurrentTask { $0?.cancel() }
+                        }
+                    )
+                }
+                return examined
+            }.value
+            #expect(count == 1)
+        }
+
         @Test func cancellationStopsSettlingWeightedRoots() async {
             let count = await Task {
                 let graph = InlineGraph(vertices: 0 ..< 100) { _ in [Int]() }

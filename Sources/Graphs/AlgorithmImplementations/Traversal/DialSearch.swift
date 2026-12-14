@@ -38,7 +38,9 @@
 
             mutating func seedAdditionalRoots(_ roots: ArraySlice<G.VertexDescriptor>) {
                 origins = [search.source: search.source]
-                for root in roots where costs[root] == nil {
+                for root in roots {
+                    if search.searchedGraph.hasRunOut { break }
+                    guard costs[root] == nil else { continue }
                     origins?[root] = root
                     enqueueRoot(root)
                 }
