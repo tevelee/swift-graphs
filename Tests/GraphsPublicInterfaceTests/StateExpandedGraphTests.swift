@@ -25,6 +25,41 @@ struct StateExpandedGraphTests {
         #expect(maze.traverse(from: start, using: .dfs()).vertices.contains(path.destination))
     }
 
+    @Test func emptyAndIsolatedRowsNeverTransition() {
+        var rooms = InlineGraph<Int, SimpleEdge<Int>>()
+        var calls = 0
+        let empty = rooms.expanded(initialState: false) { key, _ in
+            calls += 1
+            return key
+        }
+        #expect(empty.outDegree(of: empty.start(at: 0)) == 0)
+        rooms.addVertex(0)
+        let isolated = rooms.expanded(initialState: false) { key, _ in
+            calls += 1
+            return key
+        }
+        let start = isolated.start(at: 0)
+        #expect(isolated.search(from: start, using: .bfs()).map(\.currentVertex) == [start])
+        #expect(isolated.shortestPath(from: start, to: .init(vertex: 0, state: true), using: .bfs()) == nil)
+        #expect(calls == 0)
+    }
+
+    @Test func expansionFollowsTheBaseViewsOrientation() throws {
+        let road = WeightedGraph<Int, UInt> { (0, 1, 7) }
+        let reversed = road.reversed()
+        let backwards = reversed.expanded(initialState: false) { _, edge in
+            reversed.destination(of: edge) == 0
+        }
+        let step = try #require(backwards.outgoingEdges(of: backwards.start(at: 1)).first { _ in true })
+        #expect(step.destination == .init(vertex: 0, state: true))
+        #expect(step.edge.destination == 1)
+
+        let both = road.undirected().expanded(initialState: 0) { count, _ in count + 1 }
+        let route = try #require(both.shortestPath(from: both.start(at: 0), to: .init(vertex: 0, state: 2), using: .bfs().withinHops(2)))
+        #expect(route.vertices.map(\.vertex) == [0, 1, 0])
+        #expect(route.edges.map(\.edge.flipped) == [false, true])
+    }
+
     @Test func transitionRunsOnlyForConsumedEdges() throws {
         var calls: [Int] = []
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (0, 3)])
@@ -89,7 +124,8 @@ struct StateExpandedGraphTests {
             let best = try #require(view.shortestPath(from: start, until: { $0.vertex == 2 }, using: .dijkstra(weight: .value)))
             #expect(best.edges.map { roads[$0.edge] } == [1, 2])
             #expect(best.vertices.map(\.state) == [2, 1, 0])
-            let goal = best.destination
+            let goal = StateExpandedGraphView<WeightedGraph<Int, UInt>, Int>.VertexDescriptor(vertex: 2, state: 0)
+            #expect(best.destination == goal)
             let astar = view.shortestPath(from: start, to: goal, using: .aStar(weight: view.costFromBase(.value), heuristic: .uniform(UInt.zero)))
             #expect(astar?.edges == best.edges)
         }
@@ -107,20 +143,21 @@ struct StateExpandedGraphTests {
     @Test func comparesEveryThreeRoomLayoutWithAnExplicitGraph() {
         // Room 1 holds the key. Room 2 is locked. The explicit graph has one
         // vertex for each (room, inventory), numbered room + 3 when carrying a key.
+        func roomID(_ room: Int, hasKey: Bool) -> Int { hasKey ? room + 3 : room }
         for mask in 0 ..< 512 {
             var rooms = InlineGraph<Int, SimpleEdge<Int>>()
             var explicit = InlineGraph<Int, SimpleEdge<Int>>()
             for room in 0 ..< 3 {
                 rooms.addVertex(room)
                 explicit.addVertex(room)
-                explicit.addVertex(room + 3)
+                explicit.addVertex(roomID(room, hasKey: true))
             }
             for from in 0 ..< 3 {
                 for to in 0 ..< 3 where mask & (1 << (3 * from + to)) != 0 {
-                    explicit.addEdge(from: from + 3, to: to + 3)
+                    explicit.addEdge(from: roomID(from, hasKey: true), to: roomID(to, hasKey: true))
                     rooms.addEdge(from: from, to: to)
                     if to == 0 { explicit.addEdge(from: from, to: 0) }
-                    if to == 1 { explicit.addEdge(from: from, to: 4) }
+                    if to == 1 { explicit.addEdge(from: from, to: roomID(1, hasKey: true)) }
                 }
             }
             let maze = rooms.expanded(initialState: false) { hasKey, edge in
@@ -128,7 +165,7 @@ struct StateExpandedGraphTests {
                 return hasKey || edge.destination == 1
             }
             let distances = maze.search(from: maze.start(at: 0), using: .bfs()).map {
-                ($0.currentVertex.vertex + ($0.currentVertex.state ? 3 : 0), Int($0.depth()))
+                (roomID($0.currentVertex.vertex, hasKey: $0.currentVertex.state), Int($0.depth()))
             }
             let expected = explicit.shortestDistances(from: 0, using: .bfs())
             #expect(Dictionary(uniqueKeysWithValues: distances) == expected, "layout \(mask)")
