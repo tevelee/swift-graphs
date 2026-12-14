@@ -13,21 +13,7 @@ extension BFSSearch {
         // decide which of those histories may continue along the next edge.
         guard !mayDependOnPath, discoveryLimit != 0, expansions.remaining != 0 else { return nil }
         var iterator = search(from: source, in: graph, observation: observation).makeIterator()
-        while !iterator.queue.isEmpty {
-            guard !graph.hasRunOut else { return nil }
-            if let condition {
-                let goals = iterator.queue.filter(condition)
-                if !goals.isEmpty { return Array(goals) }
-            }
-            for _ in 0 ..< iterator.queue.count {
-                guard !graph.hasRunOut, iterator.discoveries.vertices.count != discoveryLimit,
-                    let visit = iterator.advance(recordingTies: true, onNextLevelEdge: onNextLevelEdge),
-                    iterator.discoveries.vertices.count != discoveryLimit
-                else { return nil }
-                onVisit(visit)
-            }
-        }
-        return []
+        return iterator.closestGoals(matching: condition, onVisit: onVisit, onNextLevelEdge: onNextLevelEdge)
     }
 
     /// Retains every allowed predecessor from the preceding BFS level.

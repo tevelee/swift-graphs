@@ -348,6 +348,33 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             return nil
         }
 
+        /// The queue holds one complete layer at each boundary. An interrupted
+        /// expansion cannot establish every predecessor of the next layer.
+        mutating func closestGoals(
+            matching condition: ((Vertex) -> Bool)?,
+            onVisit: (Result) -> Void,
+            onNextLevelEdge: (Vertex, Vertex, Edge) -> Void
+        ) -> [Vertex]? {
+            while !queue.isEmpty {
+                if let condition {
+                    var goals: [Vertex] = []
+                    for vertex in queue {
+                        guard !graph.hasRunOut else { return nil }
+                        if condition(vertex) { goals.append(vertex) }
+                    }
+                    if !goals.isEmpty { return graph.hasRunOut ? nil : goals }
+                }
+                for _ in 0 ..< queue.count {
+                    guard discoveryCount != discoveryLimit,
+                        let visit = advance(recordingTies: true, onNextLevelEdge: onNextLevelEdge),
+                        discoveryCount != discoveryLimit, !graph.hasRunOut
+                    else { return nil }
+                    onVisit(visit)
+                }
+            }
+            return []
+        }
+
         /// Gets the next result from the search.
         ///
         /// - Returns: The next result, or `nil` if the search is complete.

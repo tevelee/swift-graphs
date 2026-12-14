@@ -90,3 +90,12 @@ func tiedBFSRejectsPoliciesThatCanDistinguishPathsToOneVertex(reversed: Bool) {
     let limited = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().excluding([5]).withinHops(3).allowing { _, _ in true }
     #expect(graph.shortestPathCount(from: 0, to: 4, using: limited) == 2)
 }
+
+@Test func tiedBFSChecksTheWholeGoalLayerWithinItsBudget() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3), (2, 4), (3, 5)])
+    let strategy = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(3)
+    let goals = graph.allShortestPaths(from: 0, until: { $0 >= 3 }, using: strategy.recordingAllPredecessors())
+    #expect(Set(goals.map(\.vertices)) == [[0, 1, 3], [0, 2, 3], [0, 2, 4]])
+    #expect(graph.shortestPathCount(from: 0, to: 3, using: strategy) == 2)
+    #expect(graph.shortestPathCount(from: 0, to: 5, using: strategy) == nil)
+}
