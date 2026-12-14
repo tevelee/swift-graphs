@@ -71,6 +71,18 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Nonnegative weight**. A weight of zero or more, as distances and travel times are. **Algorithm strategies** that extend the cheapest known **path** first need them, because a negative weight further on could make a path they already passed over cheaper.
 
+**Bottleneck path**. A route judged by an extreme edge value. A widest path maximizes its smallest capacity. A minimax path minimizes its largest cost.
+
+**Flow field**. A shared lookup from each reachable vertex to the next step toward a nearest destination. It follows a search tree in reverse and does not model network flow capacities.
+
+**Pareto frontier**. The set of cost vectors where improving one objective requires worsening another. Two routes with equal costs contribute one vector.
+
+**Landmark**. A selected vertex with precomputed distances used to estimate the remaining cost to a destination. ALT applies the triangle inequality to these distances in A*.
+
+**Incremental planner**. A retained search that repairs a route after edge costs or the starting point change.
+
+**Anytime search**. A search that yields a feasible solution and can resume to improve its cost or prove optimality.
+
 **Heuristic**. An estimate of the remaining cost from a **vertex** to the destination. For a route weighted by road length, straight-line distance gives a lower bound on the length still to travel.
 
 ### Traversal and search

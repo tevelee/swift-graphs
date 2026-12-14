@@ -14,6 +14,67 @@ Unweighted queries are core. Enable Pathfinding for weighted strategies, includi
 
 For one destination, start with `shortestPath(from:to:)` or add `weight:` for Dijkstra. Use `using:` to choose or observe a strategy. For many queries, see <doc:ReusingResults> before choosing an all-pairs algorithm.
 
+### Choose an objective and a search lifetime
+
+The following operations use the Pathfinding trait unless marked Core. Each assumes a finite
+search space. A cost definition can read a property map, an edge descriptor or an edge value.
+
+| Question | Operation | Requirements |
+| --- | --- | --- |
+| Which trip uses the fewest legs? | `shortestPath(from:to:using: .bidirectionalBFS())` | Incoming and outgoing edges |
+| Which path maximizes its minimum capacity? | `.widest(weight:)` | Comparable edge values |
+| Which path minimizes its worst leg? | `.minimax(weight:)` | Comparable edge values |
+| Which choices trade time for money? | `paretoPaths(from:to:using:)` | At least two additive nonnegative objectives |
+| Which train should each passenger take next? | `flowField(toward:using:)` (Core with BFS) | Incoming and outgoing edges |
+| Which optimal arrivals lead to a goal? | `predecessorSubgraph(to:in:)` (Core with BFS) | Saved optimal predecessors and hashable edges |
+| How can many A* queries share preprocessing? | `landmarks(_:weight:)` | Incoming and outgoing edges, integer distances |
+| Which route remains after an edge closes? | `planner(from:to:using:)` | Incoming and outgoing edges with stable, hashable descriptors |
+| How can I use a feasible answer while searching for a better one? | `solutions(from:to:using:)` | An admissible estimate and integer distances for anytime A* |
+
+@Snippet(path: "Graphs/Snippets/RouteStrategies")
+
+#### Choose among trade-offs
+
+Widest and minimax optimize a single edge extreme. Both permit signed values.
+The multi-objective strategy minimizes each sum separately. Express all objectives in
+a common numeric type, such as unsigned minutes and cents. Two vectors with the same
+values yield one representative route. Each call to `next()` resumes in lexicographic
+order. A prefix favors earlier objectives. The number of mutually incomparable labels
+can grow exponentially even on a finite graph.
+
+#### Reuse a search or its inputs
+
+A flow field runs one reversed multi-source search and reads an incoming tree edge as
+the next forward step. The search shares work across lookups without constructing
+complete paths. Use a fixed graph, path-independent costs and traversal rules that
+make sense in reverse. A destination and an unreachable vertex both have no next
+step. Check `distance(from:)` to distinguish them.
+
+For the optimal predecessor subgraph, start from the destination and retain every
+recorded arrival leading back to the source. Strictly positive costs give a DAG.
+Zero-cost cycles can retain detours that repeat a vertex. To inspect only simple
+routes, use `paths(to:in:)` on the saved result.
+
+ALT uses two Dijkstra maps per landmark, one in each direction. Reuse the index with
+the same graph and costs. `index.heuristic(to: goal)` provides a lower bound for
+`.aStar(weight:heuristic:)` as well as anytime A*. More landmarks trade storage
+and per-visit evaluation time for potentially tighter bounds.
+
+#### Repair a route or refine its guarantee
+
+D* Lite keeps a reverse search toward a fixed goal. This implementation uses a zero
+heuristic, so moving the start preserves frontier priorities. Changes apply only to
+the planner and only in the specified edge direction. Batch overrides before asking
+for the next distance or path. Rebuild the planner if the graph topology changes.
+Use the planner from one execution context and keep observation callbacks read-only.
+
+Anytime weighted A* starts with an integer heuristic multiplier. Keep the iterator to
+resume the same frontier. Each later result improves the cost or confirms optimality.
+For a nonnegative estimate that never exceeds the remaining cost and is zero at the
+goal, `bound` limits the ratio to the optimum. The algorithm reopens a vertex when
+a cheaper arrival appears. The final proof can repeat the last route. Use distances
+wide enough for the accumulated cost. Overflowing routes are skipped.
+
 ### Nonnegative weights
 
 Dijkstra, uniform cost search, A*, Yen and contraction hierarchies can return a wrong route when a weight is negative. They accept only a ``NonnegativeWeight``, so the compiler rejects a plain `Int` or `Double`. Unsigned integers work as they are. Mark any other weight with `.nonnegative(…)`:
