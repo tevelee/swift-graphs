@@ -62,6 +62,7 @@
         public var edgeWeight: CostDefinition<Graph, EdgeWeight> { weight }
 
         /// Creates a search using the supplied edge costs.
+        @_disfavoredOverload
         @inlinable
         public init(edgeWeight: CostDefinition<Graph, EdgeWeight>) {
             self.init(weight: edgeWeight)

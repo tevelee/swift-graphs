@@ -82,6 +82,7 @@
         public let heuristic: Heuristic<Graph, HScore>
         public let calculateTotalCost: (Weight, HScore) -> FScore
 
+        @_disfavoredOverload
         @inlinable
         public init(
             edgeWeight: CostDefinition<Graph, EdgeWeight>,

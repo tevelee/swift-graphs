@@ -2,6 +2,19 @@ import Graphs
 import Testing
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func shortestPathInitializerReferencesRemainUnambiguous() {
+        typealias G = InlineGraph<Int, SimpleEdge<Int>>
+        let graph = G(edges: [(0, 1)])
+        let dijkstra = DijkstraShortestPathAlgorithm<G, UInt>.init
+        let aStar = AStarShortestPathAlgorithm<G, UInt, UInt, UInt>.init
+        let yen = YenShortestPath<G, UInt>.init
+        let johnson = JohnsonShortestPath<G, UInt>.init
+        #expect(graph.shortestPath(from: 0, to: 1, using: dijkstra(.unit))?.vertices == [0, 1])
+        #expect(graph.shortestPath(from: 0, to: 1, using: aStar(.unit, .uniform(0), +))?.vertices == [0, 1])
+        #expect(graph.shortestPath(from: 0, to: 1, using: yen(.unit))?.vertices == [0, 1])
+        #expect(graph.shortestPath(from: 0, to: 1, using: johnson(.unit))?.vertices == [0, 1])
+    }
+
     @Test func oneWeightedStrategySupportsVisitsPathsAndDistances() {
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3)])
         let weight = CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, UInt>.unit
