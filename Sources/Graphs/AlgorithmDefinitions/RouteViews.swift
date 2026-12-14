@@ -1,0 +1,55 @@
+/// A shared reverse search. Each lookup advances just far enough to settle its start.
+/// Keep the graph stable and use traversal rules that depend only on the current edge.
+/// Concurrent readers must synchronize access.
+public struct FlowField<Search: SettledSearch> {
+    /// Vertex in the original graph.
+    public typealias Vertex = Search.Element.Vertex
+    let routes: SettledPaths<Search>
+    let next: (Search.Element.Edge) -> Vertex?
+
+    /// One edge toward a nearest destination, or nil at a destination or outside the field.
+    public func nextStep(from start: Vertex) -> Vertex? {
+        routes.predecessorEdge(of: start).flatMap(next)
+    }
+
+    /// The winning destination, using the underlying strategy's tie order.
+    public func destination(from start: Vertex) -> Vertex? { routes.origin(of: start) }
+
+    /// Minimum cost to any destination reached within the search budget.
+    public func distance(from start: Vertex) -> Search.Element.SettledDistance? { routes[start] }
+}
+
+extension BidirectionalGraph {
+    /// Shares a multi-source search across agents. The strategy runs on the reversed
+    /// graph and receives the original edge descriptors. Use path-independent costs.
+    public func flowField<A: MultiSourceSearchAlgorithm>(
+        toward destinations: some Sequence<VertexDescriptor>,
+        using strategy: A
+    ) -> FlowField<MultiSourceVisits<A.SearchSequence, A.Distance>> where A.Graph == ReversedGraphView<Self> {
+        let routes = ReversedGraphView(base: self).search(fromAnyOf: destinations, using: strategy).settledPaths()
+        return FlowField(routes: routes, next: destination(of:))
+    }
+}
+
+extension ShortestPathsWithAllPredecessors where Edge: Hashable {
+    /// Restricts the unchanged graph to saved optimal predecessors leading to this destination.
+    /// Returns nil for incomplete results or an unreachable target. Runs in linear time in
+    /// the visited predecessor region without enumerating paths. Zero-cost cycles remain
+    /// visible and may include edges that occur only on walks with repeated vertices.
+    public func predecessorSubgraph<G: IncidenceGraph<Vertex, Edge>>(to destination: Vertex, in graph: G) -> FilteredGraphView<G>? {
+        guard isComplete, case .finite = distances[destination] else { return nil }
+        var vertices: Set<Vertex> = [destination]
+        var edges = Set<Edge>()
+        var pending = [destination]
+        while let vertex = pending.popLast() {
+            if graph.hasRunOut { return nil }
+            for edge in predecessors[vertex] ?? [] {
+                guard let parent = graph.source(of: edge) else { return nil }
+                edges.insert(edge)
+                if vertices.insert(parent).inserted { pending.append(parent) }
+            }
+        }
+        guard vertices.contains(source) else { return nil }
+        return FilteredGraphView(base: graph, includeVertex: vertices.contains, includeEdge: edges.contains)
+    }
+}

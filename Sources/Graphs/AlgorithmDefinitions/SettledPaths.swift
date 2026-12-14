@@ -185,3 +185,12 @@ extension SettledSearch where SearchedGraph: VertexListGraph {
         return .init(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: false)
     }
 }
+
+extension SettledPaths {
+    /// Settles the vertex on demand and returns its incoming tree edge without constructing a path.
+    /// Roots and unreachable vertices have no incoming tree edge.
+    public func predecessorEdge(of vertex: Key) -> Edge? {
+        guard self[vertex] != nil else { return nil }
+        return labels[vertex]?.edge
+    }
+}
