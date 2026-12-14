@@ -66,7 +66,7 @@ The one-argument form of `allowingTraversal` also provides the edge and the curr
 
 A school can be reached from two stations. Which station offers the fastest trip? Start BFS, Dijkstra, Dial or 0–1 BFS with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept. For a single destination, use `shortestPath(fromAnyOf:to:using:)` or `shortestDistance(fromAnyOf:to:using:)`. For many destinations, read `origin(of:)` on the settled paths to identify the starting station without reconstructing the route. Pass an initially empty map to `shortestDistances(fromAnyOf:storingIn:using:)` to choose where to store the costs.
 
-@Snippet(path: "Graphs/Snippets/NearestStations")
+See <doc:ReusingResults#Find-the-nearest-station> for a runnable example comparing the fastest routes with the fewest-hop route.
 
 A BFS rule can inspect `candidate.context.origin`. For example, only trips from the second station may use a shuttle. Even when both stations reach the same junction, the trip from the second station can still take the shuttle. BFS keeps one discovery per station and vertex for snapshot rules. Each discovery and expansion counts towards the budget and can emit events. The search yields each vertex once. Use `settledPaths()` to follow the winning route through junctions reached by several stations. Endpoint rules and `withinHops` alone use a shared discovery table.
 
@@ -96,7 +96,11 @@ BFS combines all routes that reach a vertex at the same depth. Use endpoint rule
 
 Choose a count type large enough for intermediate levels. A result of zero means the school is unreachable. A search budget that prevents finishing the preceding level produces `nil`.
 
+### Small integer costs
+
 For costs of zero or one, `.zeroOneBFS(weight:)` uses a deque. For larger bounded integers, `.dial(maximumEdgeWeight:weight:)` uses a circular array of buckets. Both accept `Int` costs and require all distances to fit in `Int`. Both support lazy visits, resumable paths, goal queries and complete trees. As with BFS and Dijkstra, use `settledPaths()` on uniform-cost search to share work between destinations.
+
+@Snippet(path: "Graphs/Snippets/BoundedCosts")
 
 ### Signed route costs
 

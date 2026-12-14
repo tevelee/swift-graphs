@@ -40,7 +40,9 @@ Run `swift run BuildOrder` with Connectivity, enabled by default. Each pair poin
 
 @Snippet(path: "Graphs/Snippets/BuildOrder")
 
-The output is `Core`, then `UI + Network`, then `App`. Add `("App", "Core")` to see the cycle report. Use `topologicalSort()` when one valid serial order is enough.
+The output is `Core`, then `UI + Network`, then `App`. The same topological order also gives you a simpler dependency diagram. The reduced view hides Core → App because App already waits for Core through UI and Network. Use the same unchanged graph for both operations.
+
+Add `("App", "Core")` to see the cycle report. The reduction then returns `nil`. If you only need the batches and a cycle report, call `build.topologicalGenerationsResult()` directly.
 
 ## Decide who can pair up
 

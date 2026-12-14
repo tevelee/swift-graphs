@@ -1,5 +1,5 @@
 // snippet.hide
-#if compiler(<6.2) || (Pathfinding && Connectivity)
+#if compiler(<6.2) || Pathfinding
     // snippet.show
     import Graphs
 
@@ -11,35 +11,31 @@
         ("Park", "School", 1)
     }
 
-    let visits = roads.search(fromAnyOf: ["West", "East"], using: .dijkstra(weight: .value))
-    let nearest = visits.settledPaths()
+    let stations = ["West", "East"]
+    let fastest = DijkstraSearch<WeightedGraph<String, UInt>, UInt>(weight: .value)
+
+    // One destination
+    let trip = roads.shortestPath(fromAnyOf: stations, to: "School", using: fastest)
+    precondition(trip?.source == "East")
+
+    // Several destinations, sharing one search
+    let nearest = roads.search(fromAnyOf: stations, using: fastest).settledPaths()
+    precondition(nearest.origin(of: "Park") == "East")
     precondition(nearest.distance(to: "School") == 4)
     precondition(nearest.origin(of: "School") == "East")
 
-    let routes = roads.allShortestPaths(
-        from: "East",
-        to: "School",
-        using: .dijkstra(weight: .value).recordingAllPredecessors()
-    )
-    precondition(routes.count == 2)
-
-    let saved = roads.shortestPaths(from: "East", using: .dijkstra(weight: .value).recordingAllPredecessors())
+    // Two four-minute routes, only one of them with two hops
+    let saved = roads.shortestPaths(from: "East", using: fastest.recordingAllPredecessors())
+    precondition(saved.isComplete)
     precondition(saved.predecessors["Park"]?.count == 2)
     precondition(saved.distance(to: "School") == .finite(4))
-    precondition(saved.path(to: "School", in: roads)?.source == "East")
     precondition(saved.allPaths(to: "School", in: roads).count == 2)
-
-    let minutes = WeightedGraph<String, Int> {
-        ("East", "Bridge", 1)
-        ("Bridge", "Park", 0)
-        ("East", "Park", 0)
-    }
-    let free = minutes.shortestDistance(from: "East", to: "Park", using: .zeroOneBFS(weight: .value))
-    precondition(free == 0)
-    let costs = minutes.shortestPaths(from: "East", using: .dial(maximumEdgeWeight: 1, weight: .value))
-    precondition(costs.distance(to: "Park") == .finite(0))
+    precondition(roads.shortestPathCount(from: "East", to: "School") == 1)
     // snippet.hide
-    let strategy = DAGPaths<WeightedGraph<String, Int>, Int>(weight: .value)
-    precondition(minutes.shortestPath(from: "East", to: "Park", using: strategy)?.vertices == ["East", "Park"])
-    precondition(minutes.longestPath(from: "East", to: "Park", using: strategy)?.vertices == ["East", "Bridge", "Park"])
+    precondition(saved.path(to: "School", in: roads)?.source == "East")
+    precondition(roads.shortestDistance(fromAnyOf: stations, to: "School", using: fastest) == 4)
+    let routes = roads.allShortestPaths(from: "East", to: "School", using: fastest.recordingAllPredecessors())
+    precondition(routes.count == 2)
+    let interrupted = roads.shortestPaths(from: "East", using: fastest.stoppingAfterExpanding(1).recordingAllPredecessors())
+    precondition(!interrupted.isComplete)
 #endif

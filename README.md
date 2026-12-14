@@ -229,7 +229,26 @@ let again = paths["Airport"]  // Reuses the vertex and edge arrays.
 
 For a departures board covering every stop, prefer `shortestPaths(from:using:)` up front. Keep the timetable stable while using saved results. [Run the example](Snippets/ReuseRoutes.swift) or [compare cache lifetimes and invalidation](Sources/Graphs/Graphs.docc/Concepts/ReusingResults.md).
 
-When several stations can serve the same destination, start one search with `fromAnyOf:`. Each visit identifies the nearest station in `origin`. On saved visits, `origin(of:)` finds it without reconstructing the route. [Find the nearest station and compare tied routes](Snippets/NearestStations.swift).
+### Which station gets you there fastest?
+
+Suppose you can start at Junction or Harbor. For one trip, ask for a path from either station. The path’s `source` tells you where to board.
+
+```swift
+let stations = ["Junction", "Harbor"]
+let byTime = DijkstraSearch<InlineGraph<String, Train>, UInt>(weight: .edge(\.minutes))
+let trip = trips.shortestPath(fromAnyOf: stations, to: "Airport", using: byTime)
+let departure = trip?.source  // Junction
+```
+
+For a list of destinations, keep one search. You can read the winning station and travel time without building a path.
+
+```swift
+let nearest = trips.search(fromAnyOf: stations, using: byTime).settledPaths()
+let station = nearest.origin(of: "Airport")     // Junction
+let duration = nearest.distance(to: "Airport")  // 15
+```
+
+Reusing `byTime` shares the cost rule. Reusing `nearest` shares the work. [Compare tied routes and count trips with the fewest stops](Snippets/NearestStations.swift).
 
 ## API showcase
 
@@ -676,7 +695,7 @@ let affected = modules.reversed().reachableVertices(from: "Core")
 print(affected.sorted())  // ["App", "Core"]
 ```
 
-[`swift run BuildOrder`](Snippets/BuildOrder.swift)
+Need both a schedule and a simpler dependency diagram? [`swift run BuildOrder`](Snippets/BuildOrder.swift) shows how to reuse one topological order for the batches and the transitive reduction.
 
 ### Pair up the whole group
 

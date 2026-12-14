@@ -72,7 +72,9 @@ precondition(hops[0][2] == 2 && reachable[1] == [1, 2])
 precondition(eccentricity[0] == 2 && eccentricity[1] == nil)
 ```
 
-Here eccentricity is undefined when any vertex is unreachable. Use `edgeMap` for a function of an edge descriptor, or `costs(_:)` to bind a cost definition to one graph value.
+This map returns `nil` when any vertex is unreachable. The Analysis trait’s `routes.eccentricities(using: .bfs())` records `.infinite` in that case and also gives you the radius and diameter.
+
+Use `edgeMap` for a function of an edge descriptor, or `costs(_:)` to bind a cost definition to one graph value.
 
 ## Choose a cost by where the data lives
 

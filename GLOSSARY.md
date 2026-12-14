@@ -79,6 +79,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Search**. An exploration that yields visits as the caller advances it. The caller can stop after a matching **vertex** and leave the rest of the graph unexplored.
 
+**Origin**. The starting **vertex** of a route. In a **search** from several stations, each settled destination has one winning origin. Two stations can tie for the best travel time.
+
 **Discovery**. The first time a search accepts a **vertex**. A discovery limit counts the source and can stop a breadth-first search from adding more vertices to the queue.
 
 **Expansion**. Examining a **vertex** to explore its outgoing edges. A search can discover a vertex before it expands it. A reopened vertex can consume another expansion.
@@ -115,7 +117,9 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Shortest path**. A **path** of minimum total weight under a given **cost definition**. Unit weights make the minimum cost equal to the **unweighted distance**.
 
-**All shortest paths**. Every **path** tied for minimum cost for the specified endpoints. Three equally cheap routes all qualify.
+**All shortest paths**. Every **simple path** tied for minimum cost for the specified endpoints. Routes that use different **parallel edges** count separately.
+
+**Shortest path count**. The number of **shortest paths** between two vertices. The default breadth-first count uses **unweighted distance**. A two-edge trip and a three-edge trip can take the same time, but only the former can have the fewest edges.
 
 **Longest path**. The **path** of greatest total weight under a given **cost definition** in a graph where no route repeats. When **edges** carry the days each step takes, it is the critical path that decides when the whole plan can finish.
 
@@ -130,6 +134,10 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 **Weakly connected component**. A maximal set of **vertices** connected when **edge** direction is ignored. A lone edge from A to B puts both vertices in the same weakly connected component.
 
 **Strongly connected component**. A maximal set of **vertices** in which each can reach every other by following directed **edges**. With only A → B, A and B belong to separate strongly connected components.
+
+**Vertex partition**. Disjoint groups of **vertices** with a group index for each assigned vertex. A community detection result can supply the groups.
+
+**Quotient graph**. A graph with one **vertex** per group in a **vertex partition**. Each directed **edge** between two groups carries all the original edges crossing in that direction. Edges within a group or touching an unassigned vertex are omitted.
 
 **Condensation**. The graph obtained by collapsing every **strongly connected component** into one **vertex**. It never has a cycle, so modules that import each other can be ordered as a group.
 
@@ -178,6 +186,12 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 **Alternating path**. A **path** whose edges are in turn outside and inside a **matching**. Exchanging them adds a pair if the path is also an **augmenting path**. Otherwise, the partner of one vertex moves to another.
 
 ### Graph properties and analysis
+
+**Eccentricity**. The greatest **shortest distance** from a **vertex** to any vertex in the graph. It is infinite if some destination is unreachable from that vertex.
+
+**Radius**. The smallest **eccentricity** in a nonempty graph. A station that achieves the radius minimizes the worst travel time to any destination.
+
+**Diameter**. The largest **eccentricity** in a nonempty graph. In a directed graph the diameter can be infinite even when the **radius** is finite.
 
 **Eulerian path**. A **path** that uses every **edge** exactly once and may revisit vertices. In an **undirected view**, the two **oriented incidences** count as one edge for this purpose.
 

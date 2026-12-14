@@ -5,19 +5,26 @@
 
     let build = InlineGraph(edges: [
         ("Core", "UI"), ("Core", "Network"),
-        ("UI", "App"), ("Network", "App"),
+        ("UI", "App"), ("Network", "App"), ("Core", "App"),
     ])
 
-    switch build.topologicalGenerationsResult() {
+    let order = build.topologicalSort(using: .kahn())
+    switch order.generationsResult(in: build) {
         case .generations(let batches):
             for batch in batches { print(batch.joined(separator: " + ")) }
         case .cycle(let vertices):
             print("Dependency cycle", vertices.joined(separator: " → "))
     }
+
+    let essential = order.transitiveReduction(in: build)
     // snippet.hide
+    precondition(essential.map { Array($0.edges()).count } == 4)
     precondition(build.topologicalGenerations() == [["Core"], ["UI", "Network"], ["App"]])
     var circular = build
     circular.addEdge(from: "App", to: "Core")
     precondition(circular.topologicalGenerations() == nil)
-    precondition(circular.topologicalGenerationsResult() == .cycle(circular.topologicalSort(using: .kahn()).cycleVertices))
+    let cycle = circular.topologicalSort(using: .kahn())
+    precondition(circular.topologicalGenerationsResult() == .cycle(cycle.cycleVertices))
+    precondition(cycle.generationsResult(in: circular) == .cycle(cycle.cycleVertices))
+    precondition(cycle.transitiveReduction(in: circular) == nil)
 #endif

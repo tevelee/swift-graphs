@@ -12,7 +12,9 @@ For one trip, call `shortestPath(from:to:)` for the fewest edges or add `weight:
 | Most destinations from one origin need routes | `shortestPaths(from:using:)` | Distances and predecessor edges |
 | A few destinations arrive one at a time | `search(from:using:).settledPaths()` | One resumable BFS, Dijkstra or uniform-cost search |
 | The same routes are displayed repeatedly | `routes.paths().memoized(capacity:)` | Completed paths by destination |
-| Origins repeat too | `vertexMap { … }.memoized(capacity:)` | One result or search per retained origin |
+| Several origins compete for each destination | `search(fromAnyOf:using:).settledPaths()` | One winning origin and distance per settled vertex |
+| You need every cheapest route from one origin | `shortestPaths(from:using:)` with `recordingAllPredecessors()` | All optimal incoming edges for later reconstruction |
+| You need separate answers for each origin | `vertexMap { … }.memoized(capacity:)` | One result or search per retained origin |
 | Only generating neighbors is expensive | `graph.memoized(capacity:)` | Incidences by vertex, shared across searches |
 
 ## Continue a search as requests arrive
@@ -45,7 +47,25 @@ For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. Th
 
 Read a route in travel order with `trip?.steps`. Each step includes its source, edge and destination. Use `trip?.total(using: trains.costs(.value))` to sum the times, or pass a different edge map to price the same trip.
 
-## Keep several origins
+## Find the nearest station
+
+West and East both serve School. The trip from West takes seven minutes. From East it takes four, whether you go straight to Park or travel via Bridge.
+
+Run `swift run NearestStations` with Pathfinding, enabled by default. Choose the call that fits your question. Each call that takes `fastest` starts a fresh search with the same cost rule.
+
+@Snippet(path: "Graphs/Snippets/NearestStations")
+
+For one trip, read the starting station from the path’s `source`. For a series of requests, `nearest.origin(of:)` advances the shared search until it knows the answer. When stations tie, the search keeps one winning origin.
+
+### Keep tied routes from one station
+
+Both four-minute routes reach School over the same final edge. Keeping both incoming edges at Park lets `saved.allPaths(to:in:)` recover the two alternatives. Ask for `saved.path(to:in:)` when you only need one. Enumerating all tied routes can take exponential time.
+
+The default `shortestPathCount(from:to:)` counts routes with the fewest hops. Only East → Park → School takes two hops, so the count is one. The route via Bridge takes three hops even though it is just as fast.
+
+Check `saved.isComplete` before interpreting a missing route. If a work limit interrupts the search, the result has empty maps. A completed search records `.infinite` for listed vertices it could not reach under the chosen rules.
+
+## Keep a separate search for each origin
 
 Create one map outside the request handler and read it inside. The outer map below keeps up to four searches. Each inner map keeps up to eight reconstructed paths.
 
