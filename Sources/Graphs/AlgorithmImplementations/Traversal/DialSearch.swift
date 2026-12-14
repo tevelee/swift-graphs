@@ -28,8 +28,20 @@
                 self.search = search
                 self.observation = observation
                 frontier = BoundedFrontier(maximum: search.strategy.maximumEdgeWeight, useDeque: search.strategy.useDeque)
-                costs[search.source] = 0
-                frontier.insert(search.source, at: 0)
+                enqueueRoot(search.source)
+            }
+
+            private mutating func enqueueRoot(_ root: G.VertexDescriptor) {
+                costs[root] = 0
+                frontier.insert(root, at: 0)
+            }
+
+            mutating func seedAdditionalRoots(_ roots: ArraySlice<G.VertexDescriptor>) {
+                origins = [search.source: search.source]
+                for root in roots where costs[root] == nil {
+                    origins?[root] = root
+                    enqueueRoot(root)
+                }
             }
 
             public mutating func next() -> Visit? {
@@ -110,12 +122,7 @@
                 start: { later in
                     guard let first = sources.first else { return nil }
                     var iterator = search(from: first, in: graph, observation: observation).makeIterator(observation: later)
-                    iterator.origins = [first: first]
-                    for root in sources.dropFirst() where iterator.costs[root] == nil {
-                        iterator.origins?[root] = root
-                        iterator.costs[root] = 0
-                        iterator.frontier.insert(root, at: 0)
-                    }
+                    iterator.seedAdditionalRoots(sources.dropFirst())
                     return iterator
                 },
                 distance: { $0.settledDistance }
