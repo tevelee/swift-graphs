@@ -13,7 +13,24 @@
     /// The constraint tree can grow exponentially with the number of conflicts.
     public struct ConflictBasedSearch<G: IncidenceGraph>: MultiAgentPathAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
-        public typealias Event = Int
+        /// Progress of the conflict-based search.
+        public enum Event {
+            /// The index of the agent whose route is being planned.
+            case planning(agent: Int)
+        }
+
+        /// Selectors for agent planning events.
+        public enum EventCases {
+            /// Selects the index of the agent being planned.
+            public static var planning: AlgorithmEventCase<Event, Int> {
+                .init { event in
+                    switch event {
+                        case .planning(let agent): return agent
+                    }
+                }
+            }
+        }
+
         public typealias Vertex = G.VertexDescriptor
         let limit: Int
         private struct State: Hashable {
@@ -31,6 +48,7 @@
         }
 
         private func route(_ trip: (from: Vertex, to: Vertex), in graph: G, bans: Set<Ban>) -> [Vertex]? {
+            guard !graph.hasRunOut else { return nil }
             let start = State(vertex: trip.from, time: 0)
             guard !bans.contains(.occupy(start)) else { return nil }
             // A goal can be visited earlier, but staying there is only legal after its last ban.
@@ -85,7 +103,8 @@
             guard Set(trips.map(\.from)).count == trips.count, Set(trips.map(\.to)).count == trips.count else { return nil }
             var root = Plan(routes: [], bans: Array(repeating: [], count: trips.count))
             for agent in trips.indices {
-                observation?.receive(agent)
+                guard !graph.hasRunOut else { return nil }
+                observation?.receive(.planning(agent: agent))
                 guard let path = route(trips[agent], in: graph, bans: []) else { return nil }
                 root.routes.append(path)
             }
@@ -95,10 +114,11 @@
             while !graph.hasRunOut, let (plan, _) = queue.pop() {
                 guard let conflict = conflict(in: plan.routes) else { return plan.routes }
                 for (agent, ban) in conflict {
+                    guard !graph.hasRunOut else { return nil }
                     var child = plan
                     child.bans[agent].insert(ban)
                     guard visited.insert(child.bans).inserted else { continue }
-                    observation?.receive(agent)
+                    observation?.receive(.planning(agent: agent))
                     guard let path = route(trips[agent], in: graph, bans: child.bans[agent]) else { continue }
                     child.routes[agent] = path
                     queue.insert(child, at: child.cost)

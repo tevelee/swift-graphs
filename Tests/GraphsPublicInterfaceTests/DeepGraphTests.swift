@@ -44,6 +44,25 @@ struct DeepGraphTests {
     #endif
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func advancedRoutesFollowLongPaths() async {
+            let lengths = await onSmallStack {
+                let (graph, vertices) = Self.path()
+                let source = vertices[0]
+                let goal = vertices[Self.vertexCount - 1]
+                let remaining = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($0.element, UInt(Self.vertexCount - $0.offset - 1)) })
+                let estimate = Heuristic<AdjacencyList, UInt> { vertex, _ in remaining[vertex]! }
+                let solutions = graph.solutions(from: source, to: goal, using: .araStar(weight: .unit, heuristic: estimate))
+                let service = graph.earliestArrival(from: source, to: goal, using: .timeDependentDijkstra(departingAt: 0) { _, time in time + 1 })
+                return [
+                    graph.shortestPath(from: source, to: goal, using: .idaStar(weight: .unit, heuristic: estimate))?.vertices.count,
+                    graph.planner(from: source, to: goal, using: .lpaStar(weight: .unit)).path()?.vertices.count,
+                    solutions.makeIterator().next()?.path.vertices.count,
+                    service?.path.vertices.count,
+                ]
+            }
+            #expect(lengths == Array(repeating: Self.vertexCount, count: 4))
+        }
+
         @Test func routeStrategiesFollowLongPaths() async {
             let lengths = await onSmallStack {
                 let (graph, vertices) = Self.path()

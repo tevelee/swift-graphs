@@ -496,6 +496,12 @@ struct CancellationTests {
             .init(name: "dfs") { _ = $0.traverse(from: 0, using: .dfs()) },
             .init(name: "search") { _ = Array($0.search(from: 0, using: .bfs())) },
             .init(name: "dijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .dijkstra(weight: .nonnegative(one))) },
+            .init(name: "IDA*") { _ = $0.shortestPath(from: 0, to: 5, using: .idaStar(weight: .unit, heuristic: .uniform(0))) },
+            .init(name: "ARA*") { _ = Array($0.solutions(from: 0, to: 5, using: .araStar(weight: .unit, heuristic: .uniform(0)))) },
+            .init(name: "LPA*") { _ = $0.planner(from: 0, to: 5, using: .lpaStar(weight: .unit)).path() },
+            .init(name: "selected landmarks") { _ = $0.landmarks(count: 2, weight: .unit) },
+            .init(name: "timetable") { _ = $0.earliestArrival(from: 0, to: 5, using: .timeDependentDijkstra(departingAt: 0) { _, time in time + 1 }) },
+            .init(name: "CBS") { _ = $0.routes(for: [(0, 5)], using: .conflictBasedSearch(maximumSteps: 5)) },
             .init(name: "bidirectionalBFS") { _ = $0.shortestPath(from: 0, to: 5, using: .bidirectionalBFS()) },
             .init(name: "widest") { _ = $0.shortestPath(from: 0, to: 5, using: .widest(weight: one)) },
             .init(name: "minimax") { _ = $0.shortestPath(from: 0, to: 5, using: .minimax(weight: one)) },
@@ -609,6 +615,27 @@ struct CancellationTests {
                 }
             }
             #expect(count == 2)
+        }.value
+    }
+
+    @Test func cancelledAgentSearchStopsReportingPlans() async {
+        await Task {
+            let graph = InlineGraph(edges: [(0, 1)])
+            var agents = [Int]()
+            #expect(throws: CancellationError.self) {
+                try graph.withTaskCancellation { view in
+                    _ = view.routes(
+                        for: [(0, 0), (1, 1)],
+                        using: .conflictBasedSearch(maximumSteps: 1).observing { event in
+                            switch event {
+                                case .planning(let agent): agents.append(agent)
+                            }
+                            withUnsafeCurrentTask { $0?.cancel() }
+                        }
+                    )
+                }
+            }
+            #expect(agents == [0])
         }.value
     }
 

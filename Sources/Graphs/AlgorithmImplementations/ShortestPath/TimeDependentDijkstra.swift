@@ -11,7 +11,19 @@
     /// A label-setting search on absolute times. Observers receive each settled stop and time.
     public struct TimeDependentDijkstra<G: IncidenceGraph, Time: Comparable>: EarliestArrivalAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
-        public typealias Event = (vertex: G.VertexDescriptor, time: Time)
+        /// Progress of a timetable search.
+        public enum Event: VertexExaminedEvent {
+            /// A stop and its earliest arrival time.
+            case settled(vertex: G.VertexDescriptor, time: Time)
+
+            /// Selects the settled stop.
+            public static func examinedVertex(from event: Self) -> G.VertexDescriptor? {
+                switch event {
+                    case .settled(let vertex, _): return vertex
+                }
+            }
+        }
+
         let departure: Time
         let arrival: (G.EdgeDescriptor, Time) -> Time?
 
@@ -28,7 +40,7 @@
             times[source] = departure
             queue.insert(source, at: departure)
             while !graph.hasRunOut, let (vertex, time) = queue.next(in: times) {
-                observation?.receive((vertex, time))
+                observation?.receive(.settled(vertex: vertex, time: time))
                 if goal(vertex) {
                     guard !graph.hasRunOut, let path = Path(from: source, to: vertex, in: graph, predecessor: { parents[$0] }) else { return nil }
                     return (time, path)
