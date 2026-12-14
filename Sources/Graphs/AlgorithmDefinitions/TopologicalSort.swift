@@ -65,6 +65,9 @@ public struct TopologicalSortResult<Vertex: Hashable> {
     /// The topologically sorted vertices.
     public let sortedVertices: [Vertex]
 
+    // Kahn's FIFO queue already groups ready vertices. Keep only the boundaries.
+    @usableFromInline var generationEnds: [Int]?
+
     /// Whether the graph contains a cycle (making topological sort impossible).
     public let hasCycle: Bool
 

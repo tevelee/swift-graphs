@@ -6,10 +6,12 @@
         func kahnOrder(
             startingWith roots: [VertexDescriptor],
             inDegree: inout DictionaryPropertyMap<VertexDescriptor, Int>,
+            finishedGeneration: (Int) -> Void = { _ in },
             forEachSuccessor: (VertexDescriptor, (VertexDescriptor) -> Void) -> Void
         ) -> [VertexDescriptor] {
             var order = roots
             var next = 0
+            var end = roots.count
             while next < order.count && !hasRunOut {
                 forEachSuccessor(order[next]) { successor in
                     let remaining = inDegree[successor] - 1
@@ -17,6 +19,10 @@
                     if remaining == 0 { order.append(successor) }
                 }
                 next += 1
+                if next == end {
+                    finishedGeneration(end)
+                    end = order.count
+                }
             }
             return order
         }
@@ -97,11 +103,17 @@
                 examineSuccessors(of: vertex) { inDegree[$0] += 1 }
             }
             let roots = vertices.filter { inDegree[$0] == 0 }
-            let sortedVertices = graph.kahnOrder(startingWith: roots, inDegree: &inDegree) { vertex, visit in
-                observation?.receive(.vertexDiscovered(vertex))
-                observation?.receive(.vertexFinished(vertex))
-                examineSuccessors(of: vertex, visit: visit)
-            }
+            var ends: [Int] = []
+            let sortedVertices = graph.kahnOrder(
+                startingWith: roots,
+                inDegree: &inDegree,
+                finishedGeneration: { ends.append($0) },
+                forEachSuccessor: { vertex, visit in
+                    observation?.receive(.vertexDiscovered(vertex))
+                    observation?.receive(.vertexFinished(vertex))
+                    examineSuccessors(of: vertex, visit: visit)
+                }
+            )
 
             let hasCycle = sortedVertices.count != graph.vertexCount
             let cycleVertices = hasCycle ? cycle(among: vertices.filter { inDegree[$0] > 0 }, in: graph) : []
@@ -109,11 +121,13 @@
                 observation?.receive(.cycleDetected(cycleVertices))
             }
 
-            return TopologicalSortResult(
+            var result = TopologicalSortResult(
                 sortedVertices: sortedVertices,
                 hasCycle: hasCycle,
                 cycleVertices: cycleVertices
             )
+            result.generationEnds = ends
+            return result
         }
 
         /// Finds a cycle among the vertices that the sort could not process.
