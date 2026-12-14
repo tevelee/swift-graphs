@@ -202,10 +202,6 @@
                 if condition(vertex) {
                     optimalCost = cost
                     destinations.append(vertex)
-                    if destination != nil {
-                        observation?.receive(.vertexFinished(vertex))
-                        continue
-                    }
                 }
                 frontier.relax(
                     from: vertex,

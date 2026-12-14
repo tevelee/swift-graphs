@@ -2,6 +2,20 @@ import Graphs
 import Testing
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    @Test func aNamedGoalAndAPredicateRequireTheSameCompleteLevel() {
+        let graph = WeightedGraph<Int, UInt> {
+            (0, 1, 1)
+            (1, 2, 0)
+        }
+        let base = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value)
+        for limit in [2, 3] {
+            let strategy = base.stoppingAfterExpanding(limit).recordingAllPredecessors()
+            let expected = limit == 2 ? [] : [[0, 1]]
+            #expect(graph.allShortestPaths(from: 0, to: 1, using: strategy).map(\.vertices) == expected)
+            #expect(graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: strategy).map(\.vertices) == expected)
+        }
+    }
+
     @Test func recordsOptimalPredecessorsThroughTheWholeGoalLevel() {
         let graph = WeightedGraph<Int, UInt> {
             (0, 1, 2)
