@@ -35,26 +35,35 @@
         @discardableResult
         func visitWeakComponents<Neighbors: Sequence<VertexDescriptor>>(
             storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>,
-            neighbors: (VertexDescriptor) -> Neighbors,
-            visit: (VertexDescriptor) -> Void = { _ in },
-            finishComponent: () -> Void = {}
+            neighbors: (VertexDescriptor) -> Neighbors
         ) -> Int {
             var count = 0
             var pending: [VertexDescriptor] = []
             for root in vertices() where labels[root] == nil {
-                labels[root] = count
-                pending.append(root)
-                while let vertex = pending.popLast() {
-                    visit(vertex)
-                    for neighbor in neighbors(vertex) where labels[neighbor] == nil {
-                        labels[neighbor] = count
-                        pending.append(neighbor)
-                    }
-                }
-                finishComponent()
+                visitWeakComponent(from: root, index: count, storingIn: &labels, pending: &pending, neighbors: neighbors, visit: { _ in })
                 count += 1
             }
             return count
+        }
+
+        @inlinable
+        func visitWeakComponent<Neighbors: Sequence<VertexDescriptor>>(
+            from root: VertexDescriptor,
+            index: Int,
+            storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>,
+            pending: inout [VertexDescriptor],
+            neighbors: (VertexDescriptor) -> Neighbors,
+            visit: (VertexDescriptor) -> Void
+        ) {
+            labels[root] = index
+            pending.append(root)
+            while let vertex = pending.popLast() {
+                visit(vertex)
+                for neighbor in neighbors(vertex) where labels[neighbor] == nil {
+                    labels[neighbor] = index
+                    pending.append(neighbor)
+                }
+            }
         }
     }
 #endif

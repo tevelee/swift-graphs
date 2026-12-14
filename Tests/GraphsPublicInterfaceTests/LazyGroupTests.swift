@@ -1,0 +1,81 @@
+import Graphs
+import Testing
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    @Test func separateComponentsAndReadyWork() {
+        let g = InlineGraph(edges: [(0, 1), (1, 0), (1, 2), (3, 4)])
+        #expect(Array(g.weakComponents()) == g.connectedComponents(using: .dfs()).components)
+        #expect(Array(g.strongComponents()) == g.stronglyConnectedComponents(using: .tarjan()).components)
+        #expect(Set(g.strongComponents().map { Set($0) }) == [Set([0, 1]), Set([2]), Set([3]), Set([4])])
+        #expect(Array(g.readyGenerations()) == [[3], [4]])
+        #expect(g.topologicalGenerations() == nil)
+        let dag = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3)])
+        #expect(Array(dag.readyGenerations()) == dag.topologicalGenerations())
+    }
+
+    @Test func unfinishedGroupsDoNotPublishEvents() {
+        let graph = InlineGraph(vertices: [0, 1, 2, 3]) { v in v == 0 ? [1] : [] }
+        var finished = 0
+        let strong = graph.strongComponents().observing { if case .componentFinished = $0 { finished += 1 } }
+        let first = strong.makeIterator()
+        let second = strong.makeIterator()
+        #expect(finished == 0)
+        #expect(first.next() == [1])
+        #expect(finished == 1)
+        #expect(second.next() == [1])
+        #expect(first.next() == [0])
+        #expect(finished == 3)
+        let weak = graph.weakComponents().observing { if case .componentFinished = $0 { finished += 1 } }
+        #expect(Array(weak.prefix(1)) == [[0, 1]])
+        #expect(finished == 4)
+        #expect(Array(weak) == [[0, 1], [2], [3]])
+        let cyclic = InlineGraph(edges: [(0, 1), (1, 0), (2, 3)])
+        var cycles = 0
+        let batches = cyclic.readyGenerations().observing { if case .cycleDetected = $0 { cycles += 1 } }
+        #expect(Array(batches.prefix(1)) == [[2]])
+        #expect(cycles == 0)
+        #expect(Array(batches) == [[2], [3]])
+        #expect(cycles == 1)
+    }
+
+    @Test func emptyAndSingletonGroups() {
+        for vertices in [[Int](), [0]] {
+            let graph = InlineGraph(vertices: vertices) { _ in [Int]() }
+            let expected = vertices.map { [$0] }
+            #expect(Array(graph.weakComponents()) == expected)
+            #expect(Array(graph.strongComponents()) == expected)
+            #expect(Array(graph.readyGenerations()) == expected)
+        }
+    }
+
+    @Test func readyBatchesRespectVertexOrder() {
+        let graph = InlineGraph(vertices: [0, 1, 2, 3]) { v -> [Int] in
+            if v == 0 { return [3] }
+            if v == 1 { return [2] }
+            return []
+        }
+        #expect(Array(graph.readyGenerations()) == graph.topologicalGenerations())
+    }
+#endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    @Test func maximalCliqueSequence() {
+        let g = InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (2, 3)])
+        let cliques = g.maximalCliques()
+        #expect(Set(cliques.map { Set($0) }) == [Set([0, 1, 2]), Set([2, 3])])
+        #expect(Array(cliques) == g.findCliques().cliques)
+    }
+
+    @Test func cliqueBacktrackingResumesOnlyWhenAsked() {
+        let graph = InlineGraph(vertices: Array(0 ..< 5)) { _ in [Int]() }
+        var count = 0
+        let iterator = graph.maximalCliques().observing { if case .cliqueFound = $0 { count += 1 } }.makeIterator()
+        #expect(count == 0)
+        #expect(iterator.next() == [0])
+        #expect(count == 1)
+        #expect(iterator.next() == [1])
+        #expect(count == 2)
+        let empty = InlineGraph(vertices: [Int]()) { _ in [Int]() }
+        #expect(Array(empty.maximalCliques()).isEmpty)
+    }
+#endif

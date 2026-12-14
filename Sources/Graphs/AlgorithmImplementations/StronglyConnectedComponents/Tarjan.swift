@@ -110,12 +110,17 @@
         public func stronglyConnectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> StronglyConnectedComponentsResult<Vertex> {
+            StronglyConnectedComponentsResult(components: Array(componentIterator(observation: observation)))
+        }
+
+        @usableFromInline
+        func componentIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<[Vertex]> {
             let vertices = graph.vertices()
             var visits: [Vertex: Visit] = [:]
             visits.reserveCapacity(vertices.underestimatedCount)
             var sccStack: [Vertex] = []
             var frames: [Frame] = []
-            var components: [[Vertex]] = []
+            var roots = vertices.makeIterator()
 
             func discover(_ vertex: Vertex) {
                 let index = visits.count
@@ -125,10 +130,14 @@
                 frames.append(Frame(vertex: vertex, index: index, edges: graph.outgoingEdges(of: vertex).makeIterator()))
             }
 
-            for root in vertices where visits[root] == nil {
-                discover(root)
-
-                while let current = frames.indices.last {
+            return AnyIterator {
+                while !graph.hasRunOut {
+                    if frames.isEmpty {
+                        guard let root = roots.next() else { return nil }
+                        if visits[root] != nil { continue }
+                        discover(root)
+                    }
+                    let current = frames.count - 1
                     if let edge = frames[current].edges.next() {
                         observation?.receive(.edgeExamined(edge))
                         guard let destination = graph.destination(of: edge) else { continue }
@@ -155,6 +164,9 @@
 
                     let frame = frames.removeLast()
                     observation?.receive(.vertexFinished(frame.vertex))
+                    if let parent = frames.indices.last {
+                        frames[parent].lowLink = min(frames[parent].lowLink, frame.lowLink)
+                    }
                     if frame.index == frame.lowLink {
                         var component: [Vertex] = []
                         var member: Vertex
@@ -165,17 +177,13 @@
                         } while member != frame.vertex
                         observation?.receive(.componentStarted(frame.vertex))
                         observation?.receive(.componentFinished(component))
-                        components.append(component)
+                        return component
                     } else {
                         visits[frame.vertex] = .finished(index: frame.index)
                     }
-                    if let parent = frames.indices.last {
-                        frames[parent].lowLink = min(frames[parent].lowLink, frame.lowLink)
-                    }
                 }
+                return nil
             }
-
-            return StronglyConnectedComponentsResult(components: components)
         }
     }
 #endif

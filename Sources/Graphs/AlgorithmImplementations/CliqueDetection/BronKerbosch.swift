@@ -83,6 +83,17 @@
         public func findCliques(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CliqueDetectionResult<Vertex> {
+            CliqueDetectionResult(cliques: Array(cliqueIterator(observation: observation)))
+        }
+
+        private struct Frame {
+            var remaining: Set<Int>
+            var explored: Set<Int>
+            var choices: IndexingIterator<[Int]>
+        }
+
+        @usableFromInline
+        func cliqueIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<[Vertex]> {
             let vertices = OrderedSet(graph.vertices())
             // An edge joins its ends in either direction, as in the colorings, so the relation is symmetric.
             let adjacency = graph.weakNeighborIndex()
@@ -93,38 +104,47 @@
                     }
                 )
             }
-            var cliques: [[Vertex]] = []
             var clique: [Vertex] = []
+            var stack: [Frame] = []
 
-            func explore(candidates: Set<Int>, excluded: Set<Int>) {
-                if candidates.isEmpty && excluded.isEmpty {
-                    if !clique.isEmpty {
-                        observation?.receive(.cliqueFound(clique))
-                        cliques.append(clique)
-                    }
-                    return
-                }
-
+            func push(_ candidates: Set<Int>, _ excluded: Set<Int>) {
                 observation?.receive(.cliqueExplorationStarted(clique))
                 let pivot = Self.choosePivot(from: candidates.union(excluded), in: candidates, neighbors: neighbors)
                 observation?.receive(.pivotChosen(vertices[pivot]))
-
-                var remaining = candidates
-                var explored = excluded
-                // Set order follows storage addresses; vertex-list order keeps the result the same on every call.
-                for index in candidates.subtracting(neighbors[pivot]).sorted() {
-                    if graph.hasRunOut { return }
-                    clique.append(vertices[index])
-                    explore(candidates: remaining.intersection(neighbors[index]), excluded: explored.intersection(neighbors[index]))
-                    clique.removeLast()
-                    remaining.remove(index)
-                    explored.insert(index)
-                    observation?.receive(.cliqueBacktracked(clique))
-                }
+                let choices = candidates.subtracting(neighbors[pivot]).sorted()
+                stack.append(Frame(remaining: candidates, explored: excluded, choices: choices.makeIterator()))
             }
 
-            explore(candidates: Set(vertices.indices), excluded: [])
-            return CliqueDetectionResult(cliques: cliques)
+            func backtrack() {
+                clique.removeLast()
+                observation?.receive(.cliqueBacktracked(clique))
+            }
+
+            if !vertices.isEmpty { push(Set(vertices.indices), []) }
+            return AnyIterator {
+                // A leaf stays on the current path until the next request.
+                if !clique.isEmpty { backtrack() }
+                while !stack.isEmpty, !graph.hasRunOut {
+                    let top = stack.count - 1
+                    guard let index = stack[top].choices.next() else {
+                        stack.removeLast()
+                        if !clique.isEmpty { backtrack() }
+                        continue
+                    }
+                    let adjacent = neighbors[index]
+                    let candidates = stack[top].remaining.intersection(adjacent)
+                    let excluded = stack[top].explored.intersection(adjacent)
+                    stack[top].remaining.remove(index)
+                    stack[top].explored.insert(index)
+                    clique.append(vertices[index])
+                    if candidates.isEmpty && excluded.isEmpty {
+                        observation?.receive(.cliqueFound(clique))
+                        return clique
+                    }
+                    push(candidates, excluded)
+                }
+                return nil
+            }
         }
 
         @usableFromInline

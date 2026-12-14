@@ -58,29 +58,43 @@
         public func connectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> ConnectedComponentsResult<Vertex> {
+            ConnectedComponentsResult(components: Array(componentIterator(observation: observation)))
+        }
+
+        @usableFromInline
+        func componentIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<[Vertex]> {
             let weak = WeakIncidenceGraph(graph)
+            var roots = graph.vertices().makeIterator()
             var labels = SparsePropertyMap<Vertex, Int>()
-            var components: [[Vertex]] = []
-            var component: [Vertex] = []
-            graph.visitWeakComponents(
-                storingIn: &labels,
-                neighbors: { vertex in
-                    weak.outgoingEdges(of: vertex).lazy.map { incidence in
-                        observation?.receive(.edgeExamined(incidence.edge))
-                        return incidence.destination
-                    }
-                },
-                visit: { vertex in
-                    observation?.receive(.vertexDiscovered(vertex))
-                    component.append(vertex)
-                },
-                finishComponent: {
+            var pending: [Vertex] = []
+            var index = 0
+            return AnyIterator {
+                while !graph.hasRunOut, let root = roots.next() {
+                    guard labels[root] == nil else { continue }
+                    var component: [Vertex] = []
+                    graph.visitWeakComponent(
+                        from: root,
+                        index: index,
+                        storingIn: &labels,
+                        pending: &pending,
+                        neighbors: { vertex in
+                            weak.outgoingEdges(of: vertex).lazy.map { incidence in
+                                observation?.receive(.edgeExamined(incidence.edge))
+                                return incidence.destination
+                            }
+                        },
+                        visit: { vertex in
+                            observation?.receive(.vertexDiscovered(vertex))
+                            component.append(vertex)
+                        }
+                    )
+                    guard !graph.hasRunOut else { return nil }
+                    index += 1
                     observation?.receive(.componentFinished(component))
-                    components.append(component)
-                    component = []
+                    return component
                 }
-            )
-            return ConnectedComponentsResult(components: components)
+                return nil
+            }
         }
     }
 

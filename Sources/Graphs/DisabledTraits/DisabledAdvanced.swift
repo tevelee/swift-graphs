@@ -101,6 +101,7 @@
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        public func maximalCliques() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
         public func findCliques() -> CliqueDetectionResult<VertexDescriptor> { disabledTrait() }
         public func hamiltonianPath() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
         public func hamiltonianPath(from source: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
