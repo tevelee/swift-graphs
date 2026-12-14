@@ -80,7 +80,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ObservedAlgorithm<DialSearch<Graph>> {
-            DialSearch(searchedGraph: graph, source: source, strategy: self).observing { observation?.receive($0) }
+            .init(base: DialSearch(searchedGraph: graph, source: source, strategy: self), observation: observation)
         }
 
         /// Stops as soon as a matching vertex settles.

@@ -18,7 +18,11 @@ extension IncidenceGraph {
     )
         -> MultiSourceVisits<A.SearchSequence, A.Distance> where A.Graph == Self
     {
-        algorithm.search(fromAnyOf: Array(sources), in: self, observation: nil)
+        if Self.self is any TaskCancellableGraph.Type {
+            let roots = sources.prefix { _ in !hasRunOut }
+            return algorithm.search(fromAnyOf: Array(roots), in: self, observation: nil)
+        }
+        return algorithm.search(fromAnyOf: Array(sources), in: self, observation: nil)
     }
 
     /// Records distances from the nearest source, omitting vertices outside the search budget.
@@ -108,6 +112,7 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
 
     /// A final label and its originating source.
     public struct Visit: SettledVisit {
+        public let originPredecessors: ((Vertex) -> Edge?)?
         public let origin: Vertex
         public let currentVertex: Vertex
         public let settledDistance: Distance
@@ -120,10 +125,16 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
         var base: Base.Iterator?
 
         public mutating func next() -> Visit? {
-            guard let visit = base?.next() else { return nil }
+            guard !visits.searchedGraph.hasRunOut, let visit = base?.next(), !visits.searchedGraph.hasRunOut else { return nil }
             let vertex = visit.currentVertex
             let edge = visit.settledPredecessor
-            return Visit(origin: visit.origin, currentVertex: vertex, settledDistance: visits.distance(visit), settledPredecessor: edge)
+            return Visit(
+                originPredecessors: visit.originPredecessors,
+                origin: visit.origin,
+                currentVertex: vertex,
+                settledDistance: visits.distance(visit),
+                settledPredecessor: edge
+            )
         }
     }
 

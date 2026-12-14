@@ -172,6 +172,7 @@ extension IncidenceGraph {
             fromAnyOf: sources,
             storingIn: &distances,
             neighbors: { vertex in outgoingEdges(of: vertex).lazy.compactMap { destination(of: $0) } },
+            isCancelled: { hasRunOut },
             allowingStep: allowingStep,
             onDiscovery: onDiscovery,
             onNextLevelEdge: onNextLevelEdge,
@@ -196,7 +197,9 @@ func breadthFirstDistances<Vertex, Neighbors: Sequence<Vertex>, Map: MutableProp
     until reachedDestination: (Vertex) -> Bool = { _ in false }
 ) -> Int? {
     var frontier = Deque<(Vertex, Int)>()
-    for source in sources where distances[source] == nil {
+    for source in sources {
+        if isCancelled() { return nil }
+        guard distances[source] == nil else { continue }
         distances[source] = 0
         if reachedDestination(source) { return 0 }
         frontier.append((source, 0))
@@ -206,6 +209,7 @@ func breadthFirstDistances<Vertex, Neighbors: Sequence<Vertex>, Map: MutableProp
         if isCancelled() { return nil }
         let distance = depth + 1
         for next in neighbors(vertex) {
+            if isCancelled() { return nil }
             if let known = distances[next] {
                 if known == distance { onNextLevelEdge(vertex, next) }
                 continue

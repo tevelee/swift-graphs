@@ -68,6 +68,8 @@ A school can be reached from two stations. Which station offers the fastest trip
 
 @Snippet(path: "Graphs/Snippets/NearestStations")
 
+A BFS rule can inspect `candidate.context.origin`. For example, only trips from the second station may use a shuttle. Even when both stations reach the same junction, the trip from the second station can still take the shuttle. BFS keeps one discovery per station and vertex for snapshot rules. Each discovery and expansion counts towards the budget and can emit events. The search yields each vertex once. Use `settledPaths()` to follow the winning route through junctions reached by several stations. Endpoint rules and `withinHops` alone use a shared discovery table.
+
 For every cheapest route from **one** station, apply `recordingAllPredecessors()` to Dijkstra. This preserves the configured traversal rules and cost limit. The search finishes the entire cheapest distance level because a zero-cost edge can add a route after the destination settles. An expansion budget that interrupts this level produces an empty result. Routes are vertex-simple, and parallel edges count separately.
 
 When several destinations matter, pass the same strategy to `shortestPaths(from:using:)`. The ordinary result keeps one predecessor per reached vertex. With `recordingAllPredecessors()`, a ``ShortestPathsWithAllPredecessors`` result keeps an array of incoming edges per reached vertex except the source. It stores O(V + E) data and creates paths only when you request them.

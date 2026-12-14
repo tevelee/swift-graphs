@@ -63,6 +63,7 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
 
     /// Allows candidate tree edges using the edge descriptor and the current search snapshot.
     /// Chained policies are evaluated in declaration order until one rejects the step.
+    /// Multi-source searches keep a separate discovery per origin for these rules.
     /// For counting or retaining tied paths use endpoint rules, a filtered graph or `withinHops`.
     /// A snapshot can distinguish routes that share the same vertex and depth.
     @inlinable

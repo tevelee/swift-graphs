@@ -113,7 +113,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ShortestPathsWithAllPredecessors<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
-            let labels = algorithm(in: graph).collect(from: source, destination: nil, matching: { _ in false }, observation: observation)
+            let labels = algorithm(in: graph).collect(from: source, matching: { _ in false }, observation: observation)
             return graph.savedPaths(from: source, recording: labels)
         }
     }

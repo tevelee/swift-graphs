@@ -201,12 +201,17 @@ public struct ObservedAlgorithm<Base: AlgorithmObserving>: AlgorithmObserving {
     @usableFromInline
     let base: Base
     @usableFromInline
-    let observation: AlgorithmObservation<Event>
+    let observation: AlgorithmObservation<Event>?
 
     @inlinable
-    init(base: Base, observation: AlgorithmObservation<Event>) {
+    init(base: Base, observation: AlgorithmObservation<Event>?) {
         self.base = base
         self.observation = observation
+    }
+
+    @inlinable
+    func combinedObservation(_ later: AlgorithmObservation<Event>?) -> AlgorithmObservation<Event>? {
+        observation?.followed(by: later) ?? later
     }
 
     /// Calls an operation on the wrapped algorithm with its attached and invocation observations.
@@ -216,7 +221,8 @@ public struct ObservedAlgorithm<Base: AlgorithmObserving>: AlgorithmObserving {
         _ later: AlgorithmObservation<Event>?,
         _ run: (Base, AlgorithmObservation<Event>) throws -> Result
     ) rethrows -> Result {
-        try run(base, observation.followed(by: later))
+        // This public callback requires a handler even for a sequence created without one.
+        try run(base, combinedObservation(later) ?? .init { _ in })
     }
 
     /// Configures the wrapped algorithm and carries its observation into the returned value.
@@ -242,7 +248,7 @@ extension ObservedAlgorithm: AlgorithmObservationSequence where Base: AlgorithmO
     /// Creates an iterator with all attached observations composed in lexical order.
     @inlinable
     public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
-        withObservation(observation) { base, combined in base.makeIterator(observation: combined) }
+        base.makeIterator(observation: combinedObservation(observation))
     }
 
     /// Creates an observed iterator.

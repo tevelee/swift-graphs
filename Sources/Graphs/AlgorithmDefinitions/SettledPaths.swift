@@ -14,6 +14,9 @@ public protocol SettledVisit {
     var settledDistance: SettledDistance { get }
     /// Edge into this vertex, absent at the source.
     var settledPredecessor: Edge? { get }
+    /// The predecessor tree for this origin when different roots can traverse the same vertex.
+    /// Each snapshot includes earlier paths from this origin. A shared tree needs no override.
+    var originPredecessors: ((Vertex) -> Edge?)? { get }
 }
 
 extension BreadthFirstSearch.Result: SettledVisit {
@@ -23,6 +26,12 @@ extension BreadthFirstSearch.Result: SettledVisit {
     public var settledDistance: UInt { depth() }
     /// Tree edge into the current vertex.
     public var settledPredecessor: Edge? { predecessorEdge(of: currentVertex) }
+
+    public var originPredecessors: ((Vertex) -> Edge?)? {
+        guard case .discoveries(let discoveries) = storage, discoveries.forest != nil else { return nil }
+        let tree = discoveries.vertices
+        return { tree[$0]?.predecessor }
+    }
 }
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension Dijkstra.Result: SettledVisit {
@@ -35,6 +44,11 @@ extension BreadthFirstSearch.Result: SettledVisit {
     }
 #endif
 
+extension SettledVisit {
+    /// By default every winning route follows the settled predecessors.
+    public var originPredecessors: ((Vertex) -> Edge?)? { nil }
+}
+
 /// An incremental distance map retaining one iterator and only finalized labels.
 /// Queries share progress and synchronous observers. Confine to one execution context.
 /// An unreachable key exhausts a finite search and may never return on an infinite graph.
@@ -46,6 +60,7 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     private let checksCancellation: Bool
     private var iterator: Search.Iterator?
     private var finished = false
+    private var trees: [Key: (Key) -> Edge?] = [:]
     private var labels: [Key: (distance: Search.Element.SettledDistance, edge: Edge?, origin: Key)] = [:]
 
     fileprivate init(_ search: Search) {
@@ -70,12 +85,16 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
             if interrupted {
                 iterator = nil
                 labels.removeAll()
+                trees.removeAll()
                 return nil
             }
             guard let visit else {
                 finished = true
                 iterator = nil
                 return nil
+            }
+            if let predecessors = visit.originPredecessors {
+                trees[visit.origin] = predecessors
             }
             labels[visit.currentVertex] = (visit.settledDistance, visit.settledPredecessor, visit.origin)
             if visit.currentVertex == key { return visit.settledDistance }
@@ -91,6 +110,9 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     /// Settles the destination if necessary, then reconstructs its path in the original graph.
     public func path(to destination: Key, in graph: some IncidenceGraph<Key, Edge>) -> Path<Key, Edge>? {
         guard let source = origin(of: destination) else { return nil }
+        if let tree = trees[source] {
+            return Path(from: source, to: destination, in: graph, limit: labels.count, predecessor: tree)
+        }
         return Path(from: source, to: destination, in: graph, limit: labels.count) { labels[$0]?.edge }
     }
 }

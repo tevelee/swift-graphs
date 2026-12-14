@@ -50,7 +50,7 @@
             tied: (Vertex, Vertex, G.EdgeDescriptor) -> Void = { _, _, _ in },
             predecessor: (Vertex, Vertex, G.EdgeDescriptor) -> Void
         ) -> (vertex: Vertex, distance: Int)? where G.VertexDescriptor == Vertex {
-            guard let entry = next(in: distances) else { return nil }
+            guard !graph.hasRunOut, let entry = next(in: distances) else { return nil }
             if let maximumDistance, entry.distance > maximumDistance { return nil }
             observation?.receive(.vertexExamined(entry.vertex))
             let limit = maximum

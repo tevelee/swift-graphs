@@ -62,6 +62,7 @@
         public var edgeWeight: CostDefinition<Graph, EdgeWeight> { weight }
 
         /// Creates a search using the supplied edge costs.
+        @_disfavoredOverload
         @inlinable
         public init(edgeWeight: CostDefinition<Graph, EdgeWeight>) {
             self.init(weight: edgeWeight)
@@ -84,7 +85,7 @@
         ) -> ObservedAlgorithm<Dijkstra<Graph, EdgeWeight>> {
             var search = Dijkstra(on: graph, from: source, edgeWeight: edgeWeight)
             search.configuration = configuration
-            return search.observing { event in observation?.receive(event) }
+            return .init(base: search, observation: observation)
         }
     }
 

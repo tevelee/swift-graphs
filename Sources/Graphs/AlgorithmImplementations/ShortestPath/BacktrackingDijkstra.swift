@@ -183,7 +183,7 @@
             matching condition: (Vertex) -> Bool,
             observation: AlgorithmObservation<Event>?
         ) -> Result {
-            guard let labels = collect(from: source, destination: destination, matching: condition, observation: observation) else {
+            guard let labels = collect(from: source, matching: condition, observation: observation) else {
                 return Result(source: source, destination: destination ?? source, paths: [], optimalCost: nil)
             }
             var paths: [Path<Vertex, Edge>] = []
@@ -205,7 +205,6 @@
         @inlinable
         func collect(
             from source: Vertex,
-            destination: Vertex?,
             matching condition: (Vertex) -> Bool,
             observation: AlgorithmObservation<Event>?
         ) -> OptimalPredecessors<Graph, Weight>? {
@@ -225,10 +224,6 @@
                 if condition(vertex) {
                     optimalCost = cost
                     labels.goals.append(vertex)
-                    if destination != nil {
-                        observation?.receive(.vertexFinished(vertex))
-                        continue
-                    }
                 }
                 frontier.relax(
                     from: vertex,
