@@ -63,6 +63,33 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
     @inlinable
     public init() {}
 
+    /// Index the original edge slots by destination for the reverse pass.
+    private struct Incoming {
+        var starts: [Int]
+        var sources: [Int] = []
+        var slots: [Int] = []
+
+        init?(in graph: Graph, starts outgoing: [Int], targets: [Int], observing: Bool) {
+            starts = Array(repeating: 0, count: outgoing.count)
+            // Undirected graphs already supply the reverse incidence at the other endpoint.
+            guard !graph.isUndirected else { return }
+            for target in targets { starts[target + 1] += 1 }
+            for vertex in outgoing.indices.dropLast() { starts[vertex + 1] += starts[vertex] }
+            sources = Array(repeating: 0, count: targets.count)
+            if observing { slots = Array(repeating: 0, count: targets.count) }
+            var next = starts
+            for source in outgoing.indices.dropLast() {
+                guard !graph.hasRunOut else { return nil }
+                for slot in outgoing[source] ..< outgoing[source + 1] {
+                    let target = targets[slot]
+                    if observing { slots[next[target]] = slot }
+                    sources[next[target]] = source
+                    next[target] += 1
+                }
+            }
+        }
+    }
+
     /// Colors vertices in traversal order and reports conflicts on the original edges.
     public func color(
         in graph: Graph,
@@ -83,6 +110,7 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         var successorPositions: [Int] = []
         var successorStart = [0]
         for vertex in members {
+            guard !graph.hasRunOut else { return false }
             for edge in graph.outgoingEdges(of: vertex) {
                 guard let successor = graph.destination(of: edge) else { continue }
                 if observation != nil { edges.append(edge) }
@@ -92,21 +120,14 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
             successorStart.append(successorPositions.count)
         }
 
-        // The same layout for predecessors, filled by a counting sort on the edge targets.
-        var predecessorStart = Array(repeating: 0, count: members.count + 1)
-        for target in successorPositions { predecessorStart[target + 1] += 1 }
-        for target in members.indices { predecessorStart[target + 1] += predecessorStart[target] }
-        var predecessorPositions = Array(repeating: 0, count: successorPositions.count)
-        var reversedSlots = Array(repeating: 0, count: edges.count)
-        var nextSlot = predecessorStart
-        for source in members.indices {
-            for slot in successorStart[source] ..< successorStart[source + 1] {
-                let target = successorPositions[slot]
-                if observation != nil { reversedSlots[nextSlot[target]] = slot }
-                predecessorPositions[nextSlot[target]] = source
-                nextSlot[target] += 1
-            }
-        }
+        guard
+            let incoming = Incoming(
+                in: graph,
+                starts: successorStart,
+                targets: successorPositions,
+                observing: observation != nil
+            )
+        else { return false }
 
         var color = [BipartitePartition?](repeating: nil, count: members.count)
         var order: [Int] = []
@@ -121,8 +142,10 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         }
 
         for root in members.indices where color[root] == nil {
+            guard !graph.hasRunOut else { return false }
             discover(root, on: .left)
             while examined < order.count {
+                guard !graph.hasRunOut else { return false }
                 let current = order[examined]
                 examined += 1
                 observation?.receive(.vertexExamined(members[current]))
@@ -135,12 +158,14 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
                     return false
                 }
                 for slot in successorStart[current] ..< successorStart[current + 1] {
+                    guard !graph.hasRunOut else { return false }
                     observation?.receive(.edgeExamined(edges[slot]))
                     if !accept(successorPositions[slot]) { return false }
                 }
-                for slot in predecessorStart[current] ..< predecessorStart[current + 1] {
-                    observation?.receive(.edgeExamined(edges[reversedSlots[slot]]))
-                    if !accept(predecessorPositions[slot]) { return false }
+                for slot in incoming.starts[current] ..< incoming.starts[current + 1] {
+                    guard !graph.hasRunOut else { return false }
+                    observation?.receive(.edgeExamined(edges[incoming.slots[slot]]))
+                    if !accept(incoming.sources[slot]) { return false }
                 }
             }
         }
