@@ -19,3 +19,74 @@ import Testing
     #expect(paths.map(\.source) == [0, 1, 2])
     #expect(paths.first(where: { _ in true })?.path(to: 2, in: graph)?.vertices == [0, 1, 2])
 }
+
+private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
+    let vertexCount: Int
+
+    var onList: () -> Void = {}
+
+    func vertices() -> AnyIterator<Int> {
+        onList()
+        return AnyIterator((0 ..< vertexCount).makeIterator())
+    }
+    func outgoingEdges(of vertex: Int) -> [SimpleEdge<Int>] { [] }
+    func outDegree(of vertex: Int) -> Int { 0 }
+    func source(of edge: SimpleEdge<Int>) -> Int? { edge.source }
+    func destination(of edge: SimpleEdge<Int>) -> Int? { edge.destination }
+}
+
+@Test func rowsRestartWithSinglePassVertices() {
+    for count in 0 ... 2 {
+        let graph = SinglePassVertices(vertexCount: count)
+        let distances = graph.distanceRows(using: .bfs())
+        let paths = graph.shortestPathRows(using: .bfs())
+        var first = distances.makeIterator()
+        var second = distances.makeIterator()
+        var a = paths.makeIterator()
+        var b = paths.makeIterator()
+        for source in 0 ..< count {
+            #expect(first.next()?.source == source)
+            #expect(second.next()?.source == source)
+            #expect(a.next()?.source == source)
+            #expect(b.next()?.source == source)
+        }
+        #expect(distances.map(\.source) == Array(0 ..< count))
+        #expect(paths.map(\.source) == Array(0 ..< count))
+    }
+}
+
+@Test func clientDefinedResultsStartOnlyOnDemand() {
+    var starts = 0
+    let results = AlgorithmResults<Int, Int> { observer in
+        starts += 1
+        var values = [1, 2].makeIterator()
+        return AnyIterator {
+            guard let next = values.next() else { return nil }
+            observer?.receive(next)
+            return next
+        }
+    }
+    var seen: [Int] = []
+    let first = results.observing { seen.append($0) }.makeIterator()
+    #expect(starts == 0)
+    #expect(first.next() == 1)
+    #expect(Array(results) == [1, 2])
+    #expect(starts == 2)
+    #expect(seen == [1])
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY || GRAPHS_ADVANCED
+    @Test func listsVerticesOncePerGroupIterator() {
+        var listings = 0
+        let graph = SinglePassVertices(vertexCount: 2) { listings += 1 }
+        #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+            #expect(Array(graph.weakComponents()) == [[0], [1]])
+            #expect(listings == 1)
+        #endif
+        #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+            listings = 0
+            #expect(Array(graph.maximalCliques()) == [[0], [1]])
+            #expect(listings == 1)
+        #endif
+    }
+#endif

@@ -4,8 +4,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     @inlinable public func distanceRows<D>(
         using strategy: some ShortestDistancesAlgorithm<Self, D>
     ) -> some Sequence<(source: VertexDescriptor, distances: [VertexDescriptor: D])> {
-        vertices().lazy.map { source in
-            (source: source, distances: self.shortestDistances(from: source, using: strategy))
+        AnySequence {
+            self.vertices().lazy.map { source in
+                (source: source, distances: self.shortestDistances(from: source, using: strategy))
+            }.makeIterator()
         }
     }
 
@@ -15,6 +17,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     @inlinable public func shortestPathRows<W: AdditiveArithmetic & Comparable>(
         using strategy: some SingleSourceShortestPathAlgorithm<Self, W>
     ) -> some Sequence<SingleSourceShortestPaths<VertexDescriptor, EdgeDescriptor, W>> {
-        vertices().lazy.map { self.shortestPaths(from: $0, using: strategy) }
+        AnySequence {
+            self.vertices().lazy.map { self.shortestPaths(from: $0, using: strategy) }.makeIterator()
+        }
     }
 }

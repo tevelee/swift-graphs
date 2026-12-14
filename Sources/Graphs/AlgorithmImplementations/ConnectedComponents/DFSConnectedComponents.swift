@@ -63,8 +63,21 @@
 
         @inlinable
         func componentIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<[Vertex]> {
-            let weak = WeakIncidenceGraph(graph)
-            var roots = graph.vertices().makeIterator()
+            if graph.isUndirected {
+                return componentIterator(in: WeakIncidenceGraph(graph), vertices: graph.vertices(), observation: observation)
+            }
+            // Indexing reverse incidences requires a full pass. Reuse its vertex order for roots.
+            let vertices = Array(graph.vertices())
+            return componentIterator(in: WeakIncidenceGraph(graph, directedVertices: vertices), vertices: vertices, observation: observation)
+        }
+
+        @inlinable
+        func componentIterator(
+            in weak: WeakIncidenceGraph<Graph>,
+            vertices: some Sequence<Vertex>,
+            observation: AlgorithmObservation<Event>?
+        ) -> AnyIterator<[Vertex]> {
+            var roots = vertices.makeIterator()
             var labels = SparsePropertyMap<Vertex, Int>()
             var pending: [Vertex] = []
             var index = 0
