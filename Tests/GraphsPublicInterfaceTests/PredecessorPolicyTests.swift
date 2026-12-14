@@ -54,3 +54,11 @@ import Testing
         #expect(graph.allShortestPaths(from: 0, to: 0, using: .zeroOneBFS(weight: .value).recordingAllPredecessors()).count == 1)
     }
 #endif
+
+@Test func countsOnlyExpandTheLayersBeforeTheDestination() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (2, 3), (1, 3), (3, 4)])
+    var observed = [Int]()
+    let count = graph.shortestPathCount(from: 0, to: 3, using: .bfs().observing(.vertexExamined) { observed.append($0) })
+    #expect(count == 2)
+    #expect(Set(observed) == [0, 1, 2])
+}

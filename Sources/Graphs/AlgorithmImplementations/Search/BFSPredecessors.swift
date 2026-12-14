@@ -35,27 +35,34 @@ extension BFSSearch {
     }
 }
 
-extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Counts minimum-hop routes without materializing paths. Parallel edges count separately.
-    /// Returns zero if unreachable and nil if a budget or cancellation interrupted a level.
+extension BFSSearch: ShortestPathCountAlgorithm {
+    /// Accumulates counts from the previous level, including parallel edges.
     public func shortestPathCount<Count: Numeric>(
-        from source: VertexDescriptor,
-        to destination: VertexDescriptor,
-        as type: Count.Type = Int.self,
-        using strategy: BFSSearch<Self> = .init()
+        from source: Graph.VertexDescriptor,
+        to destination: Graph.VertexDescriptor,
+        as type: Count.Type,
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
     ) -> Count? {
-        var counts: [VertexDescriptor: Count] = [source: 1]
-        let goals = strategy.closestGoals(
+        var counts: [Graph.VertexDescriptor: Count] = [source: 1]
+        let goals = closestGoals(
             from: source,
-            in: self,
+            in: graph,
             matching: { $0 == destination },
-            observation: nil,
+            observation: observation,
             onNextLevelEdge: { from, to, _ in
                 counts[to, default: 0] += counts[from, default: 0]
             }
         )
         return goals == nil ? nil : counts[destination, default: 0]
     }
+}
+
+extension ShortestPathCountAlgorithm {
+    /// Counts routes with the fewest permitted steps.
+    @_disfavoredOverload
+    public static func bfs<G: IncidenceGraph>() -> Self
+    where Self == BFSSearch<G>, G.VertexDescriptor: Hashable { .init() }
 }
 
 extension AllShortestPathsAlgorithm {

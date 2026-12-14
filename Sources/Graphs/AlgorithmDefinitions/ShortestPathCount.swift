@@ -1,0 +1,51 @@
+/// Counts minimum-cost routes without enumerating paths.
+public protocol ShortestPathCountAlgorithm<Graph>: AlgorithmObserving {
+    /// The graph on which routes are counted.
+    associatedtype Graph: IncidenceGraph
+    /// Returns zero if unreachable and nil if the count cannot be determined.
+    func shortestPathCount<Count: Numeric>(
+        from source: Graph.VertexDescriptor,
+        to destination: Graph.VertexDescriptor,
+        as type: Count.Type,
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> Count?
+}
+
+extension ObservedAlgorithm: ShortestPathCountAlgorithm where Base: ShortestPathCountAlgorithm {
+    /// Forwards the count and both observations to the wrapped strategy.
+    public func shortestPathCount<Count: Numeric>(
+        from source: Base.Graph.VertexDescriptor,
+        to destination: Base.Graph.VertexDescriptor,
+        as type: Count.Type,
+        in graph: Base.Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> Count? {
+        withObservation(observation) { base, combined in
+            base.shortestPathCount(from: source, to: destination, as: type, in: graph, observation: combined)
+        }
+    }
+}
+
+extension IncidenceGraph {
+    /// Counts shortest paths with the supplied strategy. Choose a type large enough for intermediate counts.
+    public func shortestPathCount<Count: Numeric>(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor,
+        as type: Count.Type = Int.self,
+        using strategy: some ShortestPathCountAlgorithm<Self>
+    ) -> Count? {
+        strategy.shortestPathCount(from: source, to: destination, as: type, in: self, observation: nil)
+    }
+}
+
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Counts minimum-hop paths using BFS. Parallel edges count separately.
+    public func shortestPathCount<Count: Numeric>(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor,
+        as type: Count.Type = Int.self
+    ) -> Count? {
+        shortestPathCount(from: source, to: destination, as: type, using: .bfs())
+    }
+}
