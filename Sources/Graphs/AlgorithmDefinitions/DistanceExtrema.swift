@@ -13,7 +13,7 @@
         public func eccentricities<A: ShortestDistancesAlgorithm>(using strategy: A) -> Eccentricities<VertexDescriptor, A.Distance>
         where A.Graph == Self, A.Distance: Comparable {
             var values: [VertexDescriptor: Cost<A.Distance>] = [:]
-            strategy.forEachDistanceRow(in: self, observation: nil) { source, row in
+            strategy.forEachDistanceRow(from: vertices(), in: self, observation: nil) { source, row in
                 if row[source] != nil { values[source] = maximumDistance(in: row) }
             }
             return .init(values: values.count == vertexCount ? values : [:])

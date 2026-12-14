@@ -46,3 +46,15 @@ import Testing
         #expect(seen == [0, 1, 1])
     }
 #endif
+
+#if !GRAPHS_USES_TRAITS || (GRAPHS_ANALYSIS && GRAPHS_PATHFINDING)
+    @Test func finiteMeanSurvivesOverflowOfTheDistanceSum() throws {
+        let graph = WeightedGraph<Int, Double> {
+            (0, 1, 1e308)
+            (0, 2, 1e308)
+        }
+        let scores = graph.centrality(using: .closeness(using: .dijkstra(weight: .nonnegative(.value))))
+        let score = try #require(scores.values[0])
+        #expect(abs(score * 1e308 - 1) < 1e-14)
+    }
+#endif

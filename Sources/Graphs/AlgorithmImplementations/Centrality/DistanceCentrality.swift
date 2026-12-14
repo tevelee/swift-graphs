@@ -2,12 +2,13 @@
     extension ShortestDistancesAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
         /// Retain the capacity of one row while visiting sources in vertex order.
         func forEachDistanceRow(
+            from sources: some Sequence<Graph.VertexDescriptor>,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?,
             visit: (Graph.VertexDescriptor, [Graph.VertexDescriptor: Distance]) -> Void
         ) {
             var row = SparsePropertyMap<Graph.VertexDescriptor, Distance>()
-            for source in graph.vertices() {
+            for source in sources {
                 if graph.hasRunOut { return }
                 row.values.removeAll(keepingCapacity: true)
                 shortestDistances(from: source, in: graph, storingIn: &row, observation: observation)
@@ -31,7 +32,7 @@
         public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
             var scores: [Graph.VertexDescriptor: Double] = [:]
             let vertices = Array(graph.vertices())
-            base.forEachDistanceRow(in: graph, observation: observation) { source, row in
+            base.forEachDistanceRow(from: vertices, in: graph, observation: observation) { source, row in
                 var total = 0.0
                 for vertex in vertices where vertex != source {
                     guard let cost = row[vertex] else {
@@ -47,7 +48,19 @@
                     if value > 0 { total += measure == .harmonic ? 1 / value : value }
                 }
                 switch measure {
-                    case .closeness: scores[source] = closenessScore(count: vertices.count, total: total)
+                    case .closeness:
+                        if total.isFinite {
+                            scores[source] = closenessScore(count: vertices.count, total: total)
+                        } else {
+                            // Finite distances can overflow their sum. Rescale just that row
+                            // before taking the reciprocal of the mean.
+                            let scale = Double.greatestFiniteMagnitude
+                            let scaled = vertices.reduce(0.0) { sum, vertex in
+                                guard vertex != source, let cost = row[vertex] else { return sum }
+                                return sum + convert(cost) / scale
+                            }
+                            scores[source] = closenessScore(count: vertices.count, total: scaled) / scale
+                        }
                     case .harmonic: scores[source] = total
                 }
             }
