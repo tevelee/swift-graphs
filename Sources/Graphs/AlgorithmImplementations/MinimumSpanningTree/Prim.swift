@@ -65,59 +65,82 @@
         ///   - graph: The graph to find the MST for
         ///   - observation: An optional observation of algorithm progress.
         /// - Returns: The minimum spanning tree result
-        @inlinable
         public func minimumSpanningTree(
             on graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
-            var priorityQueue = PriorityQueue<PriorityItem>()
-            var inMST: Set<Vertex> = []
-            var mstEdges: [Edge] = []
-            var totalWeight = Weight.zero
+            var selection = Selection(self, graph: graph, observation: observation)
+            var edges: [Edge] = []
+            var total = Weight.zero
+            while let item = selection.next() {
+                edges.append(item.edge)
+                total += item.weight
+            }
+            return MinimumSpanningTree(edges: edges, totalWeight: total, vertices: selection.vertices, members: graph.membershipDescriptors(for: edges))
+        }
 
-            let vertexCount = graph.vertexCount
+        private struct Selection {
+            let graph: Graph
+            let observation: AlgorithmObservation<Event>?
+            let edgeWeight: CostDefinition<Graph, Weight>
+            let vertexCount: Int
+            var queue = PriorityQueue<PriorityItem>()
+            var vertices: Set<Vertex> = []
+            var roots: Graph.Vertices.Iterator?
+            var explicitRoot: Vertex?
+            var pending: Vertex?
 
-            var roots = startVertex == nil ? graph.vertices().makeIterator() : nil
-            var explicitRoot = startVertex
-            if startVertex == nil { inMST.reserveCapacity(vertexCount) }
-            while inMST.count < vertexCount {
-                let vertex: Vertex
-                if let item = priorityQueue.dequeue() {
-                    observation?.receive(.edgeExamined(item.edge))
-                    guard inMST.insert(item.destination).inserted else {
-                        observation?.receive(.edgeSkipped(item.edge, reason: "Destination already in MST"))
-                        continue
-                    }
-                    vertex = item.destination
-                    mstEdges.append(item.edge)
-                    totalWeight += item.weight
-                    observation?.receive(.edgeAdded(item.edge, weight: item.weight))
-                } else {
-                    guard let root = explicitRoot ?? roots?.next() else { break }
-                    explicitRoot = nil
-                    guard inMST.insert(root).inserted else { continue }
-                    vertex = root
-                }
-                observation?.receive(.vertexExamined(vertex))
-                for edge in graph.outgoingEdges(of: vertex) {
-                    guard let destination = graph.destination(of: edge), !inMST.contains(destination) else { continue }
-                    observation?.receive(.edgeExamined(edge))
-                    priorityQueue.enqueue(
-                        PriorityItem(
-                            weight: edgeWeight.costToExplore(edge, graph),
-                            edge: edge,
-                            destination: destination
-                        )
-                    )
+            init(_ strategy: Prim, graph: Graph, observation: AlgorithmObservation<Event>?) {
+                self.graph = graph
+                self.observation = observation
+                edgeWeight = strategy.edgeWeight
+                vertexCount = graph.vertexCount
+                explicitRoot = strategy.startVertex
+                if explicitRoot == nil {
+                    roots = graph.vertices().makeIterator()
+                    vertices.reserveCapacity(vertexCount)
                 }
             }
 
-            return MinimumSpanningTree(
-                edges: mstEdges,
-                totalWeight: totalWeight,
-                vertices: inMST,
-                members: graph.membershipDescriptors(for: mstEdges)
-            )
+            mutating func next() -> (edge: Edge, weight: Weight)? {
+                while !graph.hasRunOut {
+                    // Defer reading the accepted vertex's edges until the next request.
+                    if let vertex = pending {
+                        pending = nil
+                        observation?.receive(.vertexExamined(vertex))
+                        for edge in graph.outgoingEdges(of: vertex) {
+                            guard let destination = graph.destination(of: edge), !vertices.contains(destination) else { continue }
+                            observation?.receive(.edgeExamined(edge))
+                            queue.enqueue(PriorityItem(weight: edgeWeight.costToExplore(edge, graph), edge: edge, destination: destination))
+                        }
+                    }
+                    guard vertices.count < vertexCount else { return nil }
+                    if let item = queue.dequeue() {
+                        observation?.receive(.edgeExamined(item.edge))
+                        guard vertices.insert(item.destination).inserted else {
+                            observation?.receive(.edgeSkipped(item.edge, reason: "Destination already in MST"))
+                            continue
+                        }
+                        pending = item.destination
+                        observation?.receive(.edgeAdded(item.edge, weight: item.weight))
+                        return (item.edge, item.weight)
+                    }
+                    guard let root = explicitRoot ?? roots?.next() else { return nil }
+                    explicitRoot = nil
+                    if vertices.insert(root).inserted { pending = root }
+                }
+                return nil
+            }
+        }
+    }
+
+    extension Prim: SpanningTreeEdgesAlgorithm {
+        /// Yields each accepted edge before expanding its destination.
+        public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Edge, Event> {
+            AlgorithmResults { observation in
+                var selection = Selection(self, graph: graph, observation: observation)
+                return AnyIterator { selection.next()?.edge }
+            }
         }
     }
 

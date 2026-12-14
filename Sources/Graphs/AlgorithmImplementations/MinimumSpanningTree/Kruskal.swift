@@ -39,39 +39,62 @@
         ///   - graph: The graph to find the MST for
         ///   - observation: An optional observation of algorithm progress.
         /// - Returns: The minimum spanning tree result
-        @inlinable
         public func minimumSpanningTree(
             on graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
-            var components = DisjointSets(graph.vertices())
+            var selection = Selection(self, graph: graph, observation: observation)
+            var edges: [Edge] = []
+            var total = Weight.zero
+            while let item = selection.next() {
+                edges.append(item.edge)
+                total += item.weight
+            }
+            return MinimumSpanningTree(edges: edges, totalWeight: total, vertices: selection.vertices, members: graph.membershipDescriptors(for: edges))
+        }
 
-            var sortedEdges = components.weightedEdges(in: graph, weight: edgeWeight)
-            sortedEdges.sort { $0.weight < $1.weight }
-            var mstEdges: [Edge] = []
-            var totalWeight = Weight.zero
+        private struct Selection {
+            let graph: Graph
+            let observation: AlgorithmObservation<Event>?
+            var components: DisjointSets<Vertex>
+            var vertices: Set<Vertex> { Set(components.vertices) }
+            var edges: IndexingIterator<[(edge: Edge, source: Int, destination: Int, weight: Weight)]>
 
-            for item in sortedEdges {
-                observation?.receive(.edgeExamined(item.edge))
-                let source = components.forest.root(of: item.source)
-                let destination = components.forest.root(of: item.destination)
-                if source != destination {
-                    components.forest.joinRoots(source, destination)
-                    mstEdges.append(item.edge)
-                    totalWeight += item.weight
-                    observation?.receive(.edgeAdded(item.edge, weight: item.weight))
-                    observation?.receive(.verticesJoined(components.vertices[item.source], components.vertices[item.destination]))
-                } else {
-                    observation?.receive(.edgeSkipped(item.edge, reason: "Would create cycle"))
-                }
+            init(_ strategy: Kruskal, graph: Graph, observation: AlgorithmObservation<Event>?) {
+                self.graph = graph
+                self.observation = observation
+                components = DisjointSets(graph.vertices())
+                var sorted = components.weightedEdges(in: graph, weight: strategy.edgeWeight)
+                sorted.sort { $0.weight < $1.weight }
+                edges = sorted.makeIterator()
             }
 
-            return MinimumSpanningTree(
-                edges: mstEdges,
-                totalWeight: totalWeight,
-                vertices: Set(components.vertices),
-                members: graph.membershipDescriptors(for: mstEdges)
-            )
+            mutating func next() -> (edge: Edge, weight: Weight)? {
+                while !graph.hasRunOut, let item = edges.next() {
+                    observation?.receive(.edgeExamined(item.edge))
+                    let source = components.forest.root(of: item.source)
+                    let destination = components.forest.root(of: item.destination)
+                    guard source != destination else {
+                        observation?.receive(.edgeSkipped(item.edge, reason: "Would create cycle"))
+                        continue
+                    }
+                    components.forest.joinRoots(source, destination)
+                    observation?.receive(.edgeAdded(item.edge, weight: item.weight))
+                    observation?.receive(.verticesJoined(components.vertices[item.source], components.vertices[item.destination]))
+                    return (item.edge, item.weight)
+                }
+                return nil
+            }
+        }
+    }
+
+    extension Kruskal: SpanningTreeEdgesAlgorithm {
+        /// Sorts edges on the first request, then yields each edge that joins two components.
+        public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Edge, Event> {
+            AlgorithmResults { observation in
+                var selection = Selection(self, graph: graph, observation: observation)
+                return AnyIterator { selection.next()?.edge }
+            }
         }
     }
 
