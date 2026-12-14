@@ -101,7 +101,7 @@
         func cliqueIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<[Vertex]> {
             let vertices = OrderedSet(graph.vertices())
             // An edge joins its ends in either direction, as in the colorings, so the relation is symmetric.
-            let adjacency = graph.weakNeighborIndex()
+            let adjacency = graph.weakNeighborIndex(over: vertices)
             let neighbors = vertices.map { vertex in
                 Set(
                     (adjacency[vertex] ?? []).compactMap { next in

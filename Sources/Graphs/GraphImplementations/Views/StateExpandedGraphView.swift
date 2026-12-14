@@ -21,8 +21,9 @@ extension IncidenceGraph {
 ///
 /// Two arrivals at the same base vertex can have different legal continuations.
 /// Include all information needed for future steps in the state. With at most
-/// S states per vertex, a finite graph has at most S × V expanded vertices and
-/// S × E expanded edges. Use a search limit if the reachable state space can grow
+/// S states per vertex, a finite graph has at most S × V expanded vertices.
+/// Each outgoing incidence contributes at most S directed steps. An undirected
+/// edge has two incidences. Use a search limit if the reachable state space can grow
 /// without bound. The view does not enumerate states or infer reverse transitions.
 public struct StateExpandedGraphView<Base: IncidenceGraph, State>: IncidenceGraph {
     /// The location and state together identify a vertex in the view.

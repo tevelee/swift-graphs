@@ -92,3 +92,47 @@ import Testing
         #expect(Array(components) == eager)
     }
 #endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    @Test func cancelledDiscoveryCannotFinishAPartialComponent() async {
+        await Task {
+            let graph = InlineGraph(edges: [(0, 1), (1, 0)])
+            var completed = [[Int]]()
+            #expect(throws: CancellationError.self) {
+                try graph.withTaskCancellation { view in
+                    let components = view.strongComponents().observing { event in
+                        switch event {
+                            case .vertexDiscovered: withUnsafeCurrentTask { $0?.cancel() }
+                            case .componentFinished(let vertices): completed.append(vertices)
+                            default: break
+                        }
+                    }
+                    #expect(Array(components).isEmpty)
+                }
+            }
+            #expect(completed.isEmpty)
+        }.value
+    }
+#endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    @Test func cancelledScheduleDoesNotAnnounceACycle() async {
+        await Task {
+            let graph = InlineGraph(edges: [(0, 1)])
+            var cycles = 0
+            #expect(throws: CancellationError.self) {
+                try graph.withTaskCancellation { view in
+                    let strategy = Kahn<CancellableGraphView<InlineGraph<Int, SimpleEdge<Int>>>>().observing { event in
+                        switch event {
+                            case .vertexDiscovered: withUnsafeCurrentTask { $0?.cancel() }
+                            case .cycleDetected: cycles += 1
+                            default: break
+                        }
+                    }
+                    _ = view.topologicalSort(using: strategy)
+                }
+            }
+            #expect(cycles == 0)
+        }.value
+    }
+#endif

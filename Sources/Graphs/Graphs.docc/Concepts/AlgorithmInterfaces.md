@@ -143,6 +143,8 @@ let all = modules.traverse(from: "App", using: order).vertices   // Core, UI, Ap
 | `.dfs(order: .postorder)` | Vertices in finish order | Postorder |
 | `.iterativelyDeepeningDFS()` | Each vertex's first finish snapshot | First discoveries across passes |
 
+Iterative deepening starts a new DFS at each depth. Search observers see discoveries on every pass. Traversal observers see each vertex discovered once, when it first joins the traversal.
+
 BFS, DFS, Dijkstra and A* snapshots conform to ``SearchTreeVisit``. Read `visit.source`, `visit.currentVertex` and `visit.vertices(in: graph)` the same way for all four. At the root, `visit.predecessorEdge(of: visit.currentVertex)` returns `nil`.
 
 A DFS tree can reach a vertex by a longer route first. Its depth measures the path in that tree. BFS establishes minimum hop counts, so it can also supply `shortestPaths(from:using:)` and `settledPaths()`. Pass BFS directly to the single-source operation. The older `singleSource()` spelling returns the same strategy.
