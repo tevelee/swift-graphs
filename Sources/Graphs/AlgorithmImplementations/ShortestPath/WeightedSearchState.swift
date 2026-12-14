@@ -108,10 +108,10 @@
         @usableFromInline var labels = WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
 
         @inlinable
-        init(graph: G, source: G.VertexDescriptor, weight: CostDefinition<G, EdgeWeight>, initialDistance: Weight = .zero) {
+        init(graph: G, source: G.VertexDescriptor, configuration: WeightedSearchConfiguration<G, EdgeWeight>, initialDistance: Weight) {
             self.graph = graph
             self.source = source
-            self.configuration = .init(weight)
+            self.configuration = configuration
             labels.record(initialDistance, at: source)
             queue.enqueue(.init(vertex: source, cost: .finite(initialDistance)))
         }
