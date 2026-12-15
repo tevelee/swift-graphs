@@ -56,7 +56,9 @@ extension UndirectedIncidenceGraph where VertexDescriptor: Hashable {
     }
 }
 
-extension InducedSubgraph: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {
+extension InducedSubgraph: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension InducedSubgraph: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
     var topologicalOrder: LazyFilterSequence<Base.TopologicalOrder> { view.topologicalOrder }
 }
 

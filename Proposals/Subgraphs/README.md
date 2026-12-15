@@ -82,9 +82,22 @@ print(Array(ordered.topologicalOrder))    // [0, 1, 2, 5]
 ```
 
 The first occurrence of each descriptor determines enumeration order.
-The DAG order follows the original order with absent vertices skipped.
-Every surviving edge therefore points forward. A selection can split a
-tree into a forest, so only the DAG guarantee survives.
+Two conditional conformances preserve the capabilities the base supplies.
+For a `TopologicallyOrderedGraph`, skipping absent vertices keeps every
+surviving edge pointing forward. A `DirectedAcyclicGraph` can also be
+implicit. In that case the selection adds enumeration and preserves
+acyclicity, but the caller's selection order can point backward.
+
+```swift
+let binary = LazyTree(root: 1) { n in [2 * n, 2 * n + 1] }
+let forest = binary.induced(by: [6, 2, 3, 4, 5])
+let checked = forest.acyclicView()!
+```
+
+Removing the root leaves two components, rooted at 2 and 3. The caller
+listed 6 before its parent 3. The checked order puts 3 first among the
+two. The finite forest can feed a whole-graph computation without ever
+enumerating the rest of the original tree.
 
 - **Vertices.** Supply valid descriptors from the immediate base, including
   when nesting selections. The prototype trusts this precondition because

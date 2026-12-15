@@ -37,5 +37,15 @@ let ordered = window.acyclicView()!.induced(by: [5, 2, 0, 1])
 precondition(ordered.vertices() == [5, 2, 0, 1])
 precondition(Array(ordered.topologicalOrder) == [0, 1, 2, 5])
 
+// Supplying a vertex list preserves acyclicity. Its order may point backward.
+func tips<G: DirectedAcyclicGraph & VertexListGraph>(_ graph: G) -> [G.VertexDescriptor] {
+    graph.vertices().filter { graph.isSink(vertex: $0) }
+}
+let binary = LazyTree(root: 1) { n in [2 * n, 2 * n + 1] }
+let forest = binary.induced(by: [6, 2, 3, 4, 5])
+precondition(tips(forest) == [6, 4, 5])
+let checked = forest.acyclicView()!
+precondition(checked.topologicalOrder.firstIndex(of: 3)! < checked.topologicalOrder.firstIndex(of: 6)!)
+
 checkSelections()
 checkIncidences()
