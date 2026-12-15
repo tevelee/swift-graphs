@@ -66,7 +66,7 @@ class LinkTests(unittest.TestCase):
             snapshot(base, [("removed", "Int", 1), ("cost", "Int", 7), ("same", "Int", 8)])
             snapshot(pr, [("cost", "UInt", 5), ("same", "Int", 6), ("added", "Int", 9)])
             locations = {}
-            edits, _ = api_diff.compare_snapshots(base, pr, locations)
+            edits, _, _ = api_diff.compare_snapshots(base, pr, locations)
             self.assertEqual(len(edits), 3)
             self.assertEqual({(old, new): locations[owner, old, new][1] for owner, old, new in edits}, {
                 ("func removed() -> Int", ""): 1,
@@ -77,7 +77,7 @@ class LinkTests(unittest.TestCase):
     def test_links_outside_fences_and_counted_in_comment_budget(self):
         edits = [("Graph", "", f"func f{i}()") for i in range(1200)]
         links = {e: f"[source {n}](https://example.com/{n})" for n, e in enumerate(edits)}
-        report = api_diff.render({"Default": (edits, []), "All": (edits, [])}, links)
+        report = api_diff.render({"Default": (edits, [], {}), "All": (edits, [], {})}, links)
         self.assertIn("1200 added", report)
         self.assertIn("[source 0]", report)
         self.assertNotIn("[source", "".join(report.split("```")[1::2]))

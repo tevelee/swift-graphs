@@ -58,9 +58,9 @@ def run(trait, key, base, output, rebuild):
         # A failed test step might have left an old module in the SwiftPM cache.
         api_diff.snapshot(Path.cwd(), candidate, flags if rebuild else None)
         locations = {}
-        edits, warnings = api_diff.compare_snapshots(cache, candidate, locations)
+        edits, warnings, summary = api_diff.compare_snapshots(cache, candidate, locations)
     (output / f"{trait}.json").write_text(json.dumps({
-        "trait": trait, "warnings": warnings,
+        "trait": trait, "warnings": warnings, "summary": summary,
         "edits": [[*edit, locations.get(edit)] for edit in edits],
     }))
 
@@ -77,7 +77,7 @@ def load(directory, locations=None):
             edits.append(edit)
             if locations is not None and position:
                 locations[edit] = position
-        results[name] = edits, data["warnings"]
+        results[name] = edits, data["warnings"], data.get("summary", {})
     return results
 
 

@@ -31,6 +31,11 @@ class APIDiffTests(unittest.TestCase):
                         public var distance: Int { 0 }
                         #endif
                     }
+                    public protocol Graph {}
+                    public protocol IncidenceGraph: Graph {}
+                    public protocol AlgorithmObserving {}
+                    public protocol SearchAlgorithm: AlgorithmObserving {}
+                    extension Graph { public func search() -> Int { 1 } }
                     public protocol Marker { func mark() }
                     private func helper() {}
                 """)
@@ -44,12 +49,22 @@ class APIDiffTests(unittest.TestCase):
                 extension Grid {
                     public func path() {}
                 }
+                extension IncidenceGraph {
+                    public func search(limit: Int) {}
+                    public func schedule() {}
+                    public func schedule(limit: Int) {}
+                }
+                extension SearchAlgorithm { public static func dfs() {} }
                 extension Int { public func adjacent() {} }
                 #endif
             """)
             report = render(compare(base, pr))
-            self.assertIn("4 added", report)
-            self.assertIn("1 modified", report)
+            self.assertIn("8 added", report)
+            self.assertIn("**New graph methods** · 1 — `schedule`", report)
+            self.assertIn("**Overloads on existing names** · 1 — `search`", report)
+            self.assertIn("**Strategy factories** · 1 — `dfs`", report)
+            self.assertIn("**Extensions on foreign types** · 1 — `Int`", report)
+            self.assertIn("2 modified", report)
             self.assertIn("1 removed", report)
             self.assertIn("- func cost() -> Int", report)
             self.assertIn("+ func cost() -> Double", report)
@@ -74,7 +89,7 @@ class APIDiffTests(unittest.TestCase):
         self.assertFalse(any(old and new for _, old, new in diff))
 
     def test_empty_report(self):
-        report = render({"Default": ([], []), "All": ([], [])})
+        report = render({"Default": ([], [], {}), "All": ([], [], {})})
         self.assertIn("No public API changes", report)
         self.assertIn("No breaking changes detected", report)
 
@@ -87,7 +102,7 @@ class APIDiffTests(unittest.TestCase):
         ]:
             with self.subTest(expected=expected), tempfile.TemporaryDirectory() as root:
                 output = Path(root) / "output"
-                compare_modules.return_value = {"Default": ([], []), "All": (edits, diagnostics)}
+                compare_modules.return_value = {"Default": ([], [], {}), "All": (edits, diagnostics, {})}
                 with patch("sys.stdout", new=io.StringIO()) as summary:
                     main(["base", "pr", "--github-output", str(output)])
                 self.assertIn("## Public API changes", summary.getvalue())
@@ -105,7 +120,7 @@ class APIDiffTests(unittest.TestCase):
 
     def test_bounded_report_keeps_diagnostics_and_closes_fences(self):
         diff = [("Graph", "", f"func test{i}()") for i in range(5000)]
-        report = render({"Default": (diff, ["var Graph.x has been removed"]), "All": ([], [])})
+        report = render({"Default": (diff, ["var Graph.x has been removed"], {}), "All": ([], [], {})})
         self.assertLess(len(report.encode()), 60000)
         self.assertIn("5000 added", report)
         self.assertIn("var Graph.x has been removed", report)

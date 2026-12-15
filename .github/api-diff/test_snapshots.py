@@ -46,12 +46,13 @@ class SnapshotTests(unittest.TestCase):
     def test_hit_reuses_the_test_module_and_both_trait_results(self):
         for trait in ["default", "full"]:
             with patch("snapshots.valid", return_value=True), patch("api_diff.snapshot") as extract, \
-                    patch("api_diff.compare_snapshots", return_value=([("G", "", "func f()")], [])):
+                    patch("api_diff.compare_snapshots", return_value=([("G", "", "func f()")], [], {"New graph methods": ["f"]})):
                 snapshots.run(trait, "key", "base", self.root, False)
                 extract.assert_called_once()
                 self.assertIsNone(extract.call_args.args[2])
         results = snapshots.load(self.root)
         self.assertIn("Default and all traits", api_diff.render(results))
+        self.assertIn("**New graph methods** · 1 — `f`", api_diff.render(results))
 
     def test_missing_or_mismatched_trait_cannot_report_clean(self):
         self.assertRaises(FileNotFoundError, snapshots.load, self.root)
