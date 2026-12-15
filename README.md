@@ -553,6 +553,13 @@ print(staffed.matchingSize)  // 3
 
 ### Query a hierarchy
 
+[Compare three trees on the same network](Sources/Graphs/Graphs.docc/Concepts/ProducingTrees.md) with `swift run --enable-all-traits ThreeTrees`. Try [a bounded search on an infinite graph](Snippets/DiscoveryTree.swift) with `swift run DiscoveryTree`.
+
+```swift
+let routes = roads.searchTree(from: "S", using: .bfs())
+let branch = routes?.subtree(rootedAt: "A")
+```
+
 [Explore a lazy tree](Snippets/LazyHierarchy.swift) with `swift run LazyHierarchy`. Supply a root and a child function, then limit breadth-first search to seven discoveries.
 For repeated subtree and ancestor queries, index just the levels you need.
 
