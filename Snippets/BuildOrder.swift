@@ -24,7 +24,7 @@
     circular.addEdge(from: "App", to: "Core")
     precondition(circular.topologicalGenerations() == nil)
     let cycle = circular.topologicalSort(using: .kahn())
-    precondition(circular.topologicalGenerationsResult() == .cycle(cycle.cycleVertices))
+    precondition(circular.topologicalSort(using: .kahn()).generationsResult(in: circular) == .cycle(cycle.cycleVertices))
     precondition(cycle.generationsResult(in: circular) == .cycle(cycle.cycleVertices))
     precondition(cycle.transitiveReduction(in: circular) == nil)
 #endif

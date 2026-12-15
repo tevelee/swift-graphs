@@ -42,7 +42,7 @@ Run `swift run BuildOrder` with Connectivity, enabled by default. Each pair poin
 
 The output is `Core`, then `UI + Network`, then `App`. The same topological order also gives you a simpler dependency diagram. The reduced view hides Core → App because App already waits for Core through UI and Network. Use the same unchanged graph for both operations.
 
-Add `("App", "Core")` to see the cycle report. The reduction then returns `nil`. If you only need the batches and a cycle report, call `build.topologicalGenerationsResult()` directly.
+Add `("App", "Core")` to see the cycle report. The reduction then returns `nil`. If you only need the batches and a cycle report, call `build.topologicalSort(using: .kahn()).generationsResult(in: build)` directly.
 
 ## Decide who can pair up
 

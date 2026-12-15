@@ -708,7 +708,7 @@ let build = InlineGraph(edges: [
     ("UI", "App"), ("Network", "App"),
 ])
 
-switch build.topologicalGenerationsResult() {
+switch build.topologicalSort(using: .kahn()).generationsResult(in: build) {
 case .generations(let batches):
     for batch in batches { print(batch.joined(separator: " + ")) }
 case .cycle(let vertices):

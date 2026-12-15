@@ -33,24 +33,7 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         /// Groups vertices in their earliest generation using the chosen sort.
         @inlinable
         public func topologicalGenerations(using algorithm: some TopologicalSortAlgorithm<Self>) -> [[VertexDescriptor]]? {
-            guard case .generations(let batches) = topologicalGenerationsResult(using: algorithm) else { return nil }
-            return batches
-        }
-
-        /// Groups vertices for parallel processing or reports the cycle found by the same topological sort.
-        ///
-        /// An empty graph succeeds with no generations. The cycle omits the repeated closing vertex.
-        /// Use `findCycle()` when you need the exact edges of a closed path.
-        /// - Complexity: O(V + E).
-        @inlinable
-        public func topologicalGenerationsResult() -> TopologicalGenerationsResult<VertexDescriptor> {
-            topologicalGenerationsResult(using: .kahn())
-        }
-
-        /// Returns the generations or the cycle found by the chosen strategy.
-        @inlinable
-        public func topologicalGenerationsResult(using algorithm: some TopologicalSortAlgorithm<Self>) -> TopologicalGenerationsResult<VertexDescriptor> {
-            topologicalSort(using: algorithm).generationsResult(in: self)
+            topologicalSort(using: algorithm).generations(in: self)
         }
     }
 
@@ -97,7 +80,7 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
         /// Yields ready batches in vertex order after a scan of all edges for in-degrees.
         /// Sorting a batch of size k takes O(k log k) time.
         /// A cycle leaves a partial schedule. Exhaustion reports a remaining cycle to observers.
-        /// Use topologicalGenerationsResult() to validate the entire graph before executing any work.
+        /// Use `topologicalGenerations()` to validate the entire graph before executing any work.
         @inlinable public func readyGenerations() -> AlgorithmResults<[VertexDescriptor], Kahn<Self>.Event> {
             Kahn<Self>().readyGenerations(in: self)
         }
