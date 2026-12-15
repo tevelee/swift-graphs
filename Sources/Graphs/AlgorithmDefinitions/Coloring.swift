@@ -105,6 +105,9 @@ public struct GraphColoring<Vertex: Hashable, Color: Hashable & Equatable> {
 
 extension GraphColoring: Sendable where Vertex: Sendable, Color: Sendable {}
 
+#if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+#endif
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Colors the graph using the specified algorithm.
     ///

@@ -1,3 +1,6 @@
+#if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+#endif
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Detects communities using the specified algorithm.
     ///

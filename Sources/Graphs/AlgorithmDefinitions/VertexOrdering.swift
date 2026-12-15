@@ -61,6 +61,9 @@ public struct VertexOrdering<Vertex: Hashable> {
 }
 
 /// Extension to add ordering capabilities to graphs
+#if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+#endif
 extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
     /// Order the vertices of this graph using the specified algorithm.
     ///
