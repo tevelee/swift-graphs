@@ -120,7 +120,7 @@ import Testing
                     return "\(built.edges.map(flow.flow(through:)))"
                 }
             ),
-            ("isomorphismResult(with: graph).mapping", { perVertex(graph.isomorphismResult(with: graph).mapping?.mapValues(built.id) ?? [:]) }),
+            ("findIsomorphism(to: graph)", { perVertex(graph.findIsomorphism(to: graph)?.mapValues(built.id) ?? [:]) }),
             (
                 "undirected().planarEmbedding()",
                 {
