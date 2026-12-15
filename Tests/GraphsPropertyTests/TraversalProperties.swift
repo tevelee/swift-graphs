@@ -226,9 +226,12 @@ struct TraversalProperties {
                         .vertices
                 ),
                 (
-                    "depthLimitedDFS(maxDepth: \(limit))",
-                    built.graph.traverse(from: built.vertices[s], using: DepthLimitedDFSTraversal(maxDepth: limit).allowingTraversal { allowed[ids[$0.via]!] })
-                        .vertices
+                    "dfs().withinDepth(\(limit), revisiting: .whenShallower)",
+                    built.graph.traverse(
+                        from: built.vertices[s],
+                        using: .dfs().withinDepth(limit, revisiting: .whenShallower).allowingTraversal { allowed[ids[$0.via]!] }
+                    )
+                    .vertices
                 ),
                 (
                     "iterativelyDeepeningDFS()",

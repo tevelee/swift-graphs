@@ -54,7 +54,7 @@ import Testing
     let visits = graph.search(from: 0, using: .dfs().excluding([0, 1]).allowing(rules).allowingTraversal { _, to in to != 2 })
     #expect(visits.map(\.currentVertex) == [0])
     #expect(checked == [2])
-    #expect(graph.traverse(from: 0, using: .depthLimitedDFS(maxDepth: 1).excluding([1])).vertices == [0, 2])
+    #expect(graph.traverse(from: 0, using: .dfs().withinDepth(1, revisiting: .whenShallower).excluding([1])).vertices == [0, 2])
     #expect(Set(graph.traverse(from: 0, using: .iterativelyDeepeningDFS(maxDepth: 1).excluding([1])).vertices) == [0, 2])
 }
 
@@ -100,9 +100,6 @@ import Testing
     #expect(discoveries == [0, 1, 2, 2, 3])
     #expect(result.vertices == [0, 1, 2, 3])
     #expect(result.edges.map(\.destination) == [1, 2, 2, 3])
-    let original = graph.traverse(from: 0, using: .depthLimitedDFS(maxDepth: 2))
-    #expect(result.vertices == original.vertices)
-    #expect(result.edges == original.edges)
 }
 
 @Test func boundedDFSSearchKeepsVisitSnapshotsAndRespectsPolicies() {

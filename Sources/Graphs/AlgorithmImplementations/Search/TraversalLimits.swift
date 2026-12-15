@@ -64,13 +64,6 @@ extension DFSOrderedSearch: TraversalConfigurable {
     }
 }
 
-extension DepthLimitedDFSTraversal: TraversalConfigurable {
-    /// Checks the endpoints of each candidate tree edge.
-    public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
-        allowingTraversal { predicate($0.from, $0.to) }
-    }
-}
-
 extension IterativelyDeepeningDFSSearch: TraversalConfigurable {
     /// Checks the endpoints of each candidate tree edge.
     public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {

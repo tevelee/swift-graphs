@@ -126,7 +126,7 @@ Uniform-cost search examines edges into settled vertices but skips their policy 
 
 By default, DFS keeps finished vertices closed. With ``DFSRevisitPolicy/whenShallower``, a shorter route reopens a finished vertex. Observers see each discovery, and `search` with `.dfs()` yields a snapshot each time the vertex finishes. Earlier snapshots retain their paths. Ordered searches and traversals list the vertex once, at its first occurrence in the requested order.
 
-Ordinary DFS traversal returns every examined edge. With `.whenShallower`, it returns the tree edges used to discover or reopen vertices. The preorder traversal `.dfs().withinDepth(3, revisiting: .whenShallower)` gives the same result as `.depthLimitedDFS(maxDepth: 3)`. Repeated depth limits keep the smallest bound and the last explicit revisit policy.
+Ordinary DFS traversal returns every examined edge. With `.whenShallower`, it returns the tree edges used to discover or reopen vertices. Repeated depth limits keep the smallest bound and the last explicit revisit policy.
 
 A BFS discovery limit lets the existing queue drain. An expansion limit can leave discovered vertices unexamined. DFS examines vertices on discovery, so its two budgets coincide. Reopened vertices consume another expansion.
 

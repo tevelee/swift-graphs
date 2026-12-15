@@ -15,7 +15,7 @@ private struct ReachableVerticesTests {
         var examined: [Int] = []
         let reached = graph.reachableVertices(
             fromAnyOf: [0, 1, 0],
-            using: .depthLimitedDFS(maxDepth: 1).observing(.vertexDiscovered) { examined.append($0) }
+            using: .dfs().withinDepth(1, revisiting: .whenShallower).observing(.vertexDiscovered) { examined.append($0) }
         )
         #expect(reached == [0, 1, 2])
         #expect(examined == [0, 1, 1, 2])
