@@ -6,15 +6,17 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?,
             visit: (Graph.VertexDescriptor, [Graph.VertexDescriptor: Distance]) -> Void
-        ) {
+        ) -> Bool {
             var row = SparsePropertyMap<Graph.VertexDescriptor, Distance>()
             for source in sources {
-                if graph.hasRunOut { return }
+                if graph.hasRunOut { return false }
                 row.values.removeAll(keepingCapacity: true)
-                shortestDistances(from: source, in: graph, storingIn: &row, observation: observation)
-                if graph.hasRunOut { return }
+                guard shortestDistances(from: source, in: graph, storingIn: &row, observation: observation),
+                    !graph.hasRunOut, row[source] != nil
+                else { return false }
                 visit(source, row.values)
             }
+            return !graph.hasRunOut
         }
     }
 
@@ -29,10 +31,11 @@
         let convert: (Base.Distance) -> Double
 
         /// Computes outgoing distances once per vertex. A negative or nonfinite distance invalidates its score.
+        /// If a search stops early, the result contains no scores.
         public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
             var scores: [Graph.VertexDescriptor: Double] = [:]
             let vertices = Array(graph.vertices())
-            base.forEachDistanceRow(from: vertices, in: graph, observation: observation) { source, row in
+            let complete = base.forEachDistanceRow(from: vertices, in: graph, observation: observation) { source, row in
                 var total = 0.0
                 for vertex in vertices where vertex != source {
                     guard let cost = row[vertex] else {
@@ -64,7 +67,7 @@
                     case .harmonic: scores[source] = total
                 }
             }
-            return CentralityResult(values: scores)
+            return CentralityResult(values: complete ? scores : [:])
         }
     }
 

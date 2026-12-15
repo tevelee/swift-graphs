@@ -19,7 +19,7 @@ func registerAllPairsBenchmarks() {
         let weight: CostDefinition<BenchGraph, Double> = .property(\.weight)
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            let result = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight))
+            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
             blackHole(result)
         }
     }

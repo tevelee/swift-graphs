@@ -9,7 +9,7 @@ import Testing
             reads.append(edge.destination)
             return 1
         }
-        let dijkstra = DijkstraSearch(edgeWeight: weight).excluding([3]).withinCost(2)
+        let dijkstra = DijkstraSearch(weight: weight).excluding([3]).withinCost(2)
         let uniform = dijkstra.skippingSettledDestinations()
         let visits = graph.search(from: 0, using: uniform)
         let saved = visits.settledPaths()

@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from links import location
@@ -50,14 +50,16 @@ def compare_snapshots(base, pr, locations=None):
     breaks = diagnose([], "-diagnose-sdk", "-input-paths", base / "baseline.json",
                       "-input-paths", pr / "baseline.json", "-compiler-style-diags")
     old, new = {}, {}
-    edits = changes(symbols(base, old), symbols(pr, new))
+    before, previous = symbols(base, old)
+    after, current = symbols(pr, new)
+    edits = changes(before, after)
     if locations is not None:
         for edit in edits:
             owner, before, after = edit
             source = (new if after else old).get((owner, after or before))
             if source:
                 locations[edit] = source
-    return edits, breaks
+    return edits, breaks, additions(previous, current)
 
 
 def compare(base, pr):
@@ -87,6 +89,7 @@ def symbols(directory, locations):
     # Extensions on types from other modules have their own Graphs@*.symbols.json.
     paths = [directory / "Graphs.symbols.json", *directory.glob("Graphs@*.symbols.json")]
     declarations = defaultdict(set)
+    protocols, visible, foreign = set(), set(), set()
     names = {}
     sources = {}
     relationships = []
@@ -110,6 +113,15 @@ def symbols(directory, locations):
             if identifier in defaults:
                 declaration += " // default implementation"
             declarations[key].add(declaration)
+            if key[1] == "swift.protocol":
+                protocols.add(identifier)
+            if "/DisabledTraits/" not in symbol.get("location", {}).get("uri", "") and not any(
+                a.get("isUnconditionallyUnavailable") or a.get("isUnconditionallyDeprecated")
+                for a in symbol.get("availability", [])
+            ):
+                visible.add((*key, declaration))
+                if path.name.startswith("Graphs@"):
+                    foreign.add((*key, declaration))
             source = location(symbol)
             if source:
                 sources[identifier] = source
@@ -132,7 +144,41 @@ def symbols(directory, locations):
         # A relationship has no source range. Prefer its type over guessing an extension line.
         if relation["source"] in sources:
             locations[source, declaration] = sources[relation["source"]]
-    return declarations
+    # Follow protocol refinements so new graph capabilities are included automatically.
+    def refinements(root):
+        owners = {root}
+        while True:
+            count = len(owners)
+            for relation in relationships:
+                if relation["kind"] in ("conformsTo", "inheritsFrom") and relation["source"] in protocols:
+                    if names.get(relation["target"]) in owners:
+                        owners.add(names[relation["source"]])
+            if len(owners) == count:
+                return owners
+
+    graphs, strategies = refinements("Graph"), refinements("AlgorithmObserving")
+    methods = {item for item in visible if item[0] in graphs and item[1] == "swift.method"}
+    factories = {item for item in visible if item[0] in strategies and item[1] == "swift.type.method"}
+    # Count overloads by receiver and selector. A changed return type or
+    # constraint alone should not be presented as a new entry point.
+    def selectors(items):
+        return Counter((owner, kind, name) for owner, kind, name, _ in items)
+
+    return declarations, (selectors(methods), selectors(factories), selectors(foreign))
+
+
+def additions(previous, current):
+    """Count distinct new names separately from new overloads of existing operations."""
+    old_methods, old_factories, old_foreign = previous
+    methods, factories, foreign = current
+    existing = {name.split("(")[0] for _, _, name in old_methods}
+    added = [name.split("(")[0] for _, _, name in (methods - old_methods).elements()]
+    return {
+        "New graph methods": sorted(set(added) - existing),
+        "Overloads on existing names": sorted(name for name in added if name in existing),
+        "Strategy factories": sorted(name.split("(")[0] for _, _, name in (factories - old_factories).elements()),
+        "Extensions on foreign types": sorted(owner for owner, *_ in (foreign - old_foreign).elements()),
+    }
 
 
 def changes(before, after):
@@ -152,7 +198,7 @@ def changes(before, after):
 
 def render(results, links=None):
     diff, diagnostics = defaultdict(list), defaultdict(list)
-    for traits, (edits, warnings) in results.items():
+    for traits, (edits, warnings, _) in results.items():
         for edit in edits:
             diff[edit].append(traits)
         for warning in sorted(set(warnings)):
@@ -201,6 +247,18 @@ def render(results, links=None):
         if visible:
             lines.extend([header, *visible, "```", ""])
 
+    for traits, (_, _, summary) in results.items():
+        if any(summary.values()):
+            lines.extend([f"### Additions · {traits} traits", ""])
+            for category, items in summary.items():
+                examples = sorted(set(items))
+                preview = ", ".join(f"`{name}`" for name in examples[:8])
+                if len(examples) > 8:
+                    preview += ", …"
+                entry = f"- **{category}** · {len(items)}" + (f" — {preview}" if preview else "")
+                budget -= len(entry.encode()) + 1
+                lines.append(entry)
+            lines.append("")
     if diagnostics:
         append_block("### Compatibility", "", [f"{label(configs)} — {message}" for message, configs in diagnostics.items()])
     for (config, owner, link), entries in groups.items():
@@ -224,7 +282,7 @@ def main(argv=None):
 def report(results, github_output, links=None):
     print(render(results, links))
     if github_output:
-        has_changes = any(edits or warnings for edits, warnings in results.values())
+        has_changes = any(edits or warnings for edits, warnings, _ in results.values())
         with github_output.open("a") as output:
             print(f"has_changes={str(has_changes).lower()}", file=output)
 

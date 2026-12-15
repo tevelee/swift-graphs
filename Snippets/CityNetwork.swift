@@ -49,7 +49,7 @@
     // One destination
     let fewestStops = roads.shortestPath(from: "SF", to: "Denver")
     let shortest = roads.shortestPath(from: "SF", to: "Denver", weight: miles)
-    let distance = roads.shortestDistance(from: "SF", to: "Denver", using: .dijkstra(weight: miles))
+    let distance = roads.shortestDistance(from: "SF", to: "Denver", weight: miles)
     let bidirectional = roads.shortestPath(
         from: "SF",
         to: "Denver",

@@ -2,7 +2,7 @@ extension BFSSearch: TraversalConfigurable {
     /// Allows discovery through at most this many edges from the source.
     /// Boundary vertices are still examined and their outgoing candidates rejected.
     public func withinHops(_ maximum: UInt) -> Self {
-        addingCandidateRule(mayDependOnPath: false) { $0.context.depth() < maximum }
+        addingCandidateRule { $0.context.depth() < maximum }
     }
 }
 
@@ -61,13 +61,6 @@ extension DFSOrderedSearch: TraversalConfigurable {
         var copy = self
         copy.base = base.withinDepth(maximum, revisiting: policy)
         return copy
-    }
-}
-
-extension DepthLimitedDFSTraversal: TraversalConfigurable {
-    /// Checks the endpoints of each candidate tree edge.
-    public func allowingTraversal(_ predicate: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
-        allowingTraversal { predicate($0.from, $0.to) }
     }
 }
 

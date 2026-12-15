@@ -51,7 +51,7 @@ struct SavedPathTests {
         struct Visit: ShortestPathResult {
             let source = "A"
             let edge: SimpleEdge<String>
-            func distance(of vertex: String) -> Cost<Int> { .finite(1) }
+            func distance(to vertex: String) -> Cost<Int> { .finite(1) }
             func predecessorEdge(of vertex: String) -> SimpleEdge<String>? { edge }
         }
         let line = Line(edges: [("A", "B"), ("B", "B")])
@@ -68,11 +68,10 @@ struct SavedPathTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
         @Test func visitsDistinguishZeroLengthPathsFromUnreachableDestinations() throws {
             let line = Line(edges: [("A", "B"), ("C", "C")])
-            let visit = try #require(line.search(from: "A", using: .dijkstra(edgeWeight: .uniform(UInt(1)))).first { $0.currentVertex == "B" })
+            let visit = try #require(line.search(from: "A", using: .dijkstra(weight: .uniform(UInt(1)))).first { $0.currentVertex == "B" })
             #expect(visit.shortestPath(to: "A", in: line)?.vertices == ["A"])
             #expect(visit.shortestPath(to: "B", in: line)?.vertices == ["A", "B"])
             #expect(visit.shortestPath(to: "C", in: line) == nil)
-            #expect(visit.vertices(to: "C", in: line) == ["A"])
         }
 
         @Test func savedRoutesUseTheirOriginalSourceAcrossSeveralQueries() {

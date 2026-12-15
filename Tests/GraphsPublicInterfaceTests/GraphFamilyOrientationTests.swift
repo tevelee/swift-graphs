@@ -4,7 +4,7 @@
 
     struct GraphFamilyOrientationTests {
         @Test func petersenHasFifteenUnorderedPairs() {
-            let graph: PetersenGraph = PetersonGraph()
+            let graph = PetersenGraph()
             #expect(graph.edgeCount == 30)
             #expect(graph.undirected().edgeCount == 30)
             let simple = graph.filterEdges { $0.source < $0.destination }.undirected()

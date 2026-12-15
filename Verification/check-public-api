@@ -1,0 +1,63 @@
+#!/bin/bash
+# Run after building Graphs. All arguments go to swiftc, including -I module search paths.
+set -eu
+
+flags=("$@")
+failed=0
+check_client() {
+    local setup=$1 supported=$2 expression diagnostic
+    shift 2
+
+    # A missing module or broken setup must fail the control.
+    swiftc -typecheck "${flags[@]}" - <<< "$setup
+$supported"
+
+    for expression in "$@"; do
+        if diagnostic=$(swiftc -typecheck "${flags[@]}" - 2>&1 <<< "$setup
+$expression"); then
+            echo "Unexpectedly compiled $expression" >&2
+            failed=1
+        elif [[ $? -ne 1 || "$diagnostic" != *"error:"* ]]; then
+            echo "Unexpected compiler failure for $expression" >&2
+            echo "$diagnostic" >&2
+            failed=1
+        fi
+    done
+}
+
+check_client '
+import Graphs
+let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(2)
+let contextual = bfs.allowingTraversal { _ in true }.excluding([3])
+' '
+_ = graph.shortestPath(from: 0, to: 2, using: contextual)
+_ = graph.shortestPathCount(from: 0, to: 2, using: bfs)
+_ = graph.shortestPaths(from: 0, using: bfs.recordingAllPredecessors())
+' \
+    '_ = graph.shortestPathCount(from: 0, to: 2, using: contextual)' \
+    '_ = graph.shortestPathCount(from: 0, to: 2, using: contextual.observing { _ in })' \
+    '_ = contextual.recordingAllPredecessors()' \
+    '_ = graph.shortestPathCount(from: 0, to: 2, using: .bfs().allowingTraversal { _ in true })' \
+    '_ = graph.allShortestPaths(from: 0, to: 2, using: .bfs().allowingTraversal { _ in true }.recordingAllPredecessors())'
+
+if [[ ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
+    # Clients can implement and run the protocol directly. Only the graph operation needs the trait.
+    check_trait() {
+        local trait=$1 strategy=$2 operation=$3 diagnostic
+        local setup="import Graphs
+typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+func run(_ graph: Network, using algorithm: some $strategy<Network>)"
+        swiftc -typecheck "${flags[@]}" - <<< "$setup { _ = algorithm.$operation(in: graph) }"
+        if diagnostic=$(swiftc -typecheck "${flags[@]}" - 2>&1 <<< "$setup { _ = graph.$operation(using: algorithm) }") ||
+            [[ "$diagnostic" != *"Enable the \"$trait\" trait"* ]]; then
+            echo "Expected $operation to require $trait. $diagnostic" >&2
+            failed=1
+        fi
+    }
+    check_trait Analysis CentralityAlgorithm centrality
+    check_trait Advanced CliqueDetectionAlgorithm findCliques
+    check_trait Optimization GeneralMatchingAlgorithm maximumMatching
+fi
+
+exit "$failed"

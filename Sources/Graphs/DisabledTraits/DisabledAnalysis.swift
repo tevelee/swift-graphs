@@ -88,13 +88,10 @@
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
         public func detectCommunities() -> CommunityDetectionResult<VertexDescriptor> { disabledTrait() }
-        public func planarDrawing() -> PlanarDrawing<VertexDescriptor>? { disabledTrait() }
-        public func planarEmbedding() -> PlanarEmbeddingResult<VertexDescriptor> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
         public func orderVertices() -> VertexOrdering<VertexDescriptor> { disabledTrait() }
-        public func orderVerticesForBandwidthReduction() -> VertexOrdering<VertexDescriptor> { disabledTrait() }
     }
 #endif

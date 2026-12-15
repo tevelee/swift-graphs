@@ -142,6 +142,9 @@ extension ObservedAlgorithm: MaxFlowAlgorithm where Base: MaxFlowAlgorithm {
     }
 }
 
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
 extension IncidenceGraph {
     /// Computes the maximum flow using the specified algorithm.
     ///
@@ -189,7 +192,7 @@ extension IncidenceGraph {
             to sink: VertexDescriptor,
             capacity: CostDefinition<Self, Flow>
         ) -> MaxFlowResult<VertexDescriptor, EdgeDescriptor, Flow> {
-            maximumFlow(from: source, to: sink, using: .edmondsKarp(capacityCost: capacity))
+            maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: capacity))
         }
 
         /// Computes maximum flow with Edmonds-Karp and writes it into the supplied edge map.
@@ -200,7 +203,7 @@ extension IncidenceGraph {
             capacity: CostDefinition<Self, Flow>,
             storingEdgeFlowsIn flows: inout some MutablePropertyMap<EdgeDescriptor, Flow>
         ) -> Flow {
-            maximumFlow(from: source, to: sink, storingEdgeFlowsIn: &flows, using: .edmondsKarp(capacityCost: capacity))
+            maximumFlow(from: source, to: sink, storingEdgeFlowsIn: &flows, using: .edmondsKarp(capacity: capacity))
         }
     }
 #endif

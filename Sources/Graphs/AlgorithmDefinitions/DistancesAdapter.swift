@@ -13,13 +13,24 @@ public struct DistanceProjection<Base: SingleSourceShortestPathAlgorithm>: Short
         storingIn emptyMap: Map,
         observation: AlgorithmObservation<Event>?
     ) -> Map {
-        let paths = base.shortestPaths(from: source, in: graph, observation: observation)
-        guard !paths.hasNegativeCycle, !graph.hasRunOut else { return emptyMap }
         var result = emptyMap
-        for (vertex, cost) in paths.distances {
-            if case .finite(let value) = cost { result[vertex] = value }
-        }
+        shortestDistances(from: source, in: graph, storingIn: &result, observation: observation)
         return result
+    }
+
+    @discardableResult
+    public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
+        from source: Graph.VertexDescriptor,
+        in graph: Graph,
+        storingIn distances: inout Map,
+        observation: AlgorithmObservation<Event>?
+    ) -> Bool {
+        let paths = base.shortestPaths(from: source, in: graph, observation: observation)
+        guard !paths.hasNegativeCycle else { return false }
+        for (vertex, cost) in paths.distances {
+            if case .finite(let value) = cost { distances[vertex] = value }
+        }
+        return paths.isComplete && !graph.hasRunOut
     }
 }
 extension SingleSourceShortestPathAlgorithm {
@@ -28,7 +39,7 @@ extension SingleSourceShortestPathAlgorithm {
 }
 
 extension ShortestDistancesAlgorithm where Self: SingleSourceShortestPathAlgorithm, Distance == Weight {
-    /// Projects the finite costs of a completed search into caller-owned storage.
+    /// Projects settled costs into caller-owned storage.
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -36,5 +47,15 @@ extension ShortestDistancesAlgorithm where Self: SingleSourceShortestPathAlgorit
         observation: AlgorithmObservation<Event>?
     ) -> Map {
         distancesOnly().shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: observation)
+    }
+
+    @discardableResult
+    public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
+        from source: Graph.VertexDescriptor,
+        in graph: Graph,
+        storingIn distances: inout Map,
+        observation: AlgorithmObservation<Event>?
+    ) -> Bool {
+        distancesOnly().shortestDistances(from: source, in: graph, storingIn: &distances, observation: observation)
     }
 }

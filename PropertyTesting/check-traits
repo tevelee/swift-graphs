@@ -18,15 +18,14 @@ import Foundation
 struct Manifest: Decodable {
     struct Trait: Decodable {
         let name: String
-        let enabledTraits: [String]
     }
     let traits: [Trait]
 }
 let package = try JSONDecoder().decode(Manifest.self, from: FileHandle.standardInput.readDataToEndOfFile())
-for trait in package.traits.sorted(by: { $0.name < $1.name }) where trait.enabledTraits.isEmpty && trait.name != "default" {
+for trait in package.traits.sorted(by: { $0.name < $1.name }) where trait.name != "default" && trait.name != "Full" {
     print(trait.name)
 }')
-[ -n "$traits" ] || { echo "No independent traits found. Run with Swift 6.2 or newer." >&2; exit 1; }
+[ -n "$traits" ] || { echo "No feature traits found. Run with Swift 6.2 or newer." >&2; exit 1; }
 
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT

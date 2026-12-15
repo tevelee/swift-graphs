@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     /// One complete route and the current guarantee on its cost.
     public struct PathSolution<Vertex, Edge, Distance> {
         /// A feasible route to the goal.
@@ -26,7 +26,7 @@
         /// Accumulated route cost.
         associatedtype Distance
         /// Returns solutions in nonincreasing cost order.
-        func solutions(
+        func pathSolutions(
             from source: Graph.VertexDescriptor,
             to destination: Graph.VertexDescriptor,
             in graph: Graph
@@ -36,26 +36,26 @@
     extension IncidenceGraph {
         /// Keep the iterator to continue improving a route. The last solution can
         /// repeat the previous route with a stronger guarantee.
-        public func solutions<A: AnytimePathAlgorithm>(
+        public func pathSolutions<A: AnytimePathAlgorithm>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             using strategy: A
         )
             -> AlgorithmResults<PathSolution<VertexDescriptor, EdgeDescriptor, A.Distance>, A.Event> where A.Graph == Self
         {
-            strategy.solutions(from: source, to: destination, in: self)
+            strategy.pathSolutions(from: source, to: destination, in: self)
         }
     }
 
     extension ObservedAlgorithm: AnytimePathAlgorithm where Base: AnytimePathAlgorithm {
         /// Forwards strategy observers before sequence observers.
-        public func solutions(
+        public func pathSolutions(
             from source: Base.Graph.VertexDescriptor,
             to destination: Base.Graph.VertexDescriptor,
             in graph: Base.Graph
         ) -> AlgorithmResults<PathSolution<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Distance>, Base.Event> {
             AlgorithmResults { later in
-                base.solutions(from: source, to: destination, in: graph).makeIterator(observation: combinedObservation(later))
+                base.pathSolutions(from: source, to: destination, in: graph).makeIterator(observation: combinedObservation(later))
             }
         }
     }

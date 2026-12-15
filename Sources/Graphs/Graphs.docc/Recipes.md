@@ -10,7 +10,7 @@ Run `swift run TrainCosts` with default traits. The direct train takes 45 minute
 
 When Junction closes for the weekend, `filterVertices` creates a view that excludes the station. The observer prints Center, Harbor and Airport as Dijkstra examines them. The 45-minute direct train wins. The original timetable still includes Junction.
 
-If you only display a number, use `unweightedDistance(from:to:)` or `shortestDistance(from:to:using:)`. For many destinations from one station, save `shortestPaths(from:using:)` and reconstruct each route with `path(to:in:)`. For many origins and destinations on a fixed network with incoming edges, prepare `contractionHierarchy(weight:)` once. The strategy passed to `shortestPath` prepares the graph again for each query.
+If you only display a number, use `unweightedDistance(from:to:)` for steps or `shortestDistance(from:to:weight:)` for costs. For many destinations from one station, save `shortestPaths(from:using:)` and reconstruct each route with `path(to:in:)`. For many origins and destinations on a fixed network with incoming edges, prepare `contractionHierarchy(weight:)` once.
 
 ## Find a route on a grid
 
@@ -42,7 +42,7 @@ Run `swift run BuildOrder` with Connectivity, enabled by default. Each pair poin
 
 The output is `Core`, then `UI + Network`, then `App`. The same topological order also gives you a simpler dependency diagram. The reduced view hides Core → App because App already waits for Core through UI and Network. Use the same unchanged graph for both operations.
 
-Add `("App", "Core")` to see the cycle report. The reduction then returns `nil`. If you only need the batches and a cycle report, call `build.topologicalGenerationsResult()` directly.
+Add `("App", "Core")` to see the cycle report. The reduction then returns `nil`. If you only need the batches and a cycle report, call `build.topologicalSort(using: .kahn()).generationsResult(in: build)` directly.
 
 ## Decide who can pair up
 

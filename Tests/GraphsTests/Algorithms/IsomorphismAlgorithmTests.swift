@@ -343,21 +343,19 @@
             #expect(mapping2 == nil)
         }
 
-        @Test func graphIsomorphismResultExtension() {
+        @Test func mappingDistinguishesMissingAndCompleteIsomorphisms() {
             let graph1 = createSimpleGraph()
             let graph2 = createIsomorphicGraph()
             let graph3 = createNonIsomorphicGraph()
 
             let vf2 = VF2Isomorphism<AdjacencyList>()
 
-            let result1 = graph1.isomorphismResult(with: graph2, using: vf2)
-            #expect(result1.isIsomorphic)
-            #expect(result1.mapping != nil)
-            #expect(result1.mapping?.count == 3)
+            let result1 = graph1.findIsomorphism(to: graph2, using: vf2)
+            #expect(result1 != nil)
+            #expect(result1?.count == 3)
 
-            let result2 = graph1.isomorphismResult(with: graph3, using: vf2)
-            #expect(!result2.isIsomorphic)
-            #expect(result2.mapping == nil)
+            let result2 = graph1.findIsomorphism(to: graph3, using: vf2)
+            #expect(result2 == nil)
         }
 
         // MARK: - Algorithm Selection

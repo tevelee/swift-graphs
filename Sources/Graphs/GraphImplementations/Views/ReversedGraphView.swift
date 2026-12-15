@@ -73,15 +73,6 @@ extension IncidenceGraph where Self: BidirectionalGraph {
     public func reversed() -> ReversedGraphView<Self> {
         ReversedGraphView(base: self)
     }
-
-    /// Returns a view of this graph with all edges reversed (transposed).
-    ///
-    /// This is an alias for `reversed()` that uses the more common "transpose" terminology.
-    /// - Returns: A `ReversedGraphView` that represents the transposed graph
-    @inlinable
-    public func transpose() -> ReversedGraphView<Self> {
-        ReversedGraphView(base: self)
-    }
 }
 
 // MARK: - Chaining Support for ReversedGraphView
@@ -92,14 +83,6 @@ extension ReversedGraphView {
     /// - Returns: The original graph
     @inlinable
     public func reversed() -> Base {
-        base
-    }
-
-    /// Returns a view of this reversed graph with all edges reversed again (back to original).
-    ///
-    /// - Returns: The original graph
-    @inlinable
-    public func transpose() -> Base {
         base
     }
 }

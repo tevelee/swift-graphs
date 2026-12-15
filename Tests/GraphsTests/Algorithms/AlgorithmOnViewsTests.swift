@@ -258,7 +258,7 @@ struct AlgorithmOnViewsTests {
         let sink = single.addVertex()
         let source = single.addVertex()
         single.addEdge(from: source, to: sink)
-        let reversed = single.undirected().transpose()
+        let reversed = single.undirected().reversed()
         #expect(reversed.traverse(from: sink, using: .bfs()).vertices == [sink, source])
         #expect(!reversed.isCyclic())
         #expect(reversed.isTree())

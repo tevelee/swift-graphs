@@ -58,7 +58,7 @@
                     heuristic: .uniform(0),
                     calculateTotalCost: +
                 ).first { $0.currentVertex == d }
-                #expect(res?.vertices(to: d, in: graph) == [a, c, d])
+                #expect(res?.shortestPath(to: d, in: graph)?.vertices == [a, c, d])
             }
 
             // MARK: - Multi-Backend Coverage
@@ -357,7 +357,7 @@
 
         // MARK: - ShortestPathUntil API
 
-        /// `AStarShortestPathAlgorithm` conforms to `ShortestPathUntilAlgorithm` — the `until`-based
+        /// `AStarSearch` conforms to `ShortestPathUntilAlgorithm` — the `until`-based
         /// search stops at the first vertex satisfying the condition, using A* to guide exploration.
         @Test func aStarShortestPathUntilCondition() {
             var graph = AdjacencyList()

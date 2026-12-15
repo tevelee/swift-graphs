@@ -9,16 +9,13 @@ extension BFSSearch {
         onVisit: (BreadthFirstSearch<Graph>.Result) -> Void = { _ in },
         onNextLevelEdge: (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.EdgeDescriptor) -> Void
     ) -> [Graph.VertexDescriptor]? {
-        // Each vertex combines all arrivals at its depth. One snapshot cannot
-        // decide which of those histories may continue along the next edge.
-        guard !mayDependOnPath, discoveryLimit != 0, expansions.remaining != 0 else { return nil }
+        guard discoveryLimit != 0, expansions.remaining != 0 else { return nil }
         var iterator = search(from: source, in: graph, observation: observation).makeIterator()
         return iterator.closestGoals(matching: condition, onVisit: onVisit, onNextLevelEdge: onNextLevelEdge)
     }
 
     /// Retains every allowed predecessor from the preceding BFS level.
-    /// A budget interruption or a single-candidate traversal policy yields no paths
-    /// and an incomplete saved result. Endpoint rules and hop limits support ties.
+    /// Endpoint rules and hop limits support ties. An interrupted search yields no paths and an incomplete saved result.
     public func recordingAllPredecessors() -> AllPredecessors<Graph, Event> {
         AllPredecessors { graph, source, condition, observation in
             var labels = OptimalPredecessors<Graph, Int>(source: source)
@@ -28,7 +25,7 @@ extension BFSSearch {
                 matching: condition,
                 observation: observation,
                 onVisit: { visit in
-                    if condition == nil { labels.costs[visit.currentVertex] = Int(visit.depth()) }
+                    if condition == nil { labels.costs[visit.currentVertex] = visit.settledDistance }
                 },
                 onNextLevelEdge: { _, to, edge in labels.predecessors[to, default: []].append(edge) }
             )
@@ -41,7 +38,6 @@ extension BFSSearch {
 
 extension BFSSearch: ShortestPathCountAlgorithm {
     /// Accumulates counts from the previous level, including parallel edges.
-    /// Returns nil for single-candidate policies, which may depend on the selected path.
     public func shortestPathCount<Count: Numeric>(
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,

@@ -18,7 +18,7 @@ private struct UnweightedDistancesTests {
 
         let expected = [start: 0, left: 1, right: 1, finish: 2]
         #expect(graph.unweightedDistances(from: start) == expected)
-        #expect(graph.unweightedDistances(from: start, using: .bfs()) == expected)
+        #expect(graph.shortestDistances(from: start, using: .bfs()) == expected)
         #expect(graph.unweightedDistances(from: isolated) == [isolated: 0])
         #expect(graph.unweightedDistance(from: start, to: finish) == 2)
         #expect(graph.unweightedDistance(from: isolated, to: finish) == nil)
@@ -78,7 +78,7 @@ private struct UnweightedDistancesTests {
         let graph = LazyIncidenceGraph { (vertex: Int) in edges[vertex, default: []] }
         let empty = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
         var examined: [Int] = []
-        let distances = graph.unweightedDistances(
+        let distances = graph.shortestDistances(
             from: 0,
             storingIn: empty,
             using: .bfs()
@@ -95,7 +95,7 @@ private struct UnweightedDistancesTests {
         let edges = [0: [0, 1, 2, 3], 1: [2], 2: [0]]
         let graph = LazyIncidenceGraph { (vertex: Int) in edges[vertex, default: []] }
         var permittedSources: [Int] = []
-        let distances = graph.unweightedDistances(
+        let distances = graph.shortestDistances(
             from: 0,
             using: .bfs()
                 .allowingTraversal { _, to in to != 3 }
@@ -117,7 +117,7 @@ private struct UnweightedDistancesTests {
         }
         let allows: (Int, Int) -> Bool = { _, to in to != 1 }
 
-        #expect(graph.unweightedDistance(from: 0, to: 2, using: .bfs().allowingTraversal(allows)) == 1)
+        #expect(graph.shortestDistance(from: 0, to: 2, using: .bfs().allowingTraversal(allows)) == 1)
         #expect(expanded == [0])
 
         var examined: [Int] = []
@@ -134,7 +134,7 @@ private struct UnweightedDistancesTests {
         var depths: [UInt] = []
         var destinations: [Int] = []
         var finished: [Int] = []
-        let distances = graph.unweightedDistances(
+        let distances = graph.shortestDistances(
             from: 0,
             using: .bfs()
                 .allowingTraversal { _, to in to != 5 }

@@ -32,7 +32,7 @@
             weight: CostDefinition<G, W>
         ) -> UniformCostSearchAlgorithm<G, W>
         where Self == SearchTraversal<UniformCostSearchAlgorithm<G, W>>, G.VertexDescriptor: Hashable {
-            .init(edgeWeight: weight)
+            .init(weight: weight)
         }
     }
 #endif

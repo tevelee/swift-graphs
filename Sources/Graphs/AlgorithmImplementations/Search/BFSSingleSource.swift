@@ -1,6 +1,3 @@
-/// Compatibility name for a BFS configured to save paths.
-public typealias BreadthFirstPaths<Graph: IncidenceGraph & VertexListGraph> = BFSSearch<Graph> where Graph.VertexDescriptor: Hashable
-
 extension BFSSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph {
     /// Hop counts in a saved breadth-first tree.
     public typealias Weight = Int
@@ -13,12 +10,8 @@ extension BFSSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGr
     )
         -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Int>
     {
-        search(from: source, in: graph, observation: observation).savedPaths(from: source, distance: { Int($0) })
+        search(from: source, in: graph, observation: observation).savedPaths(from: source, distance: { Int($0) }, exhausted: \.exhausted)
     }
-}
-extension BFSSearch where Graph: VertexListGraph {
-    /// Compatibility spelling. Pass the configured BFS directly to `shortestPaths(from:using:)`.
-    public func singleSource() -> BreadthFirstPaths<Graph> { self }
 }
 
 extension SingleSourceShortestPathAlgorithm {

@@ -118,7 +118,6 @@
     extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
         public func isIsomorphic(to other: Self) -> Bool { disabledTrait() }
         public func findIsomorphism(to other: Self) -> [VertexDescriptor: VertexDescriptor]? { disabledTrait() }
-        public func isomorphismResult(with other: Self) -> IsomorphismResult<VertexDescriptor> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")

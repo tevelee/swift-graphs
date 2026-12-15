@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     import Graphs
     import Testing
 
@@ -43,8 +43,8 @@
                 using: .timeDependentDijkstra(departingAt: UInt(7), arrival: { edge, time in time + graph[edge] })
             )
             #expect(timetable?.time == exact.map { $0 + 7 }, "seed \(seed)")
-            let repairing = Array(graph.solutions(from: 0, to: 4, using: .araStar(weight: .value, heuristic: automatic, initialInflation: 5)))
-            let immediate = Array(graph.solutions(from: 0, to: 4, using: .anytimeAStar(weight: .value, heuristic: h, initialInflation: 5)))
+            let repairing = Array(graph.pathSolutions(from: 0, to: 4, using: .araStar(weight: .value, heuristic: automatic, initialInflation: 5)))
+            let immediate = Array(graph.pathSolutions(from: 0, to: 4, using: .anytimeAStar(weight: .value, heuristic: h, initialInflation: 5)))
             for results in [repairing, immediate] {
                 #expect(results.last?.cost == exact, "seed \(seed)")
                 guard let exact else { continue }
@@ -83,7 +83,7 @@
                 }
             }
             visit(0, 1, 0, 0, 0)
-            let routes = graph.routes(for: [(0, 1), (1, 0)], using: .conflictBasedSearch(maximumSteps: 3))
+            let routes = graph.agentSchedules(for: [(0, 1), (1, 0)], using: .conflictBasedSearch(maximumSteps: 3))
             #expect(routes?.reduce(0) { $0 + $1.count - 1 } == best, "mask \(mask)")
         }
     }

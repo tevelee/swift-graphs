@@ -27,6 +27,8 @@ Run `swift run ReuseRoutes` with the default traits. Dijkstra uses Pathfinding. 
 
 Keep `routes` alive across calls. Each call to `settledPaths()` creates a fresh search. A distance becomes **settled** when the search has established its final cost. `hasReached(_:)` checks that saved state without advancing. Both `distance(to:)` and the subscript advance on demand. New requests share the same iterator and emit events only for new work.
 
+BFS reports settled distances as `Int` hop counts for both one and several sources. A visit’s `depth()` and the limit passed to `withinHops` use `UInt`. Weighted searches keep their weight’s distance type.
+
 Use `routes.path(to:)` to reconstruct a route from its predecessor edges. Each reconstruction takes time proportional to the path length. `paths()` exposes that operation as a property map. **Memoization** saves the result of a lookup so that the next read for the same key can skip even the reconstruction.
 
 An unreachable destination exhausts a finite search and returns `nil`. On an infinite graph the lookup can run forever. Use `stoppingAfterExpanding(_:)` for a finite work budget when each vertex has finitely many outgoing edges. With a limit, `nil` can also mean the destination fell outside the search.
@@ -44,6 +46,18 @@ let tree = schedule.tree()                   // Center, Junction and Airport
 ```
 
 For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. The tree stores distances on reachable vertices and original edge descriptors on the selected edges. `saved.distanceMap` and `saved.predecessorMap` give other algorithms read-only access to the labels. Island has a recorded `.infinite` cost. A name missing from the timetable has no entry. Neither Island nor the source has a predecessor.
+
+Check `saved.isComplete` when you set a work budget. If you stop after expanding Center and Junction, the cost to Junction is final. Airport and Island both show `.infinite`, which means no settled distance was recorded. Only a completed search can tell you that Island is unreachable. The bound result also exposes `isComplete`. Its `tree()` returns `nil` for an incomplete search, and `allPairs()` discards the table if any row is incomplete.
+
+For costs alone, pass an empty property map by reference. The call returns whether the search finished, so you can keep settled costs even when the budget runs out.
+
+```swift
+var minutes = DictionaryPropertyMap<String, UInt?>(defaultValue: nil)
+let complete = trains.shortestDistances(
+    from: "Center", storingIn: &minutes,
+    using: .dijkstra(weight: .value).stoppingAfterExpanding(2)
+)
+```
 
 Read a route in travel order with `trip?.steps`. Each step includes its source, edge and destination. Use `trip?.total(using: trains.costs(.value))` to sum the times, or pass a different edge map to price the same trip.
 
@@ -81,15 +95,15 @@ Keep the iterator to resume where you stopped. Calling `makeIterator()` again st
 | `shortestPathSequence(from:to:using:)` with `recordingAllPredecessors()` | One tied route | Finish the optimal level, including zero-cost ties |
 | `saved.paths(to:in:)` | One tied route | Follow the saved predecessor chain |
 | `distanceRows(using:)` or `shortestPathRows(using:)` | Costs or a predecessor tree for one source | Run one single-source query |
-| `weakComponents()` | One weak component | Index incoming edges and explore the first component |
-| `strongComponents()` | One strongly connected component | Run Tarjan until a component closes |
+| `weakComponentSequence()` | One weak component | Index incoming edges and explore the first component |
+| `strongComponentSequence()` | One strongly connected component | Run Tarjan until a component closes |
 | `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
 | `maximalCliques()` | One maximal clique | Index neighbors and explore the first successful branch |
 | `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Kruskal sorts all edges first |
 
 Component and scheduling queries use Connectivity. Clique enumeration uses Advanced. Prim and Kruskal use Optimization. For an ``AlgorithmResults`` sequence, attaching an observer records only work performed by that iteration.
 
-A partial schedule can exist even when a cycle prevents other tasks from running. Use `topologicalGenerationsResult()` before starting work if the whole schedule must be valid. Likewise, a maximal clique can be smaller than the largest clique, and an individual path row cannot certify that other sources have no reachable negative cycle.
+A partial schedule can exist even when a cycle prevents other tasks from running. Use `topologicalGenerations()` before starting work if the whole schedule must be valid. Likewise, a maximal clique can be smaller than the largest clique, and an individual path row cannot certify that other sources have no reachable negative cycle.
 
 ## Keep a separate search for each origin
 

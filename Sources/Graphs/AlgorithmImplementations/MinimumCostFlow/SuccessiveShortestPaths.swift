@@ -169,10 +169,10 @@
             demand: Value?,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> MinCostFlowResult<Vertex, Edge, Value> {
+        ) -> MinimumCostFlowResult<Vertex, Edge, Value> {
             guard source != sink else {
                 let feasible = demand.map { $0 <= .zero } ?? true
-                return MinCostFlowResult(flowValue: .zero, totalCost: .zero, edgeFlows: [:], isFeasible: feasible)
+                return MinimumCostFlowResult(flowValue: .zero, totalCost: .zero, edgeFlows: [:], isFeasible: feasible)
             }
 
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
@@ -204,7 +204,7 @@
                 observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow, totalCost: totalCost)))
             }
 
-            return MinCostFlowResult(
+            return MinimumCostFlowResult(
                 flowValue: totalFlow,
                 totalCost: totalCost,
                 edgeFlows: edgeFlows,

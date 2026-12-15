@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     extension IncrementalPathAlgorithm {
         /// D* Lite estimates cost from the moving start to each vertex. Supply a nonnegative,
         /// consistent lower bound, zero at identity, valid after all cost changes.

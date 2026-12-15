@@ -16,25 +16,26 @@ For one destination, start with `shortestPath(from:to:)` or add `weight:` for Di
 
 ### Choose an objective and a search lifetime
 
-The following operations use the Pathfinding trait unless marked Core. Each assumes a finite
-search space. A cost definition can read a property map, an edge descriptor or an edge value.
+The following operations use Pathfinding unless marked Core or Routing. Enabling Routing
+also enables Pathfinding. Each operation assumes a finite search space.
+A cost definition can read a property map, an edge descriptor or an edge value.
 
 | Question | Operation | Requirements |
 | --- | --- | --- |
 | Which trip uses the fewest legs? | `shortestPath(from:to:using: .bidirectionalBFS())` | Incoming and outgoing edges |
-| When will I arrive if I leave now? | `earliestArrival(from:to:using:)` | A FIFO timetable including waits |
+| When will I arrive if I leave now? | `earliestArrival(from:to:using:)` (Routing) | A FIFO timetable including waits |
 | What if A* needs too much memory? | `.idaStar(weight:heuristic:)` | Finite graph, nonnegative costs and admissible estimate |
 | Which grid cells should a cart visit? | `.jumpPointSearch(blocked:)` | Four or eight unit-cost directions and the GridGraph trait |
 | Can a robot cut across open space? | `waypoints(from:to:using:)` | Free movement between visible cell centers and the GridGraph trait |
-| How can several agents avoid one another? | `routes(for:using:)` | Discrete time and a step limit for each agent |
+| How can several agents avoid one another? | `agentSchedules(for:using:)` (Routing) | Discrete time and a step limit for each agent |
 | Which path maximizes its minimum capacity? | `.widest(weight:)` | Comparable edge values |
 | Which path minimizes its worst leg? | `.minimax(weight:)` | Comparable edge values |
-| Which choices trade time for money? | `paretoPaths(from:to:using:)` | Additive objectives or a typed cost with a dominance rule |
+| Which choices trade time for money? | `paretoPaths(from:to:using:)` (Routing) | Additive objectives or a typed cost with a dominance rule |
 | Which train should each passenger take next? | `flowField(toward:using:)` (Core with BFS) | Incoming and outgoing edges |
 | Which optimal arrivals lead to a goal? | `predecessorSubgraph(to:in:)` (Core with BFS) | Saved optimal predecessors and hashable edges |
-| How can many A* queries share preprocessing? | `landmarks(_:weight:)` | Incoming and outgoing edges, stable nonnegative costs |
-| Which route remains after an edge closes? | `planner(from:to:using:)` | Incoming and outgoing edges with stable, hashable descriptors |
-| How can I use a feasible answer while searching for a better one? | `solutions(from:to:using:)` | An admissible estimate and integer distances for anytime A* |
+| How can many A* queries share preprocessing? | `landmarks(_:weight:)` (Routing) | Incoming and outgoing edges, stable nonnegative costs |
+| Which route remains after an edge closes? | `planner(from:to:using:)` (Routing) | Incoming and outgoing edges with stable, hashable descriptors |
+| How can I use a feasible answer while searching for a better one? | `pathSolutions(from:to:using:)` (Routing) | An admissible estimate and integer distances for anytime A* |
 
 @Snippet(path: "Graphs/Snippets/RouteStrategies")
 
@@ -171,7 +172,7 @@ When each edge counts as one step, ask for the minimum number of steps between t
 let steps = graph.unweightedDistance(from: start, to: goal)
 ```
 
-The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `unweightedDistances(from:)` when you need distances to every reachable vertex. Both queries accept a configured breadth-first search through `using:`. An endpoint-only BFS stops at discovery. A query with an observer or a custom search strategy runs until the search yields the goal.
+The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `unweightedDistances(from:)` when you need distances to every reachable vertex. For configured searches, use `shortestDistance(from:to:using:)` and `shortestDistances(from:using:)` with `.bfs()`. An endpoint-only BFS stops at discovery. A query with an observer or a custom search strategy runs until the search yields the goal.
 
 When a step depends only on its endpoints, pass the rule directly to BFS. On a grid, the vertex map records both which cells have been reached and how far away they are.
 
@@ -212,11 +213,13 @@ An interrupted search has `isComplete == false` and empty maps. A completed sear
 BFS, uniform-cost search, Dial and 0–1 BFS also support `recordingAllPredecessors()`. Tied routes can be numerous. To count the routes with the fewest hops, BFS adds counts from the previous level without building the paths.
 
 ```swift
-let trips = routes.allShortestPaths(from: depot, to: school, using: .bfs().recordingAllPredecessors())
+let trips = routes.allShortestPaths(from: depot, to: school)
 let count = routes.shortestPathCount(from: depot, to: school, using: .bfs())
 ```
 
-BFS combines all routes that reach a vertex at the same depth. Use endpoint rules such as `allowing` or `excluding`, a `withinHops` limit, or `filterEdges` on the graph. The single-candidate form of `allowingTraversal` can inspect one particular predecessor chain. With this form, counting returns `nil`, enumeration returns no paths and saved ties report `isComplete == false`. For a rule such as “visit the station before the school”, include whether the route has visited the station in the vertex descriptor.
+BFS combines all routes that reach a vertex at the same depth. Use endpoint rules such as `allowing` or `excluding`, a `withinHops` limit, or `filterEdges` on the graph. The single-candidate form of `allowingTraversal` returns a ``ContextualBFSSearch``. It keeps one predecessor per vertex and origin, so `shortestPathCount` and `recordingAllPredecessors()` are unavailable.
+
+Suppose a route must visit the station before reaching the school. Two paths might meet at the same junction, and only one has visited the station. Use `expanded(initialState:transition:)` to track whether the route has visited the station. Then ordinary BFS can keep both arrivals distinct and count every shortest route.
 
 Choose a count type large enough for intermediate levels. A result of zero means the school is unreachable. A search budget that prevents finishing the preceding level produces `nil`.
 
@@ -256,7 +259,7 @@ let minutes = routes.shortestDistances(from: depot, using: .dial(maximumEdgeWeig
 let sameMinutes = routes.shortestDistances(from: depot, using: .dijkstra(weight: .nonnegative(travelTime)))
 ```
 
-Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The dictionary includes the source at zero. Pass an initially nil vertex map with `storingIn: &distances` to read results from `distances` after the call. Custom distance strategies conform to ``ShortestDistancesAlgorithm``. A custom breadth-first search can also supply ``BreadthFirstVisit`` results to `unweightedDistances(from:using:)`.
+Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The dictionary includes the source at zero. Pass an initially nil vertex map with `storingIn: &distances` to read results from `distances` after the call. Custom distance strategies conform to ``ShortestDistancesAlgorithm``. For a custom search whose visits conform to ``BreadthFirstVisit``, use `graph.search(from: start, using: strategy).recordDepths(in: &distances)`.
 
 On a graph with a vertex list, use `shortestPaths` when you also need the routes. BFS, Dijkstra and Dial save predecessor edges. A listed but unreachable vertex has infinite distance. A missing vertex has no entry.
 
@@ -624,7 +627,7 @@ let result = graph.traverse(
 **Best for:** Weighted graphs, early termination
 
 ```swift
-for step in graph.search(from: start, using: .uniformCostSearch(weight: .nonnegative(.property(\.weight)))) {
+for step in graph.search(from: start, using: .dijkstra(weight: .nonnegative(.property(\.weight))).skippingSettledDestinations()) {
     if step.currentVertex == goal { break }
 }
 ```
@@ -1760,6 +1763,8 @@ Closeness is the reciprocal of the mean distance to the other vertices. A missin
 
 Eccentricity is the greatest outgoing distance. It is infinite if any destination is unreachable. The radius is the smallest eccentricity and the diameter is the largest. Read both from one result to share the searches. Empty graphs have neither.
 
+A work limit can leave reachable destinations unsettled. If that happens, `eccentricity(of:using:)` returns `nil`. A single incomplete search also leaves `eccentricities(using:)`, closeness and harmonic centrality without scores, and both radius and diameter are `nil`. A budget that lets the search finish gives the same results as an unlimited search.
+
 ### Eigenvector Centrality
 
 **Best for:** Importance based on neighbors' importance
@@ -1800,9 +1805,7 @@ let planar = graph.isPlanar()
 
 // Choose a specific algorithm
 let planar2 = graph.isPlanar(using: .leftRight())
-let planar3 = graph.isPlanar(using: .boyerMyrvold())
-let planar4 = graph.isPlanar(using: .hopcroftTarjan())
-let planar5 = graph.isPlanar(using: .eulerFormula())
+let planar3 = graph.isPlanar(using: .eulerFormula())
 let fitsDensityBound = graph.satisfiesPlanarEdgeBound()
 // When storage guarantees one edge per unordered vertex pair and excludes loops,
 // the density check can use the vertex and edge counts alone.
@@ -1810,9 +1813,7 @@ let fitsSimpleBound = simpleGraph.satisfiesPlanarEdgeBound(assumingSimpleGraph: 
 ```
 
 **Characteristics:**
-All four selectors use the same Left–Right decision. Prefer `.leftRight()`. The Boyer–Myrvold
-and Hopcroft–Tarjan names retain their legacy event types, so agreement across those calls
-cannot independently verify a result. Euler's bound can reject dense graphs early. A graph
+Both selectors use the Left–Right decision. Euler’s bound can reject dense graphs early. A graph
 such as K₃,₃ passes the bound and still requires the full decision. Use `planarEmbedding()`
 for a rotation system or obstruction, and a layout algorithm for drawing coordinates.
 
@@ -1913,7 +1914,7 @@ let first = ordering.vertex(at: 0)                     // vertex at a position
 **Best for:** Reducing matrix bandwidth
 
 ```swift
-let ordering = graph.orderVerticesForBandwidthReduction()
+let ordering = graph.orderVertices(using: .reverseCuthillMcKee())
 let ordering2 = graph.orderVertices(using: .reverseCuthillMcKee())
 ```
 

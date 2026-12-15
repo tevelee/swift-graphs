@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     import Graphs
     import Testing
     @Test func farthestLandmarksCoverComponentsAndFractionalDistances() {

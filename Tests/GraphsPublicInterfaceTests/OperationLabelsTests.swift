@@ -10,7 +10,7 @@ struct OperationLabelsTests {
             graph.addEdge(from: a, to: b)
             let visits = graph.search(from: a, using: .dijkstra(weight: .unit))
             let last = try #require(Array(visits).last)
-            #expect(last.distance(to: b) == last.distance(of: b))
+            #expect(last.distance(to: b) == .finite(1))
             #expect(Array(graph.search(from: a, using: .uniformCostSearch(weight: .unit))).count == 2)
             #expect(Array(graph.search(from: a, using: .aStar(weight: .unit, heuristic: .uniform(0)))).count == 2)
             let custom = graph.search(from: a, using: .aStar(weight: .unit, heuristic: .uniform(0), calculateTotalCost: +))

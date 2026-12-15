@@ -15,3 +15,15 @@
 
     func disabledTrait() -> Never { fatalError("This declaration belongs to a trait that is not enabled.") }
 #endif
+
+#if GRAPHS_USES_TRAITS && (!GRAPHS_PATHFINDING || !GRAPHS_CONNECTIVITY || !GRAPHS_ROUTING)
+    // The disabled factories for ordinary paths, DAGs and timetables share this conformance.
+    extension DisabledAlgorithm: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Equatable {
+        public func shortestPath(
+            from source: Graph.VertexDescriptor,
+            until condition: @escaping (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
+    }
+#endif

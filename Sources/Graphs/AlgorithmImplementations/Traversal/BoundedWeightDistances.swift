@@ -1,59 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension IncidenceGraph where VertexDescriptor: Hashable {
-        /// Returns the minimum cost to each reachable vertex for integer edge weights in the given bound.
-        @inlinable
-        public func shortestDistances(
-            from source: VertexDescriptor,
-            maximumEdgeWeight: Int,
-            weight: (EdgeDescriptor) -> Int
-        ) -> [VertexDescriptor: Int] {
-            shortestDistances(
-                from: source,
-                maximumEdgeWeight: maximumEdgeWeight,
-                storingIn: SparsePropertyMap<VertexDescriptor, Int>(),
-                weight: weight
-            ).values
-        }
-    }
-
-    extension IncidenceGraph {
-        /// Minimum distances for edges with integer weights in `0...maximumEdgeWeight`.
-        ///
-        /// Dial's algorithm groups the frontier by distance in a circular array of buckets.
-        /// Use a small upper bound and a map initially containing nil at every vertex.
-        /// Distances must fit in an Int. Unreachable vertices keep their initial nil value.
-        /// - Complexity: O(E + V × (W + 1)) time and O(E + V + W) space for maximum weight W.
-        @inlinable
-        public func shortestDistances<Map: MutablePropertyMap>(
-            from source: VertexDescriptor,
-            maximumEdgeWeight: Int,
-            storingIn emptyMap: Map,
-            weight: (EdgeDescriptor) -> Int
-        ) -> Map where Map.Key == VertexDescriptor, Map.Value == Int? {
-            var distances = emptyMap
-            shortestDistances(from: source, maximumEdgeWeight: maximumEdgeWeight, storingIn: &distances, weight: weight)
-            return distances
-        }
-
-        /// Writes minimum costs for bounded integer weights into a map initially containing nil at every vertex.
-        @inlinable
-        public func shortestDistances<Map: MutablePropertyMap>(
-            from source: VertexDescriptor,
-            maximumEdgeWeight: Int,
-            storingIn distances: inout Map,
-            weight: (EdgeDescriptor) -> Int
-        ) where Map.Key == VertexDescriptor, Map.Value == Int? {
-            DialShortestDistances<Self>.run(
-                from: source,
-                in: self,
-                maximumEdgeWeight: maximumEdgeWeight,
-                storingIn: &distances,
-                weight: weight,
-                observation: nil
-            )
-        }
-    }
-
     extension ShortestDistancesAlgorithm {
         /// Uses Dial's buckets for integer edge costs in `0...maximumEdgeWeight`.
         @inlinable
@@ -117,38 +62,27 @@
         }
 
         @inlinable
+        @discardableResult
         public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Int?>>(
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             storingIn distances: inout Map,
             observation: AlgorithmObservation<Event>?
-        ) {
-            Self.run(
-                from: source,
-                in: graph,
-                maximumEdgeWeight: maximumEdgeWeight,
-                storingIn: &distances,
-                weight: { weight.costToExplore($0, graph) },
-                observation: observation,
-                useDeque: useDeque
-            )
-        }
-
-        // The closure-based overload can borrow its weight provider for the duration of a query.
-        @inlinable
-        static func run<Map: MutablePropertyMap<Graph.VertexDescriptor, Int?>>(
-            from source: Graph.VertexDescriptor,
-            in graph: Graph,
-            maximumEdgeWeight: Int,
-            storingIn distances: inout Map,
-            weight: (Graph.EdgeDescriptor) -> Int,
-            observation: AlgorithmObservation<Event>?,
-            useDeque: Bool = false
-        ) {
+        ) -> Bool {
             var frontier = BoundedFrontier<Graph.VertexDescriptor>(maximum: maximumEdgeWeight, useDeque: useDeque)
             distances[source] = 0
             frontier.insert(source, at: 0)
-            while frontier.advance(in: graph, distances: &distances, weight: weight, observation: observation, predecessor: { _, _, _ in }) != nil {}
+            while frontier.advance(
+                in: graph,
+                distances: &distances,
+                weight: { weight.costToExplore($0, graph) },
+                observation: observation,
+                predecessor: { _, _, _ in }
+            ) != nil {}
+            if graph.hasRunOut {
+                while let pending = frontier.next(in: distances) { distances[pending.vertex] = nil }
+            }
+            return !graph.hasRunOut
         }
     }
 

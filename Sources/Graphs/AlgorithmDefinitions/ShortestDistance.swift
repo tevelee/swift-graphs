@@ -65,3 +65,17 @@ extension ShortestDistanceAlgorithm where Self: SingleSourceShortestPathAlgorith
         return row.shortestDistance(where: isGoal)
     }
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension IncidenceGraph where VertexDescriptor: Hashable {
+        /// Returns the minimum cost to the destination using Dijkstra, or nil if no distance was settled.
+        @inlinable
+        public func shortestDistance<W: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, W>
+        ) -> W.Distance? {
+            shortestDistance(from: source, to: destination, using: .dijkstra(weight: weight))
+        }
+    }
+#endif

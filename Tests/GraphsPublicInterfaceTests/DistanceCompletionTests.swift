@@ -1,0 +1,102 @@
+import Graphs
+import Testing
+
+struct DistanceCompletionTests {
+    @Test func distanceMapsReturnCompletionAndKeepSettledLabels() {
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        var seen: [Int] = []
+        let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(2)
+        var row = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+        let complete = graph.shortestDistances(from: 0, storingIn: &row, using: bfs.observing(.vertexExamined) { seen.append($0) })
+        #expect(!complete)
+        #expect(seen == [0, 1])
+        #expect([row[0], row[1], row[2]] == [0, 1, nil])
+
+        var projected = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+        let finished = graph.shortestDistances(from: 0, storingIn: &projected, using: bfs.distancesOnly())
+        #expect(!finished)
+        #expect(projected[1] == 1)
+        var exact = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+        let exhausted = graph.shortestDistances(from: 1, storingIn: &exact, using: bfs)
+        #expect(exhausted)
+        #expect(exact[2] == 1)
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func interruptedBucketSearchDropsTentativeCosts() async {
+            await Task {
+                let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+                _ = try? graph.withTaskCancellation { view in
+                    var distances = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+                    let complete = view.shortestDistances(
+                        from: 0,
+                        storingIn: &distances,
+                        using: .zeroOneBFS(weight: .uniform(1)).observing(.edgeRelaxed) { _ in
+                            withUnsafeCurrentTask { $0?.cancel() }
+                        }
+                    )
+                    #expect(!complete)
+                    #expect(distances[0] == 0)
+                    #expect(distances[1] == nil)
+                }
+                #expect(Task.isCancelled)
+            }.value
+        }
+
+        @Test func negativeCycleInvalidatesDistanceMaps() {
+            let graph = InlineGraph(edges: [(0, 0)])
+            var distances = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+            let valid = graph.shortestDistances(from: 0, storingIn: &distances, using: .bellmanFord(weight: .uniform(-1)))
+            #expect(!valid)
+            #expect(distances[0] == nil)
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+        @Test func cancellationDiscardsCompletedCentralityScores() async {
+            await Task {
+                let graph = InlineGraph(edges: [(0, 0), (1, 2)])
+                _ = try? graph.withTaskCancellation { view in
+                    let scores = view.centrality(
+                        using: .harmonic(using: .bfs()).observing(.vertexExamined) { vertex in
+                            if vertex == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                        }
+                    )
+                    #expect(scores.values.isEmpty)
+                }
+                #expect(Task.isCancelled)
+            }.value
+        }
+
+        @Test func interruptedRowsInvalidateGlobalMetricsIncludingEarlierScores() {
+            let graph = InlineGraph(edges: [(0, 0), (1, 2), (2, 3)])
+            let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().stoppingAfterExpanding(1)
+            #expect(graph.eccentricity(of: 0, using: bfs) == .infinite)
+            #expect(graph.eccentricity(of: 1, using: bfs) == nil)
+            #expect(graph.eccentricities(using: bfs).values.isEmpty)
+            #expect(graph.radius(using: bfs) == nil)
+            #expect(graph.diameter(using: bfs.distancesOnly()) == nil)
+            #expect(graph.centrality(using: .closeness(using: bfs)).values.isEmpty)
+            #expect(graph.centrality(using: .harmonic(using: bfs.distancesOnly())).values.isEmpty)
+            #expect(graph.eccentricity(of: 1, using: .bfs().stoppingAfterDiscovering(2)) == nil)
+            #expect(graph.eccentricities(using: .bfs().stoppingAfterExpanding(3)).values.count == 4)
+        }
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            @Test func aWeightedBudgetCanSufficeDespiteStaleHeapEntries() {
+                let graph = WeightedGraph<Int, UInt> {
+                    (0, 1, 1)
+                    (1, 2, 1)
+                    (0, 2, 8)
+                }
+                let dijkstra = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value)
+                let capped = dijkstra.stoppingAfterExpanding(2).observing(.vertexExamined) { _ in }
+                #expect(graph.eccentricity(of: 0, using: capped) == nil)
+                #expect(graph.diameter(using: capped) == nil)
+                #expect(graph.radius(using: dijkstra.stoppingAfterExpanding(2).skippingSettledDestinations()) == nil)
+                #expect(graph.eccentricity(of: 0, using: dijkstra.stoppingAfterExpanding(3)) == .finite(2))
+                #expect(graph.radius(using: dijkstra.stoppingAfterExpanding(3).skippingSettledDestinations()) == .finite(2))
+            }
+        #endif
+    #endif
+}

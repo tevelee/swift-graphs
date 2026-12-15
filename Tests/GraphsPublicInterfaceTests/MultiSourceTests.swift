@@ -146,3 +146,19 @@ import Testing
     #expect(graph.shortestDistances(fromAnyOf: [0, 1], using: strategy.stoppingAfterExpanding(4))[3] == nil)
     #expect(graph.shortestDistances(fromAnyOf: [0, 1], using: strategy.stoppingAfterDiscovering(4))[3] == nil)
 }
+
+@Test func breadthFirstSettlementUsesIntForOneOrManySources() {
+    let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+    let visits = graph.search(from: 0, using: .bfs())
+    let hops: [Int] = visits.map(\.settledDistance)
+    let depths: [UInt] = visits.map { $0.depth() }
+    let one: Int? = visits.settledPaths().distance(to: 2)
+    let many: Int? = graph.search(fromAnyOf: [0], using: .bfs()).settledPaths().distance(to: 2)
+    #expect(hops == [0, 1, 2])
+    #expect(depths == [0, 1, 2])
+    #expect(one == 2 && many == one)
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        let weighted: UInt? = graph.search(from: 0, using: .dijkstra(weight: .edge { _ in UInt(3) })).settledPaths().distance(to: 2)
+        #expect(weighted == 6)
+    #endif
+}

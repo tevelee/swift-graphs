@@ -1,8 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
 
-    /// Original spelling of ``PetersenGraph``.
-    public typealias PetersonGraph = PetersenGraph
-
     /// The Petersen graph, a canonical 10-vertex 3-regular graph.
     ///
     /// Vertices are `0..<10`. The graph has the following structure:

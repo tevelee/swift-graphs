@@ -16,13 +16,16 @@ public protocol ShortestDistancesAlgorithm<Graph, Distance>: AlgorithmObserving 
     ) -> Map
 
     /// Writes minimum costs into the caller's map, which must initially read nil for every vertex.
-    /// The default assigns the result of the map-returning method to the supplied variable.
+    /// Returns true if the row is complete and valid for analysis. Strategies with work limits
+    /// must implement this overload and return false if the search stopped early.
+    /// The default assumes the map-returning method completes unless the graph was cancelled.
+    @discardableResult
     func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         storingIn distances: inout Map,
         observation: AlgorithmObservation<Event>?
-    )
+    ) -> Bool
 }
 
 extension ShortestDistancesAlgorithm {
@@ -37,22 +40,25 @@ extension ShortestDistancesAlgorithm {
     }
 
     @inlinable
+    @discardableResult
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         storingIn distances: inout Map,
         observation: AlgorithmObservation<Event>?
-    ) {
+    ) -> Bool {
         distances = shortestDistances(from: source, in: graph, storingIn: distances, observation: observation)
+        return !graph.hasRunOut
     }
 
     /// Writes minimum costs into a map initially containing nil at every vertex.
     @inlinable
+    @discardableResult
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         storingIn distances: inout Map
-    ) {
+    ) -> Bool {
         shortestDistances(from: source, in: graph, storingIn: &distances, observation: nil)
     }
 }
@@ -69,19 +75,22 @@ extension IncidenceGraph {
     }
 
     /// Writes minimum costs into the supplied map. Initially every vertex must map to nil.
-    /// After the call, unreachable vertices still map to nil.
+    /// Returns true for a complete row. If the search stops early, settled labels remain
+    /// available and missing entries can still be reachable.
     @inlinable
+    @discardableResult
     public func shortestDistances<Distance, Map: MutablePropertyMap<VertexDescriptor, Distance?>>(
         from source: VertexDescriptor,
         storingIn distances: inout Map,
         using algorithm: some ShortestDistancesAlgorithm<Self, Distance>
-    ) {
+    ) -> Bool {
         algorithm.shortestDistances(from: source, in: self, storingIn: &distances, observation: nil)
     }
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Returns the minimum cost from the source to each vertex reached by the strategy.
+    /// To distinguish a partial row from a complete one, pass an initially empty map by reference.
     @inlinable
     public func shortestDistances<Distance>(
         from source: VertexDescriptor,
@@ -106,12 +115,13 @@ extension ObservedAlgorithm: ShortestDistancesAlgorithm where Base: ShortestDist
     }
 
     @inlinable
+    @discardableResult
     public func shortestDistances<Map: MutablePropertyMap<Base.Graph.VertexDescriptor, Base.Distance?>>(
         from source: Base.Graph.VertexDescriptor,
         in graph: Base.Graph,
         storingIn distances: inout Map,
         observation: AlgorithmObservation<Base.Event>?
-    ) {
+    ) -> Bool {
         withObservation(observation) { base, combined in
             base.shortestDistances(from: source, in: graph, storingIn: &distances, observation: combined)
         }

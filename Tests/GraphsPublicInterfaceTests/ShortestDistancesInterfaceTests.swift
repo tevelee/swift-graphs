@@ -25,14 +25,15 @@ struct ShortestDistancesInterfaceTests {
         }
     }
 
-    @Test func unweightedDistancesAcceptAClientSearchWithItsOwnVisitType() {
+    @Test func clientBreadthFirstVisitsCanRecordDepthsInAMap() {
         let graph = LazyIncidenceGraph { (vertex: Int) in [vertex, vertex + 1] }
         var seen: [Int] = []
-        let distances = graph.unweightedDistances(from: 4, using: OneHopSearch().observing { seen.append($0) })
-        #expect(distances == [4: 0, 5: 1])
+        var distances = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+        graph.search(from: 4, using: OneHopSearch().observing { seen.append($0) }).recordDepths(in: &distances)
+        #expect([distances[4], distances[5], distances[6]] == [0, 1, nil])
         #expect(seen == [4, 5])
-        #expect(graph.unweightedDistance(from: 4, to: 5, using: OneHopSearch()) == 1)
-        #expect(graph.unweightedDistance(from: 4, to: 6, using: OneHopSearch()) == nil)
+        #expect(graph.search(from: 4, using: OneHopSearch()).first { $0.currentVertex == 5 }?.depth() == 1)
+        #expect(graph.search(from: 4, using: OneHopSearch()).first { $0.currentVertex == 6 }?.depth() == nil)
     }
 
     @Test func cancelledDistanceScanStopsBeforeResolvingTheNextDestination() async {
@@ -109,7 +110,7 @@ struct ShortestDistancesInterfaceTests {
     @Test func aPointQueryConsumesOnlyTheRequiredBreadthFirstVisits() {
         let graph = LazyIncidenceGraph { (vertex: Int) in [vertex + 1] }
         var seen: [Int] = []
-        let distance = graph.unweightedDistance(from: 0, to: 2, using: .bfs().observing(.vertexExamined) { seen.append($0) })
+        let distance = graph.shortestDistance(from: 0, to: 2, using: .bfs().observing(.vertexExamined) { seen.append($0) })
         #expect(distance == 2)
         #expect(seen == [0, 1, 2])
     }
@@ -132,9 +133,9 @@ struct ShortestDistancesInterfaceTests {
         typealias Routes = InlineGraph<String, SimpleEdge<String>>
         let graph = Routes(edges: [("A", "B")])
         let breadthFirst: BFSSearch<Routes> = .bfs()
-        #expect(graph.unweightedDistance(from: "A", to: "B", using: breadthFirst) == 1)
+        #expect(graph.shortestDistance(from: "A", to: "B", using: breadthFirst) == 1)
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-            let dijkstra: DijkstraShortestPathAlgorithm<Routes, Nonnegative<Double>> = .dijkstra(weight: .nonnegative(.uniform(0.5)))
+            let dijkstra: DijkstraSearch<Routes, Nonnegative<Double>> = .dijkstra(weight: .nonnegative(.uniform(0.5)))
             #expect(graph.shortestDistances(from: "A", using: dijkstra) == ["A": 0, "B": 0.5])
         #endif
     }

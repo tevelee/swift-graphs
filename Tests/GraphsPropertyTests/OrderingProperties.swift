@@ -17,16 +17,16 @@
                 let symmetric = Built(undirected)
                 let bandwidthOrders = [
                     (
-                        "graph.orderVerticesForBandwidthReduction().orderedVertices", generated,
-                        directed.graph.orderVerticesForBandwidthReduction().orderedVertices.map(directed.id)
+                        "graph.orderVertices(using: .reverseCuthillMcKee()).orderedVertices", generated,
+                        directed.graph.orderVertices(using: .reverseCuthillMcKee()).orderedVertices.map(directed.id)
                     ),
                     (
-                        "graph.undirected().orderVerticesForBandwidthReduction().orderedVertices", generated,
-                        directed.graph.undirected().orderVerticesForBandwidthReduction().orderedVertices.map(directed.id)
+                        "graph.undirected().orderVertices(using: .reverseCuthillMcKee()).orderedVertices", generated,
+                        directed.graph.undirected().orderVertices(using: .reverseCuthillMcKee()).orderedVertices.map(directed.id)
                     ),
                     (
-                        "graph.orderVerticesForBandwidthReduction().orderedVertices", undirected,
-                        symmetric.graph.orderVerticesForBandwidthReduction().orderedVertices.map(symmetric.id)
+                        "graph.orderVertices(using: .reverseCuthillMcKee()).orderedVertices", undirected,
+                        symmetric.graph.orderVertices(using: .reverseCuthillMcKee()).orderedVertices.map(symmetric.id)
                     ),
                 ]
                 for (call, spec, result) in bandwidthOrders {

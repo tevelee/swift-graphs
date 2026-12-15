@@ -1,5 +1,5 @@
 // snippet.hide
-#if compiler(<6.2) || Pathfinding
+#if compiler(<6.2) || Routing
     // snippet.show
     import Graphs
 
@@ -30,7 +30,7 @@
     let route = trains.shortestPath(from: "Home", to: "Work", using: .idaStar(weight: .value, heuristic: estimate))
     precondition(route?.edges.count == 2)
 
-    let options = trains.solutions(from: "Home", to: "Work", using: .araStar(weight: .value, heuristic: estimate))
+    let options = trains.pathSolutions(from: "Home", to: "Work", using: .araStar(weight: .value, heuristic: estimate))
     precondition(Array(options).last?.cost == 6)
 
     // Keep the start fixed while a closure changes the route to work.

@@ -1,0 +1,91 @@
+import Graphs
+import Testing
+
+struct SavedRowCompletionTests {
+    @Test func breadthFirstCompletionRequiresEveryQueuedExpansion() {
+        let graph = InlineGraph(edges: [(0, 1), (1, 2), (3, 3)])
+        let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>()
+        let capped = bfs.stoppingAfterExpanding(2).observing(.vertexExamined) { _ in }
+        let row = graph.shortestPaths(from: 0, using: capped)
+        #expect(!row.isComplete)
+        #expect(row.distance(to: 2) == .infinite)
+        #expect(row.distance(to: 3) == .infinite)
+        let routes = row.bound(to: graph)
+        #expect(!routes.isComplete)
+        #expect(routes.path(to: 1)?.vertices == [0, 1])
+        #expect(routes.tree() == nil)
+        #expect(graph.shortestPathsForAllPairs(using: capped.allPairs()).distances.isEmpty)
+        #expect(graph.shortestPathRows(using: capped).first { $0.source == 0 }?.isComplete == false)
+        #expect(graph.shortestPaths(from: 0, using: bfs.stoppingAfterExpanding(3)).isComplete)
+        #expect(graph.shortestPaths(from: 3, using: bfs.stoppingAfterExpanding(1)).isComplete)
+        #expect(!graph.shortestPaths(from: 3, using: bfs.stoppingAfterExpanding(0)).isComplete)
+        #expect(graph.shortestPaths(from: 0, using: bfs.withinHops(1)).isComplete)
+    }
+
+    @Test func drainingDiscoveriesAfterALimitDoesNotCertifyCompletion() {
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>()
+        let row = graph.shortestPaths(from: 0, using: bfs.stoppingAfterDiscovering(2))
+        #expect(!row.isComplete)
+        #expect(row.distance(to: 1) == .finite(1))
+        #expect(graph.shortestPaths(from: 0, using: bfs.stoppingAfterDiscovering(4)).isComplete)
+        #expect(!graph.shortestPaths(from: 0, using: bfs.stoppingAfterDiscovering(0)).isComplete)
+    }
+
+    @Test func cancelledRowRemainsIncompleteEvenAtTheLastVertex() async {
+        await Task {
+            let graph = InlineGraph(edges: [(0, 1)])
+            _ = try? graph.withTaskCancellation { view in
+                let paths = view.shortestPaths(
+                    from: 0,
+                    using: .bfs().observing(.vertexExamined) { vertex in
+                        if vertex == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                )
+                #expect(!paths.isComplete)
+                #expect(paths.distance(to: 0) == .finite(0))
+            }
+            #expect(Task.isCancelled)
+            #expect(graph.shortestPaths(from: 0, using: .bfs()).isComplete)
+        }.value
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func staleHeapEntriesDoNotMakeAnExhaustedSearchIncomplete() {
+            let graph = WeightedGraph<Int, UInt> {
+                (0, 2, 8)
+                (0, 1, 1)
+                (1, 2, 1)
+            }
+            let strategy = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value)
+            for budget in 0 ... 4 {
+                let limited = strategy.stoppingAfterExpanding(budget)
+                for row in [graph.shortestPaths(from: 0, using: limited), graph.shortestPaths(from: 0, using: limited.skippingSettledDestinations())] {
+                    #expect(row.isComplete == (budget >= 3))
+                    #expect(row.distance(to: 2) == (budget >= 3 ? .finite(2) : .infinite))
+                    #expect(row.predecessors.keys.contains(2) == (budget >= 3))
+                    if budget >= 2 { #expect(row.path(to: 1, in: graph)?.vertices == [0, 1]) }
+                }
+            }
+        }
+
+        @Test func cancellingDijkstraDiscardsPendingLabels() async {
+            await Task {
+                let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+                _ = try? graph.withTaskCancellation { view in
+                    let row = view.shortestPaths(
+                        from: 0,
+                        using: .dijkstra(weight: .unit).observing(.edgeRelaxed) { _ in
+                            withUnsafeCurrentTask { $0?.cancel() }
+                        }
+                    )
+                    #expect(!row.isComplete)
+                    #expect(row.distance(to: 0) == .finite(0))
+                    #expect(row.distance(to: 1) == .infinite)
+                    #expect(!row.predecessors.keys.contains(1))
+                }
+                #expect(Task.isCancelled)
+            }.value
+        }
+    #endif
+}

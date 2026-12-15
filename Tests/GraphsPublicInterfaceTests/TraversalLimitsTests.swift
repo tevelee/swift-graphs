@@ -7,36 +7,36 @@ import Testing
     #expect(visits.map(\.currentVertex) == [0, 2])
     let search = graph.search(from: 0, using: .dfs().excluding([1, 3]))
     #expect(Set(search.map(\.currentVertex)) == [0, 2])
-    #expect(graph.unweightedDistances(from: 0, using: .bfs().withinHops(0)) == [0: 0])
+    #expect(graph.shortestDistances(from: 0, using: .bfs().withinHops(0)) == [0: 0])
 }
 
 @Test func reusablePoliciesPreserveOrderAndSource() {
     let graph = InlineGraph(edges: [(0, 1), (0, 2), (2, 1), (2, 3)])
-    let rules = TraversalPolicy<Int>.excluding([0, 3]).allowing { from, to in from != 0 || to != 1 }
-    let bfs = graph.search(from: 0, using: .bfs().applying(rules))
+    let rules: (Int, Int) -> Bool = { from, to in from != 0 || to != 1 }
+    let bfs = graph.search(from: 0, using: .bfs().excluding([0, 3]).allowing(rules))
     #expect(bfs.map(\.currentVertex) == [0, 2, 1])
-    let dfs = graph.search(from: 0, using: .dfs(order: .preorder).applying(rules).withinDepth(1))
+    let dfs = graph.search(from: 0, using: .dfs(order: .preorder).excluding([0, 3]).allowing(rules).withinDepth(1))
     #expect(Array(dfs) == [0, 2])
-    let postorder = graph.search(from: 0, using: .dfs().withinDepth(1).applying(rules))
+    let postorder = graph.search(from: 0, using: .dfs().withinDepth(1).excluding([0, 3]).allowing(rules))
     #expect(postorder.map(\.currentVertex) == [2, 0])
-    #expect(graph.traverse(from: 0, using: .dfs().applying(rules).withinDepth(1)).vertices == [0, 2])
-    #expect(graph.traverse(from: 0, using: .bfs().applying(rules).withinHops(1)).vertices == [0, 2])
-    let iterative = graph.search(from: 0, using: .iterativelyDeepeningDFS(maxDepth: 2).applying(rules))
+    #expect(graph.traverse(from: 0, using: .dfs().excluding([0, 3]).allowing(rules).withinDepth(1)).vertices == [0, 2])
+    #expect(graph.traverse(from: 0, using: .bfs().excluding([0, 3]).allowing(rules).withinHops(1)).vertices == [0, 2])
+    let iterative = graph.search(from: 0, using: .iterativelyDeepeningDFS(maxDepth: 2).excluding([0, 3]).allowing(rules))
     #expect(Set(iterative.map(\.currentVertex)) == [0, 1, 2])
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Test func weightedPoliciesRejectBeforeReadingCostsAndKeepAlternativeRoutes() {
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (2, 1), (2, 3)])
-        let rules = TraversalPolicy<Int>.excluding([3]).allowing { from, to in from != 0 || to != 1 }
+        let rules: (Int, Int) -> Bool = { from, to in from != 0 || to != 1 }
         var reads: [Int] = []
         let weight = CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, UInt>.edge { edge in
             reads.append(edge.destination)
             return 1
         }
-        let dijkstra = graph.search(from: 0, using: .dijkstra(weight: weight).applying(rules))
-        let uniform = graph.search(from: 0, using: .uniformCostSearch(weight: weight).applying(rules))
-        let informed = graph.search(from: 0, using: .aStar(weight: weight, heuristic: .uniform(0)).applying(rules))
+        let dijkstra = graph.search(from: 0, using: .dijkstra(weight: weight).excluding([3]).allowing(rules))
+        let uniform = graph.search(from: 0, using: .uniformCostSearch(weight: weight).excluding([3]).allowing(rules))
+        let informed = graph.search(from: 0, using: .aStar(weight: weight, heuristic: .uniform(0)).excluding([3]).allowing(rules))
         #expect(dijkstra.map(\.currentVertex) == [0, 2, 1])
         #expect(uniform.map(\.currentVertex) == [0, 2, 1])
         #expect(informed.map(\.currentVertex) == [0, 2, 1])
@@ -47,14 +47,14 @@ import Testing
 @Test func policyVetoesShortCircuitAndLeaveTheSourceEligible() {
     let graph = InlineGraph(edges: [(0, 1), (0, 2)])
     var checked: [Int] = []
-    let rules = TraversalPolicy<Int>.excluding([0, 1]).allowing { _, to in
+    let rules: (Int, Int) -> Bool = { _, to in
         checked.append(to)
         return true
     }
-    let visits = graph.search(from: 0, using: .dfs().applying(rules).allowingTraversal { _, to in to != 2 })
+    let visits = graph.search(from: 0, using: .dfs().excluding([0, 1]).allowing(rules).allowingTraversal { _, to in to != 2 })
     #expect(visits.map(\.currentVertex) == [0])
     #expect(checked == [2])
-    #expect(graph.traverse(from: 0, using: .depthLimitedDFS(maxDepth: 1).excluding([1])).vertices == [0, 2])
+    #expect(graph.traverse(from: 0, using: .dfs().withinDepth(1, revisiting: .whenShallower).excluding([1])).vertices == [0, 2])
     #expect(Set(graph.traverse(from: 0, using: .iterativelyDeepeningDFS(maxDepth: 1).excluding([1])).vertices) == [0, 2])
 }
 
@@ -100,9 +100,6 @@ import Testing
     #expect(discoveries == [0, 1, 2, 2, 3])
     #expect(result.vertices == [0, 1, 2, 3])
     #expect(result.edges.map(\.destination) == [1, 2, 2, 3])
-    let original = graph.traverse(from: 0, using: .depthLimitedDFS(maxDepth: 2))
-    #expect(result.vertices == original.vertices)
-    #expect(result.edges == original.edges)
 }
 
 @Test func boundedDFSSearchKeepsVisitSnapshotsAndRespectsPolicies() {
@@ -113,10 +110,10 @@ import Testing
     #expect(shared.map { $0.vertices(to: 2, in: graph) } == [[0, 1, 2], [0, 2]])
     #expect(visits.first { $0.currentVertex == 3 }?.vertices(to: 3, in: graph) == [0, 2, 3])
 
-    let blocked = TraversalPolicy<Int> { from, to in from != 0 || to != 2 }
-    let restricted = graph.search(from: 0, using: .dfs().applying(blocked).withinDepth(2, revisiting: .whenShallower))
+    let blocked: (Int, Int) -> Bool = { from, to in from != 0 || to != 2 }
+    let restricted = graph.search(from: 0, using: .dfs().allowing(blocked).withinDepth(2, revisiting: .whenShallower))
     #expect(restricted.map(\.currentVertex) == [2, 1, 0])
-    let result = graph.traverse(from: 0, using: .dfs().withinDepth(2, revisiting: .whenShallower).applying(blocked))
+    let result = graph.traverse(from: 0, using: .dfs().withinDepth(2, revisiting: .whenShallower).allowing(blocked))
     #expect(result.vertices == [0, 1, 2])
     let zero = graph.traverse(from: 0, using: .dfs().withinDepth(0, revisiting: .whenShallower))
     #expect(zero.vertices == [0])
@@ -147,7 +144,7 @@ import Testing
 
 @Test func boundedDFSKeepsTheTighterLimitAndLastExplicitPolicy() {
     let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4), (1, 5), (5, 6)])
-    let bounded = DFSTraversal<InlineGraph<Int, SimpleEdge<Int>>>(order: .preorder).withinDepth(2, revisiting: .whenShallower)
+    let bounded = DFSOrderedSearch<InlineGraph<Int, SimpleEdge<Int>>>(order: .preorder).withinDepth(2, revisiting: .whenShallower)
     let closed = bounded.withinDepth(5, revisiting: .never)
     #expect(graph.traverse(from: 0, using: closed).vertices == [0, 1, 2, 5])
     #expect(graph.traverse(from: 0, using: bounded.withinDepth(5, revisiting: .whenShallower)).vertices == [0, 1, 2, 5, 3])

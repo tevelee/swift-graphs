@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     import Graphs
     import Testing
     @Test func repairingSearchDefersClosedVerticesAndResumes() throws {
@@ -10,7 +10,7 @@
         }
         let h = Heuristic<WeightedGraph<Int, UInt>, UInt> { v, _ in v == 2 ? 1 : 0 }
         var visits = [Int]()
-        let iterator = graph.solutions(from: 0, to: 3, using: .araStar(weight: .value, heuristic: h, initialInflation: 5)).observing(.vertexExamined) {
+        let iterator = graph.pathSolutions(from: 0, to: 3, using: .araStar(weight: .value, heuristic: h, initialInflation: 5)).observing(.vertexExamined) {
             visits.append($0)
         }
         .makeIterator()
@@ -23,6 +23,6 @@
         #expect(last.path.vertices == [0, 2, 1, 3])
         #expect(visits == [0, 1, 2, 1])
         #expect(iterator.next() == nil)
-        #expect(graph.solutions(from: 0, to: 3, using: .anytimeAStar(weight: .value, heuristic: h, initialInflation: 5)).map(\.cost) == [UInt(11)])
+        #expect(graph.pathSolutions(from: 0, to: 3, using: .anytimeAStar(weight: .value, heuristic: h, initialInflation: 5)).map(\.cost) == [UInt(11)])
     }
 #endif

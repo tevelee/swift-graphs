@@ -80,15 +80,6 @@ public protocol MutableBipartiteGraph: BipartiteGraph, MutableGraph {
 // MARK: - Bipartiteness Checking for IncidenceGraph
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// A compatibility spelling for checking whether ``bipartition()`` succeeds.
-    /// Use `isBipartite(using:)` to select a traversal or observe its progress.
-    ///
-    /// - Returns: `true` if the graph is bipartite, `false` otherwise
-    @inlinable
-    public func isBipartiteSimple() -> Bool {
-        bipartition() != nil
-    }
-
     /// Attempts to partition the graph into two sets, treating each edge as a constraint in either direction.
     /// The first vertex of each weak component starts in the left partition.
     ///

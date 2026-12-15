@@ -123,7 +123,7 @@ import Testing
     @Test func rankedPathObserversComposeInAttachmentOrder() {
         let graph = WeightedGraph<Int, UInt> { (0, 1, 1) }
         var events: [String] = []
-        let strategy = Yen<WeightedGraph<Int, UInt>, UInt>(edgeWeight: .value)
+        let strategy = Yen<WeightedGraph<Int, UInt>, UInt>(weight: .value)
             .observing { _ in events.append("strategy") }
         let paths = graph.allPaths(from: 0, to: 1, using: strategy)
             .observing { _ in events.append("sequence") }

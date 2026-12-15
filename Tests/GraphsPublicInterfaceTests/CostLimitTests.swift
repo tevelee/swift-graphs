@@ -43,14 +43,14 @@ import Testing
             estimates.append(vertex)
             return 50
         }
-        let base = AStarSearch(edgeWeight: weight, heuristic: heuristic, calculateTotalCost: { cost, estimate in Double(cost + estimate) })
+        let base = AStarSearch(weight: weight, heuristic: heuristic, calculateTotalCost: { cost, estimate in Double(cost + estimate) })
         let visits = graph.search(from: 0, using: affordable(base))
         #expect(visits.map(\.currentVertex) == [0, 1, 3])
         #expect(!estimates.contains(2))
         #expect(Set(graph.search(from: 0, using: base).map(\.currentVertex)) == [0, 1, 2, 3])
-        let uniform = graph.search(from: 0, using: affordable(UniformCostSearchAlgorithm(edgeWeight: weight)))
+        let uniform = graph.search(from: 0, using: affordable(UniformCostSearchAlgorithm(weight: weight)))
         #expect(uniform.map(\.currentVertex) == [0, 1, 3])
-        let dijkstra = graph.search(from: 0, using: affordable(DijkstraSearch(edgeWeight: weight)))
+        let dijkstra = graph.search(from: 0, using: affordable(DijkstraSearch(weight: weight)))
         #expect(dijkstra.map(\.currentVertex) == [0, 1, 3])
     }
 
@@ -101,7 +101,7 @@ import Testing
             (0, 3, 1)
             (2, 4, 1)
         }
-        let base = DijkstraShortestPathAlgorithm<WeightedGraph<Int, UInt>, UInt>(weight: .value)
+        let base = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value)
         let limited = base.withinCost(3).excluding([3])
         #expect(graph.shortestDistances(from: 0, using: limited) == [0: 0, 1: 3, 2: 3])
         let paths = graph.shortestPaths(from: 0, using: limited)

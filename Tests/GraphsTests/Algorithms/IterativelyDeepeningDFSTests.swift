@@ -108,7 +108,7 @@ struct IterativelyDeepeningDFSTests {
         var discoveredVertices: [AdjacencyList.VertexDescriptor] = []
         var examinedEdges: [AdjacencyList.EdgeDescriptor] = []
 
-        let algorithm = IterativelyDeepeningDFSTraversal<AdjacencyList>()
+        let algorithm = IterativelyDeepeningDFSSearch<AdjacencyList>()
             .observing(DepthFirstSearch<AdjacencyList>.EventCases.vertexDiscovered) { vertex in
                 discoveredVertices.append(vertex)
             }
@@ -273,7 +273,7 @@ struct IterativelyDeepeningDFSTests {
         graph.addEdge(from: shared, to: leaf)
         graph.addEdge(from: shared, to: root)
 
-        let limited = graph.traverse(from: root, using: .depthLimitedDFS(maxDepth: 2))
+        let limited = graph.traverse(from: root, using: .dfs().withinDepth(2, revisiting: .whenShallower))
         let eager = graph.traverse(from: root, using: .iterativelyDeepeningDFS())
         let lazy = graph.search(from: root, using: .iterativelyDeepeningDFS(maxDepth: 2))
         #expect(limited.vertices == [root, branch, shared, leaf])

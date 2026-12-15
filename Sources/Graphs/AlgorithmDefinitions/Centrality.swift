@@ -112,6 +112,9 @@ public struct CentralityResult<Vertex: Hashable> {
 
 extension CentralityResult: Sendable where Vertex: Sendable {}
 
+#if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+#endif
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Computes centrality using the specified algorithm.
     ///

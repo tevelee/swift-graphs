@@ -12,7 +12,7 @@
         /// incoming flows equals the sum of outgoing flows.
         private func verifyFlowConservation(
             graph: G,
-            result: MinCostFlowResult<G.VertexDescriptor, G.EdgeDescriptor, Double>,
+            result: MinimumCostFlowResult<G.VertexDescriptor, G.EdgeDescriptor, Double>,
             source: G.VertexDescriptor,
             sink: G.VertexDescriptor
         ) {

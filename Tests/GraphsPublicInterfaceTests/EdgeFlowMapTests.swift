@@ -37,8 +37,8 @@
                 #expect(value == full.flowValue)
                 #expect(graph.edges().allSatisfy { loads[$0] == full.flow(through: $0) })
             }
-            check(.dinic(capacityCost: .map(capacities)))
-            check(.fordFulkerson(capacityCost: .map(capacities)))
+            check(.dinic(capacity: .map(capacities)))
+            check(.fordFulkerson(capacity: .map(capacities)))
         }
     }
 #endif

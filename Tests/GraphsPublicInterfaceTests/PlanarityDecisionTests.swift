@@ -14,8 +14,15 @@ struct PlanarityDecisionTests {
             #expect(graph.satisfiesPlanarEdgeBound())
             #expect(graph.isPlanar() == planar)
             #expect(graph.isPlanar(using: .eulerFormula()) == planar)
-            #expect(graph.isPlanar(using: .boyerMyrvold()) == planar)
-            #expect(graph.isPlanar(using: .hopcroftTarjan()) == planar)
         }
     }
+}
+
+@Test func corePlanarityIncludesWitnesses() {
+    let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+    guard case .planar = graph.planarEmbedding() else {
+        Issue.record("Expected an embedding of the triangle")
+        return
+    }
+    #expect(graph.planarDrawing() != nil)
 }

@@ -118,6 +118,20 @@ extension IncidenceGraph {
 
 // MARK: - Default Implementations
 
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Returns every minimum-hop path. Parallel edges count as distinct choices.
+    ///
+    /// The output can be exponential. Use `shortestPathCount` to count ties
+    /// or `shortestPathSequence` to consume paths incrementally.
+    @inlinable
+    public func allShortestPaths(
+        from source: VertexDescriptor,
+        to destination: VertexDescriptor
+    ) -> [Path<VertexDescriptor, EdgeDescriptor>] {
+        allShortestPaths(from: source, to: destination, using: .bfs().recordingAllPredecessors())
+    }
+}
+
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension IncidenceGraph where VertexDescriptor: Hashable {
         /// Finds all shortest paths from source until a condition is met using backtracking Dijkstra's algorithm as the default.

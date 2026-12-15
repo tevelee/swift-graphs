@@ -1,15 +1,6 @@
 #if GRAPHS_USES_TRAITS && !GRAPHS_PATHFINDING
     // MARK: - Shortest paths
 
-    extension DisabledAlgorithm: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Equatable {
-        public func shortestPath(
-            from source: Graph.VertexDescriptor,
-            until condition: @escaping (Graph.VertexDescriptor) -> Bool,
-            in graph: Graph,
-            observation: AlgorithmObservation<Never>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
-    }
-
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm {
         public func withinCost(_ limit: Value) -> Self { disabledTrait() }
@@ -168,18 +159,6 @@
         public static func bidirectionalDijkstra<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func contractionHierarchy<Graph, Weight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func floydWarshall<Graph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func johnson<Graph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func yen<Graph, Weight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
@@ -244,9 +223,6 @@
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         public static func johnson<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func johnson<Graph, Weight>(
-            edgeWeight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
     }
 
@@ -324,22 +300,12 @@
         public static func dijkstra<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func dijkstra<Graph, Weight>(
-            edgeWeight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         public static func aStar<Graph, Weight, HScore>(
             weight: CostDefinition<Graph, Weight>,
             heuristic: Heuristic<Graph, HScore>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func aStar<Graph, Weight, HScore>(
-            edgeWeight: CostDefinition<Graph, Weight>,
-            heuristic: Heuristic<Graph, HScore>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         public static func uniformCostSearch<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func uniformCostSearch<Graph, Weight>(
-            edgeWeight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
     }
 
@@ -347,6 +313,12 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where VertexDescriptor: Hashable {
+        public func shortestDistance<W: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, W>
+        ) -> W.Distance? { disabledTrait() }
+
         public func shortestPath<Weight>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,

@@ -4,13 +4,10 @@ extension TraversalAlgorithm {
     /// Visits vertices depth first in the requested order.
     @_disfavoredOverload
     @inlinable
-    public static func dfs<Graph>(order: DFSOrder<Graph> = .preorder) -> Self where Self == DFSTraversal<Graph> {
+    public static func dfs<Graph>(order: DFSOrder<Graph> = .preorder) -> Self where Self == DFSOrderedSearch<Graph> {
         .init(order: order)
     }
 }
-
-/// Compatibility name for the same strategy used by lazy searches.
-public typealias DFSTraversal<Graph: IncidenceGraph> = DFSOrderedSearch<Graph> where Graph.VertexDescriptor: Hashable
 
 extension DFSOrderedSearch: TraversalAlgorithm {
     /// Collects vertices in the configured order, keeping the first occurrence on reopening.
@@ -32,10 +29,16 @@ extension DFSOrderedSearch: TraversalAlgorithm {
                 if case .edgeExamined(let edge) = event { edges.append(edge) }
             }
         }
-        let buffer = SharedBuffer<Graph.VertexDescriptor>()
-        var iterator = base.orderedIterator(from: source, in: graph, order: order, buffer: buffer, observation: collector.followed(by: observation))
+        var emitted: [Graph.VertexDescriptor] = []
+        var iterator = base.orderedIterator(
+            from: source,
+            in: graph,
+            order: order,
+            emit: { emitted.append($0) },
+            observation: collector.followed(by: observation)
+        )
         while iterator.advance() != nil {}
-        let vertices = reopens ? Array(OrderedSet(buffer.elements)) : buffer.elements
+        let vertices = reopens ? Array(OrderedSet(emitted)) : emitted
         return TraversalResult(vertices: vertices, edges: edges)
     }
 }

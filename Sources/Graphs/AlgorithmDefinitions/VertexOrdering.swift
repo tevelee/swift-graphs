@@ -61,6 +61,9 @@ public struct VertexOrdering<Vertex: Hashable> {
 }
 
 /// Extension to add ordering capabilities to graphs
+#if GRAPHS_USES_TRAITS && !GRAPHS_ANALYSIS
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+#endif
 extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
     /// Order the vertices of this graph using the specified algorithm.
     ///
@@ -91,15 +94,6 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
         @inlinable
         public func orderVertices() -> VertexOrdering<VertexDescriptor> {
             orderVertices(using: .smallestLastVertex())
-        }
-
-        /// Orders vertices using Reverse Cuthill-McKee algorithm for bandwidth reduction.
-        /// This is particularly effective for reducing matrix bandwidth.
-        ///
-        /// - Returns: A vertex ordering containing the ordered vertices
-        @inlinable
-        public func orderVerticesForBandwidthReduction() -> VertexOrdering<VertexDescriptor> {
-            orderVertices(using: .reverseCuthillMcKee())
         }
     }
 #endif

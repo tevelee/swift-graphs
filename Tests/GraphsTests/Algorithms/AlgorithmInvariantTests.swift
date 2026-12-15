@@ -122,7 +122,7 @@ struct AlgorithmInvariantTests {
 
                 for v in [a, b, c, d, isolated] {
                     let bfsDist = bfsResult?.depth(of: v) ?? .unreachable
-                    let dijkstraDist = dijkstraResult?.distance(of: v) ?? Cost<Double>.infinite
+                    let dijkstraDist = dijkstraResult?.distance(to: v) ?? Cost<Double>.infinite
 
                     // Reachability must agree
                     let bfsReachable = bfsDist != .unreachable
@@ -175,9 +175,9 @@ struct AlgorithmInvariantTests {
                 // Dijkstra from b: d(b,c) = 1
                 let fromB = Dijkstra(on: graph, from: b, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
 
-                let dAB: Cost<Double> = fromA?.distance(of: b) ?? .infinite
-                let dBC: Cost<Double> = fromB?.distance(of: c) ?? .infinite
-                let dAC: Cost<Double> = fromA?.distance(of: c) ?? .infinite
+                let dAB: Cost<Double> = fromA?.distance(to: b) ?? .infinite
+                let dBC: Cost<Double> = fromB?.distance(to: c) ?? .infinite
+                let dAC: Cost<Double> = fromA?.distance(to: c) ?? .infinite
 
                 // Core invariant
                 #expect(

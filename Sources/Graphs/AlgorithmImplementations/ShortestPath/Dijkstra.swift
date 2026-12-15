@@ -217,7 +217,7 @@
     extension Dijkstra.Result {
         @inlinable
         public func currentDistance() -> Weight {
-            switch distance(of: currentVertex) {
+            switch distance(to: currentVertex) {
                 case .finite(let value):
                     return value
                 case .infinite:
@@ -227,7 +227,7 @@
         }
 
         @inlinable
-        public func distance(of vertex: Vertex) -> Cost<Weight> {
+        public func distance(to vertex: Vertex) -> Cost<Weight> {
             snapshot.distance(to: vertex, property: distanceProperty)
         }
 

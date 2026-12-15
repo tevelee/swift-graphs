@@ -39,7 +39,7 @@ extension Fixture {
                     : graph.centrality(using: .pageRank(maxIterations: 500, tolerance: 1e-10))
                 return vertices.map { result.values[$0] }
             case ("ordering", "smallestLast"), ("ordering", "reverseCuthillMcKee"):
-                let result = strategy == "smallestLast" ? undirected.orderVertices() : undirected.orderVerticesForBandwidthReduction()
+                let result = strategy == "smallestLast" ? undirected.orderVertices() : undirected.orderVertices(using: .reverseCuthillMcKee())
                 return result.orderedVertices.map(vertex)
             case ("euler", "path"): return graph.eulerianPath().map(route)
             case ("euler", "cycle"): return graph.eulerianCycle().map(route)

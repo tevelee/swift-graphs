@@ -62,7 +62,7 @@
         ) -> MaxFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
     }
 
-    extension DisabledAlgorithm: MinCostFlowAlgorithm
+    extension DisabledAlgorithm: MinimumCostFlowAlgorithm
     where
         Graph: IncidenceGraph & EdgeListGraph & VertexListGraph,
         Graph.VertexDescriptor: Hashable,
@@ -75,7 +75,7 @@
             demand: Value?,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> MinCostFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
+        ) -> MinimumCostFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
@@ -83,25 +83,16 @@
         public static func dinic<Graph, Flow>(
             capacity: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
-        public static func dinic<Graph, Flow>(
-            capacityCost: CostDefinition<Graph, Flow>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
         public static func edmondsKarp<Graph, Flow>(
             capacity: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
-        public static func edmondsKarp<Graph, Flow>(
-            capacityCost: CostDefinition<Graph, Flow>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
         public static func fordFulkerson<Graph, Flow>(
             capacity: CostDefinition<Graph, Flow>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
-        public static func fordFulkerson<Graph, Flow>(
-            capacityCost: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
-    extension MinCostFlowAlgorithm {
+    extension MinimumCostFlowAlgorithm {
         public static func successiveShortestPaths<Graph, Value>(
             capacity: CostDefinition<Graph, Value>,
             unitCost: CostDefinition<Graph, Value>
@@ -122,7 +113,7 @@
             capacity: CostDefinition<Self, Value>,
             unitCost: CostDefinition<Self, Value>,
             demand: Value? = nil
-        ) -> MinCostFlowResult<VertexDescriptor, EdgeDescriptor, Value> { disabledTrait() }
+        ) -> MinimumCostFlowResult<VertexDescriptor, EdgeDescriptor, Value> { disabledTrait() }
 
         public func minimumCut<Weight: Numeric & Comparable>(
             weight: CostDefinition<Self, Weight>

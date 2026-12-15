@@ -406,7 +406,7 @@ struct CancellationTests {
         @Test(arguments: 1 ..< 60) func adjustedWeightsAreNotUsedAfterACancellation(limit: Int) async {
             func run<Graph: VertexListGraph & IncidenceGraph>(on graph: Graph) where Graph.VertexDescriptor == Int {
                 let weight = CostDefinition<Graph, Int> { edge, graph in (graph.destination(of: edge) ?? 0) % 3 - 2 }
-                _ = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight))
+                _ = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
             }
             let edges = (0 ..< 8).flatMap { source in ((source + 1) ..< 9).filter { $0 < 8 }.map { (source, $0) } }
             await Task {
@@ -422,7 +422,7 @@ struct CancellationTests {
         @Test func aCancelledPreparationIsNotReused() async throws {
             /// The tasks below run one after another, so sharing the algorithm between them is safe.
             struct Shared: @unchecked Sendable {
-                let algorithm = ContractionHierarchyAlgorithm<CancellableGraph, Nonnegative<Double>>.contractionHierarchy(weight: .nonnegative(.uniform(1)))
+                let algorithm = ContractionHierarchyAlgorithm<CancellableGraph, Nonnegative<Double>>(weight: .nonnegative(.uniform(1)))
             }
             let shared = Shared()
             let edges = (0 ..< 20).map { ($0, ($0 + 1) % 20) }
@@ -456,7 +456,7 @@ struct CancellationTests {
         let one = CostDefinition<CancellableGraph, Double>.uniform(1)
         return [
             ("floydWarshall", { graph, step in _ = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: one).observing { _ in step() }) }),
-            ("johnson", { graph, step in _ = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: one).observing { _ in step() }) }),
+            ("johnson", { graph, step in _ = graph.shortestPathsForAllPairs(using: .johnson(weight: one).observing { _ in step() }) }),
             ("blossom", { graph, step in _ = graph.maximumMatching(using: .blossom().observing { _ in step() }) }),
             ("stoerWagner", { graph, step in _ = graph.minimumCut(using: .stoerWagner(weight: one).observing { _ in step() }) }),
             ("dsatur", { graph, step in _ = graph.colorGraph(using: .dsatur().observing { _ in step() }) }),
@@ -467,7 +467,7 @@ struct CancellationTests {
             ("eigenvector", { graph, step in _ = graph.centrality(using: .eigenvector(tolerance: 0).observing { _ in step() }) }),
             ("bronKerbosch", { graph, step in _ = graph.findCliques(using: .bronKerbosch().observing { _ in step() }) }),
             ("vf2", { graph, step in _ = graph.findIsomorphism(to: graph, using: .vf2().observing { _ in step() }) }),
-            ("edmondsKarp", { graph, step in _ = graph.maximumFlow(from: 0, to: 30, using: .edmondsKarp(capacityCost: one).observing { _ in step() }) }),
+            ("edmondsKarp", { graph, step in _ = graph.maximumFlow(from: 0, to: 30, using: .edmondsKarp(capacity: one).observing { _ in step() }) }),
             ("boruvka", { graph, step in _ = graph.minimumSpanningTree(using: .boruvka(weight: one).observing { _ in step() }) }),
             (
                 "kShortestPaths",
@@ -480,7 +480,7 @@ struct CancellationTests {
                         step()
                         return 1
                     }
-                    _ = graph.shortestPath(from: 0, to: 30, using: .contractionHierarchy(weight: .nonnegative(counted)))
+                    _ = graph.shortestPath(from: 0, to: 30, using: ContractionHierarchyAlgorithm(weight: .nonnegative(counted)))
                 }
             ),
         ]
@@ -491,32 +491,38 @@ struct CancellationTests {
     where Graph.VertexDescriptor == Int, Graph.EdgeDescriptor: Hashable {
         let one = CostDefinition<Graph, Int>.uniform(1)
         let real = CostDefinition<Graph, Double>.uniform(1)
-        return [
+        #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
+            let routing: [NamedAlgorithm<Graph>] = [
+                .init(name: "ARA*") { _ = Array($0.pathSolutions(from: 0, to: 5, using: .araStar(weight: .unit, heuristic: .uniform(0)))) },
+                .init(name: "LPA*") { _ = $0.planner(from: 0, to: 5, using: .lpaStar(weight: .unit)).path() },
+                .init(name: "selected landmarks") { _ = $0.landmarks(count: 2, weight: .unit) },
+                .init(name: "timetable") { _ = $0.earliestArrival(from: 0, to: 5, using: .timeDependentDijkstra(departingAt: 0) { _, time in time + 1 }) },
+                .init(name: "CBS") { _ = $0.agentSchedules(for: [(0, 5)], using: .conflictBasedSearch(maximumSteps: 5)) },
+                .init(name: "D* Lite") { _ = $0.planner(from: 0, to: 5, using: .dStarLite(weight: .unit)).path() },
+                .init(name: "ALT") { _ = $0.landmarks([0, 5], weight: .unit) },
+                .init(name: "anytime A*") { _ = Array($0.pathSolutions(from: 0, to: 5, using: .anytimeAStar(weight: .unit, heuristic: .uniform(0)))) },
+                .init(name: "Pareto") { _ = Array($0.paretoPaths(from: 0, to: 5, using: .multiObjectiveDijkstra(minimizing: .unit, .unit))) },
+            ]
+        #else
+            let routing: [NamedAlgorithm<Graph>] = []
+        #endif
+        let common: [NamedAlgorithm<Graph>] = [
             .init(name: "bfs") { _ = $0.traverse(from: 0, using: .bfs()) },
             .init(name: "dfs") { _ = $0.traverse(from: 0, using: .dfs()) },
             .init(name: "search") { _ = Array($0.search(from: 0, using: .bfs())) },
             .init(name: "dijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .dijkstra(weight: .nonnegative(one))) },
             .init(name: "IDA*") { _ = $0.shortestPath(from: 0, to: 5, using: .idaStar(weight: .unit, heuristic: .uniform(0))) },
-            .init(name: "ARA*") { _ = Array($0.solutions(from: 0, to: 5, using: .araStar(weight: .unit, heuristic: .uniform(0)))) },
-            .init(name: "LPA*") { _ = $0.planner(from: 0, to: 5, using: .lpaStar(weight: .unit)).path() },
-            .init(name: "selected landmarks") { _ = $0.landmarks(count: 2, weight: .unit) },
-            .init(name: "timetable") { _ = $0.earliestArrival(from: 0, to: 5, using: .timeDependentDijkstra(departingAt: 0) { _, time in time + 1 }) },
-            .init(name: "CBS") { _ = $0.routes(for: [(0, 5)], using: .conflictBasedSearch(maximumSteps: 5)) },
             .init(name: "bidirectionalBFS") { _ = $0.shortestPath(from: 0, to: 5, using: .bidirectionalBFS()) },
             .init(name: "widest") { _ = $0.shortestPath(from: 0, to: 5, using: .widest(weight: one)) },
             .init(name: "minimax") { _ = $0.shortestPath(from: 0, to: 5, using: .minimax(weight: one)) },
-            .init(name: "D* Lite") { _ = $0.planner(from: 0, to: 5, using: .dStarLite(weight: .unit)).path() },
-            .init(name: "ALT") { _ = $0.landmarks([0, 5], weight: .unit) },
             .init(name: "flowField") { _ = $0.flowField(toward: [4, 5], using: .bfs()).nextStep(from: 0) },
             .init(name: "predecessorSubgraph") {
                 _ = $0.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors()).predecessorSubgraph(to: 5, in: $0)
             },
-            .init(name: "anytime A*") { _ = Array($0.solutions(from: 0, to: 5, using: .anytimeAStar(weight: .unit, heuristic: .uniform(0)))) },
-            .init(name: "Pareto") { _ = Array($0.paretoPaths(from: 0, to: 5, using: .multiObjectiveDijkstra(minimizing: .unit, .unit))) },
             .init(name: "bidirectionalDijkstra") { _ = $0.shortestPath(from: 0, to: 5, using: .bidirectionalDijkstra(weight: .nonnegative(real))) },
             .init(name: "aStar") { _ = $0.shortestPath(from: 0, to: 5, using: .aStar(weight: .nonnegative(one), heuristic: .uniform(0))) },
             .init(name: "contractionHierarchy") {
-                _ = $0.shortestPath(from: 0, to: 5, using: .contractionHierarchy(weight: .nonnegative(real), vertexRank: { $0 }))
+                _ = $0.shortestPath(from: 0, to: 5, using: ContractionHierarchyAlgorithm(weight: .nonnegative(real), vertexRank: { $0 }))
             },
             .init(name: "shortestPaths bellmanFord") { _ = $0.shortestPaths(from: 0, using: .bellmanFord(weight: one)) },
             .init(name: "shortestPaths spfa") { _ = $0.shortestPaths(from: 0, using: .spfa(weight: one)) },
@@ -528,7 +534,7 @@ struct CancellationTests {
             .init(name: "allShortestPaths") { _ = $0.allShortestPaths(from: 0, to: 5, using: .backtrackingDijkstra(weight: .nonnegative(real))) },
             .init(name: "kShortestPaths") { _ = $0.kShortestPaths(from: 0, to: 5, k: 4, using: .yen(weight: .nonnegative(real))) },
             .init(name: "floydWarshall") { _ = $0.shortestPathsForAllPairs(using: .floydWarshall(weight: one)) },
-            .init(name: "johnson") { _ = $0.shortestPathsForAllPairs(using: .johnson(edgeWeight: real)) },
+            .init(name: "johnson") { _ = $0.shortestPathsForAllPairs(using: .johnson(weight: real)) },
             .init(name: "topologicalSort kahn") { _ = $0.topologicalSort(using: .kahn()) },
             .init(name: "topologicalSort dfs") { _ = $0.topologicalSort(using: .dfs()) },
             .init(name: "topologicalGenerations") { _ = $0.topologicalGenerations() },
@@ -553,9 +559,9 @@ struct CancellationTests {
             .init(name: "kruskal") { _ = $0.minimumSpanningTree(using: .kruskal(weight: one)) },
             .init(name: "prim") { _ = $0.minimumSpanningTree(using: .prim(weight: one)) },
             .init(name: "boruvka") { _ = $0.minimumSpanningTree(using: .boruvka(weight: one)) },
-            .init(name: "fordFulkerson") { _ = $0.maximumFlow(from: 0, to: 5, using: .fordFulkerson(capacityCost: one)) },
-            .init(name: "edmondsKarp") { _ = $0.maximumFlow(from: 0, to: 5, using: .edmondsKarp(capacityCost: one)) },
-            .init(name: "dinic") { _ = $0.maximumFlow(from: 0, to: 5, using: .dinic(capacityCost: one)) },
+            .init(name: "fordFulkerson") { _ = $0.maximumFlow(from: 0, to: 5, using: .fordFulkerson(capacity: one)) },
+            .init(name: "edmondsKarp") { _ = $0.maximumFlow(from: 0, to: 5, using: .edmondsKarp(capacity: one)) },
+            .init(name: "dinic") { _ = $0.maximumFlow(from: 0, to: 5, using: .dinic(capacity: one)) },
             .init(name: "minimumCostFlow") { _ = $0.minimumCostFlow(from: 0, to: 5, using: .successiveShortestPaths(capacity: one, unitCost: one)) },
             .init(name: "stoerWagner") { _ = $0.minimumCut(using: .stoerWagner(weight: one)) },
             .init(name: "colorGraph greedy") { _ = $0.colorGraph(using: .greedy()) },
@@ -572,7 +578,6 @@ struct CancellationTests {
             .init(name: "hamiltonianPath heuristic") { _ = $0.hamiltonianPath(using: .heuristic()) },
             .init(name: "hamiltonianCycle heuristic") { _ = $0.hamiltonianCycle(using: .heuristic()) },
             .init(name: "isBipartite") { _ = $0.isBipartite() },
-            .init(name: "isBipartiteSimple") { _ = $0.isBipartiteSimple() },
             .init(name: "isConnected") { _ = $0.isConnected() },
             .init(name: "isCyclic") { _ = $0.isCyclic() },
             .init(name: "isTree") { _ = $0.isTree() },
@@ -581,7 +586,6 @@ struct CancellationTests {
             .init(name: "satisfiesDirac") { _ = $0.satisfiesDirac() },
             .init(name: "satisfiesOre") { _ = $0.satisfiesOre() },
             .init(name: "isPlanar leftRight") { _ = $0.isPlanar(using: .leftRight()) },
-            .init(name: "isPlanar boyerMyrvold") { _ = $0.isPlanar(using: .boyerMyrvold()) },
             .init(name: "isPlanar eulerFormula") { _ = $0.isPlanar(using: .eulerFormula()) },
             .init(name: "planarEmbedding") { _ = $0.planarEmbedding(using: .leftRight()) },
             .init(name: "planarDrawing") { _ = $0.planarDrawing(using: .chrobakPayne()) },
@@ -596,10 +600,11 @@ struct CancellationTests {
             .init(name: "weisfeilerLehman") { _ = $0.isIsomorphic(to: $0, using: .weisfeilerLehman()) },
             .init(name: "snapshot") { _ = $0.snapshot() },
         ]
+        return common + routing
     }
 #endif
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     @Test func cancelledLandmarkBuildStopsReadingDuplicateInputs() async {
         await Task {
             let graph = WeightedGraph<Int, UInt> { (0, 1, 1) }
@@ -624,7 +629,7 @@ struct CancellationTests {
             var agents = [Int]()
             #expect(throws: CancellationError.self) {
                 try graph.withTaskCancellation { view in
-                    _ = view.routes(
+                    _ = view.agentSchedules(
                         for: [(0, 0), (1, 1)],
                         using: .conflictBasedSearch(maximumSteps: 1).observing { event in
                             switch event {
@@ -638,7 +643,9 @@ struct CancellationTests {
             #expect(agents == [0])
         }.value
     }
+#endif
 
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Test func cancelledBidirectionalLayerStopsPublishingVisits() async {
         await Task {
             let graph = WeightedGraph<Int, UInt> {

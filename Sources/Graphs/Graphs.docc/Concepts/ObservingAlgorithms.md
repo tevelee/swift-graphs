@@ -107,9 +107,11 @@ Run `swift run SearchLimits` to apply the same road closure to three searches. T
 
 @Snippet(path: "Graphs/Snippets/SearchLimits")
 
-Use `.excluding(["Bridge"])` directly for a single search. Chain rules in evaluation order. For example, `.excluding(["Bridge"]).allowing { from, to in … }` checks the destination first. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. Dijkstra, uniform-cost search and A* check endpoint policies before evaluating an edge weight. Observers see rejected candidates as unrelaxed edges.
+Use `.excluding(["Bridge"])` directly for a single search. Chain rules in evaluation order. For example, `.excluding(["Bridge"]).allowing { from, to in … }` checks the destination first. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. In BFS, that rule selects a ``ContextualBFSSearch``. You can still observe visits, ask for a single path or save a predecessor tree. To count paths or retain all tied predecessors, use endpoint rules, `withinHops` or a graph filtered by edge.
 
-Uniform-cost search examines edges into settled vertices but skips their policy checks, weight reads and relaxation events. Use `.uniformCostSearch(weight: cost)` or call `skippingSettledDestinations()` on a configured Dijkstra strategy to keep its limits and endpoint rules.
+Dijkstra, uniform-cost search and A* check endpoint policies before evaluating an edge weight. Observers see rejected candidates as unrelaxed edges.
+
+Uniform-cost search examines edges into settled vertices but skips their policy checks, weight reads and relaxation events. Use `.dijkstra(weight: cost).skippingSettledDestinations()` to select this behavior. Calling `skippingSettledDestinations()` on a configured Dijkstra strategy preserves its limits and endpoint rules.
 
 ### Choose a limit
 
@@ -124,7 +126,7 @@ Uniform-cost search examines edges into settled vertices but skips their policy 
 
 By default, DFS keeps finished vertices closed. With ``DFSRevisitPolicy/whenShallower``, a shorter route reopens a finished vertex. Observers see each discovery, and `search` with `.dfs()` yields a snapshot each time the vertex finishes. Earlier snapshots retain their paths. Ordered searches and traversals list the vertex once, at its first occurrence in the requested order.
 
-Ordinary DFS traversal returns every examined edge. With `.whenShallower`, it returns the tree edges used to discover or reopen vertices. The preorder traversal `.dfs().withinDepth(3, revisiting: .whenShallower)` gives the same result as `.depthLimitedDFS(maxDepth: 3)`. Repeated depth limits keep the smallest bound and the last explicit revisit policy.
+Ordinary DFS traversal returns every examined edge. With `.whenShallower`, it returns the tree edges used to discover or reopen vertices. Repeated depth limits keep the smallest bound and the last explicit revisit policy.
 
 A BFS discovery limit lets the existing queue drain. An expansion limit can leave discovered vertices unexamined. DFS examines vertices on discovery, so its two budgets coincide. Reopened vertices consume another expansion.
 

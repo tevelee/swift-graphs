@@ -54,17 +54,13 @@
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        public func weakComponents() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
-        public func strongComponents() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
+        public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
+        public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
         public func readyGenerations() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
         public func connectedComponents() -> ConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
         public func topologicalSort() -> TopologicalSortResult<VertexDescriptor> { disabledTrait() }
         public func topologicalGenerations(using algorithm: some TopologicalSortAlgorithm<Self>) -> [[VertexDescriptor]]? { disabledTrait() }
-        public func topologicalGenerationsResult(using algorithm: some TopologicalSortAlgorithm<Self>) -> TopologicalGenerationsResult<VertexDescriptor> {
-            disabledTrait()
-        }
         public func topologicalGenerations() -> [[VertexDescriptor]]? { disabledTrait() }
-        public func topologicalGenerationsResult() -> TopologicalGenerationsResult<VertexDescriptor> { disabledTrait() }
         public func findCycle() -> Path<VertexDescriptor, EdgeDescriptor>? { disabledTrait() }
         public func condensation(
             using algorithm: some StronglyConnectedComponentsAlgorithm<Self>
@@ -104,17 +100,6 @@
 #endif
 
 #if GRAPHS_USES_TRAITS && !GRAPHS_CONNECTIVITY
-    #if GRAPHS_PATHFINDING
-        extension DisabledAlgorithm: ShortestPathAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
-            public func shortestPath(
-                from source: Graph.VertexDescriptor,
-                to destination: Graph.VertexDescriptor,
-                in graph: Graph,
-                observation: AlgorithmObservation<Never>?
-            ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
-        }
-    #endif
-
     extension DisabledAlgorithm: LongestPathAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
         public func longestPath(
             from source: Graph.VertexDescriptor,

@@ -23,7 +23,7 @@ extension BreadthFirstSearch.Result: SettledVisit {
     /// Root of this breadth-first search.
     public var origin: Vertex { source }
     /// Minimum number of allowed steps.
-    public var settledDistance: UInt { depth() }
+    public var settledDistance: Int { Int(depth()) }
     /// Tree edge into the current vertex.
     public var settledPredecessor: Edge? { predecessorEdge(of: currentVertex) }
 
@@ -174,15 +174,23 @@ extension SettledSearch where SearchedGraph: VertexListGraph {
     /// Saves only final visits. Vertices beyond a budget retain infinite distances.
     func savedPaths<Weight: AdditiveArithmetic & Comparable>(
         from source: Element.Vertex,
-        distance: (Element.SettledDistance) -> Weight
+        distance: (Element.SettledDistance) -> Weight,
+        exhausted: (Iterator) -> Bool = { _ in true }
     ) -> SingleSourceShortestPaths<Element.Vertex, Element.Edge, Weight> {
         var distances = Dictionary(uniqueKeysWithValues: searchedGraph.vertices().lazy.map { ($0, Cost<Weight>.infinite) })
         var predecessors: [Element.Vertex: Element.Edge?] = [:]
-        for visit in self {
+        var iterator = makeIterator()
+        while let visit = iterator.next() {
             distances[visit.currentVertex] = .finite(distance(visit.settledDistance))
             predecessors[visit.currentVertex] = visit.settledPredecessor
         }
-        return .init(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: false)
+        return .init(
+            source: source,
+            distances: distances,
+            predecessors: predecessors,
+            hasNegativeCycle: false,
+            isComplete: !searchedGraph.hasRunOut && exhausted(iterator)
+        )
     }
 }
 

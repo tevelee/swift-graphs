@@ -9,7 +9,7 @@
                 builds.addEdge(from: first, to: then, value: 0)
             }
             #expect(builds.topologicalGenerations() == [["Log"], ["Core"], ["Net", "UI"], ["App"]])
-            #expect(builds.topologicalGenerationsResult() == .generations([["Log"], ["Core"], ["Net", "UI"], ["App"]]))
+            #expect(builds.topologicalSort(using: .kahn()).generationsResult(in: builds) == .generations([["Log"], ["Core"], ["Net", "UI"], ["App"]]))
             #expect(builds.reversed().topologicalGenerations() == [["App"], ["Net", "UI"], ["Core"], ["Log"]])
         }
 
@@ -47,17 +47,18 @@
 
         @Test func generationsDistinguishEmptyWorkFromABlockingCycle() {
             let empty = InlineGraph<String, SimpleEdge<String>>()
-            #expect(empty.topologicalGenerationsResult() == .generations([]))
+            #expect(empty.topologicalSort(using: .kahn()).generationsResult(in: empty) == .generations([]))
 
             let graph = InlineGraph(edges: [("Core", "UI"), ("UI", "Core"), ("UI", "App")])
             let cycle = graph.topologicalSort(using: .kahn()).cycleVertices
             #expect(Set(cycle) == ["Core", "UI"])
-            #expect(graph.topologicalGenerationsResult() == .cycle(cycle))
+            #expect(graph.topologicalSort(using: .kahn()).generationsResult(in: graph) == .cycle(cycle))
             #expect(graph.topologicalGenerations() == nil)
             let order = graph.topologicalSort(using: .dfs())
             #expect(order.generationsResult(in: graph) == .cycle(order.cycleVertices))
             #expect(order.transitiveReduction(in: graph) == nil)
-            #expect(InlineGraph(edges: [(1, 1)]).topologicalGenerationsResult() == .cycle([1]))
+            let loop = InlineGraph(edges: [(1, 1)])
+            #expect(loop.topologicalSort(using: .kahn()).generationsResult(in: loop) == .cycle([1]))
         }
     }
 #endif

@@ -16,7 +16,7 @@ struct DepthLimitedSearchTests {
         graph.addEdge(from: a, to: x)
         graph.addEdge(from: b, to: y)
 
-        let result = graph.traverse(from: root, using: .depthLimitedDFS(maxDepth: 1))
+        let result = graph.traverse(from: root, using: .dfs().withinDepth(1, revisiting: .whenShallower))
 
         // Only root and its immediate children should be discovered; deeper nodes pruned
         #expect(result.vertices == [root, a, b])
@@ -31,7 +31,7 @@ struct DepthLimitedSearchTests {
         graph.addEdge(from: root, to: a)
         graph.addEdge(from: root, to: b)
 
-        let result = graph.traverse(from: root, using: .depthLimitedDFS(maxDepth: 0))
+        let result = graph.traverse(from: root, using: .dfs().withinDepth(0, revisiting: .whenShallower))
 
         #expect(result.vertices == [root])
         #expect(result.edges.isEmpty)
@@ -48,7 +48,7 @@ struct DepthLimitedSearchTests {
         graph.addEdge(from: b, to: c)
 
         // Limit larger than graph depth should visit everything reachable
-        let result = graph.traverse(from: root, using: .depthLimitedDFS(maxDepth: 100))
+        let result = graph.traverse(from: root, using: .dfs().withinDepth(100, revisiting: .whenShallower))
 
         #expect(result.vertices.count == 4, "Large depth limit should visit all reachable vertices")
         #expect(Set(result.vertices) == Set([root, a, b, c]))
@@ -61,7 +61,7 @@ struct DepthLimitedSearchTests {
         graph.addEdge(from: a, to: a)  // self-loop
         graph.addEdge(from: a, to: b)
 
-        let result = graph.traverse(from: a, using: .depthLimitedDFS(maxDepth: 5))
+        let result = graph.traverse(from: a, using: .dfs().withinDepth(5, revisiting: .whenShallower))
 
         #expect(result.vertices.count == 2, "Self-loop must not cause infinite traversal")
         #expect(Set(result.vertices) == Set([a, b]))
@@ -83,7 +83,7 @@ struct DepthLimitedSearchTests {
             graph.addEdge(from: l1, to: l2)
             graph.addEdge(from: l2, to: l3)
 
-            let result = graph.traverse(from: root, using: .depthLimitedDFS(maxDepth: 2))
+            let result = graph.traverse(from: root, using: .dfs().withinDepth(2, revisiting: .whenShallower))
             #expect(result.vertices.count == 3, "[\(backend)] depth-2 limit visits root, l1, l2 but not l3")
             #expect(!result.vertices.contains(l3), "[\(backend)] l3 at depth 3 must be pruned")
         }
@@ -101,7 +101,7 @@ struct DepthLimitedSearchTests {
 
     // MARK: - Observation Support
 
-    /// `DepthLimitedDFSTraversal` delegates to DFS internally and forwards its observation.
+    /// Bounded DFS forwards its observation.
     /// Two composed observation groups must each receive `vertexDiscovered` for every vertex
     /// reached within the depth limit and `treeEdgeTraversed` for every tree edge traversed.
     @Test func composedObservationsReceiveAllEvents() {
@@ -118,7 +118,7 @@ struct DepthLimitedSearchTests {
         var treeEdges2 = 0
 
         typealias Cases = DepthFirstSearch<AdjacencyList>.EventCases
-        let observed = DepthLimitedDFSTraversal<AdjacencyList>(maxDepth: 10)
+        let observed = DFSOrderedSearch<AdjacencyList>(order: .preorder).withinDepth(10, revisiting: .whenShallower)
             .observing(Cases.vertexDiscovered) { _ in discovered1 += 1 }
             .observing(Cases.treeEdgeTraversed) { _ in treeEdges1 += 1 }
             .observing(Cases.vertexDiscovered) { _ in discovered2 += 1 }

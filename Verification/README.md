@@ -262,3 +262,15 @@ Discovery first tries simpler weights, capacities, parameters and ranks while pr
 Local discoveries go in `results/`. CI caches replayable discoveries. The job summary shows the case results and links to the `graph-verification` artifact. The artifact includes the full report, both JUnit files (verifier tests and algorithm checks), checked-in suites, and replay records when those outputs are available. If the job summary exceeds the size budget, it keeps the totals, seed and leading failures. A reviewed case can be copied into `Corpus/` for permanent replay independent of cache or artifact retention. Passing corpus cases remain regression tests after a fix.
 
 Run the verifier’s tests with `swift test --package-path Verification` from the repository root. The regular library suite still runs with `swift test` and `swift test --enable-all-traits`.
+
+## Check public API restrictions
+
+After building Graphs, run [check-public-api](check-public-api) from the repository root. The script forwards its arguments to `swiftc -typecheck` so you can select the built module and its dependencies.
+
+```sh
+Verification/check-public-api -I .build/debug/Modules -I .build/checkouts/swift-numerics/Sources/_NumericsShims/include
+```
+
+Each `check_client` call supplies a shared setup, a client that must compile and one or more expressions that must each fail to compile in isolation. Keep the successful client close to the rejected expressions so it exercises the same imports, declarations and graph types.
+
+For a default build, prefix the command with `CHECK_DEFAULT_TRAITS=1` to check that custom strategies can still use their protocols directly and that unavailable graph operations name their required traits.

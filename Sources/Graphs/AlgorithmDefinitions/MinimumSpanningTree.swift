@@ -94,6 +94,9 @@ where Base: MinimumSpanningTreeAlgorithm {
     }
 }
 
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
 extension IncidenceGraph {
     /// Computes the minimum spanning tree using the specified algorithm.
     /// For disconnected graphs, the built-in algorithms return a minimum spanning forest.

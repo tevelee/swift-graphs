@@ -1,3 +1,5 @@
+import DequeModule
+
 extension SearchAlgorithm {
     /// Creates a depth-first search algorithm with a specific order.
     ///
@@ -49,13 +51,12 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
         observation: AlgorithmObservation<Event>?
     ) -> AnySequence<Graph.VertexDescriptor> {
         AnySequence {
-            let buffer = SharedBuffer<Graph.VertexDescriptor>()
-            var iterator = base.orderedIterator(from: source, in: graph, order: order, buffer: buffer, observation: observation)
+            var pending = Deque<Graph.VertexDescriptor>()
+            var iterator = base.orderedIterator(from: source, in: graph, order: order, emit: { pending.append($0) }, observation: observation)
             var emitted: Set<Graph.VertexDescriptor>? = base.reopeningDepth == nil ? nil : []
             return AnyIterator {
                 while true {
-                    while !buffer.elements.isEmpty {
-                        let vertex = buffer.elements.removeFirst()
+                    while let vertex = pending.popFirst() {
                         if emitted?.insert(vertex).inserted ?? true { return vertex }
                     }
                     guard iterator.advance() != nil else { return nil }
@@ -74,10 +75,10 @@ extension DFSSearch {
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         order: DFSOrder<Graph>,
-        buffer: SharedBuffer<Graph.VertexDescriptor>,
+        emit: @escaping (Graph.VertexDescriptor) -> Void,
         observation: AlgorithmObservation<Event>?
     ) -> DepthFirstSearch<Graph>.Iterator {
-        let events = order.makeObservation(graph, buffer).followed(by: observation)
+        let events = order.makeObservation(graph, emit).followed(by: observation)
         var iterator = search(from: source, in: graph, observation: events).makeIterator()
         iterator.recordsResults = shouldTraverse != nil
         return iterator

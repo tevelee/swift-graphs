@@ -571,6 +571,7 @@ Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compil
 |-------|----------|---------|
 | **Pathfinding** | Dijkstra, A\*, Bellman-Ford, SPFA, Floyd-Warshall, Johnson, Yen | Yes |
 | **Connectivity** | Connected Components, SCCs, Articulation Points, Topological Sort | Yes |
+| **Routing** | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules | No |
 | **Optimization** | Max Flow, Min Cut, MST, Matching | No |
 | **Analysis** | Coloring, Centrality, Community Detection | No |
 | **Advanced** | Isomorphism, Cliques, Eulerian/Hamiltonian | No |
@@ -595,19 +596,19 @@ dependencies: [
 ]
 ```
 
-A list of traits replaces the default ones, so include `.defaults` to keep Pathfinding and Connectivity. Use `["Full"]` for everything.
+A list of traits replaces the default ones, so include `.defaults` to keep Pathfinding and Connectivity. Use `["Full"]` for everything. Routing enables Pathfinding automatically. For example, `traits: [.defaults, "Routing"]` adds planning to both default traits, while `traits: ["Routing"]` includes planning and pathfinding alone.
 
 When you call something from a trait that is not enabled, the compiler names the trait:
 
 ```
-error: 'dinic(capacityCost:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
+error: 'dinic(capacity:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
 ```
 
 The messages come from stand-ins in `Sources/Graphs/DisabledTraits`. A new strategy or entry point needs one there, and a call in `TraitMessagesTests`.
 
 ### Backward Compatibility
 
-Traits are **fully backward compatible**. On Swift versions before 6.2, all features are always available. The trait system uses conditional compilation (`#if`) guards, so core protocols and types remain accessible regardless of trait selection.
+Graph operations for Analysis, Optimization and Advanced require their trait even when the caller provides the algorithm. You can still implement the strategy protocols and call their methods directly. See <doc:Migration> for examples. Earlier Swift manifests include all features.
 
 ## Directory Structure
 

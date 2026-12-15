@@ -11,16 +11,14 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
         algorithm.planarEmbedding(in: self, observation: nil)
     }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-        /// Computes a planar embedding of the graph using the Left-Right algorithm as the default.
-        ///
-        /// - Returns: `.planar` with a combinatorial embedding (rotation system) if the graph is
-        ///   planar, otherwise `.nonPlanar` with a Kuratowski subgraph certificate.
-        @inlinable
-        public func planarEmbedding() -> PlanarEmbeddingResult<VertexDescriptor> {
-            planarEmbedding(using: .leftRight())
-        }
-    #endif
+    /// Computes a planar embedding of the graph using the Left-Right algorithm as the default.
+    ///
+    /// - Returns: `.planar` with a combinatorial embedding (rotation system) if the graph is
+    ///   planar, otherwise `.nonPlanar` with a Kuratowski subgraph certificate.
+    @inlinable
+    public func planarEmbedding() -> PlanarEmbeddingResult<VertexDescriptor> {
+        planarEmbedding(using: .leftRight())
+    }
 }
 
 /// A protocol for algorithms that compute a planar embedding of a graph.

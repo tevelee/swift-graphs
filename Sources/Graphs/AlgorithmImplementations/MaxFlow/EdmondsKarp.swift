@@ -152,10 +152,10 @@
 
         /// Creates a new Edmonds-Karp algorithm.
         ///
-        /// - Parameter capacityCost: The capacity cost definition for edge capacities.
+        /// - Parameter capacity: The capacity cost definition for edge capacities.
         @inlinable
-        public init(capacityCost: CostDefinition<Graph, Flow>) {
-            self.capacityCost = capacityCost
+        public init(capacity: CostDefinition<Graph, Flow>) {
+            self.capacityCost = capacity
         }
 
         /// Computes the maximum flow using Edmonds-Karp algorithm.

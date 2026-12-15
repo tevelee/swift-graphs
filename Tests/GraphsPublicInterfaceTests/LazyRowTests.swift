@@ -80,7 +80,7 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
         var listings = 0
         let graph = SinglePassVertices(vertexCount: 2) { listings += 1 }
         #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-            #expect(Array(graph.weakComponents()) == [[0], [1]])
+            #expect(Array(graph.weakComponentSequence()) == [[0], [1]])
             #expect(listings == 1)
         #endif
         #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED

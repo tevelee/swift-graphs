@@ -86,8 +86,6 @@ struct PlanarityProperties {
 
         let tests: [(String, Bool)] = [
             ("leftRight", built.graph.isPlanar(using: .leftRight())),
-            ("boyerMyrvold", built.graph.isPlanar(using: .boyerMyrvold())),
-            ("hopcroftTarjan", built.graph.isPlanar(using: .hopcroftTarjan())),
             ("eulerFormula", built.graph.isPlanar(using: .eulerFormula())),
         ]
         for (name, answer) in tests {

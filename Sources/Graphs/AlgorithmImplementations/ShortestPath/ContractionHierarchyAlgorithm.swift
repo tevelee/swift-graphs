@@ -2,15 +2,8 @@
 
     /// A `ShortestPathAlgorithm` adapter for `ContractionHierarchy`.
     ///
-    /// Use the `.contractionHierarchy(weight:)` static factory on `ShortestPathAlgorithm` to create one,
-    /// then pass it to `graph.shortestPath(from:to:using:)` just like `.dijkstra(weight:)`.
-    ///
-    /// Each query prepares the graph it receives, including its current edge weights.
-    /// For repeated queries on a fixed graph, build a hierarchy once with `graph.contractionHierarchy(weight:)`.
-    ///
-    /// ```swift
-    /// let path = graph.shortestPath(from: a, to: b, using: .contractionHierarchy(weight: .nonnegative(.property(\.cost))))
-    /// ```
+    /// Each query prepares the graph it receives. For repeated queries on a fixed graph,
+    /// prepare it once with `graph.contractionHierarchy(weight:)` and call `shortestPath(from:to:)` on the result.
     public struct ContractionHierarchyAlgorithm<
         G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
         EdgeWeight: NonnegativeWeight
@@ -32,8 +25,7 @@
         ///   - weight: Edge weight function. All weights must be non-negative.
         ///   - vertexRank: Optional contraction order override. When `nil`, the edge-difference
         ///     heuristic is used automatically.
-        @usableFromInline
-        init(
+        public init(
             weight: CostDefinition<G, EdgeWeight>,
             vertexRank: ((G.VertexDescriptor) -> Int)? = nil
         ) {
@@ -52,32 +44,6 @@
             let hierarchy = ContractionHierarchy.prepare(graph: graph, weight: weight, vertexRank: vertexRank)
             if graph.hasRunOut { return nil }
             return hierarchy.shortestPath(from: source, to: destination)
-        }
-    }
-
-    extension ShortestPathAlgorithm {
-
-        /// Prepares a contraction hierarchy for each shortest-path query.
-        ///
-        /// To reuse preprocessing on a fixed graph, use `graph.contractionHierarchy(weight:)` instead.
-        ///
-        /// - Parameters:
-        ///   - weight: Edge weight function. All weights must be non-negative.
-        ///   - vertexRank: Optional contraction order override.
-        /// - Returns: A `ContractionHierarchyAlgorithm` instance.
-        @inlinable
-        public static func contractionHierarchy<
-            G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
-            EdgeWeight: NonnegativeWeight
-        >(
-            weight: CostDefinition<G, EdgeWeight>,
-            vertexRank: ((G.VertexDescriptor) -> Int)? = nil
-        ) -> Self
-        where
-            Self == ContractionHierarchyAlgorithm<G, EdgeWeight>,
-            G.VertexDescriptor: Hashable
-        {
-            .init(weight: weight, vertexRank: vertexRank)
         }
     }
 

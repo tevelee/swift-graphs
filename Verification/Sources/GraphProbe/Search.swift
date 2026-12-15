@@ -51,20 +51,20 @@ extension Fixture {
                 }
                 return graph.search(from: source, using: .iterativelyDeepeningDFS(maxDepth: UInt(input.parameter))).map(snapshot)
             case ("search", "dijkstra"):
-                return Array(graph.search(from: source, using: .dijkstra(edgeWeight: .nonnegative(weight)))).map {
+                return Array(graph.search(from: source, using: .dijkstra(weight: .nonnegative(weight)))).map {
                     visit($0.source, $0.currentVertex, $0.currentDistance(), $0.vertices(in: graph), $0.edges(in: graph))
                 }
             case ("search", "uniformCost"):
-                return Array(graph.search(from: source, using: .uniformCostSearch(edgeWeight: .nonnegative(weight)))).map {
+                return Array(graph.search(from: source, using: .uniformCostSearch(weight: .nonnegative(weight)))).map {
                     visit($0.source, $0.currentVertex, $0.currentDistance(), $0.vertices(in: graph), $0.edges(in: graph))
                 }
             case ("search", "astar"):
-                return Array(graph.search(from: source, using: .aStar(edgeWeight: .nonnegative(weight), heuristic: try estimate()))).map {
+                return Array(graph.search(from: source, using: .aStar(weight: .nonnegative(weight), heuristic: try estimate()))).map {
                     visit($0.source, $0.currentVertex, $0.currentDistance(), $0.vertices(in: graph), $0.edges(in: graph))
                 }
             case ("distance", "bfsFiltered"):
                 guard let t = input.target else { throw ProbeError.invalidInput }
-                return graph.unweightedDistance(
+                return graph.shortestDistance(
                     from: source,
                     to: vertices[t],
                     using: .bfs().allowingTraversal { _, to in input.order[vertex(to)] <= input.parameter }

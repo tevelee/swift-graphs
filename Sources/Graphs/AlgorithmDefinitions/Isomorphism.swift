@@ -44,28 +44,10 @@ extension ObservedAlgorithm: IsomorphismAlgorithm where Base: IsomorphismAlgorit
     }
 }
 
-/// Result of an isomorphism check
-public struct IsomorphismResult<Vertex: Hashable> {
-    /// Whether the graphs are isomorphic.
-    public let isIsomorphic: Bool
-    /// The isomorphism mapping, if one exists.
-    public let mapping: [Vertex: Vertex]?
-
-    /// Creates a new isomorphism result.
-    ///
-    /// - Parameters:
-    ///   - isIsomorphic: Whether the graphs are isomorphic
-    ///   - mapping: The isomorphism mapping, if one exists
-    @inlinable
-    public init(isIsomorphic: Bool, mapping: [Vertex: Vertex]? = nil) {
-        self.isIsomorphic = isIsomorphic
-        self.mapping = mapping
-    }
-}
-
-extension IsomorphismResult: Sendable where Vertex: Sendable {}
-
 /// Extension to add isomorphism checking to graphs
+#if GRAPHS_USES_TRAITS && !GRAPHS_ADVANCED
+    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+#endif
 extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
     /// Checks if this graph is isomorphic to another graph.
     ///
@@ -94,21 +76,6 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     ) -> [VertexDescriptor: VertexDescriptor]? {
         algorithm.findIsomorphism(self, other, observation: nil)
     }
-
-    /// Checks isomorphism and returns detailed result.
-    ///
-    /// - Parameters:
-    ///   - other: The graph to compare against
-    ///   - algorithm: The isomorphism algorithm to use
-    /// - Returns: An `IsomorphismResult` containing the isomorphism status and mapping
-    @inlinable
-    public func isomorphismResult<Algorithm: IsomorphismAlgorithm<Self>>(
-        with other: Self,
-        using algorithm: Algorithm
-    ) -> IsomorphismResult<VertexDescriptor> {
-        let mapping = algorithm.findIsomorphism(self, other, observation: nil)
-        return IsomorphismResult(isIsomorphic: mapping != nil, mapping: mapping)
-    }
 }
 
 // MARK: - Default Implementations
@@ -132,15 +99,6 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
         @inlinable
         public func findIsomorphism(to other: Self) -> [VertexDescriptor: VertexDescriptor]? {
             findIsomorphism(to: other, using: .vf2())
-        }
-
-        /// Checks isomorphism and returns detailed result using VF2 algorithm as the default.
-        ///
-        /// - Parameter other: The graph to compare against
-        /// - Returns: An `IsomorphismResult` containing the isomorphism status and mapping
-        @inlinable
-        public func isomorphismResult(with other: Self) -> IsomorphismResult<VertexDescriptor> {
-            isomorphismResult(with: other, using: .vf2())
         }
     }
 #endif
