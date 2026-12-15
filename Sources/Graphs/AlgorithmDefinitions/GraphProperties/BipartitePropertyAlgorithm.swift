@@ -71,6 +71,7 @@ public protocol BipartitionAlgorithm<Graph>: BipartitePropertyAlgorithm {
 
 extension BipartitionAlgorithm {
     /// Checks the coloring without retaining arrays of partition members.
+    @inlinable
     public func isBipartite(in graph: Graph, observation: AlgorithmObservation<Event>?) -> Bool {
         color(in: graph, observation: observation) { _, _ in }
     }
@@ -89,6 +90,7 @@ extension ObservedAlgorithm: BipartitionAlgorithm where Base: BipartitionAlgorit
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Returns both sides in discovery order, or nil if any edge joins vertices on the same side.
+    @inlinable
     public func bipartition(using algorithm: some BipartitionAlgorithm<Self>) -> (left: [VertexDescriptor], right: [VertexDescriptor])? {
         var left: [VertexDescriptor] = []
         var right: [VertexDescriptor] = []

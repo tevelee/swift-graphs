@@ -64,11 +64,12 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
     public init() {}
 
     /// Index the original edge slots by destination for the reverse pass.
-    private struct Incoming {
-        var starts: [Int]
-        var sources: [Int] = []
-        var slots: [Int] = []
+    @usableFromInline struct Incoming {
+        @usableFromInline var starts: [Int]
+        @usableFromInline var sources: [Int] = []
+        @usableFromInline var slots: [Int] = []
 
+        @inlinable
         init?(in graph: Graph, starts outgoing: [Int], targets: [Int], observing: Bool) {
             starts = Array(repeating: 0, count: outgoing.count)
             // Undirected graphs already supply the reverse incidence at the other endpoint.
@@ -91,6 +92,7 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
     }
 
     /// Colors vertices in traversal order and reports conflicts on the original edges.
+    @inlinable
     public func color(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?,
