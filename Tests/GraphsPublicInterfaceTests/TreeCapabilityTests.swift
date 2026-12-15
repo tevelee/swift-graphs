@@ -34,6 +34,19 @@ struct TreeCapabilityTests {
         #expect(resolved == [1])
     }
 
+    @Test func cancellableTreesKeepTheirRootAndAnyAvailableOrder() throws {
+        let lazy = LazyTree(root: 1) { n in [2 * n, 2 * n + 1] }
+        try lazy.withTaskCancellation { tree in
+            #expect(tree.root == 1)
+            #expect(Array(tree.children(of: tree.root)) == [2, 3])
+        }
+        try Star().withTaskCancellation { tree in
+            #expect(tree.root == 0)
+            let leaves = tree.filterVertices { $0 != tree.root }
+            #expect(Array(leaves.topologicalOrder) == [1, 2, 3])
+        }
+    }
+
     @Test func aForwardOnlyTreeSupportsDownwardTraversalAndFiltering() {
         let star = Star()
         #expect(Array(star.children(of: star.root)) == [1, 2, 3])
