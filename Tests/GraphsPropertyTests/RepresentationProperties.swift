@@ -217,8 +217,8 @@ struct RepresentationProperties {
             // directions with the mathematical definition, including sinks and sources.
             let memoized = graph.memoized()
             for vertex in vertices {
-                let successors = arcs.filter { $0.0 == vertex }.map { $0.1 }.sorted()
-                let predecessors = arcs.filter { $0.1 == vertex }.map { $0.0 }.sorted()
+                let successors = arcs.filter { $0.0 == vertex }.map(\.1).sorted()
+                let predecessors = arcs.filter { $0.1 == vertex }.map(\.0).sorted()
                 let query = "\(name) at \(vertex)"
                 #expect(graph.successors(of: vertex).sorted() == successors, "\(query)", sourceLocation: sourceLocation)
                 #expect(graph.predecessors(of: vertex).sorted() == predecessors, "\(query)", sourceLocation: sourceLocation)

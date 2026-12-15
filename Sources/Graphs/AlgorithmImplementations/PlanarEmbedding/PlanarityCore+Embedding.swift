@@ -73,7 +73,7 @@ extension PlanarityCore {
             degree[edge.a, default: 0] += 1
             degree[edge.b, default: 0] += 1
         }
-        let branchIndices = degree.filter { $0.value >= 3 }.map { $0.key }
+        let branchIndices = degree.filter { $0.value >= 3 }.map(\.key)
         let kind: KuratowskiSubgraph<Vertex>.Kind = branchIndices.count == 5 ? .k5 : .k33
 
         return KuratowskiSubgraph(

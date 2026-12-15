@@ -307,7 +307,7 @@ extension InlineGraph: AdjacencyGraph {
 
     @inlinable
     public func adjacentVertices(of vertex: Vertex) -> LazyMapSequence<[Edge], Vertex> {
-        outgoingEdges(of: vertex).lazy.map { $0.destination }
+        outgoingEdges(of: vertex).lazy.map(\.destination)
     }
 }
 

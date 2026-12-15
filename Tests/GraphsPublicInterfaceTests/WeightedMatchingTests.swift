@@ -115,7 +115,7 @@
                         if let edge { graph[edge].pairCost = costs[cell] }
                     }
 
-                    /// The largest number of pairs, and the least total of `sign × cost` among matchings of that size.
+                    // The largest number of pairs, and the least total of `sign × cost` among matchings of that size.
                     func best(from person: Int, taken: Set<Int>, sign: Int) -> (size: Int, total: Int) {
                         guard person < 3 else { return (0, 0) }
                         var options = [best(from: person + 1, taken: taken, sign: sign)]

@@ -380,7 +380,7 @@ struct CancellationTests {
         /// Some algorithms read the whole graph first and then work on their copy for a long time.
         @Test(arguments: longRunningAlgorithms.indices)
         func algorithmsThatCopyTheGraphStopBetweenRounds(index: Int) async {
-            /// Runs the algorithm and cancels it at the given step. Returns the number of steps it took in total.
+            // Runs the algorithm and cancels it at the given step. Returns the number of steps it took in total.
             func steps(cancellingAt limit: Int) async -> Int {
                 await Task {
                     let edges = (0 ..< 60).flatMap { vertex in [1, 7, 11].map { (vertex, (vertex + $0) % 60) } }
@@ -420,7 +420,7 @@ struct CancellationTests {
 
         /// A cancelled query must not taint the same strategy on a later graph.
         @Test func aCancelledPreparationIsNotReused() async throws {
-            /// The tasks below run one after another, so sharing the algorithm between them is safe.
+            // The tasks below run one after another, so sharing the algorithm between them is safe.
             struct Shared: @unchecked Sendable {
                 let algorithm = ContractionHierarchyAlgorithm<CancellableGraph, Nonnegative<Double>>(weight: .nonnegative(.uniform(1)))
             }

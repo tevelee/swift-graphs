@@ -25,10 +25,10 @@ struct OrderingCustomizationTests {
             }
             let forest = graph.minimumSpanningTree(using: .kruskal(weight: cost).breakingTies(by: prefer))
             let merged = graph.minimumSpanningTree(using: .boruvka(weight: cost).breakingTies(by: prefer))
-            #expect(forest.edges.map { $0.destination } == [2, 2])
-            #expect(merged.edges.map { $0.destination } == [2, 2])
+            #expect(forest.edges.map(\.destination) == [2, 2])
+            #expect(merged.edges.map(\.destination) == [2, 2])
             let stream = graph.spanningTreeEdges(using: .prim(weight: cost).breakingTies(by: prefer).startingAt(0))
-            #expect(stream.map { $0.destination } == [2, 1])
+            #expect(stream.map(\.destination) == [2, 1])
             let tree = graph.minimumSpanningTree(using: .prim(weight: cost).startingAt(0).breakingTies(by: prefer))
             #expect(tree.edges == Array(stream) && tree.totalWeight == 8)
         }

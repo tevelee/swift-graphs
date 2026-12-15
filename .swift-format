@@ -57,7 +57,7 @@
         "UseSynthesizedInitializer": true,
         "UseTripleSlashForDocumentationComments": true,
         "UseWhereClausesInForLoops": false,
-        "ValidateDocumentationComments": false
+        "ValidateDocumentationComments": true
     },
     "spacesAroundRangeFormationOperators": true,
     "tabWidth": 4,

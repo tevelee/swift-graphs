@@ -85,6 +85,7 @@ struct Built {
     let edgeIDs: [Edge: Int]
 
     /// - Parameters:
+    ///   - spec: The vertices and arcs to insert into the adjacency list.
     ///   - insertion: Optional order in which to insert vertices. Spec vertex `v` is added at position `insertion[v]`.
     ///   - edgeOrder: Optional order in which to insert edges, as a permutation of edge IDs.
     init(_ spec: GraphSpec, insertion: [Int]? = nil, edgeOrder: [Int]? = nil) {

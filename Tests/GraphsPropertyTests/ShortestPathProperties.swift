@@ -58,7 +58,7 @@
         @Test func signedIntegerDistancesMatchWideReference() async {
             await propertyCheck(count: iterations, input: GraphGen.graph(weights: -128 ... 127), GraphGen.vertex, GraphGen.vertex) { spec, a, b in
                 let reference = spec.vertices.map { spec.boundedWalks(from: $0, weight: { $0.weight }) }
-                guard !reference.contains(where: { $0.negativeCycle }) else { return }
+                guard !reference.contains(where: \.negativeCycle) else { return }
                 let s = a % spec.vertexCount
                 let t = b % spec.vertexCount
                 let built = Built(spec)

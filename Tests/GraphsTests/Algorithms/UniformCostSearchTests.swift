@@ -267,7 +267,7 @@
             let distanceTwo =
                 ucsSequence
                 .filter { $0.currentDistance() == 2 }
-                .map { $0.currentVertex }
+                .map(\.currentVertex)
 
             let distanceTwoVertices = Array(distanceTwo)
             #expect(distanceTwoVertices.count >= 1)  // Should have at least one vertex at distance 2
@@ -276,7 +276,7 @@
             let limited =
                 ucsSequence
                 .prefix { $0.currentDistance() <= 1 }
-                .map { $0.currentVertex }
+                .map(\.currentVertex)
 
             let limitedVertices = Array(limited)
             #expect(limitedVertices == [a, b])

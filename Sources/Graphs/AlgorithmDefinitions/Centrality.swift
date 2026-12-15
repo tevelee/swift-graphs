@@ -98,7 +98,7 @@ public struct CentralityResult<Vertex: Hashable> {
     /// - Returns: An array of vertices sorted by centrality in descending order.
     @inlinable
     public func verticesByCentrality() -> [Vertex] {
-        values.sorted { $0.value > $1.value }.map { $0.key }
+        values.sorted { $0.value > $1.value }.map(\.key)
     }
 
     /// Returns the vertex with the highest centrality.

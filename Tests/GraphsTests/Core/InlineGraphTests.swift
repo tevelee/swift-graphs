@@ -161,7 +161,7 @@ struct InlineGraphTests {
         let allEdges = graph.edges()
         #expect(allEdges.count == 4)
 
-        let sources = Set(allEdges.map { $0.source })
+        let sources = Set(allEdges.map(\.source))
         #expect(sources == Set([1, 2, 3]))
     }
 

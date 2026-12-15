@@ -180,9 +180,8 @@ extension ObservedAlgorithm: MatchingAlgorithm where Base: MatchingAlgorithm {
 extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
     /// Finds the maximum matching using the specified algorithm.
     ///
-    /// - Parameters:
-    ///   - algorithm: The matching algorithm to use
-    /// - Returns: The maximum matching result
+    /// - Parameter algorithm: The strategy to use for the bipartite graph.
+    /// - Returns: A maximum matching with the matched edges and each vertex’s partner, if any.
     @inlinable
     public func maximumMatching(using algorithm: some MatchingAlgorithm<Self>) -> MatchingResult<VertexDescriptor, EdgeDescriptor> {
         algorithm.maximumMatching(in: self, observation: nil)

@@ -128,6 +128,7 @@
         ///   - source: Start vertex of the search.
         ///   - targets: The set of destination vertices to reach.
         ///   - excluded: The vertex currently being contracted — never relaxed through.
+        ///   - contractedVertices: Previously contracted vertices that the search must skip.
         ///   - maxCost: Prune any path costing more than this.
         ///   - hopLimit: Maximum number of edges to traverse.
         ///   - graph: The original graph.

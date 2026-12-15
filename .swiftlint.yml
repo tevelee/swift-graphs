@@ -14,6 +14,7 @@ excluded:
 
 opt_in_rules:
   - array_init
+  - async_without_await
   - closure_spacing
   - collection_alignment
   - contains_over_filter_count
@@ -27,10 +28,12 @@ opt_in_rules:
   - first_where
   - flatmap_over_map_reduce
   - identical_operands
+  - implicitly_unwrapped_optional
   - is_disjoint
   - joined_default_parameter
   - last_where
   - literal_expression_end_indentation
+  - local_doc_comment
   - operator_usage_whitespace
   - overridden_super_call
   - prefer_self_type_over_type_of_self
@@ -42,6 +45,7 @@ opt_in_rules:
   - toggle_bool
   - unavailable_function
   - unhandled_throwing_task
+  - unowned_variable_capture
   - yoda_condition
 
 analyzer_rules:

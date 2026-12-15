@@ -2,10 +2,11 @@
     import OrderedCollections
 
     extension AllPathsAlgorithm {
-        /// Returns a Depth-First Search (DFS) based all-paths algorithm.
+        /// Configures a depth-first search for all simple paths between two vertices.
         ///
         /// - Parameter maxLength: Optional maximum number of edges per path. Paths longer than
         ///   this are pruned during traversal. Pass `nil` (the default) for no limit.
+        /// - Returns: A strategy that enumerates paths lazily in depth-first order.
         @inlinable
         public static func dfs<G>(maxLength: Int? = nil) -> Self where Self == DFSAllPathsAlgorithm<G>, Graph == G {
             .init(maxLength: maxLength)

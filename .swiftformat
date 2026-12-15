@@ -3,4 +3,4 @@
 
 # swift-format owns indentation, wrapping and import order. Keep SwiftFormat
 # focused on consistent declarations and punctuation without rewriting APIs.
---rules docCommentsBeforeModifiers,duplicateImports,emptyBraces,linebreakAtEndOfFile,linebreaks,modifierOrder,redundantOptionalBinding,semicolons,spaceAroundGenerics,spaceInsideGenerics,todos
+--rules docCommentsBeforeModifiers,duplicateImports,emptyBraces,linebreakAtEndOfFile,linebreaks,modifierOrder,preferKeyPath,redundantOptionalBinding,semicolons,spaceAroundGenerics,spaceInsideGenerics,todos

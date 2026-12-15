@@ -27,7 +27,7 @@
             var visited: Set = [source]
             receive?(.vertexAddedToPath(source))
 
-            /// Whether the path is a result, or `nil` while it has to grow.
+            // Whether the path is a result, or `nil` while it has to grow.
             func outcome(at vertex: Vertex) -> Bool? {
                 let isComplete = visited.count == vertexCount
                 switch goal {
