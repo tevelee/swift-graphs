@@ -87,6 +87,13 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.articulationPoints()
     _ = graph.articulationPoints(using: .tarjan())
     _ = graph.acyclicView()
+    if let dag = graph.acyclicView() {
+        _ = dag.pathCounts(from: a)
+        _ = dag.shortestDistances(from: a, weight: .uniform(-1))
+        _ = dag.longestDistances(from: a, weight: .uniform(1))
+        _ = dag.shortestDistances(from: a, using: .dag(weight: .uniform(-1)))
+        _ = dag.longestPathSubgraph(from: a, to: b, weight: .uniform(1))
+    }
     _ = graph.topologicalSort()
     _ = graph.topologicalSort(using: .dfs())
     _ = graph.topologicalSort(using: .kahn())

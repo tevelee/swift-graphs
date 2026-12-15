@@ -151,6 +151,10 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Longest path**. The **path** of greatest total weight under a given **cost definition** in a graph where no route repeats. When **edges** carry the days each step takes, it is the critical path that decides when the whole plan can finish.
 
+**Critical path**. A longest path in a dependency network whose edge costs represent durations. Several paths can tie. The **longest path subgraph** between two endpoints contains every vertex and edge on at least one such path.
+
+**Topological propagation**. Sending a value along each outgoing edge after a vertex has received all contributions from its predecessors. Addition can count paths, while set union records distinct reachable vertices.
+
 **K shortest paths**. Up to *k* distinct **paths** between two vertices, ordered by increasing cost with ties allowed. If only one route has minimum cost, the second result can be more expensive.
 
 **All-pairs shortest paths**. Shortest-distance and path information for every ordered pair of **vertices**. In a directed graph, A can have a finite **shortest distance** to B while B cannot reach A.

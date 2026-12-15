@@ -121,4 +121,31 @@
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
     }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension ShortestDistancesAlgorithm {
+        public static func dag<G: TopologicallyOrderedGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
+        where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
+    extension TopologicallyOrderedGraph where VertexDescriptor: Hashable {
+        public func pathCounts<Count: FixedWidthInteger>(
+            from source: VertexDescriptor,
+            as type: Count.Type = Int.self
+        ) -> [VertexDescriptor: Count]? { disabledTrait() }
+        public func shortestDistances<W: AdditiveArithmetic & Comparable>(
+            from source: VertexDescriptor,
+            weight: CostDefinition<Self, W>
+        ) -> [VertexDescriptor: W]? { disabledTrait() }
+        public func longestDistances<W: AdditiveArithmetic & Comparable>(
+            from source: VertexDescriptor,
+            weight: CostDefinition<Self, W>
+        ) -> [VertexDescriptor: W]? { disabledTrait() }
+        public func longestPathSubgraph<W: AdditiveArithmetic & Comparable>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, W>
+        ) -> FilteredGraphView<Self>? where EdgeDescriptor: Hashable { disabledTrait() }
+    }
 #endif

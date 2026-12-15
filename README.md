@@ -759,6 +759,20 @@ Need both a schedule and a simpler dependency diagram? [`swift run BuildOrder`](
 
 [Compute dependency depths](Snippets/DependencyDepth.swift) with `swift run DependencyDepth`. One checked order supports the full build, a filtered build and a backward pass. [Read about directed acyclic graphs and trees](Sources/Graphs/Graphs.docc/Concepts/DirectedAcyclicGraphs.md).
 
+A dependency chain can tie for the longest route. Which steps do **all** the winners share?
+
+```swift
+if let dag = network.acyclicView(),
+   let critical = dag.longestPathSubgraph(from: "S", to: "T", weight: .value),
+   let counts = critical.pathCounts(from: "S") {
+    print(counts["T", default: 0])  // 2 longest routes
+}
+```
+
+[Find the common steps](Snippets/CriticalPaths.swift) with `swift run CriticalPaths`.
+[Propagate custom labels](Snippets/PropagatedLabels.swift) with `swift run PropagatedLabels` to count distinct dependents and calculate readiness times.
+The [guide to ordered passes](Sources/Graphs/Graphs.docc/Concepts/TopologicalPropagation.md) explains when to use each operation and how to handle overflow.
+
 ### Pair up the whole group
 
 Dee can only pair with Bo. Pairing Ana with Bo first leaves two people out. Edmonds’ blossom algorithm finds **two pairs** by matching Ana with Cam instead.

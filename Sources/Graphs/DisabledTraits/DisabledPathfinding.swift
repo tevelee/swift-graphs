@@ -60,22 +60,6 @@
         ) -> AllPairsShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
     }
 
-    extension DisabledAlgorithm: ShortestDistanceAlgorithm, ShortestDistancesAlgorithm where Graph: IncidenceGraph {
-        public func shortestDistance(
-            from source: Graph.VertexDescriptor,
-            until isGoal: (Graph.VertexDescriptor) -> Bool,
-            in graph: Graph,
-            observation: AlgorithmObservation<Never>?
-        ) -> Value? { disabledTrait() }
-
-        public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Value?>>(
-            from source: Graph.VertexDescriptor,
-            in graph: Graph,
-            storingIn emptyMap: Map,
-            observation: AlgorithmObservation<Never>?
-        ) -> Map { disabledTrait() }
-    }
-
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension ShortestDistanceAlgorithm {
         public static func dial<G: IncidenceGraph>(

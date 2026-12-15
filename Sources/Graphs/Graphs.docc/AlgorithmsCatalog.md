@@ -1409,6 +1409,24 @@ let batches = order.generations(in: modules)
 let essential = order.transitiveReduction(in: modules)
 ```
 
+### Passes over an ordered graph
+
+Reuse one order to answer many questions. See <doc:TopologicalPropagation>
+for a worked example that isolates all longest routes and finds their
+shared vertices.
+
+| Question | Operation | Trait |
+| --- | --- | --- |
+| Propagate labels with a custom recurrence | `propagated(initial:along:combining:)` | Core |
+| Send labels from caller-owned storage | `propagate(storingIn:along:combining:)` | Core |
+| Count paths to all destinations | `pathCounts(from:as:)` | Connectivity |
+| Find signed minimum and maximum costs | `shortestDistances(from:weight:)`, `longestDistances(from:weight:)` | Connectivity |
+| Write signed minimum costs into a map | `shortestDistances(from:storingIn:using:)` with `.dag(weight:)` | Connectivity |
+| Keep all optimal routes, including ties | `longestPathSubgraph(from:to:weight:)` | Connectivity |
+
+These operations require a ``TopologicallyOrderedGraph``. Expect O(V + E)
+time per pass when each label operation takes constant time.
+
 ### Counting Paths
 
 **Best for:** Measuring how many ways lead from one vertex to another
