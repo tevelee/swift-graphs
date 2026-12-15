@@ -1,0 +1,6 @@
+# Use the oldest supported compiler for syntax shared by all manifests.
+--swift-version 5.9
+
+# swift-format owns indentation, wrapping and import order. Keep SwiftFormat
+# focused on consistent declarations and punctuation without rewriting APIs.
+--rules docCommentsBeforeModifiers,duplicateImports,emptyBraces,linebreakAtEndOfFile,linebreaks,modifierOrder,semicolons,spaceAroundGenerics,spaceInsideGenerics,todos

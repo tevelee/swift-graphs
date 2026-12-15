@@ -1,17 +1,22 @@
 #!/bin/bash
 set -e
 
-if ! command -v swift-format &>/dev/null || ! command -v swiftlint &>/dev/null; then
-  echo "warning: swift-format or swiftlint not found, skipping lint (run: brew install swift-format swiftlint)"
-  exit 0
+for tool in swift-format swiftformat swiftlint; do
+  if ! command -v "$tool" &>/dev/null; then
+    echo "warning: $tool not found, skipping lint (run: brew bundle install --file .github/Brewfile)"
+    exit 0
+  fi
+done
+
+# Never stage a contributor's unstaged edits when applying fixes.
+if git diff --quiet -- Sources Tests && ! git diff --cached --quiet --diff-filter=ACMR -- 'Sources/*.swift' 'Tests/*.swift'; then
+  swiftlint lint --fix --quiet
+  swiftformat Sources Tests
+  swift-format format --recursive --in-place Sources Tests
+  git diff --cached --name-only --diff-filter=ACMR -z -- 'Sources/*.swift' 'Tests/*.swift' |
+    git --literal-pathspecs add --pathspec-from-file=- --pathspec-file-nul
 fi
 
-STAGED=$(git diff --cached --name-only --diff-filter=ACM | grep '\.swift$' || true)
-
-swift-format format --recursive --in-place Sources Tests
-swiftlint --fix --quiet
-
-[ -n "$STAGED" ] && echo "$STAGED" | xargs git add
-
 swift-format lint --strict --recursive Sources Tests
+swiftformat Sources Tests --lint
 swiftlint lint --strict --quiet

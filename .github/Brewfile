@@ -1,3 +1,4 @@
 brew "swift-format"
+brew "swiftformat"
 brew "swiftlint"
 brew "actionlint"

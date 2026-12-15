@@ -24,7 +24,7 @@ jobs:
   # Build and validate documentation on every PR — catches broken symbol links early.
   build:
     name: Build DocC
-    runs-on: macos-15
+    runs-on: macos-26-intel
     outputs:
       artifact_name: github-pages-${{ github.run_attempt }}
     steps:
