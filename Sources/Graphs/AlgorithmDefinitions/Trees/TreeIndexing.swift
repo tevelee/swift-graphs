@@ -32,3 +32,36 @@ extension Tree where VertexDescriptor: Hashable {
         RootedTree(indexing: self, from: root, throughDepth: limit)
     }
 }
+
+extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+    /// Checks the entire graph and indexes one rooted tree per component, including isolates.
+    ///
+    /// Undirected components use their first listed vertex as root. Directed edges
+    /// must already point away from one root per component. Trees follow the
+    /// vertex-list order of their roots. An empty graph produces an empty array.
+    ///
+    /// - Returns: Nil for a cycle, multiple parents or cancellation.
+    /// - Complexity: O(V + E) expected time and O(V) additional space.
+    public func rootedForest() -> [RootedTree<Self>]? {
+        var children = Set<VertexDescriptor>()
+        if !isUndirected {
+            for edge in edges() {
+                guard !hasRunOut, let child = destination(of: edge), children.insert(child).inserted else { return nil }
+            }
+        }
+        var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: nil)
+        var trees = [RootedTree<Self>]()
+        var reached = 0
+        for vertex in vertices() {
+            guard !hasRunOut else { return nil }
+            guard !children.contains(vertex), forest.startTree(at: vertex) else { continue }
+            let tree = RootedTree(base: self, root: vertex) {
+                forest.advance(allowing: { _, _, _ in true })
+            }
+            reached += tree.vertexCount
+            trees.append(tree)
+        }
+        guard reached == vertexCount, edgeCount == reached - trees.count, !hasRunOut else { return nil }
+        return trees
+    }
+}
