@@ -65,7 +65,8 @@ extension Fixture {
             case ("distance", "matrix"):
                 return try storedDistances(in: AdjacencyMatrix(), from: s)
             case ("distance", "dial"):
-                let result = graph.shortestDistances(from: source, maximumEdgeWeight: input.edges.map(\.weight).max() ?? 0) { input.edges[edge($0)].weight }
+                let bound = input.edges.map(\.weight).max() ?? 0
+                let result = graph.shortestDistances(from: source, using: .dial(maximumEdgeWeight: bound, weight: .edge { self.input.edges[self.edge($0)].weight }))
                 return vertices.map { result[$0] }
             case ("distance", "hops"):
                 let result = graph.unweightedDistances(from: source)

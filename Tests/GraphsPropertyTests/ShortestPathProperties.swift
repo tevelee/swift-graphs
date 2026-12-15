@@ -202,7 +202,10 @@
                 var map = DictionaryPropertyMap<Built.Vertex, Int?>(defaultValue: nil)
                 DialShortestDistances(maximumEdgeWeight: bound, weight: cost)
                     .shortestDistances(from: built.vertices[s], in: built.graph, storingIn: &map, observation: observation)
-                let closure = built.graph.shortestDistances(from: built.vertices[s], maximumEdgeWeight: bound) { arcs[built.id($0)].weight }
+                let closure = built.graph.shortestDistances(
+                    from: built.vertices[s],
+                    using: .dial(maximumEdgeWeight: bound, weight: .edge { arcs[built.id($0)].weight })
+                )
                 let expected = spec.distances(from: s)
                 let viaStrategy = built.vertices.map { map[$0] }
                 let viaClosure = built.vertices.map { closure[$0] }
@@ -212,7 +215,7 @@
                     viaStrategy == expected && viaClosure == expected && settled.sorted() == reachable,
                     else: Counterexample(
                         summary: "Dial's distances differ from the reference or settle a vertex twice",
-                        call: "graph.shortestDistances(from: v[\(s)], maximumEdgeWeight: \(bound)) { weights[$0] }",
+                        call: "graph.shortestDistances(from: v[\(s)], using: .dial(maximumEdgeWeight: \(bound), weight: .edge { weights[$0] }))",
                         spec: spec,
                         expected: "distances \(list(expected)), settling \(reachable) once",
                         actual: "strategy \(list(viaStrategy)), closure \(list(viaClosure)), settled \(settled)"
