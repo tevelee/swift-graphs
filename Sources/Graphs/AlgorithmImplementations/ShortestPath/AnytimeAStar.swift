@@ -31,12 +31,12 @@
         public typealias Distance = W.Distance
         let search: AnytimeAStar<G, W>
         /// Returns successively better solutions and an optimality certificate.
-        public func solutions(
+        public func pathSolutions(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
             in graph: G
         ) -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event> {
-            search.solutions(from: source, to: destination, in: graph, repairing: true)
+            search.pathSolutions(from: source, to: destination, in: graph, repairing: true)
         }
     }
 
@@ -67,16 +67,16 @@
         }
 
         /// Yields strictly cheaper routes and a final proof, which may confirm the preceding route.
-        public func solutions(
+        public func pathSolutions(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
             in graph: G
         )
             -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event>
         {
-            solutions(from: source, to: destination, in: graph, repairing: false)
+            pathSolutions(from: source, to: destination, in: graph, repairing: false)
         }
-        fileprivate func solutions(
+        fileprivate func pathSolutions(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
             in graph: G,

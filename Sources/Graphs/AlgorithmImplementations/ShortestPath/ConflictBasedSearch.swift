@@ -99,7 +99,7 @@
         }
 
         /// Splits each conflict into two restrictions, repairing only the affected agent via BFS.
-        public func routes(for trips: [(from: Vertex, to: Vertex)], in graph: G, observation: AlgorithmObservation<Event>?) -> [[Vertex]]? {
+        public func agentSchedules(for trips: [(from: Vertex, to: Vertex)], in graph: G, observation: AlgorithmObservation<Event>?) -> [[Vertex]]? {
             guard Set(trips.map(\.from)).count == trips.count, Set(trips.map(\.to)).count == trips.count else { return nil }
             var root = Plan(routes: [], bans: Array(repeating: [], count: trips.count))
             for agent in trips.indices {

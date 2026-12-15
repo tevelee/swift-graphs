@@ -35,7 +35,7 @@
     // Share an index across A* queries for different destinations.
     let index = trains.landmarks(["Home", "Office"], weight: .value)
     let estimate = index.heuristic(to: "Office")
-    let solutions = trains.solutions(from: "Home", to: "Office", using: .anytimeAStar(weight: .value, heuristic: estimate))
+    let solutions = trains.pathSolutions(from: "Home", to: "Office", using: .anytimeAStar(weight: .value, heuristic: estimate))
     for solution in solutions {
         print(solution.path.vertices, solution.cost, solution.isOptimal)
     }

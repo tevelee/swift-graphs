@@ -15,7 +15,7 @@
 
     // Two carts exchange places. Each move or wait takes one tick.
     let trips = [(from: dock, to: shelf), (from: shelf, to: dock)]
-    let schedules = floor.routes(for: trips, using: .conflictBasedSearch(maximumSteps: 8))
+    let schedules = floor.agentSchedules(for: trips, using: .conflictBasedSearch(maximumSteps: 8))
     precondition(schedules?.map { $0.count - 1 } == [7, 7])
 // snippet.hide
 #endif

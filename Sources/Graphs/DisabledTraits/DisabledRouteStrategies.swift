@@ -51,7 +51,10 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph {
-        public func routes(for trips: [(from: VertexDescriptor, to: VertexDescriptor)], using strategy: DisabledAlgorithm<Self, Int>) -> [[VertexDescriptor]]? {
+        public func agentSchedules(
+            for trips: [(from: VertexDescriptor, to: VertexDescriptor)],
+            using strategy: DisabledAlgorithm<Self, Int>
+        ) -> [[VertexDescriptor]]? {
             disabledTrait()
         }
         public func earliestArrival<T: Comparable>(
@@ -71,7 +74,7 @@
             to destination: VertexDescriptor,
             using strategy: DisabledAlgorithm<Self, W>
         ) -> DisabledAlgorithm<Self, W> { disabledTrait() }
-        public func solutions<W>(
+        public func pathSolutions<W>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
             using strategy: DisabledAlgorithm<Self, W>

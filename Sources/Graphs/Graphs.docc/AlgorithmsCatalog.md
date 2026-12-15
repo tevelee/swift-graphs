@@ -26,7 +26,7 @@ search space. A cost definition can read a property map, an edge descriptor or a
 | What if A* needs too much memory? | `.idaStar(weight:heuristic:)` | Finite graph, nonnegative costs and admissible estimate |
 | Which grid cells should a cart visit? | `.jumpPointSearch(blocked:)` | Four or eight unit-cost directions and the GridGraph trait |
 | Can a robot cut across open space? | `waypoints(from:to:using:)` | Free movement between visible cell centers and the GridGraph trait |
-| How can several agents avoid one another? | `routes(for:using:)` | Discrete time and a step limit for each agent |
+| How can several agents avoid one another? | `agentSchedules(for:using:)` | Discrete time and a step limit for each agent |
 | Which path maximizes its minimum capacity? | `.widest(weight:)` | Comparable edge values |
 | Which path minimizes its worst leg? | `.minimax(weight:)` | Comparable edge values |
 | Which choices trade time for money? | `paretoPaths(from:to:using:)` | Additive objectives or a typed cost with a dominance rule |
@@ -34,7 +34,7 @@ search space. A cost definition can read a property map, an edge descriptor or a
 | Which optimal arrivals lead to a goal? | `predecessorSubgraph(to:in:)` (Core with BFS) | Saved optimal predecessors and hashable edges |
 | How can many A* queries share preprocessing? | `landmarks(_:weight:)` | Incoming and outgoing edges, stable nonnegative costs |
 | Which route remains after an edge closes? | `planner(from:to:using:)` | Incoming and outgoing edges with stable, hashable descriptors |
-| How can I use a feasible answer while searching for a better one? | `solutions(from:to:using:)` | An admissible estimate and integer distances for anytime A* |
+| How can I use a feasible answer while searching for a better one? | `pathSolutions(from:to:using:)` | An admissible estimate and integer distances for anytime A* |
 
 @Snippet(path: "Graphs/Snippets/RouteStrategies")
 

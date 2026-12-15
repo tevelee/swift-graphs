@@ -51,7 +51,7 @@ struct DeepGraphTests {
                 let goal = vertices[Self.vertexCount - 1]
                 let remaining = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($0.element, UInt(Self.vertexCount - $0.offset - 1)) })
                 let estimate = Heuristic<AdjacencyList, UInt> { vertex, _ in remaining[vertex]! }
-                let solutions = graph.solutions(from: source, to: goal, using: .araStar(weight: .unit, heuristic: estimate))
+                let solutions = graph.pathSolutions(from: source, to: goal, using: .araStar(weight: .unit, heuristic: estimate))
                 let service = graph.earliestArrival(from: source, to: goal, using: .timeDependentDijkstra(departingAt: 0) { _, time in time + 1 })
                 return [
                     graph.shortestPath(from: source, to: goal, using: .idaStar(weight: .unit, heuristic: estimate))?.vertices.count,
@@ -68,7 +68,7 @@ struct DeepGraphTests {
                 let (graph, vertices) = Self.path()
                 let source = vertices[0]
                 let goal = vertices[Self.vertexCount - 1]
-                let solutions = graph.solutions(from: source, to: goal, using: .anytimeAStar(weight: .unit, heuristic: .uniform(0)))
+                let solutions = graph.pathSolutions(from: source, to: goal, using: .anytimeAStar(weight: .unit, heuristic: .uniform(0)))
                 let routes = graph.paretoPaths(from: source, to: goal, using: .multiObjectiveDijkstra(minimizing: .unit, .unit))
                 return [
                     graph.shortestPath(from: source, to: goal, using: .bidirectionalBFS())?.vertices.count,
