@@ -4,6 +4,6 @@ import PackageDescription
 let package = Package(
     name: "DAGsProposal",
     platforms: [.macOS(.v13)],
-    dependencies: [.package(name: "swift-graphs", path: "../..", traits: ["Connectivity"])],
+    dependencies: [.package(name: "swift-graphs", path: "../..", traits: ["Connectivity", "GraphFamilies"])],
     targets: [.executableTarget(name: "Explore", dependencies: [.product(name: "Graphs", package: "swift-graphs")])]
 )

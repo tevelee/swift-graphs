@@ -43,5 +43,11 @@ let reachable = dag.reversed().propagated(
 )
 precondition(reachable["S"] == ["S", "A", "B", "C", "T"])
 print("Reachable from S, including S", reachable["S"]!.sorted())
+// A native order is enough, even when vertices() starts with the leaves.
+let star = StarGraph(n: 3)
+let counts = star.pathCounts(from: star.root)
+precondition(counts == [0: 1, 1: 1, 2: 1, 3: 1])
+precondition(star.reversed().pathCounts(from: 2)[star.root] == 1)
+
 checkDAGs()
 checkBoundaries()

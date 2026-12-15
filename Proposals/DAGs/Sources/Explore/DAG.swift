@@ -1,6 +1,6 @@
 import Graphs
 
-extension DirectedAcyclicGraph where VertexDescriptor: Hashable {
+extension TopologicallyOrderedGraph where VertexDescriptor: Hashable {
     // All incoming contributions are final when the vertex is processed.
     func propagated<T>(initial: (VertexDescriptor) -> T, along extend: (T, EdgeDescriptor) -> T, combining merge: (T, T) -> T) -> [VertexDescriptor: T] {
         let order = topologicalOrder

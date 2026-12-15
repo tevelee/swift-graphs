@@ -3,7 +3,7 @@
 **Proposal.** Start with two questions. How many routes are there from
 one source to every vertex? What is the greatest cost of reaching each
 vertex, even when some edges have negative cost? Use one operation on
-`DirectedAcyclicGraph` to express both. The same operation also handles
+`TopologicallyOrderedGraph` to express both. The same operation also handles
 shortest distances and sets of reachable vertices.
 
 [Run the example](Sources/Explore/main.swift) from the repository root with
@@ -81,6 +81,24 @@ For general inputs, first check that T is reachable. The example uses
 exact integers and a fixed reachable target. Floating-point equality and
 a product of very large counts require separate policies.
 
+## Which graphs can supply a pass?
+
+The `DirectedAcyclicGraph` guarantee alone permits an unbounded tree.
+A pass that initializes every vertex needs a finite enumeration and a
+complete order. `TopologicallyOrderedGraph` supplies both. A checked
+`DAGView` is one way to provide the order. A graph family can often
+supply it directly.
+
+```swift
+let star = StarGraph(n: 3)
+let counts = star.pathCounts(from: star.root)
+```
+
+All four counts equal one, including the empty path at the root. The
+star lists its leaves before the root. Its topological order puts the
+root first, so each leaf receives a contribution before its turn.
+The implementation calls the same operation as the weighted network.
+
 ## The common operation
 
 Start with one label per vertex. Process a vertex only after all of its
@@ -128,7 +146,7 @@ the route C → T of cost −1. Supply a listed source and stable graph.
 - **No incoming incidences.** The backward examples require a reversible
   graph. A future implementation could traverse the order backward and
   gather successor labels from outgoing rows instead of constructing a
-  reverse index. The forward operation only requires outgoing rows.
+  reverse index. The forward operation uses the order and outgoing rows.
 
 ## Cost and design choices
 
