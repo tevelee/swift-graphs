@@ -35,6 +35,15 @@
     }
 
     extension StronglyConnectedComponentsResult {
+        /// Aggregates original edges between strong components without collecting edge arrays.
+        public func condensation<G: IncidenceGraph & VertexListGraph, Value>(
+            in graph: G,
+            initialEdgeValue: @autoclosure () -> Value,
+            accumulate: (inout Value, G.EdgeDescriptor) -> Void
+        ) -> KeyedGraph<Int, [Vertex], Value> where G.VertexDescriptor == Vertex {
+            graph.quotient(by: partition, initialEdgeValue: initialEdgeValue(), accumulate: accumulate)
+        }
+
         /// Collapses this saved partition in its original graph without finding the components again.
         @inlinable
         public func condensation<G: IncidenceGraph & VertexListGraph>(in graph: G) -> KeyedGraph<Int, [Vertex], [G.EdgeDescriptor]>

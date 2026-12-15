@@ -16,13 +16,39 @@ where Base.VertexDescriptor: Hashable {
 
     /// Validates all weak components in O(V + E) time. Returns nil for a loop or an odd cycle.
     public init?(_ base: Base) {
-        guard let partitions = base.bipartition() else { return nil }
+        self.init(base, using: .bfs())
+    }
+
+    /// Builds both partitions with the supplied strategy, including its observers.
+    public init?(_ base: Base, using algorithm: some BipartitionAlgorithm<Base>) {
+        guard let partitions = base.bipartition(using: algorithm) else { return nil }
         self.base = base
         self.left = OrderedSet(partitions.left)
         self.right = OrderedSet(partitions.right)
     }
 
-    /// Vertices in the left partition, including isolates.
+    /// Assigns every vertex once, including isolates. Rejects any edge within a side.
+    public init?(_ base: Base, partition: (VertexDescriptor) -> BipartitePartition) {
+        var left = OrderedSet<VertexDescriptor>()
+        var right = OrderedSet<VertexDescriptor>()
+        for vertex in base.vertices() {
+            switch partition(vertex) {
+                case .left: left.append(vertex)
+                case .right: right.append(vertex)
+            }
+        }
+        for vertex in base.vertices() {
+            let other = left.contains(vertex) ? right : left
+            for edge in base.outgoingEdges(of: vertex) {
+                guard let end = base.destination(of: edge), other.contains(end) else { return nil }
+            }
+        }
+        self.base = base
+        self.left = left
+        self.right = right
+    }
+
+    /// Vertices in the left partition, including isolates for the default coloring.
     public func leftPartition() -> OrderedSet<VertexDescriptor> { left }
 
     /// Vertices in the right partition.
@@ -99,6 +125,17 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Use this when the partitions are unknown. The first vertex of each weak component
     /// starts on the left, including isolated vertices. On a ``BipartiteGraph``, use its
     /// declared partitions directly to retain the chosen sides.
+    /// Infers both sides with a chosen coloring strategy.
+    public func bipartiteView(using algorithm: some BipartitionAlgorithm<Self>) -> BipartiteGraphView<Self>? {
+        BipartiteGraphView(self, using: algorithm)
+    }
+
+    /// Validates caller-assigned sides without changing edge identity or direction.
+    public func bipartiteView(partition: (VertexDescriptor) -> BipartitePartition) -> BipartiteGraphView<Self>? {
+        BipartiteGraphView(self, partition: partition)
+    }
+
+    /// Infers both sides by breadth-first search.
     public func bipartiteView() -> BipartiteGraphView<Self>? { BipartiteGraphView(self) }
 }
 
