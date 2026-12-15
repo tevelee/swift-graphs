@@ -477,17 +477,18 @@ if graph.isTree() {
 
 A ``Tree`` has a root and exactly one parent for every other vertex. Its edges
 point away from the root. Use `children(of:)` to visit immediate children and
-`isLeaf(_:)` to identify vertices with none. Walk the topological order backward
-to process children before parents. These operations need only outgoing edges.
-A tree that also conforms to ``BidirectionalGraph`` provides `parent(of:)`
-for walking back toward the root. Filtering can separate
-a child from its parent, so the resulting view preserves only the DAG guarantee.
+`isLeaf(_:)` to identify vertices with none. A ``LazyTree`` generates its children
+as needed, even when the hierarchy has no finite vertex list. A tree that also
+conforms to ``BidirectionalGraph`` provides `parent(of:)` for walking back toward
+the root. Filtering can separate a child from its parent. The filtered graph
+remains acyclic and retains a topological order if its base supplies one.
 
 ### Directed Acyclic Graphs (DAGs)
 
-Use ``DirectedAcyclicGraph`` when a computation needs to process every
-vertex after its predecessors. The order can differ from vertex enumeration.
-A graph that already knows an order can supply it directly.
+A ``DirectedAcyclicGraph`` guarantees that no path of positive length returns
+to its starting vertex. Use ``TopologicallyOrderedGraph`` when a computation
+needs to process every vertex after its predecessors. Its reusable order can
+differ from the sequence returned by `vertices()`.
 
 For an arbitrary directed graph, `acyclicView()` uses Kahn's algorithm with the
 Connectivity trait. It returns nil for a cycle or an interrupted sort.

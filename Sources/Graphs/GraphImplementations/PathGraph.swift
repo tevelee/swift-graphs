@@ -234,7 +234,7 @@
 
     extension PathGraph: Sendable {}
 
-    extension PathGraph: DirectedAcyclicGraph {
+    extension PathGraph: TopologicallyOrderedGraph {
         /// Every edge advances by one. The empty path has an empty order.
         public var topologicalOrder: Range<Int> { vertices() }
     }
