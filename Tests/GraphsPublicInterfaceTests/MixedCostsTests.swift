@@ -31,17 +31,21 @@
         #expect(fastest.map(\.path.vertices) == [[0, 1, 2]])
     }
 
-    // Existing vector strategies infer Distance from their method's return type.
-    private struct ClientTradeOffs: ParetoPathsAlgorithm {
+    // Vector strategies infer Costs from their method's return type.
+    private struct ClientTradeOffs: ParetoRouteAlgorithm {
         typealias Graph = WeightedGraph<Int, UInt>
         typealias Event = RouteSearchEvent<Int>
         func paretoPaths(from source: Int, to destination: Int, in graph: Graph) -> AlgorithmResults<ParetoPath<Int, Graph.EdgeDescriptor, UInt>, Event> {
             graph.paretoPaths(from: source, to: destination, using: .multiObjectiveDijkstra(minimizing: .value, .unit))
         }
     }
-    @Test func clientTradeOffsInferDistanceThroughObservers() {
+    @Test func clientTradeOffsInferVectorCostsThroughObservers() {
         let graph = WeightedGraph<Int, UInt> { (0, 1, 2) }
-        let routes = graph.paretoPaths(from: 0, to: 1, using: ClientTradeOffs().observing(.vertexExamined) { _ in })
-        #expect(routes.map(\.costs) == [[UInt(2), UInt(1)]])
+        func costs(using strategy: some ParetoRouteAlgorithm<WeightedGraph<Int, UInt>, [UInt]>) -> [[UInt]] {
+            graph.paretoPaths(from: 0, to: 1, using: strategy).map(\.costs)
+        }
+        let expected: [[UInt]] = [[2, 1]]
+        #expect(costs(using: ClientTradeOffs().observing(.vertexExamined) { _ in }) == expected)
+        #expect(costs(using: .multiObjectiveDijkstra(minimizing: .value, .unit)) == expected)
     }
 #endif

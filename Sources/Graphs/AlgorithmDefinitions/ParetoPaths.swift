@@ -15,22 +15,11 @@
         }
     }
 
-    /// A strategy that yields a single representative of each nondominated cost vector.
-    public protocol ParetoPathsAlgorithm<Graph, Distance>: ParetoRouteAlgorithm where Costs == [Distance] {
-        /// Common numeric representation of each objective.
-        associatedtype Distance
-        /// Returns trade-offs with one value per requested objective.
-        func paretoPaths(
-            from source: Graph.VertexDescriptor,
-            to destination: Graph.VertexDescriptor,
-            in graph: Graph
-        ) -> AlgorithmResults<ParetoPath<Graph.VertexDescriptor, Graph.EdgeDescriptor, Distance>, Event>
-    }
     /// A lazy search for nondominated routes with a typed cost for each label.
     public protocol ParetoRouteAlgorithm<Graph, Costs>: AlgorithmObserving {
         /// Graph on which the routes are computed.
         associatedtype Graph: IncidenceGraph
-        /// The accumulated objectives of a route.
+        /// The accumulated objectives of a route. Vector strategies use `[Distance]`.
         associatedtype Costs
         /// Creates a fresh sequence of trade-offs.
         func paretoPaths(
@@ -54,9 +43,6 @@
         }
     }
 
-    extension ObservedAlgorithm: ParetoPathsAlgorithm where Base: ParetoPathsAlgorithm {
-        public typealias Distance = Base.Distance
-    }
     extension ObservedAlgorithm: ParetoRouteAlgorithm where Base: ParetoRouteAlgorithm {
         /// Forwards strategy observers before sequence observers.
         public func paretoPaths(

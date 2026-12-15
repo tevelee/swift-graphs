@@ -23,7 +23,7 @@
     /// A label-setting search in lexicographic order. Each vertex may have exponentially
     /// many nondominated labels. Equal vectors share a single label even on zero-cost cycles.
     /// Observers receive the vertex of each accepted label. A sum that overflows is skipped.
-    public struct MultiObjectiveDijkstra<G: IncidenceGraph, W: NonnegativeWeight>: ParetoPathsAlgorithm where G.VertexDescriptor: Hashable {
+    public struct MultiObjectiveDijkstra<G: IncidenceGraph, W: NonnegativeWeight>: ParetoRouteAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         public typealias Distance = W.Distance
