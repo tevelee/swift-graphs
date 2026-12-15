@@ -159,31 +159,50 @@
 
                 // BFS already discovered the reachable vertices in distance order.
                 // Each predecessor is one level earlier, so ties can be visited in either order.
-                var dependencies = DictionaryPropertyMap<Graph.VertexDescriptor, Double>(defaultValue: 0)
-                for v in order.reversed() {
-                    let pathCount = pathCounts[v]
-                    let delta = 1.0 + dependencies[v]
-
-                    for pred in predecessors[v, default: []] {
-                        dependencies[pred] += pathCounts[pred].fraction(of: pathCount) * delta
-                    }
-
-                    betweenness[v, default: 0.0] += dependencies[v]
-                }
+                accumulateDependencies(order: order, predecessors: predecessors, pathCounts: pathCounts, into: &betweenness)
             }
-
-            // Undirected raw sums count pairs twice. For normalized scores that
-            // factor cancels with the corresponding adjustment to the pair count.
-            let n = Double(vertices.count)
-            let factor = normalized ? 1 / ((n - 1) * (n - 2)) : (isDirected ? 1.0 : 0.5)
-            if factor != 1.0 {
-                for vertex in vertices {
-                    betweenness[vertex] = betweenness[vertex, default: 0.0] * factor
-                }
-            }
-
-            return CentralityResult(values: betweenness)
+            return betweennessScores(betweenness, normalized: normalized, isDirected: isDirected)
         }
+    }
+
+    @usableFromInline
+    func accumulateDependencies<Vertex: Hashable>(
+        order: [Vertex],
+        predecessors: [Vertex: [Vertex]],
+        pathCounts: DictionaryPropertyMap<Vertex, ShortestPathCount>,
+        into betweenness: inout [Vertex: Double]
+    ) {
+        var dependencies = DictionaryPropertyMap<Vertex, Double>(defaultValue: 0)
+        for v in order.reversed() {
+            let pathCount = pathCounts[v]
+            let delta = 1.0 + dependencies[v]
+
+            for pred in predecessors[v, default: []] {
+                dependencies[pred] += pathCounts[pred].fraction(of: pathCount) * delta
+            }
+
+            betweenness[v, default: 0.0] += dependencies[v]
+        }
+    }
+
+    @usableFromInline
+    func betweennessScores<Vertex: Hashable>(
+        _ values: [Vertex: Double],
+        normalized: Bool,
+        isDirected: Bool
+    ) -> CentralityResult<Vertex> {
+        var betweenness = values
+        // Undirected raw sums count pairs twice. For normalized scores that
+        // factor cancels with the corresponding adjustment to the pair count.
+        let n = Double(values.count)
+        let factor = normalized ? 1 / ((n - 1) * (n - 2)) : (isDirected ? 1.0 : 0.5)
+        if factor != 1.0 {
+            for vertex in values.keys {
+                betweenness[vertex] = betweenness[vertex, default: 0.0] * factor
+            }
+        }
+
+        return CentralityResult(values: betweenness)
     }
 
 #endif

@@ -26,9 +26,21 @@
         /// The algorithm stops when the maximum change in centrality between iterations is less than this value.
         public let tolerance: Double
 
+        @usableFromInline var strength: CostDefinition<Graph, Double>?
+
+        /// Weights each incidence by its strength. Values must be finite and nonnegative.
+        /// Zero-strength links contribute nothing. A later call replaces the definition.
+        public func weighted(by strength: CostDefinition<Graph, Double>) -> Self {
+            var copy = self
+            copy.strength = strength
+            return copy
+        }
+
         /// Sets the convergence tolerance without changing the iteration limit.
         public func converging(to tolerance: Double) -> Self {
-            .init(maxIterations: maxIterations, tolerance: tolerance)
+            var copy = Self(maxIterations: maxIterations, tolerance: tolerance)
+            copy.strength = strength
+            return copy
         }
 
         /// Creates a new eigenvector centrality algorithm.
@@ -47,7 +59,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            let eigenvector = EigenvectorCentrality(on: graph, maxIterations: maxIterations, tolerance: tolerance)
+            var eigenvector = EigenvectorCentrality(on: graph, maxIterations: maxIterations, tolerance: tolerance)
+            eigenvector.strength = strength
             return eigenvector.compute(observation: observation)
         }
     }
@@ -108,6 +121,7 @@
 
         @usableFromInline
         let graph: Graph
+        @usableFromInline var strength: CostDefinition<Graph, Double>?
         @usableFromInline
         let maxIterations: Int
         @usableFromInline
@@ -137,6 +151,22 @@
                 return CentralityResult(values: [vertices[0]: 1.0])
             }
 
+            // Scale the entire matrix by one factor to preserve the eigenvectors.
+            var incoming: [[(Graph.VertexDescriptor, Double)]] = []
+            var largest = 0.0
+            if let strength {
+                for vertex in vertices {
+                    var row: [(Graph.VertexDescriptor, Double)] = []
+                    for edge in graph.incomingEdges(of: vertex) {
+                        guard let neighbor = graph.source(of: edge) else { continue }
+                        let value = strength.strength(of: edge, in: graph)
+                        if value > 0 { row.append((neighbor, value)) }
+                        largest = max(largest, value)
+                    }
+                    incoming.append(row)
+                }
+            }
+
             // Initialize centrality values
             var centrality = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 1.0) })
             var newCentrality: [Graph.VertexDescriptor: Double] = [:]
@@ -146,11 +176,17 @@
                 observation?.receive(.iterationStarted(iteration))
 
                 // Compute new centrality based on incoming edges (neighbors' importance)
-                for vertex in vertices {
+                for (i, vertex) in vertices.enumerated() {
                     var sum = 0.0
-                    for edge in graph.incomingEdges(of: vertex) {
-                        if let neighbor = graph.source(of: edge) {
-                            sum += centrality[neighbor] ?? 0.0
+                    if strength != nil {
+                        for (neighbor, value) in incoming[i] {
+                            sum += (centrality[neighbor] ?? 0.0) * (value / largest)
+                        }
+                    } else {
+                        for edge in graph.incomingEdges(of: vertex) {
+                            if let neighbor = graph.source(of: edge) {
+                                sum += centrality[neighbor] ?? 0.0
+                            }
                         }
                     }
                     newCentrality[vertex] = sum

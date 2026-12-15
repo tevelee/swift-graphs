@@ -24,6 +24,11 @@
         let algorithm: PageRankCentralityAlgorithm<Graph>
         let weights: Weights
 
+        /// Changes transition strengths while keeping the restart distribution.
+        public func weighted(by strength: CostDefinition<Graph, Double>) -> Self {
+            .init(algorithm: algorithm.weighted(by: strength), weights: weights)
+        }
+
         /// Adjusts the stopping tolerance while retaining this personalization map.
         public func converging(to tolerance: Double) -> Self {
             .init(algorithm: algorithm.converging(to: tolerance), weights: weights)
@@ -53,7 +58,9 @@
     extension PageRankCentralityAlgorithm {
         /// Sets the convergence tolerance while keeping the damping factor and iteration limit.
         public func converging(to tolerance: Double) -> Self {
-            .init(dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance)
+            var copy = Self(dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance)
+            copy.strength = strength
+            return copy
         }
 
         /// Uses these weights for restarts and dead ends. The graph validates the distribution before writing any scores.

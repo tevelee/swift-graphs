@@ -66,6 +66,8 @@
         /// Resolution parameter (default: 1.0).
         @usableFromInline
         let resolution: Double
+        @usableFromInline var order: [Vertex]?
+        @usableFromInline var strength: CostDefinition<Graph, Double>?
 
         /// Creates a new Louvain community detection algorithm.
         ///
@@ -89,22 +91,43 @@
         ) -> CommunityDetectionResult<Vertex> {
             let vertices = Array(graph.vertices())
             let index = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
-            var outgoing = Array(repeating: [Int](), count: vertices.count)
+            let visits: [Int]
+            if let order {
+                let indices = order.compactMap { index[$0] }
+                visits = indices.count == vertices.count && Set(indices).count == vertices.count ? indices : Array(vertices.indices)
+            } else {
+                visits = Array(vertices.indices)
+            }
+            var outgoing = Array(repeating: [(Int, Double)](), count: vertices.count)
             var incoming = outgoing
+            var largest = 0.0
             for (v, vertex) in vertices.enumerated() {
-                for neighbor in graph.successors(of: vertex) {
-                    guard let w = index[neighbor] else { continue }
-                    outgoing[v].append(w)
-                    incoming[w].append(v)
+                for edge in graph.outgoingEdges(of: vertex) {
+                    guard let end = graph.destination(of: edge), let w = index[end] else { continue }
+                    let value = strength?.strength(of: edge, in: graph) ?? 1
+                    guard value > 0 else { continue }
+                    largest = max(largest, value)
+                    outgoing[v].append((w, value))
                 }
             }
 
-            // In an undirected view each edge supplies two oriented incidences.
-            // The directed modularity formula then gives the undirected score as well.
-            let m = Double(outgoing.reduce(0) { $0 + $1.count })
+            // One scale for all incidences preserves modularity and prevents overflow.
+            var outStrength = Array(repeating: 0.0, count: vertices.count)
+            var inStrength = outStrength
+            for v in vertices.indices {
+                for i in outgoing[v].indices {
+                    let (w, raw) = outgoing[v][i]
+                    let value = raw / largest
+                    outgoing[v][i].1 = value
+                    incoming[w].append((v, value))
+                    outStrength[v] += value
+                    inStrength[w] += value
+                }
+            }
+            let m = outStrength.reduce(0, +)
             var membership = Array(vertices.indices)
-            var outVolume = outgoing.map { Double($0.count) }
-            var inVolume = incoming.map { Double($0.count) }
+            var outVolume = outStrength
+            var inVolume = inStrength
             var phase = 0
             var modularity = 0.0
             var improved: Bool
@@ -112,20 +135,20 @@
             repeat {
                 observation?.receive(.phaseStarted(phase))
                 improved = false
-                for v in vertices.indices {
+                for v in visits {
                     let home = membership[v]
-                    let outDegree = Double(outgoing[v].count)
-                    let inDegree = Double(incoming[v].count)
+                    let outDegree = outStrength[v]
+                    let inDegree = inStrength[v]
                     // Self-loops are internal both before and after a move.
-                    var links: [Int: Int] = [:]
-                    for w in outgoing[v] where w != v { links[membership[w], default: 0] += 1 }
-                    for w in incoming[v] where w != v { links[membership[w], default: 0] += 1 }
+                    var links: [Int: Double] = [:]
+                    for (w, value) in outgoing[v] where w != v { links[membership[w], default: 0] += value }
+                    for (w, value) in incoming[v] where w != v { links[membership[w], default: 0] += value }
                     outVolume[home] -= outDegree
                     inVolume[home] -= inDegree
 
                     // The change in Q times m² is the difference of the two insertion scores.
                     func insertionScore(_ community: Int) -> Double {
-                        Double(links[community, default: 0]) * m
+                        links[community, default: 0] * m
                             - resolution * (outDegree * inVolume[community] + inDegree * outVolume[community])
                     }
                     var best = home
@@ -146,16 +169,19 @@
                     }
                 }
 
+                let previous = modularity
                 if m > 0 {
-                    var internalArcs = 0
+                    var internalArcs = 0.0
                     var expectedNumerator = 0.0
                     for v in vertices.indices {
-                        for w in outgoing[v] where membership[w] == membership[v] { internalArcs += 1 }
+                        for (w, value) in outgoing[v] where membership[w] == membership[v] { internalArcs += value }
                         expectedNumerator += outVolume[v] * inVolume[v]
                     }
                     // Normalize the expected fraction before scaling it by the resolution.
-                    modularity = Double(internalArcs) / m - resolution * (expectedNumerator / (m * m))
+                    modularity = internalArcs / m - resolution * (expectedNumerator / (m * m))
                 }
+                // Tiny weighted gains can disappear on rounding. Stop if a full pass stalls.
+                if strength != nil && phase > 0 && modularity <= previous { improved = false }
                 observation?.receive(.iterationCompleted(phase: phase, modularity: modularity))
                 if improved { observation?.receive(.modularityImproved(modularity)) }
                 phase += 1

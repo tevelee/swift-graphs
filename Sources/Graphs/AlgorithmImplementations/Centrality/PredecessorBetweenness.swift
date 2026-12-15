@@ -1,0 +1,73 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    extension CentralityAlgorithm {
+        /// Computes Brandes scores using one complete predecessor search per source.
+        /// Predecessor distances must strictly increase. Use positive edge costs.
+        /// An interrupted or invalid row discards the entire result.
+        public static func betweenness<Search: SingleSourceAllShortestPathsAlgorithm>(
+            using search: Search,
+            normalized: Bool = true,
+            isDirected: Bool = true
+        ) -> Self where Self == PredecessorBetweenness<Search> {
+            .init(search: search, normalized: normalized, isDirected: isDirected)
+        }
+    }
+
+    /// Betweenness from shortest-path predecessor edges, including parallel ties.
+    /// Observers receive the events of each underlying search.
+    public struct PredecessorBetweenness<Search: SingleSourceAllShortestPathsAlgorithm>: CentralityAlgorithm {
+        public typealias Graph = Search.Graph
+        public typealias Event = Search.Event
+        private typealias Vertex = Graph.VertexDescriptor
+        let search: Search
+        let normalized: Bool
+        let isDirected: Bool
+
+        /// Returns raw scores, halving the sum when counting unordered pairs.
+        public func unnormalized() -> Self {
+            .init(search: search, normalized: false, isDirected: isDirected)
+        }
+
+        /// Returns scores for all vertices, or an empty result if any predecessor search fails.
+        public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
+            let vertices = Array(graph.vertices())
+            var scores = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 0.0) })
+            guard vertices.count > 2 else { return CentralityResult(values: scores) }
+            for source in vertices {
+                guard !graph.hasRunOut else { return CentralityResult(values: [:]) }
+                let row = search.shortestPaths(from: source, in: graph, observation: observation)
+                guard row.isComplete, row.source == source, row.distances[source] == .finite(.zero),
+                    row.predecessors[source, default: []].isEmpty,
+                    accumulate(row, in: graph, into: &scores)
+                else { return CentralityResult(values: [:]) }
+            }
+            return betweennessScores(scores, normalized: normalized, isDirected: isDirected)
+        }
+
+        private func accumulate(
+            _ row: ShortestPathsWithAllPredecessors<Vertex, Graph.EdgeDescriptor, Search.Weight>,
+            in graph: Graph,
+            into scores: inout [Vertex: Double]
+        ) -> Bool {
+            let reachable = row.distances.filter { $0.key != row.source && $0.value != .infinite }
+            let order = reachable.sorted { $0.value < $1.value }.map { $0.key }
+            var counts = DictionaryPropertyMap<Vertex, ShortestPathCount>(defaultValue: ShortestPathCount(0))
+            counts[row.source] = ShortestPathCount(1)
+            var predecessors: [Vertex: [Vertex]] = [:]
+            for vertex in order {
+                guard let edges = row.predecessors[vertex], !edges.isEmpty,
+                    let distance = reachable[vertex], scores[vertex] != nil
+                else { return false }
+                for edge in edges {
+                    guard graph.destination(of: edge) == vertex, let parent = graph.source(of: edge),
+                        let previous = row.distances[parent], previous < distance
+                    else { return false }
+                    let count = counts[parent]
+                    counts[vertex].add(count)
+                    predecessors[vertex, default: []].append(parent)
+                }
+            }
+            accumulateDependencies(order: order, predecessors: predecessors, pathCounts: counts, into: &scores)
+            return true
+        }
+    }
+#endif
