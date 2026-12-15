@@ -54,7 +54,7 @@ import Testing
         #expect(zeros.centrality(using: .closeness(using: .dijkstra(weight: .value))).values[0] == 0)
         #expect(zeros.centrality(using: .harmonic(using: .dijkstra(weight: .value))).values[1] == 0)
         let decimal = WeightedGraph<Int, Double> { (0, 1, 0.5) }
-        var seen = [Int]()
+        var seen: [Int] = []
         let weighted = decimal.centrality(using: .harmonic(using: .dijkstra(weight: .nonnegative(.value))).observing(.vertexExamined) { seen.append($0) })
         #expect(weighted.values[0] == 2)
         #expect(seen == [0, 1, 1])

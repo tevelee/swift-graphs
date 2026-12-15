@@ -78,7 +78,7 @@ original graph. The tree lists descendants together in preorder. To see the
 original discovery order, attach an observer to the strategy.
 
 ```swift
-var discoveries = [Int]()
+var discoveries: [Int] = []
 let tree = numbers.searchTree(
     from: 1,
     using: .bfs().stoppingAfterExpanding(2)

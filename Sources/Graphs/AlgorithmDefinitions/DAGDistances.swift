@@ -13,7 +13,7 @@
             from source: VertexDescriptor,
             as type: Count.Type = Int.self
         ) -> [VertexDescriptor: Count]? {
-            var counts = [VertexDescriptor: Count]()
+            var counts: [VertexDescriptor: Count] = [:]
             let complete = topologicalPass(
                 in: &counts,
                 label: { map, vertex -> Count? in

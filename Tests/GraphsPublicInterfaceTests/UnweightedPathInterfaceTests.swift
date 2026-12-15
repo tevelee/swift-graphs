@@ -15,7 +15,7 @@ struct UnweightedPathInterfaceTests {
 
     @Test func honorsTraversalPoliciesAndEvents() {
         let graph = InlineGraph(edges: [("a", "b"), ("a", "c"), ("b", "d"), ("c", "d")])
-        var seen = [String]()
+        var seen: [String] = []
         let path = graph.shortestPath(
             from: "a",
             until: { $0 == "d" },
@@ -28,7 +28,7 @@ struct UnweightedPathInterfaceTests {
     }
 
     @Test func lazyGraphStopsBeforeExpandingTheGoal() {
-        var expanded = [Int]()
+        var expanded: [Int] = []
         let graph = LazyIncidenceGraph { (v: Int) in
             expanded.append(v)
             return [v + 1]

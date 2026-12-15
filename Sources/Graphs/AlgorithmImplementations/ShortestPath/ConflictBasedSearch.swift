@@ -81,7 +81,7 @@
             }
             let network = LazyIncidenceGraph<State, SimpleEdge<State>, [SimpleEdge<State>]> { state in
                 guard state.time < limit, !graph.hasRunOut else { return [] }
-                var edges = [SimpleEdge<State>]()
+                var edges: [SimpleEdge<State>] = []
                 func offer(_ v: Vertex) {
                     let next = State(vertex: v, time: state.time + 1)
                     if rule?(agent, state.vertex, v, next.time) != false && !bans.contains(.occupy(next)) && !bans.contains(.move(state.vertex, next)) {
@@ -103,7 +103,7 @@
                 return path[min(time, path.count - 1)]
             }
             for time in 0 ..< (routes.map(\.count).max() ?? 0) {
-                var occupants = [Vertex: Int]()
+                var occupants: [Vertex: Int] = [:]
                 for agent in routes.indices {
                     let v = position(agent, time)
                     if let other = occupants.updateValue(agent, forKey: v) {

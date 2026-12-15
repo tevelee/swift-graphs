@@ -19,8 +19,8 @@ struct TopologicalPropagationTests {
 
     @Test func seedsPrecedeAllContributionsAndOrderIsStable() throws {
         let graph = Diamond()
-        var seeds = [Int]()
-        var edges = [Int]()
+        var seeds: [Int] = []
+        var edges: [Int] = []
         let result = graph.propagated(
             initial: { v in
                 seeds.append(v)

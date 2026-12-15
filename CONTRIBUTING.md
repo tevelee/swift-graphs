@@ -106,7 +106,7 @@ Install the same tools as CI with `brew bundle install --file .github/Brewfile`.
 
 - [SwiftLint](.swiftlint.yml) checks Swift idioms and complexity. [Test overrides](Tests/.swiftlint.yml) allow longer test suites.
 - Nick Lockwood’s [SwiftFormat](.swiftformat) checks modifier order, duplicate imports, comment markers and punctuation. The explicit rule list keeps new upstream rules opt-in.
-- Apple’s [swift-format](.swift-format) handles layout, including four-space indentation and wrapping at 160 characters.
+- Apple’s [swift-format](.swift-format) handles layout, including four-space indentation and wrapping at 160 characters. It also requires empty array and dictionary literals, as in `var expanded: [Int] = []` and `var counts: [Int: Int] = [:]`.
 
 Put access modifiers on individual declarations in extensions and prefer early exits with `guard`.
 

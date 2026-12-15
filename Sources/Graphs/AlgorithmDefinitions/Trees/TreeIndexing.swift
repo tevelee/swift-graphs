@@ -50,7 +50,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
             }
         }
         var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: nil)
-        var trees = [RootedTree<Self>]()
+        var trees: [RootedTree<Self>] = []
         var reached = 0
         for vertex in vertices() {
             guard !hasRunOut else { return nil }

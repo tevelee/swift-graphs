@@ -65,8 +65,8 @@
             precondition(count >= 0)
             guard count > 0 else { return LandmarkIndex(tables: []) }
             var candidates = Array(vertices())
-            var nearest = [VertexDescriptor: Cost<W.Distance>]()
-            var tables = [LandmarkIndex<Self, W.Distance>.Table]()
+            var nearest: [VertexDescriptor: Cost<W.Distance>] = [:]
+            var tables: [LandmarkIndex<Self, W.Distance>.Table] = []
             while tables.count < count, !hasRunOut, let next = candidates.max(by: { nearest[$0, default: .infinite] < nearest[$1, default: .infinite] }) {
                 guard let table = landmarks([next], weight: weight).tables.first else { break }
                 tables.append(table)

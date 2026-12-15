@@ -626,7 +626,7 @@ struct CancellationTests {
     @Test func cancelledAgentSearchStopsReportingPlans() async {
         await Task {
             let graph = InlineGraph(edges: [(0, 1)])
-            var agents = [Int]()
+            var agents: [Int] = []
             #expect(throws: CancellationError.self) {
                 try graph.withTaskCancellation { view in
                     _ = view.agentSchedules(
@@ -654,7 +654,7 @@ struct CancellationTests {
                     (vertex + 5, 11, 1)
                 }
             }
-            var visits = [Int]()
+            var visits: [Int] = []
             #expect(throws: CancellationError.self) {
                 try graph.withTaskCancellation { view in
                     _ = view.shortestPath(

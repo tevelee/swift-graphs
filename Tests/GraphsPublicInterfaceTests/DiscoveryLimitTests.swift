@@ -3,7 +3,7 @@ import Testing
 
 @Test func discoveryLimitIsPerIteratorAndIncludesSource() {
     let graph = InlineGraph(edges: [(0, 1), (0, 2), (0, 3), (1, 4)])
-    var found = [Int]()
+    var found: [Int] = []
     let visits = graph.search(
         from: 0,
         using: .bfs().allowingTraversal { _, to in to != 1 }
@@ -16,7 +16,7 @@ import Testing
 }
 
 @Test func exhaustedBudgetSkipsOutgoingRows() {
-    var expansions = [Int]()
+    var expansions: [Int] = []
     let graph = LazyIncidenceGraph { (v: Int) -> [Int] in
         expansions.append(v)
         return [v + 1, v + 2]
@@ -97,7 +97,7 @@ import Testing
         strategy.stoppingAfterExpanding(0)
     }
     let graph = InlineGraph(edges: [(0, 1)])
-    var found = [Int]()
+    var found: [Int] = []
     let visits = graph.search(from: 0, using: bounded(BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>()).observing(.vertexDiscovered) { found.append($0) })
     #expect(Array(visits).isEmpty)
     #expect(found.isEmpty)

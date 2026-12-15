@@ -11,7 +11,7 @@
             (2, 1, 0)
         }
         let h = Heuristic<WeightedGraph<Int, UInt>, UInt> { vertex, _ in vertex == 3 ? 0 : 4 }
-        var expanded = [Int]()
+        var expanded: [Int] = []
         let results = graph.pathSolutions(from: 0, to: 3, using: .anytimeAStar(weight: .value, heuristic: h, initialInflation: 4)).observing(.vertexExamined) {
             expanded.append($0)
         }
@@ -48,7 +48,7 @@
         let graph = WeightedGraph<Int, UInt> { (0, 1, 1) }
         let anytime: AnytimeAStar<WeightedGraph<Int, UInt>, UInt> = .anytimeAStar(weight: .value, heuristic: .uniform(0))
         let pareto: MultiObjectiveDijkstra<WeightedGraph<Int, UInt>, UInt> = .multiObjectiveDijkstra(minimizing: .value, .value)
-        var calls = [String]()
+        var calls: [String] = []
         let solutions = graph.pathSolutions(from: 0, to: 1, using: anytime.observing(.vertexExamined) { calls.append("inner \($0)") })
             .observing(.vertexExamined) { calls.append("outer \($0)") }
         let paths = graph.paretoPaths(from: 0, to: 1, using: pareto.observing(.vertexExamined) { calls.append("inner \($0)") })
