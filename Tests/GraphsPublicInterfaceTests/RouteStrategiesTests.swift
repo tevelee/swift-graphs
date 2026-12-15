@@ -22,9 +22,9 @@
         for mask in 0 ..< 4096 {
             let edges = pairs.enumerated().compactMap { i, p in mask & (1 << i) == 0 ? nil : (p.0, p.1, (i * 7) % 11 - 5) }
             let graph = WeightedGraph<Int, Int>(vertices: [0, 1, 2, 3]) { for edge in edges { edge } }
-            var lengths = [Int]()
-            var widths = [Int]()
-            var peaks = [Int]()
+            var lengths: [Int] = []
+            var widths: [Int] = []
+            var peaks: [Int] = []
             func visit(_ vertex: Int, _ seen: Set<Int>, _ weights: [Int]) {
                 if vertex == 3 {
                     lengths.append(weights.count)

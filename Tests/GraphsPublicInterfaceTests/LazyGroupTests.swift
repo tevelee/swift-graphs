@@ -97,7 +97,7 @@ import Testing
     @Test func cancelledDiscoveryCannotFinishAPartialComponent() async {
         await Task {
             let graph = InlineGraph(edges: [(0, 1), (1, 0)])
-            var completed = [[Int]]()
+            var completed: [[Int]] = []
             #expect(throws: CancellationError.self) {
                 try graph.withTaskCancellation { view in
                     let components = view.strongComponentSequence().observing { event in

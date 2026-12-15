@@ -40,7 +40,7 @@ struct GraphCompositionCustomizationTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
         @Test func pruneTurnsEvenAtDestination() {
             let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4), (0, 5), (5, 4)])
-            var inspected = [Int]()
+            var inspected: [Int] = []
             let paths = graph.allPaths(
                 from: 0,
                 to: 4,

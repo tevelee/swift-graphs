@@ -99,7 +99,7 @@ import Testing
             graph.addEdge(from: vertex, to: vertex + 1, value: 1)
             graph.addEdge(from: vertex, to: vertex + 1, value: 1)
         }
-        var visited = [Int]()
+        var visited: [Int] = []
         var emitted = 0
         let saved = graph.shortestPaths(
             from: 0,

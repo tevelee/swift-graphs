@@ -11,7 +11,7 @@
             (0, 3, 7)
             (3, 0, 9)
         }
-        var visited = [Int]()
+        var visited: [Int] = []
         let strategy = DStarLite<WeightedGraph<Int, UInt>, UInt>(weight: .value)
         let plan = graph.planner(from: 0, to: 3, using: strategy.observing(.vertexExamined) { visited.append($0) })
         let link = try #require(graph.outgoingEdges(of: 2).first { graph.destination(of: $0) == 3 })
@@ -87,7 +87,7 @@
             for vertex in 0 ..< 20 { (vertex, vertex + 1, 0.5) }
         }
         let first = try #require(graph.outgoingEdges(of: 0).first)
-        var visits = [Int]()
+        var visits: [Int] = []
         let plan = graph.planner(from: 0, to: 20, using: .dStarLite(weight: .nonnegative(.value)).observing(.vertexExamined) { visits.append($0) })
         #expect(plan.distance() == 10)
         visits.removeAll()

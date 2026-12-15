@@ -13,7 +13,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hasha
     ///   graphs and plain undirected views. Other undirected views can also
     ///   require a symmetry check and a scan of selected destinations' rows.
     public func retainingEdges(_ edges: some Sequence<EdgeDescriptor>) -> FilteredGraphView<Self> {
-        var captured = [EdgeDescriptor]()
+        var captured: [EdgeDescriptor] = []
         var iterator = edges.makeIterator()
         while !hasRunOut, let edge = iterator.next() {
             captured.append(edge)
@@ -42,7 +42,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         retaining: ([EdgeDescriptor]) -> FilteredGraphView<Self>
     ) -> InducedSubgraph<FilteredGraphView<Self>> {
         var endpoints = OrderedSet<VertexDescriptor>()
-        var selected = [EdgeDescriptor]()
+        var selected: [EdgeDescriptor] = []
         var iterator = edges.makeIterator()
         while !hasRunOut, let edge = iterator.next() {
             guard let source = source(of: edge), let destination = destination(of: edge) else { continue }

@@ -33,7 +33,7 @@ extension PlanarEmbedding {
     func drawing(vertices: [Vertex], adjacency: [[Int]]?) -> PlanarDrawing<Vertex>? {
         guard vertices.count == vertexCount, isValid else { return nil }
         let indices = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
-        var rotation = [[Int]]()
+        var rotation: [[Int]] = []
         for (i, vertex) in vertices.enumerated() {
             guard let row = rotationSystem[vertex] else { return nil }
             let neighbors = row.compactMap { indices[$0] }

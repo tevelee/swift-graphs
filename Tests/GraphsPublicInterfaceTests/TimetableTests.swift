@@ -12,7 +12,7 @@
             if graph[edge] == 1 { return time <= 5 ? 6 : nil }
             return time + graph[edge]
         }
-        var stops = [Int]()
+        var stops: [Int] = []
         let trip = try #require(
             graph.earliestArrival(
                 from: 0,

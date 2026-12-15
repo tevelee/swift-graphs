@@ -8,8 +8,8 @@ extension Path {
         after prefix: (path: Self, edgeCount: Int)? = nil
     ) where Steps.Element == (vertex: Vertex, edge: Edge) {
         let count = (prefix?.edgeCount ?? 0) + steps.count
-        var vertices = [Vertex]()
-        var edges = [Edge]()
+        var vertices: [Vertex] = []
+        var edges: [Edge] = []
         vertices.reserveCapacity(count + 1)
         edges.reserveCapacity(count)
 

@@ -9,7 +9,7 @@
             (2, 3, 1)
             (3, 0, 9)
         }
-        var visited = [Int]()
+        var visited: [Int] = []
         let plan = graph.planner(
             from: 0,
             to: 2,

@@ -15,12 +15,12 @@ struct SearchTreeTests {
     }
 
     @Test func aBoundedSearchKeepsItsFrontierWithoutReadingIt() throws {
-        var rows = [Int]()
+        var rows: [Int] = []
         let implicit = LazyIncidenceGraph { (v: Int) in
             rows.append(v)
             return [2 * v, 2 * v + 1]
         }
-        var events = [Int]()
+        var events: [Int] = []
         let tree = try #require(
             implicit.searchTree(
                 from: 1,
@@ -39,7 +39,7 @@ struct SearchTreeTests {
 
     @Test func reopeningReplacesAnEarlierParentAndClosesSubtreeRanges() throws {
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4)])
-        var events = [Int]()
+        var events: [Int] = []
         let tree = try #require(
             graph.searchTree(
                 from: 0,

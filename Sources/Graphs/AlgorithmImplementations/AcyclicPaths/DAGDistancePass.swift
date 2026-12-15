@@ -2,8 +2,8 @@
     // Keep an extra integer word through comparisons. A losing path may
     // overflow even when all final optima fit in the requested distance type.
     struct OrderedPathRow<Vertex: Hashable, Edge, Weight: AdditiveArithmetic & Comparable> {
-        var totals = [Vertex: RelaxationDistance<Weight>]()
-        var predecessors = [Vertex: [(Vertex, Edge)]]()
+        var totals: [Vertex: RelaxationDistance<Weight>] = [:]
+        var predecessors: [Vertex: [(Vertex, Edge)]] = [:]
     }
 
     extension DAGPaths where G: TopologicallyOrderedGraph {

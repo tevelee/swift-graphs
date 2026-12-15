@@ -13,8 +13,8 @@ public struct AncestorIndex<Vertex: Hashable> {
     fileprivate static func build<T: Tree & TopologicallyOrderedGraph>(_ tree: T) -> Self where T.VertexDescriptor == Vertex {
         let cancellation = GraphCancellation(T.self)
         let empty = Self(vertices: [], ranks: [:], depths: [], jumps: [])
-        var order = [Vertex]()
-        var index = [Vertex: Int]()
+        var order: [Vertex] = []
+        var index: [Vertex: Int] = [:]
         for vertex in tree.topologicalOrder {
             guard !cancellation.hasRunOut else { return empty }
             index[vertex] = order.count
@@ -40,7 +40,7 @@ public struct AncestorIndex<Vertex: Hashable> {
         var span = 1
         while span <= height / 2 {
             let previous = rows[rows.count - 1]
-            var next = [Int]()
+            var next: [Int] = []
             next.reserveCapacity(order.count)
             for i in previous {
                 guard !cancellation.hasRunOut else { return empty }

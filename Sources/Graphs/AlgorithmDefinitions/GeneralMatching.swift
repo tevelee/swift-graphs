@@ -22,7 +22,7 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
     /// - Precondition: Each endpoint belongs to the graph and appears at most once. Each edge connects its two endpoints.
     public init(vertices: some Sequence<Vertex>, pairs: [(first: Vertex, second: Vertex, edge: Edge)]) {
         var remaining = Set(vertices)
-        var partners = [Vertex: Vertex]()
+        var partners: [Vertex: Vertex] = [:]
         for (u, v, _) in pairs {
             let first = remaining.remove(u)
             let second = remaining.remove(v)

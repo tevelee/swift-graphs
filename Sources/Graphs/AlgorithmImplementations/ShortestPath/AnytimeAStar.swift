@@ -88,8 +88,8 @@
                 var factor = inflation
                 var queue = HeapFrontier<Int, Distance>()
                 var pending: Set<Int> = []
-                var best = [G.VertexDescriptor: Int]()
-                var labels = [Label]()
+                var best: [G.VertexDescriptor: Int] = [:]
+                var labels: [Label] = []
                 var last: Distance?
                 var complete = false
 

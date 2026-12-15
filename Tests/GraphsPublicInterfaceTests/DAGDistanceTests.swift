@@ -16,7 +16,7 @@ import Testing
             #expect(dag.longestDistances(from: 0, weight: .value) == [0: 0, 1: -2, 2: -3])
             #expect(dag.pathCounts(from: 0) == [0: 1, 1: 2, 2: 2, 3: 0, 4: 0])
             #expect(dag.shortestDistances(from: 0, using: .dag(weight: .value)) == minimum)
-            var visited = [Int]()
+            var visited: [Int] = []
             var map = IndexedPropertyMap<Int, Int?>(count: 5, repeating: nil)
             let complete = dag.shortestDistances(
                 from: 0,

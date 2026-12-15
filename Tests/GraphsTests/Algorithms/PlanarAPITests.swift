@@ -204,7 +204,7 @@ struct PlanarAPITests {
         for a in 0 ..< 5 { for b in (a + 1) ..< 5 { g.addEdge(from: v[a], to: v[b]) { $0.label = "" } } }
         let cert = try #require(g.planarEmbedding(using: .leftRight()).kuratowskiSubgraph)
         // Every K5 branch vertex appears in exactly 4 edges of the certificate.
-        var degree = [AdjacencyList.VertexDescriptor: Int]()
+        var degree: [AdjacencyList.VertexDescriptor: Int] = [:]
         for edge in cert.edges { for ep in edge { degree[ep, default: 0] += 1 } }
         for bv in cert.branchVertices { #expect(degree[bv]! >= 3) }
     }

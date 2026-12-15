@@ -30,7 +30,7 @@ import Testing
             (0, 3, 10)
             (3, 3, 20)
         }
-        var weights = [Int]()
+        var weights: [Int] = []
         let strategy = DAGPaths<WeightedGraph<Int, Int>, Int>(weight: .value)
         let observed = strategy.observing(.edgeExamined) { weights.append(graph[$0]) }
         let path = graph.longestPath(from: 0, to: 2, using: observed)
