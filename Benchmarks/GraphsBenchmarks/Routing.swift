@@ -12,7 +12,7 @@ func registerRoutingBenchmarks() {
             let path = grid.shortestPath(from: start, to: goal, using: .jumpPointSearch(blocked: walls))
             benchmark.stopMeasurement()
             precondition(path?.edges.count == 62 && path?.vertices.contains(where: walls.contains) == false)
-        } setup: {
+        } setup: { () -> Set<GridGraph.Vertex> in
             // Keep a shortest path along the top and right boundaries.
             var rng = SplitMix64(seed: 42)
             return Set(grid.vertices().filter { $0.y > 0 && $0.x < 31 && rng.next(upperBound: 100) < density })
