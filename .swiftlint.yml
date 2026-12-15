@@ -27,6 +27,7 @@ opt_in_rules:
   - first_where
   - flatmap_over_map_reduce
   - identical_operands
+  - implicitly_unwrapped_optional
   - is_disjoint
   - joined_default_parameter
   - last_where
