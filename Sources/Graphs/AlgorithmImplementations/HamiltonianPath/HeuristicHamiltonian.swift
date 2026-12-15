@@ -1,4 +1,16 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    extension BacktrackingHamiltonian {
+        /// Orders the unvisited successors tried at each step. The search still backtracks.
+        public func orderingCandidates(by heuristic: HeuristicHamiltonian<Graph>.Heuristic) -> HeuristicHamiltonian<Graph> {
+            .init(heuristic: heuristic)
+        }
+
+        /// Tries unvisited successors in the supplied order, preserving ties in edge order.
+        public func orderingCandidates(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> HeuristicHamiltonian<Graph> {
+            .init(order: precedes)
+        }
+    }
+
     /// Heuristic algorithm for finding Hamiltonian paths and cycles.
     ///
     /// This algorithm uses various heuristics to guide the search for Hamiltonian
@@ -61,16 +73,23 @@
             }
         }
 
-        /// The heuristic strategy to use.
-        @usableFromInline
-        let heuristic: Heuristic
+        @usableFromInline enum CandidateOrder {
+            case heuristic(Heuristic)
+            case custom((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)
+        }
+
+        @usableFromInline let order: CandidateOrder
+
+        init(order: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) {
+            self.order = .custom(order)
+        }
 
         /// Creates a new heuristic Hamiltonian algorithm.
         ///
         /// - Parameter heuristic: The heuristic strategy to use (default: .degreeBased)
         @inlinable
         public init(heuristic: Heuristic = .degreeBased) {
-            self.heuristic = heuristic
+            self.order = .heuristic(heuristic)
         }
 
         /// Finds a Hamiltonian path in the graph.
@@ -212,22 +231,14 @@
             to neighbors: [Graph.VertexDescriptor],
             in graph: Graph
         ) -> [Graph.VertexDescriptor] {
-            switch heuristic {
-                case .degreeBased:
-                    // Prefer vertices with lower degree (fewer remaining choices)
-                    return neighbors.sorted {
-                        graph.outDegree(of: $0) < graph.outDegree(of: $1)
-                    }
-
-                case .random:
-                    // Random order
+            switch order {
+                case .custom(let precedes):
+                    return neighbors.sorted(by: precedes)
+                case .heuristic(.random):
                     return neighbors.shuffled()
-
-                case .nearestNeighbor:
-                    // For now, just use degree-based (could be extended with distance heuristics)
-                    return neighbors.sorted {
-                        graph.outDegree(of: $0) < graph.outDegree(of: $1)
-                    }
+                case .heuristic(.degreeBased), .heuristic(.nearestNeighbor):
+                    // Both existing heuristics use out-degree to rank successors.
+                    return neighbors.sorted { graph.outDegree(of: $0) < graph.outDegree(of: $1) }
             }
         }
     }
