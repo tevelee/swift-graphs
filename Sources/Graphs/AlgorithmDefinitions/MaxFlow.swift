@@ -189,7 +189,7 @@ extension IncidenceGraph {
             to sink: VertexDescriptor,
             capacity: CostDefinition<Self, Flow>
         ) -> MaxFlowResult<VertexDescriptor, EdgeDescriptor, Flow> {
-            maximumFlow(from: source, to: sink, using: .edmondsKarp(capacityCost: capacity))
+            maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: capacity))
         }
 
         /// Computes maximum flow with Edmonds-Karp and writes it into the supplied edge map.
@@ -200,7 +200,7 @@ extension IncidenceGraph {
             capacity: CostDefinition<Self, Flow>,
             storingEdgeFlowsIn flows: inout some MutablePropertyMap<EdgeDescriptor, Flow>
         ) -> Flow {
-            maximumFlow(from: source, to: sink, storingEdgeFlowsIn: &flows, using: .edmondsKarp(capacityCost: capacity))
+            maximumFlow(from: source, to: sink, storingEdgeFlowsIn: &flows, using: .edmondsKarp(capacity: capacity))
         }
     }
 #endif

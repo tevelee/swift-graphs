@@ -18,8 +18,8 @@ import Testing
     @Test func oneWeightedStrategySupportsVisitsPathsAndDistances() {
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3)])
         let weight = CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, UInt>.unit
-        let dijkstra = DijkstraSearch(edgeWeight: weight).withinCost(2).disallowing { $0 == 0 && $1 == 2 }
-        let informed = AStarSearch(edgeWeight: weight, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
+        let dijkstra = DijkstraSearch(weight: weight).withinCost(2).disallowing { $0 == 0 && $1 == 2 }
+        let informed = AStarSearch(weight: weight, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
             .withinCost(2).disallowing { $0 == 0 && $1 == 2 }
         let order = graph.search(from: 0, using: dijkstra).map(\.currentVertex)
         #expect(order == [0, 1, 2])

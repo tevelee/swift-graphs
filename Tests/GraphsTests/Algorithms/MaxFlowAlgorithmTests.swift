@@ -24,9 +24,9 @@
             }
             let capacity = CostDefinition<AdjacencyList, Double>.property(\.weight)
             for result in [
-                graph.maximumFlow(from: source, to: sink, using: .dinic(capacityCost: capacity)),
-                graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacityCost: capacity)),
-                graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacityCost: capacity)),
+                graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: capacity)),
+                graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: capacity)),
+                graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacity: capacity)),
             ] {
                 #expect(result.flowValue == 2)
                 #expect(result.minCutEdges.reduce(0.0) { $0 + graph[$1].weight } == 2)
@@ -59,7 +59,7 @@
             let fordFulkersonResult = graph.maximumFlow(
                 from: s,
                 to: t,
-                using: .fordFulkerson(capacityCost: .property(\.weight))
+                using: .fordFulkerson(capacity: .property(\.weight))
             )
 
             #expect(fordFulkersonResult.flowValue == 11.0)
@@ -68,7 +68,7 @@
             let edmondsKarpResult = graph.maximumFlow(
                 from: s,
                 to: t,
-                using: .edmondsKarp(capacityCost: .property(\.weight))
+                using: .edmondsKarp(capacity: .property(\.weight))
             )
 
             #expect(edmondsKarpResult.flowValue == 11.0)
@@ -77,7 +77,7 @@
             let dinicResult = graph.maximumFlow(
                 from: s,
                 to: t,
-                using: .dinic(capacityCost: .property(\.weight))
+                using: .dinic(capacity: .property(\.weight))
             )
 
             #expect(dinicResult.flowValue == 11.0)
@@ -107,7 +107,7 @@
             let fordFulkersonResult = graph.maximumFlow(
                 from: s,
                 to: t,
-                using: .fordFulkerson(capacityCost: .property(\.weight))
+                using: .fordFulkerson(capacity: .property(\.weight))
             )
 
             // Expected maximum flow is 10
@@ -117,7 +117,7 @@
             let edmondsKarpResult = graph.maximumFlow(
                 from: s,
                 to: t,
-                using: .edmondsKarp(capacityCost: .property(\.weight))
+                using: .edmondsKarp(capacity: .property(\.weight))
             )
 
             #expect(edmondsKarpResult.flowValue == 10.0)
@@ -126,7 +126,7 @@
             let dinicResult = graph.maximumFlow(
                 from: s,
                 to: t,
-                using: .dinic(capacityCost: .property(\.weight))
+                using: .dinic(capacity: .property(\.weight))
             )
 
             #expect(dinicResult.flowValue == 10.0)
@@ -149,7 +149,7 @@
             let result = graph.maximumFlow(
                 from: s,
                 to: t,
-                using: .fordFulkerson(capacityCost: .property(\.weight))
+                using: .fordFulkerson(capacity: .property(\.weight))
             )
 
             // Verify minimum cut
@@ -173,7 +173,7 @@
             let result = graph.maximumFlow(
                 from: s,
                 to: t,
-                using: .fordFulkerson(capacityCost: .property(\.weight))
+                using: .fordFulkerson(capacity: .property(\.weight))
             )
 
             #expect(result.flowValue == 0.0)
@@ -190,7 +190,7 @@
             let result = graph.maximumFlow(
                 from: s,
                 to: t,
-                using: .fordFulkerson(capacityCost: .property(\.weight))
+                using: .fordFulkerson(capacity: .property(\.weight))
             )
 
             #expect(result.flowValue == 5.0)
@@ -207,7 +207,7 @@
             let result = graph.maximumFlow(
                 from: s,
                 to: t,
-                using: .fordFulkerson(capacityCost: .property(\.weight))
+                using: .fordFulkerson(capacity: .property(\.weight))
             )
 
             #expect(result.flowValue == 0.0)
@@ -221,7 +221,7 @@
             let result = graph.maximumFlow(
                 from: vertices.first!,
                 to: vertices.last!,
-                using: .dinic(capacityCost: .property(\.weight))
+                using: .dinic(capacity: .property(\.weight))
             )
             #expect(result.flowValue > 0.0)
         }
@@ -322,7 +322,7 @@
             let result = graph.maximumFlow(
                 from: s,
                 to: t,
-                using: .edmondsKarp(capacityCost: .property(\.weight))
+                using: .edmondsKarp(capacity: .property(\.weight))
             )
 
             #expect(result.flowValue == 3.0, "max flow is constrained by the 3-capacity bottleneck a→t")
@@ -369,7 +369,7 @@
             var findPath2 = 0
 
             typealias Cases = FordFulkerson<AdjacencyList, Double>.EventCases
-            let algorithm = FordFulkerson<AdjacencyList, Double>(capacityCost: .property(\.weight))
+            let algorithm = FordFulkerson<AdjacencyList, Double>(capacity: .property(\.weight))
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.pathAugmentationStarted) { _ in augPath1 += 1 }
                 .observing(Cases.flowUpdated) { _ in updFlow1 += 1 }
@@ -428,7 +428,7 @@
             var levelAssign2 = 0
 
             typealias Cases = EdmondsKarp<AdjacencyList, Double>.EventCases
-            let algorithm = EdmondsKarp<AdjacencyList, Double>(capacityCost: .property(\.weight))
+            let algorithm = EdmondsKarp<AdjacencyList, Double>(capacity: .property(\.weight))
                 .observing(Cases.edgeExamined) { _ in examEdge1 += 1 }
                 .observing(Cases.pathAugmentationStarted) { _ in augPath1 += 1 }
                 .observing(Cases.flowUpdated) { _ in updFlow1 += 1 }
@@ -492,7 +492,7 @@
             var updFlow2 = 0
 
             typealias Cases = Dinic<AdjacencyList, Double>.EventCases
-            let algorithm = Dinic<AdjacencyList, Double>(capacityCost: .property(\.weight))
+            let algorithm = Dinic<AdjacencyList, Double>(capacity: .property(\.weight))
                 .observing(Cases.levelGraphBuildStarted) { buildLevel1 += 1 }
                 .observing(Cases.levelAssigned) { _ in levelAssign1 += 1 }
                 .observing(Cases.blockingFlowSearchStarted) { blocking1 += 1 }

@@ -2,22 +2,15 @@
     extension SearchAlgorithm {
         /// Creates a Dijkstra search algorithm.
         ///
-        /// - Parameter edgeWeight: The cost definition for edge weights.
+        /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A Dijkstra search algorithm instance.
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(
-            weight edgeWeight: CostDefinition<Graph, EdgeWeight>
+            weight: CostDefinition<Graph, EdgeWeight>
         ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight> {
-            .init(edgeWeight: edgeWeight)
+            .init(weight: weight)
         }
 
-        /// Compatibility spelling for the `dijkstra(weight:)` factory.
-        @inlinable
-        public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(
-            edgeWeight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight> {
-            .dijkstra(weight: edgeWeight)
-        }
     }
 
     /// A reusable Dijkstra strategy for lazy search, goal queries, distance maps and saved paths.
@@ -58,15 +51,6 @@
         public init(weight: CostDefinition<Graph, EdgeWeight>) {
             self.configuration = .init(weight)
         }
-        /// The cost used to explore an edge.
-        public var edgeWeight: CostDefinition<Graph, EdgeWeight> { weight }
-
-        /// Creates a search using the supplied edge costs.
-        @_disfavoredOverload
-        @inlinable
-        public init(edgeWeight: CostDefinition<Graph, EdgeWeight>) {
-            self.init(weight: edgeWeight)
-        }
     }
 
     extension DijkstraSearch: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
@@ -83,7 +67,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ObservedAlgorithm<Dijkstra<Graph, EdgeWeight>> {
-            var search = Dijkstra(on: graph, from: source, edgeWeight: edgeWeight)
+            var search = Dijkstra(on: graph, from: source, edgeWeight: weight)
             search.configuration = configuration
             return .init(base: search, observation: observation)
         }

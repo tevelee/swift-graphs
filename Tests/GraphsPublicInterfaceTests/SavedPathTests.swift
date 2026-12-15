@@ -68,7 +68,7 @@ struct SavedPathTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
         @Test func visitsDistinguishZeroLengthPathsFromUnreachableDestinations() throws {
             let line = Line(edges: [("A", "B"), ("C", "C")])
-            let visit = try #require(line.search(from: "A", using: .dijkstra(edgeWeight: .uniform(UInt(1)))).first { $0.currentVertex == "B" })
+            let visit = try #require(line.search(from: "A", using: .dijkstra(weight: .uniform(UInt(1)))).first { $0.currentVertex == "B" })
             #expect(visit.shortestPath(to: "A", in: line)?.vertices == ["A"])
             #expect(visit.shortestPath(to: "B", in: line)?.vertices == ["A", "B"])
             #expect(visit.shortestPath(to: "C", in: line) == nil)

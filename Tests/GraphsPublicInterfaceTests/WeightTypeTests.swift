@@ -48,9 +48,9 @@
                 sourceLocation: sourceLocation
             )
 
-            let distances = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight))
+            let distances = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
             #expect(distances.distance(from: "a", to: "d") == .finite(convert(5)), sourceLocation: sourceLocation)
-            let order = graph.search(from: "a", using: .uniformCostSearch(edgeWeight: .nonnegative(weight))).map(\.currentVertex)
+            let order = graph.search(from: "a", using: .uniformCostSearch(weight: .nonnegative(weight))).map(\.currentVertex)
             #expect(order == ["a", "b", "c", "d"], sourceLocation: sourceLocation)
         }
 

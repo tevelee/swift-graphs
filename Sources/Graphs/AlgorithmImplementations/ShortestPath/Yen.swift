@@ -93,11 +93,11 @@
 
         /// Creates a new Yen algorithm instance.
         ///
-        /// - Parameter edgeWeight: The cost definition for edge weights.
+        /// - Parameter weight: The cost definition for edge weights.
         @_disfavoredOverload
         @inlinable
         public init(
-            edgeWeight: CostDefinition<Graph, EdgeWeight>
+            weight edgeWeight: CostDefinition<Graph, EdgeWeight>
         ) {
             self.edgeWeight = edgeWeight
         }

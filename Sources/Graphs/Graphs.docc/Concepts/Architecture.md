@@ -601,7 +601,7 @@ A list of traits replaces the default ones, so include `.defaults` to keep Pathf
 When you call something from a trait that is not enabled, the compiler names the trait:
 
 ```
-error: 'dinic(capacityCost:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
+error: 'dinic(capacity:)' is unavailable: Enable the "Optimization" trait of swift-graphs in Package.swift.
 ```
 
 The messages come from stand-ins in `Sources/Graphs/DisabledTraits`. A new strategy or entry point needs one there, and a call in `TraitMessagesTests`.

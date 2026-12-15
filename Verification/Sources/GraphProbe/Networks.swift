@@ -59,9 +59,9 @@ extension Fixture {
                 }
                 let result: MaxFlowResult<Vertex, Edge, Int>
                 switch strategy {
-                    case "dinic": result = graph.maximumFlow(from: vertices[s], to: vertices[t], using: .dinic(capacityCost: capacity))
-                    case "edmondsKarp": result = graph.maximumFlow(from: vertices[s], to: vertices[t], using: .edmondsKarp(capacityCost: capacity))
-                    default: result = graph.maximumFlow(from: vertices[s], to: vertices[t], using: .fordFulkerson(capacityCost: capacity))
+                    case "dinic": result = graph.maximumFlow(from: vertices[s], to: vertices[t], using: .dinic(capacity: capacity))
+                    case "edmondsKarp": result = graph.maximumFlow(from: vertices[s], to: vertices[t], using: .edmondsKarp(capacity: capacity))
+                    default: result = graph.maximumFlow(from: vertices[s], to: vertices[t], using: .fordFulkerson(capacity: capacity))
                 }
                 return Flow(value: result.flowValue, flows: edges.map(result.flow(through:)), cost: nil, feasible: nil)
             case ("matching", "hopcroftKarp"):

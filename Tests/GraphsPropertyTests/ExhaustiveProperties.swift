@@ -294,7 +294,7 @@ struct ExhaustiveRepresentationChecks {
                 let built = Built(spec)
                 let expected = spec.vertices.map { spec.distances(from: $0).map { $0.map(Double.init) } }
                 let floyd = built.graph.shortestPathsForAllPairs(using: .floydWarshall(weight: built.weight))
-                let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: built.weight))
+                let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(weight: built.weight))
                 for s in spec.vertices {
                     let source = built.vertices[s]
                     let dijkstra = built.graph.shortestDistances(from: source, using: .dijkstra(weight: .nonnegative(built.weight)))
@@ -394,9 +394,9 @@ struct ExhaustiveRepresentationChecks {
                         let source = built.vertices[s]
                         let sink = built.vertices[t]
                         let results = [
-                            ("Ford–Fulkerson", built.graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacityCost: built.capacity))),
-                            ("Edmonds–Karp", built.graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacityCost: built.capacity))),
-                            ("Dinic", built.graph.maximumFlow(from: source, to: sink, using: .dinic(capacityCost: built.capacity))),
+                            ("Ford–Fulkerson", built.graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacity: built.capacity))),
+                            ("Edmonds–Karp", built.graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: built.capacity))),
+                            ("Dinic", built.graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: built.capacity))),
                         ]
                         for (name, result) in results {
                             let flows = built.edges.map(result.flow(through:))

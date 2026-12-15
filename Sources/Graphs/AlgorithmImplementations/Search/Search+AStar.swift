@@ -3,51 +3,33 @@
         /// Creates an A* search algorithm with custom cost calculation.
         ///
         /// - Parameters:
-        ///   - edgeWeight: The cost definition for edge weights
+        ///   - weight: The cost definition for edge weights
         ///   - heuristic: The heuristic function for estimating remaining cost
         ///   - calculateTotalCost: A function to combine g-score and h-score
         /// - Returns: An A* search algorithm
         @inlinable
         public static func aStar<Graph, EdgeWeight: NonnegativeWeight, HScore, FScore>(
-            weight edgeWeight: CostDefinition<Graph, EdgeWeight>,
+            weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore
         ) -> Self where Self == AStarSearch<Graph, EdgeWeight, HScore, FScore> {
-            .init(edgeWeight: edgeWeight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
-        }
-
-        /// Compatibility spelling for the `aStar(weight:heuristic:calculateTotalCost:)` factory.
-        @inlinable
-        public static func aStar<Graph, EdgeWeight: NonnegativeWeight, HScore, FScore>(
-            edgeWeight: CostDefinition<Graph, EdgeWeight>,
-            heuristic: Heuristic<Graph, HScore>,
-            calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore
-        ) -> Self where Self == AStarSearch<Graph, EdgeWeight, HScore, FScore> {
-            .aStar(weight: edgeWeight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
+            .init(weight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
         /// Creates an A* search algorithm with simple addition for cost calculation.
         ///
         /// - Parameters:
-        ///   - edgeWeight: The cost definition for edge weights
+        ///   - weight: The cost definition for edge weights
         ///   - heuristic: The heuristic function for estimating remaining cost
         /// - Returns: An A* search algorithm
         @inlinable
         public static func aStar<Graph, EdgeWeight: NonnegativeWeight>(
-            weight edgeWeight: CostDefinition<Graph, EdgeWeight>,
+            weight: CostDefinition<Graph, EdgeWeight>,
             heuristic: Heuristic<Graph, EdgeWeight.Distance>
         ) -> Self where Self == AStarSearch<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
-            .init(edgeWeight: edgeWeight, heuristic: heuristic, calculateTotalCost: aStarPriority)
+            .init(weight: weight, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
 
-        /// Compatibility spelling for the `aStar(weight:heuristic:)` factory.
-        @inlinable
-        public static func aStar<Graph, EdgeWeight: NonnegativeWeight>(
-            edgeWeight: CostDefinition<Graph, EdgeWeight>,
-            heuristic: Heuristic<Graph, EdgeWeight.Distance>
-        ) -> Self where Self == AStarSearch<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
-            .aStar(weight: edgeWeight, heuristic: heuristic)
-        }
     }
 
     /// An A* search algorithm implementation for the SearchAlgorithm protocol.
@@ -67,6 +49,10 @@
         /// The cost used for both search and goal queries.
         public var weight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
 
+        @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
+        public let heuristic: Heuristic<Graph, HScore>
+        public let calculateTotalCost: (Weight, HScore) -> FScore
+
         /// Creates a strategy with a custom priority calculation.
         @inlinable
         public init(
@@ -74,22 +60,7 @@
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight, HScore) -> FScore
         ) {
-            self.init(edgeWeight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
-        }
-
-        public var edgeWeight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
-        @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
-        public let heuristic: Heuristic<Graph, HScore>
-        public let calculateTotalCost: (Weight, HScore) -> FScore
-
-        @_disfavoredOverload
-        @inlinable
-        public init(
-            edgeWeight: CostDefinition<Graph, EdgeWeight>,
-            heuristic: Heuristic<Graph, HScore>,
-            calculateTotalCost: @escaping (Weight, HScore) -> FScore
-        ) {
-            self.configuration = .init(edgeWeight)
+            self.configuration = .init(weight)
             self.heuristic = heuristic
             self.calculateTotalCost = calculateTotalCost
         }
@@ -103,7 +74,7 @@
             var search = AStar(
                 on: graph,
                 from: source,
-                edgeWeight: edgeWeight,
+                edgeWeight: weight,
                 heuristic: heuristic,
                 calculateTotalCost: calculateTotalCost
             )

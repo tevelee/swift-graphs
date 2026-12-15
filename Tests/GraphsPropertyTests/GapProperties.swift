@@ -56,7 +56,7 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
                 let source = built.vertices[s]
                 let bellman = built.graph.shortestPaths(from: source, using: .bellmanFord(weight: built.weight))
                 let spfa = built.graph.shortestPaths(from: source, using: .spfa(weight: built.weight))
-                let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: built.weight))
+                let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(weight: built.weight))
                 let floyd = built.graph.shortestPathsForAllPairs(using: .floydWarshall(weight: built.weight))
                 let rows = [
                     ("Bellman–Ford", built.vertices.map { bellman.distance(to: $0)?.finiteValue }),

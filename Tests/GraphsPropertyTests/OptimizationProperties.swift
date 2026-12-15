@@ -41,9 +41,9 @@
                 let sink = built.vertices[t]
                 let expected = spec.minimumCutCapacity(from: s, to: t)
                 let results = [
-                    ("Ford–Fulkerson", built.graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacityCost: built.capacity))),
-                    ("Edmonds–Karp", built.graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacityCost: built.capacity))),
-                    ("Dinic", built.graph.maximumFlow(from: source, to: sink, using: .dinic(capacityCost: built.capacity))),
+                    ("Ford–Fulkerson", built.graph.maximumFlow(from: source, to: sink, using: .fordFulkerson(capacity: built.capacity))),
+                    ("Edmonds–Karp", built.graph.maximumFlow(from: source, to: sink, using: .edmondsKarp(capacity: built.capacity))),
+                    ("Dinic", built.graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: built.capacity))),
                 ]
                 for (name, result) in results {
                     #expect(result.flowValue == expected, "\(name) value")

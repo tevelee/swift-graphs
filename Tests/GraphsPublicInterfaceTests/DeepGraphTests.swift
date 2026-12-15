@@ -178,7 +178,7 @@ struct DeepGraphTests {
         @Test func dinicSendsFlowAlongLongPaths() async {
             let flow = await onSmallStack {
                 let (graph, vertices) = Self.path()
-                return graph.maximumFlow(from: vertices[0], to: vertices[Self.vertexCount - 1], using: .dinic(capacityCost: .uniform(3.0))).flowValue
+                return graph.maximumFlow(from: vertices[0], to: vertices[Self.vertexCount - 1], using: .dinic(capacity: .uniform(3.0))).flowValue
             }
             #expect(flow == 3)
         }

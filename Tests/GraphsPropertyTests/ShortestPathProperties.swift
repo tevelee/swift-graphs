@@ -96,8 +96,8 @@
                     "graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight)).distance(from: v[\(s)], to: v[\(t)])"
                 )
                 check(
-                    graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distance(from: source, to: target),
-                    "graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distance(from: v[\(s)], to: v[\(t)])"
+                    graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).distance(from: source, to: target),
+                    "graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).distance(from: v[\(s)], to: v[\(t)])"
                 )
             }
         }
@@ -137,9 +137,9 @@
                 )
                 if cycles.contains(true) {
                     check(
-                        graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distances.isEmpty,
+                        graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).distances.isEmpty,
                         true,
-                        "graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight)).distances.isEmpty"
+                        "graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).distances.isEmpty"
                     )
                 }
             }
@@ -155,7 +155,7 @@
                 var visits: [String] = []
                 var problems: [String] = []
                 var last = -1.0
-                for visit in built.graph.search(from: built.vertices[s], using: .uniformCostSearch(edgeWeight: .nonnegative(built.weight))) {
+                for visit in built.graph.search(from: built.vertices[s], using: .uniformCostSearch(weight: .nonnegative(built.weight))) {
                     let v = built.id(visit.currentVertex)
                     let distance = visit.currentDistance()
                     let route = visit.edges(in: built.graph)
@@ -175,7 +175,7 @@
                     problems.isEmpty && visited == reachable.count,
                     else: Counterexample(
                         summary: "uniform-cost search does not visit each reachable vertex once by distance",
-                        call: "Array(graph.search(from: v[\(s)], using: .uniformCostSearch(edgeWeight: .nonnegative(.property(\\.weight))))).count",
+                        call: "Array(graph.search(from: v[\(s)], using: .uniformCostSearch(weight: .nonnegative(.property(\\.weight))))).count",
                         spec: spec,
                         expected: "\(reachable.count) visits: "
                             + reachable.sorted { expected[$0]! < expected[$1]! }.map { "v[\($0)] at \(expected[$0]!)" }.joined(separator: ", "),
@@ -352,7 +352,7 @@
                 let built = Built(spec)
                 let expected = spec.vertices.map { spec.distances(from: $0).map { $0.map(Double.init) } }
                 let floyd = built.graph.shortestPathsForAllPairs(using: .floydWarshall(weight: built.weight))
-                let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: built.weight))
+                let johnson = built.graph.shortestPathsForAllPairs(using: .johnson(weight: built.weight))
                 for (name, result) in [("Floyd–Warshall", floyd), ("Johnson", johnson)] {
                     let actual = built.vertices.map { a in built.vertices.map { b in result.distance(from: a, to: b)?.finiteValue } }
                     #expect(actual == expected, "\(name) distances")

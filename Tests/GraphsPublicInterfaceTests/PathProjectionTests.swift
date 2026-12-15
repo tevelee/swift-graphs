@@ -4,7 +4,7 @@ import Testing
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Test func yenStrategyAnswersBothPathQueries() {
         let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2)])
-        let yen = Yen<InlineGraph<Int, SimpleEdge<Int>>, UInt>(edgeWeight: .unit)
+        let yen = Yen<InlineGraph<Int, SimpleEdge<Int>>, UInt>(weight: .unit)
         var found: [[Int]] = []
         let observed = yen.observing { event in
             if case .pathFound(let path) = event { found.append(path.vertices) }
@@ -25,7 +25,7 @@ import Testing
         }
         let weights = CostDefinition<WeightedGraph<Int, Int>, Int>.value
         let floyd = FloydWarshallAllPairs(weight: weights)
-        let johnson = Johnson(edgeWeight: weights)
+        let johnson = Johnson(weight: weights)
         var starts = 0
         let observed = johnson.observing { event in
             if case .dijkstraStarted = event { starts += 1 }

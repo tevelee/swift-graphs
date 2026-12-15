@@ -2,22 +2,15 @@
     extension SearchAlgorithm {
         /// Creates a uniform cost search algorithm.
         ///
-        /// - Parameter edgeWeight: The cost definition for edge weights.
+        /// - Parameter weight: The cost definition for edge weights.
         /// - Returns: A uniform cost search algorithm instance.
         @inlinable
         public static func uniformCostSearch<Graph, EdgeWeight: NonnegativeWeight>(
-            weight edgeWeight: CostDefinition<Graph, EdgeWeight>
+            weight: CostDefinition<Graph, EdgeWeight>
         ) -> Self where Self == UniformCostSearchAlgorithm<Graph, EdgeWeight> {
-            DijkstraSearch(weight: edgeWeight).skippingSettledDestinations()
+            DijkstraSearch(weight: weight).skippingSettledDestinations()
         }
 
-        /// Compatibility spelling for the `uniformCostSearch(weight:)` factory.
-        @inlinable
-        public static func uniformCostSearch<Graph, EdgeWeight: NonnegativeWeight>(
-            edgeWeight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == UniformCostSearchAlgorithm<Graph, EdgeWeight> {
-            .uniformCostSearch(weight: edgeWeight)
-        }
     }
 
     extension DijkstraSearch where Graph.VertexDescriptor: Hashable {
@@ -25,7 +18,7 @@
         /// Edges into settled vertices are examined but skip policy checks, weight reads and relaxation events.
         @inlinable
         public func skippingSettledDestinations() -> UniformCostSearchAlgorithm<Graph, EdgeWeight> {
-            var search = UniformCostSearchAlgorithm(edgeWeight: edgeWeight)
+            var search = UniformCostSearchAlgorithm(weight: weight)
             search.configuration = configuration
             return search
         }
@@ -49,15 +42,15 @@
         public typealias Event = UniformCostSearch<Graph, EdgeWeight>.Event
 
         /// The cost definition for edge weights.
-        public var edgeWeight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
+        public var weight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
         @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
 
         /// Creates a new uniform cost search algorithm.
         ///
-        /// - Parameter edgeWeight: The cost definition for edge weights.
+        /// - Parameter weight: The cost definition for edge weights.
         @inlinable
-        public init(edgeWeight: CostDefinition<Graph, EdgeWeight>) {
-            self.configuration = .init(edgeWeight)
+        public init(weight: CostDefinition<Graph, EdgeWeight>) {
+            self.configuration = .init(weight)
         }
 
         /// Performs a uniform cost search from the source vertex.
@@ -73,7 +66,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ObservedAlgorithm<UniformCostSearch<Graph, EdgeWeight>> {
-            var search = UniformCostSearch(on: graph, from: source, edgeWeight: edgeWeight)
+            var search = UniformCostSearch(on: graph, from: source, edgeWeight: weight)
             search.configuration = configuration
             return .init(base: search, observation: observation)
         }
@@ -113,7 +106,7 @@
         @_disfavoredOverload
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
         where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(edgeWeight: weight)
+            .init(weight: weight)
         }
     }
     extension ShortestPathUntilAlgorithm {
@@ -121,7 +114,7 @@
         @_disfavoredOverload
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
         where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(edgeWeight: weight)
+            .init(weight: weight)
         }
     }
     extension ShortestDistanceAlgorithm {
@@ -129,7 +122,7 @@
         @_disfavoredOverload
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
         where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(edgeWeight: weight)
+            .init(weight: weight)
         }
     }
 
@@ -176,7 +169,7 @@
         /// Keeps the configured rules and limits. Equal-cost arrivals must still be examined
         /// after settlement, since zero-cost edges can add another optimal predecessor.
         public func recordingAllPredecessors() -> BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight> {
-            var search = DijkstraSearch<Graph, EdgeWeight>(weight: edgeWeight)
+            var search = DijkstraSearch<Graph, EdgeWeight>(weight: weight)
             search.configuration = configuration
             return search.recordingAllPredecessors()
         }
@@ -187,7 +180,7 @@
         @_disfavoredOverload
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
         where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(edgeWeight: weight)
+            .init(weight: weight)
         }
     }
 
@@ -196,7 +189,7 @@
         @_disfavoredOverload
         public static func uniformCostSearch<G: IncidenceGraph & VertexListGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
         where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(edgeWeight: weight)
+            .init(weight: weight)
         }
     }
 
@@ -206,7 +199,7 @@
             weight: CostDefinition<G, W>
         ) -> UniformCostSearchAlgorithm<G, W>
         where Self == RepeatedSingleSource<UniformCostSearchAlgorithm<G, W>>, G.VertexDescriptor: Hashable {
-            .init(edgeWeight: weight)
+            .init(weight: weight)
         }
     }
 
@@ -214,7 +207,7 @@
         /// Configures uniform-cost search with the given edge costs.
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> UniformCostSearchAlgorithm<G, W>
         where Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(edgeWeight: weight)
+            .init(weight: weight)
         }
     }
 
@@ -222,7 +215,7 @@
         /// Configures uniform-cost search with the given edge costs.
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> UniformCostSearchAlgorithm<G, W>
         where Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(edgeWeight: weight)
+            .init(weight: weight)
         }
     }
 #endif

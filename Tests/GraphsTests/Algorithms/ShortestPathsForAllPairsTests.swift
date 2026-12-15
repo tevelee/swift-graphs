@@ -103,7 +103,7 @@
             graph.addEdge(from: a, to: b) { $0.weight = 2 }
             graph.addEdge(from: b, to: c) { $0.weight = 3 }
 
-            let result = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .property(\.weight)))
+            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
 
             // Test some known shortest paths
             #expect(result.distance(from: a, to: c) == 5.0)  // A -> B -> C (2 + 3 = 5)
@@ -124,7 +124,7 @@
             graph.addEdge(from: b, to: c) { $0.weight = -2 }
             graph.addEdge(from: a, to: c) { $0.weight = 3 }
 
-            let result = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .property(\.weight)))
+            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
 
             // Test shortest paths with negative weights
             #expect(result.distance(from: a, to: c) == -1.0)  // A -> B -> C (1 + (-2) = -1)
@@ -147,7 +147,7 @@
             graph.addEdge(from: b, to: d) { $0.weight = 7 }
             graph.addEdge(from: c, to: d) { $0.weight = 1 }
 
-            let result = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .property(\.weight)))
+            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
 
             // Test shortest paths
             #expect(result.distance(from: a, to: d) == 0.0)  // A -> B -> C -> D (1 + (-2) + 1 = 0)
@@ -168,7 +168,7 @@
             graph.addEdge(from: c, to: d) { $0.weight = 2 }
             // No connection between A-B and C-D components
 
-            let result = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .property(\.weight)))
+            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
 
             // Test unreachable paths
             #expect(result.distance(from: a, to: c) == .infinite)
@@ -185,7 +185,7 @@
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
 
-            let result = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .property(\.weight)))
+            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
 
             #expect(result.distance(from: a, to: a) == 0.0)
         }
@@ -193,7 +193,7 @@
         @Test func johnsonHandlesEmptyGraph() {
             let graph = AdjacencyList()
 
-            let result = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .property(\.weight)))
+            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
 
             #expect(result.distances.isEmpty)
         }
@@ -210,7 +210,7 @@
             graph.addEdge(from: b, to: c) { $0.weight = 1 }
             graph.addEdge(from: c, to: a) { $0.weight = -3 }  // Creates negative cycle
 
-            let result = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .property(\.weight)))
+            let result = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
 
             // Johnson's algorithm should detect the negative cycle and return empty result
             #expect(result.distances.isEmpty)
@@ -285,7 +285,7 @@
                 graph.addEdge(from: a, to: c) { $0.weight = 10 }  // longer direct path
 
                 let fw = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
-                let jn = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .property(\.weight)))
+                let jn = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
 
                 #expect(fw.distance(from: a, to: b) == 2.0, "[\(backend)] FW: a→b = 2")
                 #expect(fw.distance(from: a, to: c) == 5.0, "[\(backend)] FW: a→b→c (5) beats a→c (10)")
@@ -328,7 +328,7 @@
             let last = graph.addEdge(from: middle, to: sink) { $0.weight = -1 }
             let first = try #require(cheap)
             let floyd = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
-            let johnson = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: .property(\.weight)))
+            let johnson = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
 
             for result in [floyd, johnson] {
                 #expect(result.distance(from: source, to: middle) == 2.0)
@@ -426,7 +426,7 @@
             var completed1 = 0
             var completed2 = 0
 
-            let algorithm = Johnson<AdjacencyList, Double>(edgeWeight: .property(\.weight))
+            let algorithm = Johnson<AdjacencyList, Double>(weight: .property(\.weight))
                 .observing(Johnson<AdjacencyList, Double>.EventCases.dijkstraStarted) { _ in
                     started1 += 1
                 }

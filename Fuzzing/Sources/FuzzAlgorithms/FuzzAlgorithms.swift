@@ -36,7 +36,7 @@ private func exercise(_ input: GraphInput) {
     let bellman = graph.shortestPaths(from: s, using: .bellmanFord(weight: weight))
     let spfa = graph.shortestPaths(from: s, using: .spfa(weight: weight))
     let floyd = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
-    let johnson = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight))
+    let johnson = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
     let hierarchy = graph.contractionHierarchy(weight: .nonnegative(weight))
     for (index, v) in vertices.enumerated() {
         let expected = reference[index].map(Double.init)
@@ -93,9 +93,9 @@ private func exercise(_ input: GraphInput) {
     // Flows: the three maximum-flow strategies must agree.
     if s != t {
         let values = [
-            graph.maximumFlow(from: s, to: t, using: .fordFulkerson(capacityCost: capacity)).flowValue,
-            graph.maximumFlow(from: s, to: t, using: .edmondsKarp(capacityCost: capacity)).flowValue,
-            graph.maximumFlow(from: s, to: t, using: .dinic(capacityCost: capacity)).flowValue,
+            graph.maximumFlow(from: s, to: t, using: .fordFulkerson(capacity: capacity)).flowValue,
+            graph.maximumFlow(from: s, to: t, using: .edmondsKarp(capacity: capacity)).flowValue,
+            graph.maximumFlow(from: s, to: t, using: .dinic(capacity: capacity)).flowValue,
         ]
         precondition(Set(values).count == 1, "maximum-flow strategies disagree: \(values)")
         if spec.vertexCount <= 7 {

@@ -17,10 +17,5 @@
         /// Edge costs used for every query.
         public var weight: CostDefinition<Graph, EdgeWeight> { edgeWeight }
 
-        /// Creates a reusable strategy with the supplied edge costs.
-        @inlinable
-        public init(weight: CostDefinition<Graph, EdgeWeight>) {
-            self.init(edgeWeight: weight)
-        }
     }
 #endif

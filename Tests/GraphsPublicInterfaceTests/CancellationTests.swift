@@ -406,7 +406,7 @@ struct CancellationTests {
         @Test(arguments: 1 ..< 60) func adjustedWeightsAreNotUsedAfterACancellation(limit: Int) async {
             func run<Graph: VertexListGraph & IncidenceGraph>(on graph: Graph) where Graph.VertexDescriptor == Int {
                 let weight = CostDefinition<Graph, Int> { edge, graph in (graph.destination(of: edge) ?? 0) % 3 - 2 }
-                _ = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: weight))
+                _ = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
             }
             let edges = (0 ..< 8).flatMap { source in ((source + 1) ..< 9).filter { $0 < 8 }.map { (source, $0) } }
             await Task {
@@ -456,7 +456,7 @@ struct CancellationTests {
         let one = CostDefinition<CancellableGraph, Double>.uniform(1)
         return [
             ("floydWarshall", { graph, step in _ = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: one).observing { _ in step() }) }),
-            ("johnson", { graph, step in _ = graph.shortestPathsForAllPairs(using: .johnson(edgeWeight: one).observing { _ in step() }) }),
+            ("johnson", { graph, step in _ = graph.shortestPathsForAllPairs(using: .johnson(weight: one).observing { _ in step() }) }),
             ("blossom", { graph, step in _ = graph.maximumMatching(using: .blossom().observing { _ in step() }) }),
             ("stoerWagner", { graph, step in _ = graph.minimumCut(using: .stoerWagner(weight: one).observing { _ in step() }) }),
             ("dsatur", { graph, step in _ = graph.colorGraph(using: .dsatur().observing { _ in step() }) }),
@@ -467,7 +467,7 @@ struct CancellationTests {
             ("eigenvector", { graph, step in _ = graph.centrality(using: .eigenvector(tolerance: 0).observing { _ in step() }) }),
             ("bronKerbosch", { graph, step in _ = graph.findCliques(using: .bronKerbosch().observing { _ in step() }) }),
             ("vf2", { graph, step in _ = graph.findIsomorphism(to: graph, using: .vf2().observing { _ in step() }) }),
-            ("edmondsKarp", { graph, step in _ = graph.maximumFlow(from: 0, to: 30, using: .edmondsKarp(capacityCost: one).observing { _ in step() }) }),
+            ("edmondsKarp", { graph, step in _ = graph.maximumFlow(from: 0, to: 30, using: .edmondsKarp(capacity: one).observing { _ in step() }) }),
             ("boruvka", { graph, step in _ = graph.minimumSpanningTree(using: .boruvka(weight: one).observing { _ in step() }) }),
             (
                 "kShortestPaths",
@@ -534,7 +534,7 @@ struct CancellationTests {
             .init(name: "allShortestPaths") { _ = $0.allShortestPaths(from: 0, to: 5, using: .backtrackingDijkstra(weight: .nonnegative(real))) },
             .init(name: "kShortestPaths") { _ = $0.kShortestPaths(from: 0, to: 5, k: 4, using: .yen(weight: .nonnegative(real))) },
             .init(name: "floydWarshall") { _ = $0.shortestPathsForAllPairs(using: .floydWarshall(weight: one)) },
-            .init(name: "johnson") { _ = $0.shortestPathsForAllPairs(using: .johnson(edgeWeight: real)) },
+            .init(name: "johnson") { _ = $0.shortestPathsForAllPairs(using: .johnson(weight: real)) },
             .init(name: "topologicalSort kahn") { _ = $0.topologicalSort(using: .kahn()) },
             .init(name: "topologicalSort dfs") { _ = $0.topologicalSort(using: .dfs()) },
             .init(name: "topologicalGenerations") { _ = $0.topologicalGenerations() },
@@ -559,9 +559,9 @@ struct CancellationTests {
             .init(name: "kruskal") { _ = $0.minimumSpanningTree(using: .kruskal(weight: one)) },
             .init(name: "prim") { _ = $0.minimumSpanningTree(using: .prim(weight: one)) },
             .init(name: "boruvka") { _ = $0.minimumSpanningTree(using: .boruvka(weight: one)) },
-            .init(name: "fordFulkerson") { _ = $0.maximumFlow(from: 0, to: 5, using: .fordFulkerson(capacityCost: one)) },
-            .init(name: "edmondsKarp") { _ = $0.maximumFlow(from: 0, to: 5, using: .edmondsKarp(capacityCost: one)) },
-            .init(name: "dinic") { _ = $0.maximumFlow(from: 0, to: 5, using: .dinic(capacityCost: one)) },
+            .init(name: "fordFulkerson") { _ = $0.maximumFlow(from: 0, to: 5, using: .fordFulkerson(capacity: one)) },
+            .init(name: "edmondsKarp") { _ = $0.maximumFlow(from: 0, to: 5, using: .edmondsKarp(capacity: one)) },
+            .init(name: "dinic") { _ = $0.maximumFlow(from: 0, to: 5, using: .dinic(capacity: one)) },
             .init(name: "minimumCostFlow") { _ = $0.minimumCostFlow(from: 0, to: 5, using: .successiveShortestPaths(capacity: one, unitCost: one)) },
             .init(name: "stoerWagner") { _ = $0.minimumCut(using: .stoerWagner(weight: one)) },
             .init(name: "colorGraph greedy") { _ = $0.colorGraph(using: .greedy()) },

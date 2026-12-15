@@ -80,7 +80,7 @@
             graph.addEdge(from: r, to: s) { $0.weight = 0 }
             graph.addEdge(from: a, to: a) { $0.weight = 0 }
 
-            let algorithm = Yen<AdjacencyList, Nonnegative<Double>>(edgeWeight: .nonnegative(.property(\.weight)))
+            let algorithm = Yen<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
                 .observing(Yen<AdjacencyList, Nonnegative<Double>>.EventCases.candidateAdded) { candidate in
                     #expect(candidate.cost == .finite(candidate.path.edges.reduce(0.0) { $0 + graph[$1].weight }))
                 }
@@ -108,7 +108,7 @@
             graph.addEdge(from: via, to: target) { $0.weight = 1 }
 
             var candidateCosts: [Cost<Double>] = []
-            let algorithm = Yen<AdjacencyList, Nonnegative<Double>>(edgeWeight: .nonnegative(.property(\.weight)))
+            let algorithm = Yen<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
                 .observing(Yen<AdjacencyList, Nonnegative<Double>>.EventCases.candidateAdded) { candidate in
                     candidateCosts.append(candidate.cost)
                 }
@@ -241,7 +241,7 @@
             var pathsFound2 = 0
             var observationOrder: [Int] = []
 
-            let algorithm = Yen<AdjacencyList, Nonnegative<Double>>(edgeWeight: .nonnegative(.property(\.weight)))
+            let algorithm = Yen<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
                 .observing(Yen<AdjacencyList, Nonnegative<Double>>.EventCases.pathFound) { _ in
                     pathsFound1 += 1
                     observationOrder.append(1)

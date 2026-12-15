@@ -83,11 +83,11 @@
 
         /// Creates a new Johnson algorithm instance.
         ///
-        /// - Parameter edgeWeight: The cost definition for edge weights.
+        /// - Parameter weight: The cost definition for edge weights.
         @_disfavoredOverload
         @inlinable
         public init(
-            edgeWeight: CostDefinition<Graph, Weight>
+            weight edgeWeight: CostDefinition<Graph, Weight>
         ) {
             self.edgeWeight = edgeWeight
         }

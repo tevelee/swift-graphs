@@ -43,14 +43,14 @@ import Testing
             estimates.append(vertex)
             return 50
         }
-        let base = AStarSearch(edgeWeight: weight, heuristic: heuristic, calculateTotalCost: { cost, estimate in Double(cost + estimate) })
+        let base = AStarSearch(weight: weight, heuristic: heuristic, calculateTotalCost: { cost, estimate in Double(cost + estimate) })
         let visits = graph.search(from: 0, using: affordable(base))
         #expect(visits.map(\.currentVertex) == [0, 1, 3])
         #expect(!estimates.contains(2))
         #expect(Set(graph.search(from: 0, using: base).map(\.currentVertex)) == [0, 1, 2, 3])
-        let uniform = graph.search(from: 0, using: affordable(UniformCostSearchAlgorithm(edgeWeight: weight)))
+        let uniform = graph.search(from: 0, using: affordable(UniformCostSearchAlgorithm(weight: weight)))
         #expect(uniform.map(\.currentVertex) == [0, 1, 3])
-        let dijkstra = graph.search(from: 0, using: affordable(DijkstraSearch(edgeWeight: weight)))
+        let dijkstra = graph.search(from: 0, using: affordable(DijkstraSearch(weight: weight)))
         #expect(dijkstra.map(\.currentVertex) == [0, 1, 3])
     }
 
