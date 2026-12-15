@@ -45,6 +45,9 @@
         @usableFromInline
         let startVertex: Vertex?
 
+        /// Spans only the component containing this vertex, using the configured edge weights.
+        public func startingAt(_ vertex: Vertex) -> Self { .init(edgeWeight: edgeWeight, startVertex: vertex) }
+
         /// Creates a new Prim's algorithm.
         ///
         /// - Parameters:
