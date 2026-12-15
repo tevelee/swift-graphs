@@ -27,3 +27,22 @@
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
     }
 #endif
+
+#if GRAPHS_USES_TRAITS && (!GRAPHS_PATHFINDING || !GRAPHS_CONNECTIVITY)
+    // Pathfinding factories and the topological distance pass share this conformance.
+    extension DisabledAlgorithm: ShortestDistanceAlgorithm, ShortestDistancesAlgorithm where Graph: IncidenceGraph {
+        public func shortestDistance(
+            from source: Graph.VertexDescriptor,
+            until isGoal: (Graph.VertexDescriptor) -> Bool,
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> Value? { disabledTrait() }
+
+        public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Value?>>(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            storingIn emptyMap: Map,
+            observation: AlgorithmObservation<Never>?
+        ) -> Map { disabledTrait() }
+    }
+#endif

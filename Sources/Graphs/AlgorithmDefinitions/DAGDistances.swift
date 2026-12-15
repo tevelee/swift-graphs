@@ -1,0 +1,108 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    extension TopologicallyOrderedGraph where VertexDescriptor: Hashable {
+        /// Counts paths from the source to every listed vertex using the supplied order.
+        ///
+        /// The empty path counts once at the source. Unreachable vertices get zero.
+        /// Each parallel edge contributes separately. The number of paths can grow
+        /// exponentially. Pass `as: UInt64.self` to choose another integer type.
+        ///
+        /// - Returns: The complete counts, or nil if the source is missing, any count
+        ///   would overflow, or a cancellable view stopped.
+        /// - Complexity: O(V + E) expected time and O(V) space.
+        public func pathCounts<Count: FixedWidthInteger>(
+            from source: VertexDescriptor,
+            as type: Count.Type = Int.self
+        ) -> [VertexDescriptor: Count]? {
+            var counts = [VertexDescriptor: Count]()
+            let complete = topologicalPass(
+                in: &counts,
+                label: { map, vertex -> Count? in
+                    let count: Count = vertex == source ? 1 : map[vertex, default: 0]
+                    map[vertex] = count
+                    return count == 0 ? nil : count
+                },
+                send: { map, count, _, next in
+                    let (sum, overflow) = map[next, default: 0].addingReportingOverflow(count)
+                    guard !overflow else { return false }
+                    map[next] = sum
+                    return true
+                }
+            )
+            return complete && counts[source] != nil ? counts : nil
+        }
+
+        /// Computes the minimum cost to each reachable vertex in topological order.
+        ///
+        /// Distances start at zero at the source. Weights can be negative. To supply a
+        /// property map or observe examined edges, use `shortestDistances(from:storingIn:using:)`
+        /// with `.dag(weight:)`.
+        ///
+        /// - Returns: A complete row omitting unreachable vertices. Returns nil for a
+        ///   missing source, cancellation, an out-of-range final integer distance or
+        ///   a nonfinite floating-point sum.
+        /// - Complexity: O(V + E) expected time and O(V) space.
+        public func shortestDistances<Weight: AdditiveArithmetic & Comparable>(
+            from source: VertexDescriptor,
+            weight: CostDefinition<Self, Weight>
+        ) -> [VertexDescriptor: Weight]? {
+            var distances = SparsePropertyMap<VertexDescriptor, Weight>()
+            let complete = shortestDistances(from: source, storingIn: &distances, using: .dag(weight: weight))
+            return complete ? distances.values : nil
+        }
+
+        /// Computes the maximum cost to each reachable vertex in topological order.
+        ///
+        /// The source has distance zero. Negative weights are allowed, even when
+        /// every path to a destination has negative cost.
+        ///
+        /// - Returns: A complete row omitting unreachable vertices. Returns nil for a
+        ///   missing source, cancellation, an out-of-range final integer distance or
+        ///   a nonfinite floating-point sum.
+        /// - Complexity: O(V + E) expected time and O(V) space.
+        public func longestDistances<Weight: AdditiveArithmetic & Comparable>(
+            from source: VertexDescriptor,
+            weight: CostDefinition<Self, Weight>
+        ) -> [VertexDescriptor: Weight]? {
+            var distances = SparsePropertyMap<VertexDescriptor, Weight>()
+            let strategy = DAGPaths<Self, Weight>(weight: weight)
+            let complete = strategy.writeDistances(from: source, in: self, storingIn: &distances, observation: nil, preferring: { $0 > $1 })
+            return complete ? distances.values : nil
+        }
+    }
+
+    extension TopologicallyOrderedGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hashable {
+        /// Keeps the vertices and edges on any longest path from source to destination.
+        ///
+        /// Ties, including tied parallel edges, remain available to subsequent queries.
+        /// For example, count all critical paths with `pathCounts(from:)` on this view.
+        /// The view preserves descriptors, payloads and the relative topological order.
+        /// Keep the base graph and costs stable. Ties use exact comparison of the
+        /// accumulated labels. Prefer integer units for exact critical-path analysis.
+        ///
+        /// - Returns: Nil for a missing endpoint, an unreachable destination, cancellation
+        ///   or a nonfinite floating-point sum. Equal endpoints keep only that vertex.
+        /// - Complexity: O(V + E) expected time and space, independent of the number of paths.
+        public func longestPathSubgraph<Weight: AdditiveArithmetic & Comparable>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, Weight>
+        ) -> FilteredGraphView<Self>? {
+            let strategy = DAGPaths<Self, Weight>(weight: weight)
+            guard let row = strategy.row(from: source, in: self, keepingTies: true, observation: nil, preferring: { $0 > $1 }),
+                row.totals[destination] != nil
+            else { return nil }
+            var vertices: Set<VertexDescriptor> = [destination]
+            var edges = Set<EdgeDescriptor>()
+            var pending = [destination]
+            while let vertex = pending.popLast() {
+                guard !hasRunOut else { return nil }
+                for (parent, edge) in row.predecessors[vertex] ?? [] {
+                    guard !hasRunOut else { return nil }
+                    edges.insert(edge)
+                    if vertices.insert(parent).inserted { pending.append(parent) }
+                }
+            }
+            return FilteredGraphView(base: self, includeVertex: vertices.contains, includeEdge: edges.contains)
+        }
+    }
+#endif
