@@ -13,15 +13,16 @@ public protocol DirectedAcyclicGraph<VertexDescriptor, EdgeDescriptor>: Incidenc
 
 /// A nonempty rooted tree with every edge directed away from its root.
 ///
-/// Each non-root vertex has exactly one incoming edge. Following incoming edges
-/// always reaches the root. A preorder traversal supplies a topological order.
+/// Every non-root vertex has exactly one parent. Enumerate children with
+/// `successors(of:)`. Trees that also conform to ``BidirectionalGraph`` provide
+/// `parent(of:)` through their incoming edges.
 /// Filtering can disconnect a tree, so the resulting view promises only an order.
-public protocol Tree<VertexDescriptor, EdgeDescriptor>: DirectedAcyclicGraph, BidirectionalGraph {
+public protocol Tree<VertexDescriptor, EdgeDescriptor>: DirectedAcyclicGraph {
     /// The unique vertex with no incoming edge.
     var root: VertexDescriptor { get }
 }
 
-extension Tree {
+extension Tree where Self: BidirectionalGraph {
     /// Returns the parent of a listed vertex, or nil at the root.
     public func parent(of vertex: VertexDescriptor) -> VertexDescriptor? {
         var incoming = incomingEdges(of: vertex).makeIterator()

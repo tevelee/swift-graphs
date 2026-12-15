@@ -475,10 +475,12 @@ if graph.isTree() {
 }
 ```
 
-A graph conforming to ``Tree`` has a root and a parent for each other vertex. It
-provides incoming and outgoing edges and a topological order. Its edges point
-away from the root, so a preorder traversal gives one valid order. A filter
-can separate a child from its parent. The filtered graph still has an order.
+A ``Tree`` has a root and exactly one parent for every other vertex. Its edges
+point away from the root. Use `successors(of:)` to visit children, or walk the
+topological order backward to process children before parents. Both work with
+outgoing edges alone. A tree that also conforms to ``BidirectionalGraph``
+provides `parent(of:)` for walking back toward the root. Filtering can separate
+a child from its parent, so the resulting view preserves only the DAG guarantee.
 
 ### Directed Acyclic Graphs (DAGs)
 
