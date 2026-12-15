@@ -95,17 +95,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Hosted macOS images start at Xcode 16. The Linux matrix builds Swift 5.9 and 5.10.
+          # Spread jobs across Intel and Apple Silicon. Only macOS 15 ships Xcode 16.
+          # The Linux matrix builds Swift 5.9 and 5.10.
           # Xcode 16.2 / Swift 6.0 — validates Package@swift-6.0.swift
-          - os: macos-15
+          - os: macos-15-intel
             xcode: "16.2"
             swift: "6.0"
           # Xcode 16.4 / Swift 6.1 — validates Package@swift-6.0.swift on 6.1 toolchain
-          - os: macos-15
+          - os: macos-15-intel
             xcode: "16.4"
             swift: "6.1"
           # Xcode 26.0 / Swift 6.2 — validates Package@swift-6.2.swift
-          - os: macos-15
+          - os: macos-26-intel
             xcode: "26.0"
             swift: "6.2"
           # Xcode 26.4 / Swift 6.3 default traits
@@ -204,7 +205,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.build == 'true'
     name: Lint
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
