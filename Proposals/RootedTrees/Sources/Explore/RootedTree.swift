@@ -1,6 +1,6 @@
 import Graphs
 
-struct RootedTree<Base: IncidenceGraph>: Tree, BidirectionalGraph where Base.VertexDescriptor: Hashable {
+struct RootedTree<Base: IncidenceGraph>: Tree, BidirectionalGraph, TopologicallyOrderedGraph where Base.VertexDescriptor: Hashable {
     typealias VertexDescriptor = Base.VertexDescriptor
     typealias EdgeDescriptor = Base.EdgeDescriptor
     typealias V = VertexDescriptor
@@ -17,15 +17,22 @@ struct RootedTree<Base: IncidenceGraph>: Tree, BidirectionalGraph where Base.Ver
     fileprivate init?(_ g: Base, at r: V) where Base: VertexListGraph & EdgeListGraph {
         let n = g.vertexCount
         guard n > 0, g.edgeCount == n - 1, g.vertices().contains(r) else { return nil }
+        self.init(indexing: g, from: r, throughDepth: nil)
+        guard exit.count == n else { return nil }
+    }
+
+    fileprivate init(indexing g: Base, from r: V, throughDepth limit: UInt?) {
         var entries = [V: Int]()
         var ends = [V: Int]()
         var order = [V]()
         var depth = [r: 0]
         var incoming = [V: E]()
         var outgoing = [V: [E]]()
+        var traversal = DFSSearch<Base>()
+        if let limit { traversal = traversal.withinDepth(limit) }
         let visits = g.search(
             from: r,
-            using: .dfs().observing { event in
+            using: traversal.observing { event in
                 switch event {
                     case .vertexDiscovered(let v):
                         entries[v] = order.count
@@ -43,7 +50,6 @@ struct RootedTree<Base: IncidenceGraph>: Tree, BidirectionalGraph where Base.Ver
             }
         )
         for _ in visits {}
-        guard ends.count == n else { return nil }
         base = g
         root = r
         preorder = order
@@ -109,6 +115,13 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
 }
 
 extension Tree where VertexDescriptor: Hashable {
+    // Omit the limit only for a finite tree. Depth zero keeps only the root.
+    func indexed(throughDepth limit: UInt? = nil) -> RootedTree<Self> {
+        RootedTree(indexing: self, from: root, throughDepth: limit)
+    }
+}
+
+extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
     // All children precede their parent in any reversed topological order.
     func heights() -> [VertexDescriptor: Int] {
         var result = [VertexDescriptor: Int]()

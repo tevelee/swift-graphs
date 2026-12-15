@@ -99,24 +99,54 @@ Preorder is a valid topological order because every edge goes from parent
 to child. An arbitrary topological order need not keep subtrees contiguous.
 This is why interval queries belong to this representation.
 
+## Turn an implicit tree into a finite index
+
+The root and a child function are enough to define a tree. When the task
+needs every vertex, decide how much of the hierarchy to keep. This example
+keeps four levels, with the root at depth zero.
+
+```swift
+let binary = LazyTree(root: 1) { n in [2 * n, 2 * n + 1] }
+let tree = binary.indexed(throughDepth: 3)
+let count = tree.vertexCount                  // 15
+let parent = tree.parent(of: 14)              // 7
+let gap = tree.ancestorIndex().distance(from: 8, to: 15) // 6
+let heights = tree.heights()                  // heights[1] == 3
+```
+
+The index reuses the same depth-first traversal as checked rooting.
+Its input already promises a tree, so it needs neither an edge count nor
+a vertex list for validation. The depth limit includes the boundary.
+DFS can request a boundary row to reject the edges leaving it. It never
+descends into those children. Vertex 8 is a leaf of the index and still
+has children 16 and 17 in the original tree.
+
+Index construction takes time proportional to the vertices visited and
+the incidences examined, plus the cost of generating those rows. Tables
+take linear space in the visited vertices. Repeated parent, height and
+ancestor queries on this index do not regenerate child rows. Omit the
+depth limit only when the reachable tree is finite. A limit of zero
+retains just the root.
+
 ## Which operations need incoming edges?
 
 A `Tree` can generate its children on demand. The root and outgoing edges
-are enough to follow every branch. A reverse pass over the topological
-order computes heights even when the graph cannot reverse its edges.
+are enough to follow every branch. A tree with a reusable order can
+compute heights even when the graph cannot reverse its edges.
 
 | Capability | Operations |
 | --- | --- |
-| `Tree` | Read the root, use `children(of:)` and `isLeaf(_:)`, and traverse the topological order in either direction |
-| `Tree` with hashable vertices | Compute heights or build an ancestor index from outgoing edges |
+| `Tree` | Read the root, use `children(of:)` and `isLeaf(_:)` |
+| `Tree` with hashable vertices | Index a finite tree or a depth-limited part of one |
+| `Tree & TopologicallyOrderedGraph` with hashable vertices | Compute heights or build an ancestor index from outgoing edges |
 | `Tree & BidirectionalGraph` | Look up a parent directly and reverse the graph |
 | `RootedTree` | Also use the stored preorder intervals for subtrees, depths and strict ancestry |
 
-The concrete `RootedTree` already records incoming discovery edges, so it
-conforms to both protocols. A direct parent query reads at most one edge.
+The concrete `RootedTree` stores both a preorder and incoming discovery
+edges. It conforms to all three protocols. A direct parent query reads at most one edge.
 There is no implicit scan of the tree to find a parent.
 
-For a tree that only generates children, prepare one index and share it
+For an ordered tree with outgoing edges alone, prepare one index and share it
 across the queries. The forward-only binary tree in the checks numbers
 vertices in breadth-first order, with children 2i and 2i + 1.
 

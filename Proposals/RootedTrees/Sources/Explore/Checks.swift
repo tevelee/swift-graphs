@@ -96,7 +96,7 @@ func checkOrientation() {
 }
 
 // Breadth-first numbering supplies an order without exposing incoming edges.
-private struct BinaryTree: Tree {
+private struct BinaryTree: Tree, TopologicallyOrderedGraph {
     typealias VertexDescriptor = Int
     typealias EdgeDescriptor = Int
     let root = 1
@@ -120,4 +120,25 @@ func checkForwardOnlyTree() {
     precondition(index.distance(from: 4, to: 7) == 4)
     precondition(index.distance(from: 0, to: 7) == nil && index.ancestor(of: 4, steps: -1) == nil)
     print("Verified heights and indexed parent queries on a forward-only tree")
+}
+
+func checkLazyIndex() {
+    var rows = [Int]()
+    let lazy = LazyTree(root: 1) { n in
+        rows.append(n)
+        return [2 * n, 2 * n + 1]
+    }
+    let tree = lazy.indexed(throughDepth: 3)
+    let reads = rows
+    precondition(tree.vertexCount == 15 && tree.heights()[1] == 3)
+    precondition(tree.topologicalOrder.first == 1 && tree.parent(of: 14) == 7)
+    precondition(tree.isLeaf(8) && tree.ancestorIndex().distance(from: 8, to: 15) == 6)
+    precondition(tree.subtree(rootedAt: 3)!.vertexCount == 7 && rows == reads)
+    precondition(rows.allSatisfy { $0 <= 15 })
+    precondition(!lazy.isLeaf(8))
+    let root = lazy.indexed(throughDepth: 0)
+    precondition(root.vertexCount == 1 && root.isLeaf(root.root))
+    let chain = LazyTree(root: 0) { i in i < 4 ? [i + 1] : [] }
+    precondition(Array(chain.indexed().vertices()) == Array(0 ... 4))
+    print("Verified bounded and complete indexing of lazy trees")
 }

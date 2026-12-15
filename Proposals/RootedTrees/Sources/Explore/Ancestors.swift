@@ -7,7 +7,7 @@ struct AncestorIndex<Vertex: Hashable> {
     private let depths: [Int]
     private let jumps: [[Int]]
 
-    fileprivate init<T: Tree>(_ tree: T) where T.VertexDescriptor == Vertex {
+    fileprivate init<T: Tree & TopologicallyOrderedGraph>(_ tree: T) where T.VertexDescriptor == Vertex {
         let order = Array(tree.topologicalOrder)
         let index = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
         var depth = Array(repeating: 0, count: order.count)
@@ -77,6 +77,6 @@ struct AncestorIndex<Vertex: Hashable> {
     }
 }
 
-extension Tree where VertexDescriptor: Hashable {
+extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
     func ancestorIndex() -> AncestorIndex<VertexDescriptor> { AncestorIndex(self) }
 }
