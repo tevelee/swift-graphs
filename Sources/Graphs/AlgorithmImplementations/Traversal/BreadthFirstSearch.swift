@@ -319,6 +319,9 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             origins = nil
         }
 
+        // A discovery limit drains the queue while skipping further edge examinations.
+        @inlinable var exhausted: Bool { queue.isEmpty && discoveryCount != discoveryLimit }
+
         @inlinable var discoveryCount: Int { discoveries.forest?.count ?? discoveries.vertices.count }
 
         @inlinable mutating func recordDiscovery(_ vertex: Vertex, from origin: Vertex) {

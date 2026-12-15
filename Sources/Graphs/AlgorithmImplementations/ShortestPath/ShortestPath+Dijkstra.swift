@@ -119,16 +119,22 @@
             var distances = Dictionary(uniqueKeysWithValues: graph.vertices().lazy.map { ($0, Cost<Weight>.infinite) })
             var predecessors: [Graph.VertexDescriptor: Graph.EdgeDescriptor?] = [source: nil]
             var reached = SparsePropertyMap<Graph.VertexDescriptor, Weight>()
-            search(from: source, in: graph, storingIn: &reached, observation: observation) { vertex, edge in
+            let complete = search(from: source, in: graph, storingIn: &reached, observation: observation) { vertex, edge in
                 predecessors[vertex] = edge
             }
-            if configuration.expansions.remaining != nil {
+            if !complete {
                 predecessors = predecessors.filter { reached[$0.key] != nil }
             }
             for (vertex, distance) in reached.values {
                 distances[vertex] = .finite(distance)
             }
-            return SingleSourceShortestPaths(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: false)
+            return SingleSourceShortestPaths(
+                source: source,
+                distances: distances,
+                predecessors: predecessors,
+                hasNegativeCycle: false,
+                isComplete: complete
+            )
         }
     }
 
@@ -165,7 +171,7 @@
             storingIn distances: inout Map,
             observation: AlgorithmObservation<Event>?
         ) {
-            search(from: source, in: graph, storingIn: &distances, observation: observation) { _, _ in }
+            _ = search(from: source, in: graph, storingIn: &distances, observation: observation) { _, _ in }
         }
 
         // Eager searches only need the latest labels. The lazy iterator keeps snapshots for each visit.
@@ -176,13 +182,14 @@
             storingIn distances: inout Map,
             observation: AlgorithmObservation<Event>?,
             onRelaxation: (Graph.VertexDescriptor, Graph.EdgeDescriptor) -> Void
-        ) {
+        ) -> Bool {
+            let cancellation = GraphCancellation(Graph.self)
             var budget = configuration.expansions
-            guard budget.remaining != 0 else { return }
+            guard budget.remaining != 0, !cancellation.hasRunOut else { return false }
             var frontier = HeapFrontier<Graph.VertexDescriptor, Weight>()
             distances[source] = .zero
             frontier.insert(source, at: .zero)
-            while budget.remaining != 0, let entry = frontier.next(in: distances) {
+            while budget.remaining != 0, !cancellation.hasRunOut, let entry = frontier.next(in: distances) {
                 _ = budget.take()
                 observation?.receive(.vertexExamined(entry.vertex))
                 frontier.relax(
@@ -204,9 +211,14 @@
 
             // A budget can leave tentative distances in the caller's map. Stale queue
             // entries for a vertex already settled at a lower cost must not erase it.
+            var exhausted = true
             while let pending = frontier.pop() {
-                if distances[pending.vertex] == pending.distance { distances[pending.vertex] = nil }
+                if distances[pending.vertex] == pending.distance {
+                    distances[pending.vertex] = nil
+                    exhausted = false
+                }
             }
+            return exhausted && !cancellation.hasRunOut
         }
 
     }

@@ -5,7 +5,7 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
     public typealias Weight = Base.Weight
     fileprivate let base: Base
 
-    /// Retains every distance and predecessor row. A negative cycle invalidates the entire table as in Johnson's algorithm.
+    /// Retains every distance and predecessor row. An incomplete row or negative cycle invalidates the entire table.
     public func shortestPathsForAllPairs(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
@@ -16,7 +16,7 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
         var predecessors: [Graph.VertexDescriptor: [Graph.VertexDescriptor: Graph.EdgeDescriptor?]] = [:]
         for source in graph.vertices() {
             let row = base.shortestPaths(from: source, in: graph, observation: observation)
-            guard !row.hasNegativeCycle, !graph.hasRunOut else { return .init(distances: [:], predecessors: [:]) }
+            guard row.isComplete, !row.hasNegativeCycle, !graph.hasRunOut else { return .init(distances: [:], predecessors: [:]) }
             distances[source] = row.distances
             predecessors[source] = row.predecessors
         }

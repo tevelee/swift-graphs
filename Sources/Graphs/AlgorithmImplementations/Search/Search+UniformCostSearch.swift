@@ -140,7 +140,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
-            search(from: source, in: graph, observation: observation).savedPaths(from: source, distance: { $0 })
+            search(from: source, in: graph, observation: observation).savedPaths(from: source, distance: { $0 }, exhausted: \.exhausted)
         }
     }
 

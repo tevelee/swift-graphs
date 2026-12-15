@@ -99,6 +99,10 @@
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
             let bellmanFord = BellmanFord(on: graph, edgeWeight: weight)
             let result = bellmanFord.shortestPathsFromSource(source, observation: observation)
+            // Signed-cost relaxations are tentative until the whole search finishes.
+            guard !graph.hasRunOut else {
+                return .init(source: source, distances: [:], predecessors: [:], hasNegativeCycle: false, isComplete: false)
+            }
             return SingleSourceShortestPaths(
                 source: source,
                 distances: result.distances,

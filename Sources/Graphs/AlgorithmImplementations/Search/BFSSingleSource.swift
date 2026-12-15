@@ -13,7 +13,7 @@ extension BFSSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGr
     )
         -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Int>
     {
-        search(from: source, in: graph, observation: observation).savedPaths(from: source, distance: { Int($0) })
+        search(from: source, in: graph, observation: observation).savedPaths(from: source, distance: { Int($0) }, exhausted: \.exhausted)
     }
 }
 extension BFSSearch where Graph: VertexListGraph {

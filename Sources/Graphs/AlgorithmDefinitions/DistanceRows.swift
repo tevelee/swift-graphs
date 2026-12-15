@@ -10,7 +10,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 
     /// Runs a single-source strategy on demand for each listed vertex, in order.
-    /// Inspect each row's hasNegativeCycle before using its distances. Use allPairs()
+    /// Check `isComplete` and `hasNegativeCycle` before interpreting missing routes. Use allPairs()
     /// instead when you need one table validated across all sources.
     @inlinable public func shortestPathRows<W: AdditiveArithmetic & Comparable>(
         using strategy: some SingleSourceShortestPathAlgorithm<Self, W>

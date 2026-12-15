@@ -29,7 +29,10 @@ public protocol SingleSourceShortestPathAlgorithm<Graph, Weight>: AlgorithmObser
 public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArithmetic & Comparable> {
     /// The source of this search, if supplied when the result was constructed.
     public let source: Vertex?
-    /// The distances from the source to each vertex.
+    /// Whether the search finished under its traversal rules without interruption.
+    /// A reachable negative cycle still invalidates the distances of a completed search.
+    public let isComplete: Bool
+    /// On incomplete rows, a finite cost is final and `.infinite` means no settled distance was recorded.
     public let distances: [Vertex: Cost<Weight>]
     /// The predecessor edges for reconstructing paths.
     public let predecessors: [Vertex: Edge?]
@@ -42,24 +45,27 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
     ///   - distances: The distances from the source to each vertex.
     ///   - predecessors: The predecessor edges for reconstructing paths.
     ///   - hasNegativeCycle: Whether a negative cycle was detected.
+    ///   - isComplete: Whether the search finished without interruption.
     @inlinable
-    public init(distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?], hasNegativeCycle: Bool) {
-        self.init(source: nil, distances: distances, predecessors: predecessors, hasNegativeCycle: hasNegativeCycle)
+    public init(distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?], hasNegativeCycle: Bool, isComplete: Bool = true) {
+        self.init(source: nil, distances: distances, predecessors: predecessors, hasNegativeCycle: hasNegativeCycle, isComplete: isComplete)
     }
 
     /// Creates a shortest-path result rooted at the supplied source.
     @inlinable
-    public init(source: Vertex?, distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?], hasNegativeCycle: Bool) {
+    public init(source: Vertex?, distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?], hasNegativeCycle: Bool, isComplete: Bool = true) {
         self.source = source
         self.distances = distances
         self.predecessors = predecessors
         self.hasNegativeCycle = hasNegativeCycle
+        self.isComplete = isComplete
     }
 
     /// Gets the distance from the source to a vertex.
     ///
     /// - Parameter vertex: The destination vertex.
-    /// - Returns: The distance to the vertex, or `nil` if the vertex is not in the result.
+    /// - Returns: The recorded cost, or `nil` if the vertex is missing. On an incomplete row,
+    ///   `.infinite` means the vertex has no settled distance and may still be reachable.
     @inlinable
     public func distance(to vertex: Vertex) -> Cost<Weight>? {
         distances[vertex]
@@ -75,7 +81,7 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
 
     @inlinable
     func rooted(at source: Vertex) -> Self {
-        Self(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: hasNegativeCycle)
+        Self(source: source, distances: distances, predecessors: predecessors, hasNegativeCycle: hasNegativeCycle, isComplete: isComplete)
     }
 
     /// Gets the shortest path from the source to a destination vertex.
@@ -99,6 +105,7 @@ extension SingleSourceShortestPaths: Sendable where Vertex: Sendable, Edge: Send
 
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Saves distances and predecessor edges for repeated route queries from one source.
+    /// Check `isComplete` before treating an infinite distance as evidence of disconnection.
     ///
     /// Use `shortestDistances(from:using:)` for costs alone. If only a few destinations
     /// are requested, `search(from:using:).settledPaths()` advances BFS, Dijkstra or uniform-cost on demand.
