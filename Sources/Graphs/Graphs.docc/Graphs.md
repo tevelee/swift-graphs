@@ -43,6 +43,7 @@ Swift Graphs provides multiple graph implementations optimized for different use
 - ``GridGraph`` - 2D spatial graphs for pathfinding
 - ``LazyIncidenceGraph`` - On-demand computation for large graphs
 - ``LazyTree`` - A root and an on-demand collection of children for each vertex
+- ``RootedTree`` - Indexed parent links, depths and subtree views. See <doc:RootedTrees>.
 
 ### Graph Families
 
@@ -176,6 +177,12 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``GridGraph``
 - ``LazyIncidenceGraph``
 - ``LazyTree``
+
+### Tree Queries
+
+- <doc:RootedTrees>
+- ``RootedTree``
+- ``AncestorIndex``
 
 ### Graph Families
 

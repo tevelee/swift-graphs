@@ -520,7 +520,7 @@ if let hub = through.mostCentralVertex() { print(hub) }  // Phoenix
 
 [Run the graph models](Snippets/GraphModels.swift) with `swift run --traits Full GraphModels`. Start with a familiar graph, combine it with another one, then use the same search APIs on the result.
 
-[Families and matching](#graph-families-and-bipartite-matching) · [Products](#graph-products) · [Tours](#eulerian-and-hamiltonian-tours) · [Isomorphism](#isomorphism-and-random-graphs) · [Custom properties and JSON](#custom-properties-and-serialization) · [Lists and matrices](#count-flights-or-routes)
+[Families and matching](#graph-families-and-bipartite-matching) · [Trees](#query-a-hierarchy) · [Products](#graph-products) · [Tours](#eulerian-and-hamiltonian-tours) · [Isomorphism](#isomorphism-and-random-graphs) · [Custom properties and JSON](#custom-properties-and-serialization) · [Lists and matrices](#count-flights-or-routes)
 
 ### Graph families and bipartite matching
 
@@ -548,6 +548,21 @@ print(staffed.matchingSize)  // 3
 ```
 
 [Try just the planarity test](Snippets/UtilityGraph.swift) with `swift run --traits GraphFamilies UtilityGraph`.
+
+### Query a hierarchy
+
+To reuse a hierarchy for subtree and ancestor queries, index just the levels you need.
+
+```swift
+let binary = LazyTree(root: 1) { n in [2 * n, 2 * n + 1] }
+let tree = binary.indexed(throughDepth: 3)
+let branch = tree.subtree(rootedAt: 3)!
+print(branch.vertexCount)                            // 7
+print(tree.lowestCommonAncestor(of: 12, and: 14)!)  // 3
+```
+
+[Run the hierarchy example](Snippets/IndexHierarchy.swift) or [minimize total hops across a network](Snippets/TreeDistances.swift).
+The [tree guide](Sources/Graphs/Graphs.docc/Concepts/RootedTrees.md) covers checked rooting, subtree aggregation and repeated ancestor queries.
 
 ### Graph products
 
