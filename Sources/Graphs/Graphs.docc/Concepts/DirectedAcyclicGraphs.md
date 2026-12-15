@@ -22,6 +22,9 @@ Run `swift run DependencyDepth` with the default traits. Each pass over
 the example takes linear time in the number of vertices and edges, assuming
 constant-time dictionary operations. The dictionary holds one depth per vertex.
 
+Use <doc:TopologicalPropagation> to count routes, work with signed edge
+costs or find the vertices that every longest path passes through.
+
 ## Choose where the order comes from
 
 | Starting point | Use | What you get |

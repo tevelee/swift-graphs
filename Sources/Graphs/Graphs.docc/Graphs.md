@@ -115,7 +115,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - **Minimum Cost Flow** - Successive Shortest Paths algorithm
 - **Minimum Cut** - Stoer-Wagner global minimum cut
 - **Graph Coloring** - Greedy, DSatur, Welsh-Powell algorithms
-- **Acyclic graphs** - DFS or Kahn ordering, generations, transitive reduction, path counts and shortest or longest paths
+- **Acyclic graphs** - DFS or Kahn ordering, generations, transitive reduction and <doc:TopologicalPropagation>
 - **Matching** - Edmonds’ blossom for general graphs, Hopcroft–Karp for bipartite graphs, Hungarian for minimum-cost or maximum-score assignment
 
 ### Special Paths
@@ -147,6 +147,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - <doc:Recipes>
 - <doc:GraphConcepts>
 - <doc:DirectedAcyclicGraphs>
+- <doc:TopologicalPropagation>
 - <doc:ChoosingGraphType>
 
 ### Core Concepts
