@@ -10,7 +10,7 @@
                 (1, 2, 2)
                 (1, 3, 5)
             }
-            var examined = [Int]()
+            var examined: [Int] = []
             let partial = try #require(
                 roads.searchTree(
                     from: 0,
@@ -44,7 +44,7 @@
         }
 
         @Test func implicitGraphExpandsOncePerSettledVertexAndPreservesPolicies() throws {
-            var expanded = [Int]()
+            var expanded: [Int] = []
             let numbers = LazyIncidenceGraph { (v: Int) in
                 expanded.append(v)
                 return [v + 1, v + 2]
