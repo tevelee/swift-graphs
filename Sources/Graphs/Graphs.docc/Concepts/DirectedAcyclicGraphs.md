@@ -46,31 +46,17 @@ takes O(V + E) time and O(V) auxiliary storage in addition to the sort.
 The view keeps the graph and the order, preserving descriptors, vertex
 enumeration and edge payloads.
 
-## Explore a tree without listing it
+## Navigate a tree from its root
 
-Every ``Tree`` is a ``DirectedAcyclicGraph``. A hierarchy can keep growing
-even though there is no way to follow child edges back to the root.
-``LazyTree`` represents one with a root and a function that supplies the
-children of a vertex. Run `swift run LazyHierarchy` to explore its first
-three levels.
-
-@Snippet(path: "Graphs/Snippets/LazyHierarchy")
-
-Breadth-first search stops after discovering seven vertices. Only the
-child rows for 1, 2 and 3 are needed. Asking for the children of 5
-afterward computes just that row. The provider can be called again, so
-make each row stable. Keep every generated value within the range of its
-descriptor type. The integer example deliberately bounds the search.
-
-The provider defines the tree. Give each non-root vertex exactly one
-parent and exclude the root from all child collections. If two branches
-can reach the same descriptor, use ``LazyIncidenceGraph`` instead, or
-identify each occurrence by its path when the hierarchy is the subject.
-Validating an entire unbounded hierarchy at construction would never finish.
+Every ``Tree`` is a ``DirectedAcyclicGraph``. Follow `children(of:)` from the
+root to explore a branch. Each child has a unique parent, so two branches
+cannot meet again. The hierarchy can grow indefinitely. A traversal of
+an unbounded tree needs a stopping condition.
 
 A root, an order and incoming edges are independent capabilities.
 ``StarGraph`` has all three. ``PathGraph`` always supplies an order, but
-can be empty. ``LazyTree`` supplies a root and needs no complete order.
+can be empty. A tree with only outgoing edges can still supply its root
+and identify leaves with `isLeaf(_:)`.
 
 ## Reuse the order when the graph changes shape
 

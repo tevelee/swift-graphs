@@ -477,9 +477,9 @@ if graph.isTree() {
 
 A ``Tree`` has a root and exactly one parent for every other vertex. Its edges
 point away from the root. Use `children(of:)` to visit immediate children and
-`isLeaf(_:)` to identify vertices with none. A ``LazyTree`` generates its children
-as needed, even when the hierarchy has no finite vertex list. A tree that also
-conforms to ``BidirectionalGraph`` provides `parent(of:)` for walking back toward
+`isLeaf(_:)` to identify vertices with none. A tree may generate children
+on demand without listing all vertices. A tree that also conforms to
+``BidirectionalGraph`` provides `parent(of:)` for walking back toward
 the root. Filtering can separate a child from its parent. The filtered graph
 remains acyclic and retains a topological order if its base supplies one.
 
