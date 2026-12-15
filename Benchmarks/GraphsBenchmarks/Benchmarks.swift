@@ -18,7 +18,8 @@ let benchmarks: @Sendable () -> Void = {
         warmupIterations: 2,
         scalingFactor: .one,
         maxDuration: .seconds(3),
-        maxIterations: 100
+        maxIterations: 100,
+        thresholds: [.wallClock: .init(relative: [.p50: 10])]
     )
 
     registerShortestPathBenchmarks()
