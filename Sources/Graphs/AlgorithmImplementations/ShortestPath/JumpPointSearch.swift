@@ -2,14 +2,17 @@
     extension ShortestPathAlgorithm where Self == JumpPointSearch {
         /// Searches a four- or eight-connected grid with unit edge costs.
         /// Diagonals, when enabled, may pass between blocked cells as in GridGraph.
-        public static func jumpPointSearch(blocked: Set<GridGraph.Vertex> = []) -> Self { .init(blocked: blocked) }
+        public static func jumpPointSearch(blocked: Set<GridGraph.Vertex> = []) -> Self { .init(blocked: blocked.contains) }
+
+        /// Tests occupancy on demand. The predicate must remain stable throughout the query.
+        public static func jumpPointSearch(blocked: @escaping (GridGraph.Vertex) -> Bool) -> Self { .init(blocked: blocked) }
     }
 
     /// Skips symmetric paths through open cells. Observers see jump points expanded by A*.
     public struct JumpPointSearch: ShortestPathAlgorithm {
         public typealias Graph = GridGraph
         public typealias Event = RouteSearchEvent<GridGraph.Vertex>
-        let blocked: Set<GridGraph.Vertex>
+        let blocked: (GridGraph.Vertex) -> Bool
 
         /// Returns a path containing all the original unit edges. Requires orthogonal or all directions.
         public func shortestPath(
@@ -21,7 +24,7 @@
             let directions = Set(graph.allowedDirections)
             let diagonal = directions == Set(GridDirection.allCases)
             precondition(diagonal || directions == Set([.left, .right, .up, .down]))
-            func open(_ p: GridGraph.Vertex) -> Bool { p.isInside(width: graph.width, height: graph.height) && !blocked.contains(p) }
+            func open(_ p: GridGraph.Vertex) -> Bool { p.isInside(width: graph.width, height: graph.height) && !blocked(p) }
             guard open(source), open(destination) else { return nil }
             func distance(_ a: GridGraph.Vertex, _ b: GridGraph.Vertex) -> UInt {
                 let dx = UInt(abs(a.x - b.x))

@@ -33,6 +33,19 @@
 
         public typealias Vertex = G.VertexDescriptor
         let limit: Int
+        private var rule: ((Int, Vertex, Vertex, Int) -> Bool)?
+        init(limit: Int) { self.limit = limit }
+
+        /// Checks agent index, origin, destination and arrival tick for moves and waits.
+        /// The start is checked as a wait at tick zero. Goal waits must be legal through maximumSteps.
+        /// Supply a stable rule. Repeated rules all have to pass.
+        public func allowingMove(_ permits: @escaping (Int, Vertex, Vertex, Int) -> Bool) -> Self {
+            var copy = self
+            copy.rule = { [rule] agent, from, to, time in
+                (rule?(agent, from, to, time) ?? true) && permits(agent, from, to, time)
+            }
+            return copy
+        }
         private struct State: Hashable {
             let vertex: Vertex
             let time: Int
@@ -47,19 +60,31 @@
             var cost: Int { routes.reduce(0) { $0 + $1.count - 1 } }
         }
 
-        private func route(_ trip: (from: Vertex, to: Vertex), in graph: G, bans: Set<Ban>) -> [Vertex]? {
+        private func route(_ trip: (from: Vertex, to: Vertex), agent: Int, in graph: G, bans: Set<Ban>) -> [Vertex]? {
             guard !graph.hasRunOut else { return nil }
             let start = State(vertex: trip.from, time: 0)
-            guard !bans.contains(.occupy(start)) else { return nil }
+            guard rule?(agent, trip.from, trip.from, 0) != false, !bans.contains(.occupy(start)) else { return nil }
             // A goal can be visited earlier, but staying there is only legal after its last ban.
             var lastBan = -1
             for case .occupy(let state) in bans where state.vertex == trip.to { lastBan = max(lastBan, state.time) }
+            // The final arrival may coincide with the last prohibited wait.
+            if let rule {
+                var tick = limit
+                while tick > lastBan + 1 {
+                    guard !graph.hasRunOut else { return nil }
+                    if !rule(agent, trip.to, trip.to, tick) {
+                        lastBan = tick - 1
+                        break
+                    }
+                    tick -= 1
+                }
+            }
             let network = LazyIncidenceGraph<State, SimpleEdge<State>, [SimpleEdge<State>]> { state in
                 guard state.time < limit, !graph.hasRunOut else { return [] }
                 var edges = [SimpleEdge<State>]()
                 func offer(_ v: Vertex) {
                     let next = State(vertex: v, time: state.time + 1)
-                    if !bans.contains(.occupy(next)) && !bans.contains(.move(state.vertex, next)) {
+                    if rule?(agent, state.vertex, v, next.time) != false && !bans.contains(.occupy(next)) && !bans.contains(.move(state.vertex, next)) {
                         edges.append(.init(source: state, destination: next))
                     }
                 }
@@ -105,7 +130,7 @@
             for agent in trips.indices {
                 guard !graph.hasRunOut else { return nil }
                 observation?.receive(.planning(agent: agent))
-                guard let path = route(trips[agent], in: graph, bans: []) else { return nil }
+                guard let path = route(trips[agent], agent: agent, in: graph, bans: []) else { return nil }
                 root.routes.append(path)
             }
             var queue = HeapFrontier<Plan, Int>()
@@ -119,7 +144,7 @@
                     child.bans[agent].insert(ban)
                     guard visited.insert(child.bans).inserted else { continue }
                     observation?.receive(.planning(agent: agent))
-                    guard let path = route(trips[agent], in: graph, bans: child.bans[agent]) else { continue }
+                    guard let path = route(trips[agent], agent: agent, in: graph, bans: child.bans[agent]) else { continue }
                     child.routes[agent] = path
                     queue.insert(child, at: child.cost)
                 }

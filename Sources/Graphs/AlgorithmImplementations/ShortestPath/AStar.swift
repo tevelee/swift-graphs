@@ -351,6 +351,12 @@
     }
 
     extension Heuristic {
+        /// Takes the tighter of two lower bounds for the same goal and cost.
+        /// Preserves admissibility and consistency when both inputs have those properties.
+        public func maximum(with other: Self) -> Self where EstimatedCost: Comparable {
+            Self { vertex, graph in max(estimatedCost(vertex, graph), other.estimatedCost(vertex, graph)) }
+        }
+
         /// Creates a uniform heuristic that returns the same value for all vertices.
         ///
         /// - Parameter value: The constant value to return for all vertices
