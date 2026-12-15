@@ -22,7 +22,7 @@ struct TreePathTests {
     }
 
     @Test func walkingUpNeedsOnlyIncomingRows() {
-        var reads = [Int]()
+        var reads: [Int] = []
         let chain = Chain { reads.append($0) }
         let ancestors = chain.ancestors(of: Step(number: 1000))
         #expect(reads.isEmpty)

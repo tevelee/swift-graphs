@@ -117,7 +117,7 @@ extension Path where Vertex: Equatable {
     ) {
         var current = destination
         var vertices = [destination]
-        var edges = [Edge]()
+        var edges: [Edge] = []
         while current != source {
             guard let edge = predecessor(current), graph.destination(of: edge) == current, let previous = graph.source(of: edge) else { return nil }
             edges.append(edge)
