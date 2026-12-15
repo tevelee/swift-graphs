@@ -113,6 +113,6 @@ func contextualBFSFollowsOnePathAndEndpointRulesRetainTies(reversed: Bool) {
     graph.shortestDistances(from: 0, storingIn: &map, using: strategy.stoppingAfterExpanding(2))
     #expect(map[1] == 1 && map[2] == nil)
     #expect(graph.shortestPath(from: 0, to: 2, using: strategy.stoppingAfterDiscovering(2)) == nil)
-    let tree = graph.shortestPaths(from: 0, using: .bfs().allowingTraversal { $0.from != 0 || $0.to != 2 }.singleSource())
+    let tree = graph.shortestPaths(from: 0, using: .bfs().allowingTraversal { $0.from != 0 || $0.to != 2 })
     #expect(tree.path(to: 2, in: graph)?.vertices == [0, 1, 2])
 }

@@ -147,7 +147,7 @@ import Testing
 
 @Test func boundedDFSKeepsTheTighterLimitAndLastExplicitPolicy() {
     let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4), (1, 5), (5, 6)])
-    let bounded = DFSTraversal<InlineGraph<Int, SimpleEdge<Int>>>(order: .preorder).withinDepth(2, revisiting: .whenShallower)
+    let bounded = DFSOrderedSearch<InlineGraph<Int, SimpleEdge<Int>>>(order: .preorder).withinDepth(2, revisiting: .whenShallower)
     let closed = bounded.withinDepth(5, revisiting: .never)
     #expect(graph.traverse(from: 0, using: closed).vertices == [0, 1, 2, 5])
     #expect(graph.traverse(from: 0, using: bounded.withinDepth(5, revisiting: .whenShallower)).vertices == [0, 1, 2, 5, 3])

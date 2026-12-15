@@ -5,10 +5,10 @@ import Testing
     @Test func shortestPathInitializerReferencesRemainUnambiguous() {
         typealias G = InlineGraph<Int, SimpleEdge<Int>>
         let graph = G(edges: [(0, 1)])
-        let dijkstra = DijkstraShortestPathAlgorithm<G, UInt>.init
-        let aStar = AStarShortestPathAlgorithm<G, UInt, UInt, UInt>.init
-        let yen = YenShortestPath<G, UInt>.init
-        let johnson = JohnsonShortestPath<G, UInt>.init
+        let dijkstra = DijkstraSearch<G, UInt>.init
+        let aStar = AStarSearch<G, UInt, UInt, UInt>.init
+        let yen = Yen<G, UInt>.init
+        let johnson = Johnson<G, UInt>.init
         #expect(graph.shortestPath(from: 0, to: 1, using: dijkstra(.unit))?.vertices == [0, 1])
         #expect(graph.shortestPath(from: 0, to: 1, using: aStar(.unit, .uniform(0), +))?.vertices == [0, 1])
         #expect(graph.shortestPath(from: 0, to: 1, using: yen(.unit))?.vertices == [0, 1])

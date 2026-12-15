@@ -11,8 +11,4 @@
             .init(weight: weight)
         }
     }
-
-    /// Compatibility name for the shared Yen strategy.
-    public typealias YenKShortestPath<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> =
-        Yen<Graph, EdgeWeight> where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
 #endif

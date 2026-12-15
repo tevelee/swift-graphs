@@ -13,10 +13,6 @@
         }
     }
 
-    /// Compatibility name for the shared Yen strategy.
-    public typealias YenShortestPath<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> =
-        Yen<Graph, EdgeWeight> where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
-
     extension Yen: ShortestPathAlgorithm {
         /// Edge costs used for every query.
         public var weight: CostDefinition<Graph, EdgeWeight> { edgeWeight }

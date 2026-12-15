@@ -37,9 +37,6 @@
         }
     }
 
-    /// Compatibility name for the shared Dijkstra strategy.
-    public typealias DijkstraShortestPathAlgorithm<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight> = DijkstraSearch<Graph, EdgeWeight>
-
     extension DijkstraSearch: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Finds the shortest path from source until a condition is met using Dijkstra's algorithm.
         ///

@@ -101,7 +101,7 @@ import Testing
             (0, 3, 1)
             (2, 4, 1)
         }
-        let base = DijkstraShortestPathAlgorithm<WeightedGraph<Int, UInt>, UInt>(weight: .value)
+        let base = DijkstraSearch<WeightedGraph<Int, UInt>, UInt>(weight: .value)
         let limited = base.withinCost(3).excluding([3])
         #expect(graph.shortestDistances(from: 0, using: limited) == [0: 0, 1: 3, 2: 3])
         let paths = graph.shortestPaths(from: 0, using: limited)

@@ -9,9 +9,6 @@ extension TraversalAlgorithm where Graph.VertexDescriptor: Hashable {
     }
 }
 
-/// Compatibility name for breadth-first traversal.
-public typealias BFSTraversal<Graph: IncidenceGraph> = BFSSearch<Graph> where Graph.VertexDescriptor: Hashable
-
 extension BFSSearch: TraversalAlgorithm {
     /// Performs a breadth-first traversal from the source vertex.
     ///

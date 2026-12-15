@@ -16,9 +16,5 @@
         }
     }
 
-    /// Compatibility name for the shared FloydWarshallAllPairs strategy.
-    public typealias FloydWarshallShortestPath<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable> =
-        FloydWarshallAllPairs<Graph, Weight> where Graph.VertexDescriptor: Hashable
-
     extension FloydWarshallAllPairs: ShortestPathAlgorithm {}
 #endif

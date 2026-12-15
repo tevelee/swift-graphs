@@ -4,7 +4,7 @@ import Testing
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Test func repeatedSourcesRetainPredecessors() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2)])
-        let strategy = DijkstraShortestPathAlgorithm<InlineGraph<Int, SimpleEdge<Int>>, UInt>(weight: .unit)
+        let strategy = DijkstraSearch<InlineGraph<Int, SimpleEdge<Int>>, UInt>(weight: .unit)
         var examined: [Int] = []
         let paths = graph.shortestPathsForAllPairs(using: strategy.allPairs().observing(.vertexExamined) { examined.append($0) })
         #expect(paths.path(from: 0, to: 2, in: graph)?.vertices == [0, 1, 2])

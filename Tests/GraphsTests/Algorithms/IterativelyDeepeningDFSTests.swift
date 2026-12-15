@@ -108,7 +108,7 @@ struct IterativelyDeepeningDFSTests {
         var discoveredVertices: [AdjacencyList.VertexDescriptor] = []
         var examinedEdges: [AdjacencyList.EdgeDescriptor] = []
 
-        let algorithm = IterativelyDeepeningDFSTraversal<AdjacencyList>()
+        let algorithm = IterativelyDeepeningDFSSearch<AdjacencyList>()
             .observing(DepthFirstSearch<AdjacencyList>.EventCases.vertexDiscovered) { vertex in
                 discoveredVertices.append(vertex)
             }

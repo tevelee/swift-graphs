@@ -103,10 +103,6 @@
         }
     }
 
-    /// Compatibility name for the shared A* strategy.
-    public typealias AStarShortestPathAlgorithm<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight, HScore: AdditiveArithmetic, FScore: Comparable> =
-        AStarSearch<Graph, EdgeWeight, HScore, FScore> where Graph.VertexDescriptor: Hashable
-
     extension AStarSearch: ShortestPathUntilAlgorithm {
         /// Finds the shortest path from source until a condition is met using A*.
         ///

@@ -122,7 +122,7 @@ struct TraversalProperties {
                     case .vertexFinished(let v): log.append(.finished(built.id(v)))
                 }
             }
-            let preorder = DFSTraversal<AdjacencyList>(order: .preorder).traverse(from: built.vertices[s], in: built.graph, observation: observation)
+            let preorder = DFSOrderedSearch<AdjacencyList>(order: .preorder).traverse(from: built.vertices[s], in: built.graph, observation: observation)
             let postorder = built.graph.traverse(from: built.vertices[s], using: .dfs(order: .postorder)).vertices.map(built.id)
             events = log.map(\.description)
             let problem =
@@ -219,10 +219,11 @@ struct TraversalProperties {
             let expected = spec.vertices.filter { distance[$0] != nil }
             let limit = UInt(spec.vertexCount)
             let runs: [(String, [Built.Vertex])] = [
-                ("bfs()", built.graph.traverse(from: built.vertices[s], using: BFSTraversal().allowingTraversal { allowed[ids[$0.via]!] }).vertices),
+                ("bfs()", built.graph.traverse(from: built.vertices[s], using: BFSSearch().allowingTraversal { allowed[ids[$0.via]!] }).vertices),
                 (
                     "dfs()",
-                    built.graph.traverse(from: built.vertices[s], using: DFSTraversal(order: .preorder).allowingTraversal { allowed[ids[$0.via]!] }).vertices
+                    built.graph.traverse(from: built.vertices[s], using: DFSOrderedSearch(order: .preorder).allowingTraversal { allowed[ids[$0.via]!] })
+                        .vertices
                 ),
                 (
                     "depthLimitedDFS(maxDepth: \(limit))",
@@ -231,7 +232,7 @@ struct TraversalProperties {
                 ),
                 (
                     "iterativelyDeepeningDFS()",
-                    built.graph.traverse(from: built.vertices[s], using: IterativelyDeepeningDFSTraversal().allowingTraversal { allowed[ids[$0.via]!] })
+                    built.graph.traverse(from: built.vertices[s], using: IterativelyDeepeningDFSSearch().allowingTraversal { allowed[ids[$0.via]!] })
                         .vertices
                 ),
             ]

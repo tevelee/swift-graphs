@@ -24,14 +24,14 @@ Existing strategy names remain available as aliases. If your code overloads a fu
 
 | Shared type | Other names for the same type |
 | --- | --- |
-| `BFSSearch` | `BFSTraversal`, `BreadthFirstPaths` |
-| `DFSOrderedSearch` | `DFSTraversal` |
-| `IterativelyDeepeningDFSSearch` | `IterativelyDeepeningDFSTraversal` |
-| `DijkstraSearch` | `DijkstraShortestPathAlgorithm` |
-| `AStarSearch` | `AStarShortestPathAlgorithm` |
-| `Yen` | `YenShortestPath`, `YenKShortestPath` |
-| `Johnson` | `JohnsonShortestPath` |
-| `FloydWarshallAllPairs` | `FloydWarshallShortestPath` |
+| `BFSSearch` | `BFSSearch`, `BFSSearch` |
+| `DFSOrderedSearch` | `DFSOrderedSearch` |
+| `IterativelyDeepeningDFSSearch` | `IterativelyDeepeningDFSSearch` |
+| `DijkstraSearch` | `DijkstraSearch` |
+| `AStarSearch` | `AStarSearch` |
+| `Yen` | `Yen`, `Yen` |
+| `Johnson` | `Johnson` |
+| `FloydWarshallAllPairs` | `FloydWarshallAllPairs` |
 
 Uniform-cost search also shares its result, event, event selectors and priority item types with Dijkstra.
 
@@ -147,7 +147,7 @@ Iterative deepening starts a new DFS at each depth. Search observers see discove
 
 BFS, DFS, Dijkstra and A* snapshots conform to ``SearchTreeVisit``. Read `visit.source`, `visit.currentVertex` and `visit.vertices(in: graph)` the same way for all four. At the root, `visit.predecessorEdge(of: visit.currentVertex)` returns `nil`.
 
-A DFS tree can reach a vertex by a longer route first. Its depth measures the path in that tree. BFS establishes minimum hop counts, so it can also supply `shortestPaths(from:using:)` and `settledPaths()`. Pass BFS directly to the single-source operation. The older `singleSource()` spelling returns the same strategy.
+A DFS tree can reach a vertex by a longer route first. Its depth measures the path in that tree. BFS establishes minimum hop counts, so it can also supply `shortestPaths(from:using:)` and `settledPaths()`. Pass BFS directly to the single-source operation.
 
 ### Coloring Algorithms
 

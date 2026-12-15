@@ -16,10 +16,6 @@
         }
     }
 
-    /// Compatibility name for the shared Johnson strategy.
-    public typealias JohnsonShortestPath<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable> =
-        Johnson<Graph, Weight> where Graph.VertexDescriptor: Hashable
-
     extension Johnson: ShortestPathAlgorithm {
         /// Edge costs used for every query.
         public var weight: CostDefinition<Graph, Weight> { edgeWeight }

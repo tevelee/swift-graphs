@@ -14,7 +14,7 @@ public struct DepthLimitedDFSTraversal<Graph: IncidenceGraph>: TraversalAlgorith
 
     /// The maximum depth to traverse.
     public let maxDepth: UInt
-    @usableFromInline var traversal: DFSTraversal<Graph>
+    @usableFromInline var traversal: DFSOrderedSearch<Graph>
 
     /// Creates a preorder traversal with the source at depth zero.
     @inlinable

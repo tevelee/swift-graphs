@@ -357,7 +357,7 @@
 
         // MARK: - ShortestPathUntil API
 
-        /// `AStarShortestPathAlgorithm` conforms to `ShortestPathUntilAlgorithm` — the `until`-based
+        /// `AStarSearch` conforms to `ShortestPathUntilAlgorithm` — the `until`-based
         /// search stops at the first vertex satisfying the condition, using A* to guide exploration.
         @Test func aStarShortestPathUntilCondition() {
             var graph = AdjacencyList()

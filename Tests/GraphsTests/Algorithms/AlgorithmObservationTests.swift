@@ -33,7 +33,7 @@ struct AlgorithmObservationTests {
         var examined: [AdjacencyList.VertexDescriptor] = []
         let result = graph.traverse(
             from: a,
-            using: BFSTraversal<AdjacencyList>()
+            using: BFSSearch<AdjacencyList>()
                 .observing(.vertexExamined) {
                     examined.append($0)
                 }
@@ -52,7 +52,7 @@ struct AlgorithmObservationTests {
         var calls: [Int] = []
         _ = graph.traverse(
             from: a,
-            using: BFSTraversal<AdjacencyList>()
+            using: BFSSearch<AdjacencyList>()
                 .observing(.vertexExamined) { _ in
                     calls.append(1)
                 }
@@ -75,7 +75,7 @@ struct AlgorithmObservationTests {
         let baseline = graph.traverse(from: a, using: .bfs())
         let observed = graph.traverse(
             from: a,
-            using: BFSTraversal<AdjacencyList>().observing { _ in }
+            using: BFSSearch<AdjacencyList>().observing { _ in }
         )
 
         #expect(observed.vertices == baseline.vertices)
@@ -94,7 +94,7 @@ struct AlgorithmObservationTests {
         var secondPolicyCalls = 0
         let result = graph.traverse(
             from: a,
-            using: BFSTraversal<AdjacencyList>()
+            using: BFSSearch<AdjacencyList>()
                 .allowingTraversal { candidate in
                     firstPolicyCalls += 1
                     return candidate.to != b
@@ -182,7 +182,7 @@ struct AlgorithmObservationTests {
             let path = graph.shortestPath(
                 from: a,
                 to: c,
-                using: DijkstraShortestPathAlgorithm<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
+                using: DijkstraSearch<AdjacencyList, Nonnegative<Double>>(weight: .nonnegative(.property(\.weight)))
                     .observing(.vertexExamined) {
                         examined.append($0)
                     }

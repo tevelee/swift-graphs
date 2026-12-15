@@ -121,9 +121,6 @@ extension ContextualBFSSearch: MultiSourceSearchAlgorithm {
 }
 
 extension ContextualBFSSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph {
-    /// Compatibility spelling for saving one predecessor per vertex.
-    public func singleSource() -> Self { self }
-
     /// Saves the predecessor tree chosen by this search.
     public func shortestPaths(
         from source: Graph.VertexDescriptor,

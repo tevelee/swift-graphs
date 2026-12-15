@@ -104,7 +104,7 @@ struct ShortestDistancesInterfaceTests {
         let breadthFirst: BFSSearch<Routes> = .bfs()
         #expect(graph.unweightedDistance(from: "A", to: "B", using: breadthFirst) == 1)
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-            let dijkstra: DijkstraShortestPathAlgorithm<Routes, Nonnegative<Double>> = .dijkstra(weight: .nonnegative(.uniform(0.5)))
+            let dijkstra: DijkstraSearch<Routes, Nonnegative<Double>> = .dijkstra(weight: .nonnegative(.uniform(0.5)))
             #expect(graph.shortestDistances(from: "A", using: dijkstra) == ["A": 0, "B": 0.5])
         #endif
     }
