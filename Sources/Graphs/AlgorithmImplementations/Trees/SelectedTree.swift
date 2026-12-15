@@ -13,7 +13,7 @@ struct TreeRows<Vertex: Hashable, Edge> {
 extension RootedTree where EdgeDescriptor: Equatable {
     init?(base: Base, root: VertexDescriptor, rows: TreeRows<VertexDescriptor, EdgeDescriptor>) {
         var storage = TreeStorage<VertexDescriptor, EdgeDescriptor>(root: root)
-        storage.matches = { $0 == $1 }
+        storage.matches = sameTreeEdge
         var parent = 0
         let cancellation = GraphCancellation(Base.self)
         while true {
@@ -34,4 +34,11 @@ extension RootedTree where EdgeDescriptor: Equatable {
         guard storage.edges.count == rows.count else { return nil }
         self.init(base: base, storage: storage, bounds: storage.order.indices)
     }
+}
+
+// A function reference avoids capturing a potentially actor-isolated
+// Equatable conformance in the sendable tree storage.
+@Sendable
+func sameTreeEdge<Edge: Equatable>(_ first: Edge, _ second: Edge) -> Bool {
+    first == second
 }

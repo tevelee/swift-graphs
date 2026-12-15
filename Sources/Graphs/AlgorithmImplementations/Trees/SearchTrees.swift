@@ -41,7 +41,7 @@ extension DFSSearch: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {
         if reopeningDepth != nil {
             return iterator.reopenedTree(in: graph)
         }
-        let tree = RootedTree(base: graph, root: source, matches: { $0 == $1 }, next: { iterator.advance() })
+        let tree = RootedTree(base: graph, root: source, matches: sameTreeEdge, next: { iterator.advance() })
         guard !graph.hasRunOut else { return nil }
         return tree
     }
