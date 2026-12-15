@@ -142,6 +142,9 @@ extension ObservedAlgorithm: MaxFlowAlgorithm where Base: MaxFlowAlgorithm {
     }
 }
 
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
 extension IncidenceGraph {
     /// Computes the maximum flow using the specified algorithm.
     ///

@@ -174,6 +174,9 @@ extension ObservedAlgorithm: MatchingAlgorithm where Base: MatchingAlgorithm {
     }
 }
 
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
 extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
     /// Finds the maximum matching using the specified algorithm.
     ///

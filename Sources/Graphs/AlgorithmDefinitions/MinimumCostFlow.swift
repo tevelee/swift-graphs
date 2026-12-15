@@ -97,6 +97,9 @@ extension ObservedAlgorithm: MinimumCostFlowAlgorithm where Base: MinimumCostFlo
     }
 }
 
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
 extension IncidenceGraph {
     /// Computes the minimum cost flow using the specified algorithm.
     ///

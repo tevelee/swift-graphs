@@ -63,6 +63,9 @@ extension ObservedAlgorithm: GeneralMatchingAlgorithm where Base: GeneralMatchin
     }
 }
 
+#if GRAPHS_USES_TRAITS && !GRAPHS_OPTIMIZATION
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+#endif
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Finds disjoint pairs, treating directed edges as eligibility in either direction and ignoring loops.
     public func maximumMatching(using algorithm: some GeneralMatchingAlgorithm<Self>) -> GeneralMatchingResult<VertexDescriptor, EdgeDescriptor> {
