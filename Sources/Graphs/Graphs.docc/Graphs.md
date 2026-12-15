@@ -145,6 +145,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - <doc:GettingStarted>
 - <doc:Recipes>
 - <doc:GraphConcepts>
+- <doc:DirectedAcyclicGraphs>
 - <doc:ChoosingGraphType>
 
 ### Core Concepts

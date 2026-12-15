@@ -28,3 +28,18 @@ struct TreeCapabilityTests {
         #expect(Array(star.reversed().topologicalOrder) == [3, 2, 1, 0])
     }
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
+    extension TreeCapabilityTests {
+        @Test func graphFamiliesSupplyOrdersWithoutSorting() {
+            let star = StarGraph(n: 3)
+            #expect(star.root == star.center)
+            #expect(star.parent(of: 1) == 3)
+            #expect(star.parent(of: 3) == nil)
+            #expect(Array(star.topologicalOrder) == [3, 2, 1, 0])
+            #expect(Array(StarGraph(n: 0).topologicalOrder) == [0])
+            #expect(PathGraph(n: 0).topologicalOrder.isEmpty)
+            #expect(Array(PathGraph(n: 4).reversed().topologicalOrder) == [3, 2, 1, 0])
+        }
+    }
+#endif

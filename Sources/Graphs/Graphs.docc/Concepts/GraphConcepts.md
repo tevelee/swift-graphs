@@ -510,6 +510,8 @@ the sort. Keep shared topology and predicates stable for the lifetime of the vie
 An order remains valid after edge removal, but earliest generations and distances
 can change.
 
+See <doc:DirectedAcyclicGraphs> for a worked example with forward and backward passes.
+
 ### Bipartite Graphs
 
 Vertices can be divided into two disjoint sets:
