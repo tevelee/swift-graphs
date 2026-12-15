@@ -1800,9 +1800,7 @@ let planar = graph.isPlanar()
 
 // Choose a specific algorithm
 let planar2 = graph.isPlanar(using: .leftRight())
-let planar3 = graph.isPlanar(using: .boyerMyrvold())
-let planar4 = graph.isPlanar(using: .hopcroftTarjan())
-let planar5 = graph.isPlanar(using: .eulerFormula())
+let planar3 = graph.isPlanar(using: .eulerFormula())
 let fitsDensityBound = graph.satisfiesPlanarEdgeBound()
 // When storage guarantees one edge per unordered vertex pair and excludes loops,
 // the density check can use the vertex and edge counts alone.
@@ -1810,9 +1808,7 @@ let fitsSimpleBound = simpleGraph.satisfiesPlanarEdgeBound(assumingSimpleGraph: 
 ```
 
 **Characteristics:**
-All four selectors use the same Left–Right decision. Prefer `.leftRight()`. The Boyer–Myrvold
-and Hopcroft–Tarjan names retain their legacy event types, so agreement across those calls
-cannot independently verify a result. Euler's bound can reject dense graphs early. A graph
+Both selectors use the Left–Right decision. Euler’s bound can reject dense graphs early. A graph
 such as K₃,₃ passes the bound and still requires the full decision. Use `planarEmbedding()`
 for a rotation system or obstruction, and a layout algorithm for drawing coordinates.
 

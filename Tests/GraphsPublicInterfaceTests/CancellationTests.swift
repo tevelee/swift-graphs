@@ -581,7 +581,6 @@ struct CancellationTests {
             .init(name: "satisfiesDirac") { _ = $0.satisfiesDirac() },
             .init(name: "satisfiesOre") { _ = $0.satisfiesOre() },
             .init(name: "isPlanar leftRight") { _ = $0.isPlanar(using: .leftRight()) },
-            .init(name: "isPlanar boyerMyrvold") { _ = $0.isPlanar(using: .boyerMyrvold()) },
             .init(name: "isPlanar eulerFormula") { _ = $0.isPlanar(using: .eulerFormula()) },
             .init(name: "planarEmbedding") { _ = $0.planarEmbedding(using: .leftRight()) },
             .init(name: "planarDrawing") { _ = $0.planarDrawing(using: .chrobakPayne()) },

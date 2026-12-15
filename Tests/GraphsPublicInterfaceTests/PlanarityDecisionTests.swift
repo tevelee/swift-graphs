@@ -14,8 +14,6 @@ struct PlanarityDecisionTests {
             #expect(graph.satisfiesPlanarEdgeBound())
             #expect(graph.isPlanar() == planar)
             #expect(graph.isPlanar(using: .eulerFormula()) == planar)
-            #expect(graph.isPlanar(using: .boyerMyrvold()) == planar)
-            #expect(graph.isPlanar(using: .hopcroftTarjan()) == planar)
         }
     }
 }
