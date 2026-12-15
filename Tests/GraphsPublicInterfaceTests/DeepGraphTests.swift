@@ -44,6 +44,25 @@ struct DeepGraphTests {
     #endif
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func routeStrategiesFollowLongPaths() async {
+            let lengths = await onSmallStack {
+                let (graph, vertices) = Self.path()
+                let source = vertices[0]
+                let goal = vertices[Self.vertexCount - 1]
+                let solutions = graph.solutions(from: source, to: goal, using: .anytimeAStar(weight: .unit, heuristic: .uniform(0)))
+                let routes = graph.paretoPaths(from: source, to: goal, using: .multiObjectiveDijkstra(minimizing: .unit, .unit))
+                return [
+                    graph.shortestPath(from: source, to: goal, using: .bidirectionalBFS())?.vertices.count,
+                    graph.shortestPath(from: source, to: goal, using: .widest(weight: .unit))?.vertices.count,
+                    graph.shortestPath(from: source, to: goal, using: .minimax(weight: .unit))?.vertices.count,
+                    graph.planner(from: source, to: goal, using: .dStarLite(weight: .unit)).path()?.vertices.count,
+                    solutions.makeIterator().next()?.path.vertices.count,
+                    routes.makeIterator().next()?.path.vertices.count,
+                ]
+            }
+            #expect(lengths == Array(repeating: Self.vertexCount, count: 6))
+        }
+
         @Test func dijkstraEnumeratesDeepTiedPaths() async {
             let lengths = await onSmallStack {
                 var (graph, vertices) = Self.path()

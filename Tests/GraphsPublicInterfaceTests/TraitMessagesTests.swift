@@ -238,3 +238,14 @@ private func graphTypes() {
     _ = PetersonGraph()
     _ = PetersenGraph()
 }
+
+@available(*, unavailable)
+private func searchStrategies(graph: WeightedGraph<Int, UInt>) {
+    _ = graph.shortestPath(from: 0, to: 1, using: .bidirectionalBFS())
+    _ = graph.shortestPath(from: 0, to: 1, using: .widest(weight: .value))
+    _ = graph.shortestPath(from: 0, to: 1, using: .minimax(weight: .value))
+    _ = graph.paretoPaths(from: 0, to: 1, using: .multiObjectiveDijkstra(minimizing: .value, .unit))
+    _ = graph.solutions(from: 0, to: 1, using: .anytimeAStar(weight: .value, heuristic: .uniform(0)))
+    _ = graph.landmarks([0], weight: .value)
+    _ = graph.planner(from: 0, to: 1, using: .dStarLite(weight: .value))
+}

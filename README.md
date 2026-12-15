@@ -250,6 +250,8 @@ let duration = nearest.distance(to: "Airport")  // 15
 
 Reusing `byTime` shares the cost rule. Reusing `nearest` shares the work. [Compare tied routes and count trips with the fewest stops](Snippets/NearestStations.swift).
 
+[Find nearby chargers, minimize a detour and choose a meeting point](Snippets/RouteQueries.swift) with retained searches. Run `swift run RouteQueries`.
+
 ## API showcase
 
 **Which way would you drive from San Francisco to Denver?** The highlighted route saves 15 miles over the route with the fewest stops. Every route shares the same bottleneck. The numbers on the roads are miles.
@@ -405,6 +407,23 @@ let sparse = roads.shortestPathsForAllPairs(using: .johnson(weight: tolls))
 let dense = roads.shortestPathsForAllPairs(using: .floydWarshall(weight: tolls))
 print(sparse.hasPath(from: "Denver", to: "SF"))  // false
 ```
+
+### Choose a route when priorities compete
+
+A faster train can cost more. Ask for the routes where improving either time or fare would make the other worse.
+
+```swift
+let options = trains.paretoPaths(
+    from: "Home", to: "Office",
+    using: .multiObjectiveDijkstra(minimizing: .value, fare)
+)
+
+for trip in options.prefix(3) {
+    print(trip.path.vertices, trip.costs)
+}
+```
+
+[Run the train example](Snippets/RouteStrategies.swift) with `swift run RouteStrategies`. It also uses landmarks for A*, repairs a route when the express service closes, and shares one search across passengers heading to the nearest stop. [Compare the search objectives and their guarantees](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md#choose-an-objective-and-a-search-lifetime).
 
 ### Connectivity and dependencies
 

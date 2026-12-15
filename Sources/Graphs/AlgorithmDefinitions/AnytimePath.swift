@@ -1,0 +1,62 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    /// One complete route and the current guarantee on its cost.
+    public struct PathSolution<Vertex, Edge, Distance> {
+        /// A feasible route to the goal.
+        public let path: Path<Vertex, Edge>
+        /// Cost of this route.
+        public let cost: Distance
+        /// The route costs at most this factor times the optimum under the strategy's assumptions.
+        public let bound: Int
+        /// Whether optimality has been proved.
+        public var isOptimal: Bool { bound == 1 }
+
+        /// Records a solution with an integer bound of at least one.
+        public init(path: Path<Vertex, Edge>, cost: Distance, bound: Int) {
+            precondition(bound >= 1)
+            self.path = path
+            self.cost = cost
+            self.bound = bound
+        }
+    }
+
+    /// A strategy that progressively improves or certifies a feasible route.
+    public protocol AnytimePathAlgorithm<Graph, Distance>: AlgorithmObserving {
+        /// Graph providing incidences.
+        associatedtype Graph: IncidenceGraph
+        /// Accumulated route cost.
+        associatedtype Distance
+        /// Returns solutions in nonincreasing cost order.
+        func solutions(
+            from source: Graph.VertexDescriptor,
+            to destination: Graph.VertexDescriptor,
+            in graph: Graph
+        ) -> AlgorithmResults<PathSolution<Graph.VertexDescriptor, Graph.EdgeDescriptor, Distance>, Event>
+    }
+
+    extension IncidenceGraph {
+        /// Keep the iterator to continue improving a route. The last solution can
+        /// repeat the previous route with a stronger guarantee.
+        public func solutions<A: AnytimePathAlgorithm>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            using strategy: A
+        )
+            -> AlgorithmResults<PathSolution<VertexDescriptor, EdgeDescriptor, A.Distance>, A.Event> where A.Graph == Self
+        {
+            strategy.solutions(from: source, to: destination, in: self)
+        }
+    }
+
+    extension ObservedAlgorithm: AnytimePathAlgorithm where Base: AnytimePathAlgorithm {
+        /// Forwards strategy observers before sequence observers.
+        public func solutions(
+            from source: Base.Graph.VertexDescriptor,
+            to destination: Base.Graph.VertexDescriptor,
+            in graph: Base.Graph
+        ) -> AlgorithmResults<PathSolution<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Distance>, Base.Event> {
+            AlgorithmResults { later in
+                base.solutions(from: source, to: destination, in: graph).makeIterator(observation: combinedObservation(later))
+            }
+        }
+    }
+#endif

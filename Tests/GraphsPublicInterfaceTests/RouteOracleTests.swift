@@ -1,0 +1,50 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import Graphs
+    import Testing
+
+    // Enumerate simple routes on the input triples, independently of the library's
+    // traversal, relaxation, landmark and predecessor implementations.
+    @Test func compareTradeOffsAndCertificatesWithSimpleRoutes() {
+        typealias Network = WeightedGraph<Int, UInt>
+        for seed in 0 ..< 384 {
+            var random = UInt64(seed)
+            func draw(_ modulus: UInt64) -> UInt {
+                random = random &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+                return UInt((random >> 32) % modulus)
+            }
+            let edges = (0 ..< 13).map { _ in (Int(draw(5)), Int(draw(5)), draw(7)) }
+            let graph = Network(vertices: [0, 1, 2, 3, 4]) { for edge in edges { edge } }
+            let fare = CostDefinition<Network, UInt>.edge { (graph[$0] + 4) % 7 }
+            var totals = Set<[UInt]>()
+            func enumerate(_ node: Int, _ seen: Set<Int>, _ minutes: UInt, _ money: UInt) {
+                if node == 4 {
+                    totals.insert([minutes, money])
+                    return
+                }
+                for (a, b, w) in edges where a == node && !seen.contains(b) {
+                    enumerate(b, seen.union([b]), minutes + w, money + (w + 4) % 7)
+                }
+            }
+            enumerate(0, [0], 0, 0)
+            let expected = totals.filter { pair in
+                !totals.contains { $0 != pair && $0[0] <= pair[0] && $0[1] <= pair[1] }
+            }.sorted { $0.lexicographicallyPrecedes($1) }
+            let actual = graph.paretoPaths(from: 0, to: 4, using: .multiObjectiveDijkstra(minimizing: .value, fare))
+            #expect(actual.map(\.costs) == expected, "seed \(seed)")
+            let exact = expected.first?.first
+            let h = graph.landmarks([1, 2], weight: .value).heuristic(to: 4)
+            #expect(graph.shortestDistance(from: 0, to: 4, using: .aStar(weight: .value, heuristic: h)) == exact, "seed \(seed)")
+            let results = Array(graph.solutions(from: 0, to: 4, using: .anytimeAStar(weight: .value, heuristic: h, initialInflation: 5)))
+            #expect(results.last?.cost == exact, "seed \(seed)")
+            guard let exact else { continue }
+            #expect(results.last?.isOptimal == true, "seed \(seed)")
+            for result in results {
+                #expect(result.cost <= UInt(result.bound) * exact, "seed \(seed)")
+                #expect(result.cost == result.path.edges.reduce(UInt(0)) { $0 + graph[$1] }, "seed \(seed)")
+            }
+            for (first, second) in zip(results, results.dropFirst()) {
+                #expect(first.cost > second.cost || (second.isOptimal && first.cost == second.cost), "seed \(seed)")
+            }
+        }
+    }
+#endif

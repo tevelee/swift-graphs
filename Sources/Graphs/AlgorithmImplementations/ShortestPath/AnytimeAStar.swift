@@ -1,0 +1,119 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension AnytimePathAlgorithm {
+        /// Starts with weighted A* and halves the inflation toward one. Use an admissible,
+        /// nonnegative, integer estimate that is zero at the destination.
+        public static func anytimeAStar<G, W>(
+            weight: CostDefinition<G, W>,
+            heuristic: Heuristic<G, W.Distance>,
+            initialInflation: Int = 3
+        ) -> Self where Self == AnytimeAStar<G, W> {
+            precondition(initialInflation >= 1)
+            return .init(weight: weight, heuristic: heuristic, inflation: initialInflation)
+        }
+    }
+
+    /// Anytime weighted A* with immediate reopening. Each pass reuses the pending frontier
+    /// and best known distances. Observers receive expanded vertices. Use a finite graph
+    /// with stable estimates and costs. Unrepresentable route costs are skipped.
+    public struct AnytimeAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
+    where G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
+        public typealias Graph = G
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
+        public typealias Distance = W.Distance
+        let weight: CostDefinition<G, W>
+        let heuristic: Heuristic<G, Distance>
+        let inflation: Int
+
+        private struct Label {
+            let vertex: G.VertexDescriptor
+            let cost: Distance
+            let estimate: Distance
+            let arrival: (parent: Int, edge: G.EdgeDescriptor)?
+
+            func priority(_ factor: Int) -> Distance {
+                if estimate == .zero { return cost }
+                guard let multiplier = Distance(exactly: factor) else { return .max }
+                let product = estimate.multipliedReportingOverflow(by: multiplier)
+                return product.overflow ? .max : aStarPriority(cost, product.partialValue)
+            }
+        }
+
+        /// Yields strictly cheaper routes and a final proof, which may confirm the preceding route.
+        public func solutions(
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G
+        )
+            -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event>
+        {
+            AlgorithmResults { observation in
+                var factor = inflation
+                var queue = HeapFrontier<Int, Distance>()
+                var pending: Set<Int> = []
+                var best = [G.VertexDescriptor: Int]()
+                var labels = [Label]()
+                var last: Distance?
+                var complete = false
+
+                func offer(_ vertex: G.VertexDescriptor, _ cost: Distance, _ arrival: (Int, G.EdgeDescriptor)?) {
+                    if let earlier = best[vertex] {
+                        guard cost < labels[earlier].cost else { return }
+                        pending.remove(earlier)
+                    }
+                    let index = labels.count
+                    let estimate = heuristic.estimatedCost(vertex, graph)
+                    precondition(estimate >= .zero && (vertex != destination || estimate == .zero))
+                    let label = Label(vertex: vertex, cost: cost, estimate: estimate, arrival: arrival)
+                    // Keep immutable ancestry even if a predecessor reopens before this route is read.
+                    labels.append(label)
+                    best[vertex] = index
+                    pending.insert(index)
+                    queue.insert(index, at: label.priority(factor))
+                }
+
+                func refine() {
+                    factor = max(1, factor / 2)
+                    queue = .init()
+                    for index in pending { queue.insert(index, at: labels[index].priority(factor)) }
+                }
+
+                offer(source, .zero, nil)
+                return AnyIterator {
+                    if complete { return nil }
+                    if last != nil { refine() }
+                    while !graph.hasRunOut, let (index, _) = queue.pop() {
+                        guard pending.remove(index) != nil else { continue }
+                        let label = labels[index]
+                        if label.vertex == destination {
+                            // Each better route must cross a pending label with a smaller lower bound.
+                            complete = factor == 1 || pending.allSatisfy { labels[$0].priority(1) >= label.cost }
+                            if !complete {
+                                pending.insert(index)
+                                if last == label.cost {
+                                    refine()
+                                    continue
+                                }
+                            }
+                            last = label.cost
+                            var steps: [(vertex: G.VertexDescriptor, edge: G.EdgeDescriptor)] = []
+                            var cursor = label
+                            while let step = cursor.arrival {
+                                steps.append((cursor.vertex, step.edge))
+                                cursor = labels[step.parent]
+                            }
+                            return PathSolution(path: Path(from: source, following: steps.reversed()), cost: label.cost, bound: complete ? 1 : factor)
+                        }
+                        observation?.receive(.vertexExamined(label.vertex))
+                        for edge in graph.outgoingEdges(of: label.vertex) {
+                            guard let next = graph.destination(of: edge),
+                                case .finite(let cost) = Cost.finite(label.cost).addingNonnegative(weight.costToExplore(edge, graph).distance)
+                            else { continue }
+                            offer(next, cost, (index, edge))
+                        }
+                    }
+                    return nil
+                }
+            }
+        }
+    }
+#endif
