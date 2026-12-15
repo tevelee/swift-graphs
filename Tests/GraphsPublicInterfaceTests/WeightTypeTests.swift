@@ -30,11 +30,20 @@
             )
             #expect(graph.shortestPath(from: "a", to: "d", using: .bellmanFord(weight: weight))?.vertices == best, sourceLocation: sourceLocation)
             #expect(graph.shortestPaths(from: "a", using: .spfa(weight: weight)).path(to: "d", in: graph)?.vertices == best, sourceLocation: sourceLocation)
-            #expect(graph.shortestPath(from: "a", to: "d", using: .floydWarshall(weight: weight))?.vertices == best, sourceLocation: sourceLocation)
-            #expect(graph.shortestPath(from: "a", to: "d", using: .johnson(weight: weight))?.vertices == best, sourceLocation: sourceLocation)
-            #expect(graph.shortestPath(from: "a", to: "d", using: .yen(weight: .nonnegative(weight)))?.vertices == best, sourceLocation: sourceLocation)
             #expect(
-                graph.shortestPath(from: "a", to: "d", using: .contractionHierarchy(weight: .nonnegative(weight)))?.vertices == best,
+                graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight)).path(from: "a", to: "d", in: graph)?.vertices == best,
+                sourceLocation: sourceLocation
+            )
+            #expect(
+                graph.shortestPathsForAllPairs(using: .johnson(weight: weight)).path(from: "a", to: "d", in: graph)?.vertices == best,
+                sourceLocation: sourceLocation
+            )
+            #expect(
+                graph.kShortestPaths(from: "a", to: "d", k: 1, using: .yen(weight: .nonnegative(weight))).first?.vertices == best,
+                sourceLocation: sourceLocation
+            )
+            #expect(
+                graph.contractionHierarchy(weight: .nonnegative(weight)).shortestPath(from: "a", to: "d")?.vertices == best,
                 sourceLocation: sourceLocation
             )
             #expect(graph.contractionHierarchy(weight: .nonnegative(weight)).shortestPath(from: "a", to: "d")?.vertices == best, sourceLocation: sourceLocation)

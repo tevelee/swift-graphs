@@ -23,8 +23,8 @@
         /// The edge type of the graph.
         public typealias Edge = Graph.EdgeDescriptor
 
-        @usableFromInline
-        let edgeWeight: CostDefinition<Graph, EdgeWeight>
+        /// Edge costs used for every query.
+        public let weight: CostDefinition<Graph, EdgeWeight>
 
         /// A priority queue item for Yen's algorithm.
         public struct PriorityItem {
@@ -94,12 +94,11 @@
         /// Creates a new Yen algorithm instance.
         ///
         /// - Parameter weight: The cost definition for edge weights.
-        @_disfavoredOverload
         @inlinable
         public init(
-            weight edgeWeight: CostDefinition<Graph, EdgeWeight>
+            weight: CostDefinition<Graph, EdgeWeight>
         ) {
-            self.edgeWeight = edgeWeight
+            self.weight = weight
         }
 
         /// Finds the K shortest paths between two vertices.
@@ -171,7 +170,7 @@
         ) -> Path<Vertex, Edge>? {
             guard !ranking.cancellation.hasRunOut, source != destination else { return nil }
             guard let previous = ranking.result.last else {
-                guard let first = graph.shortestPath(from: source, to: destination, using: .dijkstra(weight: edgeWeight)) else { return nil }
+                guard let first = graph.shortestPath(from: source, to: destination, using: .dijkstra(weight: weight)) else { return nil }
                 ranking.result.append(first)
                 ranking.seen.insert(first.edges)
                 observation?.receive(.pathFound(first))
@@ -196,7 +195,7 @@
                 let iterator = Dijkstra<FilteredGraphView<Graph>, EdgeWeight>.Iterator(
                     graph: view,
                     source: spur,
-                    configuration: .init(view.costFromBase(edgeWeight)),
+                    configuration: .init(view.costFromBase(weight)),
                     initialDistance: rootCost
                 )
                 if let match = IteratorSequence(iterator).first(where: { $0.currentVertex == destination }) {
@@ -210,7 +209,7 @@
 
                 let rootEdge = previous.edges[index]
                 rootVertices.insert(spur)
-                rootCost += edgeWeight.costToExplore(rootEdge, graph).distance
+                rootCost += weight.costToExplore(rootEdge, graph).distance
                 matchingPrefix.removeAll { $0.edges[index] != rootEdge || $0.edges.count == index + 1 }
             }
 
@@ -221,7 +220,7 @@
         }
     }
 
-    extension Yen: KShortestPathsAlgorithm, AlgorithmObserving {}
+    extension Yen: KShortestPathsAlgorithm, ShortestPathAlgorithm, AlgorithmObserving {}
 
     extension Yen.PriorityItem: Equatable {
         @inlinable

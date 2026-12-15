@@ -628,14 +628,14 @@
         @Test func strategyIntegratesWithShortestPathAPI() {
             // Drop-in replacement for .dijkstra at the call site
             let (g, a, _, c) = makeLinearGraph()
-            let path = g.shortestPath(from: a, to: c, using: .contractionHierarchy(weight: .nonnegative(.property(\.weight))))
+            let path = g.contractionHierarchy(weight: .nonnegative(.property(\.weight))).shortestPath(from: a, to: c)
             let cost = path?.edges.reduce(0.0) { $0 + g[$1].weight }
             #expect(cost == 3.0)
         }
 
         @Test func strategyMatchesDijkstraOnTriangle() {
             let (g, a, b, _) = makeTriangleGraph()
-            let chPath = g.shortestPath(from: a, to: b, using: .contractionHierarchy(weight: .nonnegative(.property(\.weight))))
+            let chPath = g.contractionHierarchy(weight: .nonnegative(.property(\.weight))).shortestPath(from: a, to: b)
             let dijkPath = g.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
             let chCost = chPath?.edges.reduce(0.0) { $0 + g[$1].weight }
             let dijkCost = dijkPath?.edges.reduce(0.0) { $0 + g[$1].weight }

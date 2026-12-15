@@ -78,18 +78,17 @@
             }
         }
 
-        @usableFromInline
-        let edgeWeight: CostDefinition<Graph, Weight>
+        /// Edge costs used for every query.
+        public let weight: CostDefinition<Graph, Weight>
 
         /// Creates a new Johnson algorithm instance.
         ///
         /// - Parameter weight: The cost definition for edge weights.
-        @_disfavoredOverload
         @inlinable
         public init(
-            weight edgeWeight: CostDefinition<Graph, Weight>
+            weight: CostDefinition<Graph, Weight>
         ) {
-            self.edgeWeight = edgeWeight
+            self.weight = weight
         }
 
         /// Computes shortest paths between all pairs of vertices.
@@ -111,7 +110,7 @@
             // original distance is restored. Even a single reduced edge can exceed Weight.max.
             let weight = CostDefinition<Graph, Nonnegative<Distance>> { edge, graph in
                 guard let from = graph.source(of: edge), let to = graph.destination(of: edge) else { return Nonnegative(.zero) }
-                let cost = self.edgeWeight.costToExplore(edge, graph)
+                let cost = self.weight.costToExplore(edge, graph)
                 // Add in the same order as the relaxation to avoid negative rounding errors.
                 return Nonnegative((potentials.distance(to: from) ?? .zero) + Distance(cost) - (potentials.distance(to: to) ?? .zero))
             }
@@ -144,12 +143,12 @@
             let edges = vertices.flatMap { source in
                 graph.outgoingEdges(of: source).compactMap { edge in graph.destination(of: edge).map { (source, edge, $0) } }
             }
-            let cycle = graph.relaxDistances(&potentials, along: edges, weight: { edgeWeight.costToExplore($0, graph) })
+            let cycle = graph.relaxDistances(&potentials, along: edges, weight: { weight.costToExplore($0, graph) })
             return cycle == nil ? potentials : nil
         }
     }
 
-    extension Johnson: ShortestPathsForAllPairsAlgorithm {
+    extension Johnson: ShortestPathsForAllPairsAlgorithm, ShortestPathAlgorithm {
         @inlinable
         public func shortestPathsForAllPairs(in graph: Graph) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
             shortestPathsForAllPairs(in: graph, observation: nil)

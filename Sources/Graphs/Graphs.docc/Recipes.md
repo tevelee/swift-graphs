@@ -10,7 +10,7 @@ Run `swift run TrainCosts` with default traits. The direct train takes 45 minute
 
 When Junction closes for the weekend, `filterVertices` creates a view that excludes the station. The observer prints Center, Harbor and Airport as Dijkstra examines them. The 45-minute direct train wins. The original timetable still includes Junction.
 
-If you only display a number, use `unweightedDistance(from:to:)` or `shortestDistance(from:to:using:)`. For many destinations from one station, save `shortestPaths(from:using:)` and reconstruct each route with `path(to:in:)`. For many origins and destinations on a fixed network with incoming edges, prepare `contractionHierarchy(weight:)` once. The strategy passed to `shortestPath` prepares the graph again for each query.
+If you only display a number, use `unweightedDistance(from:to:)` or `shortestDistance(from:to:using:)`. For many destinations from one station, save `shortestPaths(from:using:)` and reconstruct each route with `path(to:in:)`. For many origins and destinations on a fixed network with incoming edges, prepare `contractionHierarchy(weight:)` once.
 
 ## Find a route on a grid
 

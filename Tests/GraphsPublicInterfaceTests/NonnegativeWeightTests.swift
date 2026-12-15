@@ -234,7 +234,7 @@
             let graph = Self.network([("a", "b", 5), ("b", "c", -4), ("a", "c", 2)])
             let distances = graph.shortestPathsForAllPairs(using: .johnson(weight: .value { $0 }))
             #expect(distances.distance(from: "a", to: "c") == .finite(1))
-            #expect(graph.shortestPath(from: "a", to: "c", using: .johnson(weight: .value { $0 }))?.vertices == ["a", "b", "c"])
+            #expect(graph.shortestPathsForAllPairs(using: .johnson(weight: .value { $0 })).path(from: "a", to: "c", in: graph)?.vertices == ["a", "b", "c"])
         }
 
         /// These weights are not exact in binary. Adjusting them in another order gives some a value just below zero.

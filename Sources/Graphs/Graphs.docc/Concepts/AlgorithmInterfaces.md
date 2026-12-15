@@ -18,21 +18,6 @@ let explicit = trains.shortestPath(from: "Center", to: "Airport", using: .dijkst
 
 Use `using:` when you need a specific strategy, configuration or observer. Swift infers the graph and compatible strategy family from the operation. For example, `.dijkstra(weight:)` saves a predecessor tree in `shortestPaths` and produces lazy visits in `search`. Chain modifiers on the strategy before passing it in. See <doc:ObservingAlgorithms> for examples.
 
-### Migrating separate strategy types
-
-Existing strategy names remain available as aliases. If your code overloads a function on two names in the same row, Swift now sees a redeclaration. Combine the overloads when their behavior matches. Otherwise, give the operations distinct names or argument labels, such as `run(search:)` and `run(traversal:)`.
-
-| Shared type | Other names for the same type |
-| --- | --- |
-| `BFSSearch` | `BFSSearch`, `BFSSearch` |
-| `DFSOrderedSearch` | `DFSOrderedSearch` |
-| `IterativelyDeepeningDFSSearch` | `IterativelyDeepeningDFSSearch` |
-| `DijkstraSearch` | `DijkstraSearch` |
-| `AStarSearch` | `AStarSearch` |
-| `Yen` | `Yen`, `Yen` |
-| `Johnson` | `Johnson` |
-| `FloydWarshallAllPairs` | `FloydWarshallAllPairs` |
-
 Uniform-cost search also shares its result, event, event selectors and priority item types with Dijkstra.
 
 Chaining `filterVertices` and `filterEdges` now infers a single view. Use `.base` to access the original graph and call `costFromBase` once. To keep an intermediate view, specify the nested result type explicitly, for example `FilteredGraphView<FilteredGraphView<Roads>>`.
@@ -90,7 +75,7 @@ let nearby = routes.shortestPaths(from: 0, using: local)
 let connections = routes.shortestPathsForAllPairs(using: local.allPairs())
 ```
 
-A point query can also select a route from a larger result. Yen requests one path. Bellman–Ford and SPFA build a single-source tree. Johnson and Floyd–Warshall compute the whole table, so keep that table when you need several routes.
+Use `kShortestPaths(from:to:k:using:)` with Yen for ranked alternatives. Bellman–Ford and SPFA build a single-source tree. Johnson and Floyd–Warshall compute the whole table, so keep that table when you need several routes.
 
 ### Traversal Algorithms
 

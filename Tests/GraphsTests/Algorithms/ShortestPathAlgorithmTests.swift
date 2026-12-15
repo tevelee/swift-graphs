@@ -45,21 +45,21 @@
             let floyd = graph.shortestPath(
                 from: 0,
                 to: 2,
-                using: .floydWarshall(weight: weight).observing { event in
+                using: FloydWarshallAllPairs<Roads, Int>(weight: weight).observing { event in
                     if case .intermediateVertexCompleted(let index) = event { intermediates.append(index) }
                 }
             )
             let johnson = graph.shortestPath(
                 from: 0,
                 to: 2,
-                using: .johnson(weight: weight).observing { event in
+                using: Johnson<Roads, Int>(weight: weight).observing { event in
                     if case .dijkstraCompleted(let source) = event { sources.append(source) }
                 }
             )
             let yen = graph.shortestPath(
                 from: 0,
                 to: 2,
-                using: .yen(weight: .nonnegative(weight)).observing { event in
+                using: Yen<Roads, Nonnegative<Int>>(weight: .nonnegative(weight)).observing { event in
                     if case .pathFound(let path) = event { paths.append(path.vertices) }
                 }
             )

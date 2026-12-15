@@ -16,7 +16,7 @@
     public struct FloydWarshallAllPairs<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
-    >: ShortestPathsForAllPairsAlgorithm
+    >: ShortestPathsForAllPairsAlgorithm, ShortestPathAlgorithm
     where
         Graph.VertexDescriptor: Hashable
     {
