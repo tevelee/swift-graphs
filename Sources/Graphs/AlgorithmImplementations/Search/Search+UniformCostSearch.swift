@@ -153,10 +153,22 @@
             observation: AlgorithmObservation<Event>?
         ) -> M {
             var result = emptyMap
-            for visit in search(from: source, in: graph, observation: observation) {
-                result[visit.currentVertex] = visit.settledDistance
-            }
+            shortestDistances(from: source, in: graph, storingIn: &result, observation: observation)
             return result
+        }
+
+        @discardableResult
+        public func shortestDistances<M: MutablePropertyMap<Graph.VertexDescriptor, Weight?>>(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            storingIn distances: inout M,
+            observation: AlgorithmObservation<Event>?
+        ) -> Bool {
+            var iterator = search(from: source, in: graph, observation: observation).makeIterator()
+            while let visit = iterator.next() {
+                distances[visit.currentVertex] = visit.settledDistance
+            }
+            return !graph.hasRunOut && iterator.exhausted
         }
     }
 

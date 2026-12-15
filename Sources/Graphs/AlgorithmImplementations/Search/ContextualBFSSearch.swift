@@ -109,12 +109,13 @@ extension ContextualBFSSearch: MultiSourceSearchAlgorithm {
     }
 
     /// Writes each reached vertex's hop count into the caller's map.
+    @discardableResult
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Int?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         storingIn distances: inout Map,
         observation: AlgorithmObservation<Event>?
-    ) {
+    ) -> Bool {
         base.shortestDistances(from: source, in: graph, storingIn: &distances, observation: observation)
     }
 }

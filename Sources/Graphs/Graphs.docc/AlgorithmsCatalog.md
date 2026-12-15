@@ -1763,6 +1763,8 @@ Closeness is the reciprocal of the mean distance to the other vertices. A missin
 
 Eccentricity is the greatest outgoing distance. It is infinite if any destination is unreachable. The radius is the smallest eccentricity and the diameter is the largest. Read both from one result to share the searches. Empty graphs have neither.
 
+A work limit can leave reachable destinations unsettled. If that happens, `eccentricity(of:using:)` returns `nil`. A single incomplete search also leaves `eccentricities(using:)`, closeness and harmonic centrality without scores, and both radius and diameter are `nil`. A budget that lets the search finish gives the same results as an unlimited search.
+
 ### Eigenvector Centrality
 
 **Best for:** Importance based on neighbors' importance

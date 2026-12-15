@@ -299,21 +299,28 @@ extension BFSSearch: ShortestDistancesAlgorithm {
     }
 
     @inlinable
+    @discardableResult
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Int?>>(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         storingIn distances: inout Map,
         observation: AlgorithmObservation<Event>?
-    ) {
+    ) -> Bool {
         if observation == nil && !hasBudget {
             switch policy {
-                case nil: return graph.unweightedDistances(from: source, storingIn: &distances)
+                case nil:
+                    graph.unweightedDistances(from: source, storingIn: &distances)
+                    return !graph.hasRunOut
                 case .endpoints(let allows):
                     graph.recordDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances, allowingStep: allows)
-                    return
+                    return !graph.hasRunOut
                 case .contextual: break
             }
         }
-        search(from: source, in: graph, observation: observation).recordDepths(in: &distances)
+        var iterator = search(from: source, in: graph, observation: observation).makeIterator()
+        while let visit = iterator.next() {
+            distances[visit.currentVertex] = Int(visit.depth())
+        }
+        return !graph.hasRunOut && iterator.exhausted
     }
 }

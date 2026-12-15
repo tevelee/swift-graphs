@@ -49,6 +49,16 @@ For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. Th
 
 Check `saved.isComplete` when you set a work budget. If you stop after expanding Center and Junction, the cost to Junction is final. Airport and Island both show `.infinite`, which means no settled distance was recorded. Only a completed search can tell you that Island is unreachable. The bound result also exposes `isComplete`. Its `tree()` returns `nil` for an incomplete search, and `allPairs()` discards the table if any row is incomplete.
 
+For costs alone, pass an empty property map by reference. The call returns whether the search finished, so you can keep settled costs even when the budget runs out.
+
+```swift
+var minutes = DictionaryPropertyMap<String, UInt?>(defaultValue: nil)
+let complete = trains.shortestDistances(
+    from: "Center", storingIn: &minutes,
+    using: .dijkstra(weight: .value).stoppingAfterExpanding(2)
+)
+```
+
 Read a route in travel order with `trip?.steps`. Each step includes its source, edge and destination. Use `trip?.total(using: trains.costs(.value))` to sum the times, or pass a different edge map to price the same trip.
 
 ## Find the nearest station

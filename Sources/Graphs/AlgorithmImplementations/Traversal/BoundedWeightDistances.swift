@@ -117,12 +117,13 @@
         }
 
         @inlinable
+        @discardableResult
         public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Int?>>(
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             storingIn distances: inout Map,
             observation: AlgorithmObservation<Event>?
-        ) {
+        ) -> Bool {
             Self.run(
                 from: source,
                 in: graph,
@@ -132,6 +133,7 @@
                 observation: observation,
                 useDeque: useDeque
             )
+            return !graph.hasRunOut
         }
 
         // The closure-based overload can borrow its weight provider for the duration of a query.
@@ -149,6 +151,9 @@
             distances[source] = 0
             frontier.insert(source, at: 0)
             while frontier.advance(in: graph, distances: &distances, weight: weight, observation: observation, predecessor: { _, _, _ in }) != nil {}
+            if graph.hasRunOut {
+                while let pending = frontier.next(in: distances) { distances[pending.vertex] = nil }
+            }
         }
     }
 

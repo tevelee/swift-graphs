@@ -165,13 +165,14 @@
         }
 
         @inlinable
+        @discardableResult
         public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Weight?>>(
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             storingIn distances: inout Map,
             observation: AlgorithmObservation<Event>?
-        ) {
-            _ = search(from: source, in: graph, storingIn: &distances, observation: observation) { _, _ in }
+        ) -> Bool {
+            search(from: source, in: graph, storingIn: &distances, observation: observation) { _, _ in }
         }
 
         // Eager searches only need the latest labels. The lazy iterator keeps snapshots for each visit.
