@@ -90,7 +90,7 @@ struct RootedTreeTests {
     }
 
     @Test func boundedIndexNeverGeneratesTheBoundaryRows() throws {
-        var rows = [Int]()
+        var rows: [Int] = []
         let lazy = LazyTree(root: 1) { n in
             rows.append(n)
             return [2 * n, 2 * n + 1]

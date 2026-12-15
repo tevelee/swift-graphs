@@ -8,7 +8,7 @@
             (5, 2, 3)
             (5, 1, 4)
         }
-        var repaired = [Int]()
+        var repaired: [Int] = []
         let plan = graph.planner(
             from: 0,
             to: 2,

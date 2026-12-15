@@ -68,7 +68,7 @@ extension PlanarityCore {
         }
 
         // Classify by branch-vertex count: 5 branch vertices => K5, 6 => K3,3.
-        var degree = [Int: Int]()
+        var degree: [Int: Int] = [:]
         for edge in current {
             degree[edge.a, default: 0] += 1
             degree[edge.b, default: 0] += 1

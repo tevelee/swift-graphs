@@ -21,7 +21,7 @@ struct TreeCapabilityTests {
     }
 
     @Test func childrenAreLazyAndLeafChecksDoNotResolveDestinations() {
-        var resolved = [Int]()
+        var resolved: [Int] = []
         let star = Star(onDestination: { resolved.append($0) })
         let children = star.children(of: star.root)
         #expect(!star.isLeaf(star.root))

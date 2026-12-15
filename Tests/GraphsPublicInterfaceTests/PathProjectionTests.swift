@@ -25,7 +25,7 @@ import Testing
             (0, 2, 0)
         }
         let strategy = BellmanFordShortestPath<WeightedGraph<Int, Int>, Int>(weight: .value)
-        var examined = [Int]()
+        var examined: [Int] = []
         let observed = strategy.observing(.edgeExamined) { examined.append(graph[$0]) }
         let saved = graph.shortestPaths(from: 0, using: observed)
         let expected = examined

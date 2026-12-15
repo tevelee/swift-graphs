@@ -103,10 +103,10 @@ enum PlanarDrawingCore {
         let outerFace = triangulate(embedding)
         let ordering = canonicalOrdering(embedding, outerFace: outerFace)
 
-        var leftChild = [Int: Int?]()
-        var rightChild = [Int: Int?]()
-        var deltaX = [Int: Int]()
-        var yCoord = [Int: Int]()
+        var leftChild: [Int: Int?] = [:]
+        var rightChild: [Int: Int?] = [:]
+        var deltaX: [Int: Int] = [:]
+        var yCoord: [Int: Int] = [:]
 
         let v1 = ordering[0].vertex
         let v2 = ordering[1].vertex
@@ -159,7 +159,7 @@ enum PlanarDrawingCore {
         }
 
         // Accumulate absolute positions by walking the two binary trees.
-        var pos = [Int: (Int, Int)]()
+        var pos: [Int: (Int, Int)] = [:]
         pos[v1] = (0, yCoord[v1]!)
         var remaining = [v1]
         while let parent = remaining.popLast() {
@@ -292,12 +292,12 @@ enum PlanarDrawingCore {
         let n = embedding.n
         let v1 = outerFace[0]
         let v2 = outerFace[1]
-        var chords = [Int: Int]()
+        var chords: [Int: Int] = [:]
         var marked = Set<Int>()
         var ready = Set(outerFace)
 
-        var ccwNbr = [Int: Int]()
-        var cwNbr = [Int: Int]()
+        var ccwNbr: [Int: Int] = [:]
+        var cwNbr: [Int: Int] = [:]
 
         var prev = v2
         for idx in 2 ..< outerFace.count {

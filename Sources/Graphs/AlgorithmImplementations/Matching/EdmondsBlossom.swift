@@ -89,10 +89,10 @@
     /// Dense indices keep all alternating-tree walks iterative. A missing parent or partner is -1.
     private struct AlternatingForest {
         var partner: [Int]
-        var parent = [Int]()
-        var base = [Int]()
-        var outer = [Bool]()
-        private var queue = [Int]()
+        var parent: [Int] = []
+        var base: [Int] = []
+        var outer: [Bool] = []
+        private var queue: [Int] = []
         private var head = 0
 
         init(count: Int) { partner = Array(repeating: -1, count: count) }

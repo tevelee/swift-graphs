@@ -30,7 +30,7 @@ struct InducedSubgraphTests {
     }
 
     @Test func integerWindowBuildsAndEnumeratesWithoutRequestingRows() {
-        var reads = [Int]()
+        var reads: [Int] = []
         let integers = LazyIncidenceGraph { (n: Int) in
             reads.append(n)
             return [n + 1, n + 2]

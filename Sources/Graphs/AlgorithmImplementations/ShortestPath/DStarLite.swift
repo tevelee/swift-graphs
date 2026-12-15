@@ -155,7 +155,7 @@
             if needsForwardSearch { return forwardResult?.path }
             guard let hops = distances[start]?.hops else { return nil }
             var vertices = [start]
-            var edges = [Edge]()
+            var edges: [Edge] = []
             var vertex = start
             while vertex != goal {
                 guard edges.count < hops, !graph.hasRunOut, let edge = successor[vertex], let next = graph.destination(of: edge) else { return nil }

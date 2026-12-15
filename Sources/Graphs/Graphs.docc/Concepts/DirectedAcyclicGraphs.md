@@ -124,7 +124,7 @@ At the root, they differ.
 
 ```swift
 func height<T: Tree & TopologicallyOrderedGraph>(of tree: T) -> Int where T.VertexDescriptor: Hashable {
-    var heights = [T.VertexDescriptor: Int]()
+    var heights: [T.VertexDescriptor: Int] = [:]
     for v in tree.topologicalOrder.reversed() {
         heights[v] = tree.children(of: v).reduce(0) { height, child in
             max(height, heights[child]! + 1)

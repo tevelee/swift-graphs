@@ -51,7 +51,7 @@ extension TopologicallyOrderedGraph where VertexDescriptor: Hashable {
         combining combine: (Label, Label) throws -> Label
     ) rethrows -> [VertexDescriptor: Label]? {
         guard !hasRunOut else { return nil }
-        var labels = [VertexDescriptor: Label]()
+        var labels: [VertexDescriptor: Label] = [:]
         for vertex in topologicalOrder {
             guard !hasRunOut else { return nil }
             labels.updateValue(try initial(vertex), forKey: vertex)
