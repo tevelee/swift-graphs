@@ -44,7 +44,7 @@
             var result: [String: Any] = [:]
 
             if includeMetadata {
-                if let directed = directed {
+                if let directed {
                     result["directed"] = directed
                 }
                 result["vertexCount"] = graph.vertexCount
@@ -201,7 +201,7 @@
             var result: [String: Any] = [:]
 
             if includeMetadata {
-                if let directed = directed {
+                if let directed {
                     result["directed"] = directed
                 }
                 result["vertexCount"] = graph.vertexCount

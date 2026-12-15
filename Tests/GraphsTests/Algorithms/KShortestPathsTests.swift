@@ -153,7 +153,7 @@
 
             let paths = graph.kShortestPaths(from: a, to: d, k: 3, using: .yen(weight: .nonnegative(.property(\.weight))))
 
-            #expect(paths.count == 0)
+            #expect(paths.isEmpty)
         }
 
         @Test func yenHandlesSameSourceAndDestination() {
@@ -166,7 +166,7 @@
 
             let paths = graph.kShortestPaths(from: a, to: a, k: 3, using: .yen(weight: .nonnegative(.property(\.weight))))
 
-            #expect(paths.count == 0)
+            #expect(paths.isEmpty)
         }
 
         @Test func yenWithKExceedingAvailablePaths() {

@@ -77,7 +77,7 @@
             #expect(!result.isValid)
             #expect(result.hasCycle)
             #expect(result.sortedVertices.count < 3)  // Not all vertices processed
-            #expect(result.cycleVertices.count > 0)
+            #expect(!result.cycleVertices.isEmpty)
         }
 
         @Test func kahnHandlesEmptyGraph() {
@@ -190,7 +190,7 @@
 
             #expect(!result.isValid)
             #expect(result.hasCycle)
-            #expect(result.cycleVertices.count > 0)
+            #expect(!result.cycleVertices.isEmpty)
         }
 
         @Test func dfsHandlesEmptyGraph() {

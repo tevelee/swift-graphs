@@ -408,7 +408,7 @@
             _ = algorithm.centrality(in: graph, observation: nil)
 
             #expect(examinedVertices.count == graph.vertexCount)
-            #expect(foundPaths.count > 0)
+            #expect(!foundPaths.isEmpty)
         }
 
         @Test func betweennessStarGraph() {
@@ -538,7 +538,7 @@
             _ = algorithm.centrality(in: graph, observation: nil)
 
             #expect(examinedVertices.count == graph.vertexCount)
-            #expect(computedDistances.count > 0)
+            #expect(!computedDistances.isEmpty)
         }
 
         // MARK: - Core Behavior (Eigenvector)
