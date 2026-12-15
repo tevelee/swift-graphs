@@ -31,7 +31,9 @@ import Testing
     }
     let cities = [City(name: "Rome", open: true), City(name: "Paris", open: false)]
     let names = cities.filter(\.open).map(\.name)
-    let selected = cities.lazy.filter { $0.open }.map { $0.name }.sorted(by: <)
+    let selected = cities.lazy.filter(\.open).map(\.name).sorted(by: <)
+    let selectedByClosure = cities.lazy.filter { city in city.open }.map { city in city.name }.sorted(by: <)
     let first = cities.map(\.name).min(by: <)
     #expect(names == ["Rome"] && selected == names && first == "Paris")
+    #expect(selectedByClosure == selected)
 }

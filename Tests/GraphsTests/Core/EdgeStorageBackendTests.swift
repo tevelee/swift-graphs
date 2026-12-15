@@ -82,7 +82,7 @@
             g.addEdge(from: a, to: b)
             g.addEdge(from: b, to: c)
 
-            let visited = BreadthFirstSearch(on: g, from: a).map { $0.currentVertex }
+            let visited = BreadthFirstSearch(on: g, from: a).map(\.currentVertex)
             #expect(visited == [a, b, c], "COO-backed BFS visits chain vertices in order")
         }
 
@@ -94,7 +94,7 @@
             g.addEdge(from: a, to: b)
             g.addEdge(from: b, to: c)
 
-            let visited = BreadthFirstSearch(on: g, from: a).map { $0.currentVertex }
+            let visited = BreadthFirstSearch(on: g, from: a).map(\.currentVertex)
             #expect(visited == [a, b, c], "CSR-backed BFS visits chain vertices in order")
         }
 

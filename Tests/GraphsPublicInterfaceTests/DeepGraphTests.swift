@@ -70,7 +70,7 @@ struct DeepGraphTests {
                 var (graph, vertices) = Self.path()
                 graph.addEdge(from: vertices[0], to: vertices[1])
                 let strategy = DijkstraSearch<AdjacencyList, UInt>(weight: .unit).recordingAllPredecessors()
-                return graph.allShortestPaths(from: vertices[0], to: vertices[Self.vertexCount - 1], using: strategy).map { $0.vertices.count }
+                return graph.allShortestPaths(from: vertices[0], to: vertices[Self.vertexCount - 1], using: strategy).map(\.vertices.count)
             }
             #expect(lengths == [Self.vertexCount, Self.vertexCount])
         }
@@ -107,7 +107,7 @@ struct DeepGraphTests {
             let goal = vertices[Self.vertexCount - 1]
             let saved = graph.shortestPaths(from: vertices[0], using: .bfs().recordingAllPredecessors())
             let paths = saved.allPaths(to: goal, in: graph)
-            return paths.map { $0.vertices.count } + [graph.shortestPathCount(from: vertices[0], to: goal) ?? 0]
+            return paths.map(\.vertices.count) + [graph.shortestPathCount(from: vertices[0], to: goal) ?? 0]
         }
         #expect(lengths == [Self.vertexCount, Self.vertexCount, 2])
     }

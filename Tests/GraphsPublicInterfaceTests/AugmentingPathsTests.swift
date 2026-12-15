@@ -29,7 +29,7 @@
         let arcs = [(0, 1), (0, 2), (0, 3), (1, 2), (2, 1), (1, 3), (2, 3)]
         for mask in 0 ..< 128 {
             let selected = arcs.enumerated().compactMap { i, edge in mask & (1 << i) == 0 ? nil : edge }
-            let graph = InlineGraph(vertices: 0 ..< 4) { vertex in selected.filter { $0.0 == vertex }.map { $0.1 } }
+            let graph = InlineGraph(vertices: 0 ..< 4) { vertex in selected.filter { $0.0 == vertex }.map(\.1) }
             let cuts: [Set<Int>] = [[0], [0, 1], [0, 2], [0, 1, 2]]
             let capacities = cuts.map { cut in
                 selected.filter { cut.contains($0.0) && !cut.contains($0.1) }.count

@@ -49,7 +49,7 @@
             into scores: inout [Vertex: Double]
         ) -> Bool {
             let reachable = row.distances.filter { $0.key != row.source && $0.value != .infinite }
-            let order = reachable.sorted { $0.value < $1.value }.map { $0.key }
+            let order = reachable.sorted { $0.value < $1.value }.map(\.key)
             var counts = DictionaryPropertyMap<Vertex, ShortestPathCount>(defaultValue: ShortestPathCount(0))
             counts[row.source] = ShortestPathCount(1)
             var predecessors: [Vertex: [Vertex]] = [:]

@@ -299,8 +299,8 @@
             #expect(result1.componentCount == result2.componentCount)
 
             // Each component should have the same size
-            let sizes1 = result1.components.map { $0.count }.sorted()
-            let sizes2 = result2.components.map { $0.count }.sorted()
+            let sizes1 = result1.components.map(\.count).sorted()
+            let sizes2 = result2.components.map(\.count).sorted()
             #expect(sizes1 == sizes2)
         }
 
@@ -323,8 +323,8 @@
             #expect(result1.componentCount == result2.componentCount)
 
             // Each component should have the same size
-            let sizes1 = result1.components.map { $0.count }.sorted()
-            let sizes2 = result2.components.map { $0.count }.sorted()
+            let sizes1 = result1.components.map(\.count).sorted()
+            let sizes2 = result2.components.map(\.count).sorted()
             #expect(sizes1 == sizes2)
         }
 

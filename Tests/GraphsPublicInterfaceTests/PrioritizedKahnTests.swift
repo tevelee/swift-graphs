@@ -18,11 +18,11 @@
         let edges = [(3, 1), (3, 2), (3, 0), (1, 2), (1, 0), (2, 0)]
         for mask in 0 ..< 64 {
             let selected = edges.enumerated().compactMap { i, edge in mask & (1 << i) == 0 ? nil : edge }
-            let graph = InlineGraph(vertices: [3, 1, 2, 0]) { vertex in selected.filter { $0.0 == vertex }.map { $0.1 } }
+            let graph = InlineGraph(vertices: [3, 1, 2, 0]) { vertex in selected.filter { $0.0 == vertex }.map(\.1) }
             var pending = Set(0 ..< 4)
             let result = graph.topologicalSort(using: .kahn().prioritizing(by: <))
             for vertex in result.sortedVertices {
-                let blocked = Set(selected.filter { pending.contains($0.0) }.map { $0.1 })
+                let blocked = Set(selected.filter { pending.contains($0.0) }.map(\.1))
                 #expect(vertex == pending.subtracting(blocked).min())
                 pending.remove(vertex)
             }

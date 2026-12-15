@@ -52,8 +52,8 @@ struct GraphCompositionCustomizationTests {
                     }
             )
             #expect(inspected.isEmpty)
-            #expect(paths.map { $0.vertices } == [[0, 2, 3, 4]])
-            #expect(paths.map { $0.vertices } == [[0, 2, 3, 4]])
+            #expect(paths.map(\.vertices) == [[0, 2, 3, 4]])
+            #expect(paths.map(\.vertices) == [[0, 2, 3, 4]])
             #expect(!inspected.contains(5))
         }
     #endif

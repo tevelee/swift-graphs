@@ -32,7 +32,7 @@ struct SearchAlgorithmTests {
 
         let dfsSequence = graph.search(from: a, using: .dfs())
 
-        let dfsOrder = dfsSequence.map { $0.currentVertex }
+        let dfsOrder = dfsSequence.map(\.currentVertex)
         let collected = Array(dfsOrder)
 
         #expect(collected == [f, d, b, e, c, a])
@@ -90,14 +90,14 @@ struct SearchAlgorithmTests {
 
         let depthTwo = graph.search(from: root, using: .bfs())
             .filter { $0.depth() == 2 }
-            .map { $0.currentVertex }
+            .map(\.currentVertex)
 
         let collected = Array(depthTwo)
         #expect(collected == [c, d, e, f])
 
         let limited = graph.search(from: root, using: .bfs())
             .prefix { $0.depth() <= 1 }
-            .map { $0.currentVertex }
+            .map(\.currentVertex)
 
         let limitedCollected = Array(limited)
         #expect(limitedCollected == [root, a, b])
@@ -124,7 +124,7 @@ struct SearchAlgorithmTests {
         let allVertices = traversalResult.vertices
 
         let searchVertices = graph.search(from: a, using: .bfs())
-            .map { $0.currentVertex }
+            .map(\.currentVertex)
 
         #expect(Array(searchVertices) == allVertices)
 
@@ -262,7 +262,7 @@ struct SearchAlgorithmTests {
 
             let collected = Array(
                 graph.search(from: a, using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0)))
-                    .map { $0.currentVertex }
+                    .map(\.currentVertex)
             )
 
             let bIdx = collected.firstIndex(of: b)!
