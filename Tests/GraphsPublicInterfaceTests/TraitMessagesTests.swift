@@ -161,8 +161,6 @@ private func analysis(graph: Network) {
     _ = graph.orderVertices()
     _ = graph.orderVertices(using: .smallestLastVertex())
     _ = graph.orderVertices(using: .reverseCuthillMcKee())
-    _ = graph.planarEmbedding()
-    _ = graph.planarDrawing()
 }
 
 @available(*, unavailable)

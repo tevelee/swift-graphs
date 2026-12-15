@@ -11,16 +11,14 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
         algorithm.planarDrawing(in: self, observation: nil)
     }
 
-    #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-        /// Computes a straight-line planar drawing using the Chrobak-Payne algorithm as the default.
-        ///
-        /// - Returns: A drawing assigning integer grid coordinates to every vertex such that no two
-        ///   edges cross, or `nil` if the graph is not planar.
-        @inlinable
-        public func planarDrawing() -> PlanarDrawing<VertexDescriptor>? {
-            planarDrawing(using: .chrobakPayne())
-        }
-    #endif
+    /// Computes a straight-line planar drawing using the Chrobak-Payne algorithm as the default.
+    ///
+    /// - Returns: A drawing assigning integer grid coordinates to every vertex such that no two
+    ///   edges cross, or `nil` if the graph is not planar.
+    @inlinable
+    public func planarDrawing() -> PlanarDrawing<VertexDescriptor>? {
+        planarDrawing(using: .chrobakPayne())
+    }
 }
 
 /// A protocol for algorithms that compute a straight-line planar drawing of a graph.

@@ -19,3 +19,12 @@ struct PlanarityDecisionTests {
         }
     }
 }
+
+@Test func corePlanarityIncludesWitnesses() {
+    let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+    guard case .planar = graph.planarEmbedding() else {
+        Issue.record("Expected an embedding of the triangle")
+        return
+    }
+    #expect(graph.planarDrawing() != nil)
+}
