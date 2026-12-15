@@ -1,0 +1,186 @@
+# Index trees and query their subtrees
+
+Choose a root, inspect a branch and reuse the same traversal to answer questions about an entire hierarchy.
+
+A network engineer needs the cable length below each junction and a good place
+to install a service that reaches every junction in few hops. Both questions use
+the same physical tree. One combines values from children and the other moves
+an answer from each parent to its children.
+
+```text
+          A
+       3 / \ 5
+        B   C
+     2 / \4  \1
+      D   E   G
+          |6
+          F
+```
+
+The numbers are cable lengths. Run `swift run TreeDistances` to compute both answers.
+
+@Snippet(path: "Graphs/Snippets/TreeDistances")
+
+## Choose a starting point
+
+| Starting point | Operation | What it establishes |
+| --- | --- | --- |
+| A listed graph that may contain cycles or disconnected components | `graph.rooted(at: root)` | Checks the entire graph and returns an optional ``RootedTree`` |
+| A finite ``Tree`` | `tree.indexed()` | Keeps its root and indexes all descendants |
+| A large or unbounded ``Tree`` | `tree.indexed(throughDepth: 3)` | Keeps four levels, including the root at depth zero |
+| An existing ``RootedTree`` | `tree.subtree(rootedAt: child)` | Changes the visible range without another traversal |
+
+Use an undirected view when a connection can be followed either way. Any vertex
+of an undirected tree can be the root. A directed graph must already have every
+edge pointing away from the requested root. To orient an undirected tree from
+a different junction, call `rooted(at:)` on the same undirected base again.
+
+Validation requires a listed root and exactly V − 1 logical edges. Reaching all
+V vertices from that root already takes V − 1 discovery edges, leaving no room
+for an extra edge, a parallel edge or a loop. The check rejects an empty graph
+and accepts a single vertex with no edges.
+
+If the network contains redundant links, choose a spanning tree first. With
+the Optimization trait enabled, the existing minimum spanning tree result
+can select both incidences of every retained edge.
+
+```swift
+let graph = links.undirected()
+let chosen = graph.minimumSpanningTree(weight: .value)
+let spanning = graph.filterEdges { chosen.contains(edge: $0) }
+let hierarchy = spanning.rooted(at: "A")
+```
+
+This keeps isolates. If the graph is disconnected, the forest still fails
+the whole-tree check.
+
+## Combine each child's contribution
+
+`subtreeValues(initial:combining:)` visits vertices in reverse topological
+order. It initializes a value for the vertex and folds in each completed
+child value in outgoing edge order. The closure receives the connecting
+edge, so it can also read that edge's properties. A leaf retains its initial
+value. In the example, the cable below B includes the links BD, BE and EF,
+for a total length of 2 + 4 + 6 = 12. It excludes AB.
+
+Count vertices instead by giving each vertex one unit.
+
+```swift
+let sizes = tree.subtreeValues(
+    initial: { _ in 1 },
+    combining: { total, _, size in total += size }
+)
+```
+
+For a single branch, `tree.subtree(rootedAt: "B")?.vertexCount` reads its size
+directly. The fold is useful when every vertex needs a result. The same
+bottom-up operation computes `heights()` with a maximum in place of addition.
+Height measures the longest downward path in edges. Depth measures the path
+from the current root.
+
+## Move the answer to every junction
+
+`distanceSums()` ignores the cable lengths and counts the edges between
+each pair of vertices in either direction. Start at A. The sum of depths
+is 11. Moving from A to B makes the four vertices under B one hop closer
+and the other three one hop farther away. The new sum is 11 − 4 + 3 = 10.
+
+For any parent p and child c with k vertices in the child's subtree, the
+same argument gives `sum[c] = sum[p] - k + (vertexCount - k)`. Preorder
+puts p first, so one pass computes the remaining totals.
+
+| Vertex | Depth | Subtree size | Height | Total hops |
+| --- | ---: | ---: | ---: | ---: |
+| A | 0 | 7 | 3 | 11 |
+| B | 1 | 4 | 2 | 10 |
+| C | 1 | 2 | 1 | 14 |
+| D | 2 | 1 | 0 | 15 |
+| E | 2 | 2 | 1 | 13 |
+| F | 3 | 1 | 0 | 18 |
+| G | 2 | 1 | 0 | 19 |
+
+B minimizes the total. The worst-case sum for a tree of V vertices is
+V(V − 1)/2. Choose a sufficiently wide result type with `distanceSums(as:)`
+if this can exceed the range of `Int`.
+
+## Explore a tree without listing it
+
+Every ``Tree`` is a ``DirectedAcyclicGraph``. A hierarchy can keep growing
+even though there is no way to follow child edges back to the root.
+``LazyTree`` represents one with a root and a function that supplies the
+children of a vertex. Run `swift run LazyHierarchy` to explore its first
+three levels.
+
+@Snippet(path: "Graphs/Snippets/LazyHierarchy")
+
+Breadth-first search stops after discovering seven vertices. Only the
+child rows for 1, 2 and 3 are needed. Asking for the children of 5
+afterward computes just that row. The provider can be called again, so
+make each row stable. Keep every generated value within the range of its
+descriptor type. The integer example deliberately bounds the search.
+
+The provider defines the tree. Give each non-root vertex exactly one
+parent and exclude the root from all child collections. If two branches
+can reach the same descriptor, use ``LazyIncidenceGraph`` instead, or
+identify each occurrence by its path when the hierarchy is the subject.
+Validating an entire unbounded hierarchy at construction would never finish.
+
+## Keep the index as small as the question
+
+This binary tree can keep generating children. Run `swift run IndexHierarchy`
+to inspect only the first 15 vertices.
+
+@Snippet(path: "Graphs/Snippets/IndexHierarchy")
+
+The index never requests children at the depth limit. Vertex 14 is a leaf
+of this finite tree while the original provider still gives it children.
+A limit of zero reads no child rows. Omitting the limit requires a finite
+tree.
+
+Depth-first search records a position when discovering each vertex and
+an exclusive end when finishing it. Every descendant falls inside that
+half-open interval. Subtree views retain the same tables, including the
+original descriptors. Their vertex and edge slices can start at nonzero
+indices. Keeping a small branch alive also keeps the entire index alive.
+The branch root has depth zero, no incoming edge and no parent. Nested
+subtrees cannot reach outside that branch.
+
+## Choose a common ancestor query
+
+A single `lowestCommonAncestor(of:and:)` on a rooted tree walks upward
+until its current subtree includes the other vertex. A vertex counts as
+its own common ancestor. By contrast, `isAncestor(_:of:)` tests strict
+ancestry and excludes equality.
+
+For repeated queries on a deep hierarchy, prepare an ``AncestorIndex``
+once. Even a tree with only outgoing edges can build one when it also
+supplies a topological order. Its first row maps vertices to parents.
+Each later row doubles the jump distance by composing the previous row
+with itself. A query first lifts the deeper vertex until both depths
+match. If the vertices differ, take the largest jumps that still keep
+them apart. The next parent is their lowest common ancestor.
+
+An index prepared on a subtree stops at its root. Zero steps returns the
+starting vertex. An unknown vertex, a negative step count or a jump past
+the root returns nil. The distance between two vertices adds their
+distances to the common ancestor. A directed path query on the tree
+follows only child edges, so a sibling can have a finite separation
+even when no directed route exists.
+
+## Work and storage
+
+| Operation | Time | Additional storage |
+| --- | --- | --- |
+| Validate and index a listed graph | O(V + E) | O(V) |
+| Index k vertices from a known tree | O(k) | O(k) |
+| Parent, depth, membership, edge lookup, strict ancestry or subtree view | O(1) | O(1) |
+| One lowest common ancestor | O(h + 1) | O(1) |
+| All distance sums, heights or a bottom-up fold | O(V) | O(V) |
+| Prepare binary lifting | O(V log(h + 2)) | O(V log(h + 2)) |
+| Jump, distance or common ancestor with the index | O(log(h + 2)) | O(1) |
+
+Here h is the tree height. Bounds assume expected constant-time hashing,
+constant-time callbacks and endpoint lookups, and linear row generation.
+Keep shared topology and selection predicates stable while consuming an
+index. Rebuild after structural changes. Use `withTaskCancellation` to stop
+a large computation and throw away interrupted results.

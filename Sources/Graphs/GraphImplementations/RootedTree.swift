@@ -1,0 +1,135 @@
+/// A rooted tree with indexed traversal order, depth and subtree boundaries.
+///
+/// Create one with `graph.rooted(at:)` to check a graph, or `tree.indexed(throughDepth:)`
+/// to index a known tree. Descendants occupy consecutive positions in preorder.
+/// A subtree shares these tables while hiding its root's former incoming edge.
+///
+/// The tree retains its base graph and the original descriptors. Keep the topology
+/// stable while using the tree. On an undirected base, an edge is oriented from the
+/// parent to the child, which can reverse the stored direction.
+public struct RootedTree<Base: IncidenceGraph>: Tree, TopologicallyOrderedGraph, BidirectionalGraph, EdgeListGraph
+where Base.VertexDescriptor: Hashable {
+    public typealias VertexDescriptor = Base.VertexDescriptor
+    public typealias EdgeDescriptor = Base.EdgeDescriptor
+
+    /// The graph that supplies edge endpoints and properties.
+    public let base: Base
+    let storage: TreeStorage<VertexDescriptor, EdgeDescriptor>
+    let bounds: Range<Int>
+
+    init(base: Base, storage: TreeStorage<VertexDescriptor, EdgeDescriptor>, bounds: Range<Int>) {
+        self.base = base
+        self.storage = storage
+        self.bounds = bounds
+    }
+
+    /// The apex of this tree or subtree.
+    public var root: VertexDescriptor { storage.order[bounds.lowerBound] }
+
+    /// All vertices in depth-first preorder, with each parent before its children.
+    public var topologicalOrder: ArraySlice<VertexDescriptor> { storage.order[bounds] }
+
+    /// Returns the preorder slice. Its starting index can be nonzero.
+    public func vertices() -> ArraySlice<VertexDescriptor> { topologicalOrder }
+
+    /// The number of vertices, including the root.
+    public var vertexCount: Int { bounds.count }
+
+    /// All parent-to-child edges in child preorder.
+    public func edges() -> ArraySlice<EdgeDescriptor> { storage.edges[bounds.lowerBound ..< (bounds.upperBound - 1)] }
+
+    /// The number of edges in this tree.
+    public var edgeCount: Int { vertexCount - 1 }
+
+    func position(of vertex: VertexDescriptor) -> Int? {
+        guard let i = storage.positions[vertex], bounds.contains(i) else { return nil }
+        return i
+    }
+
+    /// Returns whether the vertex lies in this tree. Expected O(1).
+    public func contains(_ vertex: VertexDescriptor) -> Bool { position(of: vertex) != nil }
+
+    /// Returns the number of edges from the current root, or nil outside this tree. Expected O(1).
+    public func depth(of vertex: VertexDescriptor) -> Int? {
+        position(of: vertex).map { storage.nodes[$0].depth - storage.nodes[bounds.lowerBound].depth }
+    }
+
+    /// Returns whether `ancestor` lies strictly above `vertex` in this tree.
+    /// A vertex is never its own strict ancestor. Expected O(1).
+    public func isAncestor(_ ancestor: VertexDescriptor, of vertex: VertexDescriptor) -> Bool {
+        guard let a = position(of: ancestor), let b = position(of: vertex) else { return false }
+        return a < b && b < storage.nodes[a].end
+    }
+
+    /// Returns the vertex and all its descendants as a tree, or nil for an unknown vertex.
+    ///
+    /// The new root has depth zero and no parent. The result shares storage with the
+    /// entire tree and requires O(1) additional space and expected O(1) time.
+    public func subtree(rootedAt vertex: VertexDescriptor) -> Self? {
+        guard let i = position(of: vertex) else { return nil }
+        return Self(base: base, storage: storage, bounds: i ..< storage.nodes[i].end)
+    }
+
+    /// Returns the child edges in their original traversal order.
+    public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
+        guard let i = position(of: vertex) else { return [] }
+        return storage.nodes[i].children
+    }
+
+    /// Returns the number of immediate children.
+    public func outDegree(of vertex: VertexDescriptor) -> Int { outgoingEdges(of: vertex).count }
+
+    /// Returns the parent edge, or an empty slice at the root and outside this tree.
+    public func incomingEdges(of vertex: VertexDescriptor) -> ArraySlice<EdgeDescriptor> {
+        guard let i = position(of: vertex), i != bounds.lowerBound else { return [] }
+        return storage.edges[(i - 1) ..< i]
+    }
+
+    /// Returns one for each non-root vertex in this tree and zero otherwise.
+    public func inDegree(of vertex: VertexDescriptor) -> Int { incomingEdges(of: vertex).count }
+
+    private func endpoints(of edge: EdgeDescriptor) -> (parent: VertexDescriptor, child: VertexDescriptor)? {
+        guard let parent = base.source(of: edge), let child = base.destination(of: edge),
+            let i = position(of: child), i != bounds.lowerBound,
+            storage.order[storage.nodes[i].parent] == parent
+        else { return nil }
+        return (parent, child)
+    }
+
+    /// Returns the parent endpoint, or nil for an edge outside this tree.
+    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { endpoints(of: edge)?.parent }
+
+    /// Returns the child endpoint, or nil for an edge outside this tree.
+    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { endpoints(of: edge)?.child }
+
+    /// Adapts a cost defined on the base graph to this tree.
+    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
+        cost.lifted { $0.base }
+    }
+}
+
+extension RootedTree: EdgeLookupGraph {
+    /// Returns the edge if `source` is the current parent of `destination`. Expected O(1).
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        guard let i = position(of: destination), i != bounds.lowerBound,
+            storage.order[storage.nodes[i].parent] == source
+        else { return nil }
+        return storage.edges[i - 1]
+    }
+}
+
+extension RootedTree: VertexPropertyGraph where Base: VertexPropertyGraph {
+    /// Reads the vertex properties from the base graph.
+    public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
+}
+extension RootedTree: EdgePropertyGraph where Base: EdgePropertyGraph {
+    /// Reads the edge properties from the base graph.
+    public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
+}
+extension RootedTree: PropertyGraph where Base: PropertyGraph {}
+extension RootedTree: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// Reads the edge value from the base graph.
+    @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
+}
+extension RootedTree: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable {}
+extension RootedTree: TaskCancellableGraph where Base: TaskCancellableGraph {}

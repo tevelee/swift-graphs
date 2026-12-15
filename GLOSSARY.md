@@ -173,6 +173,12 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Rooted tree**. A nonempty tree with a designated root. The directed view points away from the root, so every other vertex has exactly one incoming edge from its parent.
 
+**Subtree**. A vertex together with all of its descendants and their connecting edges. In a subtree view the chosen vertex becomes the new root.
+
+**Height**. The longest downward distance in edges from a vertex to a leaf. Leaves have height zero. Depth counts edges from the root to the vertex.
+
+**Lowest common ancestor**. The deepest vertex on both paths from the root to two vertices. If one vertex lies on the other's root path, it is their lowest common ancestor.
+
 **Topological generation**. A set of **vertices** that can be processed together because all of their predecessors are in earlier generations. If Net and UI both depend only on Core, they share the generation after Core.
 
 **Transitive reduction**. The fewest **edges** of an acyclic graph that keep the same **vertices** reachable from each other. If App depends on UI and UI depends on Core, a direct edge from App to Core is left out.

@@ -1,0 +1,93 @@
+extension RootedTree {
+    /// Returns the deepest vertex on both root paths, or nil if either vertex
+    /// lies outside this tree. A vertex counts as its own common ancestor.
+    ///
+    /// Walks the parent path from the first vertex until the second lies in
+    /// its subtree. For many queries on a deep tree, prepare an `ancestorIndex()`.
+    /// - Complexity: O(h + 1) time for height h, O(1) additional space.
+    public func lowestCommonAncestor(of first: VertexDescriptor, and second: VertexDescriptor) -> VertexDescriptor? {
+        guard var i = position(of: first), let j = position(of: second) else { return nil }
+        let cancellation = GraphCancellation(Self.self)
+        while j < i || j >= storage.nodes[i].end {
+            guard !cancellation.hasRunOut else { return nil }
+            i = storage.nodes[i].parent
+        }
+        return storage.order[i]
+    }
+
+    /// Sums the distances from each vertex to all vertices of this tree.
+    ///
+    /// Distances count edges in either direction, ignoring weights. Moving
+    /// from a parent into a subtree of size k makes k vertices one hop closer
+    /// and the other V - k vertices one hop farther away. A single preorder
+    /// pass therefore suffices after computing the sum at the root.
+    ///
+    /// Use a count type that can represent every sum. For example, pass
+    /// `as: Int64.self` for large trees on a platform with 32-bit integers.
+    /// - Complexity: O(V) expected time and space for fixed-width counts.
+    public func distanceSums<Count: BinaryInteger>(as type: Count.Type = Int.self) -> [VertexDescriptor: Count] {
+        let cancellation = GraphCancellation(Self.self)
+        let nodes = storage.nodes
+        var rootSum: Count = 0
+        for i in bounds {
+            guard !cancellation.hasRunOut else { return [:] }
+            rootSum += Count(nodes[i].depth - nodes[bounds.lowerBound].depth)
+        }
+        var result = [root: rootSum]
+        for i in bounds.dropFirst() {
+            guard !cancellation.hasRunOut else { return [:] }
+            let size = nodes[i].end - i
+            let parent = storage.order[nodes[i].parent]
+            // Subtract before adding to avoid transient overflow for unsigned counts.
+            result[storage.order[i]] = result[parent]! - Count(size) + Count(vertexCount - size)
+        }
+        return result
+    }
+}
+
+extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
+    /// Computes a value for every subtree in a single bottom-up pass.
+    ///
+    /// Starts each vertex with its own value. For each child in outgoing edge
+    /// order, passes the running value, its child edge and the child's completed
+    /// value to `combining`. A leaf keeps its initial value.
+    ///
+    /// ```swift
+    /// let sizes = tree.subtreeValues(initial: { _ in 1 }, combining: { total, _, size in
+    ///     total += size
+    /// })
+    /// ```
+    ///
+    /// - Complexity: O(V) expected time and space assuming constant-time
+    ///   callbacks and linear iteration over the tree.
+    public func subtreeValues<Value>(
+        initial: (VertexDescriptor) throws -> Value,
+        combining combine: (inout Value, EdgeDescriptor, Value) throws -> Void
+    ) rethrows -> [VertexDescriptor: Value] {
+        let cancellation = GraphCancellation(Self.self)
+        var values: [VertexDescriptor: Value] = [:]
+        for vertex in topologicalOrder.reversed() {
+            guard !cancellation.hasRunOut else { return [:] }
+            var value = try initial(vertex)
+            for edge in outgoingEdges(of: vertex) {
+                guard !cancellation.hasRunOut else { return [:] }
+                guard let child = destination(of: edge), let contribution = values[child] else { continue }
+                try combine(&value, edge, contribution)
+            }
+            values.updateValue(value, forKey: vertex)
+        }
+        return values
+    }
+
+    /// Returns the maximum number of edges from each vertex down to a leaf.
+    /// Leaves have height zero. No incoming edges are required.
+    /// - Complexity: O(V) expected time and space.
+    public func heights() -> [VertexDescriptor: Int] {
+        subtreeValues(
+            initial: { _ in 0 },
+            combining: { height, _, child in
+                height = max(height, child + 1)
+            }
+        )
+    }
+}
