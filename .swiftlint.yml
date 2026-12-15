@@ -14,6 +14,7 @@ excluded:
 
 opt_in_rules:
   - array_init
+  - async_without_await
   - closure_spacing
   - collection_alignment
   - contains_over_filter_count
