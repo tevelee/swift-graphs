@@ -488,6 +488,24 @@ on demand without listing all vertices. A tree that also conforms to
 the root. Filtering can separate a child from its parent. The filtered graph
 remains acyclic and retains a topological order if its base supplies one.
 
+Caching adjacency rows, computing vertex or edge properties, sorting outgoing
+edges and validating a bipartition preserve the tree and its supplied
+topological order. Validating an acyclic view also keeps the root. Reversing
+a tree with several leaves creates several sources, so the reversed view
+promises acyclicity alone unless the base also supplies an order.
+
+```swift
+let binary = LazyTree(root: 1) { [$0 * 2, $0 * 2 + 1] }.memoized()
+let levels = binary.indexed(throughDepth: 3)
+let descending = levels.orderingOutgoingEdges { $0.destination > $1.destination }
+print(Array(descending.children(of: 1)))  // [3, 2]
+print(descending.heights()[descending.root]!)  // 3
+```
+
+Here the child order changes while the base topological order stays valid.
+The subtree fold combines children in the new order. Call `descending.indexed()`
+if the index itself should follow that preorder.
+
 ### Directed Acyclic Graphs (DAGs)
 
 A ``DirectedAcyclicGraph`` guarantees that no path of positive length returns

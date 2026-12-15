@@ -150,3 +150,72 @@ extension UndirectedGraphView: EdgeValuedGraph where Base: EdgeValuedGraph {
     @_disfavoredOverload
     @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge.base] }
 }
+
+// MARK: - Acyclic graphs and trees
+
+// These views retain every vertex and directed edge. Sorting outgoing edges
+// can change the order of siblings without invalidating a topological order.
+extension MemoizedGraph: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension MemoizedGraph: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// The complete order supplied by the base graph.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
+
+extension MemoizedGraph: Tree where Base: Tree {
+    /// The root of the underlying tree.
+    public var root: VertexDescriptor { base.root }
+}
+
+extension OrderedIncidences: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension OrderedIncidences: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// The complete order supplied by the base graph.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
+
+extension OrderedIncidences: Tree where Base: Tree {
+    /// The root of the underlying tree.
+    public var root: VertexDescriptor { base.root }
+}
+
+extension ComputedVertexPropertyGraph: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension ComputedVertexPropertyGraph: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// The complete order supplied by the base graph.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
+
+extension ComputedVertexPropertyGraph: Tree where Base: Tree {
+    /// The root of the underlying tree.
+    public var root: VertexDescriptor { base.root }
+}
+
+extension ComputedEdgePropertyGraph: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension ComputedEdgePropertyGraph: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// The complete order supplied by the base graph.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
+
+extension ComputedEdgePropertyGraph: Tree where Base: Tree {
+    /// The root of the underlying tree.
+    public var root: VertexDescriptor { base.root }
+}
+
+extension BipartiteGraphView: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension BipartiteGraphView: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// The complete order supplied by the base graph.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
+
+extension BipartiteGraphView: Tree where Base: Tree {
+    /// The root of the underlying tree.
+    public var root: VertexDescriptor { base.root }
+}
+
+extension DAGView: Tree where Base: Tree {
+    /// The root of the underlying tree.
+    public var root: VertexDescriptor { base.root }
+}
