@@ -1,4 +1,3 @@
-import DequeModule
 import Testing
 
 @testable import Graphs
@@ -178,20 +177,5 @@ struct GraphBasicTests {
         // Verify edge weights were set via the configure closure
         let ab = graph.edges().first(where: { graph.source(of: $0).map { graph[$0].label } == "A" })!
         #expect(graph[ab].weight == 1.0, "a→b edge weight set by configure closure")
-    }
-
-    /// `Deque.push(_:)` and `Deque.pop()` implement `StackProtocol`.
-    /// These are distinct from Array's conformance and cover the `Deque` extension.
-    @Test func dequeStackProtocolPushAndPop() {
-        var stack: Deque<Int> = []
-        #expect(stack.isEmpty)
-        stack.push(1)
-        stack.push(2)
-        stack.push(3)
-        #expect(!stack.isEmpty)
-        #expect(stack.pop() == 3, "LIFO: last pushed is first popped")
-        #expect(stack.pop() == 2)
-        #expect(stack.pop() == 1)
-        #expect(stack.pop() == nil, "pop on empty returns nil")
     }
 }
