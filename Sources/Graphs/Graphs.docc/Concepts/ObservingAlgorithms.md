@@ -107,7 +107,9 @@ Run `swift run SearchLimits` to apply the same road closure to three searches. T
 
 @Snippet(path: "Graphs/Snippets/SearchLimits")
 
-Use `.excluding(["Bridge"])` directly for a single search. Chain rules in evaluation order. For example, `.excluding(["Bridge"]).allowing { from, to in … }` checks the destination first. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. Dijkstra, uniform-cost search and A* check endpoint policies before evaluating an edge weight. Observers see rejected candidates as unrelaxed edges.
+Use `.excluding(["Bridge"])` directly for a single search. Chain rules in evaluation order. For example, `.excluding(["Bridge"]).allowing { from, to in … }` checks the destination first. For a rule that needs the edge or traversal snapshot, use the single-candidate form of `allowingTraversal` on BFS or DFS. In BFS, that rule selects a ``ContextualBFSSearch``. You can still observe visits, ask for a single path or save a predecessor tree. To count paths or retain all tied predecessors, use endpoint rules, `withinHops` or a graph filtered by edge.
+
+Dijkstra, uniform-cost search and A* check endpoint policies before evaluating an edge weight. Observers see rejected candidates as unrelaxed edges.
 
 Uniform-cost search examines edges into settled vertices but skips their policy checks, weight reads and relaxation events. Use `.uniformCostSearch(weight: cost)` or call `skippingSettledDestinations()` on a configured Dijkstra strategy to keep its limits and endpoint rules.
 

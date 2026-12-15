@@ -78,17 +78,18 @@ import Testing
 }
 
 @Test(arguments: [false, true])
-func tiedBFSRejectsPoliciesThatCanDistinguishPathsToOneVertex(reversed: Bool) {
+func contextualBFSFollowsOnePathAndEndpointRulesRetainTies(reversed: Bool) {
     let graph = InlineGraph(edges: [(0, reversed ? 2 : 1), (0, reversed ? 1 : 2), (1, 3), (2, 3), (3, 4)])
     let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(3).allowingTraversal { step in
         step.to != 4 || step.context.vertices(in: graph).contains(1)
     }.excluding([5])
-    #expect(graph.shortestPathCount(from: 0, to: 4, using: bfs) == nil)
-    #expect(graph.allShortestPaths(from: 0, to: 4, using: bfs.recordingAllPredecessors()).isEmpty)
-    let saved = graph.shortestPaths(from: 0, using: bfs.recordingAllPredecessors())
-    #expect(!saved.isComplete && saved.distances.isEmpty && saved.predecessors.isEmpty)
+    let expected = reversed ? nil : [0, 1, 3, 4]
+    #expect(graph.shortestPath(from: 0, to: 4, using: bfs)?.vertices == expected)
+    #expect(graph.shortestPaths(from: 0, using: bfs).path(to: 4, in: graph)?.vertices == expected)
+    #expect(graph.shortestDistance(from: 0, to: 4, using: bfs) == (reversed ? nil : 3))
     let limited = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().excluding([5]).withinHops(3).allowing { _, _ in true }
     #expect(graph.shortestPathCount(from: 0, to: 4, using: limited) == 2)
+    #expect(graph.allShortestPaths(from: 0, to: 4, using: limited.recordingAllPredecessors()).count == 2)
 }
 
 @Test func tiedBFSChecksTheWholeGoalLayerWithinItsBudget() {
@@ -98,4 +99,20 @@ func tiedBFSRejectsPoliciesThatCanDistinguishPathsToOneVertex(reversed: Bool) {
     #expect(Set(goals.map(\.vertices)) == [[0, 1, 3], [0, 2, 3], [0, 2, 4]])
     #expect(graph.shortestPathCount(from: 0, to: 3, using: strategy) == 2)
     #expect(graph.shortestPathCount(from: 0, to: 5, using: strategy) == nil)
+}
+
+@Test func contextualBFSPreservesLaterTraversalRulesAndLimits() {
+    let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4)])
+    let strategy = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>()
+        .allowingTraversal { $0.from != 0 || $0.to != 2 }
+        .allowingTraversal { $0.context.depth() < 4 }
+        .withinHops(3)
+    #expect(graph.traverse(from: 0, using: strategy).vertices == [0, 1, 2, 3])
+    #expect(graph.shortestDistances(from: 0, using: strategy) == [0: 0, 1: 1, 2: 2, 3: 3])
+    var map = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)
+    graph.shortestDistances(from: 0, storingIn: &map, using: strategy.stoppingAfterExpanding(2))
+    #expect(map[1] == 1 && map[2] == nil)
+    #expect(graph.shortestPath(from: 0, to: 2, using: strategy.stoppingAfterDiscovering(2)) == nil)
+    let tree = graph.shortestPaths(from: 0, using: .bfs().allowingTraversal { $0.from != 0 || $0.to != 2 }.singleSource())
+    #expect(tree.path(to: 2, in: graph)?.vertices == [0, 1, 2])
 }

@@ -1,0 +1,44 @@
+#!/bin/bash
+# Run after building Graphs. All arguments go to swiftc, including -I module search paths.
+set -eu
+
+flags=("$@")
+failed=0
+check_client() {
+    local setup=$1 supported=$2 expression diagnostic
+    shift 2
+
+    # A missing module or broken setup must fail the control.
+    swiftc -typecheck "${flags[@]}" - <<< "$setup
+$supported"
+
+    for expression in "$@"; do
+        if diagnostic=$(swiftc -typecheck "${flags[@]}" - 2>&1 <<< "$setup
+$expression"); then
+            echo "Unexpectedly compiled $expression" >&2
+            failed=1
+        elif [[ $? -ne 1 || "$diagnostic" != *"error:"* ]]; then
+            echo "Unexpected compiler failure for $expression" >&2
+            echo "$diagnostic" >&2
+            failed=1
+        fi
+    done
+}
+
+check_client '
+import Graphs
+let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+let bfs = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().withinHops(2)
+let contextual = bfs.allowingTraversal { _ in true }.excluding([3])
+' '
+_ = graph.shortestPath(from: 0, to: 2, using: contextual)
+_ = graph.shortestPathCount(from: 0, to: 2, using: bfs)
+_ = graph.shortestPaths(from: 0, using: bfs.recordingAllPredecessors())
+' \
+    '_ = graph.shortestPathCount(from: 0, to: 2, using: contextual)' \
+    '_ = graph.shortestPathCount(from: 0, to: 2, using: contextual.observing { _ in })' \
+    '_ = contextual.recordingAllPredecessors()' \
+    '_ = graph.shortestPathCount(from: 0, to: 2, using: .bfs().allowingTraversal { _ in true })' \
+    '_ = graph.allShortestPaths(from: 0, to: 2, using: .bfs().allowingTraversal { _ in true }.recordingAllPredecessors())'
+
+exit "$failed"

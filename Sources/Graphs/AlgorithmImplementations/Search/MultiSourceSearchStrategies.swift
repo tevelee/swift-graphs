@@ -1,19 +1,26 @@
 extension BFSSearch: MultiSourceSearchAlgorithm {
     /// Enqueues distinct roots in input order. Each root consumes one discovery.
-    /// With a snapshot rule each (root, vertex) pair is discovered and expanded at most once.
-    /// Observers and budgets see those steps. Visits still yield only the first arrival per vertex.
-    /// For R roots this can take O(R × (V + E)) time and O(R × V) space.
+    /// Endpoint rules and hop limits share one discovery table across all roots.
     public func search(
         fromAnyOf sources: [Graph.VertexDescriptor],
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
+    ) -> MultiSourceVisits<SearchSequence, Int> {
+        search(fromAnyOf: sources, in: graph, observation: observation, separatingOrigins: false)
+    }
+
+    func search(
+        fromAnyOf sources: [Graph.VertexDescriptor],
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?,
+        separatingOrigins: Bool
     ) -> MultiSourceVisits<SearchSequence, Int> {
         MultiSourceVisits(
             searchedGraph: graph,
             start: { later in
                 guard let first = sources.first, discoveryLimit != 0, expansions.remaining != 0 else { return nil }
                 var iterator = search(from: first, in: graph, observation: observation).makeIterator(observation: later)
-                iterator.seedAdditionalRoots(sources.dropFirst(), separatingOrigins: mayDependOnPath)
+                iterator.seedAdditionalRoots(sources.dropFirst(), separatingOrigins: separatingOrigins)
                 return iterator
             },
             distance: { $0.settledDistance }
