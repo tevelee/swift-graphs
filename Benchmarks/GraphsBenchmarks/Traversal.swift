@@ -59,13 +59,15 @@ func registerTraversalBenchmarks() {
     }
     let endpointPolicy = BFSSearch<GridGraph>().allowingTraversal(canCross)
     let contextualPolicy = BFSSearch<GridGraph>().allowingTraversal { canCross($0.from, $0.to) }
-    for (name, policy) in [("endpoints", endpointPolicy), ("context", contextualPolicy)] {
+    func registerGridDistances(_ name: String, using policy: some ShortestDistancesAlgorithm<GridGraph, Int>) {
         Benchmark("Traversal/BFS/grid-distances/\(name)") { benchmark in
             for _ in benchmark.scaledIterations {
-                blackHole(grid.unweightedDistances(from: origin, storingIn: grid.vertexMap(repeating: nil), using: policy))
+                blackHole(grid.shortestDistances(from: origin, storingIn: grid.vertexMap(repeating: nil), using: policy))
             }
         }
     }
+    registerGridDistances("endpoints", using: endpointPolicy)
+    registerGridDistances("context", using: contextualPolicy)
 
     // MARK: DFS
 

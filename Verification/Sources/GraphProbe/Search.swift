@@ -64,7 +64,7 @@ extension Fixture {
                 }
             case ("distance", "bfsFiltered"):
                 guard let t = input.target else { throw ProbeError.invalidInput }
-                return graph.unweightedDistance(
+                return graph.shortestDistance(
                     from: source,
                     to: vertices[t],
                     using: .bfs().allowingTraversal { _, to in input.order[vertex(to)] <= input.parameter }

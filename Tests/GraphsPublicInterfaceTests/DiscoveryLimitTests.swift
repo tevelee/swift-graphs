@@ -36,8 +36,8 @@ import Testing
     #expect(visits.map(\.currentVertex) == [0])
     #expect(visits.map(\.currentVertex) == [0])
     #expect(rows == [0, 0])
-    #expect(graph.unweightedDistances(from: 0, using: .bfs().stoppingAfterDiscovering(2)) == [0: 0, 1: 1])
-    #expect(graph.unweightedDistance(from: 0, to: 1, using: .bfs().stoppingAfterExpanding(1)) == nil)
+    #expect(graph.shortestDistances(from: 0, using: .bfs().stoppingAfterDiscovering(2)) == [0: 0, 1: 1])
+    #expect(graph.shortestDistance(from: 0, to: 1, using: .bfs().stoppingAfterExpanding(1)) == nil)
     #expect(graph.shortestPath(from: 0, to: 1, using: .bfs().stoppingAfterExpanding(1)) == nil)
 }
 
@@ -113,16 +113,16 @@ import Testing
     for limited in [bfs.stoppingAfterDiscovering(0), bfs.stoppingAfterExpanding(0)] {
         var seen: [Int] = []
         let observed = limited.observing(.vertexExamined) { seen.append($0) }
-        #expect(graph.unweightedDistance(from: 0, to: 0, using: limited) == nil)
-        #expect(graph.unweightedDistance(from: 0, to: 0, using: observed) == nil)
+        #expect(graph.shortestDistance(from: 0, to: 0, using: limited) == nil)
+        #expect(graph.shortestDistance(from: 0, to: 0, using: observed) == nil)
         #expect(graph.shortestDistance(from: 0, to: 0, using: limited) == nil)
         #expect(graph.shortestPath(from: 0, to: 0, using: limited) == nil)
-        #expect(graph.unweightedDistances(from: 0, using: limited).isEmpty)
+        #expect(graph.shortestDistances(from: 0, using: limited).isEmpty)
         #expect(graph.search(from: 0, using: limited).settledPaths()[0] == nil)
         #expect(seen.isEmpty && rows.isEmpty)
     }
-    #expect(graph.unweightedDistance(from: 0, to: 0, using: .bfs().stoppingAfterDiscovering(1)) == 0)
-    #expect(graph.unweightedDistance(from: 0, to: 0, using: .bfs()) == 0)
+    #expect(graph.shortestDistance(from: 0, to: 0, using: .bfs().stoppingAfterDiscovering(1)) == 0)
+    #expect(graph.shortestDistance(from: 0, to: 0, using: .bfs()) == 0)
     #expect(rows.isEmpty)
-    #expect(graph.unweightedDistance(from: 0, to: 0, using: .bfs().withinHops(0)) == 0)
+    #expect(graph.shortestDistance(from: 0, to: 0, using: .bfs().withinHops(0)) == 0)
 }

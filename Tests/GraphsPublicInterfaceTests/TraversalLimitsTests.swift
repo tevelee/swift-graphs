@@ -7,7 +7,7 @@ import Testing
     #expect(visits.map(\.currentVertex) == [0, 2])
     let search = graph.search(from: 0, using: .dfs().excluding([1, 3]))
     #expect(Set(search.map(\.currentVertex)) == [0, 2])
-    #expect(graph.unweightedDistances(from: 0, using: .bfs().withinHops(0)) == [0: 0])
+    #expect(graph.shortestDistances(from: 0, using: .bfs().withinHops(0)) == [0: 0])
 }
 
 @Test func reusablePoliciesPreserveOrderAndSource() {

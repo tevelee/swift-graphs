@@ -8,24 +8,6 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         unweightedDistance(from: source, to: destination, storingIn: SparsePropertyMap<VertexDescriptor, Int>())
     }
 
-    /// Returns the edge count when the supplied breadth-first search yields the destination.
-    /// An endpoint-only BFS stops at discovery. Observed searches run until they yield the destination.
-    /// The source has distance zero when visited. A zero discovery or expansion budget yields no distance.
-    @inlinable
-    public func unweightedDistance<Algorithm: SearchAlgorithm<Self>>(
-        from source: VertexDescriptor,
-        to destination: VertexDescriptor,
-        using algorithm: Algorithm
-    ) -> Int? where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
-        if let bfs = algorithm as? BFSSearch<Self> {
-            return shortestDistance(from: source, to: destination, using: bfs)
-        }
-        for visit in search(from: source, using: algorithm) where visit.currentVertex == destination {
-            return Int(visit.depth())
-        }
-        return nil
-    }
-
     /// Returns the minimum number of edges from the source to each reachable vertex.
     ///
     /// The source has distance zero. Vertices outside its reachable component have no entry.
@@ -41,43 +23,6 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     @inlinable
     public func unweightedDistances(fromAnyOf sources: some Sequence<VertexDescriptor>) -> [VertexDescriptor: Int] {
         unweightedDistances(fromAnyOf: sources, storingIn: SparsePropertyMap<VertexDescriptor, Int>()).values
-    }
-
-    /// Returns the edge count to each vertex reached by the supplied breadth-first search.
-    /// A traversal policy restricts which edges the search can follow.
-    @inlinable
-    public func unweightedDistances<Algorithm: SearchAlgorithm<Self>>(
-        from source: VertexDescriptor,
-        using algorithm: Algorithm
-    ) -> [VertexDescriptor: Int] where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
-        unweightedDistances(from: source, storingIn: SparsePropertyMap<VertexDescriptor, Int>(), using: algorithm).values
-    }
-
-    /// Records the depth of each vertex reached by the supplied breadth-first search.
-    /// Supply a map containing nil for every vertex. Unreached vertices keep that value.
-    @inlinable
-    public func unweightedDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>, Algorithm: SearchAlgorithm<Self>>(
-        from source: VertexDescriptor,
-        storingIn emptyMap: Map,
-        using algorithm: Algorithm
-    ) -> Map where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
-        var distances = emptyMap
-        unweightedDistances(from: source, storingIn: &distances, using: algorithm)
-        return distances
-    }
-
-    /// Writes each reached vertex's depth into the caller's initially nil map.
-    @inlinable
-    public func unweightedDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>, Algorithm: SearchAlgorithm<Self>>(
-        from source: VertexDescriptor,
-        storingIn distances: inout Map,
-        using algorithm: Algorithm
-    ) where Algorithm.SearchSequence.Element: BreadthFirstVisit<VertexDescriptor> {
-        if let bfs = algorithm as? BFSSearch<Self> {
-            shortestDistances(from: source, storingIn: &distances, using: bfs)
-        } else {
-            search(from: source, using: algorithm).recordDepths(in: &distances)
-        }
     }
 }
 
@@ -228,8 +173,10 @@ func breadthFirstDistances<Vertex, Neighbors: Sequence<Vertex>, Map: MutableProp
 extension BreadthFirstSearch.Result: BreadthFirstVisit {}
 
 extension Sequence {
+    /// Writes each breadth-first visit's hop count into a caller-owned map.
+    /// Vertices the search never visits keep their previous values.
     @inlinable
-    func recordDepths<Map: MutablePropertyMap>(in distances: inout Map)
+    public func recordDepths<Map: MutablePropertyMap>(in distances: inout Map)
     where Element: BreadthFirstVisit<Map.Key>, Map.Value == Int? {
         for visit in self {
             distances[visit.currentVertex] = Int(visit.depth())

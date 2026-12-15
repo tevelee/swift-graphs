@@ -172,7 +172,7 @@ When each edge counts as one step, ask for the minimum number of steps between t
 let steps = graph.unweightedDistance(from: start, to: goal)
 ```
 
-The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `unweightedDistances(from:)` when you need distances to every reachable vertex. Both queries accept a configured breadth-first search through `using:`. An endpoint-only BFS stops at discovery. A query with an observer or a custom search strategy runs until the search yields the goal.
+The breadth-first search stops when it discovers the goal. It returns zero when the start and goal are the same vertex and `nil` when the goal is unreachable. Use `unweightedDistances(from:)` when you need distances to every reachable vertex. For configured searches, use `shortestDistance(from:to:using:)` and `shortestDistances(from:using:)` with `.bfs()`. An endpoint-only BFS stops at discovery. A query with an observer or a custom search strategy runs until the search yields the goal.
 
 When a step depends only on its endpoints, pass the rule directly to BFS. On a grid, the vertex map records both which cells have been reached and how far away they are.
 
@@ -259,7 +259,7 @@ let minutes = routes.shortestDistances(from: depot, using: .dial(maximumEdgeWeig
 let sameMinutes = routes.shortestDistances(from: depot, using: .dijkstra(weight: .nonnegative(travelTime)))
 ```
 
-Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The dictionary includes the source at zero. Pass an initially nil vertex map with `storingIn: &distances` to read results from `distances` after the call. Custom distance strategies conform to ``ShortestDistancesAlgorithm``. A custom breadth-first search can also supply ``BreadthFirstVisit`` results to `unweightedDistances(from:using:)`.
+Here, `travelTime` is a ``CostDefinition`` returning an `Int` in `0...15`. The dictionary includes the source at zero. Pass an initially nil vertex map with `storingIn: &distances` to read results from `distances` after the call. Custom distance strategies conform to ``ShortestDistancesAlgorithm``. For a custom search whose visits conform to ``BreadthFirstVisit``, use `graph.search(from: start, using: strategy).recordDepths(in: &distances)`.
 
 On a graph with a vertex list, use `shortestPaths` when you also need the routes. BFS, Dijkstra and Dial save predecessor edges. A listed but unreachable vertex has infinite distance. A missing vertex has no entry.
 
