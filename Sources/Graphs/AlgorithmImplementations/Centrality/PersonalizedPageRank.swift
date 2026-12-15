@@ -24,6 +24,11 @@
         let algorithm: PageRankCentralityAlgorithm<Graph>
         let weights: Weights
 
+        /// Adjusts the stopping tolerance while retaining this personalization map.
+        public func converging(to tolerance: Double) -> Self {
+            .init(algorithm: algorithm.converging(to: tolerance), weights: weights)
+        }
+
         public func centrality(
             in graph: Graph,
             storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
@@ -45,7 +50,27 @@
 
     }
 
+    extension PageRankCentralityAlgorithm {
+        /// Sets the convergence tolerance while keeping the damping factor and iteration limit.
+        public func converging(to tolerance: Double) -> Self {
+            .init(dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance)
+        }
+
+        /// Uses these weights for restarts and dead ends. The graph validates the distribution before writing any scores.
+        public func personalized<Weights: PropertyMap<Graph.VertexDescriptor, Double>>(by weights: Weights) -> PersonalizedPageRank<Graph, Weights> {
+            .init(algorithm: self, weights: weights)
+        }
+    }
+
     extension PersonalizedPageRankAlgorithm {
+        // Swift needs a concrete Self for implicit member lookup in the throwing overload.
+        // The map here is only a type anchor. The caller supplies the actual map in personalized(by:).
+        /// Starts a PageRank configuration for a throwing query such as `.pageRank().personalized(by: weights)`.
+        public static func pageRank<G>(dampingFactor: Double = 0.85, maxIterations: Int = 100, tolerance: Double = 1e-6) -> PageRankCentralityAlgorithm<G>
+        where Self == PersonalizedPageRank<G, DictionaryPropertyMap<G.VertexDescriptor, Double>> {
+            .init(dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance)
+        }
+
         /// Uses these weights for random jumps and dead ends. Weights must be finite and
         /// nonnegative, with at least one positive weight on a nonempty graph.
         public static func pageRank<G, Weights>(
@@ -54,7 +79,7 @@
             maxIterations: Int = 100,
             tolerance: Double = 1e-6
         ) -> Self where Self == PersonalizedPageRank<G, Weights> {
-            Self(algorithm: .init(dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance), weights: weights)
+            PageRankCentralityAlgorithm<G>(dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance).personalized(by: weights)
         }
     }
 
