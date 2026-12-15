@@ -1,3 +1,6 @@
+#if GRAPHS_USES_TRAITS && !GRAPHS_ADVANCED
+    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+#endif
 extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Finds an Eulerian path using the specified algorithm.
     ///

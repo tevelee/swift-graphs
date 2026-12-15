@@ -45,6 +45,9 @@ extension ObservedAlgorithm: IsomorphismAlgorithm where Base: IsomorphismAlgorit
 }
 
 /// Extension to add isomorphism checking to graphs
+#if GRAPHS_USES_TRAITS && !GRAPHS_ADVANCED
+    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+#endif
 extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
     /// Checks if this graph is isomorphic to another graph.
     ///
