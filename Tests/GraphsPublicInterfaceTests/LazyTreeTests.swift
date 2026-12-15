@@ -21,6 +21,14 @@ struct LazyTreeTests {
         #expect(outgoing(tree.filterEdges { $0.destination.isMultiple(of: 2) }, from: 3) == [6])
     }
 
+    @Test func cancellationPreservesNavigationWithoutAStoredOrder() throws {
+        let lazy = LazyTree(root: 1) { n in [2 * n, 2 * n + 1] }
+        try lazy.withTaskCancellation { tree in
+            #expect(tree.root == 1)
+            #expect(Array(tree.children(of: tree.root)) == [2, 3])
+        }
+    }
+
     @Test func aTreeNeedsNeitherHashingNorEnumeration() {
         struct Node { let depth: Int }
         let tree = LazyTree(root: Node(depth: 0)) { node in

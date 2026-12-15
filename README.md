@@ -551,7 +551,8 @@ print(staffed.matchingSize)  // 3
 
 ### Query a hierarchy
 
-To reuse a hierarchy for subtree and ancestor queries, index just the levels you need.
+[Explore a lazy tree](Snippets/LazyHierarchy.swift) with `swift run LazyHierarchy`. Supply a root and a child function, then limit breadth-first search to seven discoveries.
+For repeated subtree and ancestor queries, index just the levels you need.
 
 ```swift
 let binary = LazyTree(root: 1) { n in [2 * n, 2 * n + 1] }
@@ -753,8 +754,6 @@ print(affected.sorted())  // ["App", "Core"]
 ```
 
 Need both a schedule and a simpler dependency diagram? [`swift run BuildOrder`](Snippets/BuildOrder.swift) shows how to reuse one topological order for the batches and the transitive reduction.
-
-[Explore a lazy tree](Snippets/LazyHierarchy.swift) with `swift run LazyHierarchy`. Supply a root and a child function, then limit breadth-first search to seven discoveries.
 
 [Compute dependency depths](Snippets/DependencyDepth.swift) with `swift run DependencyDepth`. One checked order supports the full build, a filtered build and a backward pass. [Read about directed acyclic graphs and trees](Sources/Graphs/Graphs.docc/Concepts/DirectedAcyclicGraphs.md).
 

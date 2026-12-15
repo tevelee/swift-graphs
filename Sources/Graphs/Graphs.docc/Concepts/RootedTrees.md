@@ -103,6 +103,28 @@ B minimizes the total. The worst-case sum for a tree of V vertices is
 V(V − 1)/2. Choose a sufficiently wide result type with `distanceSums(as:)`
 if this can exceed the range of `Int`.
 
+## Explore a tree without listing it
+
+Every ``Tree`` is a ``DirectedAcyclicGraph``. A hierarchy can keep growing
+even though there is no way to follow child edges back to the root.
+``LazyTree`` represents one with a root and a function that supplies the
+children of a vertex. Run `swift run LazyHierarchy` to explore its first
+three levels.
+
+@Snippet(path: "Graphs/Snippets/LazyHierarchy")
+
+Breadth-first search stops after discovering seven vertices. Only the
+child rows for 1, 2 and 3 are needed. Asking for the children of 5
+afterward computes just that row. The provider can be called again, so
+make each row stable. Keep every generated value within the range of its
+descriptor type. The integer example deliberately bounds the search.
+
+The provider defines the tree. Give each non-root vertex exactly one
+parent and exclude the root from all child collections. If two branches
+can reach the same descriptor, use ``LazyIncidenceGraph`` instead, or
+identify each occurrence by its path when the hierarchy is the subject.
+Validating an entire unbounded hierarchy at construction would never finish.
+
 ## Keep the index as small as the question
 
 This binary tree can keep generating children. Run `swift run IndexHierarchy`
@@ -113,7 +135,7 @@ to inspect only the first 15 vertices.
 The index never requests children at the depth limit. Vertex 14 is a leaf
 of this finite tree while the original provider still gives it children.
 A limit of zero reads no child rows. Omitting the limit requires a finite
-tree. See <doc:DirectedAcyclicGraphs> for the child provider's contract.
+tree.
 
 Depth-first search records a position when discovering each vertex and
 an exclusive end when finishing it. Every descendant falls inside that
