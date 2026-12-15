@@ -18,6 +18,9 @@ let chosen = Set(mst.edges.map(graph.edgeIdentity))
 let spanning = graph.filterEdges { chosen.contains(graph.edgeIdentity(of: $0)) }
 let tree = spanning.rooted(at: "A")!
 let branch = tree.subtree(rootedAt: "B")!
+precondition(Array(branch.children(of: branch.root)) == ["D", "E"])
+let leaves = branch.vertices().filter { branch.isLeaf($0) }
+precondition(leaves == ["D", "F"])
 precondition(Array(branch.reversed().topologicalOrder) == Array(branch.vertices().reversed()))
 print("Preorder", tree.vertices(), "subtree", branch.vertices())
 precondition(branch.parent(of: "B") == nil && branch.depth(of: "F") == 2)

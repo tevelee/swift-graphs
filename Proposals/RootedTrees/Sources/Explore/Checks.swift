@@ -33,6 +33,9 @@ func checkTrees() {
                 let sub = tree.subtree(rootedAt: u)!
                 precondition(index.parent(of: u) == tree.parent(of: u))
                 let expected = ids.filter { v in distances[root][v] == distances[root][u] + distances[u][v] }
+                let children = expected.filter { distances[u][$0] == 1 }
+                precondition(tree.children(of: u).sorted() == children)
+                precondition(tree.isLeaf(u) == children.isEmpty)
                 precondition(Set(sub.vertices()) == Set(expected) && sub.parent(of: u) == nil)
                 precondition(sums[u] == distances[u].reduce(0, +))
                 precondition(heights[u] == expected.map { distances[u][$0] }.max())

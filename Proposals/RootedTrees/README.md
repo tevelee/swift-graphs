@@ -73,10 +73,17 @@ child height plus one. Neither pass rebuilds the tree for a different root.
 ```swift
 let branch = tree.subtree(rootedAt: "B")!
 print(Array(branch.vertices()))                       // B, D, E, F
+print(Array(branch.children(of: branch.root)))        // D, E
+let leaves = branch.vertices().filter { branch.isLeaf($0) }  // D, F
 print(branch.parent(of: "B") == nil)                  // true
 print(branch.depth(of: "F")!)                         // 2
 print(branch.lowestCommonAncestor(of: "D", and: "F")!) // B
 ```
+
+The children of B are D and E. The leaves under B are D and F because E
+has a child of its own. Use `branch.isLeaf(v)` to check for no children.
+The graph predicate `branch.isLeaf(vertex: v)` checks for degree one.
+They differ when the branch root has zero or one child.
 
 [RootedTree.swift](Sources/Explore/RootedTree.swift) observes the existing
 depth-first search. Discovery records the next preorder position. Finishing
@@ -100,7 +107,7 @@ order computes heights even when the graph cannot reverse its edges.
 
 | Capability | Operations |
 | --- | --- |
-| `Tree` | Read the root, enumerate children and traverse the topological order in either direction |
+| `Tree` | Read the root, use `children(of:)` and `isLeaf(_:)`, and traverse the topological order in either direction |
 | `Tree` with hashable vertices | Compute heights or build an ancestor index from outgoing edges |
 | `Tree & BidirectionalGraph` | Look up a parent directly and reverse the graph |
 | `RootedTree` | Also use the stored preorder intervals for subtrees, depths and strict ancestry |

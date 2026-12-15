@@ -69,7 +69,6 @@ struct RootedTree<Base: IncidenceGraph>: Tree, BidirectionalGraph where Base.Ver
     func contains(_ v: V) -> Bool { entry[v].map(interval(root).contains) ?? false }
     func isAncestor(_ a: V, of v: V) -> Bool { a != v && contains(a) && contains(v) && interval(a).contains(entry[v]!) }
     var topologicalOrder: ArraySlice<V> { vertices() }
-    func children(of v: V) -> [V] { outgoingEdges(of: v).compactMap(base.destination) }
     func depth(of v: V) -> Int? { contains(v) ? depths[v]! - depths[root]! : nil }
     func subtree(rootedAt v: V) -> Self? { contains(v) ? Self(self, root: v) : nil }
     func outgoingEdges(of v: V) -> [E] { contains(v) ? rows[v, default: []] : [] }
@@ -114,7 +113,7 @@ extension Tree where VertexDescriptor: Hashable {
     func heights() -> [VertexDescriptor: Int] {
         var result = [VertexDescriptor: Int]()
         for v in topologicalOrder.reversed() {
-            result[v] = successors(of: v).reduce(0) { max($0, result[$1]! + 1) }
+            result[v] = children(of: v).reduce(0) { max($0, result[$1]! + 1) }
         }
         return result
     }

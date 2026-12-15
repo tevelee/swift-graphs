@@ -13,7 +13,7 @@ struct AncestorIndex<Vertex: Hashable> {
         var depth = Array(repeating: 0, count: order.count)
         var parents = Array(order.indices)
         for (i, vertex) in order.enumerated() {
-            for child in tree.successors(of: vertex) {
+            for child in tree.children(of: vertex) {
                 let j = index[child]!
                 parents[j] = i
                 depth[j] = depth[i] + 1
