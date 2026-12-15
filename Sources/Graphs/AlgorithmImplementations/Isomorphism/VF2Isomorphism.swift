@@ -62,6 +62,22 @@
             }
         }
 
+        @usableFromInline var rules = IsomorphismRules<Graph>()
+
+        /// Requires every mapped pair of vertices to satisfy this predicate.
+        public func matchingVertices(_ match: @escaping (Vertex, Vertex) -> Bool) -> Self {
+            var copy = self
+            copy.rules.vertex = { [previous = rules.vertex] a, b in (previous?(a, b) ?? true) && match(a, b) }
+            return copy
+        }
+
+        /// Requires a one-to-one pairing of compatible edges, including parallel edges and loops.
+        public func matchingEdges(_ match: @escaping (Edge, Edge) -> Bool) -> Self {
+            var copy = self
+            copy.rules.edge = { [previous = rules.edge] a, b in (previous?(a, b) ?? true) && match(a, b) }
+            return copy
+        }
+
         /// Creates a new VF2 isomorphism algorithm.
         @inlinable
         public init() {}
@@ -88,7 +104,7 @@
         @inlinable
         public func findIsomorphism(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Vertex: Vertex]? {
             guard IsomorphismSearch<Graph>.sameSize(graph1, graph2) else { return nil }
-            return IsomorphismSearch<Graph>.find(graph1, graph2, observation: observation)
+            return IsomorphismSearch<Graph>.find(graph1, graph2, rules: rules, observation: observation)
         }
     }
 

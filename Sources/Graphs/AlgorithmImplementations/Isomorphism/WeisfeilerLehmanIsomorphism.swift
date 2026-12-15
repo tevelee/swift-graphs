@@ -70,6 +70,22 @@
             }
         }
 
+        @usableFromInline var rules = IsomorphismRules<Graph>()
+
+        /// Requires every mapped pair of vertices to satisfy this predicate.
+        public func matchingVertices(_ match: @escaping (Vertex, Vertex) -> Bool) -> Self {
+            var copy = self
+            copy.rules.vertex = { [previous = rules.vertex] a, b in (previous?(a, b) ?? true) && match(a, b) }
+            return copy
+        }
+
+        /// Requires a one-to-one pairing of compatible edges, including parallel edges and loops.
+        public func matchingEdges(_ match: @escaping (Edge, Edge) -> Bool) -> Self {
+            var copy = self
+            copy.rules.edge = { [previous = rules.edge] a, b in (previous?(a, b) ?? true) && match(a, b) }
+            return copy
+        }
+
         @usableFromInline
         let maxIterations: Int
 
@@ -80,7 +96,9 @@
 
         /// Refines labels with both incoming and outgoing neighbors, keeping the iteration limit.
         public func includingIncomingEdges() -> EnhancedWeisfeilerLehmanIsomorphism<Graph> {
-            .init(maxIterations: maxIterations)
+            var enhanced = EnhancedWeisfeilerLehmanIsomorphism<Graph>(maxIterations: maxIterations)
+            enhanced.rules = rules
+            return enhanced
         }
 
         @inlinable
@@ -91,7 +109,7 @@
         @inlinable
         public func findIsomorphism(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Vertex: Vertex]? {
             guard IsomorphismSearch<Graph>.sameSize(graph1, graph2) else { return nil }
-            return IsomorphismSearch<Graph>.find(graph1, graph2, iterations: maxIterations, refinementObservation: observation)
+            return IsomorphismSearch<Graph>.find(graph1, graph2, rules: rules, iterations: maxIterations, refinementObservation: observation)
         }
     }
 
@@ -165,6 +183,22 @@
             }
         }
 
+        @usableFromInline var rules = IsomorphismRules<Graph>()
+
+        /// Requires every mapped pair of vertices to satisfy this predicate.
+        public func matchingVertices(_ match: @escaping (Vertex, Vertex) -> Bool) -> Self {
+            var copy = self
+            copy.rules.vertex = { [previous = rules.vertex] a, b in (previous?(a, b) ?? true) && match(a, b) }
+            return copy
+        }
+
+        /// Requires a one-to-one pairing of compatible edges, including parallel edges and loops.
+        public func matchingEdges(_ match: @escaping (Edge, Edge) -> Bool) -> Self {
+            var copy = self
+            copy.rules.edge = { [previous = rules.edge] a, b in (previous?(a, b) ?? true) && match(a, b) }
+            return copy
+        }
+
         @usableFromInline
         let maxIterations: Int
 
@@ -197,6 +231,7 @@
             return IsomorphismSearch<Graph>.find(
                 graph1,
                 graph2,
+                rules: rules,
                 iterations: maxIterations,
                 includeIncoming: true,
                 refinementObservation: refinementObservation

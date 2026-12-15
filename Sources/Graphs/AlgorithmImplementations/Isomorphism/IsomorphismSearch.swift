@@ -1,4 +1,11 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    @usableFromInline
+    struct IsomorphismRules<G: IncidenceGraph> {
+        @usableFromInline var vertex: ((G.VertexDescriptor, G.VertexDescriptor) -> Bool)?
+        @usableFromInline var edge: ((G.EdgeDescriptor, G.EdgeDescriptor) -> Bool)?
+        @usableFromInline init() {}
+    }
+
     /// Directed incidence multiplicities, indexed by positions in the vertex list.
     /// Reading outgoing incidences also honors the two orientations supplied by an undirected view.
     private struct IndexedIncidence<G: IncidenceGraph & VertexListGraph> where G.VertexDescriptor: Hashable {
@@ -15,7 +22,11 @@
         var outgoing: [[Int: Int]]
         var degrees: [Degree]
 
-        init(_ graph: G, vertices: [Vertex]) {
+        // Retain descriptors only for queries with an edge predicate.
+        var bundles: [[Int: [G.EdgeDescriptor]]] = []
+
+        init(_ graph: G, vertices: [Vertex], keepingEdges: Bool) {
+            if keepingEdges { bundles = Array(repeating: [:], count: vertices.count) }
             self.vertices = vertices
             incoming = Array(repeating: [:], count: vertices.count)
             outgoing = incoming
@@ -24,6 +35,7 @@
             for (source, vertex) in vertices.enumerated() {
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard let end = graph.destination(of: edge), let target = positions[end] else { continue }
+                    if keepingEdges { bundles[source][target, default: []].append(edge) }
                     outgoing[source][target, default: 0] += 1
                     incoming[target][source, default: 0] += 1
                     degrees[source].outgoing += 1
@@ -68,6 +80,7 @@
         static func find(
             _ first: G,
             _ second: G,
+            rules: IsomorphismRules<G>,
             iterations: Int = 0,
             includeIncoming: Bool = false,
             observation: AlgorithmObservation<VF2Isomorphism<G>.Event>? = nil,
@@ -86,7 +99,7 @@
             }
             guard degreeDifferences.values.allSatisfy({ $0 == 0 }) else { return nil }
 
-            if degreeDifferences.isEmpty, observation == nil, refinementObservation == nil {
+            if degreeDifferences.isEmpty, rules.vertex == nil, rules.edge == nil, observation == nil, refinementObservation == nil {
                 // Check the frequent case of a witness in vertex-list order before building either index.
                 let mapping = Dictionary(uniqueKeysWithValues: zip(leftVertices, rightVertices))
                 if preservesEdges(first, second, leftVertices, rightVertices, mapping) { return mapping }
@@ -94,8 +107,8 @@
             return search(
                 first,
                 second,
-                leftVertices: leftVertices,
-                rightVertices: rightVertices,
+                rules: rules,
+                vertices: (leftVertices, rightVertices),
                 iterations: iterations,
                 includeIncoming: includeIncoming,
                 observation: observation,
@@ -107,15 +120,16 @@
         static func search(
             _ first: G,
             _ second: G,
-            leftVertices: [Vertex],
-            rightVertices: [Vertex],
+            rules: IsomorphismRules<G>,
+            vertices: ([Vertex], [Vertex]),
             iterations: Int,
             includeIncoming: Bool,
             observation: AlgorithmObservation<VF2Isomorphism<G>.Event>?,
             refinementObservation: AlgorithmObservation<WeisfeilerLehmanIsomorphism<G>.Event>?
         ) -> [Vertex: Vertex]? {
-            let left = IndexedIncidence(first, vertices: leftVertices)
-            let right = IndexedIncidence(second, vertices: rightVertices)
+            let (leftVertices, rightVertices) = vertices
+            let left = IndexedIncidence(first, vertices: leftVertices, keepingEdges: rules.edge != nil)
+            let right = IndexedIncidence(second, vertices: rightVertices, keepingEdges: rules.edge != nil)
             var degreeClasses: [IndexedIncidence<G>.Degree: Int] = [:]
             var leftColors = left.degrees.map { color(for: $0, in: &degreeClasses) }
             var rightColors = right.degrees.compactMap { degreeClasses[$0] }
@@ -163,6 +177,7 @@
                 left,
                 right,
                 in: first,
+                rules: rules,
                 leftColors: leftColors,
                 rightColors: rightColors,
                 classCount: classCount,
@@ -199,6 +214,7 @@
             _ left: IndexedIncidence<G>,
             _ right: IndexedIncidence<G>,
             in graph: G,
+            rules: IsomorphismRules<G>,
             leftColors: [Int],
             rightColors: [Int],
             classCount: Int,
@@ -238,10 +254,14 @@
                 nextCandidate[source] += 1
                 guard reverse[target] < 0 else { continue }
                 observation?.receive(.mappingTried(.init(first: vertex, second: right.vertices[target])))
-                guard preservesMappedNeighbors(left.outgoing[source], right.outgoing[target], forward, reverse),
+                guard rules.vertex?(vertex, right.vertices[target]) != false,
+                    preservesMappedNeighbors(left.outgoing[source], right.outgoing[target], forward, reverse),
                     preservesMappedNeighbors(left.incoming[source], right.incoming[target], forward, reverse)
                 else { continue }
 
+                if let matches = rules.edge {
+                    guard compatibleEdges(left, right, source, target, forward, matches) else { continue }
+                }
                 forward[source] = target
                 reverse[target] = source
                 source += 1
@@ -250,6 +270,61 @@
             let mapping = Dictionary(uniqueKeysWithValues: zip(left.vertices, forward.map { right.vertices[$0] }))
             observation?.receive(.mappingFound(mapping))
             return mapping
+        }
+
+        // Check a bundle exactly when its second endpoint is assigned. Loops close immediately.
+        private static func compatibleEdges(
+            _ left: IndexedIncidence<G>,
+            _ right: IndexedIncidence<G>,
+            _ source: Int,
+            _ target: Int,
+            _ forward: [Int],
+            _ matches: (G.EdgeDescriptor, G.EdgeDescriptor) -> Bool
+        ) -> Bool {
+            for (end, edges) in left.bundles[source] where end <= source {
+                let other = end == source ? target : forward[end]
+                guard let candidates = right.bundles[target][other], pair(edges, candidates, matches) else { return false }
+            }
+            for start in left.incoming[source].keys where start < source {
+                guard let edges = left.bundles[start][source], let candidates = right.bundles[forward[start]][target],
+                    pair(edges, candidates, matches)
+                else { return false }
+            }
+            return true
+        }
+
+        // Augment a bipartite matching without recursion. Greedy pairing can strand a later edge.
+        private static func pair(
+            _ left: [G.EdgeDescriptor],
+            _ right: [G.EdgeDescriptor],
+            _ matches: (G.EdgeDescriptor, G.EdgeDescriptor) -> Bool
+        ) -> Bool {
+            guard left.count == right.count else { return false }
+            if left.count == 1 { return matches(left[0], right[0]) }
+            var owner = Array(repeating: -1, count: left.count)
+            var assigned = owner
+            for root in left.indices {
+                var parent = Array(repeating: -1, count: right.count)
+                var pending = [root]
+                var free = -1
+                while free < 0, let index = pending.popLast() {
+                    for j in right.indices where parent[j] < 0 && matches(left[index], right[j]) {
+                        parent[j] = index
+                        if owner[j] < 0 {
+                            free = j
+                            break
+                        }
+                        pending.append(owner[j])
+                    }
+                }
+                guard free >= 0 else { return false }
+                while free >= 0 {
+                    let i = parent[free]
+                    owner[free] = i
+                    swap(&assigned[i], &free)
+                }
+            }
+            return true
         }
 
         private static func color<Key>(for key: Key, in classes: inout [Key: Int]) -> Int {
