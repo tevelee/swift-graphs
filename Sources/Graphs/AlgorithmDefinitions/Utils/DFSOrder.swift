@@ -5,34 +5,24 @@
 /// traversal strategies like preorder, postorder, and inorder.
 public struct DFSOrder<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
     @usableFromInline
-    let makeObservation: (Graph, SharedBuffer<Graph.VertexDescriptor>) -> AlgorithmObservation<DepthFirstSearch<Graph>.Event>
+    let makeObservation: (Graph, @escaping (Graph.VertexDescriptor) -> Void) -> AlgorithmObservation<DepthFirstSearch<Graph>.Event>
 
+    /// Creates an observer for each traversal. Call `emit` to yield each vertex in order.
     @inlinable
     public init(
-        makeObservation: @escaping (Graph, SharedBuffer<Graph.VertexDescriptor>) -> AlgorithmObservation<DepthFirstSearch<Graph>.Event>
+        makeObservation: @escaping (Graph, @escaping (Graph.VertexDescriptor) -> Void) -> AlgorithmObservation<DepthFirstSearch<Graph>.Event>
     ) {
         self.makeObservation = makeObservation
-    }
-}
-
-public final class SharedBuffer<Element> {
-    public var elements: [Element] = []
-
-    @inlinable
-    public init() {}
-
-    public func append(_ element: Element) {
-        elements.append(element)
     }
 }
 
 extension DFSOrder {
     @inlinable
     public static var preorder: DFSOrder {
-        DFSOrder { _, buffer in
+        DFSOrder { _, emit in
             .init { event in
                 if case .vertexDiscovered(let vertex) = event {
-                    buffer.append(vertex)
+                    emit(vertex)
                 }
             }
         }
@@ -40,10 +30,10 @@ extension DFSOrder {
 
     @inlinable
     public static var postorder: DFSOrder {
-        DFSOrder { _, buffer in
+        DFSOrder { _, emit in
             .init { event in
                 if case .vertexFinished(let vertex) = event {
-                    buffer.append(vertex)
+                    emit(vertex)
                 }
             }
         }
@@ -53,13 +43,13 @@ extension DFSOrder {
 extension DFSOrder where Graph: BinaryIncidenceGraph {
     @inlinable
     public static var inorder: DFSOrder {
-        DFSOrder { graph, buffer in
+        DFSOrder { graph, emit in
             var emitted = Set<Graph.VertexDescriptor>()
             var parent = SparsePropertyMap<Graph.VertexDescriptor, Graph.VertexDescriptor>()
 
-            func emit(_ v: Graph.VertexDescriptor) {
+            func emitOnce(_ v: Graph.VertexDescriptor) {
                 if emitted.insert(v).inserted {
-                    buffer.append(v)
+                    emit(v)
                 }
             }
 
@@ -67,7 +57,7 @@ extension DFSOrder where Graph: BinaryIncidenceGraph {
                 switch event {
                     case .vertexDiscovered(let vertex):
                         if graph.leftNeighbor(of: vertex) == nil {
-                            emit(vertex)
+                            emitOnce(vertex)
                         }
                     case .treeEdgeTraversed(let edge):
                         if let parentVertex = graph.source(of: edge),
@@ -80,7 +70,7 @@ extension DFSOrder where Graph: BinaryIncidenceGraph {
                             let leftChild = graph.leftNeighbor(of: parentVertex),
                             leftChild == vertex
                         {
-                            emit(parentVertex)
+                            emitOnce(parentVertex)
                         }
                     default:
                         break

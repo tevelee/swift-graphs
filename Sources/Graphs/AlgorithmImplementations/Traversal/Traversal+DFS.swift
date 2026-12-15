@@ -32,10 +32,16 @@ extension DFSOrderedSearch: TraversalAlgorithm {
                 if case .edgeExamined(let edge) = event { edges.append(edge) }
             }
         }
-        let buffer = SharedBuffer<Graph.VertexDescriptor>()
-        var iterator = base.orderedIterator(from: source, in: graph, order: order, buffer: buffer, observation: collector.followed(by: observation))
+        var emitted: [Graph.VertexDescriptor] = []
+        var iterator = base.orderedIterator(
+            from: source,
+            in: graph,
+            order: order,
+            emit: { emitted.append($0) },
+            observation: collector.followed(by: observation)
+        )
         while iterator.advance() != nil {}
-        let vertices = reopens ? Array(OrderedSet(buffer.elements)) : buffer.elements
+        let vertices = reopens ? Array(OrderedSet(emitted)) : emitted
         return TraversalResult(vertices: vertices, edges: edges)
     }
 }
