@@ -45,3 +45,37 @@ extension BoundPaths {
         paths.shortestPath(where: matches, in: graph)
     }
 }
+
+extension BoundPaths where Base: VertexListGraph, Base.EdgeDescriptor: Equatable {
+    /// Indexes the chosen route to each reachable vertex using the original edge descriptors.
+    ///
+    /// The root is the saved source. Children follow the base vertex list. Depth counts
+    /// edges, while `distance(to:)` on the saved result returns the actual route cost.
+    /// The tree omits unreachable vertices. Use `tree()` for a mutable keyed graph.
+    ///
+    /// - Returns: Nil for an interrupted search, a negative cycle, a missing source
+    ///   or an invalid predecessor relation.
+    /// - Complexity: O(V) expected time and O(R) space for R reachable vertices,
+    ///   assuming constant-time endpoint and distance lookups.
+    public func predecessorTree() -> RootedTree<Base>? {
+        guard isComplete, !paths.hasNegativeCycle, let root = paths.source,
+            paths.predecessors[root, default: nil] == nil
+        else { return nil }
+        var rows = TreeRows<Base.VertexDescriptor, Base.EdgeDescriptor>()
+        var found = false
+        for vertex in graph.vertices() {
+            guard !graph.hasRunOut else { return nil }
+            guard case .finite = paths.distances[vertex] else { continue }
+            if vertex == root {
+                found = true
+                continue
+            }
+            guard let edge = paths.predecessors[vertex, default: nil], graph.destination(of: edge) == vertex,
+                let parent = graph.source(of: edge)
+            else { return nil }
+            rows.append(from: parent, to: vertex, via: edge)
+        }
+        guard found else { return nil }
+        return RootedTree(base: graph, root: root, rows: rows)
+    }
+}

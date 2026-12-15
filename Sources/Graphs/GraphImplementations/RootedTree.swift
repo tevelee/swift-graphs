@@ -1,7 +1,7 @@
 /// A rooted tree with indexed traversal order, depth and subtree boundaries.
 ///
-/// Create one with `graph.rooted(at:)` to check a graph, or `tree.indexed(throughDepth:)`
-/// to index a known tree. Descendants occupy consecutive positions in preorder.
+/// Use `graph.rooted(at:)` to check a whole graph, `tree.indexed(throughDepth:)`
+/// to index a known tree, or `predecessorTree()` to reuse a saved source row. Descendants occupy consecutive positions in preorder.
 /// A subtree shares these tables while hiding its root's former incoming edge.
 ///
 /// The tree retains its base graph and the original descriptors. Keep the topology
@@ -91,7 +91,8 @@ where Base.VertexDescriptor: Hashable {
     private func endpoints(of edge: EdgeDescriptor) -> (parent: VertexDescriptor, child: VertexDescriptor)? {
         guard let parent = base.source(of: edge), let child = base.destination(of: edge),
             let i = position(of: child), i != bounds.lowerBound,
-            storage.order[storage.nodes[i].parent] == parent
+            storage.order[storage.nodes[i].parent] == parent,
+            storage.matches?(storage.edges[i - 1], edge) != false
         else { return nil }
         return (parent, child)
     }
