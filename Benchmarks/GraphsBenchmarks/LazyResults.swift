@@ -54,7 +54,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.connectedComponents(using: .dfs()).components,
-                stream: graph.weakComponents()
+                stream: graph.weakComponentSequence()
             )
         }
         Benchmark("Results/Tarjan/1024-cycles/\(mode.rawValue)", configuration: config) { b in
@@ -62,7 +62,7 @@ func registerLazyResultsBenchmarks() {
             mode.measure(
                 b,
                 eager: graph.stronglyConnectedComponents(using: .tarjan()).components,
-                stream: graph.strongComponents()
+                stream: graph.strongComponentSequence()
             )
         }
         Benchmark("Results/Cliques/7-parts-of-3/\(mode.rawValue)", configuration: config) { b in

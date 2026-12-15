@@ -54,8 +54,8 @@
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        public func weakComponents() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
-        public func strongComponents() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
+        public func weakComponentSequence() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
+        public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
         public func readyGenerations() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
         public func connectedComponents() -> ConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
         public func topologicalSort() -> TopologicalSortResult<VertexDescriptor> { disabledTrait() }

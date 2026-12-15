@@ -95,8 +95,8 @@ Keep the iterator to resume where you stopped. Calling `makeIterator()` again st
 | `shortestPathSequence(from:to:using:)` with `recordingAllPredecessors()` | One tied route | Finish the optimal level, including zero-cost ties |
 | `saved.paths(to:in:)` | One tied route | Follow the saved predecessor chain |
 | `distanceRows(using:)` or `shortestPathRows(using:)` | Costs or a predecessor tree for one source | Run one single-source query |
-| `weakComponents()` | One weak component | Index incoming edges and explore the first component |
-| `strongComponents()` | One strongly connected component | Run Tarjan until a component closes |
+| `weakComponentSequence()` | One weak component | Index incoming edges and explore the first component |
+| `strongComponentSequence()` | One strongly connected component | Run Tarjan until a component closes |
 | `readyGenerations()` | One batch of independent tasks | Count incoming edges and process the ready roots |
 | `maximalCliques()` | One maximal clique | Index neighbors and explore the first successful branch |
 | `spanningTreeEdges(using:)` | One accepted edge | Prim expands a root. Kruskal sorts all edges first |

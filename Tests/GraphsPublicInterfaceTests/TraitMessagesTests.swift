@@ -73,8 +73,8 @@ private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
 
 @available(*, unavailable)
 private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
-    _ = graph.strongComponents()
-    _ = graph.weakComponents()
+    _ = graph.strongComponentSequence()
+    _ = graph.weakComponentSequence()
     _ = graph.readyGenerations()
     _ = graph.shortestPath(from: a, to: b, using: .dag(weight: .uniform(-1)))
     _ = graph.longestPath(from: a, to: b, using: .dag(weight: .uniform(1)))
