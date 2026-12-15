@@ -93,7 +93,10 @@ Uncached ordered storage scans the edge list per incidence query, so the
 10,000-vertex group includes only the indexed variants. Discard historical
 `Ordered-bare/10k-d8` readings. That fixture used the cache.
 
-BFS and Dijkstra exclude graph setup. `Insert` creates all vertices and adds
+BFS and Dijkstra exclude graph setup and teardown. New names such as
+`Storage/BFS/Ordered+CacheInOut/n=10000,d=8` keep those timings separate
+from older samples that included teardown. The degree parameter counts both
+ends of each attempted edge. `Insert` creates all vertices and adds
 weighted edges individually. `Bulk` calls `addEdges(providing:edges:)` on
 prepared input and includes label deduplication. It creates only the vertices
 referenced by edges. Compare backends within the same workload.

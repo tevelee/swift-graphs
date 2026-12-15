@@ -46,7 +46,7 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
     edges: [(Int, Int, Double)],
     makeStore: @escaping @Sendable () -> Store
 ) where Store.Vertex == OrderedVertexStorage.Vertex, Store.Edge: Sendable {
-    let name = "\(backend)/\(n / 1_000)k-d8"
+    let name = "\(backend)/n=\(n),d=8"
 
     @Sendable func build() -> (StorageGraph<Store>, BenchVertex) {
         var graph = StorageGraph(edgeStorage: makeStore())
