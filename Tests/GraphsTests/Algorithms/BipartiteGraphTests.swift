@@ -79,7 +79,7 @@
             // Move vertex from left to right
             graph.move(vertex: left1, to: .right)
             #expect(graph.partition(of: left1) == .right)
-            #expect(graph.leftPartition().count == 0)
+            #expect(graph.leftPartition().isEmpty)
             #expect(graph.rightPartition().count == 2)
 
             // Move vertex from right to left

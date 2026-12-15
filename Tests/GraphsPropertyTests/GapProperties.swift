@@ -114,7 +114,9 @@ private func shifted(_ spec: GraphSpec, potentials: [Int]) -> GraphSpec {
                 let built = Built(spec)
                 let result = built.graph.undirected().detectCommunities()
                 let groups = result.communities.map { Set($0.map(built.id)) }
-                #expect(groups.map(\.count).reduce(0, +) == spec.vertexCount && groups.reduce(Set()) { $0.union($1) } == Set(spec.vertices))
+                let coveredVertices = groups.reduce(into: Set<Int>()) { $0.formUnion($1) }
+                #expect(groups.map(\.count).reduce(0, +) == spec.vertexCount)
+                #expect(coveredVertices == Set(spec.vertices))
                 let m = Double(spec.arcs.count)
                 var q = 0.0
                 if m > 0 {
