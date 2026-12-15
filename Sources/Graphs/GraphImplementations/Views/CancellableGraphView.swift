@@ -184,3 +184,16 @@ extension CancellableGraphView {
         cost.lifted { $0.base }
     }
 }
+
+extension CancellableGraphView: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension CancellableGraphView: Tree where Base: Tree {
+    /// The original tree's root.
+    public var root: VertexDescriptor { base.root }
+}
+
+extension CancellableGraphView: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// The complete order supplied by the base. Algorithms processing this
+    /// collection directly should check for cancellation between vertices.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
