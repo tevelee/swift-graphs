@@ -30,7 +30,8 @@ constant-time dictionary operations. The dictionary holds one depth per vertex.
 | A graph you intend to query repeatedly | `acyclicView()` | An optional `DAGView` with a checked order |
 | An existing sort strategy | `acyclicView(using:)` | The same validation for an order produced by your strategy |
 | A graph whose structure gives an order | `DirectedAcyclicGraph` | A reusable collection you can traverse in either direction |
-| A hierarchy with one parent per non-root vertex | `Tree` | The root, incoming and outgoing edges, and an order |
+| A hierarchy with one parent per non-root vertex | `Tree` | The root, outgoing edges and an order |
+| A hierarchy with direct upward navigation | `Tree & BidirectionalGraph` | Incoming edges and `parent(of:)` |
 
 The protocols and the strategy-taking overload are available in Core. The
 convenience overload uses Kahn's algorithm from Connectivity. A failed
@@ -81,6 +82,31 @@ A rooted tree is nonempty. Every edge points from parent to child and
 every non-root vertex has one parent. This guarantees a unique directed
 path from the root to each vertex. A single hub with zero leaves qualifies.
 A path can be empty, so `PathGraph` supplies only the DAG guarantee.
+
+## Walk a tree with outgoing edges alone
+
+To find the height of a hierarchy, read the topological order backward.
+Every child's height is then available when its parent is visited. A leaf
+has no children and keeps the initial height of zero.
+
+```swift
+func height<T: Tree>(of tree: T) -> Int where T.VertexDescriptor: Hashable {
+    var heights = [T.VertexDescriptor: Int]()
+    for v in tree.topologicalOrder.reversed() {
+        heights[v] = tree.successors(of: v).reduce(0) { height, child in
+            max(height, heights[child]! + 1)
+        }
+    }
+    return heights[tree.root]!
+}
+```
+
+Reversing the order works even if the tree generates children on demand.
+Reversing the graph itself requires incoming edges. The same distinction
+applies to upward navigation. A generic function that calls `parent(of:)`
+requires `T: Tree & BidirectionalGraph`. It reads the first incoming edge,
+which is absent at the root. A forward-only tree can record parents during
+a downward traversal when a particular query needs them.
 
 Removing the hub from this star leaves three isolated vertices. Reversing
 the original star gives the hub three incoming edges. Both views are DAGs.
