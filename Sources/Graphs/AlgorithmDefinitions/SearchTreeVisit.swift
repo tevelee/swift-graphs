@@ -15,12 +15,7 @@ public protocol SearchTreeVisit<Vertex, Edge> {
     func predecessorEdge(of vertex: Vertex) -> Edge?
     /// Parent in the search tree, or nil for a root or undiscovered vertex.
     func predecessor(of vertex: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Vertex?
-    /// Vertices along the route, including the source.
-    func vertices(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex]
-    /// Edges along the route, in travel order.
-    func edges(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge]
-    /// Arrivals along the route, excluding the source.
-    func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)]
+
 }
 
 extension SearchTreeVisit {
@@ -38,17 +33,17 @@ extension SearchTreeVisit {
 
     /// Vertices from the source through the current vertex.
     @inlinable public func vertices(in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-        vertices(to: currentVertex, in: graph)
+        graph.predecessorPath(to: currentVertex, including: source, predecessor: predecessorEdge(of:)) { vertex, _ in vertex }
     }
 
     /// Edges on the route to the current vertex.
     @inlinable public func edges(in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-        edges(to: currentVertex, in: graph)
+        graph.predecessorPath(to: currentVertex, predecessor: predecessorEdge(of:)) { _, edge in edge }
     }
 
     /// Arrivals on the route to the current vertex.
     @inlinable public func path(in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-        path(to: currentVertex, in: graph)
+        graph.predecessorPath(to: currentVertex, predecessor: predecessorEdge(of:)) { ($0, $1) }
     }
 }
 

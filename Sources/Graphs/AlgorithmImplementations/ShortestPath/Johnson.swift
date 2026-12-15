@@ -125,7 +125,7 @@
                 observation?.receive(.dijkstraStarted(source))
                 for result in Dijkstra(on: graph, from: source, edgeWeight: weight) {
                     let destination = result.currentVertex
-                    guard destination != source, case .finite(let distance) = result.distance(of: destination) else { continue }
+                    guard destination != source, case .finite(let distance) = result.distance(to: destination) else { continue }
                     let adjusted = distance - sourcePotential + (potentials.distance(to: destination) ?? .zero)
                     distances[destination] = adjusted.cost
                     predecessors[destination] = result.predecessorEdge(of: destination)

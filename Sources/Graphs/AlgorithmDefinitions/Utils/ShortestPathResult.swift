@@ -15,7 +15,7 @@ public protocol ShortestPathResult<Vertex, Edge, Weight> {
     var source: Vertex { get }
 
     /// The distance from ``source`` to `vertex`, or ``Cost/infinite`` if unreached.
-    func distance(of vertex: Vertex) -> Cost<Weight>
+    func distance(to vertex: Vertex) -> Cost<Weight>
 
     /// The edge by which `vertex` was reached on its shortest path, or `nil` if it has no
     /// predecessor (either it is the source or it has not been reached).
@@ -26,16 +26,10 @@ public protocol ShortestPathResult<Vertex, Edge, Weight> {
 }
 
 extension ShortestPathResult {
-    /// Returns the distance to a vertex, using the same label as saved shortest paths.
-    @inlinable
-    public func distance(to vertex: Vertex) -> Cost<Weight> {
-        distance(of: vertex)
-    }
-
     /// Whether the destination has a finite distance in this result.
     @inlinable
     public func hasPath(to vertex: Vertex) -> Bool {
-        if case .finite = distance(of: vertex) { return true }
+        if case .finite = distance(to: vertex) { return true }
         return false
     }
 
@@ -48,37 +42,6 @@ extension ShortestPathResult {
         predecessorEdge(of: vertex).flatMap(graph.source)
     }
 
-    /// The sequence of vertex/edge pairs from ``source`` to `destination` (excluding ``source``).
-    /// Both an unreachable destination and the source itself produce an empty array.
-    /// Use `shortestPath(to:in:)` to distinguish them and validate the predecessor chain.
-    @inlinable
-    public func path<G: IncidenceGraph>(
-        to destination: Vertex,
-        in graph: G
-    ) -> [(vertex: Vertex, edge: Edge)] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        graph.predecessorPath(to: destination, predecessor: predecessorEdge(of:)) { ($0, $1) }
-    }
-
-    /// All vertices on the shortest path from ``source`` to `destination`, in order.
-    /// This legacy query starts with the source even for an unreached destination.
-    /// Use `shortestPath(to:in:)` when the destination may be unreachable.
-    @inlinable
-    public func vertices<G: IncidenceGraph>(
-        to destination: Vertex,
-        in graph: G
-    ) -> [Vertex] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        graph.predecessorPath(to: destination, including: source, predecessor: predecessorEdge(of:)) { vertex, _ in vertex }
-    }
-
-    /// All edges on the shortest path from ``source`` to `destination`, in order.
-    /// Both an unreachable destination and the source itself produce an empty array.
-    @inlinable
-    public func edges<G: IncidenceGraph>(
-        to destination: Vertex,
-        in graph: G
-    ) -> [Edge] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        graph.predecessorPath(to: destination, predecessor: predecessorEdge(of:)) { _, edge in edge }
-    }
 }
 
 extension IncidenceGraph {

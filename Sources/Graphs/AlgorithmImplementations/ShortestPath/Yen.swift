@@ -199,9 +199,10 @@
                     initialDistance: rootCost
                 )
                 if let match = IteratorSequence(iterator).first(where: { $0.currentVertex == destination }) {
-                    let path = Path(from: source, following: match.path(to: destination, in: graph), after: (previous, index))
+                    let steps = graph.predecessorPath(to: destination, predecessor: match.predecessorEdge(of:)) { (vertex: $0, edge: $1) }
+                    let path = Path(from: source, following: steps, after: (previous, index))
                     if ranking.seen.insert(path.edges).inserted {
-                        let cost = match.distance(of: destination)
+                        let cost = match.distance(to: destination)
                         ranking.candidates.enqueue(.init(path: path, cost: cost))
                         observation?.receive(.candidateAdded(.init(path: path, cost: cost)))
                     }

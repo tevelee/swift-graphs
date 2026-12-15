@@ -25,8 +25,8 @@
             #expect(graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))?.vertices == [a, b])
 
             let res = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
-            #expect(res?.distance(of: b) == 2.0)
-            #expect(res?.vertices(to: b, in: graph) == [a, b])
+            #expect(res?.distance(to: b) == 2.0)
+            #expect(res?.shortestPath(to: b, in: graph)?.vertices == [a, b])
             #expect(graph[e].weight == 2)
         }
 
@@ -116,9 +116,9 @@
                 graph.addEdge(from: a, to: b) { $0.weight = 3.0 }
                 graph.addEdge(from: b, to: c) { $0.weight = 4.0 }
                 let result = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
-                #expect(result?.distance(of: a) == .finite(0.0), "[\(backend)]")
-                #expect(result?.distance(of: b) == .finite(3.0), "[\(backend)]")
-                #expect(result?.distance(of: c) == .finite(7.0), "[\(backend)]")
+                #expect(result?.distance(to: a) == .finite(0.0), "[\(backend)]")
+                #expect(result?.distance(to: b) == .finite(3.0), "[\(backend)]")
+                #expect(result?.distance(to: c) == .finite(7.0), "[\(backend)]")
             }
             var g1 = AdjacencyList()
             check(&g1, "default")
@@ -304,8 +304,8 @@
             #expect(path?.vertices.count == 2)
 
             let result = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
-            #expect(result?.distance(of: a) == .finite(0.0), "Source distance must always be 0")
-            #expect(result?.distance(of: b) == .finite(5.0), "Distance to b must be 5, not affected by self-loop")
+            #expect(result?.distance(to: a) == .finite(0.0), "Source distance must always be 0")
+            #expect(result?.distance(to: b) == .finite(5.0), "Distance to b must be 5, not affected by self-loop")
         }
 
         /// When two parallel edges connect a → b, Dijkstra must pick the cheaper one.
@@ -322,8 +322,8 @@
             graph.addEdge(from: b, to: c) { $0.weight = 1.0 }
 
             let result = Dijkstra(on: graph, from: a, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
-            #expect(result?.distance(of: b) == .finite(1.0), "Dijkstra must select the cheaper (weight=1) edge to b")
-            #expect(result?.distance(of: c) == .finite(2.0), "Dijkstra must route a→b (w=1) → c (w=1) for total 2")
+            #expect(result?.distance(to: b) == .finite(1.0), "Dijkstra must select the cheaper (weight=1) edge to b")
+            #expect(result?.distance(to: c) == .finite(2.0), "Dijkstra must route a→b (w=1) → c (w=1) for total 2")
         }
 
         /// On a complete directed graph K4 (every vertex connected to every other),
@@ -345,9 +345,9 @@
             // From the first vertex, all others must be reachable at distance 1
             let source = vertices[0]
             let result = Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))).reduce(into: nil) { $0 = $1 }
-            #expect(result?.distance(of: source) == .finite(0.0), "Source distance must be 0")
+            #expect(result?.distance(to: source) == .finite(0.0), "Source distance must be 0")
             for v in vertices.dropFirst() {
-                #expect(result?.distance(of: v) == .finite(1.0), "All K4 neighbors are one direct hop away")
+                #expect(result?.distance(to: v) == .finite(1.0), "All K4 neighbors are one direct hop away")
             }
         }
 

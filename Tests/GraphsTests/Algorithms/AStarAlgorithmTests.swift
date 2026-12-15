@@ -58,7 +58,7 @@
                     heuristic: .uniform(0),
                     calculateTotalCost: +
                 ).first { $0.currentVertex == d }
-                #expect(res?.vertices(to: d, in: graph) == [a, c, d])
+                #expect(res?.shortestPath(to: d, in: graph)?.vertices == [a, c, d])
             }
 
             // MARK: - Multi-Backend Coverage

@@ -20,9 +20,9 @@
                 let improvedVisit = iterator.next()
                 let first = try #require(initialVisit)
                 let second = try #require(improvedVisit)
-                #expect(first.distance(of: end) == .finite(9))
+                #expect(first.distance(to: end) == .finite(9))
                 #expect(first.predecessorEdge(of: end) == direct)
-                #expect(second.distance(of: end) == .finite(3))
+                #expect(second.distance(to: end) == .finite(3))
                 #expect(second.predecessorEdge(of: end) == shortcut)
             }
 
@@ -43,7 +43,7 @@
 
             func check<R: ShortestPathResult>(_ result: R)
             where R.Vertex == AdjacencyList.VertexDescriptor, R.Edge == AdjacencyList.EdgeDescriptor, R.Weight == Double {
-                #expect(result.distance(of: b) == .finite(7))
+                #expect(result.distance(to: b) == .finite(7))
                 #expect(result.predecessorEdge(of: b) == edge)
             }
             check(

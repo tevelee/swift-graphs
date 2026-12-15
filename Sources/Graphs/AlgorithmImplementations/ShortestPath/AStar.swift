@@ -330,7 +330,7 @@
         /// The distance (g-score) from ``source`` to `vertex`. Alias of ``gScore(of:)`` provided
         /// for ``ShortestPathResult`` conformance.
         @inlinable
-        public func distance(of vertex: Vertex) -> Cost<Weight> {
+        public func distance(to vertex: Vertex) -> Cost<Weight> {
             gScore(of: vertex)
         }
     }
