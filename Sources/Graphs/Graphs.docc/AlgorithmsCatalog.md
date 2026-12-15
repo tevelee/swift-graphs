@@ -213,7 +213,7 @@ An interrupted search has `isComplete == false` and empty maps. A completed sear
 BFS, uniform-cost search, Dial and 0–1 BFS also support `recordingAllPredecessors()`. Tied routes can be numerous. To count the routes with the fewest hops, BFS adds counts from the previous level without building the paths.
 
 ```swift
-let trips = routes.allShortestPaths(from: depot, to: school, using: .bfs().recordingAllPredecessors())
+let trips = routes.allShortestPaths(from: depot, to: school)
 let count = routes.shortestPathCount(from: depot, to: school, using: .bfs())
 ```
 

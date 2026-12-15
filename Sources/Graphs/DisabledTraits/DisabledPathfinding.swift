@@ -338,6 +338,12 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where VertexDescriptor: Hashable {
+        public func shortestDistance<W: NonnegativeWeight>(
+            from source: VertexDescriptor,
+            to destination: VertexDescriptor,
+            weight: CostDefinition<Self, W>
+        ) -> W.Distance? { disabledTrait() }
+
         public func shortestPath<Weight>(
             from source: VertexDescriptor,
             to destination: VertexDescriptor,
