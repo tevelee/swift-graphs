@@ -626,8 +626,10 @@ let status = try articles.centrality(storingIn: &scores, using: .pageRank(person
 let billingRank = scores["Billing"]
 
 let uniform = articles.centrality(using: .pageRank())
-let personalized = try articles.centrality(using: .pageRank(personalization: readership))
+let personalized = try articles.centrality(using: .pageRank().personalized(by: readership))
 ```
+
+Both PageRank spellings read the same map. To tighten the tolerance for a particular audience, use `.pageRank().personalized(by: readership).converging(to: 1e-8)`. The map-writing call returns `status.iterations` and `status.converged`. Invalid weights throw `PageRankError.invalidPersonalization` before any scores are written.
 
 ### Reading saved labels
 

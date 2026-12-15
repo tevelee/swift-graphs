@@ -274,7 +274,7 @@ Algorithms are selected at the call site through the **strategy pattern**.
 
 ### Algorithm Selection
 
-Choose algorithm when calling:
+Choose a shortest path strategy based on what you know about the edge weights and the destination.
 
 ```swift
 // Choose Dijkstra
@@ -289,6 +289,18 @@ let estimated = graph.shortestPath(from: a, to: b, using: .aStar(
 // Choose Bellman-Ford for negative weights
 let signed = graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))
 ```
+
+### Replace one decision
+
+A strategy can accept another strategy. For example, `isTree` can combine two tests. The connectivity check runs first, so a disconnected graph can skip the cycle search.
+
+```swift
+let tree = graph.isTree(
+    using: .composite(connectedAlgorithm: .bfs(), cyclicAlgorithm: .unionFind())
+)
+```
+
+A comparison closure is enough when the only choice is which vertex goes first. With Analysis, `.greedy().ordered { priority($0) > priority($1) }` keeps the greedy coloring rule and gives high-priority vertices first choice of color. To reuse an ordering across operations, pass a `VertexOrderingAlgorithm` to `ordered(using:)`. See <doc:AlgorithmInterfaces> for a runnable example.
 
 ### Multiple Implementations, Same Interface
 

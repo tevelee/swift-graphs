@@ -44,6 +44,8 @@ The output is `Core`, then `UI + Network`, then `App`. The same topological orde
 
 Add `("App", "Core")` to see the cycle report. The reduction then returns `nil`. If you only need the batches and a cycle report, call `build.topologicalSort(using: .kahn()).generationsResult(in: build)` directly.
 
+When a single worker builds the modules, try `build.topologicalSort(using: .kahn().prioritizing(by: <))`. The worker chooses the alphabetically first ready module after each completion. Network now precedes UI. The two still belong to the same parallel batch.
+
 ## Decide who can pair up
 
 Run `swift run --traits Optimization MatchFriends`. Any two friends joined by an edge can be paired. Pairing Ana with Bo first would leave both Cam and Dee without partners. A maximum matching can rearrange that choice.
@@ -56,7 +58,7 @@ Run `swift run --traits BipartiteGraph,Optimization StaffShifts`. Put workers on
 
 @Snippet(path: "Graphs/Snippets/StaffShifts")
 
-Call `bipartiteView()` to check an existing graph. Use `.hungarian(minimizing:)` to minimize total cost among the largest assignments.
+Call `bipartiteView()` to check an existing graph. When each pair has a cost, use `.hungarian().minimizing(cost)`. For preference scores, use `.hungarian().maximizing(score)`. Both fill as many shifts as possible before comparing totals.
 
 ## Check whether links must cross
 

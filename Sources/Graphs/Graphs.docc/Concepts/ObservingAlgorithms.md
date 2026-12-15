@@ -66,6 +66,20 @@ let metrics = AlgorithmObservation<BFSSearch<AdjacencyList>.Event> { event in
 let visits = graph.search(from: source, using: .bfs().observing(metrics))
 ```
 
+### Observe a configured strategy
+
+Choose the strategy’s options before calling `observing`. An observer receives the events of the resulting strategy. For example, after selecting a vertex ordering, the coloring events describe the order in which the greedy rule actually runs.
+
+```swift
+let colors = graph.colorGraph(
+    using: .greedy().ordered(using: .smallestLastVertex()).observing { event in
+        if case .vertexExamined(let vertex) = event { print(vertex) }
+    }
+)
+```
+
+This example uses Analysis. To observe the ordering itself, attach a handler to the inner ordering strategy. A composite tree check similarly lets you observe one of its inner tests or the outer decision. An inner test that the outer strategy skips produces no events.
+
 ## Observation and decisions
 
 Observation is passive: attaching a handler never changes an algorithm result.

@@ -103,6 +103,17 @@ Keep the iterator to resume where you stopped. Calling `makeIterator()` again st
 
 Component and scheduling queries use Connectivity. Clique enumeration uses Advanced. Prim and Kruskal use Optimization. For an ``AlgorithmResults`` sequence, attaching an observer records only work performed by that iteration.
 
+If the query already specifies membership or a size threshold, pass it to the strategy so Bron–Kerbosch can prune branches before yielding any groups.
+
+```swift
+let teams = network.maximalCliques(using: .bronKerbosch().containing(member).minimumSize(4))
+let candidates = teams.makeIterator()
+let first = candidates.next()
+let second = candidates.next()
+```
+
+Each call resumes the same search. Use `findCliques(using:)` with the same constraints if you need to query the complete collection repeatedly. Similarly, `spanningTreeEdges(using: .prim(weight: cost).startingAt(depot))` restricts the stream to the depot’s component.
+
 A partial schedule can exist even when a cycle prevents other tasks from running. Use `topologicalGenerations()` before starting work if the whole schedule must be valid. Likewise, a maximal clique can be smaller than the largest clique, and an individual path row cannot certify that other sources have no reachable negative cycle.
 
 ## Keep a separate search for each origin

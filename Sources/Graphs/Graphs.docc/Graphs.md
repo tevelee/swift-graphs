@@ -71,14 +71,18 @@ See <doc:ChoosingGraphType> for detailed guidance.
 
 ## Algorithms
 
-Swift Graphs includes comprehensive algorithm implementations. See <doc:AlgorithmsCatalog> for a complete guide to all available algorithms.
+Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison closure or combine algorithms. See <doc:AlgorithmsCatalog> for the available options, defaults and required traits.
 
 ### Shortest Paths & Pathfinding
 
-- **Dijkstra's Algorithm** - Single-source shortest paths (non-negative weights)
-- **A\* Search** - Heuristic-guided pathfinding
+- **Fewest hops** - BFS and bidirectional BFS
+- **Nonnegative costs** - Dijkstra, bidirectional Dijkstra, uniform-cost search, 0–1 BFS and Dial
+- **Route objectives** - Widest, minimax, time-dependent and multi-objective paths
+- **Planning** - D* Lite, Lifelong Planning A*, anytime A*, Anytime Repairing A* and conflict-based search
+- **Grid routes** - Jump Point Search and Theta*
+- **Heuristic search** - A*, IDA* and landmark estimates
 - **Bellman-Ford** - Handles negative weights, detects negative cycles
-- **SPFA** - Faster alternative to Bellman-Ford for negative weights
+- **SPFA** - Queue-based relaxation for signed weights
 - **Floyd-Warshall** - All-pairs shortest paths
 - **Johnson's Algorithm** - All-pairs with sparse graphs
 - **Contraction Hierarchy** - Preprocess once for very fast repeated queries
@@ -88,7 +92,8 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 - **Depth-First Search (DFS)** - With preorder, postorder, inorder variants
 - **Breadth-First Search (BFS)** - Level-by-level exploration
 - **Best-First Search** - Priority-guided traversal
-- **Iterative Deepening DFS** - Memory-efficient depth-limited search
+- **Iterative Deepening DFS** - Repeated searches with increasing depth limits
+- **Orbits** - First-visit indexing and Floyd cycle detection
 
 ### Graph Analysis
 
@@ -98,7 +103,9 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 - **Cycle Detection** - Identify cycles in graphs
 - **Bipartiteness** - Two-coloring detection
 - **Planarity** - Planarity testing, embedding, and straight-line drawing
-- **Vertex Ordering** - Smallest-last and Reverse Cuthill-McKee orderings
+- **Vertex ordering** - Largest degree first, smallest-last and reverse Cuthill–McKee
+- **Structural properties** - Connectivity, tree checks and graph isomorphism
+- **Cliques and communities** - Bron–Kerbosch and Louvain
 
 ### Optimization Problems
 
@@ -107,14 +114,14 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 - **Minimum Cost Flow** - Successive Shortest Paths algorithm
 - **Minimum Cut** - Stoer-Wagner global minimum cut
 - **Graph Coloring** - Greedy, DSatur, Welsh-Powell algorithms
-- **Topological Sort** - DAG ordering
-- **Matching** - Edmonds’ blossom for general graphs, Hopcroft–Karp for bipartite graphs, Hungarian for minimum-cost assignment
+- **Acyclic graphs** - DFS or Kahn ordering, generations, transitive reduction, path counts and shortest or longest paths
+- **Matching** - Edmonds’ blossom for general graphs, Hopcroft–Karp for bipartite graphs, Hungarian for minimum-cost or maximum-score assignment
 
 ### Special Paths
 
 - **Eulerian Paths** - Visit every edge exactly once
 - **Hamiltonian Paths** - Visit every vertex exactly once
-- **K-Shortest Paths** - Find multiple paths
+- **K-Shortest Paths** - Yen’s algorithm for simple paths in cost order
 - **All Paths** - Enumerate every simple path between two vertices
 
 ### Centrality Measures
@@ -122,7 +129,7 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 - **Degree Centrality** - Simple importance based on connections
 - **PageRank** - Link-based importance for web graphs
 - **Betweenness Centrality** - Bottleneck and bridge identification
-- **Closeness Centrality** - Average distance to all vertices
+- **Closeness and harmonic centrality** - Rank vertices by outgoing distances
 - **Eigenvector Centrality** - Recursive importance measure
 
 ### Random Graphs

@@ -22,6 +22,32 @@ Uniform-cost search also shares its result, event, event selectors and priority 
 
 Chaining `filterVertices` and `filterEdges` now infers a single view. Use `.base` to access the original graph and call `costFromBase` once. To keep an intermediate view, specify the nested result type explicitly, for example `FilteredGraphView<FilteredGraphView<Roads>>`.
 
+## Customize a decision inside a strategy
+
+A greedy coloring gives each vertex the first color its neighbors have left free. Changing the order can change how many colors you use. Run `swift run --traits Analysis StrategyChoices` to compare two orders on the chain A → B → C → D.
+
+@Snippet(path: "Graphs/Snippets/StrategyChoices")
+
+The priority closure puts A and D first. They share a color. B needs a second color, and C now sees both colors on its neighbors. The degree ordering starts with B and C, so the two endpoints can reuse those two colors.
+
+Use `ordered(by:)` when you already have a rule for comparing two vertices. Use `ordered(using:)` when the graph determines the order. The latter accepts the same strategies as `orderVertices(using:)`.
+
+The tree check combines two independent choices. The graph supplies the vertex and edge types, and each argument to `.composite` selects its own algorithm family. Try changing just `cyclicAlgorithm:` to `.dfs()`. The check still uses BFS for connectivity. The tree check alone is available in core.
+
+### Choose a modifier by the decision it changes
+
+| Decision | Example | Trait |
+| --- | --- | --- |
+| Which ready task runs next? | `.kahn().prioritizing(by: <)` | Connectivity |
+| Which Hamiltonian successor should be tried first? | `.backtracking().orderingCandidates(by: .degreeBased)` | Advanced |
+| Which groups are large enough and include a member? | `.bronKerbosch().minimumSize(4).containing(member)` | Advanced |
+| Which neighbors contribute to refinement? | `.weisfeilerLehman().includingIncomingEdges()` | Advanced |
+| Which vertices receive restart probability? | `.pageRank().personalized(by: weights)` | Analysis |
+| Which distances determine centrality? | `.harmonic(using: .bfs())` | Analysis |
+| Which residual path carries the next increment of flow? | `.fordFulkerson(capacity: capacity).augmentingPaths(using: .dfs())` for integral capacities | Optimization |
+
+A modifier can return a different strategy type. For example, choosing a greedy order produces sequential coloring, and personalizing PageRank makes the query throwing. Apply algorithm-specific choices before attaching observers. See <doc:AlgorithmsCatalog> for the options and requirements of each family.
+
 ## Common Algorithm Families
 
 Swift Graphs defines several algorithm protocol families:
@@ -132,34 +158,20 @@ Iterative deepening starts a new DFS at each depth. Search observers see discove
 
 BFS, DFS, Dijkstra and A* snapshots conform to ``SearchTreeVisit``. Read `visit.source`, `visit.currentVertex` and `visit.vertices(in: graph)` the same way for all four. At the root, `visit.predecessorEdge(of: visit.currentVertex)` returns `nil`.
 
+A DFS snapshot exposes `discoveryTime(of:)` and `finishTime(of:)`. An A* snapshot reports the distance traveled through `gScore(of:)`.
+
 A DFS tree can reach a vertex by a longer route first. Its depth measures the path in that tree. BFS establishes minimum hop counts, so it can also supply `shortestPaths(from:using:)` and `settledPaths()`. Pass BFS directly to the single-source operation.
 
 ### Coloring Algorithms
 
-```swift
-protocol ColoringAlgorithm<Graph, Color>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph & VertexListGraph
-    associatedtype Color: Hashable & Equatable
-    associatedtype Event
-    
-    func color(
-        graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> GraphColoring<Graph.VertexDescriptor, Color>
-}
-```
-
-**Implementations:**
-- `GreedyColoring` - Simple, fast
-- `DSaturColoring` - Better quality, slower
-- `WelshPowellColoring` - Degree-based ordering
-
-**Usage:**
+Use ``ColoringAlgorithm`` with the Analysis trait. Start with `colorGraph()` for greedy coloring. Choose `.greedy().ordered(by:)` or `.greedy().ordered(using:)` to change the vertex order. The `.sequential(orderUsing:)` factory accepts the same ordering strategies. For a saturation-based choice use `.dsatur()`, and for Welsh–Powell use `.welshPowell()`.
 
 ```swift
 let coloring = graph.colorGraph(using: .dsatur())
-print("Colors used: \(coloring.colorCount)")
+print("Colors used", coloring.colorCount)
 ```
+
+Use `colorGraph(storingIn:using:)` to write the assigned colors into a vertex map and receive a ``ColoringSummary`` with the color count and validity.
 
 ### Connected Components Algorithms
 
@@ -212,23 +224,15 @@ print("Bridges: \(result.bridges)")
 
 ### Minimum Spanning Tree Algorithms
 
+With Optimization, a ``MinimumSpanningTreeAlgorithm`` produces a ``MinimumSpanningTree`` with the selected edges, vertices and total weight. On a disconnected graph the default Kruskal strategy spans every component. Prim and Borůvka also support graph-wide queries.
+
 ```swift
-protocol MinimumSpanningTreeAlgorithm<Graph, Weight>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph
-    associatedtype Weight: AdditiveArithmetic & Comparable
-    associatedtype Event
-    
-    func minimumSpanningTree(
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> SpanningTree<Graph.VertexDescriptor, Graph.EdgeDescriptor>
-}
+let forest = network.minimumSpanningTree(weight: cost)
+let local = network.minimumSpanningTree(using: .prim(weight: cost).startingAt(depot))
+let merged = network.minimumSpanningTree(using: .boruvka(weight: cost))
 ```
 
-**Implementations:**
-- `KruskalMST` - Edge-based, good for sparse graphs
-- `PrimMST` - Vertex-based, good for dense graphs
-- `BoruvkaMST` - Parallel-friendly
+The rooted Prim query spans just the depot’s component. Prim and Kruskal also conform to ``SpanningTreeEdgesAlgorithm``, so you can iterate `spanningTreeEdges(using:)` to consume one accepted edge at a time.
 
 ### Minimum Cut Algorithms
 
