@@ -475,17 +475,40 @@ if graph.isTree() {
 }
 ```
 
+A graph conforming to ``Tree`` has a root and a parent for each other vertex. It
+provides incoming and outgoing edges and a topological order. Its edges point
+away from the root, so a preorder traversal gives one valid order. A filter
+can separate a child from its parent. The filtered graph still has an order.
+
 ### Directed Acyclic Graphs (DAGs)
 
-A DAG has directed edges but no cycles:
-- Common in task scheduling
-- Enables topological sorting
+Use ``DirectedAcyclicGraph`` when a computation needs to process every
+vertex after its predecessors. The order can differ from vertex enumeration.
+A graph that already knows an order can supply it directly.
+
+For an arbitrary directed graph, `acyclicView()` uses Kahn's algorithm with the
+Connectivity trait. It returns nil for a cycle or an interrupted sort.
+Use `topologicalSort()` instead when you need the cycle witness.
 
 ```swift
-if !graph.isCyclic() {
-    let sorted = graph.topologicalSort()
+let edges = WeightedGraph<String, Int> {
+    ("A", "B", 2)
+    ("B", "C", 3)
+}
+if let dag = edges.acyclicView() {
+    print(dag.topologicalOrder)                    // ["A", "B", "C"]
+    let reduced = dag.filterVertices { $0 != "B" }
+    print(Array(reduced.reversed().topologicalOrder))  // ["C", "A"]
 }
 ```
+
+A ``DAGView`` retains the base graph and validates the complete order once.
+A custom sort passed to `acyclicView(using:)` works with Core alone. Validation
+checks the listed vertices and every outgoing edge. Reversing a view reverses
+its order, and filtering only omits hidden vertices. Neither operation repeats
+the sort. Keep shared topology and predicates stable for the lifetime of the view.
+An order remains valid after edge removal, but earliest generations and distances
+can change.
 
 ### Bipartite Graphs
 

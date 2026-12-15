@@ -186,6 +186,10 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``CompleteBipartiteGraph``
 - ``PetersenGraph``
 
+### Ordered Views
+
+- ``DAGView``
+
 ### Graph Product Views
 
 - ``CartesianProductGraph``
@@ -199,6 +203,8 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``IncidenceGraph``
 - ``BidirectionalGraph``
 - ``VertexListGraph``
+- ``DirectedAcyclicGraph``
+- ``Tree``
 - ``EdgeListGraph``
 - ``AdjacencyGraph``
 - ``MutableGraph``

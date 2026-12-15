@@ -169,6 +169,10 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Topological order**. An ordering of all **vertices** in a directed graph in which every **edge** goes from an earlier vertex to a later one. Such an order exists exactly when the graph has no directed cycle.
 
+**Directed acyclic graph (DAG)**. A directed graph with no directed cycle. A **topological order** lists each vertex once, including isolated vertices. Reversing every edge reverses a valid order.
+
+**Rooted tree**. A nonempty tree with a designated root. The directed view points away from the root, so every other vertex has exactly one incoming edge from its parent.
+
 **Topological generation**. A set of **vertices** that can be processed together because all of their predecessors are in earlier generations. If Net and UI both depend only on Core, they share the generation after Core.
 
 **Transitive reduction**. The fewest **edges** of an acyclic graph that keep the same **vertices** reachable from each other. If App depends on UI and UI depends on Core, a direct edge from App to Core is left out.
