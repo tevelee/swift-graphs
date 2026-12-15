@@ -8,13 +8,14 @@ func registerRoutingBenchmarks() {
     let goal = GridGraph.Vertex(x: 31, y: 31)
 
     for density in [0, 25] {
-        // Keep a shortest path along the top and right boundaries.
-        var rng = SplitMix64(seed: 42)
-        let walls = Set(grid.vertices().filter { $0.y > 0 && $0.x < 31 && rng.next(upperBound: 100) < density })
-        Benchmark("Routing/JumpPoint/32x32-interior-\(density)pct", configuration: config) { benchmark in
+        Benchmark("Routing/JumpPoint/32x32-interior-\(density)pct", configuration: config) { benchmark, walls in
             let path = grid.shortestPath(from: start, to: goal, using: .jumpPointSearch(blocked: walls))
             benchmark.stopMeasurement()
             precondition(path?.edges.count == 62 && path?.vertices.contains(where: walls.contains) == false)
+        } setup: {
+            // Keep a shortest path along the top and right boundaries.
+            var rng = SplitMix64(seed: 42)
+            return Set(grid.vertices().filter { $0.y > 0 && $0.x < 31 && rng.next(upperBound: 100) < density })
         }
     }
 
@@ -42,19 +43,24 @@ func registerRoutingBenchmarks() {
 
 private func registerRepairBenchmarks(_ config: Benchmark.Configuration) {
     let n = 2_000
-    let line = WeightedGraph<Int, UInt> { for i in 0 ..< n { (i, i + 1, 1) } }
+    func makeLine() -> WeightedGraph<Int, UInt> {
+        WeightedGraph { for i in 0 ..< n { (i, i + 1, 1) } }
+    }
     for source in [0, n - 1] {
-        let edge = line.outgoingEdges(of: source).first!
         let location = source == 0 ? "start" : "goal"
-        Benchmark("Routing/Dijkstra/edit-restore-\(location)", configuration: config) { benchmark in
+        Benchmark("Routing/Dijkstra/edit-restore-\(location)", configuration: config) { benchmark, line in
+            let edge = line.outgoingEdges(of: source).first!
             let edited = CostDefinition<WeightedGraph<Int, UInt>, UInt>.edge { $0 == edge ? 2 : 1 }
             benchmark.startMeasurement()
             let changed = line.shortestDistance(from: 0, to: n, using: .dijkstra(weight: edited))
             let restored = line.shortestDistance(from: 0, to: n, using: .dijkstra(weight: .value))
             benchmark.stopMeasurement()
             precondition(changed == UInt(n + 1) && restored == UInt(n))
+        } setup: {
+            makeLine()
         }
-        Benchmark("Routing/DStarLite/edit-restore-\(location)", configuration: config) { benchmark in
+        Benchmark("Routing/DStarLite/edit-restore-\(location)", configuration: config) { benchmark, line in
+            let edge = line.outgoingEdges(of: source).first!
             let planner = line.planner(from: 0, to: n, using: .dStarLite(weight: .value))
             precondition(planner.distance() == UInt(n))
             benchmark.startMeasurement()
@@ -64,8 +70,11 @@ private func registerRepairBenchmarks(_ config: Benchmark.Configuration) {
             let restored = planner.distance()
             benchmark.stopMeasurement()
             precondition(changed == UInt(n + 1) && restored == UInt(n))
+        } setup: {
+            makeLine()
         }
-        Benchmark("Routing/LPAStar/edit-restore-\(location)", configuration: config) { benchmark in
+        Benchmark("Routing/LPAStar/edit-restore-\(location)", configuration: config) { benchmark, line in
+            let edge = line.outgoingEdges(of: source).first!
             let planner = line.planner(from: 0, to: n, using: .lpaStar(weight: .value))
             precondition(planner.distance() == UInt(n))
             benchmark.startMeasurement()
@@ -75,6 +84,8 @@ private func registerRepairBenchmarks(_ config: Benchmark.Configuration) {
             let restored = planner.distance()
             benchmark.stopMeasurement()
             precondition(changed == UInt(n + 1) && restored == UInt(n))
+        } setup: {
+            makeLine()
         }
     }
 }
@@ -82,15 +93,9 @@ private func registerRepairBenchmarks(_ config: Benchmark.Configuration) {
 private func registerParetoBenchmarks(_ config: Benchmark.Configuration) {
     typealias Fan = WeightedGraph<Int, UInt>
     for width in [32, 128] {
-        let graph = Fan {
-            for i in 1 ... width {
-                (0, i, UInt(i))
-                (i, width + 1, 0)
-            }
-        }
         // Opposing costs make every branch nondominated.
         for limit in [1, width] {
-            Benchmark("Routing/Pareto/width-\(width)/prefix-\(limit)", configuration: config) { benchmark in
+            Benchmark("Routing/Pareto/width-\(width)/prefix-\(limit)", configuration: config) { benchmark, graph in
                 let fare = CostDefinition<Fan, UInt>.edge { edge in graph[edge] == 0 ? 0 : UInt(width + 1) - graph[edge] }
                 benchmark.startMeasurement()
                 let paths = graph.paretoPaths(from: 0, to: width + 1, using: .multiObjectiveDijkstra(minimizing: .value, fare))
@@ -98,6 +103,13 @@ private func registerParetoBenchmarks(_ config: Benchmark.Configuration) {
                 benchmark.stopMeasurement()
                 precondition(results.count == limit)
                 blackHole(results)
+            } setup: {
+                Fan {
+                    for i in 1 ... width {
+                        (0, i, UInt(i))
+                        (i, width + 1, 0)
+                    }
+                }
             }
         }
     }

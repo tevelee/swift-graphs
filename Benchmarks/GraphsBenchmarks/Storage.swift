@@ -23,32 +23,33 @@ func registerStorageBenchmarks() {
     // Uncached Ordered scans all edges per incidence query. Keep a matched
     // small cohort for that control and the larger indexed workloads.
     for n in [1_000, 10_000] {
-        var rng = SplitMix64(seed: 42)
-        let edges = (0 ..< (n * 4)).compactMap { _ -> (Int, Int, Double)? in
-            let source = rng.next(upperBound: n)
-            let destination = rng.next(upperBound: n)
-            guard source != destination else { return nil }
-            return (source, destination, rng.nextDouble(in: 0.1 ... 100.0))
-        }
-
         if n == 1_000 {
-            registerStorage("Ordered-bare", n: n, edges: edges) { OrderedEdgeStorage() }
+            registerStorage("Ordered-bare", n: n) { OrderedEdgeStorage() }
         }
-        registerStorage("Ordered+CacheInOut", n: n, edges: edges) { OrderedEdgeStorage().cacheInOutEdges() }
-        registerStorage("CSR-native", n: n, edges: edges) { CSREdgeStorage() }
-        registerStorage("CSR+CacheInOut", n: n, edges: edges) { CSREdgeStorage().cacheInOutEdges() }
+        registerStorage("Ordered+CacheInOut", n: n) { OrderedEdgeStorage().cacheInOutEdges() }
+        registerStorage("CSR-native", n: n) { CSREdgeStorage() }
+        registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
     }
 }
 
 private func registerStorage<Store: EdgeStorage & Sendable>(
     _ backend: String,
     n: Int,
-    edges: [(Int, Int, Double)],
     makeStore: @escaping @Sendable () -> Store
 ) where Store.Vertex == OrderedVertexStorage.Vertex, Store.Edge: Sendable {
     let name = "\(backend)/n=\(n),d=8"
 
-    @Sendable func build() -> (StorageGraph<Store>, BenchVertex) {
+    func makeEdges() -> [(Int, Int, Double)] {
+        var rng = SplitMix64(seed: 42)
+        return (0 ..< (n * 4)).compactMap { _ -> (Int, Int, Double)? in
+            let source = rng.next(upperBound: n)
+            let destination = rng.next(upperBound: n)
+            guard source != destination else { return nil }
+            return (source, destination, rng.nextDouble(in: 0.1 ... 100.0))
+        }
+    }
+
+    func build(_ edges: [(Int, Int, Double)]) -> (StorageGraph<Store>, BenchVertex) {
         var graph = StorageGraph(edgeStorage: makeStore())
         let vertices = (0 ..< n).map { _ in graph.addVertex() }
         for (source, destination, weight) in edges {
@@ -57,8 +58,8 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
         return (graph, vertices[0])
     }
 
-    Benchmark("Storage/Dijkstra/\(name)") { benchmark in
-        let (graph, source) = build()
+    Benchmark("Storage/Dijkstra/\(name)") { benchmark, fixture in
+        let (graph, source) = fixture
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var last: Dijkstra<StorageGraph<Store>, Nonnegative<Double>>.Result?
@@ -68,10 +69,12 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
             blackHole(last)
         }
         benchmark.stopMeasurement()
+    } setup: {
+        build(makeEdges())
     }
 
-    Benchmark("Storage/BFS/\(name)") { benchmark in
-        let (graph, source) = build()
+    Benchmark("Storage/BFS/\(name)") { benchmark, fixture in
+        let (graph, source) = fixture
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var count = 0
@@ -79,17 +82,21 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
             blackHole(count)
         }
         benchmark.stopMeasurement()
+    } setup: {
+        build(makeEdges())
     }
 
-    Benchmark("Storage/Insert/\(name)") { benchmark in
+    Benchmark("Storage/Insert/\(name)") { benchmark, edges in
         benchmark.startMeasurement()
-        let (graph, _) = build()
+        let (graph, _) = build(edges)
         benchmark.stopMeasurement()
         precondition(graph.edgeCount == edges.count)
         blackHole(graph)
+    } setup: {
+        makeEdges()
     }
 
-    Benchmark("Storage/Bulk/\(name)") { benchmark in
+    Benchmark("Storage/Bulk/\(name)") { benchmark, edges in
         let input = edges.map { source, destination, weight in
             (source, destination, { (properties: inout EdgePropertyValues) in properties.weight = weight })
         }
@@ -99,5 +106,7 @@ private func registerStorage<Store: EdgeStorage & Sendable>(
         benchmark.stopMeasurement()
         precondition(graph.edgeCount == edges.count)
         blackHole(graph)
+    } setup: {
+        makeEdges()
     }
 }

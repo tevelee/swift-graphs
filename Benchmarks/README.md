@@ -194,7 +194,9 @@ head benchmark manifest and lockfile into that checkout as CI does.
 2. Add a registration function `func registerFooBenchmarks() { … }` that
    calls `Benchmark("Family/Algorithm/shape") { benchmark in … }`.
 3. Call it from `Benchmarks.swift`'s `let benchmarks = { … }` closure.
-4. Build fixtures before `benchmark.startMeasurement()` unless construction
-   is the workload. Stop measurement before verification or teardown.
+4. Build reusable fixtures in the benchmark's `setup` closure. Registration runs
+   in every benchmark process, so retaining graphs there can inflate peak
+   memory for unrelated cases. Prepare mutable per-sample state before
+   `benchmark.startMeasurement()` and stop before verification or teardown.
 5. Use seeded input (see `SplitMix64` in `Fixtures.swift`) and check expected
    results outside the timed interval.
