@@ -55,6 +55,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | File                    | Family                              | Algorithms                              |
 |-------------------------|-------------------------------------|-----------------------------------------|
 | `ShortestPath.swift`    | Single-source / single-pair         | Dijkstra, BidirectionalDijkstra, BellmanFord, SPFA |
+| `Routing.swift` | Route queries and repairs | Jump Point Search, ALT, D* Lite, LPA*, Pareto paths |
 | `DijkstraMemoization.swift` | Repeated distance queries | Uncached, cold, warm and capacity-one Dijkstra result maps |
 | `AllPairs.swift`        | All-pairs shortest paths            | FloydWarshall, Johnson                  |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
@@ -71,6 +72,18 @@ Benchmarks are grouped by algorithm family. Names follow
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
 (BellmanFord, Betweenness, FloydWarshall) so the full suite runs in
 single-digit minutes.
+
+### Routing
+
+- Jump Point Search uses an open grid and a seeded grid with a 25% chance of
+  blocking each eligible cell. The top and right boundaries stay open.
+- ALT times two-landmark preprocessing separately from eight A* queries that
+  share an index.
+- On a 2,000-edge path, increase the cost of the first or last edge, query,
+  restore the cost and query again. D* Lite and LPA* start with a primed
+  planner. Dijkstra computes both distances from scratch.
+- Pareto paths use 32 or 128 branches with opposing costs. Compare requesting
+  the first route with collecting all nondominated routes at each width.
 
 ### Storage controls
 
