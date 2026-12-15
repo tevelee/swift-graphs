@@ -62,9 +62,10 @@ public struct MinimumCostFlowResult<Vertex: Hashable, Edge: Hashable, Value: Add
         self.isFeasible = isFeasible
     }
 
-    /// Returns the flow through a specific edge, or zero if the edge carries no flow.
+    /// Looks up the flow assigned to an edge.
     ///
     /// - Parameter edge: The edge to query.
+    /// - Returns: The recorded flow, or zero if the result has no entry for the edge.
     @inlinable
     public func flow(through edge: Edge) -> Value {
         edgeFlows[edge] ?? .zero
