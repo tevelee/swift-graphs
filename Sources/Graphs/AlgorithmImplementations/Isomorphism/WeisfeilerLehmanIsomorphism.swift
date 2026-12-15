@@ -78,6 +78,11 @@
             self.maxIterations = maxIterations
         }
 
+        /// Refines labels with both incoming and outgoing neighbors, keeping the iteration limit.
+        public func includingIncomingEdges() -> EnhancedWeisfeilerLehmanIsomorphism<Graph> {
+            .init(maxIterations: maxIterations)
+        }
+
         @inlinable
         public func areIsomorphic(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Event>? = nil) -> Bool {
             return findIsomorphism(graph1, graph2, observation: observation) != nil
