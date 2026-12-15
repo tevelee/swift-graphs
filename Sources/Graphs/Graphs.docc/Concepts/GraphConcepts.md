@@ -475,17 +475,46 @@ if graph.isTree() {
 }
 ```
 
+A ``Tree`` has a root and exactly one parent for every other vertex. Its edges
+point away from the root. Use `children(of:)` to visit immediate children and
+`isLeaf(_:)` to identify vertices with none. A tree may generate children
+on demand without listing all vertices. A tree that also conforms to
+``BidirectionalGraph`` provides `parent(of:)` for walking back toward
+the root. Filtering can separate a child from its parent. The filtered graph
+remains acyclic and retains a topological order if its base supplies one.
+
 ### Directed Acyclic Graphs (DAGs)
 
-A DAG has directed edges but no cycles:
-- Common in task scheduling
-- Enables topological sorting
+A ``DirectedAcyclicGraph`` guarantees that no path of positive length returns
+to its starting vertex. Use ``TopologicallyOrderedGraph`` when a computation
+needs to process every vertex after its predecessors. Its reusable order can
+differ from the sequence returned by `vertices()`.
+
+For an arbitrary directed graph, `acyclicView()` uses Kahn's algorithm with the
+Connectivity trait. It returns nil for a cycle or an interrupted sort.
+Use `topologicalSort()` instead when you need the cycle witness.
 
 ```swift
-if !graph.isCyclic() {
-    let sorted = graph.topologicalSort()
+let edges = WeightedGraph<String, Int> {
+    ("A", "B", 2)
+    ("B", "C", 3)
+}
+if let dag = edges.acyclicView() {
+    print(dag.topologicalOrder)                    // ["A", "B", "C"]
+    let reduced = dag.filterVertices { $0 != "B" }
+    print(Array(reduced.reversed().topologicalOrder))  // ["C", "A"]
 }
 ```
+
+A ``DAGView`` retains the base graph and validates the complete order once.
+A custom sort passed to `acyclicView(using:)` works with Core alone. Validation
+checks the listed vertices and every outgoing edge. Reversing a view reverses
+its order, and filtering only omits hidden vertices. Neither operation repeats
+the sort. Keep shared topology and predicates stable for the lifetime of the view.
+An order remains valid after edge removal, but earliest generations and distances
+can change.
+
+See <doc:DirectedAcyclicGraphs> for a worked example with forward and backward passes.
 
 ### Bipartite Graphs
 

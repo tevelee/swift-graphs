@@ -86,6 +86,7 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.stronglyConnectedComponents(using: .tarjan())
     _ = graph.articulationPoints()
     _ = graph.articulationPoints(using: .tarjan())
+    _ = graph.acyclicView()
     _ = graph.topologicalSort()
     _ = graph.topologicalSort(using: .dfs())
     _ = graph.topologicalSort(using: .kahn())

@@ -58,6 +58,7 @@
         public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
         public func readyGenerations() -> AlgorithmResults<[VertexDescriptor], Never> { disabledTrait() }
         public func connectedComponents() -> ConnectedComponentsResult<VertexDescriptor> { disabledTrait() }
+        public func acyclicView() -> DAGView<Self>? { disabledTrait() }
         public func topologicalSort() -> TopologicalSortResult<VertexDescriptor> { disabledTrait() }
         public func topologicalGenerations(using algorithm: some TopologicalSortAlgorithm<Self>) -> [[VertexDescriptor]]? { disabledTrait() }
         public func topologicalGenerations() -> [[VertexDescriptor]]? { disabledTrait() }

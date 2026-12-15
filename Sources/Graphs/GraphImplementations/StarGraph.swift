@@ -242,4 +242,11 @@
 
     extension StarGraph: Sendable {}
 
+    extension StarGraph: Tree, TopologicallyOrderedGraph {
+        /// The hub from which all edges point outward.
+        public var root: Int { center }
+
+        /// Places the hub before every leaf without allocating an array.
+        public var topologicalOrder: ReversedCollection<Range<Int>> { vertices().reversed() }
+    }
 #endif
