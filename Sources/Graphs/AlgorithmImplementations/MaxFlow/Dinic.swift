@@ -217,7 +217,7 @@
                 observation?.receive(.blockingFlowSearchStarted)
                 if network.source == network.sink { break }
                 var current = Array(repeating: 0, count: levels.count)
-                /// Finds one path to the sink along increasing levels and fills it. Returns zero when none is left.
+                // Finds one path to the sink along increasing levels and fills it. Returns zero when none is left.
                 func pushPath() -> Flow {
                     var path: [Int] = []
                     var vertex = network.source
