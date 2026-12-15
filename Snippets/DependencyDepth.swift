@@ -4,7 +4,7 @@
     import Graphs
 
     // Count edges on the longest chain ending at each vertex.
-    func depths<G: DirectedAcyclicGraph>(_ graph: G) -> [G.VertexDescriptor: Int]
+    func depths<G: TopologicallyOrderedGraph>(_ graph: G) -> [G.VertexDescriptor: Int]
     where G.VertexDescriptor: Hashable {
         var result = [G.VertexDescriptor: Int]()
         for u in graph.topologicalOrder {

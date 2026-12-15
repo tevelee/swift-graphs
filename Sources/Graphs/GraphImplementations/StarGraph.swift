@@ -242,7 +242,7 @@
 
     extension StarGraph: Sendable {}
 
-    extension StarGraph: Tree {
+    extension StarGraph: Tree, TopologicallyOrderedGraph {
         /// The hub from which all edges point outward.
         public var root: Int { center }
 

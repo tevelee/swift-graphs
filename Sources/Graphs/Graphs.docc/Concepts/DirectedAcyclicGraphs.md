@@ -29,8 +29,9 @@ constant-time dictionary operations. The dictionary holds one depth per vertex.
 | A graph that may contain a cycle | `topologicalSort(using: .kahn())` | A result you can inspect for a cycle or use for generations |
 | A graph you intend to query repeatedly | `acyclicView()` | An optional `DAGView` with a checked order |
 | An existing sort strategy | `acyclicView(using:)` | The same validation for an order produced by your strategy |
-| A graph whose structure gives an order | `DirectedAcyclicGraph` | A reusable collection you can traverse in either direction |
-| A hierarchy with one parent per non-root vertex | `Tree` | The root, outgoing edges and an order |
+| A graph known to have no directed cycles | `DirectedAcyclicGraph` | Acyclicity with outgoing edges |
+| A finite graph with a reusable order | `TopologicallyOrderedGraph` | All vertices and a complete order you can traverse in either direction |
+| A hierarchy with one path from its root to each vertex | `Tree` | The root and its descendant relationships |
 | A hierarchy with direct upward navigation | `Tree & BidirectionalGraph` | Incoming edges and `parent(of:)` |
 
 The protocols and the strategy-taking overload are available in Core. The
@@ -45,7 +46,37 @@ takes O(V + E) time and O(V) auxiliary storage in addition to the sort.
 The view keeps the graph and the order, preserving descriptors, vertex
 enumeration and edge payloads.
 
+## Explore a tree without listing it
+
+Every ``Tree`` is a ``DirectedAcyclicGraph``. A hierarchy can keep growing
+even though there is no way to follow child edges back to the root.
+``LazyTree`` represents one with a root and a function that supplies the
+children of a vertex. Run `swift run LazyHierarchy` to explore its first
+three levels.
+
+@Snippet(path: "Graphs/Snippets/LazyHierarchy")
+
+Breadth-first search stops after discovering seven vertices. Only the
+child rows for 1, 2 and 3 are needed. Asking for the children of 5
+afterward computes just that row. The provider can be called again, so
+make each row stable. Keep every generated value within the range of its
+descriptor type. The integer example deliberately bounds the search.
+
+The provider defines the tree. Give each non-root vertex exactly one
+parent and exclude the root from all child collections. If two branches
+can reach the same descriptor, use ``LazyIncidenceGraph`` instead, or
+identify each occurrence by its path when the hierarchy is the subject.
+Validating an entire unbounded hierarchy at construction would never finish.
+
+A root, an order and incoming edges are independent capabilities.
+``StarGraph`` has all three. ``PathGraph`` always supplies an order, but
+can be empty. ``LazyTree`` supplies a root and needs no complete order.
+
 ## Reuse the order when the graph changes shape
+
+Filtering preserves acyclicity even when no order is available. If a
+graph also conforms to ``TopologicallyOrderedGraph``, its views can
+reuse the order.
 
 - Removing edges leaves each remaining edge pointing forward.
 - Removing vertices also removes incident edges. Skipping those vertices
@@ -85,7 +116,7 @@ every non-root vertex has one parent. This guarantees a unique directed
 path from the root to each vertex. A single hub with zero leaves qualifies.
 A path can be empty, so `PathGraph` supplies only the DAG guarantee.
 
-## Walk a tree with outgoing edges alone
+## Compute heights on an ordered tree
 
 To find the height of a hierarchy, read the topological order backward.
 Every child's height is then available when its parent is visited. A leaf
@@ -103,7 +134,7 @@ At the root, they differ.
 | Multiple children | false | false |
 
 ```swift
-func height<T: Tree>(of tree: T) -> Int where T.VertexDescriptor: Hashable {
+func height<T: Tree & TopologicallyOrderedGraph>(of tree: T) -> Int where T.VertexDescriptor: Hashable {
     var heights = [T.VertexDescriptor: Int]()
     for v in tree.topologicalOrder.reversed() {
         heights[v] = tree.children(of: v).reduce(0) { height, child in
@@ -114,7 +145,7 @@ func height<T: Tree>(of tree: T) -> Int where T.VertexDescriptor: Hashable {
 }
 ```
 
-Reversing the order works even if the tree generates children on demand.
+This algorithm needs a reusable order and only outgoing edges.
 Reversing the graph itself requires incoming edges. The same distinction
 applies to upward navigation. A generic function that calls `parent(of:)`
 requires `T: Tree & BidirectionalGraph`. It reads the first incoming edge,

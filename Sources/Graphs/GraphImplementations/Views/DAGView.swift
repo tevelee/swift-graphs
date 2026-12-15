@@ -3,7 +3,7 @@
 /// Construct this view with `acyclicView()` or `acyclicView(using:)`. It retains the
 /// base graph and its descriptors. Recreate it after changing shared topology or
 /// a filter predicate. Vertex enumeration keeps the base order.
-public struct DAGView<Base: IncidenceGraph & VertexListGraph>: DirectedAcyclicGraph {
+public struct DAGView<Base: IncidenceGraph & VertexListGraph>: TopologicallyOrderedGraph {
     public typealias VertexDescriptor = Base.VertexDescriptor
     public typealias EdgeDescriptor = Base.EdgeDescriptor
 
@@ -95,11 +95,15 @@ extension DAGView: EdgeLookupGraph where Base: EdgeLookupGraph {
 extension DAGView: Sendable where Base: Sendable, VertexDescriptor: Sendable {}
 extension DAGView: TaskCancellableGraph where Base: TaskCancellableGraph {}
 
-extension FilteredGraphView: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {
+extension FilteredGraphView: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension FilteredGraphView: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
     /// Restricts the existing order to surviving vertices without reading any edges.
     public var topologicalOrder: LazyFilterSequence<Base.TopologicalOrder> { base.topologicalOrder.lazy.filter(includeVertex) }
 }
-extension ReversedGraphView: DirectedAcyclicGraph where Base: DirectedAcyclicGraph & BidirectionalGraph {
+extension ReversedGraphView: DirectedAcyclicGraph where Base: DirectedAcyclicGraph & BidirectionalGraph {}
+
+extension ReversedGraphView: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph & BidirectionalGraph {
     /// Reverses the existing order without reading any edges.
     public var topologicalOrder: ReversedCollection<Base.TopologicalOrder> { base.topologicalOrder.reversed() }
 }

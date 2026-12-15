@@ -12,7 +12,7 @@ struct OrderedGraphTests {
         }
     }
 
-    private func order<G: DirectedAcyclicGraph>(_ graph: G) -> [G.VertexDescriptor] {
+    private func order<G: TopologicallyOrderedGraph>(_ graph: G) -> [G.VertexDescriptor] {
         Array(graph.topologicalOrder)
     }
 
