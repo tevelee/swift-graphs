@@ -40,7 +40,7 @@ When only the cost is needed, use `shortestDistance`. Dijkstra stops at the firs
 
 ```swift
 let trains = InlineGraph(edges: [("Depot", "Junction"), ("Junction", "Terminal")])
-let fare = trains.shortestDistance(from: "Depot", to: "Terminal", using: .dijkstra(weight: .nonnegative(.uniform(3))))
+let fare = trains.shortestDistance(from: "Depot", to: "Terminal", weight: .nonnegative(.uniform(3)))
 // fare == 6
 
 let nearest = trains.shortestDistance(

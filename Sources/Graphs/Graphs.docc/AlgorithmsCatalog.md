@@ -627,7 +627,7 @@ let result = graph.traverse(
 **Best for:** Weighted graphs, early termination
 
 ```swift
-for step in graph.search(from: start, using: .uniformCostSearch(weight: .nonnegative(.property(\.weight)))) {
+for step in graph.search(from: start, using: .dijkstra(weight: .nonnegative(.property(\.weight))).skippingSettledDestinations()) {
     if step.currentVertex == goal { break }
 }
 ```

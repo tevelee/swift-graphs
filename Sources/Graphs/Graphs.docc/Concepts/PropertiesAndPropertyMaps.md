@@ -190,7 +190,7 @@ let trains = WeightedGraph<String, UInt> {
     ("Junction", "Airport", 15)
 }
 let inbound = trains.filterVertices { $0 != "Junction" }.reversed()
-let minutes = inbound.shortestDistance(from: "Airport", to: "Center", using: .dijkstra(weight: .value))
+let minutes = inbound.shortestDistance(from: "Airport", to: "Center", weight: .value)
 precondition(minutes == 45)
 ```
 

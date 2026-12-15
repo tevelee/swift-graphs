@@ -355,7 +355,7 @@ The route with the fewest stops goes through Vegas. The shortest route adds a st
 // One destination
 let fewestStops = roads.shortestPath(from: "SF", to: "Denver")
 let shortest = roads.shortestPath(from: "SF", to: "Denver", weight: miles)
-let distance = roads.shortestDistance(from: "SF", to: "Denver", using: .dijkstra(weight: miles))
+let distance = roads.shortestDistance(from: "SF", to: "Denver", weight: miles)
 let bidirectional = roads.shortestPath(
     from: "SF",
     to: "Denver",
@@ -792,6 +792,8 @@ Evening Ada
 The [ShiftPlanner app](Examples/README.md#assign-shifts-at-the-lowest-total-cost) also considers preferences. It fills as many shifts as possible, then minimizes the total preference cost.
 
 ## Installation
+
+Upgrading an existing client? See the [migration guide](Sources/Graphs/Graphs.docc/Migration.md) for trait selection, renamed strategies and result changes.
 
 In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package dependency and select the **Graphs** product. With Swift Package Manager, add these entries to your package and target dependencies.
 

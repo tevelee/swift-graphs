@@ -25,6 +25,7 @@ Learn the foundational ideas behind Swift Graphs:
 
 ## Guides
 
+- <doc:Migration>
 - <doc:AddingAnAlgorithm>
 - <doc:ChoosingStorageBackend>
 
@@ -151,6 +152,7 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 ### Guides
 
 - <doc:ReusingResults>
+- <doc:Migration>
 - <doc:AddingAnAlgorithm>
 - <doc:ChoosingStorageBackend>
 

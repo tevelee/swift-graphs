@@ -1,0 +1,80 @@
+# Migrating graph queries and strategies
+
+Use the graph operation to choose the answer. Supply a cost when it matters, then choose a strategy if you need to change how the search runs.
+
+```swift
+let roads = WeightedGraph<String, UInt> {
+    ("A", "B", 2)
+    ("B", "C", 3)
+    ("A", "C", 8)
+}
+
+let direct = roads.shortestPath(from: "A", to: "C")
+let cheapest = roads.shortestPath(from: "A", to: "C", weight: .value)
+let price = roads.shortestDistance(from: "A", to: "C", weight: .value)
+let ties = roads.allShortestPaths(from: "A", to: "C")
+```
+
+The direct road has the fewest hops. The cheapest route goes through B and costs five. The last call returns all minimum-hop paths. Their number can grow exponentially. Use `shortestPathCount` to count them or `shortestPathSequence` to consume them incrementally.
+
+## Choose package traits
+
+On Swift 6.2 and later, keep the default Pathfinding and Connectivity features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature. Earlier manifests include all features.
+
+| Enable | When you use |
+| --- | --- |
+| Routing | Timetables, Pareto costs, improving solutions, coordinated schedules, incremental planners or landmarks |
+| Analysis | Centrality, coloring, community detection or vertex ordering |
+| Optimization | Matching, flow, cuts, spanning trees or streamed spanning edges |
+| Advanced | Isomorphism, cliques or constructing Eulerian and Hamiltonian routes |
+
+The last three traits also govern graph operations that take a custom strategy. For example, `graph.centrality(using: mine)` requires Analysis. A custom strategy can still conform to `CentralityAlgorithm` and run as `mine.centrality(in: graph)` without that trait.
+
+Use `pathSolutions(from:to:using:)` in place of `solutions` and `agentSchedules(for:using:)` in place of `routes`. For vector costs, replace conformance to `ParetoPathsAlgorithm` with `ParetoRouteAlgorithm` and set `Costs` to `[Distance]`. Both multi-objective factories remain available.
+
+## Check what a search established
+
+- A saved single-source row has an `isComplete` flag. If a budget or cancellation interrupted the search, finite settled labels remain useful. An infinite label then means the search recorded no settled distance. Only a complete, valid row establishes disconnection under the chosen rules.
+- With `shortestDistances(from:storingIn:using:)`, pass a map by reference to receive a completion Boolean. Implement this overload in custom strategies that can stop early. The map-returning overload alone implies completion unless the graph was cancelled. Global distance metrics decline incomplete rows.
+- A BFS visit's settled distance is now `Int` for one or many sources. Depth and hop limits still use `UInt`.
+- For a weighted visit, replace `distance(of:)` with `distance(to:)`. Use `visit.shortestPath(to: destination, in: graph)?.vertices` or `?.edges` for a specific destination. An unreachable destination yields `nil`. The current visit still has `vertices(in:)`, `edges(in:)` and `path(in:)`. A label for another vertex may be tentative.
+- Use `.allowing { from, to in … }` or `.withinHops(n)` to retain ties. The one-argument `.allowingTraversal { step in … }` returns `ContextualBFSSearch`, which can find a single path. Counting or merging arrivals with different histories could lose a valid continuation. Include relevant history in the vertex using `expanded(initialState:transition:)` when counting those routes.
+
+See <doc:ReusingResults> for saved rows, resumable searches and memoized lookups.
+
+## Update call sites
+
+| Previous API | Replacement |
+| --- | --- |
+| Strategy factories with `edgeWeight:` or `capacityCost:` | Use `weight:` or `capacity:`. Low-level engines such as `Dijkstra(on:from:edgeWeight:)` keep their own labels. |
+| `.bfs().singleSource()` | Pass `.bfs()` directly. |
+| `TraversalPolicy` and `.applying(rule)` | Pass a two-argument predicate to `.allowing(rule)`. Chain `.excluding` or `.disallowing` as needed. |
+| `.depthLimitedDFS(maxDepth: n)` | Use `.dfs().withinDepth(n, revisiting: .whenShallower)` to reopen vertices reached later at a smaller depth. |
+| Configured `unweightedDistance` and `unweightedDistances` | Use `shortestDistance` and `shortestDistances` with `using: .bfs()`. Plain hop counts and caller-supplied maps keep the unweighted calls. Custom `BreadthFirstVisit` sequences can use `recordDepths(in: &map)` or read `depth()` on the first matching visit. |
+| Graph-level `maximumEdgeWeight:` | Use `shortestDistances(from: start, using: .dial(maximumEdgeWeight: 3, weight: .value))`. The weight provider is stored. Copy any borrowed data needed by an escaping `.edge` closure. |
+| Point-query `.johnson` or `.floydWarshall` | Save `graph.shortestPathsForAllPairs(using: .johnson(weight: cost))` or the Floyd–Warshall table and call `table.path(from: a, to: b, in: graph)`. |
+| Point-query `.contractionHierarchy` | Prepare `graph.contractionHierarchy(weight: cost)` once per fixed graph and cost definition. Call `index.shortestPath(from: a, to: b)`. |
+| Point-query `.yen` | Use `kShortestPaths(from:to:k:using:)` for ranked alternatives. |
+| `topologicalGenerationsResult()` | Use `graph.topologicalSort(using: .kahn()).generationsResult(in: graph)` for a cycle witness or `graph.topologicalGenerations()` for optional batches. `readyGenerations()` can yield work before a cycle blocks progress. |
+| `weakComponents()` and `strongComponents()` | Use `weakComponentSequence()` and `strongComponentSequence()`. Each new iterator starts fresh work. |
+| `isomorphismResult(with:)` | Use `findIsomorphism(to:)` for the optional mapping or `isIsomorphic(to:)` for a Boolean. |
+| `orderVerticesForBandwidthReduction()` | Use `orderVertices(using: .reverseCuthillMcKee())`. |
+| `transpose()`, `isBipartiteSimple()`, `PetersonGraph` | Use `reversed()`, `isBipartite()`, `PetersenGraph`. |
+| `.boyerMyrvold()` or `.hopcroftTarjan()` | These selectors ran Left–Right. Use `.leftRight()` and update observers to its events. `planarEmbedding()` and `planarDrawing()` are available in core. |
+| Independent fields in `MatchingResult` | Use the failable `MatchingResult(matchingEdges: edges, in: graph)` to validate pairs and derive both partitions. |
+| `DFSOrder` with a `SharedBuffer` | Call the supplied closure as `emit(vertex)`. Keep any state for your custom order inside its observation factory. |
+| Array stack methods and public queue helpers | Use `append` and `popLast` for a stack. Keep queue or heap storage in the client that owns it. |
+
+Uniform-cost search is available through `.dijkstra(weight: cost).skippingSettledDestinations()`. It skips policy checks, weight reads and relaxation events for edges into settled vertices. See <doc:ObservingAlgorithms>.
+
+## Update explicit type references
+
+| Retired names | Shared type |
+| --- | --- |
+| `BFSTraversal`, `BreadthFirstPaths` | `BFSSearch` |
+| `DFSTraversal` | `DFSOrderedSearch` |
+| `IterativelyDeepeningDFSTraversal` | `IterativelyDeepeningDFSSearch` |
+| `DijkstraShortestPathAlgorithm`, `AStarShortestPathAlgorithm` | `DijkstraSearch`, `AStarSearch` |
+| `YenShortestPath`, `YenKShortestPath` | `Yen` |
+| `JohnsonShortestPath`, `FloydWarshallShortestPath` | `Johnson`, `FloydWarshallAllPairs` |
+| `MinCostFlowAlgorithm`, `MinCostFlowResult` | `MinimumCostFlowAlgorithm`, `MinimumCostFlowResult` |

@@ -111,7 +111,7 @@ Use `.excluding(["Bridge"])` directly for a single search. Chain rules in evalua
 
 Dijkstra, uniform-cost search and A* check endpoint policies before evaluating an edge weight. Observers see rejected candidates as unrelaxed edges.
 
-Uniform-cost search examines edges into settled vertices but skips their policy checks, weight reads and relaxation events. Use `.uniformCostSearch(weight: cost)` or call `skippingSettledDestinations()` on a configured Dijkstra strategy to keep its limits and endpoint rules.
+Uniform-cost search examines edges into settled vertices but skips their policy checks, weight reads and relaxation events. Use `.dijkstra(weight: cost).skippingSettledDestinations()` to select this behavior. Calling `skippingSettledDestinations()` on a configured Dijkstra strategy preserves its limits and endpoint rules.
 
 ### Choose a limit
 

@@ -48,7 +48,7 @@ The first route goes straight to the airport. The faster route prints `Center â†
 
 - **Fewest rides** uses breadth-first search. Passing `using: .bfs()` makes the choice explicit.
 - **Least time** uses Dijkstra from the Pathfinding trait. `.value` reads each trainâ€™s travel time. The search stops when Dijkstra visits the airport. That visit gives you both the route and its total time.
-- **Only the distance** uses `unweightedDistance(from:to:)` for steps or `shortestDistance(from:to:using:)` for a chosen strategy.
+- **Only the distance** uses `unweightedDistance(from:to:)` for steps or `shortestDistance(from:to:weight:)` for the minimum cost.
 
 ## Choose the result you need
 

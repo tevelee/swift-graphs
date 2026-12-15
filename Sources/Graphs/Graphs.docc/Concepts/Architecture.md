@@ -608,7 +608,7 @@ The messages come from stand-ins in `Sources/Graphs/DisabledTraits`. A new strat
 
 ### Backward Compatibility
 
-Traits are **fully backward compatible**. On Swift versions before 6.2, all features are always available. The trait system uses conditional compilation (`#if`) guards, so core protocols and types remain accessible regardless of trait selection.
+Graph operations for Analysis, Optimization and Advanced require their trait even when the caller provides the algorithm. You can still implement the strategy protocols and call their methods directly. See <doc:Migration> for examples. Earlier Swift manifests include all features.
 
 ## Directory Structure
 
