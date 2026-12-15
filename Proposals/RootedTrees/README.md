@@ -92,6 +92,35 @@ Preorder is a valid topological order because every edge goes from parent
 to child. An arbitrary topological order need not keep subtrees contiguous.
 This is why interval queries belong to this representation.
 
+## Which operations need incoming edges?
+
+A `Tree` can generate its children on demand. The root and outgoing edges
+are enough to follow every branch. A reverse pass over the topological
+order computes heights even when the graph cannot reverse its edges.
+
+| Capability | Operations |
+| --- | --- |
+| `Tree` | Read the root, enumerate children and traverse the topological order in either direction |
+| `Tree` with hashable vertices | Compute heights or build an ancestor index from outgoing edges |
+| `Tree & BidirectionalGraph` | Look up a parent directly and reverse the graph |
+| `RootedTree` | Also use the stored preorder intervals for subtrees, depths and strict ancestry |
+
+The concrete `RootedTree` already records incoming discovery edges, so it
+conforms to both protocols. A direct parent query reads at most one edge.
+There is no implicit scan of the tree to find a parent.
+
+For a tree that only generates children, prepare one index and share it
+across the queries. The forward-only binary tree in the checks numbers
+vertices in breadth-first order, with children 2i and 2i + 1.
+
+```swift
+let tree = BinaryTree()
+let index = tree.ancestorIndex()
+let parent = index.parent(of: 7)                      // 3
+let common = index.lowestCommonAncestor(of: 5, and: 6) // 1
+let height = tree.heights()[tree.root]                // 2
+```
+
 ## Match the query to the workload
 
 ```swift
@@ -104,7 +133,8 @@ let route = tree.shortestPath(from: "F", to: "G")           // nil
 
 Separation counts edges along the unique undirected path. Subtract twice
 the common ancestor's depth from the sum of the two depths. A directed
-route must follow child edges. To walk to a parent, use `tree.reversed()`.
+route must follow child edges. Use `tree.parent(of:)` for a single step up
+or `tree.reversed()` for an upward traversal on this bidirectional tree.
 
 | Work | Time | Extra storage |
 | --- | --- | --- |
@@ -118,9 +148,16 @@ route must follow child edges. To walk to a parent, use `tree.reversed()`.
 
 Here h is the height. Bounds assume constant-time base descriptor access,
 expected constant-time hashing and linear iteration over the input.
-[Ancestors.swift](Sources/Explore/Ancestors.swift) stores one row for each
-useful power of two. Each row composes the previous jump with itself. Zero
-steps returns the vertex. Negative steps, an unknown vertex or a jump past
+[Ancestors.swift](Sources/Explore/Ancestors.swift) records each child's
+parent and depth in a single downward pass. It stores one row for each
+useful power of two. Each row composes the previous jump with itself.
+To find a common ancestor, first lift the deeper vertex until the two
+depths match. If the vertices now coincide, return that vertex. Otherwise,
+take the largest jumps that keep the two
+vertices distinct. Their next parent is the answer. This works for any
+topological order and requires no subtree intervals.
+
+A zero-step jump returns the vertex. Negative steps, an unknown vertex or a jump past
 the root return `nil`. An index prepared on a branch stops at that branch's root.
 
 ## What should become public?
@@ -151,5 +188,5 @@ simple undirected graphs on five vertices. Exactly 625 of the 5,120
 attempts succeed. An independent all-pairs distance matrix verifies subtree
 membership, heights, depths, sums, common ancestors and pair distances.
 A 4,097-vertex chain crosses a power-of-two boundary in the jump table.
-Additional checks cover a subtree index, missing roots, empty and singleton
+Additional checks cover a forward-only binary tree, a subtree index, missing roots, empty and singleton
 graphs, wrong orientations, parallel edges, loops and disconnected inputs.

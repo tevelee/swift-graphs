@@ -1,30 +1,42 @@
 import Graphs
 
-// Query the same rooted tree many times. Table row i jumps 2^i edges toward the root.
-struct AncestorIndex<Base: IncidenceGraph> where Base.VertexDescriptor: Hashable {
-    typealias V = Base.VertexDescriptor
-    private let tree: RootedTree<Base>
-    private let ranks: [V: Int]
-    private let vertices: [V]
+// Row i jumps 2^i edges toward the root. Queries only retain the tables.
+struct AncestorIndex<Vertex: Hashable> {
+    private let ranks: [Vertex: Int]
+    private let vertices: [Vertex]
+    private let depths: [Int]
     private let jumps: [[Int]]
-    fileprivate init(_ t: RootedTree<Base>) {
-        let vs = Array(t.vertices())
-        let index = Dictionary(uniqueKeysWithValues: vs.enumerated().map { ($1, $0) })
-        var rows = [vs.map { index[t.parent(of: $0) ?? t.root]! }]
-        let height = vs.map { t.depth(of: $0)! }.max()!
+
+    fileprivate init<T: Tree>(_ tree: T) where T.VertexDescriptor == Vertex {
+        let order = Array(tree.topologicalOrder)
+        let index = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        var depth = Array(repeating: 0, count: order.count)
+        var parents = Array(order.indices)
+        for (i, vertex) in order.enumerated() {
+            for child in tree.successors(of: vertex) {
+                let j = index[child]!
+                parents[j] = i
+                depth[j] = depth[i] + 1
+            }
+        }
+
+        // The root points to itself internally. Public jumps check the actual depth.
+        var rows = [parents]
+        let height = depth.max()!
         var span = 1
         while span <= height / 2 {
             let previous = rows.last!
             rows.append(previous.map { previous[$0] })
             span *= 2
         }
-        tree = t
-        vertices = vs
+        vertices = order
         ranks = index
+        depths = depth
         jumps = rows
     }
-    func ancestor(of v: V, steps: Int) -> V? {
-        guard var i = ranks[v], steps >= 0, steps <= tree.depth(of: v)! else { return nil }
+
+    private func lift(_ rank: Int, by steps: Int) -> Int {
+        var i = rank
         var k = steps
         var bit = 0
         while k != 0 {
@@ -32,22 +44,39 @@ struct AncestorIndex<Base: IncidenceGraph> where Base.VertexDescriptor: Hashable
             k >>= 1
             bit += 1
         }
-        return vertices[i]
+        return i
     }
-    func lowestCommonAncestor(of u: V, and v: V) -> V? {
-        guard var a = ranks[u], ranks[v] != nil else { return nil }
-        if u == v || tree.isAncestor(u, of: v) { return u }
-        for row in jumps.reversed() {
-            let candidate = vertices[row[a]]
-            if candidate != v && !tree.isAncestor(candidate, of: v) { a = row[a] }
+
+    func parent(of v: Vertex) -> Vertex? { ancestor(of: v, steps: 1) }
+
+    func ancestor(of v: Vertex, steps: Int) -> Vertex? {
+        guard let i = ranks[v], steps >= 0, steps <= depths[i] else { return nil }
+        return vertices[lift(i, by: steps)]
+    }
+
+    private func commonRank(_ u: Int, _ v: Int) -> Int {
+        let level = min(depths[u], depths[v])
+        var a = lift(u, by: depths[u] - level)
+        var b = lift(v, by: depths[v] - level)
+        if a == b { return a }
+        for row in jumps.reversed() where row[a] != row[b] {
+            a = row[a]
+            b = row[b]
         }
-        return vertices[jumps[0][a]]
+        return jumps[0][a]
     }
-    func distance(from a: V, to b: V) -> Int? {
-        guard let common = lowestCommonAncestor(of: a, and: b) else { return nil }
-        return tree.depth(of: a)! + tree.depth(of: b)! - 2 * tree.depth(of: common)!
+
+    func lowestCommonAncestor(of u: Vertex, and v: Vertex) -> Vertex? {
+        guard let a = ranks[u], let b = ranks[v] else { return nil }
+        return vertices[commonRank(a, b)]
+    }
+
+    func distance(from u: Vertex, to v: Vertex) -> Int? {
+        guard let a = ranks[u], let b = ranks[v] else { return nil }
+        return depths[a] + depths[b] - 2 * depths[commonRank(a, b)]
     }
 }
-extension RootedTree {
-    func ancestorIndex() -> AncestorIndex<Base> { AncestorIndex(self) }
+
+extension Tree where VertexDescriptor: Hashable {
+    func ancestorIndex() -> AncestorIndex<VertexDescriptor> { AncestorIndex(self) }
 }

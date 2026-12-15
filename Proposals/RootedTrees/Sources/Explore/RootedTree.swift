@@ -1,6 +1,6 @@
 import Graphs
 
-struct RootedTree<Base: IncidenceGraph>: Tree where Base.VertexDescriptor: Hashable {
+struct RootedTree<Base: IncidenceGraph>: Tree, BidirectionalGraph where Base.VertexDescriptor: Hashable {
     typealias VertexDescriptor = Base.VertexDescriptor
     typealias EdgeDescriptor = Base.EdgeDescriptor
     typealias V = VertexDescriptor
@@ -109,12 +109,12 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     func rooted(at root: VertexDescriptor) -> RootedTree<Self>? { RootedTree(self, at: root) }
 }
 
-extension RootedTree {
-    // Children precede their parent in reverse preorder.
-    func heights() -> [V: Int] {
-        var result = [V: Int]()
-        for v in vertices().reversed() {
-            result[v] = children(of: v).reduce(0) { max($0, result[$1]! + 1) }
+extension Tree where VertexDescriptor: Hashable {
+    // All children precede their parent in any reversed topological order.
+    func heights() -> [VertexDescriptor: Int] {
+        var result = [VertexDescriptor: Int]()
+        for v in topologicalOrder.reversed() {
+            result[v] = successors(of: v).reduce(0) { max($0, result[$1]! + 1) }
         }
         return result
     }

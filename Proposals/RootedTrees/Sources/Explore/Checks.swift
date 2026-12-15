@@ -31,6 +31,7 @@ func checkTrees() {
             let heights = tree.heights()
             for u in ids {
                 let sub = tree.subtree(rootedAt: u)!
+                precondition(index.parent(of: u) == tree.parent(of: u))
                 let expected = ids.filter { v in distances[root][v] == distances[root][u] + distances[u][v] }
                 precondition(Set(sub.vertices()) == Set(expected) && sub.parent(of: u) == nil)
                 precondition(sums[u] == distances[u].reduce(0, +))
@@ -89,4 +90,31 @@ func checkOrientation() {
     let single = WeightedGraph<Int, Int>(vertices: [1]) {}
     precondition(single.undirected().rooted(at: 1)?.distanceSums()[1] == 0)
     print("Verified directed roots, subtree boundaries, loops, parallel edges and isolates")
+}
+
+// Breadth-first numbering supplies an order without exposing incoming edges.
+private struct BinaryTree: Tree {
+    typealias VertexDescriptor = Int
+    typealias EdgeDescriptor = Int
+    let root = 1
+    let vertexCount = 7
+    var topologicalOrder: ClosedRange<Int> { 1 ... vertexCount }
+    func vertices() -> ClosedRange<Int> { topologicalOrder }
+    func outgoingEdges(of v: Int) -> [Int] { v <= vertexCount / 2 ? [2 * v, 2 * v + 1] : [] }
+    func outDegree(of v: Int) -> Int { outgoingEdges(of: v).count }
+    func source(of edge: Int) -> Int? { edge / 2 }
+    func destination(of edge: Int) -> Int? { edge }
+}
+
+func checkForwardOnlyTree() {
+    let tree = BinaryTree()
+    let index = tree.ancestorIndex()
+    precondition(tree.heights() == [1: 2, 2: 1, 3: 1, 4: 0, 5: 0, 6: 0, 7: 0])
+    precondition(index.parent(of: tree.root) == nil && index.parent(of: 7) == 3)
+    precondition(index.ancestor(of: 7, steps: 2) == tree.root)
+    precondition(index.lowestCommonAncestor(of: 4, and: 5) == 2)
+    precondition(index.lowestCommonAncestor(of: 5, and: 6) == tree.root)
+    precondition(index.distance(from: 4, to: 7) == 4)
+    precondition(index.distance(from: 0, to: 7) == nil && index.ancestor(of: 4, steps: -1) == nil)
+    print("Verified heights and indexed parent queries on a forward-only tree")
 }
