@@ -194,7 +194,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 
 - ``DAGView``
 
-### Subgraphs
+### Subgraph views
 
 - <doc:Subgraphs>
 - ``InducedSubgraph``
