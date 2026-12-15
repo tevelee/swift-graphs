@@ -78,10 +78,11 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> [Graph.VertexDescriptor] {
+            let cancellation = GraphCancellation(Graph.self)
             let vertices = Array(graph.vertices())
             var neighbors: [Graph.VertexDescriptor: OrderedSet<Graph.VertexDescriptor>] = [:]
             for vertex in vertices {
-                guard !graph.hasRunOut else { return [] }
+                guard !cancellation.hasRunOut else { return [] }
                 var adjacent = graph.weakNeighbors(of: vertex)
                 adjacent.remove(vertex)
                 neighbors[vertex] = adjacent
@@ -91,31 +92,33 @@
             var ordering: [Graph.VertexDescriptor] = []
             for root in vertices {
                 while visited[root] == nil {
-                    guard !graph.hasRunOut else { return [] }
+                    guard !cancellation.hasRunOut else { return [] }
                     var found = SparsePropertyMap<Graph.VertexDescriptor, Int>()
                     var start = root
                     breadthFirstDistances(
                         fromAnyOf: CollectionOfOne(root),
                         storingIn: &found,
-                        neighbors: { neighbors[$0, default: []] },
-                        isCancelled: { graph.hasRunOut },
+                        entries: { neighbors[$0, default: []] },
+                        project: { $0 },
+                        cancellation: cancellation,
                         allowingStep: { _, next in visited[next] == nil },
                         onExamination: { vertex in
                             if neighbors[vertex, default: []].count < neighbors[start, default: []].count { start = vertex }
                         }
                     )
 
-                    guard !graph.hasRunOut else { return [] }
+                    guard !cancellation.hasRunOut else { return [] }
                     observation?.receive(.componentStarted(start))
                     breadthFirstDistances(
                         fromAnyOf: CollectionOfOne(start),
                         storingIn: &visited,
-                        neighbors: { vertex in
+                        entries: { vertex in
                             neighbors[vertex, default: []].sorted {
                                 neighbors[$0, default: []].count < neighbors[$1, default: []].count
                             }
                         },
-                        isCancelled: { graph.hasRunOut },
+                        project: { $0 },
+                        cancellation: cancellation,
                         onDiscovery: { vertex, _ in
                             observation?.receive(.vertexEnqueued(vertex: vertex, degree: neighbors[vertex, default: []].count))
                         },

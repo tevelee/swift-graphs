@@ -84,6 +84,19 @@
             self.weight = weight
         }
 
+        // Keep this witness concrete so the client can specialize the relaxation loop.
+        /// Reconstructs one route after checking for reachable negative cycles.
+        @inlinable
+        public func shortestPath(
+            from source: Graph.VertexDescriptor,
+            to destination: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+            shortestPaths(from: source, in: graph, observation: observation)
+                .path(to: destination, in: graph)
+        }
+
         /// Computes shortest paths from a single source to all reachable vertices using Bellman-Ford.
         ///
         /// - Parameters:

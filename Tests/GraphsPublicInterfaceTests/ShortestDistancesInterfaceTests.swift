@@ -35,6 +35,36 @@ struct ShortestDistancesInterfaceTests {
         #expect(graph.unweightedDistance(from: 4, to: 6, using: OneHopSearch()) == nil)
     }
 
+    @Test func cancelledDistanceScanStopsBeforeResolvingTheNextDestination() async {
+        final class Routes: IncidenceGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            var lookups = 0
+
+            func outgoingEdges(of vertex: Int) -> some Sequence<Int> {
+                (vertex == 0 ? [1, 2] : []).lazy.map { edge in
+                    if edge == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                    return edge
+                }
+            }
+
+            func destination(of edge: Int) -> Int? {
+                lookups += 1
+                return edge
+            }
+
+            func source(of edge: Int) -> Int? { 0 }
+            func outDegree(of vertex: Int) -> Int { vertex == 0 ? 2 : 0 }
+        }
+
+        let lookups = await Task {
+            let graph = Routes()
+            _ = try? graph.withTaskCancellation { $0.unweightedDistance(from: 0, to: 2) }
+            return graph.lookups
+        }.value
+        #expect(lookups == 1)
+    }
+
     @Test func pointQueryRecordsOnlyVerticesDiscoveredBeforeItStops() {
         let routes = InlineGraph(edges: [(0, 1), (1, 2)])
         var distances = DictionaryPropertyMap<Int, Int?>(defaultValue: nil)

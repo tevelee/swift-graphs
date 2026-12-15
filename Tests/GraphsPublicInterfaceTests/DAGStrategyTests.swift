@@ -22,6 +22,23 @@ import Testing
         #expect(graph.shortestPath(from: 2, to: 2, using: strategy)?.vertices == [2])
     }
 
+    @Test func longestPathExaminesOnlyEdgesOnRoutesToTheGoal() {
+        let graph = WeightedGraph<Int, Int> {
+            (0, 1, -3)
+            (0, 1, 4)
+            (1, 2, -1)
+            (0, 3, 10)
+            (3, 3, 20)
+        }
+        var weights = [Int]()
+        let strategy = DAGPaths<WeightedGraph<Int, Int>, Int>(weight: .value)
+        let observed = strategy.observing(.edgeExamined) { weights.append(graph[$0]) }
+        let path = graph.longestPath(from: 0, to: 2, using: observed)
+        #expect(weights.sorted() == [-3, -1, 4])
+        #expect(path?.edges.map { graph[$0] } == [4, -1])
+        #expect(path?.edges == graph.longestPath(from: 0, to: 2, weight: .value)?.edges)
+    }
+
     @Test func dagOrdersOutOfRangePrefixesWithoutWrapping() {
         let graph = WeightedGraph<Int, Int8> {
             (0, 1, 125)

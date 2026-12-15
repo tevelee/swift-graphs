@@ -64,6 +64,7 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
     public init() {}
 
     /// Colors vertices in traversal order and reports conflicts on the original edges.
+    @inlinable
     public func color(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?,

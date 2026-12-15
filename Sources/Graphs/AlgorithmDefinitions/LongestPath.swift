@@ -13,6 +13,7 @@ public protocol LongestPathAlgorithm<Graph>: AlgorithmObserving {
 
 extension IncidenceGraph {
     /// Finds a longest route with the selected strategy.
+    @inlinable
     public func longestPath(
         from source: VertexDescriptor,
         to destination: VertexDescriptor,

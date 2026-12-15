@@ -55,3 +55,16 @@ import Testing
     }.value
     #expect(examined == [0])
 }
+
+@Test func bipartiteChecksPreserveOriginalEdgesWhenFollowingIncomingIncidences() {
+    var graph = AdjacencyList()
+    let center = graph.addVertex()
+    let leaves = (0 ..< 8).map { _ in graph.addVertex() }
+    let edges = leaves.compactMap { graph.addEdge(from: $0, to: center) }
+    var bfs = [AdjacencyList.EdgeDescriptor]()
+    var dfs = [AdjacencyList.EdgeDescriptor]()
+    #expect(graph.isBipartite(using: .bfs().observing(.edgeExamined) { bfs.append($0) }))
+    #expect(graph.isBipartite(using: .dfs().observing(.edgeExamined) { dfs.append($0) }))
+    #expect(bfs == edges + edges)
+    #expect(dfs == edges.flatMap { [$0, $0] })
+}

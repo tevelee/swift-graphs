@@ -17,9 +17,11 @@
         public let weight: CostDefinition<G, Weight>
 
         /// Creates a strategy that can minimize or maximize the same cost.
+        @inlinable
         public init(weight: CostDefinition<G, Weight>) { self.weight = weight }
 
         /// Finds a minimum-cost route.
+        @inlinable
         public func shortestPath(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
@@ -30,6 +32,7 @@
         }
 
         /// Finds a maximum-cost route.
+        @inlinable
         public func longestPath(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
@@ -39,7 +42,8 @@
             path(from: source, to: destination, in: graph, observation: observation, preferring: { $0 > $1 })
         }
 
-        private func path(
+        @inlinable
+        func path(
             from source: G.VertexDescriptor,
             to destination: G.VertexDescriptor,
             in graph: G,
@@ -58,6 +62,7 @@
 
     extension ShortestPathAlgorithm {
         /// Minimizes signed edge costs on an acyclic route region.
+        @inlinable
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
     }
@@ -65,6 +70,7 @@
     extension LongestPathAlgorithm {
         /// Maximizes signed edge costs on an acyclic route region.
         @_disfavoredOverload
+        @inlinable
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
     }
