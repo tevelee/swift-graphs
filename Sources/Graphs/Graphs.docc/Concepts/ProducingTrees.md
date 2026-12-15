@@ -35,13 +35,14 @@ road edges works on the edges of a branch. Keep the underlying topology stable.
 | Starting point | Operation | What the tree covers |
 | --- | --- | --- |
 | A source and a search policy | `graph.searchTree(from: s, using: .bfs())` or `.dfs()` | Discovered vertices, including the frontier |
+| A weighted search | `graph.searchTree(from: s, using: .dijkstra(weight: .value))` | Settled vertices with a final parent, even under a budget |
 | A complete single-source result | `saved.bound(to: graph).predecessorTree()` | One chosen route to each reachable vertex |
 | A graph expected to be a tree | `graph.rooted(at: s)` | The whole graph, if valid with that root |
 | A graph expected to be a forest | `graph.rootedForest()` | One tree per component, including isolates |
 | A known hierarchy | `tree.indexed(throughDepth: 3)` | The first four levels |
 
-All these operations work with the core library. The algorithm used to select
-edges may require an additional trait. All the indexed trees use hashable
+Core provides tree construction, BFS and DFS. Weighted search strategies
+require Pathfinding. All the indexed trees use hashable
 vertices. The search and predecessor operations also require equatable edge
 descriptors to distinguish a chosen edge from a rejected parallel edge.
 
@@ -78,6 +79,55 @@ boundary when a vertex finishes. With `.withinDepth(2, revisiting: .whenShallowe
 a vertex may later acquire a different parent. The tree uses the last accepted
 parent and orders siblings by first discovery. Observers still see every visit.
 Repeated discoveries spend the configured budget.
+
+## Keep only final weighted routes
+
+The museum is nine minutes from home by direct bus. Changing at the park
+cuts the trip to three minutes. When can the tree commit to a route?
+
+```text
+Home ─────9─────► Museum
+  │                 ▲
+  1                 2
+  ▼                 │
+ Park ──────────────┘
+  │
+  5
+  ▼
+Harbor
+```
+
+Run `swift run SettledTree` with the default traits.
+
+@Snippet(path: "Graphs/Snippets/SettledTree")
+
+The first call expands Home and Park. The search has improved the museum’s
+cost to three, but the museum is still waiting in the priority queue. Only
+Home and Park have settled. The second call bounds cost instead of work.
+The museum settles within the limit. The harbor would cost six, so it stays
+outside the tree.
+
+| Strategy | What fixes a vertex’s parent? |
+| --- | --- |
+| `.bfs()` | First discovery, including the unexpanded frontier |
+| `.dfs()` | Accepted discovery, updated if a shallower route reopens the vertex |
+| `.dijkstra(weight:)` and `.uniformCostSearch(weight:)` | Settlement at the final cost |
+| `.dial(maximumEdgeWeight:weight:)` and `.zeroOneBFS(weight:)` | Settlement from the buckets or deque |
+
+Siblings in a weighted search tree follow settlement order. The tree itself
+iterates in preorder. Equal-cost alternatives can lead to different choices of
+parent between strategies. Each reachable vertex in the tree has just one
+chosen route. To query distances as well, save the source row instead.
+
+### Supply a settling strategy
+
+A custom single-source strategy can adopt ``SearchTreeAlgorithm`` and reuse
+its default implementation if the search returns a ``SettledSearch`` on the
+same graph with equatable edges. Emit the source first with no predecessor.
+Emit each other vertex once, after its parent, with its final incoming edge.
+The implementation consumes the visits once and requires no vertex list.
+A search that yields tentative visits or reopens settled vertices cannot rely
+on this contract.
 
 ## Reuse a shortest-path result
 
@@ -125,7 +175,7 @@ invalidates the forest. An empty graph gives an empty array.
 
 | Operation | Expected work | Additional storage |
 | --- | --- | --- |
-| Search tree | Search plus linear work in discoveries | Linear in discovered vertices, plus search state |
+| Search tree | Search plus linear work in discoveries or settlements | Linear in included vertices, plus search state |
 | Saved predecessor tree | Linear in listed vertices | Linear in reachable vertices |
 | Rooted forest | Linear in vertices and edges | Linear in vertices |
 
