@@ -19,13 +19,13 @@ PropertyTesting/check-traits
 
 Without `--enable-all-traits` the trait-gated suites compile out and only the remaining suites run. `PROPERTY_ITERATIONS` sets the number of inputs for each property. The default is 100. `EXHAUSTIVE=full` raises the size bound of the bounded-exhaustive checks.
 
-The [property workflow](../.github/workflows/properties.yml) sets the standard budget to 2,000 and runs the larger exhaustive checks nightly and on demand. It also runs the test suite with no traits and with each independent trait alone. Pull requests that change the manifests, trait script, launcher, launcher test or workflow run the launcher test and trait checks. The script reads SwiftPM’s manifest and continues after failures, printing each failing command. Together with the full package run, the minimal and single-trait configurations exercise every on/off combination of each pair of independent traits. They do not exhaust higher-order combinations.
+The [property workflow](../.github/workflows/properties.yml) sets the standard budget to 2,000 and runs the larger exhaustive checks nightly and on demand. It also runs the test suite with no traits and with each feature trait and its required dependencies. Pull requests that change the manifests, trait script, launcher, launcher test or workflow run the launcher test and trait checks. The script reads SwiftPM’s manifest and continues after failures, printing each failing command. Together with the full package run, the minimal and single-trait configurations exercise every on/off combination of each pair of independent traits. They do not exhaust higher-order combinations.
 
 See [additional discovery techniques](Discovery.md) for result laws, event reconstruction, client configurations and external solvers.
 
 ## Reproduce a trait job
 
-CI distributes the minimal configuration and the alphabetically sorted independent traits across four parallel jobs in round-robin order. For example, `PropertyTesting/check-traits 2 4` runs the second job’s configurations. Omit both numbers to run the whole sweep. Each job reports elapsed time per configuration and has its own SwiftPM build cache. The all-traits property suite runs independently with a separate cache.
+CI distributes the minimal configuration and the alphabetically sorted feature traits across four parallel jobs in round-robin order. For example, `PropertyTesting/check-traits 2 4` runs the second job’s configurations. Omit both numbers to run the whole sweep. Each job reports elapsed time per configuration and has its own SwiftPM build cache. The all-traits property suite runs independently with a separate cache.
 
 ## Reproduce a failure
 

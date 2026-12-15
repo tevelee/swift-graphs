@@ -12,7 +12,7 @@ cat > "$fixture/swift" <<'STUB'
 #!/bin/sh
 case "$1" in
     package)
-        echo '{"traits":[{"name":"C","enabledTraits":[]},{"name":"Full","enabledTraits":["A","B","C","D"]},{"name":"A","enabledTraits":[]},{"name":"default","enabledTraits":[]},{"name":"B","enabledTraits":[]},{"name":"D","enabledTraits":[]}]}'
+        echo '{"traits":[{"name":"C","enabledTraits":[]},{"name":"Full","enabledTraits":["A","B","C","D"]},{"name":"A","enabledTraits":[]},{"name":"default","enabledTraits":[]},{"name":"B","enabledTraits":[]},{"name":"D","enabledTraits":["A"]}]}'
         ;;
     test)
         [ "${GRAPHS_PROPERTY_TESTS:-}" = 1 ] || exit 1
