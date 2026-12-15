@@ -13,6 +13,20 @@ struct TreeStorage<Vertex: Hashable, Edge> {
     var nodes: [Node]
     var edges: [Edge] = []
 
+    // A selected tree can omit a parallel edge with the same endpoints.
+    // Whole-tree indexing needs no additional constraint on Edge.
+    var matches: (@Sendable (Edge, Edge) -> Bool)?
+
+    mutating func append(_ vertex: Vertex, via edge: Edge, to parent: Int) {
+        let position = order.count
+        let depth = nodes[parent].depth + 1
+        nodes[parent].children.append(edge)
+        edges.append(edge)
+        positions[vertex] = position
+        order.append(vertex)
+        nodes.append(.init(parent: parent, depth: depth, end: position + 1))
+    }
+
     init(root: Vertex) {
         positions = [root: 0]
         order = [root]
@@ -25,32 +39,40 @@ extension TreeStorage: Sendable where Vertex: Sendable, Edge: Sendable {}
 
 extension RootedTree {
     init(indexing graph: Base, from root: VertexDescriptor, throughDepth limit: UInt?) {
-        var storage = TreeStorage<VertexDescriptor, EdgeDescriptor>(root: root)
         var forest = DepthFirstSearch<Base>.Forest(graph: graph, observation: nil)
         _ = forest.startTree(at: root)
-        var active: [Int] = []
+        self.init(base: graph, root: root) {
+            let step = forest.advance(allowing: { _, _, _ in true })
+            if case .discovered(_, _, let depth) = step, depth == limit { forest.pruneCurrentVertex() }
+            return step
+        }
+    }
+
+    // Consume a single DFS tree. A forest can share its visit table across roots.
+    init(
+        base: Base,
+        root: VertexDescriptor,
+        matches: (@Sendable (EdgeDescriptor, EdgeDescriptor) -> Bool)? = nil,
+        next: () -> DepthFirstSearch<Base>.Forest.Step?
+    ) {
+        var storage = TreeStorage<VertexDescriptor, EdgeDescriptor>(root: root)
+        storage.matches = matches
+        var current = 0
         let cancellation = GraphCancellation(Base.self)
-        while !cancellation.hasRunOut, let step = forest.advance(allowing: { _, _, _ in true }) {
+        while !cancellation.hasRunOut, let step = next() {
             switch step {
-                case .discovered(let vertex, let edge, let depth):
+                case .discovered(let vertex, let edge, _):
                     if let edge {
-                        let parent = active[active.count - 1]
-                        let position = storage.order.count
-                        storage.nodes[parent].children.append(edge)
-                        storage.edges.append(edge)
-                        storage.positions[vertex] = position
-                        storage.order.append(vertex)
-                        storage.nodes.append(.init(parent: parent, depth: Int(depth), end: position + 1))
+                        storage.append(vertex, via: edge, to: current)
+                        current = storage.order.count - 1
                     }
-                    active.append(storage.order.count - 1)
-                    if depth == limit { forest.pruneCurrentVertex() }
                 case .finished:
-                    storage.nodes[active.removeLast()].end = storage.order.count
+                    storage.nodes[current].end = storage.order.count
+                    current = storage.nodes[current].parent
             }
         }
-        // Keep the result structurally sound even inside a cancelled closure.
-        // withTaskCancellation discards this result when the closure returns.
+        // Keep cancelled indexing structurally sound until withTaskCancellation returns.
         if cancellation.hasRunOut { storage = TreeStorage(root: root) }
-        self.init(base: graph, storage: storage, bounds: storage.order.indices)
+        self.init(base: base, storage: storage, bounds: storage.order.indices)
     }
 }

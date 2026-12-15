@@ -182,7 +182,9 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 
 ### Tree Queries
 
+- <doc:ProducingTrees>
 - <doc:RootedTrees>
+- ``SearchTreeAlgorithm``
 - ``RootedTree``
 - ``AncestorIndex``
 

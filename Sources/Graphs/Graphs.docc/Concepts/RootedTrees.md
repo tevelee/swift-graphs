@@ -23,6 +23,9 @@ The numbers are cable lengths. Run `swift run TreeDistances` to compute both ans
 
 ## Choose a starting point
 
+To select parents during a search, index saved shortest paths or keep
+disconnected components, see <doc:ProducingTrees>.
+
 | Starting point | Operation | What it establishes |
 | --- | --- | --- |
 | A listed graph that may contain cycles or disconnected components | `graph.rooted(at: root)` | Checks the entire graph and returns an optional ``RootedTree`` |

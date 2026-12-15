@@ -119,6 +119,10 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Reachable set**. The **vertices** accessible from a source by following allowed outgoing **edges**, including the source itself. With several sources, the result is the union of their reachable sets.
 
+**Search tree**. A **rooted tree** with one chosen parent edge per discovered non-root vertex. It can include frontier vertices that a search has yet to expand.
+
+**Predecessor tree**. The chosen **paths** from one source to reachable vertices. A single-source shortest-path result chooses one incoming edge per reachable non-root vertex even when other routes tie.
+
 **Tree edge**. An **edge** used to reach a child **vertex** from its parent in a search tree. In a **DFS forest**, the edge that first discovers a non-root vertex is its tree edge.
 
 **Traversal depth**. The number of **edges** from the root to a **vertex** in the current search tree. A depth-first search can reach a vertex by a longer route even when a shorter **path** exists.
