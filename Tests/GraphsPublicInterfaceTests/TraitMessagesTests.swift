@@ -233,7 +233,6 @@ private func graphTypes() {
     _ = WheelGraph(n: 3)
     _ = LadderGraph(n: 3)
     _ = HypercubeGraph(dimension: 3)
-    _ = PetersonGraph()
     _ = PetersenGraph()
 }
 

@@ -19,7 +19,7 @@ extension FamilyQuery {
                 guard let right else { throw ProbeError.invalidInput }
                 return observe(CompleteBipartiteGraph(m: size, n: right))
             case .hypercube: return observe(HypercubeGraph(dimension: size))
-            case .petersen: return observe(PetersonGraph())
+            case .petersen: return observe(PetersenGraph())
         }
     }
 

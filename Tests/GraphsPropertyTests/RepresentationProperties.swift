@@ -262,7 +262,7 @@ struct RepresentationProperties {
             let inner = [(5, 7), (7, 9), (9, 6), (6, 8), (8, 5)]
             let spokes = (0 ..< 5).map { ($0, $0 + 5) }
             let petersen = (outer + inner + spokes).flatMap { [$0, ($0.1, $0.0)] }
-            check(PetersonGraph(), "PetersonGraph", vertices: 0 ..< 10, arcs: petersen)
+            check(PetersenGraph(), "PetersenGraph", vertices: 0 ..< 10, arcs: petersen)
         }
     }
 #endif

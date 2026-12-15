@@ -424,22 +424,22 @@
         }
     }
 
-    // MARK: - PetersonGraph Tests
+    // MARK: - PetersenGraph Tests
 
-    struct PetersonGraphTests {
+    struct PetersenGraphTests {
         @Test func vertexCount() {
-            let g = PetersonGraph()
+            let g = PetersenGraph()
             #expect(g.vertexCount == 10)
         }
 
         @Test func edgeCount() {
-            let g = PetersonGraph()
+            let g = PetersenGraph()
             // 15 undirected edges × 2 directions = 30 directed edges
             #expect(g.edgeCount == 30)
         }
 
         @Test func allVerticesHaveDegree3() {
-            let g = PetersonGraph()
+            let g = PetersenGraph()
             for v in 0 ..< 10 {
                 #expect(g.outDegree(of: v) == 3)
                 #expect(g.inDegree(of: v) == 3)
@@ -447,7 +447,7 @@
         }
 
         @Test func outerCycleEdgesPresent() {
-            let g = PetersonGraph()
+            let g = PetersenGraph()
             // Outer cycle: 0-1-2-3-4-0
             #expect(g.edge(from: 0, to: 1) != nil)
             #expect(g.edge(from: 1, to: 2) != nil)
@@ -457,7 +457,7 @@
         }
 
         @Test func innerPentagramEdgesPresent() {
-            let g = PetersonGraph()
+            let g = PetersenGraph()
             // Inner pentagram: 5-7-9-6-8-5
             #expect(g.edge(from: 5, to: 7) != nil)
             #expect(g.edge(from: 7, to: 9) != nil)
@@ -467,7 +467,7 @@
         }
 
         @Test func spokeEdgesPresent() {
-            let g = PetersonGraph()
+            let g = PetersenGraph()
             // Spokes: 0-5, 1-6, 2-7, 3-8, 4-9
             for i in 0 ..< 5 {
                 #expect(g.edge(from: i, to: i + 5) != nil)
@@ -476,7 +476,7 @@
         }
 
         @Test func nonEdgesAbsent() {
-            let g = PetersonGraph()
+            let g = PetersenGraph()
             // Outer cycle non-adjacencies
             #expect(g.edge(from: 0, to: 2) == nil)
             #expect(g.edge(from: 0, to: 3) == nil)
@@ -485,13 +485,13 @@
         }
 
         @Test func edgeListHasCorrectCount() {
-            let g = PetersonGraph()
+            let g = PetersenGraph()
             let counted = Array(g.edges()).count
             #expect(counted == 30)
         }
 
         @Test func adjacentVerticesCount() {
-            let g = PetersonGraph()
+            let g = PetersenGraph()
             for v in 0 ..< 10 {
                 let adj = Array(g.adjacentVertices(of: v))
                 #expect(adj.count == 3)
