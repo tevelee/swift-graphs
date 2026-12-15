@@ -1,10 +1,3 @@
-/// The minimum-cost flow strategy, spelled consistently with the graph operation.
-public typealias MinimumCostFlowAlgorithm = MinCostFlowAlgorithm
-
-/// The flow, cost and per-edge assignments of a minimum-cost flow strategy.
-public typealias MinimumCostFlowResult<Vertex: Hashable, Edge: Hashable, Value: AdditiveArithmetic & Comparable> =
-    MinCostFlowResult<Vertex, Edge, Value>
-
 /// A protocol for minimum cost flow algorithms.
 ///
 /// Minimum cost flow finds a flow from source to sink that minimizes the total cost,
@@ -16,7 +9,7 @@ public typealias MinimumCostFlowResult<Vertex: Hashable, Edge: Hashable, Value: 
 /// - Route traffic or goods through a network as cheaply as possible
 /// - Solve assignment and transportation problems
 /// - Find minimum cost maximum flow
-public protocol MinCostFlowAlgorithm<Graph, Value>: AlgorithmObserving {
+public protocol MinimumCostFlowAlgorithm<Graph, Value>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: IncidenceGraph & EdgeListGraph & VertexListGraph
     where Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable
@@ -40,11 +33,11 @@ public protocol MinCostFlowAlgorithm<Graph, Value>: AlgorithmObserving {
         demand: Value?,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> MinCostFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value>
+    ) -> MinimumCostFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value>
 }
 
 /// Result of a minimum cost flow computation.
-public struct MinCostFlowResult<Vertex: Hashable, Edge: Hashable, Value: AdditiveArithmetic & Comparable> {
+public struct MinimumCostFlowResult<Vertex: Hashable, Edge: Hashable, Value: AdditiveArithmetic & Comparable> {
     /// The total amount of flow achieved from source to sink.
     public let flowValue: Value
 
@@ -78,9 +71,9 @@ public struct MinCostFlowResult<Vertex: Hashable, Edge: Hashable, Value: Additiv
     }
 }
 
-extension MinCostFlowResult: Sendable where Vertex: Sendable, Edge: Sendable, Value: Sendable {}
+extension MinimumCostFlowResult: Sendable where Vertex: Sendable, Edge: Sendable, Value: Sendable {}
 
-extension ObservedAlgorithm: MinCostFlowAlgorithm where Base: MinCostFlowAlgorithm {
+extension ObservedAlgorithm: MinimumCostFlowAlgorithm where Base: MinimumCostFlowAlgorithm {
     public typealias Graph = Base.Graph
     public typealias Value = Base.Value
 
@@ -91,7 +84,7 @@ extension ObservedAlgorithm: MinCostFlowAlgorithm where Base: MinCostFlowAlgorit
         demand: Base.Value?,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Base.Event>?
-    ) -> MinCostFlowResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Value> {
+    ) -> MinimumCostFlowResult<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor, Base.Value> {
         withObservation(observation) { base, combined in
             base.minimumCostFlow(
                 from: source,
@@ -118,8 +111,8 @@ extension IncidenceGraph {
         from source: VertexDescriptor,
         to sink: VertexDescriptor,
         demand: Value? = nil,
-        using algorithm: some MinCostFlowAlgorithm<Self, Value>
-    ) -> MinCostFlowResult<VertexDescriptor, EdgeDescriptor, Value> {
+        using algorithm: some MinimumCostFlowAlgorithm<Self, Value>
+    ) -> MinimumCostFlowResult<VertexDescriptor, EdgeDescriptor, Value> {
         algorithm.minimumCostFlow(from: source, to: sink, demand: demand, in: self, observation: nil)
     }
 }
@@ -148,7 +141,7 @@ extension IncidenceGraph {
             capacity: CostDefinition<Self, Value>,
             unitCost: CostDefinition<Self, Value>,
             demand: Value? = nil
-        ) -> MinCostFlowResult<VertexDescriptor, EdgeDescriptor, Value> {
+        ) -> MinimumCostFlowResult<VertexDescriptor, EdgeDescriptor, Value> {
             minimumCostFlow(
                 from: source,
                 to: sink,
@@ -159,7 +152,7 @@ extension IncidenceGraph {
     }
 #endif
 
-extension MinCostFlowAlgorithm {
+extension MinimumCostFlowAlgorithm {
     /// Computes minimum-cost flow without observing algorithm events.
     @inlinable
     public func minimumCostFlow(
@@ -167,7 +160,7 @@ extension MinCostFlowAlgorithm {
         to sink: Graph.VertexDescriptor,
         demand: Value?,
         in graph: Graph
-    ) -> MinCostFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> {
+    ) -> MinimumCostFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> {
         minimumCostFlow(from: source, to: sink, demand: demand, in: graph, observation: nil)
     }
 }

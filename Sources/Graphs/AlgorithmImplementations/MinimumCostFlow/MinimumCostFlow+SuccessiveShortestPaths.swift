@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    extension MinCostFlowAlgorithm {
+    extension MinimumCostFlowAlgorithm {
         /// Creates a Successive Shortest Paths minimum cost flow algorithm.
         ///
         /// The algorithm finds minimum cost augmenting paths via SPFA and augments along
@@ -26,5 +26,5 @@
         }
     }
 
-    extension SuccessiveShortestPaths: MinCostFlowAlgorithm {}
+    extension SuccessiveShortestPaths: MinimumCostFlowAlgorithm {}
 #endif

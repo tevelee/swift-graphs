@@ -58,7 +58,7 @@
 
         /// Runs Successive Shortest Paths, reports any certificate violation, and returns the result.
         @discardableResult
-        func check(sourceLocation: SourceLocation = #_sourceLocation) -> MinCostFlowResult<Built.Vertex, Built.Edge, Double>? {
+        func check(sourceLocation: SourceLocation = #_sourceLocation) -> MinimumCostFlowResult<Built.Vertex, Built.Edge, Double>? {
             let built = Built(spec)
             let ids = built.edgeIDs
             let costs = costs
@@ -130,7 +130,7 @@
             return problem == nil ? result : nil
         }
 
-        private func problem(_ result: MinCostFlowResult<Built.Vertex, Built.Edge, Double>, _ built: Built) -> String? {
+        private func problem(_ result: MinimumCostFlowResult<Built.Vertex, Built.Edge, Double>, _ built: Built) -> String? {
             guard result.edgeFlows.keys.allSatisfy({ built.edgeIDs[$0] != nil }) else { return "a flow on an edge outside the graph" }
             let flows = spec.arcs.indices.map { result.flow(through: built.edges[$0]) }
             var net = Array(repeating: 0.0, count: spec.vertexCount)

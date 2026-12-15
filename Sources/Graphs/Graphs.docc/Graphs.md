@@ -208,7 +208,7 @@ Swift Graphs includes comprehensive algorithm implementations. See <doc:Algorith
 - ``TraversalResult``
 - ``GraphColoring``
 - ``ConnectedComponentsResult``
-- ``MinCostFlowResult``
+- ``MinimumCostFlowResult``
 - ``PlanarEmbedding``
 - ``PlanarEmbeddingResult``
 - ``PlanarDrawing``
