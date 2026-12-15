@@ -9,7 +9,10 @@ on:
       - "Package*.swift"
       - ".swiftlint.yml"
       - ".swift-format"
+      - ".swiftformat"
+      - ".github/Brewfile"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/lint-autofix.yml"
       - ".github/actions/**"
   # Even documentation-only pushes to a PR can make a previous API report stale.
   pull_request:
@@ -53,7 +56,7 @@ jobs:
               echo "$1=false" >> "$GITHUB_OUTPUT"
             fi
           }
-          changed build '^(Sources/|Tests/|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-format$|\.github/(workflows/ci\.yml$|actions/))'
+          changed build '^(Sources/|Tests/|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
 
@@ -210,5 +213,7 @@ jobs:
         run: actionlint
       - name: swift-format
         run: swift-format lint --strict --recursive Sources Tests
+      - name: SwiftFormat
+        run: swiftformat Sources Tests --lint --reporter github-actions-log
       - name: SwiftLint
         run: swiftlint lint --strict --reporter github-actions-logging

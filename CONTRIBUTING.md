@@ -26,7 +26,7 @@ GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits -Xswiftc -warnings-as-err
 
 On Swift 6.2 and newer, `GRAPHS_PROPERTY_TESTS=1` adds `GraphChecks`, `GraphsPropertyTests` and their test dependency `swift-property-based` for that command. Ordinary builds and tests omit them, even with all traits enabled. CI opts in for the test and coverage jobs. To run just the [property tests](PropertyTesting/README.md), use `Verification/run --runner properties --profile quick`.
 
-CI treats Swift compiler warnings as errors and requires strict swift-format and SwiftLint checks to pass.
+CI treats Swift compiler warnings as errors and requires all [code style checks](#code-style) to pass.
 
 > **Why two commands?** swift-graphs uses Swift Package Manager traits (in `Package@swift-6.2.swift`) to let users opt out of algorithm families they don't need. The default build compiles only the most common ones; `--enable-all-traits` compiles every algorithm family. CI checks both.
 
@@ -47,6 +47,7 @@ CI treats Swift compiler warnings as errors and requires strict swift-format and
    ```bash
    GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits -Xswiftc -warnings-as-errors
    swift-format lint --strict --recursive Sources Tests
+   swiftformat Sources Tests --lint
    swiftlint lint --strict
    ```
 
@@ -101,25 +102,28 @@ swift test --filter findsShortestPathAndFinalCosts
 
 ## Code style
 
-The project enforces style via `.swift-format`. Key rules:
-- 4-space indentation, 160-character line limit
-- All public declarations require `///` doc comments
-- No access level on extension declarations
-- Use early exits (guard statements)
+Install the same tools as CI with `brew bundle install --file .github/Brewfile`. Run the [verification commands](#development-workflow) from the repository root. The lint job checks `Sources` and `Tests` without changing files.
 
-**Format before submitting:**
+- [SwiftLint](.swiftlint.yml) checks Swift idioms and complexity. [Test overrides](Tests/.swiftlint.yml) allow longer test suites.
+- Nick Lockwood’s [SwiftFormat](.swiftformat) checks modifier order, duplicate imports, comment markers and punctuation. The explicit rule list keeps new upstream rules opt-in.
+- Apple’s [swift-format](.swift-format) handles layout, including four-space indentation and wrapping at 160 characters.
+
+Put access modifiers on individual declarations in extensions and prefer early exits with `guard`.
+
+Apply automatic fixes in the same order as the PR workflow, then review the diff and rerun the checks.
 ```bash
+swiftlint lint --fix
+swiftformat Sources Tests
 swift-format format --in-place --recursive Sources Tests
-swift-format lint --strict --recursive Sources Tests  # check
 ```
 
-If `swift-format` is not installed: `brew install swift-format`.
+To run these tools before committing, enable the optional hook with `git config core.hooksPath .githooks`. It skips automatic fixes when you have unstaged edits in `Sources` or `Tests`.
 
 ---
 
 ## Documentation
 
-Every public declaration must have a `///` doc comment — this is enforced by `.swift-format`. Doc comments should describe *what* the type/function does and any important complexity or constraints.
+Every public declaration must have a `///` doc comment. Doc comments should describe *what* the type/function does and any important complexity or constraints.
 
 Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API.
 
