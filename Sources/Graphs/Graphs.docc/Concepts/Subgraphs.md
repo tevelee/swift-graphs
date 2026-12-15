@@ -1,0 +1,183 @@
+# Turn a selection into a subgraph
+
+Keep exploring a route, a neighborhood or a cut with ordinary graph algorithms.
+
+Suppose a route planner returns a path. You might want to find alternatives
+among its stops, inspect only the links it used, or see who gets stranded
+if every other link closes. Each question needs a different subgraph.
+
+## Choose what survives
+
+| Starting point | Operation | Vertices | Edges |
+| --- | --- | --- | --- |
+| A collection of vertices | `induced(by:)` | Selected vertices, including isolates | Every edge with both ends selected |
+| A collection of edges | `induced(byEdges:)` | Endpoints of selected edges | Selected edges |
+| A collection of edges, keeping all vertices | `retainingEdges(_:)` | Every original vertex | Selected edges |
+| A rule on vertices | `filterVertices(where:)` | Vertices passing the rule | Every edge with both ends passing |
+| A rule on incidences | `filterEdges(where:)` | Every original vertex | Incidences passing the rule |
+
+All three selection operations are available in Core. Each returns a view
+with the same descriptors as the input graph. Selections consume their
+input once. You can pass a path's vertices, an algorithm's edges, or a
+sequence that generates descriptors as you iterate.
+
+## A route and its chords
+
+Three trails form a triangle. Walking the two short legs takes two minutes.
+The direct trail takes nine. X has no trails.
+
+```text
+     B
+  1 / \ 1
+   A───C    X
+     9
+```
+
+@Snippet(path: "Graphs/Snippets/RouteSubgraphs")
+
+Run `swift run RouteSubgraphs` with the default traits. The example uses
+Pathfinding for the shortest path and Connectivity to count components.
+
+- **Region.** The shortest path visits C, B and A. Vertex induction retains
+  the direct trail between C and A as a chord. All three links are available
+  to a second search.
+- **Route.** Edge induction keeps only CB and BA. The route itself is a tree.
+  It can be walked backward, even though the path selected the reverse
+  incidence of each stored trail.
+- **Spanning subgraph.** Keeping the original vertices leaves X isolated.
+  The result has two components. This is also the right choice when checking
+  that a proposed set of spanning edges connects every original vertex.
+
+An empty path from A to itself contains one vertex and no edges. Selecting
+its vertices retains A and any self-loops at A. Selecting its edges gives
+an empty graph. Retaining those edges leaves every original vertex isolated.
+
+## Bound a graph with no vertex list
+
+An integer can advance one or two steps. The rule has no last vertex.
+Choose the six vertices in a problem window, or let breadth-first search
+find the vertices within two hops.
+
+@Snippet(path: "Graphs/Snippets/FiniteSelection")
+
+Run `swift run FiniteSelection` to try both choices. The two-hop selection
+includes 0 through 4. Although reaching those five vertices needs only
+four discovery edges, the resulting graph contains seven edges. Induction
+also keeps the other ways of getting from one selected vertex to another.
+
+An ``InducedSubgraph`` always supplies a finite vertex list and an edge
+list, even over a ``LazyIncidenceGraph``. Enumeration of
+the selected vertices needs no outgoing rows. To enumerate edges, each
+selected row must terminate. A predicate filter can restrict an implicit
+graph but cannot by itself tell you which vertices to enumerate.
+
+## Inspect the boundary
+
+The six-vertex window has three outgoing cut edges. These are 4 → 6,
+5 → 6 and 5 → 7. Two edges share a destination. To find the two distinct
+outside vertices, use `Set(outside)` with the preceding example.
+
+Resolve the cut's descriptors on the **immediate base**. The cut edges
+have an endpoint outside the view, so endpoint lookup in the view returns
+`nil`. The two directions answer different questions on a directed graph.
+
+```swift
+let roads = WeightedGraph<String, Int> {
+    ("A", "B", 2)
+    ("B", "A", 5)
+    ("B", "C", 3)
+    ("C", "D", 7)
+}
+let district = roads.induced(by: ["B", "C"])
+let incoming = district.edgesEntering().map { roads[$0] } // [2]
+let outgoing = district.edgesLeaving().map { roads[$0] }  // [5, 7]
+let capacity = outgoing.reduce(0, +)                      // 12
+```
+
+`edgesLeaving()` visits outgoing rows. `edgesEntering()` requires a
+``BidirectionalGraph`` and visits incoming rows. On a symmetric undirected
+graph either operation visits each crossing edge once, from opposite
+directions. Loops never cross. On an edge-induced view, the immediate
+base already retains only the selected edges. To inspect all links
+crossing a route's stops, take the cut of the vertex-induced region on
+the original graph.
+
+## Keep order and identity straight
+
+The first occurrence of each vertex determines its position in
+`vertices()`. For edge induction this is the order in which you first
+encounter endpoints, source before destination. `edges()` scans the
+selected vertices in that order, then their outgoing rows in base order.
+A symmetric edge appears once, in the first orientation encountered.
+A loop contributes two incidences and one edge.
+
+Pass descriptors from the graph on which you make the selection. For a
+base with a vertex list, absent vertices are ignored. This also prevents
+nested selections from bringing back previously hidden vertices.
+For an implicit base without a vertex list, valid vertex descriptors are
+the caller's responsibility. Keep topology and captured predicates stable
+while using a view.
+
+Vertex selection needs hashable vertices. Edge selection additionally
+uses hashable edge descriptors or the identity of an
+``UndirectedIncidenceGraph``. Repeating a selected edge doesn't duplicate it.
+Parallel or reciprocal edges with distinct descriptors remain independent.
+If your representation gives two directed edges equal descriptors, selecting
+that descriptor keeps both occurrences. For individually selectable
+parallel edges, use distinct identifiers such as those in ``KeyedGraph``.
+
+Both incidences of a symmetric undirected edge share a selection.
+If a filter has split a pair, the graph uses directed semantics. Selection
+then distinguishes orientations by descriptor or, for unhashable
+incidences, by identity and source. An induced region that removes every
+split pair can be symmetric again. Use `filterEdges(where:)` when the
+criterion itself should distinguish the two directions of an intact trail.
+
+## Compose with other graph capabilities
+
+The induced view preserves incoming incidence, declared bipartite sides,
+vertex and edge properties, and stored edge values when available. It
+provides endpoint lookup by scanning the selected source's outgoing row.
+A cost defined specifically on the original graph can be used via
+`district.costFromBase(cost)`. The cost still sees the original graph.
+See <doc:PropertiesAndPropertyMaps> for caller-owned property maps.
+
+Removing vertices can turn a tree into a forest. It preserves the
+``DirectedAcyclicGraph`` guarantee. Restricting a
+``TopologicallyOrderedGraph`` skips the absent vertices in the original
+order. It can therefore expose two different orders.
+
+```swift
+let graph = WeightedGraph<Int, Int> {
+    (0, 1, 1)
+    (1, 2, 1)
+    (2, 3, 1)
+}
+if let dag = graph.acyclicView() {
+    let sub = dag.induced(by: [3, 1, 0])
+    print(sub.vertices())                 // [3, 1, 0]
+    print(Array(sub.topologicalOrder))    // [0, 1, 3]
+}
+```
+
+Here `acyclicView()` uses Connectivity. For a base that promises only
+acyclicity, a finite selection by itself provides no particular topological
+order. Use `acyclicView()` on the selection when you need one.
+
+## Account for the work
+
+- **Construction.** For k supplied vertices, selection takes expected O(k)
+  time and space plus up to one scan of a listed base to check membership.
+  It can stop as soon as all vertices are found.
+- **Iteration.** Each query scans the relevant base rows and can inspect
+  hidden incidences. Cuts yield results lazily. Listing all internal edges
+  or counting them scans the selected rows. Counting repeatedly repeats
+  the work. Deduplicating symmetric edges takes space proportional to the
+  number of retained identities.
+- **Symmetry.** A filtered undirected graph can require an additional scan
+  to determine symmetry. For a plain undirected view, expanding k supplied
+  descriptors into both orientations takes expected O(k) time and space.
+  Other representations can require searching destination rows.
+- **Ordering.** Enumerating a restricted topological order can visit the
+  entire original order. Listing the selected vertices directly costs
+  only the size of the selection.

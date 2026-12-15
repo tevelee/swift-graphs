@@ -67,6 +67,11 @@ Both component queries use the Connectivity trait. Checking weak connectivity le
 
 ### Filtering and composing views
 
+When you have a selection of descriptors, use `induced(by:)` for vertices,
+`induced(byEdges:)` for edges and their endpoints, or `retainingEdges(_:)`
+for a spanning subgraph. See <doc:Subgraphs> for how to retain isolates,
+inspect the cut, and enumerate a finite region of a lazy graph.
+
 A graph conforming to ``UndirectedIncidenceGraph`` gives both oriented incidences of an edge the same identity. Memoization, reversal and computed properties preserve that identity. Filter the directed base before calling `undirected()` to select the same roads in both directions. An edge predicate on an already oriented view can select a single direction. Algorithms then follow that view as a directed graph, because ``UndirectedIncidenceGraph/exposesBothIncidences`` is `false` for it.
 
 A symmetric filter lists one representative per stored edge. When a filter keeps only one
