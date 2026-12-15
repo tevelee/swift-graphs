@@ -171,8 +171,9 @@ extension IncidenceGraph {
         breadthFirstDistances(
             fromAnyOf: sources,
             storingIn: &distances,
-            neighbors: { vertex in outgoingEdges(of: vertex).lazy.compactMap { destination(of: $0) } },
-            isCancelled: { hasRunOut },
+            entries: { outgoingEdges(of: $0) },
+            project: { destination(of: $0) },
+            cancellation: GraphCancellation(Self.self),
             allowingStep: allowingStep,
             onDiscovery: onDiscovery,
             onNextLevelEdge: onNextLevelEdge,
@@ -181,15 +182,17 @@ extension IncidenceGraph {
     }
 }
 
-/// A queue shared by graph incidence and precomputed neighbor rows. The caller's
-/// distance map also tracks discoveries and can span several connected components.
+/// Project outgoing edges or precomputed neighbors inside the loop to avoid
+/// allocating a lazy adapter per vertex. The distance map tracks discoveries
+/// and can span several connected components.
 @inlinable
 @discardableResult
-func breadthFirstDistances<Vertex, Neighbors: Sequence<Vertex>, Map: MutablePropertyMap<Vertex, Int?>>(
+func breadthFirstDistances<Vertex, Entries: Sequence, Map: MutablePropertyMap<Vertex, Int?>>(
     fromAnyOf sources: some Sequence<Vertex>,
     storingIn distances: inout Map,
-    neighbors: (Vertex) -> Neighbors,
-    isCancelled: () -> Bool = { false },
+    entries: (Vertex) -> Entries,
+    project: (Entries.Element) -> Vertex?,
+    cancellation: GraphCancellation,
     allowingStep: (Vertex, Vertex) -> Bool = { _, _ in true },
     onDiscovery: (Vertex, Int) -> Void = { _, _ in },
     onExamination: (Vertex) -> Void = { _ in },
@@ -198,18 +201,20 @@ func breadthFirstDistances<Vertex, Neighbors: Sequence<Vertex>, Map: MutableProp
 ) -> Int? {
     var frontier = Deque<(Vertex, Int)>()
     for source in sources {
-        if isCancelled() { return nil }
+        if cancellation.hasRunOut { return nil }
         guard distances[source] == nil else { continue }
         distances[source] = 0
         if reachedDestination(source) { return 0 }
         frontier.append((source, 0))
     }
-    while !isCancelled(), let (vertex, depth) = frontier.popFirst() {
+    while !cancellation.hasRunOut, let (vertex, depth) = frontier.popFirst() {
         onExamination(vertex)
-        if isCancelled() { return nil }
+        if cancellation.hasRunOut { return nil }
         let distance = depth + 1
-        for next in neighbors(vertex) {
-            if isCancelled() { return nil }
+        for entry in entries(vertex) {
+            if cancellation.hasRunOut { return nil }
+            guard let next = project(entry) else { continue }
+            if cancellation.hasRunOut { return nil }
             if let known = distances[next] {
                 if known == distance { onNextLevelEdge(vertex, next) }
                 continue
