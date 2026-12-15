@@ -39,6 +39,12 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **State-expanded graph view**. A **graph view** in which a **vertex** pairs a base vertex with the state carried along the route. Taking a base **edge** can change that state or be disallowed. Returning to the same room with a key reaches a different vertex in the view.
 
+**Vertex-induced subgraph**. A selection of vertices and all edges whose endpoints are both selected. A selected vertex stays in the subgraph even when it has no retained edges.
+
+**Edge-induced subgraph**. A selection of edges and exactly their endpoints. Selecting the two legs of a triangle excludes the third edge.
+
+**Spanning subgraph**. A subgraph that contains every original vertex, including any vertices isolated by removing edges.
+
 **Undirected view**. A **graph view** in which each base **edge** can be followed in either direction. A loop contributes two incidences at its **vertex** but appears once in the edge list.
 
 **Cancellable view**. A **graph view** whose **vertices** and **edges** run out once the current task is cancelled, so that any algorithm reading it stops. What the algorithm returns then is incomplete and is replaced by an error.

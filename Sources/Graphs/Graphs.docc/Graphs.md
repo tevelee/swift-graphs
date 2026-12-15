@@ -64,6 +64,7 @@ Lazy, zero-copy views that wrap an existing graph:
 
 - **Product views** - ``CartesianProductGraph``, ``TensorProductGraph``, ``StrongProductGraph``, ``LexicographicProductGraph``
 - **Structural views** - Filtered, Reversed, Undirected, Complement
+- **Subgraphs** - <doc:Subgraphs> covers finite selections, spanning subgraphs and cut edges
 - **Cancellation** - ``CancellableGraphView`` lets a cancelled task stop any algorithm
 
 ### Choosing a Graph Type
@@ -192,6 +193,11 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 ### Ordered Views
 
 - ``DAGView``
+
+### Subgraphs
+
+- <doc:Subgraphs>
+- ``InducedSubgraph``
 
 ### Graph Product Views
 
