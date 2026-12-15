@@ -548,6 +548,8 @@ let cycle = Orbit(from: MachineState(phase: 0), using: .floyd(by: { $0.phase == 
 }
 ```
 
+For an equatable state, `.floyd().comparing(by: equivalent)` replaces the default comparison. Equivalent states must have equivalent successors.
+
 All built-in strategies publish ``OrbitEvent`` values. Attach `.observing(.vertexDiscovered)`
 to receive each recorded vertex in walk order. To supply another implementation, conform
 to ``OrbitAlgorithm`` and return an orbit with `Orbit(vertices:cycleStart:)`.
@@ -861,6 +863,8 @@ let mst = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))
 let mst = graph.minimumSpanningTree(using: .prim(weight: .property(\.weight)))
 ```
 
+Prim spans every component by default. To grow just the tree containing a particular vertex, use `.prim(weight: cost).startingAt(root)`.
+
 **Characteristics:**
 - **Time Complexity:** O((V + E) log V) with binary heap
 - **Space Complexity:** O(V)
@@ -918,6 +922,8 @@ let maxFlow = graph.maximumFlow(
     using: .fordFulkerson(capacity: .property(\.capacity))
 )
 ```
+
+The default search follows the fewest residual arcs. Choose `.fordFulkerson(capacity: capacity).augmentingPaths(using: .dfs())` to follow one branch at a time. DFS requires integral capacities so each augmentation increases the flow by at least one. Both policies can undo earlier assignments along reverse arcs.
 
 **Characteristics:**
 - **Time Complexity:** O(E × maxFlow)
@@ -1093,6 +1099,15 @@ Assign colors to vertices so adjacent vertices differ.
 let coloring = graph.colorGraph(using: .greedy())
 ```
 
+Greedy coloring depends on which vertex goes first. On a bidirectional graph, choose an ordering strategy or supply a comparison. The first call gives the busiest vertices first choice of color. The second keeps the graph's vertex order for equal priorities.
+
+```swift
+let busiest = graph.colorGraph(using: .greedy().ordered(using: .largestDegreeFirst()))
+let scheduled = graph.colorGraph(using: .greedy().ordered { priority[$0] > priority[$1] })
+```
+
+Use `.greedy().ordered(using: .smallestLastVertex())` to remove low-degree vertices first and color them in reverse removal order.
+
 **Characteristics:**
 - **Time Complexity:** O(V + E)
 - **Space Complexity:** O(V)
@@ -1200,6 +1215,8 @@ if let shifts = shifts.bipartiteView() {
 }
 ```
 
+You can also write `.hungarian().minimizing(cost)` or `.hungarian().maximizing(value)`. Both choose the largest number of pairs first.
+
 **Characteristics:**
 - **Time Complexity:** O(V × E log V) at worst
 - **Space Complexity:** O(V + E)
@@ -1225,6 +1242,16 @@ Order vertices in directed acyclic graph.
 ```swift
 let sorted = graph.topologicalSort(using: .kahn())
 ```
+
+When only one task can run at a time, choose the next task from all ready tasks after each completion. Newly released tasks can overtake waiting tasks. Equal priorities retain readiness order.
+
+```swift
+let tasks = InlineGraph(edges: [("A", "B"), ("D", "E")])
+let schedule = tasks.topologicalSort(using: .kahn().prioritizing(by: <))
+// A, B, D, E
+```
+
+A priority queue raises the running time to O(E + V log V). A prioritized order can interleave generations, so reading its earliest generations scans the edges again.
 
 **Characteristics:**
 - **Time Complexity:** O(V + E)
@@ -1285,7 +1312,7 @@ a cycle, in which case you can reduce its `condensation()`.
 
 - **Time Complexity:** O(V × (V + E)) in the worst case
 
-Both operations accept `using: .kahn()` or `using: .dfs()`. When you need the order as well, keep it and reuse it with the original graph. Kahn records the ready batches during sorting, so reading generations needs no additional edge scan.
+Both operations accept `using: .kahn()` or `using: .dfs()`. When you need the order as well, keep it and reuse it with the original graph. FIFO Kahn records the ready batches during sorting, so reading generations needs no additional edge scan.
 
 ```swift
 let order = modules.topologicalSort(using: .kahn())
@@ -1384,6 +1411,9 @@ let tree = graph.isTree()
 // Are all vertices connected when edge direction is ignored?
 let connected = graph.isConnected()
 
+// Can this root reach every vertex following outgoing edges?
+let reachesAll = graph.isConnected(using: .bfs().startingAt(root))
+
 // Is the graph 2-colorable (no odd cycles)?
 let bipartite = graph.isBipartite()
 ```
@@ -1449,6 +1479,8 @@ if let path = graph.hamiltonianPath(using: .backtracking()) {
     print("Found Hamiltonian path")
 }
 ```
+
+Use `.backtracking().orderingCandidates(by: .degreeBased)` to try successors with fewer outgoing edges first. To choose a custom order, pass a comparison such as `.backtracking().orderingCandidates(by: <)` for comparable vertices. Both paths and cycles support these choices.
 
 **Characteristics:**
 - **Time Complexity:** O(V!)
@@ -1533,7 +1565,7 @@ let areIsomorphic = graph1.isIsomorphic(to: graph2, using: .weisfeilerLehman(max
 - **Strategy:** Sorts vertices into classes by their neighbors, then searches for an exact mapping within the classes
 - **Exact:** The refinement only narrows the search, so the answer is always correct
 - **Worst case:** Exponential, when refinement leaves most vertices in one class
-- `.enhancedWeisfeilerLehman()` also uses incoming neighbors
+- `.weisfeilerLehman(maxIterations: 3).includingIncomingEdges()` uses both incoming and outgoing neighbors in each refinement round
 
 **Use when:**
 - Graphs are often not isomorphic, which refinement alone can show
@@ -1623,6 +1655,15 @@ Find complete subgraphs.
 let cliques = graph.findCliques(using: .bronKerbosch())
 ```
 
+For a group of at least four that includes a particular member, start with that member and search only among its neighbors. The search skips branches too small to qualify.
+
+```swift
+let groups = graph.maximalCliques(using: .bronKerbosch().containing(member).minimumSize(4))
+let examples = Array(groups.prefix(3))
+```
+
+Chain `containing` for several required members. Use the same strategy with `findCliques(using:)` to collect the complete result.
+
 **Characteristics:**
 - **Time Complexity:** O(3^(V/3))
 - **Space Complexity:** O(V)
@@ -1647,6 +1688,8 @@ Identify densely connected groups.
 ```swift
 let communities = graph.detectCommunities(using: .louvain())
 ```
+
+Use `.louvain().withResolution(1.5)` to adjust the modularity resolution for another run.
 
 **Characteristics:**
 - **Time Complexity:** O(V log V)
@@ -1694,6 +1737,16 @@ let centrality = graph.centrality(using: .degree())
 ```swift
 let centrality = graph.centrality(using: .pageRank(dampingFactor: 0.85))
 ```
+
+To compare readership across audiences, keep the same damping factor and convergence tolerance and supply a different personalization map for each run. The personalized query throws if the weights are invalid.
+
+```swift
+let rank = PageRankCentralityAlgorithm<AdjacencyList>(dampingFactor: 0.9).converging(to: 1e-8)
+let global = articles.centrality(using: rank)
+let local = try articles.centrality(using: rank.personalized(by: readership))
+```
+
+Eigenvector centrality also accepts `converging(to:)`. Use `.degree().unnormalized()` or `.betweenness().unnormalized()` for raw scores.
 
 **Characteristics:**
 - **Time Complexity:** O(k × (V + E)) where k is iterations until convergence
