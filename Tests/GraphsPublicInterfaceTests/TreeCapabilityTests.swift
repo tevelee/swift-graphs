@@ -3,7 +3,7 @@ import Testing
 
 struct TreeCapabilityTests {
     /// A forward-only tree whose edges are identified by their destination.
-    private struct Star: Tree {
+    private struct Star: Tree, TopologicallyOrderedGraph {
         typealias VertexDescriptor = Int
         typealias EdgeDescriptor = Int
         let root = 0
