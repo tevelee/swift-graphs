@@ -572,7 +572,6 @@ struct CancellationTests {
             .init(name: "hamiltonianPath heuristic") { _ = $0.hamiltonianPath(using: .heuristic()) },
             .init(name: "hamiltonianCycle heuristic") { _ = $0.hamiltonianCycle(using: .heuristic()) },
             .init(name: "isBipartite") { _ = $0.isBipartite() },
-            .init(name: "isBipartiteSimple") { _ = $0.isBipartiteSimple() },
             .init(name: "isConnected") { _ = $0.isConnected() },
             .init(name: "isCyclic") { _ = $0.isCyclic() },
             .init(name: "isTree") { _ = $0.isTree() },

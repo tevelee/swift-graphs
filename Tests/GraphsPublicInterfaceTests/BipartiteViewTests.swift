@@ -82,7 +82,7 @@ struct BipartiteViewTests {
     @Test func validityIgnoresEdgeDirectionAndRejectsAnOddCycleOrLoop() {
         let incomingFirst = InlineGraph(vertices: [0, 1]) { $0 == 1 ? [0] : [] }
         #expect(incomingFirst.bipartiteView()?.partition(of: 1) == .right)
-        #expect(incomingFirst.isBipartiteSimple())
+        #expect(incomingFirst.isBipartite())
         #expect(InlineGraph(edges: [(1, 1)]).bipartiteView() == nil)
         #expect(InlineGraph(edges: [(0, 1), (2, 1), (2, 0)]).bipartiteView() == nil)
         #expect(AdjacencyList().bipartiteView()?.vertexCount == 0)

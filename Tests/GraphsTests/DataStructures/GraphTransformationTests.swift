@@ -39,8 +39,8 @@ struct GraphTransformationTests {
         graph.addEdge(from: a, to: b)
         graph.addEdge(from: b, to: c)
 
-        // Test transpose() method (alias for reversed)
-        let transposed = graph.transpose()
+        // Check reversed incidences
+        let transposed = graph.reversed()
 
         // In transposed graph, edges should be reversed
         #expect(transposed.outDegree(of: a) == 0)  // no outgoing edges
@@ -191,7 +191,7 @@ struct GraphTransformationTests {
         matrix.addEdge(from: b, to: c)
 
         // Test transpose with adjacency matrix
-        let transposed = matrix.transpose()
+        let transposed = matrix.reversed()
 
         // Verify the transpose
         #expect(transposed.outDegree(of: a) == 0)
@@ -199,7 +199,7 @@ struct GraphTransformationTests {
         #expect(transposed.outDegree(of: c) == 1)
 
         // Test that we can get the original back
-        let backToOriginal = transposed.transpose()
+        let backToOriginal = transposed.reversed()
         #expect(backToOriginal.outDegree(of: a) == 1)
         #expect(backToOriginal.outDegree(of: b) == 1)
         #expect(backToOriginal.outDegree(of: c) == 0)

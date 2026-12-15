@@ -91,7 +91,7 @@
 
             let finishOrder = graph.depthFirstFinishOrder(observation: passObservation(for: Graph.self))
 
-            let transpose = graph.transpose()
+            let transpose = graph.reversed()
             var secondPass = DepthFirstSearch<ReversedGraphView<Graph>>.Forest(
                 graph: transpose,
                 observation: passObservation(for: ReversedGraphView<Graph>.self)

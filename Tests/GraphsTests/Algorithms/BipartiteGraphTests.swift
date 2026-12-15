@@ -170,7 +170,7 @@
             _ = graph.addEdge(from: v3, to: v4)
 
             // The graph should be bipartite
-            #expect(graph.isBipartiteSimple())
+            #expect(graph.isBipartite())
 
             if let bipartition = graph.bipartition() {
                 #expect(bipartition.left.count + bipartition.right.count == 4)
@@ -196,7 +196,7 @@
             _ = graph.addEdge(from: v3, to: v1)
 
             // The graph should not be bipartite
-            #expect(!graph.isBipartiteSimple())
+            #expect(!graph.isBipartite())
             #expect(graph.bipartition() == nil)
         }
 
@@ -224,7 +224,7 @@
             _ = graph.addEdge(from: v7, to: v5)
 
             // The graph should not be bipartite due to the non-bipartite component
-            #expect(!graph.isBipartiteSimple())
+            #expect(!graph.isBipartite())
             #expect(graph.bipartition() == nil)
         }
 
@@ -245,7 +245,7 @@
                 graph.addEdge(from: b, to: c)
                 graph.addEdge(from: c, to: d)
 
-                #expect(graph.isBipartiteSimple(), "[\(backend)] path a→b→c→d is bipartite")
+                #expect(graph.isBipartite(), "[\(backend)] path a→b→c→d is bipartite")
                 let bp = graph.bipartition()
                 #expect(bp != nil, "[\(backend)] bipartition should be found")
                 if let bp {
@@ -278,7 +278,7 @@
                 graph.addEdge(from: b, to: c)
                 graph.addEdge(from: c, to: a)
 
-                #expect(!graph.isBipartiteSimple(), "[\(backend)] triangle is not bipartite")
+                #expect(!graph.isBipartite(), "[\(backend)] triangle is not bipartite")
                 #expect(graph.bipartition() == nil, "[\(backend)] no bipartition for odd cycle")
             }
             var g1 = AdjacencyList()
