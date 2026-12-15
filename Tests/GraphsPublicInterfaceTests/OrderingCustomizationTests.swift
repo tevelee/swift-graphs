@@ -1,0 +1,68 @@
+import Graphs
+import Testing
+
+struct OrderingCustomizationTests {
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+        @Test func sortAndBreakSaturationTies() {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: b)
+            let order = graph.orderVertices(using: .sorted { $0 == b && $1 != b })
+            #expect(order.orderedVertices == [b, a])
+            let colors = graph.colorGraph(using: .dsatur().breakingTies { $0 == b && $1 != b })
+            #expect(colors.vertexColors[b] == 0 && colors.isProper)
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        @Test func spanningEdgePriorities() {
+            let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2)])
+            let cost = CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, Int>.uniform(4)
+            func prefer(_ a: SimpleEdge<Int>, _ b: SimpleEdge<Int>) -> Bool {
+                (a.destination, a.source) > (b.destination, b.source)
+            }
+            let forest = graph.minimumSpanningTree(using: .kruskal(weight: cost).breakingTies(by: prefer))
+            let merged = graph.minimumSpanningTree(using: .boruvka(weight: cost).breakingTies(by: prefer))
+            #expect(forest.edges.map { $0.destination } == [2, 2])
+            #expect(merged.edges.map { $0.destination } == [2, 2])
+            let stream = graph.spanningTreeEdges(using: .prim(weight: cost).breakingTies(by: prefer).startingAt(0))
+            #expect(stream.map { $0.destination } == [2, 1])
+            let tree = graph.minimumSpanningTree(using: .prim(weight: cost).startingAt(0).breakingTies(by: prefer))
+            #expect(tree.edges == Array(stream) && tree.totalWeight == 8)
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+        @Test func contextualOrderAndReciprocalMembership() {
+            let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 1)])
+            let path = graph.hamiltonianPath(
+                from: 0,
+                using: .backtracking().orderingCandidates { from, a, b in
+                    abs(a - from) > abs(b - from)
+                }
+            )
+            #expect(path?.vertices == [0, 2, 1])
+            let groups = graph.maximalCliques(using: .bronKerbosch().requiringReciprocalEdges().minimumSize(2))
+            #expect(groups.map { Set($0) } == [[1, 2]])
+            let excluded = graph.findCliques(using: .bronKerbosch().containing(0).requiringReciprocalEdges().minimumSize(2))
+            #expect(excluded.cliques.isEmpty)
+        }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_GENERATION
+        @Test func pairProbabilities() {
+            var calls = 0
+            let sample = AdjacencyList.randomGraph(
+                vertexCount: 4,
+                using: .independentEdges { _, _ in
+                    calls += 1
+                    return calls.isMultiple(of: 2) ? 1 : 0
+                }
+            )
+            #expect(calls == 6 && sample.edgeCount == 3)
+        }
+    #endif
+
+}

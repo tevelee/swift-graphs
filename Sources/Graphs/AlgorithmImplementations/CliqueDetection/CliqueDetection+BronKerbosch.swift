@@ -4,6 +4,15 @@
     where Graph.VertexDescriptor: Hashable {
         public typealias Event = BronKerboschCliqueDetection<Graph>.Event
 
+        @usableFromInline var reciprocal = false
+
+        /// Requires a connection in both directions for every distinct pair of members.
+        public func requiringReciprocalEdges() -> Self {
+            var copy = self
+            copy.reciprocal = true
+            return copy
+        }
+
         @usableFromInline var lowerBound = 0
         @usableFromInline var required: Set<Graph.VertexDescriptor> = []
 
@@ -42,7 +51,7 @@
 
         @usableFromInline
         func cliques(in graph: Graph, observation: AlgorithmObservation<Event>?) -> AnyIterator<[Graph.VertexDescriptor]> {
-            BronKerboschCliqueDetection(on: graph).cliqueIterator(minimumSize: lowerBound, required: required, observation: observation)
+            BronKerboschCliqueDetection(on: graph).cliqueIterator(minimumSize: lowerBound, required: required, reciprocal: reciprocal, observation: observation)
         }
     }
 

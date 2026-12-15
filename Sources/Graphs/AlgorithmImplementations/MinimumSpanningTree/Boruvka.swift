@@ -19,6 +19,15 @@
         /// The event type published by Boruvka's algorithm.
         public typealias Event = MinimumSpanningTreeEvent<Vertex, Edge, Weight>
 
+        @usableFromInline var tieBreak: ((Edge, Edge) -> Bool)?
+
+        /// Uses a strict weak ordering to choose between equal-weight edges only.
+        public func breakingTies(by precedes: @escaping (Edge, Edge) -> Bool) -> Self {
+            var copy = self
+            copy.tieBreak = precedes
+            return copy
+        }
+
         /// The edge weight definition.
         @usableFromInline
         let edgeWeight: CostDefinition<Graph, Weight>
@@ -54,14 +63,21 @@
 
             while components.componentCount > 1 && !allEdges.isEmpty {
                 var cheapest = [Int?](repeating: nil, count: components.vertices.count)
+                func prefers(_ index: Int, over current: Int?) -> Bool {
+                    guard let current else { return true }
+                    let a = allEdges[index]
+                    let b = allEdges[current]
+                    if a.weight == b.weight { return tieBreak?(a.edge, b.edge) ?? false }
+                    return a.weight < b.weight
+                }
                 for (index, item) in allEdges.enumerated() {
                     let source = components.forest.root(of: item.source)
                     let destination = components.forest.root(of: item.destination)
                     guard source != destination else { continue }
-                    if cheapest[source].map({ item.weight < allEdges[$0].weight }) ?? true {
+                    if prefers(index, over: cheapest[source]) {
                         cheapest[source] = index
                     }
-                    if cheapest[destination].map({ item.weight < allEdges[$0].weight }) ?? true {
+                    if prefers(index, over: cheapest[destination]) {
                         cheapest[destination] = index
                     }
                 }

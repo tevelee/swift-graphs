@@ -13,6 +13,11 @@
     }
 
     extension VertexOrderingAlgorithm {
+        /// Sorts by a strict weak ordering, retaining vertex-list order for ties.
+        public static func sorted<G>(by precedes: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool) -> Self where Self == SortedVertexOrdering<G> {
+            Self { $0.vertices().sorted(by: precedes) }
+        }
+
         /// Orders vertices by decreasing degree, computing the degree of each vertex once.
         public static func largestDegreeFirst<G>() -> Self where Self == SortedVertexOrdering<G> {
             Self { graph in

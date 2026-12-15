@@ -3,7 +3,7 @@
         /// Colors vertices in the supplied strict weak order, preserving vertex-list order for ties.
         public func ordered(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> SequentialVertexColoringAlgorithm<Graph, Color>
         {
-            ordered(using: SortedVertexOrdering<Graph> { $0.vertices().sorted(by: precedes) })
+            ordered(using: .sorted(by: precedes))
         }
 
         /// Applies the greedy rule in the supplied vertex order. Attach observers after choosing the order.

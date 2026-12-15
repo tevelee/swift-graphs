@@ -97,20 +97,36 @@
             }
         }
 
-        @inlinable
-        func cliqueIterator(minimumSize: Int = 0, required: Set<Vertex> = [], observation: AlgorithmObservation<Event>?) -> AnyIterator<[Vertex]> {
-            let vertices = OrderedSet(graph.vertices())
-            let seeds = required.compactMap { vertices.firstIndex(of: $0) }.sorted()
-            guard !vertices.isEmpty, vertices.count >= minimumSize, seeds.count == required.count else { return AnyIterator { nil } }
-            // An edge joins its ends in either direction, as in the colorings, so the relation is symmetric.
+        @usableFromInline
+        func neighborSets(_ vertices: OrderedSet<Vertex>, reciprocal: Bool) -> [Set<Int>] {
+            if reciprocal {
+                let outgoing = vertices.map { vertex in
+                    Set(graph.successors(of: vertex).compactMap { $0 == vertex ? nil : vertices.firstIndex(of: $0) })
+                }
+                return outgoing.indices.map { index in outgoing[index].filter { outgoing[$0].contains(index) } }
+            }
             let adjacency = graph.weakNeighborIndex(over: vertices)
-            let neighbors = vertices.map { vertex in
+            return vertices.map { vertex in
                 Set(
                     (adjacency[vertex] ?? []).compactMap { next in
                         next == vertex ? nil : vertices.firstIndex(of: next)
                     }
                 )
             }
+        }
+
+        @inlinable
+        func cliqueIterator(
+            minimumSize: Int = 0,
+            required: Set<Vertex> = [],
+            reciprocal: Bool = false,
+            observation: AlgorithmObservation<Event>?
+        ) -> AnyIterator<[Vertex]> {
+            let vertices = OrderedSet(graph.vertices())
+            let seeds = required.compactMap { vertices.firstIndex(of: $0) }.sorted()
+            guard !vertices.isEmpty, vertices.count >= minimumSize, seeds.count == required.count else { return AnyIterator { nil } }
+            // An edge joins its ends in either direction, as in the colorings, so the relation is symmetric.
+            let neighbors = neighborSets(vertices, reciprocal: reciprocal)
             var clique: [Vertex] = []
             var stack: [Frame] = []
             let cancellation = GraphCancellation(Graph.self)

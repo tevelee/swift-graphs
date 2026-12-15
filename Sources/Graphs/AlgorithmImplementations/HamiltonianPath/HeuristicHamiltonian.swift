@@ -7,6 +7,13 @@
 
         /// Tries unvisited successors in the supplied order, preserving ties in edge order.
         public func orderingCandidates(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> HeuristicHamiltonian<Graph> {
+            .init(order: { _, lhs, rhs in precedes(lhs, rhs) })
+        }
+
+        /// Compares two unvisited successors relative to the vertex being expanded.
+        public func orderingCandidates(
+            by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool
+        ) -> HeuristicHamiltonian<Graph> {
             .init(order: precedes)
         }
     }
@@ -75,12 +82,12 @@
 
         @usableFromInline enum CandidateOrder {
             case heuristic(Heuristic)
-            case custom((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)
+            case custom((Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)
         }
 
         @usableFromInline let order: CandidateOrder
 
-        init(order: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) {
+        init(order: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) {
             self.order = .custom(order)
         }
 
@@ -211,7 +218,7 @@
                 graph: graph,
                 goal: goal,
                 choices: { vertex, visited in
-                    applyHeuristic(to: graph.successors(of: vertex).filter { !visited.contains($0) }, in: graph)
+                    applyHeuristic(from: vertex, to: graph.successors(of: vertex).filter { !visited.contains($0) }, in: graph)
                 },
                 receive: observation.map { observation in
                     { event in
@@ -228,12 +235,13 @@
         }
 
         private func applyHeuristic(
+            from current: Graph.VertexDescriptor,
             to neighbors: [Graph.VertexDescriptor],
             in graph: Graph
         ) -> [Graph.VertexDescriptor] {
             switch order {
                 case .custom(let precedes):
-                    return neighbors.sorted(by: precedes)
+                    return neighbors.sorted { precedes(current, $0, $1) }
                 case .heuristic(.random):
                     return neighbors.shuffled()
                 case .heuristic(.degreeBased), .heuristic(.nearestNeighbor):

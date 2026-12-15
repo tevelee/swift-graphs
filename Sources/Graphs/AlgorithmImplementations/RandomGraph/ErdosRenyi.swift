@@ -73,14 +73,16 @@
 
         /// The probability of including each possible edge.
         @usableFromInline
-        let edgeProbability: Double
+        let probability: (Vertex, Vertex) -> Double
+
+        init(probability: @escaping (Vertex, Vertex) -> Double) { self.probability = probability }
 
         /// Creates a new Erdos-Renyi algorithm.
         ///
         /// - Parameter edgeProbability: The probability of including each possible edge (0.0 to 1.0)
         @inlinable
         public init(edgeProbability: Double) {
-            self.edgeProbability = edgeProbability
+            self.probability = { _, _ in edgeProbability }
         }
 
         /// Appends a random Erdos-Renyi graph to an existing graph.
@@ -111,7 +113,9 @@
             for i in 0 ..< newVertices.count {
                 for j in (i + 1) ..< newVertices.count {
                     observation?.receive(.vertexPairExamined(newVertices[i], newVertices[j]))
-                    if Double.random(in: 0 ..< 1, using: &generator) < edgeProbability {
+                    let chance = probability(newVertices[i], newVertices[j])
+                    precondition((0 ... 1).contains(chance), "Edge probability must be between zero and one")
+                    if Double.random(in: 0 ..< 1, using: &generator) < chance {
                         if graph.addEdge(from: newVertices[i], to: newVertices[j]) != nil {
                             observation?.receive(.edgeAdded(source: newVertices[i], destination: newVertices[j]))
                         } else {
