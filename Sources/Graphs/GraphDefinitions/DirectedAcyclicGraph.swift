@@ -14,12 +14,28 @@ public protocol DirectedAcyclicGraph<VertexDescriptor, EdgeDescriptor>: Incidenc
 /// A nonempty rooted tree with every edge directed away from its root.
 ///
 /// Every non-root vertex has exactly one parent. Enumerate children with
-/// `successors(of:)`. Trees that also conform to ``BidirectionalGraph`` provide
+/// `children(of:)`. Trees that also conform to ``BidirectionalGraph`` provide
 /// `parent(of:)` through their incoming edges.
 /// Filtering can disconnect a tree, so the resulting view promises only an order.
 public protocol Tree<VertexDescriptor, EdgeDescriptor>: DirectedAcyclicGraph {
     /// The unique vertex with no incoming edge.
     var root: VertexDescriptor { get }
+}
+
+extension Tree {
+    /// Returns the immediate children of a listed vertex in outgoing edge order.
+    /// The sequence resolves each child as you iterate.
+    @inlinable
+    public func children(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        successors(of: vertex)
+    }
+
+    /// Returns whether a listed vertex has no children.
+    /// The root of a single-vertex tree is a leaf.
+    @inlinable
+    public func isLeaf(_ vertex: VertexDescriptor) -> Bool {
+        isSink(vertex: vertex)
+    }
 }
 
 extension Tree where Self: BidirectionalGraph {

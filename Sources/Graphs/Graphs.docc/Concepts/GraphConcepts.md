@@ -476,9 +476,9 @@ if graph.isTree() {
 ```
 
 A ``Tree`` has a root and exactly one parent for every other vertex. Its edges
-point away from the root. Use `successors(of:)` to visit children, or walk the
-topological order backward to process children before parents. Both work with
-outgoing edges alone. A tree that also conforms to ``BidirectionalGraph``
+point away from the root. Use `children(of:)` to visit immediate children and
+`isLeaf(_:)` to identify vertices with none. Walk the topological order backward
+to process children before parents. These operations need only outgoing edges. A tree that also conforms to ``BidirectionalGraph``
 provides `parent(of:)` for walking back toward the root. Filtering can separate
 a child from its parent, so the resulting view preserves only the DAG guarantee.
 
