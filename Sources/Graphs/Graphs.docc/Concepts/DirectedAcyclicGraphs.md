@@ -90,8 +90,17 @@ A path can be empty, so `PathGraph` supplies only the DAG guarantee.
 To find the height of a hierarchy, read the topological order backward.
 Every child's height is then available when its parent is visited. A leaf
 has no children and keeps the initial height of zero. To list just the
-leaves, use `tree.vertices().filter(tree.isLeaf)`. In a single-vertex tree
-the root is also a leaf.
+leaves, use `tree.vertices().filter { tree.isLeaf($0) }`.
+
+On a bidirectional tree, the label distinguishes two questions. For a
+non-root vertex, the single parent edge makes both tests equivalent.
+At the root, they differ.
+
+| Root | `tree.isLeaf(root)` checks for no children | `tree.isLeaf(vertex: root)` checks for degree one |
+| --- | --- | --- |
+| No children | true | false |
+| One child | false | true |
+| Multiple children | false | false |
 
 ```swift
 func height<T: Tree>(of tree: T) -> Int where T.VertexDescriptor: Hashable {
