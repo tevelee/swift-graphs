@@ -93,6 +93,5 @@
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
         public func orderVertices() -> VertexOrdering<VertexDescriptor> { disabledTrait() }
-        public func orderVerticesForBandwidthReduction() -> VertexOrdering<VertexDescriptor> { disabledTrait() }
     }
 #endif

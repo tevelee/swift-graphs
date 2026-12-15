@@ -92,15 +92,6 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
         public func orderVertices() -> VertexOrdering<VertexDescriptor> {
             orderVertices(using: .smallestLastVertex())
         }
-
-        /// Orders vertices using Reverse Cuthill-McKee algorithm for bandwidth reduction.
-        /// This is particularly effective for reducing matrix bandwidth.
-        ///
-        /// - Returns: A vertex ordering containing the ordered vertices
-        @inlinable
-        public func orderVerticesForBandwidthReduction() -> VertexOrdering<VertexDescriptor> {
-            orderVertices(using: .reverseCuthillMcKee())
-        }
     }
 #endif
 

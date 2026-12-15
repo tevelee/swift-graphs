@@ -1909,7 +1909,7 @@ let first = ordering.vertex(at: 0)                     // vertex at a position
 **Best for:** Reducing matrix bandwidth
 
 ```swift
-let ordering = graph.orderVerticesForBandwidthReduction()
+let ordering = graph.orderVertices(using: .reverseCuthillMcKee())
 let ordering2 = graph.orderVertices(using: .reverseCuthillMcKee())
 ```
 

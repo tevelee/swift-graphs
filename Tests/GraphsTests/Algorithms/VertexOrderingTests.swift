@@ -180,7 +180,7 @@
                 graph.addEdge(from: v[b], to: v[a])
             }
 
-            let ordering = graph.orderVerticesForBandwidthReduction().orderedVertices
+            let ordering = graph.orderVertices(using: .reverseCuthillMcKee()).orderedVertices
 
             #expect(ordering == [v[2], v[0], v[1]])
         }
@@ -192,14 +192,14 @@
             let v = (0 ..< 7).map { _ in tree.addVertex() }
             for child in 1 ..< 7 { tree.addEdge(from: v[(child - 1) / 2], to: v[child]) }
 
-            let ordering = tree.orderVerticesForBandwidthReduction()
+            let ordering = tree.orderVertices(using: .reverseCuthillMcKee())
             let bandwidth = tree.edges().map { edge in
                 abs(ordering.vertexPositions[tree.source(of: edge)!]! - ordering.vertexPositions[tree.destination(of: edge)!]!)
             }.max()
 
             #expect(bandwidth == 2)
-            #expect(ordering.orderedVertices == tree.reversed().orderVerticesForBandwidthReduction().orderedVertices)
-            #expect(ordering.orderedVertices == tree.undirected().orderVerticesForBandwidthReduction().orderedVertices)
+            #expect(ordering.orderedVertices == tree.reversed().orderVertices(using: .reverseCuthillMcKee()).orderedVertices)
+            #expect(ordering.orderedVertices == tree.undirected().orderVertices(using: .reverseCuthillMcKee()).orderedVertices)
         }
 
         @Test func reverseCuthillMcKeeCountsNeighborsNotParallelEdgesOrLoops() {
@@ -207,12 +207,12 @@
             let v = (0 ..< 3).map { _ in path.addVertex() }
             path.addEdge(from: v[0], to: v[1])
             path.addEdge(from: v[1], to: v[2])
-            let simple = path.orderVerticesForBandwidthReduction().orderedVertices
+            let simple = path.orderVertices(using: .reverseCuthillMcKee()).orderedVertices
             for _ in 0 ..< 2 { path.addEdge(from: v[0], to: v[1]) }
             for _ in 0 ..< 2 { path.addEdge(from: v[0], to: v[0]) }
 
             #expect(simple == [v[2], v[1], v[0]])
-            #expect(path.orderVerticesForBandwidthReduction().orderedVertices == simple)
+            #expect(path.orderVertices(using: .reverseCuthillMcKee()).orderedVertices == simple)
         }
 
         /// Each search for a start read the whole star again and ordered a single leaf, so twice the leaves took
@@ -230,7 +230,7 @@
                     count += 1
                     return true
                 }
-                _ = counted.orderVerticesForBandwidthReduction()
+                _ = counted.orderVertices(using: .reverseCuthillMcKee())
                 return count
             }
 

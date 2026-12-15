@@ -143,7 +143,7 @@ private func exercise(_ input: GraphInput) {
     _ = undirected.findCliques()
     _ = undirected.detectCommunities()
     _ = undirected.orderVertices()
-    _ = undirected.orderVerticesForBandwidthReduction()
+    _ = undirected.orderVertices(using: .reverseCuthillMcKee())
     _ = graph.centrality(using: .betweenness(normalized: false))
     _ = graph.centrality(using: .closeness())
     _ = graph.centrality(using: .pageRank(maxIterations: 200, tolerance: 1e-9))
