@@ -9,6 +9,7 @@ let graphSettings: [SwiftSetting] = [
     .swiftLanguageMode(.v6),
     .define("GRAPHS_USES_TRAITS"),
     .define("GRAPHS_PATHFINDING", .when(traits: ["Pathfinding"])),
+    .define("GRAPHS_ROUTING", .when(traits: ["Routing"])),
     .define("GRAPHS_CONNECTIVITY", .when(traits: ["Connectivity"])),
     .define("GRAPHS_OPTIMIZATION", .when(traits: ["Optimization"])),
     .define("GRAPHS_ANALYSIS", .when(traits: ["Analysis"])),
@@ -40,6 +41,7 @@ let package = Package(
     traits: [
         .default(enabledTraits: generatingDocs ? ["Full"] : ["Pathfinding", "Connectivity"]),
         .trait(name: "Pathfinding"),
+        .trait(name: "Routing", enabledTraits: ["Pathfinding"]),
         .trait(name: "Connectivity"),
         .trait(name: "Optimization"),
         .trait(name: "Analysis"),
@@ -52,6 +54,7 @@ let package = Package(
         .trait(name: "GraphFamilies"),
         .trait(name: "Full", enabledTraits: [
             "Pathfinding",
+            "Routing",
             "Connectivity",
             "Optimization",
             "Analysis",

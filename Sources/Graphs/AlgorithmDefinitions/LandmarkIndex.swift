@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     /// Directed ALT (A*, landmarks and the triangle inequality). Keep the graph and
     /// edge costs stable. Use finite distances that preserve triangle inequalities
     /// under addition and subtraction. Prefer scaled integers when rounding could change route order.

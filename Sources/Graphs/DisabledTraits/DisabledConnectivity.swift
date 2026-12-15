@@ -104,17 +104,6 @@
 #endif
 
 #if GRAPHS_USES_TRAITS && !GRAPHS_CONNECTIVITY
-    #if GRAPHS_PATHFINDING
-        extension DisabledAlgorithm: ShortestPathAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
-            public func shortestPath(
-                from source: Graph.VertexDescriptor,
-                to destination: Graph.VertexDescriptor,
-                in graph: Graph,
-                observation: AlgorithmObservation<Never>?
-            ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
-        }
-    #endif
-
     extension DisabledAlgorithm: LongestPathAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
         public func longestPath(
             from source: Graph.VertexDescriptor,

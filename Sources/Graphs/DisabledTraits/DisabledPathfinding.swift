@@ -1,15 +1,6 @@
 #if GRAPHS_USES_TRAITS && !GRAPHS_PATHFINDING
     // MARK: - Shortest paths
 
-    extension DisabledAlgorithm: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Equatable {
-        public func shortestPath(
-            from source: Graph.VertexDescriptor,
-            until condition: @escaping (Graph.VertexDescriptor) -> Bool,
-            in graph: Graph,
-            observation: AlgorithmObservation<Never>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
-    }
-
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm {
         public func withinCost(_ limit: Value) -> Self { disabledTrait() }

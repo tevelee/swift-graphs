@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     extension MultiAgentPathAlgorithm {
         /// Minimizes the sum of final arrival times among schedules of at most
         /// maximumSteps moves per agent. A wait counts as one move.

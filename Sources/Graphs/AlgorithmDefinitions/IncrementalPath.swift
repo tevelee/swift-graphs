@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     /// Builds a reusable planner for changing costs and strategy-specific endpoint moves.
     public protocol IncrementalPathAlgorithm<Graph>: AlgorithmObserving {
         /// Graph providing stable vertex and edge identities.

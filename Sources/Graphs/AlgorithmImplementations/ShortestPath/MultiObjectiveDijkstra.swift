@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     extension ParetoRouteAlgorithm {
         /// Uses a typed aggregate, ordered so that dominating labels precede dominated ones.
         /// Extension must preserve dominance, never decrease costs and never improve a

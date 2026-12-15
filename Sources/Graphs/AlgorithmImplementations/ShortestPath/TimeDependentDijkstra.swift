@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     extension ShortestPathAlgorithm {
         /// Supply the earliest possible arrival when ready at the given time, including waiting.
         /// The function must be nondecreasing (FIFO). Nil means no later service exists.

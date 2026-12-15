@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     /// One complete route and the current guarantee on its cost.
     public struct PathSolution<Vertex, Edge, Distance> {
         /// A feasible route to the goal.

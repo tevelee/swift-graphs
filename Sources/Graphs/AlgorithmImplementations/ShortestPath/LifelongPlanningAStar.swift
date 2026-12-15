@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     extension IncrementalPathAlgorithm {
         /// Lifelong Planning A* keeps a fixed start. The optional consistent lower bound
         /// estimates cost from each vertex to the goal, including after cost changes.

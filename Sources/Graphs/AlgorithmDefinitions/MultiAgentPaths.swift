@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     /// Plans simultaneous trips in input order. Each position is occupied for one time step.
     public protocol MultiAgentPathAlgorithm<Graph>: AlgorithmObserving {
         /// The shared movement graph.

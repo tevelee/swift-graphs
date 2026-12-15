@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     /// One optimal trade-off, with costs in the same order as the requested objectives.
     public typealias ParetoPath<Vertex, Edge, Distance> = ParetoRoute<Vertex, Edge, [Distance]>
     /// A route with caller-defined objective values.

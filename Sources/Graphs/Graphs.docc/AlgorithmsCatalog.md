@@ -16,25 +16,26 @@ For one destination, start with `shortestPath(from:to:)` or add `weight:` for Di
 
 ### Choose an objective and a search lifetime
 
-The following operations use the Pathfinding trait unless marked Core. Each assumes a finite
-search space. A cost definition can read a property map, an edge descriptor or an edge value.
+The following operations use Pathfinding unless marked Core or Routing. Enabling Routing
+also enables Pathfinding. Each operation assumes a finite search space.
+A cost definition can read a property map, an edge descriptor or an edge value.
 
 | Question | Operation | Requirements |
 | --- | --- | --- |
 | Which trip uses the fewest legs? | `shortestPath(from:to:using: .bidirectionalBFS())` | Incoming and outgoing edges |
-| When will I arrive if I leave now? | `earliestArrival(from:to:using:)` | A FIFO timetable including waits |
+| When will I arrive if I leave now? | `earliestArrival(from:to:using:)` (Routing) | A FIFO timetable including waits |
 | What if A* needs too much memory? | `.idaStar(weight:heuristic:)` | Finite graph, nonnegative costs and admissible estimate |
 | Which grid cells should a cart visit? | `.jumpPointSearch(blocked:)` | Four or eight unit-cost directions and the GridGraph trait |
 | Can a robot cut across open space? | `waypoints(from:to:using:)` | Free movement between visible cell centers and the GridGraph trait |
-| How can several agents avoid one another? | `agentSchedules(for:using:)` | Discrete time and a step limit for each agent |
+| How can several agents avoid one another? | `agentSchedules(for:using:)` (Routing) | Discrete time and a step limit for each agent |
 | Which path maximizes its minimum capacity? | `.widest(weight:)` | Comparable edge values |
 | Which path minimizes its worst leg? | `.minimax(weight:)` | Comparable edge values |
-| Which choices trade time for money? | `paretoPaths(from:to:using:)` | Additive objectives or a typed cost with a dominance rule |
+| Which choices trade time for money? | `paretoPaths(from:to:using:)` (Routing) | Additive objectives or a typed cost with a dominance rule |
 | Which train should each passenger take next? | `flowField(toward:using:)` (Core with BFS) | Incoming and outgoing edges |
 | Which optimal arrivals lead to a goal? | `predecessorSubgraph(to:in:)` (Core with BFS) | Saved optimal predecessors and hashable edges |
-| How can many A* queries share preprocessing? | `landmarks(_:weight:)` | Incoming and outgoing edges, stable nonnegative costs |
-| Which route remains after an edge closes? | `planner(from:to:using:)` | Incoming and outgoing edges with stable, hashable descriptors |
-| How can I use a feasible answer while searching for a better one? | `pathSolutions(from:to:using:)` | An admissible estimate and integer distances for anytime A* |
+| How can many A* queries share preprocessing? | `landmarks(_:weight:)` (Routing) | Incoming and outgoing edges, stable nonnegative costs |
+| Which route remains after an edge closes? | `planner(from:to:using:)` (Routing) | Incoming and outgoing edges with stable, hashable descriptors |
+| How can I use a feasible answer while searching for a better one? | `pathSolutions(from:to:using:)` (Routing) | An admissible estimate and integer distances for anytime A* |
 
 @Snippet(path: "Graphs/Snippets/RouteStrategies")
 

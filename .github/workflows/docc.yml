@@ -45,7 +45,9 @@ jobs:
       - name: Run optional snippets with only the documented traits
         run: |
           swift run --traits GridGraph,Pathfinding -Xswiftc -warnings-as-errors GridRoute
-          swift run --traits GridGraph,Pathfinding -Xswiftc -warnings-as-errors WarehouseRoutes
+          swift run --traits Routing -Xswiftc -warnings-as-errors RouteStrategies
+          swift run --traits Routing -Xswiftc -warnings-as-errors AdvancedRouting
+          swift run --traits GridGraph,Routing -Xswiftc -warnings-as-errors WarehouseRoutes
           swift run --traits GraphFamilies -Xswiftc -warnings-as-errors UtilityGraph
           swift run --traits Optimization -Xswiftc -warnings-as-errors MatchFriends
           swift run --traits BipartiteGraph,Optimization -Xswiftc -warnings-as-errors StaffShifts

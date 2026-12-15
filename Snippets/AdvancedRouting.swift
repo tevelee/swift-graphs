@@ -1,5 +1,5 @@
 // snippet.hide
-#if compiler(<6.2) || Pathfinding
+#if compiler(<6.2) || Routing
     // snippet.show
     import Graphs
 

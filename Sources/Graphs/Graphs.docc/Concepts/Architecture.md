@@ -571,6 +571,7 @@ Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compil
 |-------|----------|---------|
 | **Pathfinding** | Dijkstra, A\*, Bellman-Ford, SPFA, Floyd-Warshall, Johnson, Yen | Yes |
 | **Connectivity** | Connected Components, SCCs, Articulation Points, Topological Sort | Yes |
+| **Routing** | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules | No |
 | **Optimization** | Max Flow, Min Cut, MST, Matching | No |
 | **Analysis** | Coloring, Centrality, Community Detection | No |
 | **Advanced** | Isomorphism, Cliques, Eulerian/Hamiltonian | No |
@@ -595,7 +596,7 @@ dependencies: [
 ]
 ```
 
-A list of traits replaces the default ones, so include `.defaults` to keep Pathfinding and Connectivity. Use `["Full"]` for everything.
+A list of traits replaces the default ones, so include `.defaults` to keep Pathfinding and Connectivity. Use `["Full"]` for everything. Routing enables Pathfinding automatically. For example, `traits: [.defaults, "Routing"]` adds planning to both default traits, while `traits: ["Routing"]` includes planning and pathfinding alone.
 
 When you call something from a trait that is not enabled, the compiler names the trait:
 

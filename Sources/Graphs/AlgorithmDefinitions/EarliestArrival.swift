@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     /// A route strategy that also reports the absolute arrival time.
     public protocol EarliestArrivalAlgorithm<Graph, Time>: ShortestPathUntilAlgorithm {
         /// Time on the caller's clock.

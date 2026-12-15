@@ -1,4 +1,4 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
     extension AnytimePathAlgorithm {
         /// Starts with weighted A* and halves the inflation toward one. Use an admissible,
         /// nonnegative, integer estimate that is zero at the destination.

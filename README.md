@@ -410,7 +410,7 @@ print(sparse.hasPath(from: "Denver", to: "SF"))  // false
 
 ### Choose a route when priorities compete
 
-A faster train can cost more. Ask for the routes where improving either time or fare would make the other worse.
+A faster train can cost more. Ask for the routes where improving either time or fare would make the other worse. On Swift 6.2 and later, add `traits: [.defaults, "Routing"]` to your package dependency.
 
 ```swift
 let options = trains.paretoPaths(
@@ -423,9 +423,9 @@ for trip in options.prefix(3) {
 }
 ```
 
-[Plan a connection and handle a closure](Snippets/AdvancedRouting.swift) with `swift run AdvancedRouting`. [Route carts through a warehouse](Snippets/WarehouseRoutes.swift) with `swift run --traits GridGraph,Pathfinding WarehouseRoutes` to compare grid edges, free movement and coordinated schedules.
+[Plan a connection and handle a closure](Snippets/AdvancedRouting.swift) with `swift run --traits Routing AdvancedRouting`. [Route carts through a warehouse](Snippets/WarehouseRoutes.swift) with `swift run --traits GridGraph,Routing WarehouseRoutes` to compare grid edges, free movement and coordinated schedules.
 
-[Run the train example](Snippets/RouteStrategies.swift) with `swift run RouteStrategies`. It also uses landmarks for A*, repairs a route when the express service closes, and shares one search across passengers heading to the nearest stop. [Compare the search objectives and their guarantees](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md#choose-an-objective-and-a-search-lifetime).
+[Run the train example](Snippets/RouteStrategies.swift) with `swift run --traits Routing RouteStrategies`. It also uses landmarks for A*, repairs a route when the express service closes, and shares one search across passengers heading to the nearest stop. [Compare the search objectives and their guarantees](Sources/Graphs/Graphs.docc/AlgorithmsCatalog.md#choose-an-objective-and-a-search-lifetime).
 
 ### Connectivity and dependencies
 
@@ -821,6 +821,7 @@ An explicit list replaces the defaults. Include `.defaults` to keep them, or sel
 | Core (always included) | BFS, DFS, unweighted routes, orbit, structural tests, planarity, views and cancellation |
 | Pathfinding (default) | Dijkstra, A*, Bellman–Ford, Dial, SPFA, Johnson, Floyd–Warshall, Yen and contraction hierarchies |
 | Connectivity (default) | Components, articulation points, bridges, build order, critical path and transitive reduction |
+| Routing | Timetables, Pareto paths, anytime and incremental planning, landmarks and agent schedules. Enables Pathfinding. |
 | Optimization | Spanning forests, flow, cuts, general and bipartite matching, assignment |
 | Analysis | Coloring, vertex ordering, communities and centrality |
 | Advanced | Isomorphism, cliques, Eulerian and Hamiltonian routes |

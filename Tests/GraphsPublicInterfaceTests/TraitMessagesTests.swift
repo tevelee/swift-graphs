@@ -241,12 +241,18 @@ private func searchStrategies(graph: WeightedGraph<Int, UInt>) {
     _ = graph.shortestPath(from: 0, to: 1, using: .bidirectionalBFS())
     _ = graph.shortestPath(from: 0, to: 1, using: .widest(weight: .value))
     _ = graph.shortestPath(from: 0, to: 1, using: .minimax(weight: .value))
+    _ = graph.shortestPath(from: 0, to: 1, using: .idaStar(weight: .value, heuristic: .uniform(0)))
+}
+
+@available(*, unavailable)
+private func routing(graph: WeightedGraph<Int, UInt>) {
     _ = graph.paretoPaths(from: 0, to: 1, using: .multiObjectiveDijkstra(minimizing: .value, .unit))
     _ = graph.pathSolutions(from: 0, to: 1, using: .anytimeAStar(weight: .value, heuristic: .uniform(0)))
     _ = graph.pathSolutions(from: 0, to: 1, using: .araStar(weight: .value, heuristic: .uniform(0)))
     _ = graph.agentSchedules(for: [(0, 1)], using: .conflictBasedSearch(maximumSteps: 5))
-    _ = graph.shortestPath(from: 0, to: 1, using: .idaStar(weight: .value, heuristic: .uniform(0)))
     _ = graph.earliestArrival(from: 0, to: 1, using: .timeDependentDijkstra(departingAt: 3, arrival: { _, time in time + 1 }))
+    _ = graph.shortestPath(from: 0, to: 1, using: .timeDependentDijkstra(departingAt: 3, arrival: { _, time in time + 1 }))
+    _ = graph.shortestPath(from: 0, until: { $0 == 1 }, using: .timeDependentDijkstra(departingAt: 3, arrival: { _, time in time + 1 }))
     _ = graph.planner(from: 0, to: 1, using: .lpaStar(weight: .value))
     _ = graph.planner(from: 0, to: 1, using: .dStarLite(weight: .value, heuristic: { _, _ in UInt.zero }))
     _ = graph.paretoPaths(from: 0, to: 1, using: .multiObjectiveDijkstra(initial: 0, extending: { total, _ in total + 1 }, dominates: <))
