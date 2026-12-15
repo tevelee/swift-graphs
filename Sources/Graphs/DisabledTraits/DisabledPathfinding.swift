@@ -267,6 +267,14 @@
         ) -> EmptyCollection<Graph.VertexDescriptor> { disabledTrait() }
     }
 
+    extension DisabledAlgorithm: SearchTreeAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
+        public func searchTree(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> RootedTree<Graph>? { disabledTrait() }
+    }
+
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension SearchAlgorithm {
         public static func dial<G: IncidenceGraph>(

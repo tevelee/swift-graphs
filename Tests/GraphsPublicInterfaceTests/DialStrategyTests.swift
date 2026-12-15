@@ -65,6 +65,24 @@ import Testing
             let dial = graph.shortestDistances(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .value))
             let binary = graph.search(from: 0, using: .zeroOneBFS(weight: .value)).settledPaths()
             let nearest = graph.shortestDistances(fromAnyOf: [0, 1], using: .dijkstra(weight: .nonnegative(.value)))
+            let trees = [
+                graph.searchTree(from: 0, using: .dijkstra(weight: .nonnegative(.value))),
+                graph.searchTree(from: 0, using: .uniformCostSearch(weight: .nonnegative(.value))),
+                graph.searchTree(from: 0, using: .dial(maximumEdgeWeight: 1, weight: .value)),
+                graph.searchTree(from: 0, using: .zeroOneBFS(weight: .value)),
+            ]
+            for candidate in trees {
+                guard let tree = candidate else {
+                    Issue.record("Missing search tree for graph \(mask)")
+                    continue
+                }
+                var totals = [tree.root: 0]
+                for edge in tree.edges() {
+                    let parent = tree.source(of: edge)!
+                    totals[tree.destination(of: edge)!] = totals[parent]! + graph[edge]
+                }
+                #expect(vertices.map { totals[$0, default: 3] } == expected, "graph \(mask)")
+            }
             var routes = Set<[Int]>()
             if expected[2] < 3 {
                 if cost[0][2] == expected[2] { routes.insert([0, 2]) }

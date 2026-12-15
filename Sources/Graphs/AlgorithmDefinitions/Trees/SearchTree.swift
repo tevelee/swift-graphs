@@ -1,10 +1,12 @@
-/// A single-source search that selects one parent edge per discovered non-root vertex.
+/// A single-source search that selects one parent edge per included non-root vertex.
 ///
 /// Strategies preserve their traversal policies, budgets and observation order.
 /// A strategy that revisits a vertex records its final parent in the tree.
+/// A single-source ``SettledSearch`` can use the default implementation when its
+/// source settles first and each remaining vertex settles after its parent.
 public protocol SearchTreeAlgorithm<Graph>: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
-    /// Runs the search once and indexes its discoveries. Returns nil if the
-    /// source was never discovered or the search was cancelled.
+    /// Runs the search once and indexes the selected edges. Returns nil if the
+    /// source was omitted or the search was cancelled.
     func searchTree(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -13,16 +15,18 @@ public protocol SearchTreeAlgorithm<Graph>: SearchAlgorithm where Graph.VertexDe
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Builds the discovery tree of a breadth-first or depth-first search.
+    /// Builds a rooted tree of the routes selected by the search.
     ///
     /// Supply a valid starting vertex. Bound the search on an unbounded graph.
     /// Built-in strategies require equatable edge descriptors to distinguish parallel edges.
-    /// The result includes discovered vertices still waiting for expansion when
-    /// a budget expires. Its iteration order is tree preorder, even for BFS.
+    /// BFS and DFS keep discoveries, including the unexpanded BFS frontier.
+    /// Dijkstra, uniform-cost search, Dial and 0–1 BFS keep only settled vertices.
+    /// Iteration follows tree preorder, even when the search uses a priority queue.
+    /// Depth measures hops. Use `shortestPaths(from:using:)` to retain costs.
     ///
-    /// - Returns: The selected tree, or nil when no vertex was discovered or
+    /// - Returns: The selected tree, or nil when the source was omitted or
     ///   the search was cancelled.
-    /// - Complexity: The search plus O(R) expected work and space for R discoveries.
+    /// - Complexity: The search plus O(R) expected work and space for R discoveries or settlements.
     public func searchTree(
         from source: VertexDescriptor,
         using strategy: some SearchTreeAlgorithm<Self>
