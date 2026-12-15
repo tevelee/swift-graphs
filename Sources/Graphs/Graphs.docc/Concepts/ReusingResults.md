@@ -103,6 +103,17 @@ Keep the iterator to resume where you stopped. Calling `makeIterator()` again st
 
 Component and scheduling queries use Connectivity. Clique enumeration uses Advanced. Prim and Kruskal use Optimization. For an ``AlgorithmResults`` sequence, attaching an observer records only work performed by that iteration.
 
+If the query already specifies membership or a size threshold, pass it to the strategy so Bron–Kerbosch can prune branches before yielding any groups.
+
+```swift
+let teams = network.maximalCliques(using: .bronKerbosch().containing(member).minimumSize(4))
+let candidates = teams.makeIterator()
+let first = candidates.next()
+let second = candidates.next()
+```
+
+Each call resumes the same search. Use `findCliques(using:)` with the same constraints if you need to query the complete collection repeatedly. Similarly, `spanningTreeEdges(using: .prim(weight: cost).startingAt(depot))` restricts the stream to the depot’s component.
+
 A partial schedule can exist even when a cycle prevents other tasks from running. Use `topologicalGenerations()` before starting work if the whole schedule must be valid. Likewise, a maximal clique can be smaller than the largest clique, and an individual path row cannot certify that other sources have no reachable negative cycle.
 
 ## Keep a separate search for each origin
@@ -120,6 +131,21 @@ let connection = trips["Center"]["Airport"]
 ```
 
 Omit the inner cache if destinations rarely repeat. If you only need distances, return `.settledPaths()` from the closure and read `trips[origin][destination]` as a distance. If you need every pair, consider `shortestPathsForAllPairs(using:)`. For many different pairs on a stable road network, compare the cost of preprocessing a contraction hierarchy with retaining per-origin searches.
+
+## Reuse a structural result
+
+A saved topological order can drive both a schedule and a critical path. For a fixed dependency graph, try several duration maps without sorting again. Recompute the order if the dependencies change.
+
+```swift
+let order = tasks.topologicalSort(using: .kahn().prioritizing(by: <))
+let batches = order.generations(in: tasks)
+let planned = order.longestPath(in: tasks, weight: estimates)
+let actual = order.longestPath(in: tasks, weight: recordedTimes)
+```
+
+A saved `PlanarEmbedding` already describes the cyclic order of neighbors. Use `embedding.straightLineDrawing()` to draw that rotation system directly. An inconsistent or nonplanar rotation produces `nil`. If you have only a graph, `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))` performs both steps.
+
+To compare traffic and link counts between the same strongly connected components, reuse their labels with `components.condensation(in:initialEdgeValue:accumulate:)`. Each reduction visits the crossing edges of the original graph without finding the components again.
 
 ## Know what to discard
 

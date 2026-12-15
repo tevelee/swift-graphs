@@ -19,6 +19,15 @@
         /// The event type published by Kruskal's algorithm.
         public typealias Event = MinimumSpanningTreeEvent<Vertex, Edge, Weight>
 
+        @usableFromInline var tieBreak: ((Edge, Edge) -> Bool)?
+
+        /// Uses a strict weak ordering to choose between equal-weight edges only.
+        public func breakingTies(by precedes: @escaping (Edge, Edge) -> Bool) -> Self {
+            var copy = self
+            copy.tieBreak = precedes
+            return copy
+        }
+
         /// The edge weight definition.
         @usableFromInline
         let edgeWeight: CostDefinition<Graph, Weight>
@@ -64,7 +73,10 @@
                 self.observation = observation
                 components = DisjointSets(graph.vertices())
                 var sorted = components.weightedEdges(in: graph, weight: strategy.edgeWeight)
-                sorted.sort { $0.weight < $1.weight }
+                sorted.sort { first, second in
+                    if first.weight == second.weight { return strategy.tieBreak?(first.edge, second.edge) ?? false }
+                    return first.weight < second.weight
+                }
                 edges = sorted.makeIterator()
             }
 

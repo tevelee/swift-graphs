@@ -12,14 +12,43 @@
         }
     }
 
+    /// A candidate extension of the current simple path. Depth includes the proposed edge.
+    public struct PathExtension<Vertex, Edge> {
+        /// The last vertex already on the path.
+        public let from: Vertex
+        /// The proposed destination.
+        public let to: Vertex
+        /// The incoming edge at the current vertex, absent at the source.
+        public let previousEdge: Edge?
+        /// The outgoing edge under consideration.
+        public let edge: Edge
+        /// The proposed number of edges.
+        public let depth: Int
+        @usableFromInline init(from: Vertex, to: Vertex, previousEdge: Edge?, edge: Edge, depth: Int) {
+            self.from = from
+            self.to = to
+            self.previousEdge = previousEdge
+            self.edge = edge
+            self.depth = depth
+        }
+    }
+
     /// An algorithm factory that produces a DFS-based sequence of all paths.
     public struct DFSAllPathsAlgorithm<Graph: IncidenceGraph>: AllPathsAlgorithm where Graph.VertexDescriptor: Hashable {
         @usableFromInline
         let maxLength: Int?
+        @usableFromInline var permits: ((PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool)?
 
         @inlinable
         public init(maxLength: Int? = nil) {
             self.maxLength = maxLength
+        }
+
+        /// Prunes an extension before yielding or descending. Repeated rules all have to pass.
+        public func allowingTraversal(_ rule: @escaping (PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool) -> Self {
+            var copy = self
+            copy.permits = { [permits] step in (permits?(step) ?? true) && rule(step) }
+            return copy
         }
 
         @inlinable
@@ -28,7 +57,9 @@
             to destination: Graph.VertexDescriptor,
             in graph: Graph
         ) -> DFSAllPaths<Graph> {
-            DFSAllPaths(graph: graph, source: source, destination: destination, maxLength: maxLength)
+            var sequence = DFSAllPaths(graph: graph, source: source, destination: destination, maxLength: maxLength)
+            sequence.permits = permits
+            return sequence
         }
     }
 
@@ -46,6 +77,7 @@
         /// Maximum number of edges allowed in any returned path. `nil` means unlimited.
         @usableFromInline
         let maxLength: Int?
+        @usableFromInline var permits: ((PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool)?
 
         @inlinable
         public init(graph: Graph, source: Vertex, destination: Vertex, maxLength: Int? = nil) {
@@ -57,7 +89,9 @@
 
         @inlinable
         public func makeIterator() -> Iterator {
-            Iterator(graph: graph, source: source, destination: destination, maxLength: maxLength)
+            var iterator = Iterator(graph: graph, source: source, destination: destination, maxLength: maxLength)
+            iterator.permits = permits
+            return iterator
         }
 
         public struct Iterator: IteratorProtocol {
@@ -67,6 +101,7 @@
             let destination: Vertex
             @usableFromInline
             let maxLength: Int?
+            @usableFromInline var permits: ((PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool)?
 
             // Stack holds the vertex and the iterator for its outgoing edges
             @usableFromInline
@@ -129,9 +164,12 @@
 
                     let nextEdgeCount = pathEdges.count + 1
 
+                    if let maxLength, nextEdgeCount > maxLength { continue }
+                    if neighbor != destination && (visited.contains(neighbor) || nextEdgeCount == maxLength) { continue }
+                    if let permits, !permits(.init(from: stack[index].vertex, to: neighbor, previousEdge: pathEdges.last, edge: edge, depth: nextEdgeCount)) {
+                        continue
+                    }
                     if neighbor == destination {
-                        // Prune paths that would exceed maxLength.
-                        if let max = maxLength, nextEdgeCount > max { continue }
 
                         let path = Path(
                             source: pathVertices.first!,
@@ -142,18 +180,11 @@
                         return path
                     }
 
-                    if !visited.contains(neighbor) {
-                        // Don't recurse deeper if we've already saturated the edge budget —
-                        // any path through this neighbor needs at least one more edge to
-                        // reach destination, which would exceed maxLength.
-                        if let max = maxLength, nextEdgeCount >= max { continue }
-
-                        visited.insert(neighbor)
-                        pathVertices.append(neighbor)
-                        pathEdges.append(edge)
-                        let neighborEdges = graph.outgoingEdges(of: neighbor).makeIterator()
-                        stack.append(StackFrame(vertex: neighbor, edges: neighborEdges))
-                    }
+                    visited.insert(neighbor)
+                    pathVertices.append(neighbor)
+                    pathEdges.append(edge)
+                    let neighborEdges = graph.outgoingEdges(of: neighbor).makeIterator()
+                    stack.append(StackFrame(vertex: neighbor, edges: neighborEdges))
                 }
 
                 return nil

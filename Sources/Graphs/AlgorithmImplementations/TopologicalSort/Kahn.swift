@@ -84,6 +84,17 @@
             }
         }
 
+        @usableFromInline var priority: ((Vertex, Vertex) -> Bool)?
+
+        /// Chooses the next vertex among all currently ready vertices, including newly released successors.
+        /// Supply a strict weak ordering. Ties follow the order in which vertices became ready.
+        /// Sorting takes O(E + V log V). Generation queries still group by earliest possible generation.
+        public func prioritizing(by precedes: @escaping (Vertex, Vertex) -> Bool) -> Self {
+            var copy = self
+            copy.priority = precedes
+            return copy
+        }
+
         /// Creates a new Kahn's algorithm instance.
         @inlinable
         public init() {}
@@ -99,6 +110,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> TopologicalSortResult<Graph.VertexDescriptor> {
             var state = Generations(graph: graph, observation: observation)
+            if let priority { return state.prioritized(by: priority) }
             var ends: [Int] = []
             while let range = state.advance() { ends.append(range.upperBound) }
             let cycle = state.remainingCycle()
@@ -119,6 +131,20 @@
                     // Successors may become ready in edge order. Match topologicalGenerations().
                     return state.order[range].sorted { positions[$0, default: .max] < positions[$1, default: .max] }
                 }
+            }
+        }
+
+        private struct Ready: Comparable {
+            let vertex: Vertex
+            let position: Int
+            let precedes: (Vertex, Vertex) -> Bool
+
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.position == rhs.position }
+
+            static func < (lhs: Self, rhs: Self) -> Bool {
+                if lhs.precedes(lhs.vertex, rhs.vertex) { return true }
+                if lhs.precedes(rhs.vertex, lhs.vertex) { return false }
+                return lhs.position < rhs.position
             }
         }
 
@@ -149,6 +175,30 @@
                     observation?.receive(.edgeExamined(edge))
                     if let destination = graph.destination(of: edge) { visit(destination) }
                 }
+            }
+
+            @usableFromInline
+            mutating func prioritized(by precedes: @escaping (Vertex, Vertex) -> Bool) -> TopologicalSortResult<Vertex> {
+                var ready = PriorityQueue<Ready>()
+                var position = 0
+                func enqueue(_ vertex: Vertex) {
+                    ready.enqueue(Ready(vertex: vertex, position: position, precedes: precedes))
+                    position += 1
+                }
+                for vertex in order { enqueue(vertex) }
+                order.removeAll(keepingCapacity: true)
+                while !graph.hasRunOut, let item = ready.dequeue() {
+                    let vertex = item.vertex
+                    order.append(vertex)
+                    observation?.receive(.vertexDiscovered(vertex))
+                    observation?.receive(.vertexFinished(vertex))
+                    Self.examine(vertex, in: graph, observation: observation) { successor in
+                        inDegree[successor] -= 1
+                        if inDegree[successor] == 0 { enqueue(successor) }
+                    }
+                }
+                // Priority can interleave generations, so leave generationEnds unset.
+                return TopologicalSortResult(sortedVertices: order, hasCycle: incomplete, cycleVertices: remainingCycle())
             }
 
             @inlinable mutating func advance() -> Range<Int>? {

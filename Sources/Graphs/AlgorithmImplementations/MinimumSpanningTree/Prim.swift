@@ -29,13 +29,24 @@
             let edge: Edge
             @usableFromInline
             let destination: Vertex
+            @usableFromInline let tieBreak: ((Edge, Edge) -> Bool)?
 
             @inlinable
-            init(weight: Weight, edge: Edge, destination: Vertex) {
+            init(weight: Weight, edge: Edge, destination: Vertex, tieBreak: ((Edge, Edge) -> Bool)?) {
+                self.tieBreak = tieBreak
                 self.weight = weight
                 self.edge = edge
                 self.destination = destination
             }
+        }
+
+        @usableFromInline var tieBreak: ((Edge, Edge) -> Bool)?
+
+        /// Uses a strict weak ordering to choose between equal-weight edges only.
+        public func breakingTies(by precedes: @escaping (Edge, Edge) -> Bool) -> Self {
+            var copy = self
+            copy.tieBreak = precedes
+            return copy
         }
 
         /// The edge weight definition.
@@ -43,7 +54,14 @@
         let edgeWeight: CostDefinition<Graph, Weight>
         /// The starting vertex for the algorithm.
         @usableFromInline
-        let startVertex: Vertex?
+        var startVertex: Vertex?
+
+        /// Spans only the component containing this vertex, using the configured edge weights.
+        public func startingAt(_ vertex: Vertex) -> Self {
+            var copy = self
+            copy.startVertex = vertex
+            return copy
+        }
 
         /// Creates a new Prim's algorithm.
         ///
@@ -84,6 +102,7 @@
             @usableFromInline let graph: Graph
             @usableFromInline let observation: AlgorithmObservation<Event>?
             @usableFromInline let edgeWeight: CostDefinition<Graph, Weight>
+            @usableFromInline let tieBreak: ((Edge, Edge) -> Bool)?
             @usableFromInline let vertexCount: Int
             @usableFromInline var queue = PriorityQueue<PriorityItem>()
             @usableFromInline var vertices: Set<Vertex> = []
@@ -95,6 +114,7 @@
                 self.graph = graph
                 self.observation = observation
                 edgeWeight = strategy.edgeWeight
+                tieBreak = strategy.tieBreak
                 vertexCount = graph.vertexCount
                 explicitRoot = strategy.startVertex
                 if explicitRoot == nil {
@@ -112,7 +132,7 @@
                         for edge in graph.outgoingEdges(of: vertex) {
                             guard let destination = graph.destination(of: edge), !vertices.contains(destination) else { continue }
                             observation?.receive(.edgeExamined(edge))
-                            queue.enqueue(PriorityItem(weight: edgeWeight.costToExplore(edge, graph), edge: edge, destination: destination))
+                            queue.enqueue(PriorityItem(weight: edgeWeight.costToExplore(edge, graph), edge: edge, destination: destination, tieBreak: tieBreak))
                         }
                     }
                     guard vertices.count < vertexCount else { return nil }
@@ -148,12 +168,13 @@
     extension Prim.PriorityItem: Comparable {
         @inlinable
         static func < (lhs: Self, rhs: Self) -> Bool {
-            lhs.weight < rhs.weight
+            if lhs.weight == rhs.weight { return lhs.tieBreak?(lhs.edge, rhs.edge) ?? false }
+            return lhs.weight < rhs.weight
         }
 
         @inlinable
         static func == (lhs: Self, rhs: Self) -> Bool {
-            lhs.weight == rhs.weight
+            lhs.weight == rhs.weight && !(lhs < rhs) && !(rhs < lhs)
         }
     }
 #endif

@@ -1,4 +1,17 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    extension GreedyColoringAlgorithm where Graph: BidirectionalGraph {
+        /// Colors vertices in the supplied strict weak order, preserving vertex-list order for ties.
+        public func ordered(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> SequentialVertexColoringAlgorithm<Graph, Color>
+        {
+            ordered(using: .sorted(by: precedes))
+        }
+
+        /// Applies the greedy rule in the supplied vertex order. Attach observers after choosing the order.
+        public func ordered(using order: some VertexOrderingAlgorithm<Graph>) -> SequentialVertexColoringAlgorithm<Graph, Color> {
+            .init(using: order)
+        }
+    }
+
     extension ColoringAlgorithm where Color == Int {
         /// Creates a Sequential Vertex Coloring algorithm.
         ///

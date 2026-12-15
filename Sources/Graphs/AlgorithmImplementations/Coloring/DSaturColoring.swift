@@ -61,6 +61,15 @@
             }
         }
 
+        @usableFromInline var tieBreak: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)?
+
+        /// Resolves equal saturation and degree with a strict weak ordering. Remaining ties retain vertex order.
+        public func breakingTies(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self {
+            var copy = self
+            copy.tieBreak = precedes
+            return copy
+        }
+
         /// Creates a new DSatur coloring algorithm.
         @inlinable
         public init() {}
@@ -87,7 +96,7 @@
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {
-            let vertices = OrderedSet(graph.vertices())
+            let vertices = tieBreak.map { OrderedSet(graph.vertices().sorted(by: $0)) } ?? OrderedSet(graph.vertices())
             let adjacency = graph.weakNeighborIndex()
             var unavailable = IndexedPropertyMap<Int, Set<Color>>(count: vertices.count, repeating: [])
             var queue = PriorityQueue<VertexPriority>()

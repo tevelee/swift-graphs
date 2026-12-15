@@ -123,6 +123,27 @@
             }
         }
 
+        /// How to find a path through arcs with positive residual capacity.
+        public struct AugmentingPathSearch {
+            fileprivate let depthFirst: Bool
+
+            /// Uses a shortest augmenting path in number of arcs, as in Edmonds–Karp.
+            public static func bfs() -> Self { .init(depthFirst: false) }
+
+            /// Follows one branch to completion before trying its siblings.
+            /// Integral capacities ensure every augmentation increases the flow by at least one.
+            public static func dfs() -> Self where Flow: BinaryInteger { .init(depthFirst: true) }
+        }
+
+        @usableFromInline var depthFirst = false
+
+        /// Selects the residual path search. Breadth-first search is the default.
+        public func augmentingPaths(using search: AugmentingPathSearch) -> Self {
+            var copy = self
+            copy.depthFirst = search.depthFirst
+            return copy
+        }
+
         /// The capacity cost definition for edge capacities.
         @usableFromInline
         let capacityCost: CostDefinition<Graph, Flow>
@@ -177,6 +198,7 @@
         ) -> (ResidualNetwork<Vertex, Edge, Flow>, Flow) {
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
             let total = network.maximumFlow(
+                depthFirst: depthFirst,
                 while: { !graph.hasRunOut },
                 searchStarted: { observation?.receive(.pathSearchStarted(.init(source: source, sink: sink))) },
                 discovered: { edge, residual, _, _ in

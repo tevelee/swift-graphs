@@ -1,14 +1,17 @@
 #if !GRAPHS_USES_TRAITS || (GRAPHS_PATHFINDING && GRAPHS_GRID_GRAPH)
     extension WaypointAlgorithm where Self == ThetaStar {
         /// Basic Theta* with Euclidean lengths. Blocked cells include their corners.
-        public static func thetaStar(blocked: Set<GridGraph.Vertex> = []) -> Self { .init(blocked: blocked) }
+        public static func thetaStar(blocked: Set<GridGraph.Vertex> = []) -> Self { .init(blocked: blocked.contains) }
+
+        /// Tests occupancy on demand. The predicate must remain stable throughout the query.
+        public static func thetaStar(blocked: @escaping (GridGraph.Vertex) -> Bool) -> Self { .init(blocked: blocked) }
     }
 
     /// Relaxes visible shortcuts while searching. This does not guarantee a globally shortest polyline.
     /// Use an orthogonal or eight-connected grid. Direction restrictions do not constrain visible shortcuts.
     public struct ThetaStar: WaypointAlgorithm {
         public typealias Event = RouteSearchEvent<GridGraph.Vertex>
-        let blocked: Set<GridGraph.Vertex>
+        let blocked: (GridGraph.Vertex) -> Bool
 
         private func length(_ a: GridGraph.Vertex, _ b: GridGraph.Vertex) -> Double {
             let dx = Double(a.x - b.x)
@@ -27,7 +30,7 @@
             var error = dy - dx
             while p != b {
                 if error == 0 {
-                    if blocked.contains(p.offset(sx, 0)) || blocked.contains(p.offset(0, sy)) { return false }
+                    if blocked(p.offset(sx, 0)) || blocked(p.offset(0, sy)) { return false }
                     p = p.offset(sx, sy)
                     error += 2 * (dy - dx)
                 } else if error < 0 {
@@ -37,7 +40,7 @@
                     p = p.offset(0, sy)
                     error -= 2 * dx
                 }
-                if blocked.contains(p) { return false }
+                if blocked(p) { return false }
             }
             return true
         }
@@ -52,7 +55,7 @@
             let directions = Set(graph.allowedDirections)
             precondition(directions == Set(GridDirection.allCases) || directions == Set([.left, .right, .up, .down]))
             for vertex in [source, destination] {
-                guard vertex.isInside(width: graph.width, height: graph.height), !blocked.contains(vertex) else { return nil }
+                guard vertex.isInside(width: graph.width, height: graph.height), !blocked(vertex) else { return nil }
             }
             var queue = HeapFrontier<GridGraph.Vertex, Double>()
             var closed = Set<GridGraph.Vertex>()

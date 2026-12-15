@@ -70,7 +70,36 @@
             self.defaultEdgeAttributes = defaultEdgeAttributes
         }
 
+        private var vertexStyle: ((G.VertexDescriptor) -> [String: String])?
+        private var edgeStyle: ((G.EdgeDescriptor) -> [String: String])?
+
+        /// Supplies per-node DOT attributes. Later attributes override properties and earlier values.
+        public func nodeAttributes(_ attributes: @escaping (G.VertexDescriptor) -> [String: String]) -> Self {
+            var copy = self
+            copy.vertexStyle = { [vertexStyle] vertex in
+                (vertexStyle?(vertex) ?? [:]).merging(attributes(vertex)) { _, value in value }
+            }
+            return copy
+        }
+
+        /// Supplies per-edge DOT attributes using the original descriptors. Values are escaped by the formatter.
+        public func edgeAttributes(_ attributes: @escaping (G.EdgeDescriptor) -> [String: String]) -> Self {
+            var copy = self
+            copy.edgeStyle = { [edgeStyle] edge in
+                (edgeStyle?(edge) ?? [:]).merging(attributes(edge)) { _, value in value }
+            }
+            return copy
+        }
+
         public func serialize(_ graph: G) throws -> Data {
+            try render(graph, vertexValues: { _ in [:] }, edgeValues: { _ in [:] })
+        }
+
+        private func render(
+            _ graph: G,
+            vertexValues: (G.VertexDescriptor) -> [String: String],
+            edgeValues: (G.EdgeDescriptor) -> [String: String]
+        ) throws -> Data {
             var lines: [String] = []
 
             // Graph declaration
@@ -100,7 +129,15 @@
             // Vertices
             for vertex in graph.vertices() {
                 let id = vertexIdentifier(vertex)
-                lines.append("  \(id);")
+                var attributes = vertexValues(vertex)
+                if let vertexStyle { attributes.merge(vertexStyle(vertex)) { _, value in value } }
+
+                if attributes.isEmpty {
+                    lines.append("  \(id);")
+                } else {
+                    let attrs = formatAttributes(attributes)
+                    lines.append("  \(id) [\(attrs)];")
+                }
             }
 
             // Edges
@@ -110,7 +147,18 @@
                 else {
                     throw SerializationError.missingDescriptorIdentifier
                 }
-                lines.append("  \(vertexIdentifier(source)) \(edgeOp) \(vertexIdentifier(destination));")
+
+                let sourceId = vertexIdentifier(source)
+                let destinationId = vertexIdentifier(destination)
+                var attributes = edgeValues(edge)
+                if let edgeStyle { attributes.merge(edgeStyle(edge)) { _, value in value } }
+
+                if attributes.isEmpty {
+                    lines.append("  \(sourceId) \(edgeOp) \(destinationId);")
+                } else {
+                    let attrs = formatAttributes(attributes)
+                    lines.append("  \(sourceId) \(edgeOp) \(destinationId) [\(attrs)];")
+                }
             }
 
             lines.append("}")
@@ -243,80 +291,11 @@
             vertexProperties: [any GraphProperty.Type],
             edgeProperties: [any GraphProperty.Type]
         ) throws -> Data {
-            var lines: [String] = []
-
-            // Graph declaration
-            let strictKeyword = strict ? "strict " : ""
-            let graphType = directed ? "digraph" : "graph"
-            let edgeOp = directed ? "->" : "--"
-            lines.append("\(strictKeyword)\(graphType) \(Self.identifier(graphName)) {")
-
-            // Graph attributes
-            if !graphAttributes.isEmpty {
-                let attrs = formatAttributes(graphAttributes)
-                lines.append("  graph [\(attrs)];")
-            }
-
-            // Default node attributes
-            if !defaultNodeAttributes.isEmpty {
-                let attrs = formatAttributes(defaultNodeAttributes)
-                lines.append("  node [\(attrs)];")
-            }
-
-            // Default edge attributes
-            if !defaultEdgeAttributes.isEmpty {
-                let attrs = formatAttributes(defaultEdgeAttributes)
-                lines.append("  edge [\(attrs)];")
-            }
-
-            // Vertices
-            for vertex in graph.vertices() {
-                let id = vertexIdentifier(vertex)
-                let attributes = extractVertexProperties(
-                    from: graph,
-                    vertex: vertex,
-                    propertyTypes: vertexProperties
-                )
-
-                if attributes.isEmpty {
-                    lines.append("  \(id);")
-                } else {
-                    let attrs = formatAttributes(attributes)
-                    lines.append("  \(id) [\(attrs)];")
-                }
-            }
-
-            // Edges
-            for edge in graph.edges() {
-                guard let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                else {
-                    throw SerializationError.missingDescriptorIdentifier
-                }
-
-                let sourceId = vertexIdentifier(source)
-                let destinationId = vertexIdentifier(destination)
-                let attributes = extractEdgeProperties(
-                    from: graph,
-                    edge: edge,
-                    propertyTypes: edgeProperties
-                )
-
-                if attributes.isEmpty {
-                    lines.append("  \(sourceId) \(edgeOp) \(destinationId);")
-                } else {
-                    let attrs = formatAttributes(attributes)
-                    lines.append("  \(sourceId) \(edgeOp) \(destinationId) [\(attrs)];")
-                }
-            }
-
-            lines.append("}")
-
-            let result = lines.joined(separator: "\n")
-            guard let data = result.data(using: .utf8) else {
-                throw SerializationError.encodingFailed(NSError(domain: "UTF8", code: -1))
-            }
-            return data
+            try render(
+                graph,
+                vertexValues: { extractVertexProperties(from: graph, vertex: $0, propertyTypes: vertexProperties) },
+                edgeValues: { extractEdgeProperties(from: graph, edge: $0, propertyTypes: edgeProperties) }
+            )
         }
 
         private func extractVertexProperties(

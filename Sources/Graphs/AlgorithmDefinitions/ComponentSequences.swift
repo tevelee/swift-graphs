@@ -18,11 +18,31 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    /// A clique strategy that yields one maximal clique at a time.
+    public protocol MaximalCliqueSequenceAlgorithm<Graph>: CliqueDetectionAlgorithm {
+        /// Returns a fresh search on each iteration.
+        func maximalCliques(in graph: Graph) -> AlgorithmResults<[Graph.VertexDescriptor], Event>
+    }
+
+    extension ObservedAlgorithm: MaximalCliqueSequenceAlgorithm where Base: MaximalCliqueSequenceAlgorithm {
+        /// Forwards strategy observers before sequence observers.
+        public func maximalCliques(in graph: Base.Graph) -> AlgorithmResults<[Base.Graph.VertexDescriptor], Event> {
+            AlgorithmResults { later in
+                base.maximalCliques(in: graph).makeIterator(observation: combinedObservation(later))
+            }
+        }
+    }
+
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Indexes adjacency on the first request, then resumes Bron–Kerbosch at each maximal clique.
         /// The first clique need not be the largest. Edges connect their endpoints in either direction.
         @inlinable public func maximalCliques() -> AlgorithmResults<[VertexDescriptor], BronKerboschCliqueDetection<Self>.Event> {
-            AlgorithmResults { BronKerboschCliqueDetection(on: self).cliqueIterator(observation: $0) }
+            maximalCliques(using: .bronKerbosch())
+        }
+
+        /// Streams maximal cliques that meet the configured size and membership requirements.
+        public func maximalCliques<A: MaximalCliqueSequenceAlgorithm<Self>>(using strategy: A) -> AlgorithmResults<[VertexDescriptor], A.Event> {
+            strategy.maximalCliques(in: self)
         }
     }
 #endif

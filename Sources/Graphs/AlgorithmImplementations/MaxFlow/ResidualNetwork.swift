@@ -88,9 +88,60 @@
             }
         }
 
-        /// Breadth-first augmenting paths for the two path-at-a-time algorithms, looked for as long as the condition holds.
+        /// Each frame remembers the next arc to try when a descendant reaches a dead end.
+        @usableFromInline
+        func depthFirstParents(discovered: (Edge, Flow, Vertex, Int) -> Void) -> [Int] {
+            var parent = Array(repeating: -1, count: vertices.count)
+            parent[source] = -2
+            var stack = [(vertex: source, next: 0)]
+            while let frame = stack.last, frame.vertex != sink {
+                let arcs = outgoing[frame.vertex]
+                guard frame.next < arcs.count else {
+                    stack.removeLast()
+                    continue
+                }
+                stack[stack.count - 1].next += 1
+                let arc = arcs[frame.next]
+                let next = destination[arc]
+                guard capacity[arc] > .zero, parent[next] == -1 else { continue }
+                parent[next] = arc
+                discovered(originals[arc / 2], capacity[arc], vertices[next], stack.count)
+                stack.append((next, 0))
+            }
+            return parent
+        }
+
+        @inlinable
+        func breadthFirstParents(discovered: (Edge, Flow, Vertex, Int) -> Void) -> [Int] {
+            var parent = Array(repeating: -1, count: vertices.count)
+            var queue = [source]
+            var head = 0
+            var level = 0
+            var levelEnd = 1
+            parent[source] = -2
+            while head < queue.count {
+                let vertex = queue[head]
+                if vertex == sink { break }
+                for arc in outgoing[vertex] where capacity[arc] > .zero {
+                    let next = destination[arc]
+                    guard parent[next] == -1 else { continue }
+                    parent[next] = arc
+                    queue.append(next)
+                    discovered(originals[arc / 2], capacity[arc], vertices[next], level + 1)
+                }
+                head += 1
+                if head == levelEnd {
+                    level += 1
+                    levelEnd = queue.count
+                }
+            }
+            return parent
+        }
+
+        /// Shares augmentation, observation and residual updates across both path searches.
         @inlinable
         mutating func maximumFlow(
+            depthFirst: Bool = false,
             while shouldContinue: () -> Bool,
             searchStarted: () -> Void,
             discovered: (Edge, Flow, Vertex, Int) -> Void,
@@ -100,28 +151,7 @@
             var total = Flow.zero
             while shouldContinue() {
                 searchStarted()
-                var parent = Array(repeating: -1, count: vertices.count)
-                var queue = [source]
-                var head = 0
-                var level = 0
-                var levelEnd = 1
-                parent[source] = -2
-                while head < queue.count {
-                    let vertex = queue[head]
-                    if vertex == sink { break }
-                    for arc in outgoing[vertex] where capacity[arc] > .zero {
-                        let next = destination[arc]
-                        guard parent[next] == -1 else { continue }
-                        parent[next] = arc
-                        queue.append(next)
-                        discovered(originals[arc / 2], capacity[arc], vertices[next], level + 1)
-                    }
-                    head += 1
-                    if head == levelEnd {
-                        level += 1
-                        levelEnd = queue.count
-                    }
-                }
+                let parent = depthFirst ? depthFirstParents(discovered: discovered) : breadthFirstParents(discovered: discovered)
                 guard let path = augmentingPath(parents: parent) else { return total }
                 pathFound?(path.arcs.map { originals[$0 / 2] }, path.bottleneck)
                 augment(path.arcs, by: path.bottleneck) { edge, flow, _ in updated(edge, flow) }

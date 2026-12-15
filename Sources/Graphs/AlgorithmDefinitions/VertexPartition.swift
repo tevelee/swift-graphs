@@ -36,7 +36,17 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Unlike strong component condensation, a quotient may contain cycles.
     @inlinable
     public func quotient(by partition: VertexPartition<VertexDescriptor>) -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> {
-        var condensed = KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]>()
+        quotient(by: partition, initialEdgeValue: []) { $0.append($1) }
+    }
+
+    /// Reduces crossing edges in incidence order, separately for each ordered pair of groups.
+    /// The initial value is evaluated once per pair. Internal and unassigned edges are omitted.
+    public func quotient<Value>(
+        by partition: VertexPartition<VertexDescriptor>,
+        initialEdgeValue: @autoclosure () -> Value,
+        accumulate: (inout Value, EdgeDescriptor) -> Void
+    ) -> KeyedGraph<Int, [VertexDescriptor], Value> {
+        var condensed = KeyedGraph<Int, [VertexDescriptor], Value>()
         let component = partition.vertexToGroup
         for (key, members) in partition.groups.enumerated() {
             condensed[key] = members
@@ -50,9 +60,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
                 else { continue }
                 let endpoints = Pair(source, destination)
                 if let connection = connections[endpoints] {
-                    condensed[connection].append(edge)
+                    accumulate(&condensed[connection], edge)
                 } else {
-                    connections[endpoints] = condensed.addEdge(from: source, to: destination, value: [edge])
+                    var value = initialEdgeValue()
+                    accumulate(&value, edge)
+                    connections[endpoints] = condensed.addEdge(from: source, to: destination, value: value)
                 }
             }
         }

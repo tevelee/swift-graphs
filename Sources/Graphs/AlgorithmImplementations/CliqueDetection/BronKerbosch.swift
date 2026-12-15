@@ -97,18 +97,36 @@
             }
         }
 
-        @inlinable
-        func cliqueIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<[Vertex]> {
-            let vertices = OrderedSet(graph.vertices())
-            // An edge joins its ends in either direction, as in the colorings, so the relation is symmetric.
+        @usableFromInline
+        func neighborSets(_ vertices: OrderedSet<Vertex>, reciprocal: Bool) -> [Set<Int>] {
+            if reciprocal {
+                let outgoing = vertices.map { vertex in
+                    Set(graph.successors(of: vertex).compactMap { $0 == vertex ? nil : vertices.firstIndex(of: $0) })
+                }
+                return outgoing.indices.map { index in outgoing[index].filter { outgoing[$0].contains(index) } }
+            }
             let adjacency = graph.weakNeighborIndex(over: vertices)
-            let neighbors = vertices.map { vertex in
+            return vertices.map { vertex in
                 Set(
                     (adjacency[vertex] ?? []).compactMap { next in
                         next == vertex ? nil : vertices.firstIndex(of: next)
                     }
                 )
             }
+        }
+
+        @inlinable
+        func cliqueIterator(
+            minimumSize: Int = 0,
+            required: Set<Vertex> = [],
+            reciprocal: Bool = false,
+            observation: AlgorithmObservation<Event>?
+        ) -> AnyIterator<[Vertex]> {
+            let vertices = OrderedSet(graph.vertices())
+            let seeds = required.compactMap { vertices.firstIndex(of: $0) }.sorted()
+            guard !vertices.isEmpty, vertices.count >= minimumSize, seeds.count == required.count else { return AnyIterator { nil } }
+            // An edge joins its ends in either direction, as in the colorings, so the relation is symmetric.
+            let neighbors = neighborSets(vertices, reciprocal: reciprocal)
             var clique: [Vertex] = []
             var stack: [Frame] = []
             let cancellation = GraphCancellation(Graph.self)
@@ -126,15 +144,32 @@
                 observation?.receive(.cliqueBacktracked(clique))
             }
 
-            if !vertices.isEmpty { push(Set(vertices.indices), []) }
+            // Start at the required clique. Its common neighbors are exactly its possible extensions.
+            var initial = Set(vertices.indices)
+            for index in seeds {
+                guard initial.contains(index) else { return AnyIterator { nil } }
+                initial.formIntersection(neighbors[index])
+                clique.append(vertices[index])
+            }
+            guard clique.count + initial.count >= minimumSize else { return AnyIterator { nil } }
+            if initial.isEmpty {
+                var emitted = false
+                return AnyIterator {
+                    guard !emitted, !cancellation.hasRunOut else { return nil }
+                    emitted = true
+                    observation?.receive(.cliqueFound(clique))
+                    return clique
+                }
+            }
+            push(initial, [])
             return AnyIterator {
                 // A leaf stays on the current path until the next request.
-                if !clique.isEmpty { backtrack() }
+                if clique.count > required.count { backtrack() }
                 while !stack.isEmpty, !cancellation.hasRunOut {
                     let top = stack.count - 1
                     guard let index = stack[top].choices.next() else {
                         stack.removeLast()
-                        if !clique.isEmpty { backtrack() }
+                        if clique.count > required.count { backtrack() }
                         continue
                     }
                     let adjacent = neighbors[index]
@@ -142,6 +177,7 @@
                     let excluded = stack[top].explored.intersection(adjacent)
                     stack[top].remaining.remove(index)
                     stack[top].explored.insert(index)
+                    guard clique.count + 1 + candidates.count >= minimumSize else { continue }
                     clique.append(vertices[index])
                     if candidates.isEmpty && excluded.isEmpty {
                         observation?.receive(.cliqueFound(clique))

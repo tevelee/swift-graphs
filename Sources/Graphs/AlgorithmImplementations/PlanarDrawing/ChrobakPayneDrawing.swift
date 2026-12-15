@@ -45,6 +45,20 @@ where Graph.VertexDescriptor: Hashable {
         }
     }
 
+    private var customDrawing: ((Graph) -> PlanarDrawing<Vertex>?)?
+
+    /// Obtains the rotation system from this strategy instead of embedding internally.
+    /// A rotation that does not describe the graph's simple undirected projection is rejected.
+    public func embedding(using strategy: some PlanarEmbeddingAlgorithm<Graph>) -> Self {
+        var copy = self
+        copy.customDrawing = { graph in
+            guard let embedding = graph.planarEmbedding(using: strategy).embedding else { return nil }
+            let indexed = PlanarityCore.indexed(graph)
+            return embedding.drawing(vertices: indexed.vertices, adjacency: indexed.adjacency)
+        }
+        return copy
+    }
+
     /// Creates a new Chrobak-Payne planar drawing algorithm.
     @inlinable
     public init() {}
@@ -60,7 +74,8 @@ where Graph.VertexDescriptor: Hashable {
         observation: AlgorithmObservation<Event>?
     ) -> PlanarDrawing<Vertex>? {
         observation?.receive(.started)
-        guard let drawing = PlanarityCore.drawing(graph) else {
+        let result = customDrawing ?? { PlanarityCore.drawing($0) }
+        guard let drawing = result(graph) else {
             observation?.receive(.nonPlanarFound)
             return nil
         }

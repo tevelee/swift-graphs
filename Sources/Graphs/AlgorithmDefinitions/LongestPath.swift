@@ -75,17 +75,28 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
         public func longestPath<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
         ) -> Path<VertexDescriptor, EdgeDescriptor>? {
-            let sort = topologicalSort(using: .kahn())
-            guard sort.isValid, var end = sort.sortedVertices.first else { return nil }
-            var search = DAGPathLabels<VertexDescriptor, EdgeDescriptor, Weight>()
-            for vertex in sort.sortedVertices {
-                guard !hasRunOut else { return nil }
+            topologicalSort(using: .kahn()).longestPath(in: self, weight: weight)
+        }
+    }
+
+    extension TopologicalSortResult {
+        /// Computes the critical path in the original, unchanged graph without sorting again.
+        /// Returns nil for an empty or cyclic order.
+        @inlinable
+        public func longestPath<G: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
+            in graph: G,
+            weight: CostDefinition<G, Weight>
+        ) -> Path<Vertex, G.EdgeDescriptor>? where G.VertexDescriptor == Vertex {
+            guard isValid, var end = sortedVertices.first else { return nil }
+            var search = DAGPathLabels<Vertex, G.EdgeDescriptor, Weight>()
+            for vertex in sortedVertices {
+                guard !graph.hasRunOut else { return nil }
                 // A path can start anywhere, so never extend one that costs more than it has gained.
                 search.restartIfNegative(at: vertex)
                 if search.total(at: vertex) > search.total(at: end) { end = vertex }
-                for edge in outgoingEdges(of: vertex) {
-                    guard let next = destination(of: edge) else { continue }
-                    search.relax(edge, from: vertex, to: next, weight: weight.costToExplore(edge, self), preferring: { $0 > $1 })
+                for edge in graph.outgoingEdges(of: vertex) {
+                    guard let next = graph.destination(of: edge) else { continue }
+                    search.relax(edge, from: vertex, to: next, weight: weight.costToExplore(edge, graph), preferring: { $0 > $1 })
                 }
             }
             return search.path(to: end)

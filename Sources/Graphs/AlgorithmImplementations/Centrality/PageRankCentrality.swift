@@ -26,6 +26,16 @@
     where Graph.VertexDescriptor: Hashable {
         public typealias Event = PageRankCentrality<Graph>.Event
 
+        @usableFromInline var strength: CostDefinition<Graph, Double>?
+
+        /// Weights each incidence by its strength. Values must be finite and nonnegative.
+        /// Zero-strength links contribute nothing. A later call replaces the definition.
+        public func weighted(by strength: CostDefinition<Graph, Double>) -> Self {
+            var copy = self
+            copy.strength = strength
+            return copy
+        }
+
         /// The damping factor (typically 0.85).
         ///
         /// The damping factor represents the probability that a random surfer will continue
@@ -67,7 +77,9 @@
 
         @inlinable
         func computation(on graph: Graph) -> PageRankCentrality<Graph> {
-            PageRankCentrality(on: graph, dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance)
+            var computation = PageRankCentrality(on: graph, dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance)
+            computation.strength = strength
+            return computation
         }
     }
 
@@ -127,6 +139,7 @@
 
         @usableFromInline
         let graph: Graph
+        @usableFromInline var strength: CostDefinition<Graph, Double>?
         @usableFromInline
         let dampingFactor: Double
         @usableFromInline
@@ -167,6 +180,42 @@
             )
         }
 
+        private func indexedLinks(vertices: [Graph.VertexDescriptor]) -> (offsets: [Int], destinations: [Int], probabilities: [Double]) {
+            // Index links once. Each parallel link carries its own share of the source's rank.
+            let index = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
+            var offsets = [0]
+            var destinations: [Int] = []
+            var probabilities: [Double] = []
+            for vertex in vertices {
+                if let strength {
+                    let start = probabilities.count
+                    var largest = 0.0
+                    for edge in graph.outgoingEdges(of: vertex) {
+                        guard let neighbor = graph.destination(of: edge), let i = index[neighbor] else { continue }
+                        let value = strength.strength(of: edge, in: graph)
+                        guard value > 0 else { continue }
+                        destinations.append(i)
+                        probabilities.append(value)
+                        largest = max(largest, value)
+                    }
+                    // Scale before summing, even when two finite strengths would overflow.
+                    let row = start ..< probabilities.count
+                    var sum = 0.0
+                    for i in row {
+                        probabilities[i] /= largest
+                        sum += probabilities[i]
+                    }
+                    for i in row { probabilities[i] /= sum }
+                } else {
+                    for neighbor in graph.successors(of: vertex) {
+                        if let i = index[neighbor] { destinations.append(i) }
+                    }
+                }
+                offsets.append(destinations.count)
+            }
+            return (offsets, destinations, probabilities)
+        }
+
         @usableFromInline
         func compute(
             vertices: [Graph.VertexDescriptor],
@@ -181,16 +230,7 @@
             guard vertices.count > 1 else { return .init(iterations: 0, converged: true) }
             guard maxIterations > 0 else { return .init(iterations: 0, converged: false) }
 
-            // Index links once. Each parallel link carries its own share of the source's rank.
-            let index = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
-            var offsets = [0]
-            var destinations: [Int] = []
-            for vertex in vertices {
-                for neighbor in graph.successors(of: vertex) {
-                    if let i = index[neighbor] { destinations.append(i) }
-                }
-                offsets.append(destinations.count)
-            }
+            let (offsets, destinations, probabilities) = indexedLinks(vertices: vertices)
 
             var next = Array(repeating: 0.0, count: rank.count)
             for iteration in 0 ..< maxIterations {
@@ -203,8 +243,13 @@
                 for i in rank.indices {
                     let links = offsets[i] ..< offsets[i + 1]
                     guard !links.isEmpty else { continue }
-                    let share = dampingFactor * rank[i] / Double(links.count)
-                    for link in links { next[destinations[link]] += share }
+                    let mass = dampingFactor * rank[i]
+                    if strength == nil {
+                        let share = mass / Double(links.count)
+                        for link in links { next[destinations[link]] += share }
+                    } else {
+                        for link in links { next[destinations[link]] += mass * probabilities[link] }
+                    }
                 }
                 var change = 0.0
                 for i in rank.indices { change = max(change, abs(next[i] - rank[i])) }

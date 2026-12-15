@@ -626,8 +626,38 @@ let status = try articles.centrality(storingIn: &scores, using: .pageRank(person
 let billingRank = scores["Billing"]
 
 let uniform = articles.centrality(using: .pageRank())
-let personalized = try articles.centrality(using: .pageRank(personalization: readership))
+let personalized = try articles.centrality(using: .pageRank().personalized(by: readership))
 ```
+
+Both PageRank spellings read the same map. To tighten the tolerance for a particular audience, use `.pageRank().personalized(by: readership).converging(to: 1e-8)`. The map-writing call returns `status.iterations` and `status.converged`. Invalid weights throw `PageRankError.invalidPersonalization` before any scores are written.
+
+### Weight links separately from vertices
+
+Readership determines where a reader restarts. A link’s click count determines which link the reader follows when leaving a page. Use `weighted(by:)` with a `CostDefinition` returning a finite nonnegative `Double`. Invalid link strengths violate a precondition. A page with no positive outgoing link restarts.
+
+```swift
+let links = InlineGraph(edges: [("Index", "Hardware"), ("Index", "Billing")])
+let rank = try links.centrality(
+    using: .pageRank()
+        .personalized(by: readership)
+        .weighted(by: .edge { $0.destination == "Hardware" ? 3.0 : 1.0 })
+)
+```
+
+The same strength definition works with `.eigenvector().weighted(by:)` on bidirectional graphs and `.louvain().weighted(by:)` on graphs that enumerate edges. Each parallel link contributes independently. Omitting the modifier gives each link unit strength.
+
+### Aggregate links between groups
+
+A quotient normally keeps every crossing edge. When a visualization only needs the total traffic between two groups, accumulate it as you build the quotient. Supply a fresh value type as the initial accumulator. Read the original edge’s data through its descriptor.
+
+```swift
+let groups = network.detectCommunities()
+let traffic = network.quotient(by: groups.partition, initialEdgeValue: 0.0) { total, edge in
+    total += messages[edge]
+}
+```
+
+Read an aggregated edge’s value with `traffic[edge]`. For a partition into strongly connected components, `components.condensation(in:initialEdgeValue:accumulate:)` accepts the same reduction.
 
 ### Reading saved labels
 
@@ -707,6 +737,22 @@ try formatter.read(
 - GraphML and DOT store text. They restore strings, numbers, Booleans and other types that can be created from their description. JSON also restores `Codable` types.
 - GraphML and DOT leave out optional properties without a value.
 - The DOT reader follows the Graphviz grammar, so it also reads files from other tools. An edge to a subgraph reaches every vertex in it, and text that does not follow the grammar throws an error that names the line.
+
+### Style a DOT export
+
+Use the original descriptors to look up a label or highlight the edges of a route. The closures return attribute names and plain string values. The DOT writer quotes and escapes the values for you.
+
+```swift
+let highlighted = Set(route.edges)
+let text = try GraphFormatter().string(
+    from: graph,
+    using: .dot()
+        .nodeAttributes { vertex in ["label": names[vertex]] }
+        .edgeAttributes { edge in highlighted.contains(edge) ? ["color": "red"] : [:] }
+)
+```
+
+Returning an empty dictionary leaves existing attributes alone. Per-item attributes override the file defaults and matching serialized property names. When several closures supply the same key, the last one wins. Use distinct names for styling and data you need to read back.
 
 ### Property Validation
 
