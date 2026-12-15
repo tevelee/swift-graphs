@@ -101,8 +101,17 @@ struct InducedSubgraphTests {
         func tips<G: DirectedAcyclicGraph & VertexListGraph>(_ graph: G) -> [G.VertexDescriptor] {
             graph.vertices().filter { graph.isSink(vertex: $0) }
         }
-        let binary = LazyTree(root: 1) { n in [2 * n, 2 * n + 1] }
-        let forest = binary.induced(by: [6, 2, 3, 4, 5])
+        // Each non-root vertex identifies its incoming edge.
+        struct BinaryTree: Tree {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            let root = 1
+            func outgoingEdges(of vertex: Int) -> [Int] { [2 * vertex, 2 * vertex + 1] }
+            func outDegree(of vertex: Int) -> Int { 2 }
+            func source(of edge: Int) -> Int? { edge / 2 }
+            func destination(of edge: Int) -> Int? { edge }
+        }
+        let forest = BinaryTree().induced(by: [6, 2, 3, 4, 5])
         #expect(tips(forest) == [6, 4, 5])
         #expect(forest.edgeCount == 3)
     }

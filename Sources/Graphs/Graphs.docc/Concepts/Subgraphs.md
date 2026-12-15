@@ -66,7 +66,7 @@ four discovery edges, the resulting graph contains seven edges. Induction
 also keeps the other ways of getting from one selected vertex to another.
 
 An ``InducedSubgraph`` always supplies a finite vertex list and an edge
-list, even over a ``LazyIncidenceGraph`` or ``LazyTree``. Enumeration of
+list, even over a ``LazyIncidenceGraph``. Enumeration of
 the selected vertices needs no outgoing rows. To enumerate edges, each
 selected row must terminate. A predicate filter can restrict an implicit
 graph but cannot by itself tell you which vertices to enumerate.
