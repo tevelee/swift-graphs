@@ -70,7 +70,7 @@
             // The final arrival may coincide with the last prohibited wait.
             if let rule {
                 var tick = limit
-                while tick > lastBan + 1 {
+                while tick > 0 && tick - 1 > lastBan {
                     guard !graph.hasRunOut else { return nil }
                     if !rule(agent, trip.to, trip.to, tick) {
                         lastBan = tick - 1

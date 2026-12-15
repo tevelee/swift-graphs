@@ -25,6 +25,28 @@ struct StructureCustomizationTests {
             #expect(!g.isIsomorphic(to: g, using: .enhancedWeisfeilerLehman().matchingEdges { _, _ in false }))
         }
 
+        @Test func arbitraryPairingsMatchPermutationOracle() throws {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let edges = (0 ..< 3).compactMap { _ in graph.addEdge(from: a, to: b) }
+            try #require(edges.count == 3)
+            let index = Dictionary(uniqueKeysWithValues: zip(edges, edges.indices))
+            let permutations = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
+            for mask in 0 ..< 512 {
+                func allowed(_ i: Int, _ j: Int) -> Bool { mask & (1 << (3 * i + j)) != 0 }
+                let possible = permutations.contains { p in p.indices.allSatisfy { allowed($0, p[$0]) } }
+                let actual = graph.isIsomorphic(
+                    to: graph,
+                    using: .vf2().matchingEdges { left, right in
+                        guard let i = index[left], let j = index[right] else { return false }
+                        return allowed(i, j)
+                    }.observing { _ in }
+                )
+                #expect(actual == possible)
+            }
+        }
+
         @Test func parallelEdgesNeedABijection() {
             var g = AdjacencyList()
             let a = g.addVertex()

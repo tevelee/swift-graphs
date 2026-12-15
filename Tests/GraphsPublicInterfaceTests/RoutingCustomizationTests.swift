@@ -25,6 +25,17 @@ struct RoutingCustomizationTests {
         }
     #endif
     #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
+        @Test func conflictRepairRespectsAgentPermissions() {
+            let graph = InlineGraph(edges: [(0, 2), (1, 2), (2, 3), (2, 4)])
+            let routes = graph.agentSchedules(
+                for: [(from: 0, to: 3), (from: 1, to: 4)],
+                using: .conflictBasedSearch(maximumSteps: 3).allowingMove { agent, from, to, tick in
+                    agent != 0 || tick != 1 || from != to
+                }
+            )
+            #expect(routes == [[0, 2, 3], [1, 1, 2, 4]])
+        }
+
         @Test func legalWaitsAndFinalArrival() {
             let graph = InlineGraph(edges: [(0, 1), (1, 2)])
             let delayed = graph.agentSchedules(
