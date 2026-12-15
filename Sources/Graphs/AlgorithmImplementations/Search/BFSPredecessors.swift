@@ -28,7 +28,7 @@ extension BFSSearch {
                 matching: condition,
                 observation: observation,
                 onVisit: { visit in
-                    if condition == nil { labels.costs[visit.currentVertex] = Int(visit.depth()) }
+                    if condition == nil { labels.costs[visit.currentVertex] = visit.settledDistance }
                 },
                 onNextLevelEdge: { _, to, edge in labels.predecessors[to, default: []].append(edge) }
             )

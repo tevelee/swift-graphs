@@ -16,7 +16,7 @@ extension BFSSearch: MultiSourceSearchAlgorithm {
                 iterator.seedAdditionalRoots(sources.dropFirst(), separatingOrigins: mayDependOnPath)
                 return iterator
             },
-            distance: { Int($0.depth()) }
+            distance: { $0.settledDistance }
         )
     }
 }

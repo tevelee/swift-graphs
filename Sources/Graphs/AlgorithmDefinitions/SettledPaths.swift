@@ -23,7 +23,7 @@ extension BreadthFirstSearch.Result: SettledVisit {
     /// Root of this breadth-first search.
     public var origin: Vertex { source }
     /// Minimum number of allowed steps.
-    public var settledDistance: UInt { depth() }
+    public var settledDistance: Int { Int(depth()) }
     /// Tree edge into the current vertex.
     public var settledPredecessor: Edge? { predecessorEdge(of: currentVertex) }
 
