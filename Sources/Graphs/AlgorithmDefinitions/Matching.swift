@@ -71,23 +71,8 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
         self.init(pairs: pairs, in: graph)
     }
 
-    /// Creates a matching result from precomputed fields. Prefer `init(matchingEdges:in:)` when the graph is available.
-    ///
-    /// - Precondition: All fields describe the same matching, and the partner map, when supplied, includes both directions of each pair.
-    ///
-    /// - Parameters:
-    ///   - matchingSize: The maximum matching size
-    ///   - matchingEdges: The edges in the maximum matching
-    ///   - matchedVertices: The vertices that are matched
-    ///   - unmatchedVertices: The vertices that are unmatched
-    ///   - matchedLeftVertices: The left partition vertices that are matched
-    ///   - matchedRightVertices: The right partition vertices that are matched
-    ///   - unmatchedLeftVertices: The left partition vertices that are unmatched
-    ///   - unmatchedRightVertices: The right partition vertices that are unmatched
-    ///   - partnerMap: Both directions of each pair. With one pair the two matched partitions identify each other.
-    ///     With multiple pairs and no map, `partner(of:)` returns nil because a descriptor alone does not identify its endpoints.
-    @inlinable
-    public init(
+    @usableFromInline
+    init(
         matchingSize: Int,
         matchingEdges: [Edge],
         matchedVertices: Set<Vertex>,
@@ -96,7 +81,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
         matchedRightVertices: Set<Vertex>,
         unmatchedLeftVertices: Set<Vertex>,
         unmatchedRightVertices: Set<Vertex>,
-        partnerMap: [Vertex: Vertex]? = nil
+        partnerMap: [Vertex: Vertex]
     ) {
         self.matchingSize = matchingSize
         self.matchingEdges = matchingEdges
@@ -107,13 +92,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
         self.unmatchedLeftVertices = unmatchedLeftVertices
         self.unmatchedRightVertices = unmatchedRightVertices
 
-        if let partnerMap {
-            self.partnerMap = partnerMap
-        } else if matchingSize == 1, let left = matchedLeftVertices.first, let right = matchedRightVertices.first, left != right {
-            self.partnerMap = [left: right, right: left]
-        } else {
-            self.partnerMap = [:]
-        }
+        self.partnerMap = partnerMap
     }
 
     /// Check if a vertex is matched.
@@ -137,7 +116,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     /// Get the matching partner of a vertex.
     ///
     /// - Parameter vertex: The vertex to get the partner for
-    /// - Returns: The matching partner, or nil if the vertex is unmatched or no partner information was supplied.
+    /// - Returns: The matching partner, or nil if the vertex is unmatched.
     @inlinable
     public func partner(of vertex: Vertex) -> Vertex? {
         guard isMatched(vertex) else { return nil }
