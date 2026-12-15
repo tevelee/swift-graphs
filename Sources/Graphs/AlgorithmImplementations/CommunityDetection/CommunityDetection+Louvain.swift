@@ -7,6 +7,9 @@
         /// The resolution parameter for modularity optimization.
         public let resolution: Double
 
+        /// Sets the resolution used to optimize modularity.
+        public func withResolution(_ resolution: Double) -> Self { .init(resolution: resolution) }
+
         /// Creates a new Louvain community detection algorithm.
         ///
         /// - Parameter resolution: Resolution parameter for modularity optimization

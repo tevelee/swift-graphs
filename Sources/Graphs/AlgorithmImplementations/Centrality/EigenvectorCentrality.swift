@@ -26,6 +26,11 @@
         /// The algorithm stops when the maximum change in centrality between iterations is less than this value.
         public let tolerance: Double
 
+        /// Sets the convergence tolerance without changing the iteration limit.
+        public func converging(to tolerance: Double) -> Self {
+            .init(maxIterations: maxIterations, tolerance: tolerance)
+        }
+
         /// Creates a new eigenvector centrality algorithm.
         ///
         /// - Parameters:

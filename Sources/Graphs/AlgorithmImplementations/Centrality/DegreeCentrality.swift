@@ -18,6 +18,9 @@
         /// making them comparable across graphs of different sizes.
         public let normalized: Bool
 
+        /// Counts outgoing edges without scaling the scores.
+        public func unnormalized() -> Self { .init(normalized: false) }
+
         /// Creates a new degree centrality algorithm.
         ///
         /// - Parameter normalized: Whether to normalize values (default: true)
