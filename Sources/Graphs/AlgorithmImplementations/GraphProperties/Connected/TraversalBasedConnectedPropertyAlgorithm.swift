@@ -22,6 +22,11 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         self.startingVertex = startingVertex
     }
 
+    /// Requires every vertex to be reachable from this root along outgoing edges.
+    public func startingAt(_ root: Graph.VertexDescriptor) -> Self {
+        .init(using: traversal) { _ in root }
+    }
+
     /// Checks if the graph is connected using traversal.
     ///
     /// - Parameters:
