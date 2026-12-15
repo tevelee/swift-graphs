@@ -79,11 +79,24 @@ Benchmarks are grouped by algorithm family. Names follow
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
 | `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
-| `Storage.swift`         | Edge-storage backend comparison     | Dijkstra & BFS across Ordered / Ordered+CacheInOut / CSR; graph-build throughput |
+| `Storage.swift`         | Edge-storage backend comparison     | Dijkstra, BFS, insertion and bulk construction |
 
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
 (BellmanFord, Betweenness, FloydWarshall) so the full suite runs in
 single-digit minutes.
+
+### Storage controls
+
+At 1,000 vertices, `Storage/` compares ordered and CSR edge storage with and
+without `CacheInOutEdges`. Each backend gets the same seeded weighted edges.
+Uncached ordered storage scans the edge list per incidence query, so the
+10,000-vertex group includes only the indexed variants. Discard historical
+`Ordered-bare/10k-d8` readings. That fixture used the cache.
+
+BFS and Dijkstra exclude graph setup. `Insert` creates all vertices and adds
+weighted edges individually. `Bulk` calls `addEdges(providing:edges:)` on
+prepared input and includes label deduplication. It creates only the vertices
+referenced by edges. Compare backends within the same workload.
 
 ### Dijkstra memoization
 
@@ -179,9 +192,6 @@ benchmark delta vs. `main`.
   yield identical graphs across machines of the same architecture.
   Cross-host comparisons therefore reflect real perf deltas, not RNG
   variance.
-- `Storage/*` benchmarks deliberately re-implement the graph generator
-  for each backend rather than parameterising it: the generic
-  specialisation is itself part of what we want to measure.
 - The `swift-collections` dependency is pinned to `<1.4.0`. Newer
   releases tightened `OrderedCollections` re-export visibility from the
   `Collections` umbrella and break swift-graphs' strict-`@inlinable`
