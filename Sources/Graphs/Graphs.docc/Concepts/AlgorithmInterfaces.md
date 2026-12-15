@@ -44,6 +44,19 @@ The tree check combines two independent choices. The graph supplies the vertex a
 | Which neighbors contribute to refinement? | `.weisfeilerLehman().includingIncomingEdges()` | Advanced |
 | Which vertices receive restart probability? | `.pageRank().personalized(by: weights)` | Analysis |
 | Which distances determine centrality? | `.harmonic(using: .bfs())` | Analysis |
+
+| Which paths contribute to betweenness? | `.betweenness(using: .bfs().recordingAllPredecessors())` | Analysis |
+| Which links carry more influence? | `.pageRank().weighted(by: .edge { clicks[$0] })` | Analysis |
+| Which vertices move first? | `.louvain().ordered(using: .sorted(by: precedes))` | Analysis |
+| Which vertex wins a saturation and degree tie? | `.dsatur().breakingTies(by: precedes)` | Analysis |
+| Which equal-cost edge comes first? | `.prim(weight: cost).breakingTies(by: preferred)` | Optimization |
+| Which labels must a mapping preserve? | `.vf2().matchingVertices(sameKind).matchingEdges(sameLabel)` | Advanced |
+| Which directed links count toward a clique? | `.bronKerbosch().requiringReciprocalEdges()` | Advanced |
+| Which path extensions are legal? | `.dfs(maxLength: 8).allowingTraversal(legalTurn)` | Pathfinding |
+| Which agent may move or wait? | `.conflictBasedSearch(maximumSteps: 30).allowingMove(permitted)` | Routing |
+| Which embedding supplies the drawing? | `.chrobakPayne().embedding(using: .leftRight())` | Core |
+| How likely is a link for each pair? | `.independentEdges(probability)` | Generation |
+| How should each node look? | `.dot().nodeAttributes(style)` | Serialization |
 | Which residual path carries the next increment of flow? | `.fordFulkerson(capacity: capacity).augmentingPaths(using: .dfs())` for integral capacities | Optimization |
 
 A modifier can return a different strategy type. For example, choosing a greedy order produces sequential coloring, and personalizing PageRank makes the query throwing. Apply algorithm-specific choices before attaching observers. See <doc:AlgorithmsCatalog> for the options and requirements of each family.
@@ -122,6 +135,8 @@ For greedy best-first traversal, `.bestFirst(heuristic: estimate)` uses A* with 
 ### Bipartite graphs
 
 Use `graph.bipartition(using: .bfs())` or `graph.bipartition(using: .dfs())` to collect both sides in discovery order. Each weak component starts on the left. Edges constrain both endpoints regardless of direction. An odd cycle or a self-loop makes the partition invalid and the call returns `nil`. Use `isBipartite(using:)` to check the same coloring without collecting the two arrays.
+
+For matching, pass the strategy through to `graph.bipartiteView(using: .dfs())`. When the data already assigns each vertex a role, use `graph.bipartiteView { isWorker($0) ? .left : .right }`. The view validates the proposed sides and lets you use the original descriptors with the matching result.
 
 ### Search Algorithms
 

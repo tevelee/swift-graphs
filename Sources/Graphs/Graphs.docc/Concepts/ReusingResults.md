@@ -132,6 +132,21 @@ let connection = trips["Center"]["Airport"]
 
 Omit the inner cache if destinations rarely repeat. If you only need distances, return `.settledPaths()` from the closure and read `trips[origin][destination]` as a distance. If you need every pair, consider `shortestPathsForAllPairs(using:)`. For many different pairs on a stable road network, compare the cost of preprocessing a contraction hierarchy with retaining per-origin searches.
 
+## Reuse a structural result
+
+A saved topological order can drive both a schedule and a critical path. For a fixed dependency graph, try several duration maps without sorting again. Recompute the order if the dependencies change.
+
+```swift
+let order = tasks.topologicalSort(using: .kahn().prioritizing(by: <))
+let batches = order.generations(in: tasks)
+let planned = order.longestPath(in: tasks, weight: estimates)
+let actual = order.longestPath(in: tasks, weight: recordedTimes)
+```
+
+A saved `PlanarEmbedding` already describes the cyclic order of neighbors. Use `embedding.straightLineDrawing()` to draw that rotation system directly. An inconsistent or nonplanar rotation produces `nil`. If you have only a graph, `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))` performs both steps.
+
+To compare traffic and link counts between the same strongly connected components, reuse their labels with `components.condensation(in:initialEdgeValue:accumulate:)`. Each reduction visits the crossing edges of the original graph without finding the components again.
+
 ## Know what to discard
 
 - `trips["Center"].invalidate("Airport")` drops one path. The next read reconstructs it from the same predecessors.

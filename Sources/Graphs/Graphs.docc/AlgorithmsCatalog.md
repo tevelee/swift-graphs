@@ -65,12 +65,33 @@ A diagonal may pass between blocked cells. Theta* instead tests line of sight
 during relaxation. Its segments cannot touch blocked corners. The result is a
 feasible polyline with no guarantee of globally minimum length.
 
+Both strategies accept a set of blocked cells or a predicate. Use a predicate to read a floor plan directly. Keep the answer stable throughout the query, including for the endpoints.
+
+```swift
+let route = floor.shortestPath(from: dock, to: shelf, using: .jumpPointSearch(blocked: isWall))
+let turns = floor.waypoints(from: dock, to: shelf, using: .thetaStar(blocked: isWall))
+```
+
 Conflict-based search minimizes the sum of final arrival times within
 the nonnegative `maximumSteps` limit per agent. A step moves along one edge or waits in place.
 Agents stay at their goals and cannot share a vertex or swap across an edge
 in one tick. Geometric crossings of distinct edges are allowed. A failed
 bounded search leaves open the possibility of a longer solution.
 The number of conflict branches can grow exponentially.
+
+To restrict access per traveler, use the zero-based index in the trip list. This rule lets the first traveler use a loading bay only from tick four onward.
+
+```swift
+let routes = site.agentSchedules(
+    for: trips,
+    using: .conflictBasedSearch(maximumSteps: 30)
+        .allowingMove { agent, from, to, arrival in
+            agent != 0 || to != loadingBay || arrival >= 4
+        }
+)
+```
+
+The planner checks the start as a wait at tick zero. Each wait has equal endpoints, including waits at the goal through `maximumSteps`. The rule also applies during replanning. It may run out of time order, so compute the answer from the arguments. All chained rules must pass.
 
 #### Choose among trade-offs
 
@@ -145,6 +166,17 @@ Anytime Repairing A* (`.araStar`) requires a consistent estimate. It saves
 improvements to expanded vertices for the next refinement pass. This avoids
 expanding a vertex twice in the same inflated pass. Both strategies reuse the
 frontier and stop work between requests for another solution.
+
+#### Combine heuristic estimates
+
+For two lower bounds on the same remaining cost, use the larger estimate at each vertex. Both estimates must use the same graph, goal and cost units.
+
+```swift
+let estimate = landmarks.heuristic(to: goal).maximum(with: geometry)
+let route = roads.shortestPath(from: start, to: goal, using: .aStar(weight: time, heuristic: estimate))
+```
+
+The maximum of two admissible estimates remains admissible. If both are consistent, their maximum is consistent too.
 
 ### Nonnegative weights
 
@@ -799,6 +831,17 @@ let communities = imports.detectCommunities()
 let network = imports.quotient(by: communities.partition)
 ```
 
+To keep a count instead of an array of edges, supply an initial value and update it once per crossing edge. Each ordered pair starts with its own value. Internal edges and edges with an unassigned endpoint are skipped. The result retains empty groups.
+
+```swift
+let counts = imports.quotient(by: communities.partition, initialEdgeValue: 0) { count, _ in
+    count += 1
+}
+let totals = components.condensation(in: imports, initialEdgeValue: 0) { sum, edge in
+    sum += traffic[edge]
+}
+```
+
 **Best for:** Working with a graph that has cycles as if it had none
 
 ```swift
@@ -859,6 +902,8 @@ Uses the **Optimization** trait.
 Use `minimumSpanningTree(weight:)` for Kruskal. To process accepted edges as they become available, pass `.kruskal(weight:)` or `.prim(weight:)` to `spanningTreeEdges(using:)`. Kruskal sorts the edges on the first request. Prim yields each accepted edge before expanding its destination.
 
 The built-in strategies solve the undirected problem. When each stored edge represents a two-way link, call `undirected()` before solving. The graph-wide result spans every component, including isolated vertices.
+
+Choose among equally cheap links with `.kruskal(weight: cost).breakingTies { id[$0] < id[$1] }`. Prim and Borůvka accept the same `breakingTies(by:)` modifier. Supply a strict weak ordering of edge descriptors. The comparison only applies to equal weights, so it can change which tree you see while preserving the minimum cost. Prim applies it to the current frontier, including after `startingAt(_:)`.
 
 ### Kruskal's Algorithm
 
@@ -1158,6 +1203,8 @@ The `ordered(by:)` closure must define a strict weak ordering. Use `ordered(usin
 let coloring = graph.colorGraph(using: .dsatur())
 ```
 
+Use `.dsatur().breakingTies { priority[$0] > priority[$1] }` for application priorities. DSatur compares the number of distinct neighboring colors first and degree second. The closure only decides ties that remain after both comparisons. Supply a strict weak ordering.
+
 **Characteristics:**
 - **Time Complexity:** O(V² + E)
 - **Space Complexity:** O(V)
@@ -1202,6 +1249,13 @@ On a type conforming to ``BipartiteGraph``, the default remains Hopcroft–Karp 
 Both matching results offer `partner(of:)`. A general matching exposes `matchedVertices` and `unmatchedVertices`. A bipartite matching also supports `isMatched(_:)` and `isUnmatched(_:)`.
 
 ## Bipartite Matching
+
+If a graph already stores the eligible pairs, `jobs.bipartiteView(using: .dfs())` infers the two sides. To assign workers to the left even in disconnected components, declare the side of each vertex. A same-side edge or self-loop makes the view `nil`. The view preserves edge descriptors, so a cost map can still use the original keys.
+
+```swift
+let declared = jobs.bipartiteView { isWorker($0) ? .left : .right }
+let plan = declared?.maximumMatching(using: .hopcroftKarp())
+```
 
 Uses the **Optimization** trait.
 
@@ -1381,6 +1435,14 @@ let remaining = tasks.longestPath(from: "build", to: "ship", weight: .value(\.da
 The first form looks anywhere in an acyclic graph and returns `nil` when there is a cycle. The second only needs the routes
 between its endpoints to be acyclic, so it also works on a lazy graph.
 
+Reuse a saved topological order to choose which tied route is encountered first and avoid sorting twice. Pass the same unchanged graph to both queries. An empty or cyclic order yields `nil`. A single vertex with no edges can win when every edge has negative weight.
+
+```swift
+let order = tasks.topologicalSort(using: .kahn().prioritizing(by: <))
+let batches = order.generations(in: tasks)
+let critical = order.longestPath(in: tasks, weight: .value(\.days))
+```
+
 - **Time Complexity:** O(V + E)
 
 ## Cycle Detection
@@ -1546,6 +1608,7 @@ Both `hamiltonianPath(using:)` and `hamiltonianCycle(using:)` accept `.backtrack
 | `.backtracking().orderingCandidates(by: .nearestNeighbor)` | Uses the same out-degree rule as `.degreeBased`. Edge weights play no role. |
 | `.backtracking().orderingCandidates(by: .random)` | Shuffle the successors. |
 | `.backtracking().orderingCandidates { rank($0) < rank($1) }` | Use a caller-supplied strict weak ordering. |
+| `.backtracking().orderingCandidates { from, a, b in distance(from, a) < distance(from, b) }` | Compare successors relative to the current vertex. Keep the ordering consistent for each origin. |
 
 The `.heuristic()` factory selects degree-based ordering. It also accepts `.heuristic(.random)` or `.heuristic(.nearestNeighbor)`.
 
@@ -1597,6 +1660,18 @@ let shortRoutes = graph.allPaths(from: source, to: destination, maxLength: 5)
 let paths = graph.allPaths(from: source, to: destination, using: .dfs(maxLength: 5))
 ```
 
+Reject a turn before the iterator enters a branch or yields its final edge. Each `PathExtension` gives you `from`, `to`, the proposed `edge`, the `previousEdge` and the proposed edge count in `depth`. The first step has no previous edge. Chained rules must all pass, and the route still visits each original vertex at most once.
+
+```swift
+let options = roads.allPaths(
+    from: depot, to: school,
+    using: .dfs(maxLength: 8).allowingTraversal { step in
+        guard let previous = step.previousEdge else { return true }
+        return turnAllowed(previous, step.edge)
+    }
+)
+```
+
 **Characteristics:**
 - **Time Complexity:** O(V!) worst case (exponential — there can be exponentially many paths)
 - **Space Complexity:** O(V) per path, lazy sequence
@@ -1616,6 +1691,23 @@ Uses the **Advanced** trait.
 Determine if two graphs are structurally identical.
 
 Use `isIsomorphic(to:)` for a decision or `findIsomorphism(to:)` for a mapping from the first graph’s vertices to the second’s. Both default to VF2 and accept the same `using:` choices.
+
+#### Match labels as you search
+
+A symmetric graph may have several valid mappings. Supply the compatibility rules during the search so it can backtrack when a mapping fails a label check.
+
+```swift
+let mapping = left.findIsomorphism(
+    to: right,
+    using: .vf2()
+        .matchingVertices { kindA[$0] == kindB[$1] }
+        .matchingEdges { relationA[$0] == relationB[$1] }
+)
+```
+
+The first argument always comes from the receiver and the second from the other graph. All chained rules must pass. Between each pair of mapped endpoints, parallel edges must admit a one-to-one pairing that satisfies the edge rules. This includes self-loops. Without rules the comparison is purely structural.
+
+Both Weisfeiler–Lehman strategies accept the same modifiers. `includingIncomingEdges()` preserves the rules. Refinement narrows the candidates before the exact search checks compatibility.
 
 ### VF2 Algorithm
 
@@ -1678,6 +1770,17 @@ Each model can use a caller-supplied random number generator. To extend an exist
 let graph = AdjacencyList.randomGraph(
     vertexCount: 100,
     using: .erdosRenyi(edgeProbability: 0.1)
+)
+```
+
+For independent draws with different probabilities, use `independentEdges`. The closure receives newly created vertex descriptors. For each distinct pair, the earlier vertex in creation order is the source. There are no self-loops or reverse draws. Return a finite probability in `0...1`. A deterministic rule and the same seeded generator reproduce the draws.
+
+```swift
+let sample = AdjacencyList.randomGraph(
+    vertexCount: 100,
+    using: .independentEdges { a, b in
+        cluster(a) == cluster(b) ? 0.6 : 0.02
+    }
 )
 ```
 
@@ -1755,6 +1858,8 @@ let groups = graph.maximalCliques(using: .bronKerbosch().containing(member).mini
 let examples = Array(groups.prefix(3))
 ```
 
+By default either edge direction connects two members. For a mutual-follow group, use `.bronKerbosch().requiringReciprocalEdges().minimumSize(4)`. Every pair must be linked in both directions. That same rule determines whether required members are compatible and whether the clique can grow. It applies to both the lazy and collected queries.
+
 Chain `containing` for several required members. Missing or mutually nonadjacent members yield no results. Supply a nonnegative `minimumSize`. Repeating it keeps the larger lower bound. You can apply the two modifiers in either order. Use the same strategy with `findCliques(using:)` to collect every qualifying maximal clique. A maximal clique cannot grow by adding a vertex, so it need not be the largest clique in the graph.
 
 For a saved result, `cliques(containing:)` selects groups that include a member. The test `isClique(_:)` compares a set against the complete stored cliques. A proper subset of a stored clique can therefore return `false`.
@@ -1785,6 +1890,19 @@ let communities = graph.detectCommunities(using: .louvain())
 ```
 
 The default resolution is 1. Use `.louvain(resolution: 1.5)` or `.louvain().withResolution(1.5)` to adjust it. Higher values tend to favor smaller communities. Compare the returned partitions to see which groups split.
+
+For a bidirectional graph, choose which vertices get the first chance to move. The ordering strategy runs once and each pass reuses its order. Visit order can change the partition. Returned members still follow vertex-list order.
+
+```swift
+let groups = network.detectCommunities(
+    using: .louvain()
+        .ordered(using: .largestDegreeFirst())
+        .weighted(by: .edge { messages[$0] })
+        .withResolution(1.5)
+)
+```
+
+Louvain uses each link’s strength in the move scores and directed modularity. The default is one per link. Supply finite nonnegative `Double` strengths. Zero-strength links have no effect, and an all-zero network yields singleton communities with modularity zero.
 
 Use `communityIndex(for:)` and `areInSameCommunity(_:_:)` on the result. To treat communities and connected components uniformly, use their `partition` values with `groupIndex(for:)` and `areInSameGroup(_:_:)`.
 
@@ -1843,6 +1961,8 @@ let global = articles.centrality(using: rank)
 let local = try articles.centrality(using: rank.personalized(by: readership))
 ```
 
+Use `rank.weighted(by: .edge { clicks[$0] })` to distribute outgoing probability in proportion to clicks. Links with strengths 3 and 1 get three quarters and one quarter of their source’s outgoing mass. Each parallel link counts separately. A source with no positive outgoing strength redistributes its mass through the restart distribution. Supply finite nonnegative `Double` values. You can apply `weighted(by:)` before or after `personalized(by:)`.
+
 The defaults are `dampingFactor: 0.85`, `maxIterations: 100` and `tolerance: 1e-6`. The damping factor controls how much probability follows links. The personalization map distributes restarts and the mass from vertices without outgoing links. On a nonempty graph, supply finite nonnegative weights with at least one positive entry. Invalid weights throw `PageRankError.invalidPersonalization`.
 
 Use `.pageRank(personalization: readership)` to supply the map directly. With `.pageRank().personalized(by: readership).converging(to: 1e-8)`, you can set the tolerance before or after personalization. Both forms preserve the damping factor and iteration limit.
@@ -1867,11 +1987,22 @@ Use `.pageRank(personalization: readership)` to supply the map directly. With `.
 let centrality = graph.centrality(using: .betweenness())
 ```
 
+For travel times, give Brandes a strategy that saves every optimal predecessor. The default uses a specialized breadth-first pass. You can also supply `.bfs().recordingAllPredecessors()` to observe the individual searches. Dijkstra requires the Pathfinding trait.
+
+```swift
+let bridges = roads.centrality(
+    using: .betweenness(using: .dijkstra(weight: time).recordingAllPredecessors())
+        .unnormalized()
+)
+```
+
+Each source needs a complete search. Use positive costs so that distance strictly increases along every predecessor edge. If a search is interrupted or an optimal predecessor has equal or greater distance, the whole query returns empty `values`. Parallel edges count as distinct routes. The algorithm sorts reachable vertices by distance, counts routes, then accumulates dependencies in reverse order without enumerating paths. Observers receive the inner search events. Use `.betweenness(using: search, normalized: false, isDirected: false)` for raw unordered pairs on a graph storing both directions.
+
 Scores are normalized by default. Use `.betweenness().unnormalized()` or `.betweenness(normalized: false)` to count contributions from ordered pairs. For raw scores on an undirected graph, `BetweennessCentralityAlgorithm(normalized: false, isDirected: false)` halves the total to count each pair once.
 
 **Characteristics:**
-- **Time Complexity:** O(V × E) for unweighted graphs
-- **Space Complexity:** O(V)
+- **Time Complexity:** O(V × (V + E)) by default. A supplied search adds O(V log V + E) processing per source to its own search cost.
+- **Space Complexity:** O(V + E) beyond the supplied search
 - **Measures:** How often vertex appears on shortest paths
 - **Algorithm:** Brandes' algorithm
 
@@ -1926,6 +2057,8 @@ A work limit can leave reachable destinations unsettled. If that happens, `eccen
 ```swift
 let centrality = graph.centrality(using: .eigenvector())
 ```
+
+Use `.eigenvector().weighted(by: .edge { endorsements[$0] })` to multiply each incoming neighbor’s contribution by the link strength. Values must be finite nonnegative `Double`s. A zero link contributes nothing. The weighted query caches incoming strengths in O(V + E) space and keeps them when you change the tolerance.
 
 Set the iteration budget and tolerance with `.eigenvector(maxIterations: 200, tolerance: 1e-8)`. The defaults are 100 iterations and a tolerance of `1e-6`. Use `.converging(to:)` to adjust the tolerance while retaining the iteration budget.
 
@@ -2027,6 +2160,16 @@ let drawing2 = graph.planarDrawing(using: .chrobakPayne())
 
 The `.straightLine()` factory selects the same Chrobak–Payne algorithm.
 
+To observe or replace the embedding step, use `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))`. The embedding must cover the graph’s simple undirected projection.
+
+When you have already computed an embedding, draw its rotation system directly. This checks the neighbor lists and face walks for each component and returns `nil` for an invalid planar rotation. It skips another planarity search.
+
+```swift
+if let saved = graph.planarEmbedding().embedding {
+    let drawing = saved.straightLineDrawing()
+}
+```
+
 **Characteristics:**
 - **Time Complexity:** O(V)
 - **Space Complexity:** O(V)
@@ -2043,6 +2186,10 @@ The `.straightLine()` factory selects the same Chrobak–Payne algorithm.
 Uses the **Analysis** trait.
 
 Compute a linear ordering of vertices to optimize downstream algorithms.
+
+### Sort by an application priority
+
+`graph.orderVertices(using: .sorted { priority[$0] > priority[$1] })` sorts stably. Equivalent vertices keep their order in the graph. Use the same comparator in `.greedy().ordered(using: .sorted(by: precedes))` and `.louvain().ordered(using: .sorted(by: precedes))`. The ordering strategy emits each vertex in its final position.
 
 ### Largest degree first
 

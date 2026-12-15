@@ -21,6 +21,14 @@
     )
     print(byPriority.colorCount, byDegree.colorCount)  // 3 2
 
+    let visitOrder = network.orderVertices(
+        using: .sorted { priority[$0, default: 0] > priority[$1, default: 0] }
+    )
+    let groups = network.detectCommunities(
+        using: .louvain().ordered(using: .largestDegreeFirst()).weighted(by: .edge { _ in 1.0 })
+    )
+    let sides = network.bipartiteView { $0 == a || $0 == c ? .left : .right }
+
     let tree = network.isTree(
         using: .composite(connectedAlgorithm: .bfs(), cyclicAlgorithm: .unionFind())
     )
@@ -28,6 +36,9 @@
     // snippet.hide
     precondition(byPriority.isProper && byPriority.colorCount == 3)
     precondition(byDegree.isProper && byDegree.colorCount == 2)
+    precondition(visitOrder.orderedVertices == [a, d, b, c])
+    precondition(groups.communities.flatMap { $0 }.count == 4)
+    precondition(sides?.leftPartition().count == 2)
     precondition(tree)
 #else
     print("Run swift run --traits Analysis StrategyChoices")

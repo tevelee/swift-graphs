@@ -380,7 +380,14 @@ if let assignments = eligibility.bipartiteView() {
 }
 ```
 
-Each weak component starts with its first vertex on the left. A self-loop or odd cycle makes the view initializer return `nil`. Rebuild the view after changing topology through a shared reference.
+The default BFS and `eligibility.bipartiteView(using: .dfs())` start each weak component with its first vertex on the left. A self-loop or odd cycle makes the view initializer return `nil`.
+
+If you know each person’s role, assign sides explicitly. The closure runs once per vertex, including isolated vertices. The view rejects an edge between vertices on the same side, regardless of direction. Rebuild the view after changing topology through a shared reference.
+
+```swift
+let workers: Set = ["Ana", "Bo"]
+let assignments = eligibility.bipartiteView { workers.contains($0) ? .left : .right }
+```
 
 ## When to Use Which Protocol?
 
