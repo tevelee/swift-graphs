@@ -17,6 +17,26 @@ import Testing
         #expect(graph.shortestPath(from: 2, to: 0, using: yen) == nil)
     }
 
+    @Test func bellmanFordPointQueryForwardsOneSearchAndPreservesParallelEdges() {
+        let graph = WeightedGraph<Int, Int> {
+            (0, 1, 4)
+            (0, 1, -2)
+            (1, 2, 1)
+            (0, 2, 0)
+        }
+        let strategy = BellmanFordShortestPath<WeightedGraph<Int, Int>, Int>(weight: .value)
+        var examined = [Int]()
+        let observed = strategy.observing(.edgeExamined) { examined.append(graph[$0]) }
+        let saved = graph.shortestPaths(from: 0, using: observed)
+        let expected = examined
+        examined.removeAll()
+        let path = graph.shortestPath(from: 0, to: 2, using: observed)
+        #expect(path?.edges.map { graph[$0] } == [-2, 1])
+        #expect(path?.edges == saved.path(to: 2, in: graph)?.edges)
+        #expect(!expected.isEmpty)
+        #expect(examined == expected)
+    }
+
     @Test func projectOneRouteFromAllPairsOrSingleSourceStrategies() {
         let graph = WeightedGraph<Int, Int> {
             (0, 1, -2)
