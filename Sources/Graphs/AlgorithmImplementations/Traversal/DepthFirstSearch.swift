@@ -282,6 +282,12 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             return .discovered(vertex, via: edge, depth: depth)
         }
 
+        // Called immediately after discovery when a bounded tree index must
+        // finish the vertex without asking its provider to generate a row.
+        mutating func pruneCurrentVertex() {
+            stack[stack.count - 1].isFirstVisit = false
+        }
+
         @inlinable
         mutating func advance(
             onBackEdge: (Vertex, [DFSFrame]) -> Void = { _, _ in },
