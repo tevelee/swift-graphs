@@ -75,6 +75,8 @@ let star = StarGraph(n: 3)
 print(Array(star.vertices()))         // [0, 1, 2, 3]
 print(Array(star.topologicalOrder))   // [3, 2, 1, 0]
 print(star.root)                      // 3
+print(Array(star.children(of: star.root))) // [0, 1, 2]
+print(star.isLeaf(1))                 // true
 print(star.parent(of: 1) == star.root) // true
 ```
 
@@ -87,13 +89,15 @@ A path can be empty, so `PathGraph` supplies only the DAG guarantee.
 
 To find the height of a hierarchy, read the topological order backward.
 Every child's height is then available when its parent is visited. A leaf
-has no children and keeps the initial height of zero.
+has no children and keeps the initial height of zero. To list just the
+leaves, use `tree.vertices().filter(tree.isLeaf)`. In a single-vertex tree
+the root is also a leaf.
 
 ```swift
 func height<T: Tree>(of tree: T) -> Int where T.VertexDescriptor: Hashable {
     var heights = [T.VertexDescriptor: Int]()
     for v in tree.topologicalOrder.reversed() {
-        heights[v] = tree.successors(of: v).reduce(0) { height, child in
+        heights[v] = tree.children(of: v).reduce(0) { height, child in
             max(height, heights[child]! + 1)
         }
     }
