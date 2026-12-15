@@ -22,25 +22,66 @@ search space. A cost definition can read a property map, an edge descriptor or a
 | Question | Operation | Requirements |
 | --- | --- | --- |
 | Which trip uses the fewest legs? | `shortestPath(from:to:using: .bidirectionalBFS())` | Incoming and outgoing edges |
+| When will I arrive if I leave now? | `earliestArrival(from:to:using:)` | A FIFO timetable including waits |
+| What if A* needs too much memory? | `.idaStar(weight:heuristic:)` | Finite graph, nonnegative costs and admissible estimate |
+| Which grid cells should a cart visit? | `.jumpPointSearch(blocked:)` | Four or eight unit-cost directions and the GridGraph trait |
+| Can a robot cut across open space? | `waypoints(from:to:using:)` | Free movement between visible cell centers and the GridGraph trait |
+| How can several agents avoid one another? | `routes(for:using:)` | Discrete time and a step limit for each agent |
 | Which path maximizes its minimum capacity? | `.widest(weight:)` | Comparable edge values |
 | Which path minimizes its worst leg? | `.minimax(weight:)` | Comparable edge values |
-| Which choices trade time for money? | `paretoPaths(from:to:using:)` | At least two additive nonnegative objectives |
+| Which choices trade time for money? | `paretoPaths(from:to:using:)` | Additive objectives or a typed cost with a dominance rule |
 | Which train should each passenger take next? | `flowField(toward:using:)` (Core with BFS) | Incoming and outgoing edges |
 | Which optimal arrivals lead to a goal? | `predecessorSubgraph(to:in:)` (Core with BFS) | Saved optimal predecessors and hashable edges |
-| How can many A* queries share preprocessing? | `landmarks(_:weight:)` | Incoming and outgoing edges, integer distances |
+| How can many A* queries share preprocessing? | `landmarks(_:weight:)` | Incoming and outgoing edges, stable nonnegative costs |
 | Which route remains after an edge closes? | `planner(from:to:using:)` | Incoming and outgoing edges with stable, hashable descriptors |
 | How can I use a feasible answer while searching for a better one? | `solutions(from:to:using:)` | An admissible estimate and integer distances for anytime A* |
 
 @Snippet(path: "Graphs/Snippets/RouteStrategies")
 
+#### Choose a route representation
+
+@Snippet(path: "Graphs/Snippets/AdvancedRouting")
+
+Time-dependent Dijkstra works with absolute times. A leg reports its earliest arrival
+when the traveler is ready at a given time. Include waiting for the next departure.
+Leaving later must never yield an earlier arrival (FIFO). Return `nil` when no
+service remains. A missed connection can change which route wins.
+
+IDA* keeps only the current branch and its outgoing iterators. It repeats a
+depth-first search with increasing limits on cost plus estimated remaining cost.
+It trades repeated visits for a smaller frontier. Use an admissible nonnegative
+estimate that is zero at each goal.
+
+@Snippet(path: "Graphs/Snippets/WarehouseRoutes")
+
+Jump Point Search runs A* over jumps and expands the result into original edges.
+Use all four orthogonal directions or all eight directions. Every move costs one.
+A diagonal may pass between blocked cells. Theta* instead tests line of sight
+during relaxation. Its segments cannot touch blocked corners. The result is a
+feasible polyline with no guarantee of globally minimum length.
+
+Conflict-based search minimizes the sum of final arrival times within
+`maximumSteps` per agent. A step moves along one edge or waits in place.
+Agents stay at their goals and cannot share a vertex or swap across an edge
+in one tick. Geometric crossings of distinct edges are allowed. A failed
+bounded search leaves open the possibility of a longer solution.
+The number of conflict branches can grow exponentially.
+
 #### Choose among trade-offs
 
 Widest and minimax optimize a single edge extreme. Both permit signed values.
-The multi-objective strategy minimizes each sum separately. Express all objectives in
-a common numeric type, such as unsigned minutes and cents. Two vectors with the same
+For additive objectives, use `.multiObjectiveDijkstra(minimizing:_:)` with a
+common numeric type, such as unsigned minutes and cents. Two vectors with the same
 values yield one representative route. Each call to `next()` resumes in lexicographic
 order. A prefix favors earlier objectives. The number of mutually incomparable labels
 can grow exponentially even on a finite graph.
+
+For mixed units, give `.multiObjectiveDijkstra(initial:extending:dominates:)`
+a comparable aggregate such as minutes and a floating-point fare. Order labels
+so every strictly dominating label comes first. Extending a route must preserve
+dominance and never decrease its ordering key. A cycle must leave the cost
+unchanged or produce a dominated label. Equal values share a representative.
+An extension can return `nil` to exclude an infeasible leg.
 
 #### Reuse a search or its inputs
 
@@ -59,15 +100,26 @@ routes, use `paths(to:in:)` on the saved result.
 ALT uses two Dijkstra maps per landmark, one in each direction. Reuse the index with
 the same graph and costs. `index.heuristic(to: goal)` provides a lower bound for
 `.aStar(weight:heuristic:)` as well as anytime A*. More landmarks trade storage
-and per-visit evaluation time for potentially tighter bounds.
+and per-visit evaluation time for potentially tighter bounds. Supply specific
+vertices or call `landmarks(count:weight:)` to spread landmarks across a vertex
+list, starting with its first vertex and prioritizing uncovered components.
+Inspect `index.landmarks` to reuse a selection. Fractional distances work when
+arithmetic preserves the triangle inequalities. Use scaled integers if rounding
+could change the ordering of routes.
 
 #### Repair a route or refine its guarantee
 
-D* Lite keeps a reverse search toward a fixed goal. This implementation uses a zero
-heuristic, so moving the start preserves frontier priorities. Changes apply only to
+D* Lite keeps a reverse search toward a fixed goal. Use `moveStart(to:)` as the
+agent advances. Lifelong Planning A* (`.lpaStar`) keeps the start fixed and
+supports `moveGoal(to:)`. Both default to zero estimates. An optional heuristic
+estimates from the moving start to the vertex for D* Lite, or from the vertex
+to the current goal for LPA*. It must stay consistent after every edit and be
+zero between identical vertices. Moving an endpoint with a heuristic recomputes
+frontier priorities while retaining repaired distances. Changes apply only to
 the planner and only in the specified edge direction. Batch overrides before asking
 for the next distance or path. Rebuild the planner if the graph topology changes.
-D* Lite repairs floating-point routes incrementally while all examined costs
+For floating-point distances, both planners use a zero heuristic. LPA* still
+repairs forward. D* Lite repairs routes incrementally while all examined costs
 and partial sums fit exactly. If rounding could change the ordering of routes,
 the session switches to forward Dijkstra searches and caches the current route.
 Moving the start or editing costs can then require a fresh search. Use scaled
@@ -80,6 +132,11 @@ For a nonnegative estimate that never exceeds the remaining cost and is zero at 
 goal, `bound` limits the ratio to the optimum. The algorithm reopens a vertex when
 a cheaper arrival appears. The final proof can repeat the last route. Use distances
 wide enough for the accumulated cost. Overflowing routes are skipped.
+
+Anytime Repairing A* (`.araStar`) requires a consistent estimate. It saves
+improvements to expanded vertices for the next refinement pass. This avoids
+expanding a vertex twice in the same inflated pass. Both strategies reuse the
+frontier and stop work between requests for another solution.
 
 ### Nonnegative weights
 

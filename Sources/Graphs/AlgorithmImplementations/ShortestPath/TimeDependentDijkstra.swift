@@ -1,0 +1,64 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension ShortestPathAlgorithm {
+        /// Supply the earliest possible arrival when ready at the given time, including waiting.
+        /// The function must be nondecreasing (FIFO). Nil means no later service exists.
+        public static func timeDependentDijkstra<G, T>(departingAt time: T, arrival: @escaping (G.EdgeDescriptor, T) -> T?) -> Self
+        where Self == TimeDependentDijkstra<G, T> {
+            .init(departure: time, arrival: arrival)
+        }
+    }
+
+    /// A label-setting search on absolute times. Observers receive each settled stop and time.
+    public struct TimeDependentDijkstra<G: IncidenceGraph, Time: Comparable>: EarliestArrivalAlgorithm where G.VertexDescriptor: Hashable {
+        public typealias Graph = G
+        /// Progress of a timetable search.
+        public enum Event: VertexExaminedEvent {
+            /// A stop and its earliest arrival time.
+            case settled(vertex: G.VertexDescriptor, time: Time)
+
+            /// Selects the settled stop.
+            public static func examinedVertex(from event: Self) -> G.VertexDescriptor? {
+                switch event {
+                    case .settled(let vertex, _): return vertex
+                }
+            }
+        }
+
+        let departure: Time
+        let arrival: (G.EdgeDescriptor, Time) -> Time?
+
+        /// Relaxes each leg using its actual departure time. The clock must never run backwards.
+        public func earliestArrival(
+            from source: G.VertexDescriptor,
+            until goal: (G.VertexDescriptor) -> Bool,
+            in graph: G,
+            observation: AlgorithmObservation<Event>?
+        ) -> (time: Time, path: Path<G.VertexDescriptor, G.EdgeDescriptor>)? {
+            var queue = HeapFrontier<G.VertexDescriptor, Time>()
+            var times = SparsePropertyMap<G.VertexDescriptor, Time>()
+            var parents = SparsePropertyMap<G.VertexDescriptor, G.EdgeDescriptor>()
+            times[source] = departure
+            queue.insert(source, at: departure)
+            while !graph.hasRunOut, let (vertex, time) = queue.next(in: times) {
+                observation?.receive(.settled(vertex: vertex, time: time))
+                if goal(vertex) {
+                    guard !graph.hasRunOut, let path = Path(from: source, to: vertex, in: graph, predecessor: { parents[$0] }) else { return nil }
+                    return (time, path)
+                }
+                queue.relax(
+                    from: vertex,
+                    in: graph,
+                    distances: &times,
+                    candidate: { edge, _ in
+                        guard let next = arrival(edge, time) else { return nil }
+                        precondition(next >= time, "Arrival precedes departure")
+                        return next
+                    },
+                    improved: { edge, next, _ in parents[next] = edge },
+                    unchanged: { _, _, _ in }
+                )
+            }
+            return nil
+        }
+    }
+#endif

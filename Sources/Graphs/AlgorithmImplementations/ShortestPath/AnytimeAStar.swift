@@ -12,6 +12,34 @@
         }
     }
 
+    extension AnytimePathAlgorithm {
+        /// Anytime Repairing A* with deferred reopening. Supply a consistent,
+        /// nonnegative integer heuristic that is zero at the goal.
+        public static func araStar<G, W>(weight: CostDefinition<G, W>, heuristic: Heuristic<G, W.Distance>, initialInflation: Int = 3) -> Self
+        where Self == AnytimeRepairingAStar<G, W> {
+            precondition(initialInflation >= 1)
+            return .init(search: .init(weight: weight, heuristic: heuristic, inflation: initialInflation))
+        }
+    }
+
+    /// ARA* expands each vertex at most once per inflated pass. Improvements
+    /// to closed vertices enter INCONS and are merged into OPEN on refinement.
+    public struct AnytimeRepairingAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
+    where G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
+        public typealias Graph = G
+        public typealias Event = RouteSearchEvent<G.VertexDescriptor>
+        public typealias Distance = W.Distance
+        let search: AnytimeAStar<G, W>
+        /// Returns successively better solutions and an optimality certificate.
+        public func solutions(
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G
+        ) -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event> {
+            search.solutions(from: source, to: destination, in: graph, repairing: true)
+        }
+    }
+
     /// Anytime weighted A* with immediate reopening. Each pass reuses the pending frontier
     /// and best known distances. Observers receive expanded vertices. Use a finite graph
     /// with stable estimates and costs. Unrepresentable route costs are skipped.
@@ -46,7 +74,17 @@
         )
             -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event>
         {
+            solutions(from: source, to: destination, in: graph, repairing: false)
+        }
+        fileprivate func solutions(
+            from source: G.VertexDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G,
+            repairing: Bool
+        ) -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event> {
             AlgorithmResults { observation in
+                var closed = Set<G.VertexDescriptor>()
+                var inconsistent = Set<Int>()
                 var factor = inflation
                 var queue = HeapFrontier<Int, Distance>()
                 var pending: Set<Int> = []
@@ -59,6 +97,7 @@
                     if let earlier = best[vertex] {
                         guard cost < labels[earlier].cost else { return }
                         pending.remove(earlier)
+                        if repairing { inconsistent.remove(earlier) }
                     }
                     let index = labels.count
                     let estimate = heuristic.estimatedCost(vertex, graph)
@@ -67,12 +106,21 @@
                     // Keep immutable ancestry even if a predecessor reopens before this route is read.
                     labels.append(label)
                     best[vertex] = index
+                    if repairing && closed.contains(vertex) {
+                        inconsistent.insert(index)
+                        return
+                    }
                     pending.insert(index)
                     queue.insert(index, at: label.priority(factor))
                 }
 
                 func refine() {
                     factor = max(1, factor / 2)
+                    if repairing {
+                        pending.formUnion(inconsistent)
+                        inconsistent.removeAll(keepingCapacity: true)
+                        closed.removeAll(keepingCapacity: true)
+                    }
                     queue = .init()
                     for index in pending { queue.insert(index, at: labels[index].priority(factor)) }
                 }
@@ -81,12 +129,20 @@
                 return AnyIterator {
                     if complete { return nil }
                     if last != nil { refine() }
-                    while !graph.hasRunOut, let (index, _) = queue.pop() {
+                    while !graph.hasRunOut {
+                        guard let (index, _) = queue.pop() else {
+                            guard !inconsistent.isEmpty else { return nil }
+                            refine()
+                            continue
+                        }
                         guard pending.remove(index) != nil else { continue }
                         let label = labels[index]
                         if label.vertex == destination {
-                            // Each better route must cross a pending label with a smaller lower bound.
-                            complete = factor == 1 || pending.allSatisfy { labels[$0].priority(1) >= label.cost }
+                            // A better route must cross OPEN or INCONS with a smaller lower bound.
+                            complete =
+                                factor == 1
+                                || (pending.allSatisfy { labels[$0].priority(1) >= label.cost }
+                                    && inconsistent.allSatisfy { labels[$0].priority(1) >= label.cost })
                             if !complete {
                                 pending.insert(index)
                                 if last == label.cost {
@@ -103,6 +159,7 @@
                             }
                             return PathSolution(path: Path(from: source, following: steps.reversed()), cost: label.cost, bound: complete ? 1 : factor)
                         }
+                        if repairing && factor > 1 { closed.insert(label.vertex) }
                         observation?.receive(.vertexExamined(label.vertex))
                         for edge in graph.outgoingEdges(of: label.vertex) {
                             guard let next = graph.destination(of: edge),

@@ -246,6 +246,22 @@ private func searchStrategies(graph: WeightedGraph<Int, UInt>) {
     _ = graph.shortestPath(from: 0, to: 1, using: .minimax(weight: .value))
     _ = graph.paretoPaths(from: 0, to: 1, using: .multiObjectiveDijkstra(minimizing: .value, .unit))
     _ = graph.solutions(from: 0, to: 1, using: .anytimeAStar(weight: .value, heuristic: .uniform(0)))
+    _ = graph.solutions(from: 0, to: 1, using: .araStar(weight: .value, heuristic: .uniform(0)))
+    _ = graph.routes(for: [(0, 1)], using: .conflictBasedSearch(maximumSteps: 5))
+    _ = graph.shortestPath(from: 0, to: 1, using: .idaStar(weight: .value, heuristic: .uniform(0)))
+    _ = graph.earliestArrival(from: 0, to: 1, using: .timeDependentDijkstra(departingAt: 3, arrival: { _, time in time + 1 }))
+    _ = graph.planner(from: 0, to: 1, using: .lpaStar(weight: .value))
+    _ = graph.planner(from: 0, to: 1, using: .dStarLite(weight: .value, heuristic: { _, _ in UInt.zero }))
+    _ = graph.paretoPaths(from: 0, to: 1, using: .multiObjectiveDijkstra(initial: 0, extending: { total, _ in total + 1 }, dominates: <))
+    _ = graph.landmarks(count: 2, weight: .value)
     _ = graph.landmarks([0], weight: .value)
     _ = graph.planner(from: 0, to: 1, using: .dStarLite(weight: .value))
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+    @available(*, unavailable)
+    private func gridRoutes(grid: GridGraph, cell: GridGraph.Vertex) {
+        _ = grid.shortestPath(from: cell, to: cell, using: .jumpPointSearch())
+        _ = grid.waypoints(from: cell, to: cell, using: .thetaStar())
+    }
+#endif

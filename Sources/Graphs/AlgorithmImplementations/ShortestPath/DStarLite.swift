@@ -1,8 +1,10 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension IncrementalPathAlgorithm {
-        /// D* Lite with a zero heuristic. Each edge has a stable cost until explicitly overridden.
-        public static func dStarLite<G, W>(weight: CostDefinition<G, W>) -> Self where Self == DStarLite<G, W> {
-            .init(weight: weight)
+        /// D* Lite estimates cost from the moving start to each vertex. Supply a nonnegative,
+        /// consistent lower bound, zero at identity, valid after all cost changes.
+        public static func dStarLite<G, W>(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) -> Self
+        where Self == DStarLite<G, W> {
+            .init(weight: weight, heuristic: heuristic)
         }
     }
 
@@ -12,9 +14,13 @@
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
         let weight: CostDefinition<G, W>
+        let heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)?
 
         /// Configures the original costs of traversable edges.
-        public init(weight: CostDefinition<G, W>) { self.weight = weight }
+        public init(weight: CostDefinition<G, W>, heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> W.Distance)? = nil) {
+            self.weight = weight
+            self.heuristic = heuristic
+        }
 
         /// Shares previously computed suffixes between starts and repairs only inconsistent labels.
         public func planner(
@@ -23,7 +29,7 @@
             in graph: G,
             observation: AlgorithmObservation<Event>?
         ) -> DStarLitePlanner<G, W> {
-            DStarLitePlanner(start: start, goal: goal, graph: graph, weight: weight, observation: observation)
+            DStarLitePlanner(start: start, goal: goal, graph: graph, weight: weight, heuristic: heuristic, observation: observation)
         }
     }
 
@@ -49,7 +55,7 @@
 
     /// A single mutable planning session. Keep topology and base costs stable, use one
     /// execution context and do not call the planner from its observation callbacks.
-    /// The zero heuristic makes keys independent of the start. Hop counts break ties so
+    /// Hop counts break ties so
     /// even a zero-cost cycle cannot support an obsolete distance after a closure.
     /// Reverse accumulation requires associative addition. If floating-point costs could
     /// round differently, the session switches to cached forward Dijkstra searches.
@@ -81,10 +87,28 @@
         private let checksPrecision: Bool
         private var needsForwardSearch = false
         private var forwardResult: (path: Path<Vertex, Edge>, cost: W.Distance)?
-        private var queue = HeapFrontier<Vertex, Rank>()
+        private struct Key: Comparable {
+            let estimate: Cost<W.Distance>
+            let rank: Rank
+            static func < (lhs: Self, rhs: Self) -> Bool { lhs.estimate == rhs.estimate ? lhs.rank < rhs.rank : lhs.estimate < rhs.estimate }
+        }
+        private let heuristic: ((Vertex, Vertex) -> W.Distance)?
+        private var queue = HeapFrontier<Vertex, Key>()
 
-        init(start: Vertex, goal: Vertex, graph: G, weight: CostDefinition<G, W>, observation: AlgorithmObservation<RouteSearchEvent<Vertex>>?) {
-            self.checksPrecision = W.Distance.self is any FloatingPoint.Type
+        init(
+            start: Vertex,
+            goal: Vertex,
+            graph: G,
+            weight: CostDefinition<G, W>,
+            heuristic: ((Vertex, Vertex) -> W.Distance)?,
+            observation: AlgorithmObservation<RouteSearchEvent<Vertex>>?,
+            accumulatingForward: Bool = false
+        ) {
+            // LPA* reverses the graph, so its repairs already add costs in travel order.
+            // Rounded lower bounds can invalidate the termination test in either direction.
+            let floating = W.Distance.self is any FloatingPoint.Type
+            self.checksPrecision = floating && !accumulatingForward
+            self.heuristic = floating ? nil : heuristic
             self.start = start
             self.goal = goal
             self.graph = graph
@@ -94,7 +118,17 @@
         }
 
         /// Changes the origin without discarding already repaired distances.
-        public func moveStart(to vertex: Vertex) { start = vertex }
+        /// With a heuristic, recomputes priorities for the remaining frontier.
+        public func moveStart(to vertex: Vertex) {
+            guard start != vertex else { return }
+            start = vertex
+            guard heuristic != nil else { return }
+            var pending = Set<Vertex>()
+            while let entry = queue.pop() { pending.insert(entry.vertex) }
+            for v in pending {
+                if let priority = key(v) { queue.insert(v, at: priority) }
+            }
+        }
 
         /// Changes one directed edge, or blocks it with nil. Multiple edits are batched until the next query.
         public func setCost(_ cost: W?, for edge: Edge) {
@@ -155,7 +189,13 @@
             return forwardResult
         }
 
-        private func key(_ vertex: Vertex) -> Rank? {
+        private func key(_ vertex: Vertex) -> Key? {
+            guard let rank = inconsistentRank(vertex) else { return nil }
+            let estimate = heuristic?(start, vertex) ?? .zero
+            precondition(estimate >= .zero)
+            return Key(estimate: Cost.finite(rank.cost).addingNonnegative(estimate), rank: rank)
+        }
+        private func inconsistentRank(_ vertex: Vertex) -> Rank? {
             let old = distances[vertex]
             let offer = lookahead[vertex]
             guard old != offer else { return nil }
@@ -199,12 +239,12 @@
             changed.removeAll()
             while !graph.hasRunOut, let (vertex, priority) = queue.pop() {
                 guard key(vertex) == priority else { continue }
-                if key(start) == nil, let bound = distances[start], bound <= priority {
+                if key(start) == nil, let bound = distances[start], Key(estimate: .finite(bound.cost), rank: bound) <= priority {
                     queue.insert(vertex, at: priority)
                     break
                 }
                 observation?.receive(.vertexExamined(vertex))
-                if let offer = lookahead[vertex], offer == priority {
+                if let offer = lookahead[vertex], offer == priority.rank {
                     distances[vertex] = offer
                 } else {
                     // Invalidate a too-cheap label before propagating the change backwards.
