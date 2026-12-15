@@ -4,7 +4,7 @@ import Graphs
 func registerSearchSnapshotBenchmarks() {
     let source = GridGraph.Vertex(x: 0, y: 0)
     let weight = CostDefinition<GridGraph, UInt>.uniform(1)
-    let configuration = Benchmark.Configuration(metrics: [.wallClock], warmupIterations: 1, maxDuration: .seconds(1), maxIterations: 15)
+    let configuration = Benchmark.Configuration(metrics: [.wallClock, .mallocCountTotal], warmupIterations: 1, maxDuration: .seconds(1), maxIterations: 15)
 
     for count in [1_000, 4_000] {
         let corridor = GridGraph(width: count, height: 1, allowedDirections: [.right])
@@ -25,7 +25,7 @@ func registerSearchSnapshotBenchmarks() {
     for count in [4_000, 16_000] {
         var star = AdjacencyList()
         let center = star.addVertex()
-        for _ in 1..<count {
+        for _ in 1 ..< count {
             let leaf = star.addVertex()
             star.addEdge(from: center, to: leaf)
         }

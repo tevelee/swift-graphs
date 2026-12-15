@@ -26,39 +26,24 @@ reported but malloc-count and resident-peak columns are unavailable.
 
 ## Running
 
-> [!IMPORTANT]
-> On the current Swift 6.2 toolchain you **must** pass
-> `--benchmark-build-configuration debug`. Release mode hits multiple
-> SIL-optimiser crashes (`SIL verification failed: result of
-> struct_element_addr does not match type of field` in
-> `BoundsCheckOpts`) when specialising stored closure-typed fields
-> across several library types (`Dijkstra.makeIterator`,
-> `BidirectionalDijkstra.makePriorityQueue`, `Kahn`, …). The library
-> itself compiles in release; the bug is triggered by how the
-> benchmark targets specialise on `StorageBackedAdjacencyList<…>`. Remove the
-> `--benchmark-build-configuration debug` flag once a newer toolchain
-> fixes this.
+Use Swift 6.3 and release optimization for comparisons. Older Swift 6.2
+toolchains can crash during release specialization. Debug runs can help
+diagnose build or fixture problems, but their timings are unsuitable as
+release baselines.
 
-From the repo root:
+From the repo root, use a whole-name regular expression for filtering.
 
 ```sh
-swift package --package-path Benchmarks benchmark --benchmark-build-configuration debug
-swift package --package-path Benchmarks benchmark --benchmark-build-configuration debug --filter Dijkstra
-swift package --package-path Benchmarks benchmark --benchmark-build-configuration debug --filter "Storage/"
-swift package --package-path Benchmarks benchmark --benchmark-build-configuration debug list
+export SWIFT_DETERMINISTIC_HASHING=1
+swift package --package-path Benchmarks benchmark --benchmark-build-configuration release
+swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter '.*Dijkstra.*'
+swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Storage/.*'
+swift package --package-path Benchmarks benchmark list
 ```
 
-Or from inside this directory:
-
-```sh
-cd Benchmarks
-swift package benchmark --benchmark-build-configuration debug
-swift package benchmark --benchmark-build-configuration debug --filter "ShortestPath/Dijkstra/sparse-1k"
-```
-
-Debug-mode numbers are absolute-lower-bound (no optimisation), but
-relative deltas between commits remain meaningful — which is the
-primary use-case for the suite.
+The standalone package enables the `Full` trait. Commit changes to its
+`Package.resolved` when intentionally upgrading the benchmark tool or its
+dependencies. Library clients resolve their own dependencies.
 
 ## What's covered
 
@@ -70,25 +55,56 @@ Benchmarks are grouped by algorithm family. Names follow
 | File                    | Family                              | Algorithms                              |
 |-------------------------|-------------------------------------|-----------------------------------------|
 | `ShortestPath.swift`    | Single-source / single-pair         | Dijkstra, BidirectionalDijkstra, BellmanFord, SPFA |
+| `Routing.swift` | Route queries and repairs | Jump Point Search, ALT, D* Lite, LPA*, Pareto paths |
 | `DijkstraMemoization.swift` | Repeated distance queries | Uncached, cold, warm and capacity-one Dijkstra result maps |
 | `AllPairs.swift`        | All-pairs shortest paths            | FloydWarshall, Johnson                  |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
+| `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
+| `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP, Eulerian cycle eligibility |
 | `MST.swift`             | Minimum spanning tree               | Kruskal, Prim, Borůvka                  |
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
 | `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
-| `Storage.swift`         | Edge-storage backend comparison     | Dijkstra & BFS across Ordered / Ordered+CacheInOut / CSR; graph-build throughput |
+| `Storage.swift`         | Edge-storage backend comparison     | Dijkstra, BFS, insertion and bulk construction |
 
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
 (BellmanFord, Betweenness, FloydWarshall) so the full suite runs in
 single-digit minutes.
 
+### Routing
+
+- Jump Point Search uses an open grid and a seeded grid with a 25% chance of
+  blocking each eligible cell. The top and right boundaries stay open.
+- ALT times two-landmark preprocessing separately from eight A* queries that
+  share an index.
+- On a 2,000-edge path, increase the cost of the first or last edge, query,
+  restore the cost and query again. D* Lite and LPA* start with a primed
+  planner. Dijkstra computes both distances from scratch.
+- Pareto paths use 32 or 128 branches with opposing costs. Compare requesting
+  the first route with collecting all nondominated routes at each width.
+
+### Storage controls
+
+At 1,000 vertices, `Storage/` compares ordered and CSR edge storage with and
+without `CacheInOutEdges`. Each backend gets the same seeded weighted edges.
+Uncached ordered storage scans the edge list per incidence query, so the
+10,000-vertex group includes only the indexed variants. Discard historical
+`Ordered-bare/10k-d8` readings. That fixture used the cache.
+
+BFS and Dijkstra exclude graph setup and teardown. New names such as
+`Storage/BFS/Ordered+CacheInOut/n=10000,d=8` keep those timings separate
+from older samples that included teardown. The degree parameter counts both
+ends of each attempted edge. `Insert` creates all vertices and adds
+weighted edges individually. `Bulk` calls `addEdges(providing:edges:)` on
+prepared input and includes label deduplication. It creates only the vertices
+referenced by edges. Compare backends within the same workload.
+
 ### Dijkstra memoization
 
 ```sh
-swift package --package-path Benchmarks benchmark --benchmark-build-configuration debug --filter '.*DijkstraMemoization.*'
+swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter '.*DijkstraMemoization.*'
 ```
 
 Each sample answers **eight distance queries** on the same seeded 1,000-vertex
@@ -134,34 +150,42 @@ SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark 
 
 ## Baselines and regression detection
 
-`package-benchmark` is designed for tracking performance across commits.
+Save local baselines with the same compiler, build configuration and machine.
 
 ```sh
-# Save the current performance as a baseline named "main".
-swift package --package-path Benchmarks benchmark baseline update main
-
-# Switch branches, make changes, re-run. Compare against the saved baseline.
-swift package --package-path Benchmarks benchmark baseline compare main
-
-# Fail with a non-zero exit if any benchmark regressed beyond its threshold.
-swift package --package-path Benchmarks benchmark baseline check main
+export SWIFT_DETERMINISTIC_HASHING=1
+swift package --package-path Benchmarks --allow-writing-to-package-directory benchmark baseline update before --benchmark-build-configuration release
+# After changing the library, save the second measurement.
+swift package --package-path Benchmarks --allow-writing-to-package-directory benchmark baseline update after --benchmark-build-configuration release
+swift package --package-path Benchmarks benchmark baseline compare before after --format markdown
 ```
-
-See `swift package --package-path Benchmarks benchmark --help` for the
-full surface (`list`, `read`, `thresholds`, etc.).
-
-The default configuration (set in `Benchmarks.swift`) captures wall
-clock, total CPU time, total malloc count, peak resident memory, and
-throughput. Per-benchmark thresholds and metric overrides can be set
-through the `Benchmark(configuration:)` initialiser — start with the
-defaults and tighten as the project matures.
 
 ## CI integration
 
-See the
-[package-benchmark CI guide](https://swiftpackageindex.com/ordo-one/package-benchmark/documentation/benchmark/runningbenchmarks#GitHub-Actions)
-for a GitHub Actions workflow that posts a PR comment with the
-benchmark delta vs. `main`.
+[Benchmarks](../.github/workflows/benchmarks.yml) saves a standalone baseline
+on relevant pushes to main and manual runs. Pull requests measure the event's
+base and head commits on the same runner. Each checkout uses its own fixtures
+with the head manifest and lockfile. Give changed workloads distinct names
+so reports can identify added and removed cases.
+
+Each benchmark inherits a 10% relative threshold on median wall time.
+CI collects wall time, CPU time, allocation count, peak resident memory and
+throughput on both revisions. Only shared names with a median **more than
+10% slower** trigger a repeat. The repeat measures head first, then base.
+The summary lists up to 15 slowdowns, prioritizing those over the threshold
+both times. This is an advisory signal on shared runners. A failed build,
+missing results or incomplete repeat fails the job.
+
+Download `benchmark-results` from the workflow for each run's native JSON
+baseline, CSV percentiles, revision IDs and `report.json` with all wall-clock
+medians in nanoseconds. Compare like-for-like runs before attributing a
+change to the library. GitHub comments link to the full artifact.
+
+Run the reporter tests with `python3 -B -m unittest discover -s .github/benchmarks`.
+To reproduce the baseline job locally, run
+`python3 -B .github/benchmarks/report.py --head . --output /tmp/graphs-results`.
+For a comparison, also pass `--base /path/to/checkout` after copying the
+head benchmark manifest and lockfile into that checkout as CI does.
 
 ## Adding a benchmark
 
@@ -170,20 +194,9 @@ benchmark delta vs. `main`.
 2. Add a registration function `func registerFooBenchmarks() { … }` that
    calls `Benchmark("Family/Algorithm/shape") { benchmark in … }`.
 3. Call it from `Benchmarks.swift`'s `let benchmarks = { … }` closure.
-4. Always perform graph construction *before* `benchmark.startMeasurement()`
-   so setup is not part of the timing.
-
-## Notes
-
-- Graph fixtures use SplitMix64 (see `Fixtures.swift`) so identical seeds
-  yield identical graphs across machines of the same architecture.
-  Cross-host comparisons therefore reflect real perf deltas, not RNG
-  variance.
-- `Storage/*` benchmarks deliberately re-implement the graph generator
-  for each backend rather than parameterising it: the generic
-  specialisation is itself part of what we want to measure.
-- The `swift-collections` dependency is pinned to `<1.4.0`. Newer
-  releases tightened `OrderedCollections` re-export visibility from the
-  `Collections` umbrella and break swift-graphs' strict-`@inlinable`
-  build under Swift 6 language mode. Loosen once the library imports
-  `OrderedCollections` directly.
+4. Build reusable fixtures in the benchmark's `setup` closure. Registration runs
+   in every benchmark process, so retaining graphs there can inflate peak
+   memory for unrelated cases. Prepare mutable per-sample state before
+   `benchmark.startMeasurement()` and stop before verification or teardown.
+5. Use seeded input (see `SplitMix64` in `Fixtures.swift`) and check expected
+   results outside the timed interval.

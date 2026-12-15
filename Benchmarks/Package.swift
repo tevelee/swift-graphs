@@ -10,7 +10,7 @@
 // Run from the repo root:
 //
 //     swift package --package-path Benchmarks benchmark
-//     swift package --package-path Benchmarks benchmark --filter Dijkstra
+//     swift package --package-path Benchmarks benchmark --filter '.*Dijkstra.*'
 //
 // Or from inside this directory:
 //
@@ -31,27 +31,16 @@ let package = Package(
         .package(
             name: "swift-graphs",
             path: "..",
-            traits: [
-                "Pathfinding",
-                "Connectivity",
-                "Optimization",
-                "Analysis",
-                "Advanced",
-                "Generation",
-                "Serialization",
-                "GridGraph",
-                "BipartiteGraph",
-                "SpecializedStorage"
-            ]
+            traits: ["Full"]
         ),
-        .package(url: "https://github.com/ordo-one/benchmark.git", from: "1.4.0")
+        .package(url: "https://github.com/ordo-one/benchmark.git", from: "1.4.0"),
     ],
     targets: [
         .executableTarget(
             name: "GraphsBenchmarks",
             dependencies: [
                 .product(name: "Graphs", package: "swift-graphs"),
-                .product(name: "Benchmark", package: "benchmark")
+                .product(name: "Benchmark", package: "benchmark"),
             ],
             path: "GraphsBenchmarks",
             plugins: [

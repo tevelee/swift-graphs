@@ -3,122 +3,120 @@ name: Benchmarks
 on:
   pull_request:
     branches: [main]
-    paths:
+    paths: &paths
       - "Sources/**"
       - "Benchmarks/**"
       - "Package*.swift"
+      - ".github/benchmarks/**"
+      - ".github/workflows/benchmarks.yml"
+      - ".github/actions/setup-xcode/**"
+  push:
+    branches: [main]
+    paths: *paths
   workflow_dispatch:
 
 permissions:
-  pull-requests: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  compare:
-    name: Benchmark comparison
-    runs-on: macos-15
-    continue-on-error: true  # advisory only — CI noise is expected on shared runners
+  measure:
+    runs-on: macos-26
+    timeout-minutes: 60
+    outputs:
+      report: ${{ steps.summary.outputs.report }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: head
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: ./head/.github/actions/setup-xcode
+        with:
+          xcode-version: "26.4"
+      - name: Test benchmark reporting
+        run: python3 -B -m unittest discover -s head/.github/benchmarks
       - name: Install jemalloc
         run: brew install jemalloc
 
-      - uses: swift-actions/setup-swift@v3
-        with:
-          swift-version: "6.2"
-
-      # ── Base branch ──────────────────────────────────────────────────────────
-      - name: Checkout base branch
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.base_ref }}
-          path: base
-
-      - name: Checkout PR head
-        uses: actions/checkout@v7
-        with:
-          path: pr
-
-      # Both sides measure with the same benchmark version and platform settings,
-      # and a manifest fix in the PR also repairs the base run.
-      - name: Use the PR's benchmark manifest on base
-        run: cp pr/Benchmarks/Package.swift base/Benchmarks/Package.swift
-
-      - name: Run benchmarks on base and save baseline
-        working-directory: base
+      - name: Measure release benchmarks
         run: |
-          swift package --package-path Benchmarks --allow-writing-to-package-directory benchmark baseline update base \
-            --no-progress
+          mkdir results
+          args=(--head head --output results)
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Keep each revision's fixtures so newly introduced APIs can build.
+            cp head/Benchmarks/Package.{swift,resolved} base/Benchmarks/
+            args+=(--base base)
+          fi
+          {
+            swift --version
+            git -C head rev-parse HEAD
+            if [[ -d base ]]; then git -C base rev-parse HEAD; fi
+          } | tee results/revisions.txt
+          python3 -B head/.github/benchmarks/report.py "${args[@]}"
 
-      # ── PR head ──────────────────────────────────────────────────────────────
-      - name: Copy base baseline into PR workspace
-        run: |
-          mkdir -p pr/Benchmarks/.benchmarkBaselines
-          cp -r base/Benchmarks/.benchmarkBaselines/. pr/Benchmarks/.benchmarkBaselines/
-
-      - name: Run benchmarks on PR head and save baseline
-        working-directory: pr
-        run: |
-          swift package --package-path Benchmarks --allow-writing-to-package-directory benchmark baseline update head \
-            --no-progress
-
-      - name: Compare PR head against base baseline
-        working-directory: pr
-        # Compares two saved baselines — no re-run needed.  The exit code is
-        # non-zero when regressions exceed the threshold; captured but not fatal.
-        # --format markdown folds passing benchmarks into <details> to keep the
-        # PR comment small and shows regressions prominently.
-        run: |
-          swift package --package-path Benchmarks --allow-writing-to-package-directory benchmark baseline compare base head \
-            --no-progress \
-            --format markdown \
-            2>&1 | tee ../benchmark-delta.txt || true
-
-      # ── Comment ──────────────────────────────────────────────────────────────
-      - name: Post results as PR comment
-        uses: actions/github-script@v9
+      - name: Save baselines and percentile exports
+        if: ${{ !cancelled() }}
+        id: artifact
+        uses: actions/upload-artifact@v7
         with:
-          script: |
-            const fs = require('fs');
-            let delta = '';
-            try {
-              delta = fs.readFileSync('benchmark-delta.txt', 'utf8').trim();
-            } catch {
-              delta = 'Benchmark comparison unavailable (build error or no matching benchmarks).';
-            }
+          name: benchmark-results
+          path: results/
+          if-no-files-found: warn
 
-            const MAX_BODY = 60000;
-            if (delta.length > MAX_BODY) {
-              delta = delta.slice(0, MAX_BODY) + '\n\n…(truncated — see full log in Actions)';
-            }
+      - name: Summarize measurements
+        if: ${{ !cancelled() }}
+        id: summary
+        env:
+          OUTCOME: ${{ job.status }}
+          ARTIFACT: ${{ steps.artifact.outputs.artifact-url }}
+        run: |
+          report="$RUNNER_TEMP/summary.md"
+          if [[ "$OUTCOME" == success && -s results/summary.md ]]; then
+            cp results/summary.md "$report"
+            printf '\n[Full results and saved baselines](%s)\n' "$ARTIFACT" >> "$report"
+          else
+            printf '## Benchmarks\n\n⚠️ Measurement or comparison failed. Check the workflow logs.\n' > "$report"
+          fi
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          delimiter=$(uuidgen)
+          {
+            echo "report<<$delimiter"
+            cat "$report"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
 
-            const MARKER = '<!-- swift-graphs-benchmarks -->';
-            const body = [
-              MARKER,
-              '## ⚡ Benchmark comparison',
-              '',
-              delta || '_No differences found._',
-              '',
-              '> ℹ️ Results may vary due to runner noise. Regressions are **advisory** — they do not block merge.',
-            ].join('\n');
+  comment:
+    needs: measure
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/actions/pr-comment-upsert
+          persist-credentials: false
+      - uses: ./.github/actions/pr-comment-upsert
+        with:
+          marker: '<!-- swift-graphs-benchmarks -->'
+          body: |
+            ${{ needs.measure.outputs.report || '⚠️ Benchmark report unavailable.' }}
 
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-
-            const existing = comments.find(c => c.body.startsWith(MARKER));
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body,
-              });
-            }
+            [Workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) · `${{ github.event.pull_request.base.sha }}` → `${{ github.event.pull_request.head.sha }}`

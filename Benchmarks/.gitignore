@@ -1,4 +1,4 @@
 .build/
 .swiftpm/
-Package.resolved
+!Package.resolved
 .benchmarkBaselines/

@@ -1,138 +1,112 @@
 import Benchmark
 import Graphs
 
-// Compares edge-storage backends on identical workloads, so a regression in a
-// particular backend shows up as a divergence rather than a uniform slowdown.
-
-typealias CSRGraph = StorageBackedAdjacencyList<
+private typealias StorageGraph<Store: EdgeStorage> = StorageBackedAdjacencyList<
     OrderedVertexStorage,
-    CacheInOutEdges<CSREdgeStorage<OrderedVertexStorage.Vertex>>,
+    Store,
     DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>,
-    DictionaryPropertyMap<CSREdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>
->
+    DictionaryPropertyMap<Store.Edge, EdgePropertyValues>
+> where Store.Vertex == OrderedVertexStorage.Vertex
 
-typealias OrderedNoCacheGraph = StorageBackedAdjacencyList<
-    OrderedVertexStorage,
-    CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>>,
-    DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>,
-    DictionaryPropertyMap<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>
->
-
-private func makeCSRGraph(n: Int, avgDegree: Int, seed: UInt64 = 42) -> (CSRGraph, [CSRGraph.VertexDescriptor]) {
-    var graph = CSRGraph(edgeStorage: CSREdgeStorage().cacheInOutEdges())
-    var rng = SplitMix64(seed: seed)
-    let vertices = (0..<n).map { _ in graph.addVertex() }
-    let edgeCount = (n * avgDegree) / 2
-    for _ in 0..<edgeCount {
-        let s = rng.next(upperBound: n)
-        let t = rng.next(upperBound: n)
-        guard s != t else { continue }
-        let w = rng.nextDouble(in: 0.1...100.0)
-        _ = graph.addEdge(from: vertices[s], to: vertices[t]) { $0.weight = w }
-    }
-    return (graph, vertices)
+private enum StorageLabel: VertexProperty {
+    static let defaultValue = 0
 }
 
-private func makeOrderedNoCacheGraph(n: Int, avgDegree: Int, seed: UInt64 = 42) -> (OrderedNoCacheGraph, [OrderedNoCacheGraph.VertexDescriptor]) {
-    var graph = OrderedNoCacheGraph(edgeStorage: OrderedEdgeStorage().cacheInOutEdges())
-    var rng = SplitMix64(seed: seed)
-    let vertices = (0..<n).map { _ in graph.addVertex() }
-    let edgeCount = (n * avgDegree) / 2
-    for _ in 0..<edgeCount {
-        let s = rng.next(upperBound: n)
-        let t = rng.next(upperBound: n)
-        guard s != t else { continue }
-        let w = rng.nextDouble(in: 0.1...100.0)
-        _ = graph.addEdge(from: vertices[s], to: vertices[t]) { $0.weight = w }
+extension VertexProperties {
+    fileprivate var storageLabel: Int {
+        get { self[StorageLabel.self] }
+        set { self[StorageLabel.self] = newValue }
     }
-    return (graph, vertices)
 }
 
 func registerStorageBenchmarks() {
-    // MARK: Dijkstra across edge-storage backends
+    // Uncached Ordered scans all edges per incidence query. Keep a matched
+    // small cohort for that control and the larger indexed workloads.
+    for n in [1_000, 10_000] {
+        if n == 1_000 {
+            registerStorage("Ordered-bare", n: n) { OrderedEdgeStorage() }
+        }
+        registerStorage("Ordered+CacheInOut", n: n) { OrderedEdgeStorage().cacheInOutEdges() }
+        registerStorage("CSR-native", n: n) { CSREdgeStorage() }
+        registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
+    }
+}
 
-    Benchmark("Storage/Dijkstra/Ordered+CacheInOut/10k-d8") { benchmark in
-        let (graph, vertices) = makeSparseGraph(n: 10_000, avgDegree: 8)
-        let source = vertices[0]
-        benchmark.startMeasurement()
-        for _ in benchmark.scaledIterations {
-            var last: Dijkstra<BenchGraph, Nonnegative<Double>>.Result?
-            for r in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
-                last = r
-            }
-            blackHole(last)
+private func registerStorage<Store: EdgeStorage & Sendable>(
+    _ backend: String,
+    n: Int,
+    makeStore: @escaping @Sendable () -> Store
+) where Store.Vertex == OrderedVertexStorage.Vertex, Store.Edge: Sendable {
+    let name = "\(backend)/n=\(n),d=8"
+
+    func makeEdges() -> [(Int, Int, Double)] {
+        var rng = SplitMix64(seed: 42)
+        return (0 ..< (n * 4)).compactMap { _ -> (Int, Int, Double)? in
+            let source = rng.next(upperBound: n)
+            let destination = rng.next(upperBound: n)
+            guard source != destination else { return nil }
+            return (source, destination, rng.nextDouble(in: 0.1 ... 100.0))
         }
     }
 
-    Benchmark("Storage/Dijkstra/Ordered-bare/10k-d8") { benchmark in
-        let (graph, vertices) = makeOrderedNoCacheGraph(n: 10_000, avgDegree: 8)
-        let source = vertices[0]
+    func build(_ edges: [(Int, Int, Double)]) -> (StorageGraph<Store>, BenchVertex) {
+        var graph = StorageGraph(edgeStorage: makeStore())
+        let vertices = (0 ..< n).map { _ in graph.addVertex() }
+        for (source, destination, weight) in edges {
+            graph.addEdge(from: vertices[source], to: vertices[destination]) { $0.weight = weight }
+        }
+        return (graph, vertices[0])
+    }
+
+    Benchmark("Storage/Dijkstra/\(name)") { benchmark, fixture in
+        let (graph, source) = fixture
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
-            var last: Dijkstra<OrderedNoCacheGraph, Nonnegative<Double>>.Result?
-            for r in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
-                last = r
+            var last: Dijkstra<StorageGraph<Store>, Nonnegative<Double>>.Result?
+            for visit in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
+                last = visit
             }
             blackHole(last)
         }
+        benchmark.stopMeasurement()
+    } setup: {
+        build(makeEdges())
     }
 
-    Benchmark("Storage/Dijkstra/CSR/10k-d8") { benchmark in
-        let (graph, vertices) = makeCSRGraph(n: 10_000, avgDegree: 8)
-        let source = vertices[0]
-        benchmark.startMeasurement()
-        for _ in benchmark.scaledIterations {
-            var last: Dijkstra<CSRGraph, Nonnegative<Double>>.Result?
-            for r in Dijkstra(on: graph, from: source, edgeWeight: .nonnegative(.property(\.weight))) {
-                last = r
-            }
-            blackHole(last)
-        }
-    }
-
-    // MARK: BFS across edge-storage backends
-
-    Benchmark("Storage/BFS/Ordered+CacheInOut/10k-d8") { benchmark in
-        let (graph, vertices) = makeSparseGraph(n: 10_000, avgDegree: 8)
-        let source = vertices[0]
+    Benchmark("Storage/BFS/\(name)") { benchmark, fixture in
+        let (graph, source) = fixture
         benchmark.startMeasurement()
         for _ in benchmark.scaledIterations {
             var count = 0
-            for _ in BreadthFirstSearch(on: graph, from: source) {
-                count += 1
-            }
+            for _ in BreadthFirstSearch(on: graph, from: source) { count += 1 }
             blackHole(count)
         }
+        benchmark.stopMeasurement()
+    } setup: {
+        build(makeEdges())
     }
 
-    Benchmark("Storage/BFS/CSR/10k-d8") { benchmark in
-        let (graph, vertices) = makeCSRGraph(n: 10_000, avgDegree: 8)
-        let source = vertices[0]
+    Benchmark("Storage/Insert/\(name)") { benchmark, edges in
         benchmark.startMeasurement()
-        for _ in benchmark.scaledIterations {
-            var count = 0
-            for _ in BreadthFirstSearch(on: graph, from: source) {
-                count += 1
-            }
-            blackHole(count)
-        }
+        let (graph, _) = build(edges)
+        benchmark.stopMeasurement()
+        precondition(graph.edgeCount == edges.count)
+        blackHole(graph)
+    } setup: {
+        makeEdges()
     }
 
-    // MARK: Edge insertion throughput
-
-    Benchmark("Storage/Build/Ordered+CacheInOut/n=10k,d=8") { benchmark in
-        benchmark.startMeasurement()
-        for _ in benchmark.scaledIterations {
-            let (graph, _) = makeSparseGraph(n: 10_000, avgDegree: 8)
-            blackHole(graph)
+    Benchmark("Storage/Bulk/\(name)") { benchmark, edges in
+        let input = edges.map { source, destination, weight in
+            (source, destination, { (properties: inout EdgePropertyValues) in properties.weight = weight })
         }
-    }
-
-    Benchmark("Storage/Build/CSR/n=10k,d=8") { benchmark in
         benchmark.startMeasurement()
-        for _ in benchmark.scaledIterations {
-            let (graph, _) = makeCSRGraph(n: 10_000, avgDegree: 8)
-            blackHole(graph)
-        }
+        var graph = StorageGraph(edgeStorage: makeStore())
+        graph.addEdges(providing: \.storageLabel, edges: input)
+        benchmark.stopMeasurement()
+        precondition(graph.edgeCount == edges.count)
+        blackHole(graph)
+    } setup: {
+        makeEdges()
     }
 }
