@@ -67,7 +67,7 @@ struct TreeRerootingTests {
             (1, 3, 5)
             (3, 4, 6)
         }.undirected()
-        let tree = try #require(links.unrootedTree())
+        let tree = try #require(links.tree())
         let costs = tree.rerootedValues(initial: { _ in 0 }, combining: max, across: { $0 + tree[$1] })
         #expect(costs == [0: 14, 1: 11, 2: 15, 3: 9, 4: 15])
         let hops = tree.eccentricities()

@@ -81,7 +81,7 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
     }
 }
 
-extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
+extension RootedTree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
     /// Measures the greatest distance in hops from each vertex, following tree edges either way.
     ///
     /// The radius and diameter are both zero for a singleton. On a subtree only
@@ -94,7 +94,7 @@ extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable
     }
 }
 
-extension UnrootedTree {
+extension IndexedTree {
     /// Computes the aggregate around each vertex without choosing a root.
     ///
     /// Combine the vertex's initial value and its neighbors' contributions

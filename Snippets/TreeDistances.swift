@@ -9,7 +9,7 @@ let links = WeightedGraph<String, Int> {
     ("C", "G", 1)
 }
 
-if let network = links.undirected().unrootedTree(), let tree = network.rooted(at: "A") {
+if let network = links.undirected().tree(), let tree = network.rooted(at: "A") {
     let cable = tree.subtreeValues(
         initial: { _ in 0 },
         combining: { total, edge, child in

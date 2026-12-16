@@ -1,20 +1,20 @@
 /// One connected, nonempty undirected tree, with no designated root.
 ///
-/// Use `unrootedTree()` to check a graph or `unrootedForest()` to keep every
+/// Use `tree()` to check a graph or `forest()` to keep every
 /// component. Both directions use the original graph's incidence descriptors.
 /// Choose an orientation with `rooted(at:)` when a parent or depth is needed.
 /// Keep the underlying graph's topology and predicates stable.
-public struct UnrootedTree<Base: UndirectedIncidenceGraph>: Forest, UndirectedIncidenceGraph, BidirectionalGraph,
+public struct IndexedTree<Base: UndirectedIncidenceGraph>: Tree, UndirectedIncidenceGraph, BidirectionalGraph,
     VertexListGraph, EdgeListGraph, EdgeLookupGraph
 where Base.VertexDescriptor: Hashable {
     public typealias VertexDescriptor = Base.VertexDescriptor
     public typealias EdgeDescriptor = Base.EdgeDescriptor
 
     // The DFS orientation is private. Store only the missing reverse incidences.
-    let index: RootedTree<Base>
+    let index: IndexedRootedTree<Base>
     private let upward: [VertexDescriptor: EdgeDescriptor]
 
-    init?(_ index: RootedTree<Base>) {
+    init?(_ index: IndexedRootedTree<Base>) {
         self.index = index
         let base = index.base
         var upward: [VertexDescriptor: EdgeDescriptor] = [:]
@@ -96,20 +96,20 @@ where Base.VertexDescriptor: Hashable {
     }
 }
 
-extension UnrootedTree: VertexPropertyGraph where Base: VertexPropertyGraph {
+extension IndexedTree: VertexPropertyGraph where Base: VertexPropertyGraph {
     /// Reads the original vertex properties.
     public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
 }
 
-extension UnrootedTree: EdgePropertyGraph where Base: EdgePropertyGraph {
+extension IndexedTree: EdgePropertyGraph where Base: EdgePropertyGraph {
     /// Reads the original edge properties.
     public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
 }
 
-extension UnrootedTree: PropertyGraph where Base: PropertyGraph {}
-extension UnrootedTree: EdgeValuedGraph where Base: EdgeValuedGraph {
+extension IndexedTree: PropertyGraph where Base: PropertyGraph {}
+extension IndexedTree: EdgeValuedGraph where Base: EdgeValuedGraph {
     /// Reads the original edge value.
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
 }
-extension UnrootedTree: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable {}
-extension UnrootedTree: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension IndexedTree: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable {}
+extension IndexedTree: TaskCancellableGraph where Base: TaskCancellableGraph {}

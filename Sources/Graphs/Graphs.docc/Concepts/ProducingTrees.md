@@ -25,7 +25,7 @@ Pathfinding for Dijkstra and Optimization for the minimum spanning tree.
 
 @Snippet(path: "Graphs/Snippets/ThreeTrees")
 
-The three results above are all instances of ``RootedTree``. Each has a root, a parent edge
+The three results above are all instances of ``IndexedRootedTree``. Each has a root, a parent edge
 for every other vertex, and a preorder in which a whole branch is contiguous.
 The tree keeps the original descriptors, so a cost or property map keyed by
 road edges works on the edges of a branch. Keep the underlying topology stable.
@@ -116,11 +116,14 @@ for an array of trees in component order. The island contributes a singleton.
 Prim with an explicit starting vertex covers only its own component.
 
 When the graph already has the desired undirected edges, call
-`graph.unrootedTree()` for a single connected tree or `graph.unrootedForest()`
+`graph.tree()` for a single connected tree or `graph.forest()`
 for all components. Both require symmetric incidences. A loop, parallel pair
 or cycle fails validation. An empty graph gives an empty forest.
 
-Each ``UnrootedTree`` retains the original vertex and incidence descriptors.
+Both ``IndexedTree`` and ``IndexedRootedTree`` conform to ``Tree``.
+The first exposes both incidences of each link. The second conforms to
+``RootedTree`` and exposes each parent-to-child edge. Both retain the
+original vertex and incidence descriptors.
 A path from C to A reverses the stored B → C link. The returned edges point
 along the trip, so the same property maps work in both directions. An internal
 DFS index finds the path in time proportional to its length. It also computes

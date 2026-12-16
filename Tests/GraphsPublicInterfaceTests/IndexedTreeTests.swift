@@ -1,14 +1,28 @@
 import Graphs
 import Testing
 
-struct UnrootedTreeTests {
+struct IndexedTreeTests {
+    @Test func oneTreeConstraintAcceptsBothIndexes() throws {
+        func links<T: Tree & VertexListGraph>(_ tree: T) -> Int { tree.vertexCount - 1 }
+        let roads = WeightedGraph<Int, Int> {
+            (1, 0, 3)
+            (1, 2, 4)
+        }.undirected()
+        let network: IndexedTree = try #require(roads.tree())
+        let hierarchy: IndexedRootedTree = try #require(network.rooted(at: 2))
+        #expect(links(network) == 2)
+        #expect(links(hierarchy) == 2)
+        #expect(hierarchy.root == 2)
+        #expect(hierarchy.parent(of: 1) == 2)
+    }
+
     @Test func eitherEndpointCanStartAPathOrBecomeTheRoot() throws {
         let graph = WeightedGraph<Int, Int> {
             (1, 0, 3)
             (2, 1, 5)
             (1, 3, 7)
         }.undirected()
-        let tree = try #require(graph.unrootedTree())
+        let tree = try #require(graph.tree())
         #expect(tree.treeCount == 1 && tree.edgeCount == 3)
         #expect(tree.distanceSums() == [0: 5, 1: 3, 2: 5, 3: 5])
         for (start, end) in [(0, 2), (2, 0), (3, 2), (3, 0)] {
@@ -35,28 +49,28 @@ struct UnrootedTreeTests {
             (1, 0, 3)
             (2, 3, 4)
         }.undirected()
-        #expect(graph.unrootedTree() == nil)
-        let trees = try #require(graph.unrootedForest())
+        #expect(graph.tree() == nil)
+        let trees = try #require(graph.forest())
         #expect(trees.map(\.vertexCount) == [2, 2, 1])
         #expect(trees[0].outDegree(of: 2) == 0)
         #expect(trees[0].source(of: trees[1].edges().first!) == nil)
         #expect(trees[0].path(from: 1, to: 3) == nil)
         #expect(trees[2].distanceSums() == [4: 0])
         let empty = WeightedGraph<Int, Int> {}.undirected()
-        #expect(empty.unrootedTree() == nil && empty.unrootedForest()?.isEmpty == true)
+        #expect(empty.tree() == nil && empty.forest()?.isEmpty == true)
     }
 
     @Test func rejectsAsymmetryCyclesAndParallelEdges() {
         let graph = WeightedGraph<Int, Int> { (0, 1, 1) }.undirected()
         let oneWay = graph.filterEdges { !$0.flipped }
-        #expect(oneWay.unrootedTree() == nil && oneWay.unrootedForest() == nil)
+        #expect(oneWay.tree() == nil && oneWay.forest() == nil)
         let parallel = WeightedGraph<Int, Int> {
             (0, 1, 1)
             (0, 1, 2)
         }.undirected()
-        #expect(parallel.unrootedForest() == nil)
+        #expect(parallel.forest() == nil)
         let loop = WeightedGraph<Int, Int> { (0, 0, 1) }.undirected()
-        #expect(loop.unrootedTree() == nil)
+        #expect(loop.tree() == nil)
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION

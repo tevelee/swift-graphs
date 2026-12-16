@@ -51,7 +51,7 @@ struct RootedForestTests {
             }
             let forest = graph.undirected().rootedForest()
             try #require((forest != nil) == acyclic, "mask \(mask)")
-            let undirected = graph.undirected().unrootedForest()
+            let undirected = graph.undirected().forest()
             try #require((undirected != nil) == acyclic, "unrooted mask \(mask)")
             guard let forest, let undirected else { continue }
             for tree in undirected {

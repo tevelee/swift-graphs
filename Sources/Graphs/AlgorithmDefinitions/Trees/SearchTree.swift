@@ -9,7 +9,7 @@ public protocol SearchTreeAlgorithm<Graph>: SearchAlgorithm where Graph.VertexDe
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> RootedTree<Graph>?
+    ) -> IndexedRootedTree<Graph>?
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
@@ -26,7 +26,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     public func searchTree(
         from source: VertexDescriptor,
         using strategy: some SearchTreeAlgorithm<Self>
-    ) -> RootedTree<Self>? {
+    ) -> IndexedRootedTree<Self>? {
         strategy.searchTree(from: source, in: self, observation: nil)
     }
 }
@@ -37,7 +37,7 @@ extension ObservedAlgorithm: SearchTreeAlgorithm where Base: SearchTreeAlgorithm
         from source: Base.Graph.VertexDescriptor,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> RootedTree<Base.Graph>? {
+    ) -> IndexedRootedTree<Base.Graph>? {
         base.searchTree(from: source, in: graph, observation: combinedObservation(observation))
     }
 }

@@ -2,31 +2,31 @@ extension UndirectedIncidenceGraph where Self: VertexListGraph & EdgeListGraph, 
     /// Checks that the whole graph is a nonempty undirected tree.
     /// Returns nil for missing reverse incidences, disconnection, cycles or cancellation.
     /// - Complexity: O(V + E) expected time and O(V) additional space.
-    public func unrootedTree() -> UnrootedTree<Self>? {
+    public func tree() -> IndexedTree<Self>? {
         guard !hasRunOut else { return nil }
         var listed = vertices().makeIterator()
         guard exposesBothIncidences, let start = listed.next(),
             let index = rooted(at: start)
         else { return nil }
-        return UnrootedTree(index)
+        return IndexedTree(index)
     }
 
     /// Returns one undirected tree per component, ordered by first listed vertex.
     /// Isolates become singletons. An empty graph gives an empty array.
     /// Returns nil for missing reverse incidences, cycles or cancellation.
     /// - Complexity: O(V + E) expected time and O(V) additional space.
-    public func unrootedForest() -> [UnrootedTree<Self>]? {
+    public func forest() -> [IndexedTree<Self>]? {
         guard exposesBothIncidences, let components = rootedForest() else { return nil }
-        var result: [UnrootedTree<Self>] = []
+        var result: [IndexedTree<Self>] = []
         for component in components {
-            guard !hasRunOut, let tree = UnrootedTree(component) else { return nil }
+            guard !hasRunOut, let tree = IndexedTree(component) else { return nil }
             result.append(tree)
         }
         return result
     }
 }
 
-extension UnrootedTree {
+extension IndexedTree {
     /// Returns the unique path between two vertices, or nil if either is absent.
     /// Each edge points along the path, including when traversing a stored link in reverse.
     /// - Complexity: Expected O(k + 1) time and space for a path of k edges.

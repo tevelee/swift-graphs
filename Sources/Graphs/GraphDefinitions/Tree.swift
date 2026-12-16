@@ -12,6 +12,13 @@ extension Forest where Self: VertexListGraph & EdgeListGraph {
     public var treeCount: Int { vertexCount - edgeCount }
 }
 
+/// A nonempty, connected forest.
+///
+/// There is a unique simple path between any two vertices when direction
+/// is ignored. A tree can have a designated root through ``RootedTree``.
+/// Following a link in both directions requires suitable graph capabilities.
+public protocol Tree<VertexDescriptor, EdgeDescriptor>: Forest {}
+
 /// A forest with each component oriented away from its own root.
 ///
 /// Every vertex has a finite chain of parents ending at a root. There may be
@@ -32,7 +39,7 @@ extension RootedForest where Self: BidirectionalGraph & VertexListGraph {
 /// `children(of:)`. Trees that also conform to ``BidirectionalGraph`` provide
 /// `parent(of:)` through their incoming edges.
 /// Filtering can disconnect a tree. The filtered graph is a rooted forest.
-public protocol Tree<VertexDescriptor, EdgeDescriptor>: RootedForest {
+public protocol RootedTree<VertexDescriptor, EdgeDescriptor>: Tree, RootedForest {
     /// The unique vertex with no incoming edge.
     var root: VertexDescriptor { get }
 }
