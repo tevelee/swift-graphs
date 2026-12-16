@@ -2,6 +2,46 @@ import Graphs
 import Testing
 
 struct EdgeSelectionTests {
+    @Test func cuttingAnUndirectedTreeKeepsBothDirectionsAndAllIsolates() throws {
+        let graph = WeightedGraph<Int, Int> {
+            (0, 1, 2)
+            (1, 2, 3)
+        }.undirected()
+        let tree = try #require(graph.tree())
+        let reverse = try #require(tree.edge(from: 2, to: 1))
+        let forest = tree.retainingEdges([reverse, reverse])
+        #expect(forest.treeCount == 2 && forest.edgeCount == 1)
+        #expect(forest.distanceSums() == [0: 0, 1: 1, 2: 1])
+        #expect(forest.path(from: 1, to: 2)?.edges.map { forest[$0] } == [3])
+        #expect(forest.path(from: 2, to: 1)?.edges == [reverse])
+        #expect(tree.induced(byEdges: [reverse]).treeCount == 1)
+        #expect(forest.retainingEdges([]).treeCount == 3)
+    }
+
+    @Test func removingAParentCreatesANewRoot() throws {
+        let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+        let tree = try #require(graph.rooted(at: 0))
+        let retained = try #require(tree.parentEdge(of: 2))
+        let forest = tree.retainingEdges([retained])
+        #expect(Array(forest.roots()) == [0, 1])
+        #expect(forest.heights() == [0: 0, 1: 1, 2: 0])
+        #expect(forest.parent(of: 1) == nil)
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        @Test func aSpanningTreeCanBeCutWithoutReindexing() throws {
+            let graph = WeightedGraph<Int, Int> {
+                (0, 1, 2)
+                (1, 2, 3)
+                (0, 2, 9)
+            }.undirected()
+            let network = try #require(graph.minimumSpanningTree(weight: .value))
+            let remaining = network.retainingEdges(network.edges().filter { network[$0] < 3 })
+            #expect(remaining.treeCount == 2)
+            #expect(remaining.distanceSums() == [0: 1, 1: 1, 2: 0])
+        }
+    #endif
+
     @Test func directedSelectionsDistinguishParallelEdgesAndRetainOriginalDescriptors() throws {
         let graph = WeightedGraph<Int, Int>(vertices: [3]) {
             (0, 1, 1)

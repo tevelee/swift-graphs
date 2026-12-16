@@ -1,0 +1,100 @@
+/// A selection of complete links on the original vertex set, including isolates.
+///
+/// Use `retainingEdges(_:)` to select links. A symmetric undirected graph
+/// keeps both incidences together. An arbitrary `filterEdges(where:)`
+/// can split them, so only whole-link selection preserves every forest.
+public struct SelectedEdges<Base: IncidenceGraph>: IncidenceGraph {
+    public typealias VertexDescriptor = Base.VertexDescriptor
+    public typealias EdgeDescriptor = Base.EdgeDescriptor
+    private let view: FilteredGraphView<Base>
+
+    init(_ view: FilteredGraphView<Base>) { self.view = view }
+
+    /// The graph on which the selection was made.
+    public var base: Base { view.base }
+
+    /// The retained incidences in base row order.
+    public func outgoingEdges(of vertex: VertexDescriptor) -> FilteredGraphView<Base>.OutgoingEdges { view.outgoingEdges(of: vertex) }
+
+    /// The number of retained outgoing incidences.
+    public func outDegree(of vertex: VertexDescriptor) -> Int { view.outDegree(of: vertex) }
+
+    /// The source of a retained incidence.
+    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { view.source(of: edge) }
+
+    /// The destination of a retained incidence.
+    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { view.destination(of: edge) }
+
+    /// Adapts a cost that needs the original graph.
+    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
+        cost.lifted { $0.base }
+    }
+}
+
+extension SelectedEdges: VertexListGraph where Base: VertexListGraph {
+    /// All original vertices in base order.
+    public func vertices() -> Base.Vertices { base.vertices() }
+    /// The number of vertices, including isolates.
+    public var vertexCount: Int { base.vertexCount }
+}
+
+extension SelectedEdges: EdgeListGraph where Base: EdgeListGraph {
+    /// One representative per retained link.
+    public func edges() -> FilteredGraphView<Base>.Edges { view.edges() }
+    /// The number of retained links.
+    public var edgeCount: Int { view.edgeCount }
+}
+
+extension SelectedEdges: BidirectionalGraph where Base: BidirectionalGraph {
+    /// Incoming incidences in base order.
+    public func incomingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor> { view.incomingEdges(of: vertex) }
+    /// The number of retained incoming incidences.
+    public func inDegree(of vertex: VertexDescriptor) -> Int { view.inDegree(of: vertex) }
+}
+
+extension SelectedEdges: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
+    /// The identity shared by both incidences.
+    public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+    /// Removing all unpaired incidences can restore symmetry.
+    public var exposesBothIncidences: Bool { base.exposesBothIncidences || view.exposesBothIncidences }
+}
+
+extension SelectedEdges: EdgeLookupGraph where VertexDescriptor: Equatable {}
+extension SelectedEdges: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension SelectedEdges: Forest where Base: Forest {}
+extension SelectedEdges: RootedForest where Base: RootedForest {}
+extension SelectedEdges: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+extension SelectedEdges: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// Removing edges preserves the original order.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
+
+extension SelectedEdges: VertexPropertyGraph where Base: VertexPropertyGraph {
+    /// Reads the original vertex properties.
+    public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
+}
+extension SelectedEdges: EdgePropertyGraph where Base: EdgePropertyGraph {
+    /// Reads the original edge properties.
+    public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
+}
+extension SelectedEdges: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
+extension SelectedEdges: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// Reads the original edge value.
+    @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
+}
+
+extension SelectedEdges: BipartiteGraph where Base: BipartiteGraph {
+    /// The original left partition.
+    public func leftPartition() -> Base.PartitionVertices { base.leftPartition() }
+    /// The original right partition.
+    public func rightPartition() -> Base.PartitionVertices { base.rightPartition() }
+    /// The original side of the vertex.
+    public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+    extension SelectedEdges where Base == GridGraph {
+        /// Returns a property map indexed by the original grid coordinates.
+        public func vertexMap<Value>(repeating value: Value) -> GridGraph.VertexMap<Value> { base.vertexMap(repeating: value) }
+    }
+#endif

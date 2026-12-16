@@ -16,6 +16,13 @@ if every other link closes. Each question needs a different subgraph.
 | A rule on vertices | `filterVertices(where:)` | Vertices passing the rule | Every edge with both ends passing |
 | A rule on incidences | `filterEdges(where:)` | Every original vertex | Incidences passing the rule |
 
+A selection of whole edges preserves a forest. For example, remove the
+expensive links from a minimum spanning tree and count the remaining regions
+with `network.retainingEdges(affordableLinks).treeCount`. A station with no
+remaining links counts as a region of its own. Use `induced(byEdges:)` to
+omit such stations. On a rooted tree, cutting a parent edge makes its child
+a new root. On an undirected tree, selecting either incidence keeps both.
+
 All three selection operations are available in Core. Each returns a view
 with the same descriptors as the input graph. Selections consume their
 input once. You can pass a path's vertices, an algorithm's edges, or a
