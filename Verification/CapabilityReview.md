@@ -66,19 +66,13 @@ built-in factories compiled against both revisions on Swift 6.3.3. That
 check covers representative source clients. Rebuild downstream binaries
 and check any client extensions with overlapping names.
 
-## Recommended next steps
+## Follow-up verification
 
-1. **Define failed replacement semantics for client binary graphs.** The
-   [default setters](../Sources/Graphs/GraphDefinitions/MutableBinaryIncidenceGraph.swift)
-   remove an occupied edge before calling a fallible insertion. The graph
-   protocol gives them no way to restore an arbitrary descriptor and its
-   properties. A client wrapping a binary adjacency list and inheriting the
-   setters reproduced the loss. Set a left child, remove a different vertex,
-   then pass that removed vertex to `setLeftNeighbor`. The call returns nil
-   and the previous left edge is gone. The built-in adjacency list overrides
-   the setters and checks membership first. For a general guarantee, require
-   a positional primitive from the conformer and plan migration for existing
-   implementations.
+1. **Binary mutation.** Both positional setters must preserve the graph
+   on failure. [Default setter tests](../Tests/GraphsPublicInterfaceTests/DefaultBinaryMutationTests.swift)
+   check both slots with removed and live replacement candidates. Only
+   conformers that implement the positional setters can replace an edge.
+   See the [migration guide](../Sources/Graphs/Graphs.docc/Migration.md#replacing-a-binary-child).
 2. **Check trait diagnostics in a core-only build.** Add a
    `--disable-default-traits` job to the [CI matrix](../.github/workflows/ci.yml).
    Compile a BFS control and assert that multi-source Dijkstra, uniform-cost,

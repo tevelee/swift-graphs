@@ -7,19 +7,53 @@
         private struct LeftFirst: MutableBinaryIncidenceGraph {
             typealias VertexDescriptor = OrderedVertexStorage.Vertex
             typealias EdgeDescriptor = BinaryEdgeStore<VertexDescriptor>.Edge
-            var graph = StorageBackedAdjacencyList(edgeStorage: BinaryEdgeStore())
+            var base = StorageBackedAdjacencyList(edgeStorage: BinaryEdgeStore())
 
-            func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { graph.leftEdge(of: vertex) }
-            func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { graph.rightEdge(of: vertex) }
-            func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] { Array(graph.outgoingEdges(of: vertex)) }
-            func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { graph.destination(of: edge) }
-            func source(of edge: EdgeDescriptor) -> VertexDescriptor? { graph.source(of: edge) }
-            mutating func addVertex() -> VertexDescriptor { graph.addVertex() }
+            func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
+            func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
+            func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] { Array(base.outgoingEdges(of: vertex)) }
+            func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { base.destination(of: edge) }
+            func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
+            mutating func addVertex() -> VertexDescriptor { base.addVertex() }
             mutating func addEdge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
-                graph.addEdge(from: source, to: destination)
+                base.addEdge(from: source, to: destination)
             }
-            mutating func remove(vertex: VertexDescriptor) { graph.remove(vertex: vertex) }
-            mutating func remove(edge: EdgeDescriptor) { graph.remove(edge: edge) }
+            mutating func remove(vertex: VertexDescriptor) { base.remove(vertex: vertex) }
+            mutating func remove(edge: EdgeDescriptor) { base.remove(edge: edge) }
+        }
+
+        private enum Label: EdgeProperty { static let defaultValue = "" }
+
+        @Test(arguments: [BinaryChildPosition.left, .right])
+        func rejectedReplacementsPreserveBothEdges(_ position: BinaryChildPosition) throws {
+            var graph = LeftFirst()
+            let root = graph.addVertex()
+            let left = graph.addVertex()
+            let right = graph.addVertex()
+            let live = graph.addVertex()
+            let removed = graph.addVertex()
+            graph.remove(vertex: removed)
+            let first = graph.setLeftNeighbor(of: root, to: left)
+            let second = graph.setRightNeighbor(of: root, to: right)
+            let leftEdge = try #require(first)
+            let rightEdge = try #require(second)
+            graph.base[leftEdge][Label.self] = "left"
+            graph.base[rightEdge][Label.self] = "right"
+
+            for child in [removed, live] {
+                let rejected =
+                    position == .left
+                    ? graph.setLeftNeighbor(of: root, to: child)
+                    : graph.setRightNeighbor(of: root, to: child)
+                #expect(rejected == nil)
+                #expect(graph.leftEdge(of: root) == leftEdge)
+                #expect(graph.rightEdge(of: root) == rightEdge)
+                #expect(graph.base[leftEdge][Label.self] == "left")
+                #expect(graph.base[rightEdge][Label.self] == "right")
+                #expect(graph.base.inDegree(of: left) == 1)
+                #expect(graph.base.inDegree(of: right) == 1)
+                #expect(graph.base.edgeCount == 2)
+            }
         }
 
         @Test func theDefaultRightSetterCannotFillAnEmptyLeftPosition() throws {

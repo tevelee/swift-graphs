@@ -1,8 +1,12 @@
-/// A protocol for mutable graphs that represent binary trees.
+/// A binary graph with independently addressable child positions.
 ///
-/// Mutable binary incidence graphs extend binary incidence graphs with the ability
-/// to modify the tree structure by setting left and right neighbors of vertices.
-/// This is useful for building and modifying binary tree structures.
+/// A setter returns the edge installed in the requested position. Returning
+/// `nil` must leave the graph unchanged, including edge descriptors and properties.
+///
+/// The defaults only fill vacant positions. They require left-first insertion
+/// and an `addEdge(from:to:)` that leaves the graph unchanged on failure.
+/// Implement the setters directly to support replacement, a right child alone,
+/// or a different insertion policy.
 public protocol MutableBinaryIncidenceGraph: BinaryIncidenceGraph, MutableGraph {
     /// Sets the left neighbor of a parent vertex to a child vertex.
     ///
@@ -26,23 +30,19 @@ public protocol MutableBinaryIncidenceGraph: BinaryIncidenceGraph, MutableGraph 
 }
 
 extension MutableBinaryIncidenceGraph {
-    /// Replaces the left child using ordinary insertion. This default assumes
-    /// insertion fills an empty left position first.
+    /// Fills a vacant left position. An occupied position returns `nil`.
     @discardableResult
     @inlinable
     public mutating func setLeftNeighbor(of parent: VertexDescriptor, to child: VertexDescriptor) -> EdgeDescriptor? {
-        if let existing = leftEdge(of: parent) { remove(edge: existing) }
+        guard leftEdge(of: parent) == nil else { return nil }
         return addEdge(from: parent, to: child)
     }
 
-    /// Replaces the right child using left-first insertion. With no left child,
-    /// returns nil without removing an existing right child. Override this method
-    /// to support a right child alone or a different insertion order.
+    /// Fills a vacant right position when the left position is occupied.
     @discardableResult
     @inlinable
     public mutating func setRightNeighbor(of parent: VertexDescriptor, to child: VertexDescriptor) -> EdgeDescriptor? {
-        guard leftEdge(of: parent) != nil else { return nil }
-        if let existing = rightEdge(of: parent) { remove(edge: existing) }
+        guard leftEdge(of: parent) != nil, rightEdge(of: parent) == nil else { return nil }
         return addEdge(from: parent, to: child)
     }
 }
