@@ -1,4 +1,4 @@
-extension RootedTree {
+extension IndexedRootedTree {
     /// Returns the deepest vertex on both root paths, or nil if either vertex
     /// lies outside this tree. A vertex counts as its own common ancestor.
     ///

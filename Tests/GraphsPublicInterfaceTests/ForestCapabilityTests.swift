@@ -46,3 +46,30 @@ struct ForestCapabilityTests {
         #expect(empty.ancestorIndex().lowestCommonAncestor(of: 1, and: 1) == nil)
     }
 }
+
+extension ForestCapabilityTests {
+    private func requireTree<T: Tree>(_ tree: T) {}
+    private func requireRoots<F: RootedForest>(_ forest: F) {}
+
+    private func checkHierarchy<T: RootedTree>(_ tree: T) -> T.VertexDescriptor {
+        requireTree(tree)
+        requireRoots(tree)
+        return tree.root
+    }
+
+    @Test func connectivityAndRootingAreIndependentGuarantees() throws {
+        let binary = LazyTree(root: 1) { [$0 * 2, $0 * 2 + 1] }
+        #expect(checkHierarchy(binary) == 1)
+        let hierarchy: IndexedRootedTree = binary.indexed(throughDepth: 2)
+        #expect(checkHierarchy(hierarchy) == 1)
+        let network = hierarchy.undirected()
+        requireTree(network)
+        try network.withTaskCancellation { requireTree($0) }
+        let rerooted = try #require(network.rooted(at: 3))
+        #expect(checkHierarchy(rerooted) == 3)
+        #expect(rerooted.parent(of: 1) == 3)
+        let cut = hierarchy.filterEdges { $0.destination != 2 }
+        requireRoots(cut)
+        #expect(count(cut) == 2)
+    }
+}

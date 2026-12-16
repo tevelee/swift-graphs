@@ -57,7 +57,7 @@ extension BoundPaths where Base: VertexListGraph, Base.EdgeDescriptor: Equatable
     ///   or an invalid predecessor relation.
     /// - Complexity: O(V) expected time and O(R) space for R reachable vertices,
     ///   assuming constant-time endpoint and distance lookups.
-    public func predecessorTree() -> RootedTree<Base>? {
+    public func predecessorTree() -> IndexedRootedTree<Base>? {
         guard isComplete, !paths.hasNegativeCycle, let root = paths.source,
             paths.predecessors[root, default: nil] == nil
         else { return nil }
@@ -76,6 +76,6 @@ extension BoundPaths where Base: VertexListGraph, Base.EdgeDescriptor: Equatable
             rows.append(from: parent, to: vertex, via: edge)
         }
         guard found else { return nil }
-        return RootedTree(base: graph, root: root, rows: rows)
+        return IndexedRootedTree(base: graph, root: root, rows: rows)
     }
 }

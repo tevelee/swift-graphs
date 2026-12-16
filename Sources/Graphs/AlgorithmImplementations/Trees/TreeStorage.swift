@@ -37,7 +37,7 @@ struct TreeStorage<Vertex: Hashable, Edge> {
 extension TreeStorage.Node: Sendable where Edge: Sendable {}
 extension TreeStorage: Sendable where Vertex: Sendable, Edge: Sendable {}
 
-extension RootedTree {
+extension IndexedRootedTree {
     init(indexing graph: Base, from root: VertexDescriptor, throughDepth limit: UInt?) {
         var forest = DepthFirstSearch<Base>.Forest(graph: graph, observation: nil)
         _ = forest.startTree(at: root)

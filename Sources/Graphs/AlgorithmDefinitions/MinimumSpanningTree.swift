@@ -157,7 +157,7 @@ extension MinimumSpanningTree {
     /// Supply the original, unchanged undirected graph.
     public func tree<G: UndirectedIncidenceGraph & VertexListGraph & EdgeListGraph>(
         in graph: G
-    ) -> UnrootedTree<FilteredGraphView<G>>? where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
+    ) -> IndexedTree<FilteredGraphView<G>>? where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
         guard vertexCount == edgeCount + 1 else { return nil }
         return forest(in: graph)?.first
     }
@@ -171,11 +171,11 @@ extension MinimumSpanningTree {
     /// - Complexity: O(V + E) expected time and space for linear graph iteration.
     public func forest<G: UndirectedIncidenceGraph & VertexListGraph & EdgeListGraph>(
         in graph: G
-    ) -> [UnrootedTree<FilteredGraphView<G>>]? where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
+    ) -> [IndexedTree<FilteredGraphView<G>>]? where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
         guard graph.exposesBothIncidences else { return nil }
         let identities = Set(edges.map(graph.edgeIdentity))
         let selected = graph.filtered(includeVertex: vertices.contains, includeEdge: { identities.contains(graph.edgeIdentity(of: $0)) })
         guard selected.vertexCount == vertexCount, selected.edgeCount == edgeCount else { return nil }
-        return selected.unrootedForest()
+        return selected.forest()
     }
 }

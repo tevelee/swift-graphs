@@ -28,10 +28,10 @@ disconnected components, see <doc:ProducingTrees>.
 
 | Starting point | Operation | What it establishes |
 | --- | --- | --- |
-| A listed graph that may contain cycles or disconnected components | `graph.rooted(at: root)` | Checks the entire graph and returns an optional ``RootedTree`` |
-| A finite ``Tree`` | `tree.indexed()` | Keeps its root and indexes all descendants |
-| A large or unbounded ``Tree`` | `tree.indexed(throughDepth: 3)` | Keeps four levels, including the root at depth zero |
-| An existing ``RootedTree`` | `tree.subtree(rootedAt: child)` | Changes the visible range without another traversal |
+| A listed graph that may contain cycles or disconnected components | `graph.rooted(at: root)` | Checks the entire graph and returns an optional ``IndexedRootedTree`` |
+| A finite ``RootedTree`` | `tree.indexed()` | Keeps its root and indexes all descendants |
+| A large or unbounded ``RootedTree`` | `tree.indexed(throughDepth: 3)` | Keeps four levels, including the root at depth zero |
+| An existing ``IndexedRootedTree`` | `tree.subtree(rootedAt: child)` | Changes the visible range without another traversal |
 
 Use an undirected view when a connection can be followed either way. Any vertex
 of an undirected tree can be the root. A directed graph must already have every
@@ -108,7 +108,7 @@ if this can exceed the range of `Int`.
 
 ## Explore a tree without listing it
 
-Every ``Tree`` is a ``DirectedAcyclicGraph``. A hierarchy can keep growing
+Every ``RootedTree`` is a ``DirectedAcyclicGraph``. A hierarchy can keep growing
 even though there is no way to follow child edges back to the root.
 ``LazyTree`` represents one with a root and a function that supplies the
 children of a vertex. Run `swift run LazyHierarchy` to explore its first

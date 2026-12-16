@@ -10,7 +10,7 @@ struct TreeRows<Vertex: Hashable, Edge> {
     }
 }
 
-extension RootedTree where EdgeDescriptor: Equatable {
+extension IndexedRootedTree where EdgeDescriptor: Equatable {
     init?(base: Base, root: VertexDescriptor, rows: TreeRows<VertexDescriptor, EdgeDescriptor>) {
         var storage = TreeStorage<VertexDescriptor, EdgeDescriptor>(root: root)
         storage.matches = sameTreeEdge

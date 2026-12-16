@@ -187,9 +187,9 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Forest**. A graph with no cycles after forgetting edge directions. Each component is a tree. A forest can be empty, and each isolated vertex counts as one tree.
 
-**Rooted forest**. A **forest** oriented away from one root per component. Every non-root vertex has exactly one incoming edge. Removing edges from a rooted tree leaves a rooted forest.
+**Tree**. A nonempty, connected **forest**. Ignoring direction, there is exactly one simple path between any two vertices. A tree can have a designated root.
 
-**Unrooted tree**. A nonempty connected undirected **forest**. The unique path between two vertices can be followed in either direction. No vertex is designated as root.
+**Rooted forest**. A **forest** oriented away from one root per component. Every non-root vertex has exactly one incoming edge. Removing edges from a rooted tree leaves a rooted forest.
 
 **Rooted tree**. A nonempty tree with a designated root. The directed view points away from the root, so every other vertex has exactly one incoming edge from its parent.
 
