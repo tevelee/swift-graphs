@@ -140,7 +140,7 @@ extension TensorProductGraph: IncidenceGraph {
 
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                while true {
+                while !rightRow.knownEmpty {
                     if currentLeftDest == nil {
                         guard let e = leftIter.next(), let gd = left.destination(of: e) else { return nil }
                         currentLeftDest = gd
@@ -151,6 +151,7 @@ extension TensorProductGraph: IncidenceGraph {
                     }
                     currentLeftDest = nil
                 }
+                return nil
             }
         }
     }
@@ -249,7 +250,7 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
 
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                while true {
+                while !rightRow.knownEmpty {
                     if currentLeftSrc == nil {
                         guard let e = leftIter.next(), let gs = left.source(of: e) else { return nil }
                         currentLeftSrc = gs
@@ -260,6 +261,7 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
                     }
                     currentLeftSrc = nil
                 }
+                return nil
             }
         }
     }

@@ -77,6 +77,10 @@ struct ProductEdgeRow<Edges: Sequence> {
     @usableFromInline var cache: [Edges.Element]?
     @usableFromInline var position = 0
 
+    // Exhausting a supplied partial iterator says nothing about the whole row.
+    @usableFromInline var startedAtBeginning = false
+    @inlinable var knownEmpty: Bool { startedAtBeginning && position == 0 && iterator == nil }
+
     /// A caller constructing a partially advanced product iterator can supply the rest of its current row.
     @inlinable init(_ edges: Edges, continuing iterator: Edges.Iterator? = nil) {
         self.edges = edges
@@ -90,6 +94,7 @@ struct ProductEdgeRow<Edges: Sequence> {
             cache = []
             iterator = edges.makeIterator()
         }
+        startedAtBeginning = true
         position = 0
     }
 
