@@ -42,7 +42,11 @@
                 let carry = rhs < 0 ? -1 : 1
                 return Self(result, wraps: subtracting ? high - carry : high + carry)
             }
-            if let integer = value as? any FixedWidthInteger { return combine(integer) }
+            // A failed protocol cast still costs a runtime lookup per relaxation.
+            // Let specialization eliminate it for common floating-point distances.
+            if Weight.self != Double.self, Weight.self != Float.self, let integer = value as? any FixedWidthInteger {
+                return combine(integer)
+            }
             return Self(subtracting ? value - other.value : value + other.value)
         }
 

@@ -106,29 +106,46 @@
                 return AllPairsShortestPaths(distances: [:], predecessors: [:])
             }
 
-            // Keep potentials and reduced distances in the same wider type until the
-            // original distance is restored. Even a single reduced edge can exceed Weight.max.
-            let weight = CostDefinition<Graph, Nonnegative<Distance>> { edge, graph in
-                guard let from = graph.source(of: edge), let to = graph.destination(of: edge) else { return Nonnegative(.zero) }
-                let cost = self.weight.costToExplore(edge, graph)
-                // Add in the same order as the relaxation to avoid negative rounding errors.
-                return Nonnegative((potentials.distance(to: from) ?? .zero) + Distance(cost) - (potentials.distance(to: to) ?? .zero))
+            // All rows share the same reduced costs. Preserve incidence order and
+            // original edge descriptors so equal-cost routes keep the same predecessor.
+            let indices = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
+            let offsets = vertices.map { potentials.distance(to: $0) ?? .zero }
+            var outgoing = Array(repeating: [(edge: Edge, target: Int, cost: Distance)](), count: vertices.count)
+            for (i, vertex) in vertices.enumerated() {
+                if graph.hasRunOut { break }
+                for edge in graph.outgoingEdges(of: vertex) {
+                    guard let end = graph.destination(of: edge), let j = indices[end] else { continue }
+                    // Match the relaxation order to avoid negative rounding errors.
+                    let reduced = offsets[i] + Distance(weight.costToExplore(edge, graph)) - offsets[j]
+                    outgoing[i].append((edge, j, Nonnegative(reduced).distance))
+                }
             }
 
             let unreachable = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, Cost<Weight>.infinite) })
-            return AllPairsShortestPaths(vertices: vertices) { _, source in
-                guard !graph.hasRunOut else { return nil }
+            let cancellation = GraphCancellation(Graph.self)
+            return AllPairsShortestPaths(vertices: vertices) { i, source in
+                guard !cancellation.hasRunOut else { return nil }
+                observation?.receive(.dijkstraStarted(source))
                 var distances = unreachable
                 distances[source] = .finite(.zero)
                 var predecessors: [Vertex: Edge?] = [:]
-                let sourcePotential = potentials.distance(to: source) ?? .zero
-                observation?.receive(.dijkstraStarted(source))
-                for result in Dijkstra(on: graph, from: source, edgeWeight: weight) {
-                    let destination = result.currentVertex
-                    guard destination != source, case .finite(let distance) = result.distance(to: destination) else { continue }
-                    let adjusted = distance - sourcePotential + (potentials.distance(to: destination) ?? .zero)
-                    distances[destination] = adjusted.cost
-                    predecessors[destination] = result.predecessorEdge(of: destination)
+                var best = IndexedPropertyMap<Int, Distance?>(count: vertices.count, repeating: nil)
+                var frontier = HeapFrontier<Int, Distance>()
+                best[i] = .zero
+                frontier.insert(i, at: .zero)
+                // Keep reduced distances wide until the original cost is restored.
+                // Strict improvements make stale heap entries safe to discard.
+                while !cancellation.hasRunOut, let (u, distance) = frontier.next(in: best) {
+                    if u != i {
+                        distances[vertices[u]] = (distance - offsets[i] + offsets[u]).cost
+                    }
+                    for (edge, v, cost) in outgoing[u] {
+                        let offer = distance + cost
+                        if let previous = best[v], previous <= offer { continue }
+                        best[v] = offer
+                        predecessors[vertices[v]] = edge
+                        frontier.insert(v, at: offer)
+                    }
                 }
                 observation?.receive(.dijkstraCompleted(source))
                 return (distances, predecessors)

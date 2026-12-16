@@ -92,6 +92,25 @@
 
         // MARK: - Core Behavior (Johnson's)
 
+        @Test func johnsonKeepsOriginalEdgesWhenAnOfferBecomesStale() throws {
+            var graph = AdjacencyList()
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            let c = graph.addVertex()
+            let d = graph.addVertex()
+            graph.addEdge(from: a, to: c) { $0.weight = 9 }
+            graph.addEdge(from: a, to: b) { $0.weight = 7 }
+            let first = try #require(graph.addEdge(from: a, to: b) { $0.weight = 3 })
+            let second = try #require(graph.addEdge(from: b, to: c) { $0.weight = -2 })
+            let last = try #require(graph.addEdge(from: c, to: d) { $0.weight = 0 })
+            let johnson = graph.shortestPathsForAllPairs(using: .johnson(weight: .property(\.weight)))
+            let floyd = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: .property(\.weight)))
+            #expect(johnson.distances == floyd.distances)
+            #expect(johnson.distance(from: a, to: d) == 1.0)
+            #expect(johnson.path(from: a, to: d, in: graph)?.edges == [first, second, last])
+            #expect(johnson.predecessors[d]?.isEmpty == true)
+        }
+
         @Test func johnsonBasic() {
             var graph = AdjacencyList()
 
