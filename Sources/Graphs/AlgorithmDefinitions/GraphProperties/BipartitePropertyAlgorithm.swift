@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Checks if the graph is bipartite using the specified algorithm.
     ///
     /// - Parameter algorithm: The bipartite property algorithm to use
@@ -88,7 +88,7 @@ extension ObservedAlgorithm: BipartitionAlgorithm where Base: BipartitionAlgorit
     }
 }
 
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Returns both sides in discovery order, or nil if any edge joins vertices on the same side.
     @inlinable
     public func bipartition(using algorithm: some BipartitionAlgorithm<Self>) -> (left: [VertexDescriptor], right: [VertexDescriptor])? {

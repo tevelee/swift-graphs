@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Checks if the graph is connected using the specified algorithm.
     ///
     /// - Parameter algorithm: The connected property algorithm to use

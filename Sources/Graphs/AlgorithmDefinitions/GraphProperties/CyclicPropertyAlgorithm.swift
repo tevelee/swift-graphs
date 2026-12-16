@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Checks if the graph is cyclic using the specified algorithm.
     ///
     /// - Parameter algorithm: The cyclic property algorithm to use

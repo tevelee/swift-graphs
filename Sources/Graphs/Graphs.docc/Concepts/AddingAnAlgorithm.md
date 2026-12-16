@@ -99,6 +99,23 @@ let forwarded = stops.traverse(from: start, using: FirstHop())
 
 The explicit traversal and path overloads use the supplied strategy’s constraints. The default depth-first traversal needs hashable vertices to track visits.
 
+### Check the graph operation with a generic client
+
+When a graph method only calls the supplied strategy, the strategy protocol
+should be enough to invoke it. This example works with any connectivity
+strategy, including one that supplies its own finite vertex domain.
+
+```swift
+func connected<A: ConnectedPropertyAlgorithm>(_ graph: A.Graph, using strategy: A) -> Bool {
+    graph.isConnected(using: strategy)
+}
+```
+
+The built-in `.dfs()` and `.bfs()` strategies need a vertex list to account
+for every component. Keep that requirement on their factories and on
+`isConnected()`. A client strategy working with an outgoing row generator
+must account for every vertex itself, including isolates.
+
 ### Support long paths
 
 Keep a search's path in an array instead of calling a function once per vertex. A task can run on a thread with a 512 KB stack, which a recursive search overflows on a path of a few hundred vertices. Add the algorithm to `DeepGraphTests`, which runs on a stack of that size.
