@@ -94,9 +94,9 @@ extension EdgeSemanticsTests {
 
             let graph = Road()
             for tree in [
-                graph.minimumSpanningTree(using: .kruskal(weight: .uniform(1))),
-                graph.minimumSpanningTree(using: .prim(weight: .uniform(1))),
-                graph.minimumSpanningTree(using: .boruvka(weight: .uniform(1))),
+                graph.minimumSpanningForest(using: .kruskal(weight: .uniform(1))),
+                graph.minimumSpanningForest(using: .prim(weight: .uniform(1))),
+                graph.minimumSpanningForest(using: .boruvka(weight: .uniform(1))),
             ] {
                 #expect(tree.edgeCount == 1)
                 #expect(tree.contains(edge: false))
@@ -111,8 +111,8 @@ extension EdgeSemanticsTests {
             roads.addEdge(from: a, to: b)
             roads.addEdge(from: a, to: b)
             let graph = roads.undirected()
-            let forest = graph.minimumSpanningTree(weight: .uniform(1))
-            let selected = try #require(forest.edges.first)
+            let forest = graph.minimumSpanningForest(weight: .uniform(1))
+            let selected = try #require(forest.edges().first)
             for edge in graph.outgoingEdges(of: b) {
                 #expect(forest.contains(edge: edge) == (selected.base == edge.base))
             }

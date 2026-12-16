@@ -100,9 +100,9 @@
     if let count = roads.pathCount(from: "SF", to: "Denver") { print(count) }  // 3
 
     // Spanning trees and global minimum cut
-    let tree = roads.minimumSpanningTree(using: .kruskal(weight: miles))
-    let prim = roads.minimumSpanningTree(using: .prim(weight: miles))
-    let boruvka = roads.minimumSpanningTree(using: .boruvka(weight: miles))
+    let tree = roads.minimumSpanningTree(using: .kruskal(weight: miles))!
+    let prim = roads.minimumSpanningTree(using: .prim(weight: miles))!
+    let boruvka = roads.minimumSpanningTree(using: .boruvka(weight: miles))!
     let cut = roads.minimumCut(using: .stoerWagner(weight: .unit))
     print(tree.edgeCount, tree.totalWeight)  // 5 1670
     if let cut { print(cut.cutWeight) }  // 1

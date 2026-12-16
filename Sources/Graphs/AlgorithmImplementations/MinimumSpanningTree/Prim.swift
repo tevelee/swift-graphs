@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import OrderedCollections
+
     /// Prim's algorithm for finding minimum spanning trees.
     ///
     /// This algorithm finds the MST by starting from a vertex and greedily adding
@@ -77,16 +79,11 @@
             self.startVertex = startVertex
         }
 
-        /// Computes the minimum spanning tree using Prim's algorithm.
-        ///
-        /// - Parameters:
-        ///   - graph: The graph to find the MST for
-        ///   - observation: An optional observation of algorithm progress.
-        /// - Returns: The minimum spanning tree result
-        @inlinable public func minimumSpanningTree(
-            on graph: Graph,
-            observation: AlgorithmObservation<Event>? = nil
-        ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
+        /// Selects the minimum spanning forest in algorithm order.
+        public func minimumSpanningForest(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> MinimumSpanningForest<Graph, Weight> {
             var selection = Selection(self, graph: graph, observation: observation)
             var edges: [Edge] = []
             var total = Weight.zero
@@ -94,7 +91,7 @@
                 edges.append(item.edge)
                 total += item.weight
             }
-            return MinimumSpanningTree(edges: edges, totalWeight: total, vertices: selection.vertices, members: graph.membershipDescriptors(for: edges))
+            return MinimumSpanningForest(unchecked: graph, vertices: selection.vertices, edges: edges, totalWeight: total)
         }
 
         @usableFromInline struct Selection {
@@ -105,7 +102,7 @@
             @usableFromInline let tieBreak: ((Edge, Edge) -> Bool)?
             @usableFromInline let vertexCount: Int
             @usableFromInline var queue = PriorityQueue<PriorityItem>()
-            @usableFromInline var vertices: Set<Vertex> = []
+            @usableFromInline var vertices: OrderedSet<Vertex> = []
             @usableFromInline var roots: Graph.Vertices.Iterator?
             @usableFromInline var explicitRoot: Vertex?
             @usableFromInline var pending: Vertex?
@@ -138,7 +135,7 @@
                     guard vertices.count < vertexCount else { return nil }
                     if let item = queue.dequeue() {
                         observation?.receive(.edgeExamined(item.edge))
-                        guard vertices.insert(item.destination).inserted else {
+                        guard vertices.append(item.destination).inserted else {
                             observation?.receive(.edgeSkipped(item.edge, reason: "Destination already in MST"))
                             continue
                         }
@@ -148,7 +145,7 @@
                     }
                     guard let root = explicitRoot ?? roots?.next() else { return nil }
                     explicitRoot = nil
-                    if vertices.insert(root).inserted { pending = root }
+                    if vertices.append(root).inserted { pending = root }
                 }
                 return nil
             }

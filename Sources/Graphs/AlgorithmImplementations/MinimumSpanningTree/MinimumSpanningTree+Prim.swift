@@ -15,13 +15,5 @@
         }
     }
 
-    extension Prim: MinimumSpanningTreeAlgorithm {
-        @inlinable
-        public func minimumSpanningTree(
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>?
-        ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
-            minimumSpanningTree(on: graph, observation: observation)
-        }
-    }
+    extension Prim: MinimumSpanningTreeAlgorithm {}
 #endif

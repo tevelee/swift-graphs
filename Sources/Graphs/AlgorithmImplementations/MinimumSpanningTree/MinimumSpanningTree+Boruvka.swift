@@ -12,13 +12,5 @@
         }
     }
 
-    extension Boruvka: MinimumSpanningTreeAlgorithm {
-        @inlinable
-        public func minimumSpanningTree(
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>?
-        ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
-            minimumSpanningTree(on: graph, observation: observation)
-        }
-    }
+    extension Boruvka: MinimumSpanningTreeAlgorithm {}
 #endif

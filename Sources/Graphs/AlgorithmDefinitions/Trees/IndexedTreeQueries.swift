@@ -63,3 +63,13 @@ extension IndexedTree {
         index.distanceSums(as: type)
     }
 }
+
+extension Forest where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Returns the unique path following the visible incidences, or nil for
+    /// missing vertices, different components or an unreachable destination.
+    /// - Complexity: O(V) expected work and space on a finite forest.
+    public func path(from source: VertexDescriptor, to destination: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? {
+        guard vertices().contains(source) else { return nil }
+        return shortestPath(from: source, to: destination)
+    }
+}

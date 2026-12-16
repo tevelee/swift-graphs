@@ -32,13 +32,13 @@ extension Fixture {
                 return ["vertices": result.cutVertices.map(vertex), "edges": result.bridges.map { edge($0.base) }]
             case ("forest", "kruskal"), ("forest", "prim"), ("forest", "boruvka"):
                 let costs = undirected.costFromBase(weight)
-                let result: MinimumSpanningTree<Vertex, UndirectedGraphView<AdjacencyList>.EdgeDescriptor, Double>
+                let result: MinimumSpanningForest<UndirectedGraphView<AdjacencyList>, Double>
                 switch strategy {
-                    case "prim": result = undirected.minimumSpanningTree(using: .prim(weight: costs))
-                    case "boruvka": result = undirected.minimumSpanningTree(using: .boruvka(weight: costs))
-                    default: result = undirected.minimumSpanningTree(using: .kruskal(weight: costs))
+                    case "prim": result = undirected.minimumSpanningForest(using: .prim(weight: costs))
+                    case "boruvka": result = undirected.minimumSpanningForest(using: .boruvka(weight: costs))
+                    default: result = undirected.minimumSpanningForest(using: .kruskal(weight: costs))
                 }
-                return Forest(vertices: result.vertices.map(vertex), edges: result.edges.map { edge($0.base) }, weight: result.totalWeight)
+                return VerificationModel.Forest(vertices: result.vertices().map(vertex), edges: result.edges().map { edge($0.base) }, weight: result.totalWeight)
             case ("cut", "stoerWagner"):
                 let result = undirected.minimumCut(using: .stoerWagner(weight: undirected.costFromBase(weight)))
                 return result.map {

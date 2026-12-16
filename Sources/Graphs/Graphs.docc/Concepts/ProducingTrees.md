@@ -109,11 +109,19 @@ in either direction and choose a root later.
 
 @Snippet(path: "Graphs/Snippets/SpanningForest")
 
-The saved result holds the selected edges, covered vertices and total weight.
-Give it the original graph to recover the reverse incidences. Use
-`selected.tree(in: roads)` for a connected result, or `selected.forest(in: roads)`
-for an array of trees in component order. The island contributes a singleton.
-Prim with an explicit starting vertex covers only its own component.
+The island has no roads. A single tree cannot cover the whole network,
+so `roads.minimumSpanningTree(weight: .value)` returns nil. The
+``MinimumSpanningForest`` spans both components. The mainland needs two
+links costing 5 in total. The island contributes a singleton with cost zero.
+Use `forest.treeCount` to count components or `forest.rootedForest()` to
+choose a root for each.
+
+Giving Prim a starting vertex limits coverage to its component. The
+``MinimumSpanningTree`` it returns has no designated root. You can follow
+C → B → A or choose any station on the mainland as the root. Both result
+types retain the original graph and expose `totalWeight`, `vertices()`
+and `edges()`. Each link appears once in `edges()` and in both directions
+in the undirected incidence rows.
 
 When the graph already has the desired undirected edges, call
 `graph.tree()` for a single connected tree or `graph.forest()`
@@ -125,8 +133,8 @@ The first exposes both incidences of each link. The second conforms to
 ``RootedTree`` and exposes each parent-to-child edge. Both retain the
 original vertex and incidence descriptors.
 A path from C to A reverses the stored B → C link. The returned edges point
-along the trip, so the same property maps work in both directions. An internal
-DFS index finds the path in time proportional to its length. It also computes
+along the trip, so the same property maps work in both directions. For repeated paths, call `tree()` on the spanning tree once.
+Its DFS index finds each path in time proportional to its length. It also computes
 `distanceSums()` for every station without requiring a root from the caller.
 
 ## Orient each component

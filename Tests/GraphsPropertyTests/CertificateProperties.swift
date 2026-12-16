@@ -373,12 +373,12 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
                 let undirected = built.graph.undirected()
                 let costs = undirected.costFromBase(built.weight)
                 let forests = [
-                    ("Kruskal", undirected.minimumSpanningTree(using: .kruskal(weight: costs))),
-                    ("Prim", undirected.minimumSpanningTree(using: .prim(weight: costs))),
-                    ("Borůvka", undirected.minimumSpanningTree(using: .boruvka(weight: costs))),
+                    ("Kruskal", undirected.minimumSpanningForest(using: .kruskal(weight: costs))),
+                    ("Prim", undirected.minimumSpanningForest(using: .prim(weight: costs))),
+                    ("Borůvka", undirected.minimumSpanningForest(using: .boruvka(weight: costs))),
                 ]
                 for (name, forest) in forests {
-                    let chosen = forest.edges.map { built.id($0.base) }
+                    let chosen = forest.edges().map { built.id($0.base) }
                     let problem = Certificates.minimumForest(spec, chosen: chosen)
                     #expect(problem == nil, "\(name): \(problem ?? "")")
                     let weight = chosen.reduce(0) { $0 + spec.arcs[$1].weight }
