@@ -41,6 +41,20 @@ struct TreeViewTests {
         #expect(view.ancestorIndex().lowestCommonAncestor(of: 12, and: 14) == 3)
     }
 
+    @Test func aViewCanPreserveSeveralRootsWithoutChoosingOne() {
+        let tree = LazyTree(root: 1) { [$0 * 2, $0 * 2 + 1] }.indexed(throughDepth: 2)
+        let forest = tree.filterVertices { $0 != 1 }
+            .memoized()
+            .orderingOutgoingEdges { $0.destination > $1.destination }
+            .withVertexProperty(for: Level.self) { vertex, _ in vertex }
+            .withEdgeProperty(for: Length.self) { _, _ in 1 }
+        #expect(Array(forest.roots()) == [2, 3])
+        #expect(Array(forest.children(of: 3)) == [7, 6])
+        #expect(forest.ancestorIndex().distance(from: 4, to: 6) == nil)
+        #expect(forest.reversed().treeCount == 2)
+        #expect(forest.undirected().memoized().treeCount == 2)
+    }
+
     @Test func validatingOtherStructureRetainsTreeQueries() throws {
         let tree = LazyTree(root: 0) { [$0 + 1] }.indexed(throughDepth: 3)
         let partitioned = try #require(BipartiteGraphView(tree))

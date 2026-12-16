@@ -45,7 +45,7 @@ extension RootedTree {
     }
 }
 
-extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
+extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
     /// Computes a value for every subtree in a single bottom-up pass.
     ///
     /// Starts each vertex with its own value. For each child in outgoing edge
@@ -59,7 +59,7 @@ extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable
     /// ```
     ///
     /// - Complexity: O(V) expected time and space assuming constant-time
-    ///   callbacks and linear iteration over the tree.
+    ///   callbacks and linear iteration over the forest.
     public func subtreeValues<Value>(
         initial: (VertexDescriptor) throws -> Value,
         combining combine: (inout Value, EdgeDescriptor, Value) throws -> Void

@@ -485,14 +485,45 @@ point away from the root. Use `children(of:)` to visit immediate children and
 `isLeaf(_:)` to identify vertices with none. A tree may generate children
 on demand without listing all vertices. A tree that also conforms to
 ``BidirectionalGraph`` provides `parent(of:)` for walking back toward
-the root. Filtering can separate a child from its parent. The filtered graph
-remains acyclic and retains a topological order if its base supplies one.
+the root.
+
+### Forests and roots
+
+A ``Forest`` has no cycles when you ignore the orientation of its links.
+It can have zero or more components. With vertex and edge lists, `treeCount`
+uses V − E and counts every isolate. A directed acyclic graph can still
+contain a diamond, so acyclicity in the directed sense alone is insufficient.
+
+| Capability | What it guarantees | What you can ask |
+| --- | --- | --- |
+| ``Forest`` | Each component has a unique undirected path between any two vertices | Count trees when both lists are available |
+| ``RootedForest`` | Edges point out from one root per component | Visit children, walk parents with incoming edges, fold subtrees in a supplied order |
+| ``Tree`` | Exactly one component with a designated root | Read the root directly, index a finite prefix |
+
+Cutting links in a rooted tree leaves a rooted forest. Even a vertex whose
+parent disappeared can keep all of its children. The filtered graph keeps
+the base topological order restricted to the surviving vertices.
+
+```swift
+let tree = LazyTree(root: 1) { [$0 * 2, $0 * 2 + 1] }.indexed(throughDepth: 2)
+let forest = tree.filterEdges { $0.destination != 2 }
+print(Array(forest.roots()))  // [1, 2]
+print(forest.heights()[2]!)  // 1
+let index = forest.ancestorIndex()
+print(index.lowestCommonAncestor(of: 4, and: 5)!)  // 2
+print(index.distance(from: 4, to: 6) as Any)  // nil
+```
+
+With a vertex list and incoming edges, `roots()` finds the vertices with no
+parent. With a topological order, `ancestorIndex()` handles all components
+in one pass over the edges. Queries between different trees return nil.
+Use `rootedForest()` to get an array of individually indexed trees.
 
 Caching adjacency rows, computing vertex or edge properties, sorting outgoing
-edges and validating a bipartition preserve the tree and its supplied
-topological order. Validating an acyclic view also keeps the root. Reversing
+edges and validating a bipartition preserve a forest, its roots
+when present and any supplied topological order. Validating an acyclic view also keeps the root. Reversing
 a tree with several leaves creates several sources, so the reversed view
-promises acyclicity alone unless the base also supplies an order.
+keeps acyclicity and the underlying forest while dropping unique parentage.
 
 ```swift
 let binary = LazyTree(root: 1) { [$0 * 2, $0 * 2 + 1] }.memoized()
