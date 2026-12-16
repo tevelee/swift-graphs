@@ -112,7 +112,7 @@ extension ForestIndex: EdgePropertyGraph where Base: EdgePropertyGraph {
     /// Reads the original edge properties.
     public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
 }
-extension ForestIndex: PropertyGraph where Base: PropertyGraph {}
+extension ForestIndex: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
 extension ForestIndex: EdgeValuedGraph where Base: EdgeValuedGraph {
     /// Reads the original edge value.
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }

@@ -194,7 +194,7 @@ extension MinimumSpanningForest: EdgePropertyGraph where Base: EdgePropertyGraph
     public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
 }
 
-extension MinimumSpanningForest: PropertyGraph where Base: PropertyGraph {}
+extension MinimumSpanningForest: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
 extension MinimumSpanningForest: EdgeValuedGraph where Base: EdgeValuedGraph {
     /// Reads the original edge value.
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
@@ -220,7 +220,7 @@ extension MinimumSpanningTree: EdgePropertyGraph where Base: EdgePropertyGraph {
     public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
 }
 
-extension MinimumSpanningTree: PropertyGraph where Base: PropertyGraph {}
+extension MinimumSpanningTree: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
 extension MinimumSpanningTree: EdgeValuedGraph where Base: EdgeValuedGraph {
     /// Reads the original edge value.
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }

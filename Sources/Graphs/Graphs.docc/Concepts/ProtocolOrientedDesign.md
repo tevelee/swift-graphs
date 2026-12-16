@@ -59,6 +59,11 @@ subscripts. ``PropertyGraph`` combines them. A function reading a toll needs
 only the edge side. A function accepting a ``CostDefinition`` can also read a
 stored value, an external map or a closure.
 
+A generic base can provide both subscripts through the two individual
+protocols. Its acyclic view, indexed trees and forests, and minimum spanning
+trees and forests then conform to ``PropertyGraph`` without requiring a
+separate declaration on the base.
+
 The mutation protocols follow the same split. ``VertexMutableGraph`` and
 ``EdgeMutableGraph`` combine in ``MutableGraph``. A
 ``MutableVertexPropertyGraph`` supports vertex mutation and writable vertex
