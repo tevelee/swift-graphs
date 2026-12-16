@@ -17,6 +17,28 @@ For one trip, call `shortestPath(from:to:)` for the fewest edges or add `weight:
 | You need separate answers for each origin | `vertexMap { … }.memoized(capacity:)` | One result or search per retained origin |
 | Only generating neighbors is expensive | `graph.memoized(capacity:)` | Incidences by vertex, shared across searches |
 
+## Search toward one destination
+
+A shuttle timetable lists departures from each stop. To find the fewest rides
+to the airport from every stop, index arrivals once and run one reverse search.
+
+```swift
+let shuttles = InlineGraph(edges: [
+    ("Center", "Junction"), ("Junction", "Airport"), ("Airport", "Hotel")
+])
+let arrivals = shuttles.indexingIncomingEdges()
+let rides = arrivals.reversed().unweightedDistances(from: "Airport")
+// Center needs two rides. Hotel has no route to the airport.
+```
+
+The ``IncomingEdgeIndex`` adds ``BidirectionalGraph`` conformance. You can also
+use it for predecessor queries or bidirectional Dijkstra. It scans outgoing rows
+once in vertex order and keeps each incoming row in encounter order, including
+parallel edges. Forward queries still read the base. For a lazy graph, supply
+all vertices with `withVertices(_:)` first. Use `memoized()` before indexing
+if you also want to reuse expensive outgoing rows. Keep the topology stable
+and rebuild the index whenever the set of visible edges changes.
+
 ## Continue a search as requests arrive
 
 A passenger first asks about Junction, then the airport. Dijkstra has already seen a direct 45-minute train to the airport when it reaches Junction. The airport distance is still tentative. Continuing the same search finds the 25-minute connection.

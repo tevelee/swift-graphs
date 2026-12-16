@@ -1,0 +1,131 @@
+/// A bidirectional view that stores incoming incidences and reads outgoing rows from its base.
+///
+/// Build this with `indexingIncomingEdges()`. Keep the topology, descriptors and view
+/// predicates stable while using the index. Rebuild after a change.
+public struct IncomingEdgeIndex<Base: IncidenceGraph & VertexListGraph>: BidirectionalGraph, VertexListGraph
+where Base.VertexDescriptor: Hashable {
+    /// An original vertex descriptor.
+    public typealias VertexDescriptor = Base.VertexDescriptor
+    /// An original edge descriptor, including its orientation.
+    public typealias EdgeDescriptor = Base.EdgeDescriptor
+
+    /// The graph supplying outgoing edges, endpoints and properties.
+    public let base: Base
+    fileprivate let incoming: [VertexDescriptor: [EdgeDescriptor]]
+
+    /// Lists vertices in the original order, including isolates.
+    public func vertices() -> Base.Vertices { base.vertices() }
+    /// The original number of vertices.
+    public var vertexCount: Int { base.vertexCount }
+    /// Reads the base's outgoing row on demand.
+    public func outgoingEdges(of vertex: VertexDescriptor) -> Base.OutgoingEdges { base.outgoingEdges(of: vertex) }
+    /// Returns the original out-degree.
+    public func outDegree(of vertex: VertexDescriptor) -> Int { base.outDegree(of: vertex) }
+    /// Returns the original source.
+    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
+    /// Returns the original destination.
+    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { base.destination(of: edge) }
+
+    /// Returns the stored row in scan order, or an empty array for an absent vertex. Expected O(1).
+    public func incomingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
+        hasRunOut ? [] : incoming[vertex] ?? []
+    }
+
+    /// Adapts a cost defined on the original graph.
+    public func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<Self, C> {
+        cost.lifted { $0.base }
+    }
+}
+
+extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    /// Adds incoming rows by scanning each listed vertex's outgoing edges once, in order.
+    ///
+    /// Preserves loops and parallel incidences. Edges without a destination are skipped.
+    /// Use `indexingIncomingEdges().reversed()` to search toward a fixed destination.
+    /// - Complexity: Expected O(V + E) time for linear enumeration and O(E) extra space.
+    public func indexingIncomingEdges() -> IncomingEdgeIndex<Self> {
+        var incoming: [VertexDescriptor: [EdgeDescriptor]] = [:]
+        for vertex in vertices() {
+            if hasRunOut { break }
+            for edge in outgoingEdges(of: vertex) {
+                guard let destination = destination(of: edge) else { continue }
+                incoming[destination, default: []].append(edge)
+            }
+        }
+        return IncomingEdgeIndex(base: self, incoming: incoming)
+    }
+}
+
+extension IncomingEdgeIndex: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable {}
+extension IncomingEdgeIndex: TaskCancellableGraph where Base: TaskCancellableGraph {}
+
+extension IncomingEdgeIndex: EdgeListGraph where Base: EdgeListGraph {
+    /// Lists the base's logical edges in their original order.
+    public func edges() -> Base.Edges { base.edges() }
+    /// The number of logical edges.
+    public var edgeCount: Int { base.edgeCount }
+}
+
+extension IncomingEdgeIndex: EdgeLookupGraph where Base: EdgeLookupGraph {
+    /// Uses the base's endpoint lookup.
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        base.edge(from: source, to: destination)
+    }
+}
+
+extension IncomingEdgeIndex: AdjacencyGraph where Base: AdjacencyGraph {
+    /// Preserves the base's adjacency order and multiplicity.
+    public func adjacentVertices(of vertex: VertexDescriptor) -> Base.AdjacentVertices { base.adjacentVertices(of: vertex) }
+}
+
+extension IncomingEdgeIndex: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
+    /// The identity shared by both orientations.
+    public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+    /// Whether both orientations are visible.
+    public var exposesBothIncidences: Bool { base.exposesBothIncidences }
+}
+
+extension IncomingEdgeIndex: VertexPropertyGraph where Base: VertexPropertyGraph {
+    /// Reads the original vertex properties.
+    public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
+}
+extension IncomingEdgeIndex: EdgePropertyGraph where Base: EdgePropertyGraph {
+    /// Reads the original edge properties.
+    public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
+}
+extension IncomingEdgeIndex: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
+extension IncomingEdgeIndex: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// Reads the original edge value.
+    @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
+}
+
+extension IncomingEdgeIndex: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+extension IncomingEdgeIndex: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// The original topological order.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
+extension IncomingEdgeIndex: Forest where Base: Forest {}
+extension IncomingEdgeIndex: Tree where Base: Tree {}
+extension IncomingEdgeIndex: RootedForest where Base: RootedForest {}
+extension IncomingEdgeIndex: RootedTree where Base: RootedTree {
+    /// The original root.
+    public var root: VertexDescriptor { base.root }
+}
+
+extension IncomingEdgeIndex: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both child positions together.
+    public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) { base.binaryEdges(of: vertex) }
+    /// The original left edge.
+    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
+    /// The original right edge.
+    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
+}
+
+extension IncomingEdgeIndex: BipartiteGraph where Base: BipartiteGraph {
+    /// The original left partition.
+    public func leftPartition() -> Base.PartitionVertices { base.leftPartition() }
+    /// The original right partition.
+    public func rightPartition() -> Base.PartitionVertices { base.rightPartition() }
+    /// The original assignment, including for isolates.
+    public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
+}
