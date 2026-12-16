@@ -1,3 +1,4 @@
+import HashTreeCollections
 import OrderedCollections
 
 /// Depth-First Search algorithm for traversing graphs.
@@ -67,6 +68,40 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         case black
     }
 
+    /// Store the four DFS labels together. Retained visits share unchanged
+    /// branches, and only explicit property map reads build a property bag.
+    @usableFromInline
+    struct Visits: PropertyMap {
+        @usableFromInline
+        struct Record {
+            @usableFromInline let discovery: UInt
+            @usableFromInline var finish: UInt?
+            @usableFromInline let depth: UInt
+            @usableFromInline let predecessor: Edge?
+
+            @inlinable init(discovery: UInt, depth: UInt, predecessor: Edge?) {
+                self.discovery = discovery
+                self.depth = depth
+                self.predecessor = predecessor
+            }
+        }
+
+        @usableFromInline var vertices: TreeDictionary<Vertex, Record> = [:]
+
+        @inlinable init() {}
+
+        @inlinable subscript(vertex: Vertex) -> VertexPropertyValues {
+            var values = VertexPropertyValues()
+            if let record = vertices[vertex] {
+                values[DiscoveryTimeProperty.self] = .discovered(record.discovery)
+                if let finish = record.finish { values[FinishTimeProperty.self] = .finished(finish) }
+                values[DepthProperty.self] = record.depth
+                if let edge = record.predecessor { values[PredecessorEdgeProperty<Edge>.self] = edge }
+            }
+            return values
+        }
+    }
+
     /// The result of a depth-first search iteration.
     public struct Result {
         public typealias Vertex = Graph.VertexDescriptor
@@ -83,7 +118,18 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         /// Property key for the tree depth.
         public let depthProperty: any VertexProperty<UInt?>.Type
         /// Vertex properties at the time of this visit.
-        public let propertyMap: any PropertyMap<Vertex, VertexPropertyValues>
+        public var propertyMap: any PropertyMap<Vertex, VertexPropertyValues> {
+            switch storage {
+                case .visits(let visits): visits
+                case .properties(let properties): properties
+            }
+        }
+
+        @usableFromInline enum Storage {
+            case visits(Visits)
+            case properties(any PropertyMap<Vertex, VertexPropertyValues>)
+        }
+        @usableFromInline let storage: Storage
 
         /// Creates a new result.
         ///
@@ -111,20 +157,18 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             self.finishTimeProperty = finishTimeProperty
             self.predecessorEdgeProperty = predecessorEdgeProperty
             self.depthProperty = depthProperty
-            self.propertyMap = propertyMap
+            self.storage = .properties(propertyMap)
         }
 
         @inlinable
-        init(source: Vertex, currentVertex: Vertex, propertyMap: SearchVertexProperties<Vertex>) {
-            self.init(
-                source: source,
-                currentVertex: currentVertex,
-                discoveryTimeProperty: DiscoveryTimeProperty.self,
-                finishTimeProperty: FinishTimeProperty.self,
-                predecessorEdgeProperty: PredecessorEdgeProperty<Edge>.self,
-                depthProperty: DepthProperty.self,
-                propertyMap: propertyMap
-            )
+        init(source: Vertex, currentVertex: Vertex, visits: Visits) {
+            self.source = source
+            self.currentVertex = currentVertex
+            self.discoveryTimeProperty = DiscoveryTimeProperty.self
+            self.finishTimeProperty = FinishTimeProperty.self
+            self.predecessorEdgeProperty = PredecessorEdgeProperty<Edge>.self
+            self.depthProperty = DepthProperty.self
+            self.storage = .visits(visits)
         }
     }
 
@@ -364,7 +408,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         @usableFromInline let source: Vertex
         @usableFromInline let shouldTraverse: ((TraversalCandidate) -> Bool)?
         @usableFromInline var forest: Forest
-        @usableFromInline var propertyMap: SearchVertexProperties<Vertex>
+        @usableFromInline var visits = Visits()
 
         @usableFromInline var recordsResults = true
 
@@ -378,7 +422,6 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         ) {
             self.source = source
             self.shouldTraverse = shouldTraverse
-            self.propertyMap = .init()
             self.forest = Forest(graph: graph, observation: observation)
             _ = forest.startTree(at: source)
         }
@@ -403,9 +446,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             if let shouldTraverse {
                 // Capture only the result metadata for the policy, never the active cursor stack.
                 let source = self.source
-                let map = propertyMap
+                let map = visits
                 step = forest.advance { from, to, edge in
-                    let context = Result(source: source, currentVertex: from, propertyMap: map)
+                    let context = Result(source: source, currentVertex: from, visits: map)
                     return shouldTraverse(.init(from: from, to: to, via: edge, context: context))
                 }
             } else {
@@ -414,15 +457,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             guard recordsResults else { return step }
             switch step {
                 case .discovered(let vertex, let edge, let depth):
-                    var values = VertexPropertyValues()
-                    values[DiscoveryTimeProperty.self] = .discovered(forest.time)
-                    values[DepthProperty.self] = depth
-                    if let edge {
-                        values[PredecessorEdgeProperty<Edge>.self] = edge
-                    }
-                    propertyMap[vertex] = values
+                    visits.vertices[vertex] = .init(discovery: forest.time, depth: depth, predecessor: edge)
                 case .finished(let vertex):
-                    propertyMap[vertex][FinishTimeProperty.self] = .finished(forest.time)
+                    visits.vertices[vertex]?.finish = forest.time
                 case nil:
                     break
             }
@@ -434,7 +471,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         public mutating func next() -> Result? {
             while let step = advance() {
                 if case .finished(let vertex) = step {
-                    return Result(source: source, currentVertex: vertex, propertyMap: propertyMap)
+                    return Result(source: source, currentVertex: vertex, visits: visits)
                 }
             }
             return nil
@@ -501,7 +538,10 @@ extension DepthFirstSearch.Result {
     /// - Returns: The discovery time of the vertex.
     @inlinable
     public func discoveryTime(of vertex: Vertex) -> DepthFirstSearch<Graph>.Time {
-        propertyMap[vertex][discoveryTimeProperty]
+        switch storage {
+            case .visits(let visits): visits.vertices[vertex].map { .discovered($0.discovery) } ?? .undiscovered
+            case .properties(let properties): properties[vertex][discoveryTimeProperty]
+        }
     }
 
     /// Gets the finish time of a vertex.
@@ -510,7 +550,10 @@ extension DepthFirstSearch.Result {
     /// - Returns: The finish time of the vertex.
     @inlinable
     public func finishTime(of vertex: Vertex) -> DepthFirstSearch<Graph>.Time {
-        propertyMap[vertex][finishTimeProperty]
+        switch storage {
+            case .visits(let visits): visits.vertices[vertex]?.finish.map { .finished($0) } ?? .undiscovered
+            case .properties(let properties): properties[vertex][finishTimeProperty]
+        }
     }
 
     /// Gets the predecessor of a vertex.
@@ -530,7 +573,10 @@ extension DepthFirstSearch.Result {
     /// - Returns: The predecessor edge, if one exists.
     @inlinable
     public func predecessorEdge(of vertex: Vertex) -> Edge? {
-        propertyMap[vertex][predecessorEdgeProperty]
+        switch storage {
+            case .visits(let visits): visits.vertices[vertex]?.predecessor
+            case .properties(let properties): properties[vertex][predecessorEdgeProperty]
+        }
     }
 
     /// Gets the vertices to a destination.
@@ -571,7 +617,7 @@ extension DepthFirstSearch.Result {
     /// - Returns: The current depth.
     @inlinable
     public func depth() -> UInt {
-        propertyMap[currentVertex][depthProperty] ?? 0
+        depth(of: currentVertex) ?? 0
     }
 
     /// Gets the depth of a vertex.
@@ -580,7 +626,10 @@ extension DepthFirstSearch.Result {
     /// - Returns: The depth of the vertex, if it has been visited.
     @inlinable
     public func depth(of vertex: Vertex) -> UInt? {
-        propertyMap[vertex][depthProperty]
+        switch storage {
+            case .visits(let visits): visits.vertices[vertex]?.depth
+            case .properties(let properties): properties[vertex][depthProperty]
+        }
     }
 }
 

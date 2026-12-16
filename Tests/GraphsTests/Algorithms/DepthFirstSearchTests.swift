@@ -4,6 +4,49 @@ import Testing
 
 struct DepthFirstSearchTests {
 
+    @Test func retainedVisitsExposeTheSamePropertiesAsDirectAccessors() throws {
+        var graph = AdjacencyList()
+        let root = graph.addVertex()
+        let leaf = graph.addVertex()
+        let isolated = graph.addVertex()
+        let edge = graph.addEdge(from: root, to: leaf)
+        let visits = Array(DepthFirstSearch(on: graph, from: root))
+        let first = try #require(visits.first)
+        let last = try #require(visits.last)
+        #expect(first.propertyMap[root][first.finishTimeProperty] == .undiscovered)
+        #expect(last.propertyMap[root][last.finishTimeProperty] == .finished(4))
+        #expect(first.propertyMap[leaf][first.predecessorEdgeProperty] == edge)
+        #expect(first.propertyMap[leaf][first.depthProperty] == 1)
+        for visit in visits {
+            for vertex in [root, leaf, isolated] {
+                let properties = visit.propertyMap[vertex]
+                #expect(properties[visit.discoveryTimeProperty] == visit.discoveryTime(of: vertex))
+                #expect(properties[visit.finishTimeProperty] == visit.finishTime(of: vertex))
+                #expect(properties[visit.depthProperty] == visit.depth(of: vertex))
+                #expect(properties[visit.predecessorEdgeProperty] == visit.predecessorEdge(of: vertex))
+            }
+        }
+    }
+
+    @Test func callerSuppliedPropertyKeysAreUsedEvenForAnExistingSnapshot() throws {
+        var graph = AdjacencyList()
+        let root = graph.addVertex()
+        let visit = try #require(DepthFirstSearch(on: graph, from: root).first { _ in true })
+        let custom = DepthFirstSearch<AdjacencyList>.Result(
+            source: root,
+            currentVertex: root,
+            discoveryTimeProperty: visit.finishTimeProperty,
+            finishTimeProperty: visit.discoveryTimeProperty,
+            predecessorEdgeProperty: visit.predecessorEdgeProperty,
+            depthProperty: visit.depthProperty,
+            propertyMap: visit.propertyMap
+        )
+        #expect(custom.discoveryTime(of: root) == .finished(2))
+        #expect(custom.finishTime(of: root) == .discovered(1))
+        #expect(custom.depth() == 0)
+        #expect(custom.predecessorEdge(of: root) == nil)
+    }
+
     // MARK: - Test Graphs
 
     func createTreeGraph() -> AdjacencyList {
