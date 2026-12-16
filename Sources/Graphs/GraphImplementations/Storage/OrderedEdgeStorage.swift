@@ -54,7 +54,12 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     /// - Returns: A set of edges originating from the vertex
     @inlinable
     public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-        _edges.filter { $0.value.source == vertex }.keys
+        let values = _edges.values
+        var matches: OrderedSet<Edge> = []
+        for i in values.indices where values[i].source == vertex {
+            matches.append(_edges.keys[i])
+        }
+        return matches
     }
 
     /// Returns the out-degree of a vertex.
@@ -63,7 +68,9 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     /// - Returns: The number of outgoing edges from the vertex
     @inlinable
     public func outDegree(of vertex: Vertex) -> Int {
-        outgoingEdges(of: vertex).count
+        var count = 0
+        for edge in _edges.values where edge.source == vertex { count += 1 }
+        return count
     }
 
     /// Returns all incoming edges to a vertex.
@@ -72,7 +79,12 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     /// - Returns: A set of edges terminating at the vertex
     @inlinable
     public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-        _edges.filter { $0.value.destination == vertex }.keys
+        let values = _edges.values
+        var matches: OrderedSet<Edge> = []
+        for i in values.indices where values[i].destination == vertex {
+            matches.append(_edges.keys[i])
+        }
+        return matches
     }
 
     /// Returns the in-degree of a vertex.
@@ -81,7 +93,9 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     /// - Returns: The number of incoming edges to the vertex
     @inlinable
     public func inDegree(of vertex: Vertex) -> Int {
-        incomingEdges(of: vertex).count
+        var count = 0
+        for edge in _edges.values where edge.destination == vertex { count += 1 }
+        return count
     }
 
     /// Adds a new edge to storage.
