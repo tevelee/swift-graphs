@@ -1,0 +1,65 @@
+# Verifying results
+
+Check a saved answer against a finite graph without running its solver again.
+
+## Check the claim a result makes
+
+A successful topological sort must contain every vertex exactly once and put every prerequisite first. When a cycle prevents a complete order, the cycle itself proves that no such order exists.
+
+```swift
+let dependencies = InlineGraph(edges: [("Core", "UI"), ("UI", "Core"), ("UI", "App")])
+let result = dependencies.topologicalSort(using: .kahn())
+try result.verify(in: dependencies)
+
+if result.hasCycle {
+    let affected = dependencies.reachableVertices(fromAnyOf: result.cycleVertices)
+    print(affected.sorted())  // ["App", "Core", "UI"]
+}
+```
+
+This checks one directed cycle, with an implicit edge from the last vertex to the first. Another independent cycle may block tasks outside that reachable set. A cyclic result provides no guarantee about the order of its other vertices.
+
+For a bipartition, direction is irrelevant. Every edge requires different sides for its endpoints. A triangle violates that rule even when all its edges point forward.
+
+```swift
+let triangle = InlineGraph(edges: [(0, 1), (1, 2), (0, 2)])
+try triangle.verifyOddCycle([0, 1, 2])
+
+let path = InlineGraph(edges: [(0, 1), (2, 1)])
+try path.verifyBipartition(left: [0, 2], right: [1])
+```
+
+List each cycle vertex once. A single vertex proves an odd cycle only when it has a self-loop. A bipartition must include isolated vertices too.
+
+## Explain a shortage
+
+With the Optimization trait, verifying a bipartite matching returns a minimum vertex cover. Every eligible pair touches the cover. Since matched pairs have disjoint endpoints, the cover bounds the number of pairs from above. A matching of the same size attains that bound.
+
+```swift
+let shifts = InlineGraph(edges: [("Ada", "Mon"), ("Bea", "Mon"), ("Cy", "Tue")])
+let slots: Set<String> = ["Mon", "Tue"]
+if let jobs = shifts.bipartiteView(partition: { slots.contains($0) ? .right : .left }) {
+    let matching = jobs.maximumMatching()
+    let cover = try matching.verify(in: jobs)
+    let people = Set(jobs.leftPartition()).subtracting(cover)
+    let choices = Set(jobs.rightPartition()).intersection(cover)
+    print(people.sorted(), choices.sorted())  // ["Ada", "Bea"] ["Mon"]
+}
+```
+
+Ada and Bea share one slot. Either person could fill it, but one must go without. The same calculation works with the sides exchanged. Verification checks the maximum number of pairs. A weighted assignment has a separate cost objective.
+
+## Check a flow against its cut
+
+A feasible flow and a separating cut with the same capacity prove optimality. Supply the original capacities so the verifier can sum the crossing edges independently.
+
+```swift
+let network = InlineGraph(edges: [(0, 1), (0, 1), (1, 2)])
+let flow = network.maximumFlow(from: 0, to: 2, capacity: .uniform(3))
+try flow.verify(in: network, from: 0, to: 2, capacity: .uniform(3))
+print(flow.flowValue)  // 3
+```
+
+Each occurrence in the edge list contributes capacity. Equal descriptors share one flow and residual entry. Use distinct listed terminals and fixed-width integer capacities. An intermediate sum outside the integer range throws ``VerificationError/overflow``.
+
+All these checks run only when requested. Keep the graph, its descriptors and the supplied costs stable while checking. A failed check throws a ``VerificationError``. When using `withTaskCancellation`, cancellation throws `CancellationError`.

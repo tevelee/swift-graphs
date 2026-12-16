@@ -143,6 +143,8 @@ struct ExhaustiveRepresentationChecks {
                 }
                 return violated([
                     "isCyclic": built.graph.isCyclic() == cyclic,
+                    "Kahn certificate": (try? kahn.verify(in: built.graph)) != nil,
+                    "DFS certificate": (try? dfs.verify(in: built.graph)) != nil,
                     "Kahn cycle": kahn.hasCycle == cyclic,
                     "DFS cycle": dfs.hasCycle == cyclic,
                     "Kahn order": cyclic || respectsArcs(kahn.sortedVertices),
@@ -163,8 +165,18 @@ struct ExhaustiveRepresentationChecks {
                         return removed.weakComponents.count - 1 > components
                     }
                 )
-                let twoColorable = (0 ..< (1 << spec.vertexCount)).contains { mask in
-                    spec.arcs.allSatisfy { spec.contains(mask, $0.source) != spec.contains(mask, $0.target) }
+                var twoColorable = false
+                for mask in 0 ..< (1 << spec.vertexCount) {
+                    let left = spec.vertices.filter { spec.contains(mask, $0) }.map { built.vertices[$0] }
+                    let right = spec.vertices.filter { !spec.contains(mask, $0) }.map { built.vertices[$0] }
+                    let valid = spec.arcs.allSatisfy { spec.contains(mask, $0.source) != spec.contains(mask, $0.target) }
+                    let accepted = (try? built.graph.verifyBipartition(left: left, right: right)) != nil
+                    if valid != accepted { return "bipartition verification for mask \(mask)" }
+                    if valid { twoColorable = true }
+                }
+                if let cycle = undirected.findCycle() {
+                    let accepted = (try? built.graph.verifyOddCycle(Array(cycle.vertices.dropLast()))) != nil
+                    if accepted == cycle.edges.count.isMultiple(of: 2) { return "odd cycle verification" }
                 }
                 let tree = spec.vertexCount == 0 || (components == 1 && spec.arcs.count == spec.vertexCount - 1)
                 return violated([

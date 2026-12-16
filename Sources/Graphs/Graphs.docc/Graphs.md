@@ -6,6 +6,7 @@ Find routes, schedule dependencies, match pairs and analyze networks in Swift.
 
 - <doc:GettingStarted> takes you from package installation to a working train timetable.
 - <doc:ReusingResults> shows when to save, resume or memoize a search.
+- <doc:VerifyingResults> checks saved orders, cycles, bipartitions, matchings and flows.
 - <doc:Recipes> starts from a real problem and shows a runnable solution.
 - <doc:APIShowcase> compares strategies on one road network and shows how to generate, combine and save graphs.
 - <doc:ChoosingGraphType> helps you select storage for your existing data.
@@ -164,6 +165,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 ### Guides
 
 - <doc:ReusingResults>
+- <doc:VerifyingResults>
 - <doc:Migration>
 - <doc:AddingAnAlgorithm>
 - <doc:ChoosingStorageBackend>
