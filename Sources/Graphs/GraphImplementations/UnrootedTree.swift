@@ -1,0 +1,115 @@
+/// One connected, nonempty undirected tree, with no designated root.
+///
+/// Use `unrootedTree()` to check a graph or `unrootedForest()` to keep every
+/// component. Both directions use the original graph's incidence descriptors.
+/// Choose an orientation with `rooted(at:)` when a parent or depth is needed.
+/// Keep the underlying graph's topology and predicates stable.
+public struct UnrootedTree<Base: UndirectedIncidenceGraph>: Forest, UndirectedIncidenceGraph, BidirectionalGraph,
+    VertexListGraph, EdgeListGraph, EdgeLookupGraph
+where Base.VertexDescriptor: Hashable {
+    public typealias VertexDescriptor = Base.VertexDescriptor
+    public typealias EdgeDescriptor = Base.EdgeDescriptor
+
+    // The DFS orientation is private. Store only the missing reverse incidences.
+    let index: RootedTree<Base>
+    private let upward: [VertexDescriptor: EdgeDescriptor]
+
+    init?(_ index: RootedTree<Base>) {
+        self.index = index
+        let base = index.base
+        var upward: [VertexDescriptor: EdgeDescriptor] = [:]
+        for vertex in index.vertices().dropFirst() {
+            guard !base.hasRunOut, let parent = index.parent(of: vertex),
+                let edge = base.outgoingEdges(of: vertex).first(where: { base.destination(of: $0) == parent })
+            else { return nil }
+            upward[vertex] = edge
+        }
+        guard !base.hasRunOut else { return nil }
+        self.upward = upward
+    }
+
+    /// The graph supplying both incidences of every link.
+    public var base: Base { index.base }
+
+    /// The vertices of this component in discovery order.
+    public func vertices() -> ArraySlice<VertexDescriptor> { index.vertices() }
+
+    /// The number of vertices, including a possible singleton.
+    public var vertexCount: Int { index.vertexCount }
+
+    /// One representative incidence of each undirected edge.
+    public func edges() -> ArraySlice<EdgeDescriptor> { index.edges() }
+
+    /// The number of undirected edges.
+    public var edgeCount: Int { index.edgeCount }
+
+    /// Tests membership in this component in expected O(1) time.
+    public func contains(_ vertex: VertexDescriptor) -> Bool { index.contains(vertex) }
+
+    /// Returns the identity shared by both incidences.
+    public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+
+    /// Returns the source in traversal direction, or nil outside this component.
+    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? {
+        guard let vertex = base.source(of: edge), contains(vertex) else { return nil }
+        return vertex
+    }
+
+    /// Returns the destination in traversal direction, or nil outside this component.
+    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? {
+        guard let vertex = base.destination(of: edge), contains(vertex) else { return nil }
+        return vertex
+    }
+
+    /// Returns the incidence from source to destination in expected O(1) time.
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        if let edge = index.edge(from: source, to: destination) { return edge }
+        return index.edge(from: destination, to: source) == nil ? nil : upward[source]
+    }
+
+    /// Lists the incidences pointing away from this vertex in O(degree) time.
+    public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
+        var result: [EdgeDescriptor] = []
+        if let edge = upward[vertex] { result.append(edge) }
+        result.append(contentsOf: index.outgoingEdges(of: vertex))
+        return result
+    }
+
+    /// Lists the incidences pointing toward this vertex in O(degree) time.
+    public func incomingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
+        var result = Array(index.incomingEdges(of: vertex))
+        for child in index.children(of: vertex) {
+            if let edge = upward[child] { result.append(edge) }
+        }
+        return result
+    }
+
+    /// The number of neighbors of this vertex.
+    public func outDegree(of vertex: VertexDescriptor) -> Int { index.outDegree(of: vertex) + index.inDegree(of: vertex) }
+
+    /// The number of neighbors of this vertex.
+    public func inDegree(of vertex: VertexDescriptor) -> Int { outDegree(of: vertex) }
+
+    /// Adapts a cost defined on the original graph.
+    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
+        cost.lifted { $0.base }
+    }
+}
+
+extension UnrootedTree: VertexPropertyGraph where Base: VertexPropertyGraph {
+    /// Reads the original vertex properties.
+    public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
+}
+
+extension UnrootedTree: EdgePropertyGraph where Base: EdgePropertyGraph {
+    /// Reads the original edge properties.
+    public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
+}
+
+extension UnrootedTree: PropertyGraph where Base: PropertyGraph {}
+extension UnrootedTree: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// Reads the original edge value.
+    @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
+}
+extension UnrootedTree: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable {}
+extension UnrootedTree: TaskCancellableGraph where Base: TaskCancellableGraph {}

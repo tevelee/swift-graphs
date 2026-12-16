@@ -186,6 +186,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - <doc:RootedTrees>
 - ``SearchTreeAlgorithm``
 - ``RootedTree``
+- ``UnrootedTree``
 - ``AncestorIndex``
 
 ### Graph Families
@@ -224,6 +225,8 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``VertexListGraph``
 - ``DirectedAcyclicGraph``
 - ``TopologicallyOrderedGraph``
+- ``Forest``
+- ``RootedForest``
 - ``Tree``
 - ``EdgeListGraph``
 - ``AdjacencyGraph``

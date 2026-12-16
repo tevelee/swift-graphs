@@ -185,6 +185,12 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Directed acyclic graph (DAG)**. A directed graph with no directed cycle. A **topological order** lists each vertex once, including isolated vertices. Reversing every edge reverses a valid order.
 
+**Forest**. A graph with no cycles after forgetting edge directions. Each component is a tree. A forest can be empty, and each isolated vertex counts as one tree.
+
+**Rooted forest**. A **forest** oriented away from one root per component. Every non-root vertex has exactly one incoming edge. Removing edges from a rooted tree leaves a rooted forest.
+
+**Unrooted tree**. A nonempty connected undirected **forest**. The unique path between two vertices can be followed in either direction. No vertex is designated as root.
+
 **Rooted tree**. A nonempty tree with a designated root. The directed view points away from the root, so every other vertex has exactly one incoming edge from its parent.
 
 **Subtree**. A vertex together with all of its descendants and their connecting edges. In a subtree view the chosen vertex becomes the new root.

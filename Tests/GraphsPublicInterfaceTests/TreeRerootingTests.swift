@@ -51,6 +51,34 @@ struct TreeRerootingTests {
         }
     }
 
+    @Test func rerootingNeverCombinesDifferentComponents() {
+        let tree = LazyTree(root: 1) { [$0 * 2, $0 * 2 + 1] }.indexed(throughDepth: 2)
+        let forest = tree.filterEdges { $0.destination != 2 && $0.destination != 7 }
+        let sizes = forest.rerootedValues(initial: { _ in 1 }, combining: +, across: { count, _ in count })
+        #expect(sizes == [1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 3, 7: 1])
+        #expect(forest.distanceSums() == [1: 3, 2: 2, 3: 2, 4: 3, 5: 3, 6: 3, 7: 0])
+        #expect(tree.filterVertices { _ in false }.distanceSums().isEmpty)
+    }
+
+    @Test func unrootedQueriesAgreeWithEveryOrientation() throws {
+        let links = WeightedGraph<Int, Int> {
+            (1, 0, 3)
+            (2, 1, 4)
+            (1, 3, 5)
+            (3, 4, 6)
+        }.undirected()
+        let tree = try #require(links.unrootedTree())
+        let costs = tree.rerootedValues(initial: { _ in 0 }, combining: max, across: { $0 + tree[$1] })
+        #expect(costs == [0: 14, 1: 11, 2: 15, 3: 9, 4: 15])
+        let hops = tree.eccentricities()
+        #expect(hops.radius == .finite(2) && hops.diameter == .finite(3))
+        for vertex in tree.vertices() {
+            let rooted = try #require(tree.rooted(at: vertex))
+            #expect(rooted.undirectedEccentricities().values == hops.values)
+            #expect(rooted.distanceSums() == tree.distanceSums())
+        }
+    }
+
     @Test func respectsOrderAndSubtreeBoundaries() throws {
         let tree = LazyTree(root: 1) { [$0 * 2, $0 * 2 + 1] }.indexed(throughDepth: 3)
         let branch = try #require(tree.subtree(rootedAt: 3))

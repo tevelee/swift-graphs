@@ -9,7 +9,7 @@ let links = WeightedGraph<String, Int> {
     ("C", "G", 1)
 }
 
-if let tree = links.undirected().rooted(at: "A") {
+if let network = links.undirected().unrootedTree(), let tree = network.rooted(at: "A") {
     let cable = tree.subtreeValues(
         initial: { _ in 0 },
         combining: { total, edge, child in
@@ -19,19 +19,19 @@ if let tree = links.undirected().rooted(at: "A") {
     print(cable["B"]!)  // 12
     print(tree.heights()["B"]!)  // 2
 
-    let totals = tree.distanceSums()
+    let totals = network.distanceSums()
     let best = totals.min { $0.value < $1.value }!
     print(best.key, best.value)  // B 10
 
-    let hops = tree.undirectedEccentricities()
+    let hops = network.eccentricities()
     print(hops.radius!)  // finite(3)
     print(hops.diameter!)  // finite(5)
 
-    let farthest = tree.rerootedValues(
+    let farthest = network.rerootedValues(
         initial: { _ in 0 },
         combining: max,
         across: { length, edge in
-            length + tree[edge]
+            length + network[edge]
         }
     )
     print(farthest["B"]!)  // 10

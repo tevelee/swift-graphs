@@ -1,5 +1,5 @@
-extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
-    /// Computes a whole-tree aggregate for each possible root, treating links as undirected.
+extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
+    /// Computes an aggregate for each possible root within its own component.
     ///
     /// Each vertex starts with its own value. Combine the contribution from its
     /// original parent first (if present), then its children in outgoing order.
@@ -14,7 +14,7 @@ extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable
     /// ```
     ///
     /// - Complexity: O(V) expected time and space for constant-time operations
-    ///   on fixed-size values and linear iteration over the tree.
+    ///   on fixed-size values and linear iteration over the forest.
     public func rerootedValues<Value>(
         initial: (VertexDescriptor) throws -> Value,
         combining combine: (Value, Value) throws -> Value,
@@ -38,12 +38,12 @@ extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable
             branches.updateValue(total, forKey: vertex)
         }
 
-        // A parent replaces each child's upward contribution with the answer
-        // from the other side. Save prefixes so excluding a child needs no inverse.
+        // Send the contribution from outside each branch directly into the
+        // child's initial value. Component roots keep their own initial values.
+        // Saving prefixes lets us exclude a child without an inverse.
         var row: [(child: VertexDescriptor, edge: EdgeDescriptor, before: Value)] = []
         for vertex in topologicalOrder {
             guard !cancellation.hasRunOut, var total = values[vertex] else { return [:] }
-            if vertex != root { total = try combine(total, branches[vertex]!) }
             row.removeAll(keepingCapacity: true)
             for edge in outgoingEdges(of: vertex) {
                 guard !cancellation.hasRunOut, let child = destination(of: edge) else { return [:] }
@@ -57,13 +57,31 @@ extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable
                 guard !cancellation.hasRunOut else { return [:] }
                 let outside = try suffix.map { try combine(before, $0) } ?? before
                 let contribution = branches[child]!
-                branches.updateValue(try transfer(outside, edge), forKey: child)
+                values.updateValue(try combine(values[child]!, transfer(outside, edge)), forKey: child)
                 suffix = try suffix.map { try combine(contribution, $0) } ?? contribution
             }
         }
         return cancellation.hasRunOut ? [:] : values
     }
 
+    /// Sums hop distances to the other vertices of each vertex's own tree.
+    ///
+    /// Links count in both directions. An isolate has sum zero. Choose a count
+    /// type that can represent every sum. An indexed tree uses its stored
+    /// subtree sizes to specialize this calculation.
+    /// - Complexity: O(V) expected time and space for fixed-width counts.
+    public func distanceSums<Count: BinaryInteger>(as type: Count.Type = Int.self) -> [VertexDescriptor: Count] {
+        typealias Summary = (size: Int, sum: Count)
+        let totals = rerootedValues(
+            initial: { _ -> Summary in (1, .zero) },
+            combining: { lhs, rhs in (lhs.size + rhs.size, lhs.sum + rhs.sum) },
+            across: { branch, _ in (branch.size, branch.sum + Count(branch.size)) }
+        )
+        return totals.mapValues { $0.sum }
+    }
+}
+
+extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
     /// Measures the greatest distance in hops from each vertex, following tree edges either way.
     ///
     /// The radius and diameter are both zero for a singleton. On a subtree only
@@ -73,5 +91,28 @@ extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable
     public func undirectedEccentricities() -> Eccentricities<VertexDescriptor, Int> {
         let hops = rerootedValues(initial: { _ in 0 }, combining: max, across: { hops, _ in hops + 1 })
         return Eccentricities(values: hops.mapValues(Cost.finite))
+    }
+}
+
+extension UnrootedTree {
+    /// Computes the aggregate around each vertex without choosing a root.
+    ///
+    /// Combine the vertex's initial value and its neighbors' contributions
+    /// in outgoing order using an associative operation. Both directions use
+    /// the same representative from `edges()`. Use symmetric link costs.
+    /// - Complexity: O(V) expected time and space for constant-time operations.
+    public func rerootedValues<Value>(
+        initial: (VertexDescriptor) throws -> Value,
+        combining combine: (Value, Value) throws -> Value,
+        across transfer: (Value, EdgeDescriptor) throws -> Value
+    ) rethrows -> [VertexDescriptor: Value] {
+        try index.rerootedValues(initial: initial, combining: combine, across: transfer)
+    }
+
+    /// The greatest distance in hops from each vertex to any other vertex.
+    /// Read the radius and diameter from the same result.
+    /// - Complexity: O(V) expected time and space.
+    public func eccentricities() -> Eccentricities<VertexDescriptor, Int> {
+        index.undirectedEccentricities()
     }
 }

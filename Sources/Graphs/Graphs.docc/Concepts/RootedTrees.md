@@ -3,9 +3,9 @@
 Choose a root, inspect a branch and reuse the same traversal to answer questions about an entire hierarchy.
 
 A network engineer needs the cable length below each junction and a good place
-to install a service that reaches every junction in few hops. Both questions use
-the same physical tree. One combines values from children and the other moves
-an answer from each parent to its children.
+to install a service that reaches every junction in few hops. The physical network has no preferred root.
+Choose A to define which cables lie below a junction. Compare service
+locations directly on the unrooted network.
 
 ```text
           A
@@ -50,12 +50,12 @@ can select both incidences of every retained edge.
 ```swift
 let graph = links.undirected()
 let chosen = graph.minimumSpanningTree(weight: .value)
-let spanning = graph.filterEdges { chosen.contains(edge: $0) }
-let hierarchy = spanning.rooted(at: "A")
+let spanning = chosen.tree(in: graph)
+let hierarchy = spanning?.rooted(at: "A")
 ```
 
-This keeps isolates. If the graph is disconnected, the forest still fails
-the whole-tree check.
+For a disconnected result, `chosen.forest(in: graph)` keeps each component
+and every covered isolate. Each tree can have its own starting point.
 
 ## Combine each child's contribution
 
@@ -106,12 +106,23 @@ B minimizes the total. The worst-case sum for a tree of V vertices is
 V(V − 1)/2. Choose a sufficiently wide result type with `distanceSums(as:)`
 if this can exceed the range of `Int`.
 
+On a rooted forest, `distanceSums()` and `rerootedValues` work independently
+in each component. Cut the cable to E. Only E and F remain in that branch,
+so the total at E drops to one hop. An isolated junction has total zero.
+
+```swift
+let forest = tree.filterEdges { tree.destination(of: $0) != "E" }
+let sums = forest.distanceSums()
+print(sums["E"]!)  // 1
+```
+
 ## Minimize the longest trip
 
 Suppose a technician must reach every junction within three hops. From B the
 most distant junction is G via A and C. From A the longest trip ends at F.
 Both A and B qualify. The radius is three hops and the diameter is five,
-from F to G. Read both from `tree.undirectedEccentricities()`. The calculation
+from F to G. Read both from `network.eccentricities()` on the unrooted tree or
+`tree.undirectedEccentricities()` on a rooted tree. The calculation
 follows links both ways and stays within the current subtree. The general
 `eccentricities(using:)` query follows outgoing edges, so a leaf in a
 nontrivial directed tree cannot reach its parent.
@@ -121,8 +132,8 @@ of zero, take the maximum across branches, and add each link's length
 when crossing it.
 
 ```swift
-let farthest = tree.rerootedValues(initial: { _ in 0 }, combining: max, across: { length, edge in
-    length + tree[edge]
+let farthest = network.rerootedValues(initial: { _ in 0 }, combining: max, across: { length, edge in
+    length + network[edge]
 })
 ```
 
