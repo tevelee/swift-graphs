@@ -84,6 +84,8 @@ private func connectivity(graph: Network, from a: Vertex, to b: Vertex) {
     _ = graph.stronglyConnectedComponents()
     _ = graph.stronglyConnectedComponents(using: .kosaraju())
     _ = graph.stronglyConnectedComponents(using: .tarjan())
+    _ = graph.dominatorTree(from: a)
+    _ = graph.dominatorTree(from: a, using: .iterative())
     _ = graph.articulationPoints()
     _ = graph.articulationPoints(using: .tarjan())
     _ = graph.acyclicView()

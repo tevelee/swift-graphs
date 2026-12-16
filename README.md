@@ -574,6 +574,14 @@ print(tree.lowestCommonAncestor(of: 12, and: 14)!)  // 3
 [Run the hierarchy example](Snippets/IndexHierarchy.swift) or [minimize total hops across a network](Snippets/TreeDistances.swift).
 The [tree guide](Sources/Graphs/Graphs.docc/Concepts/RootedTrees.md) covers checked rooting, subtree aggregation and repeated ancestor queries.
 
+[Find the stops every route requires](Snippets/RequiredStops.swift) with `swift run RequiredStops`.
+The subtree at a stop shows which destinations become unreachable when it closes.
+
+```swift
+let required = routes.dominatorTree(from: "Entrance")
+let affected = required?.subtree(rootedAt: "Hall")
+```
+
 ### Graph products
 
 Combine two three-vertex paths. The Cartesian product allows a step in one coordinate at a time. The tensor product moves in both. The strong product allows either move, so a diagonal shortcut halves the trip.

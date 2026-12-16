@@ -121,6 +121,46 @@ another root in a connected tree, call `rooted(at:)`. In a directed forest each
 component must already point away from one root. A cycle or a second parent
 invalidates the forest. An empty graph gives an empty array.
 
+## Find the stops every route requires
+
+A visitor can take the lift or the stairs to the hall. From there the gallery
+leads to the terrace. Closing the lift still leaves a route to the gallery.
+Closing the hall cuts off both the gallery and the terrace.
+
+```text
+Routes                              Dominator tree
+       Entrance                         Entrance
+       /      \                       /    |     \
+     Lift    Stairs                 Lift Stairs  Hall
+       \      /                                    |
+         Hall                                   Gallery
+          ↕                                        |
+       Gallery                                  Terrace
+          ↓
+       Terrace
+```
+
+Run `swift run RequiredStops` with the default Connectivity trait.
+
+@Snippet(path: "Graphs/Snippets/RequiredStops")
+
+A discovery tree picks one way to reach the hall. The ``DominatorTree``
+records what all routes have in common. Its parent for the hall is the
+entrance, even though no direct link connects them. These new edges
+represent immediate dominance. Keep vertex maps from the input graph
+and use the original graph for travel costs.
+
+The entry dominates itself. For strict dominance use `isAncestor(_:of:)`.
+A subtree includes the removed vertex and all the places that become
+unreachable. A vertex that was never reachable has no subtree. To find the
+last stop required for two destinations, use `lowestCommonAncestor(of:and:)`.
+
+Supply a valid entry and a finite reachable region. The iterative strategy
+reads the reachable rows once in depth-first order. It then intersects
+the predecessor chains in reverse finish order, repeating until the parents
+stop changing. A cycle can reveal a route around an earlier candidate.
+Observe the initial search with `.iterative().observing(.vertexDiscovered)`.
+
 ## Work and storage
 
 | Operation | Expected work | Additional storage |

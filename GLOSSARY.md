@@ -177,6 +177,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Condensation**. The graph obtained by collapsing every **strongly connected component** into one **vertex**. It never has a cycle, so modules that import each other can be ordered as a group.
 
+**Dominator**. For a fixed entry, a vertex on every path from the entry to a reachable destination. Each reachable vertex dominates itself. Its **immediate dominator** is its closest strict dominator, which is its parent in the **dominator tree**. The entry is the root and has no immediate dominator.
+
 **Articulation point**. A **vertex** whose removal, together with its incident **edges**, increases the number of connected components in an undirected graph. In A–B–C, B is the articulation point.
 
 **Bridge**. An **edge** whose removal increases the number of connected components in an undirected graph. Either of two **parallel edges** can be removed while the other still connects their endpoints.
