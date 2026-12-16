@@ -50,12 +50,12 @@ can select both incidences of every retained edge.
 ```swift
 let graph = links.undirected()
 let chosen = graph.minimumSpanningTree(weight: .value)
-let spanning = graph.filterEdges { chosen.contains(edge: $0) }
-let hierarchy = spanning.rooted(at: "A")
+let spanning = chosen.tree(in: graph)
+let hierarchy = spanning?.rooted(at: "A")
 ```
 
-This keeps isolates. If the graph is disconnected, the forest still fails
-the whole-tree check.
+For a disconnected result, `chosen.forest(in: graph)` keeps each component
+and every covered isolate. Each tree can have its own starting point.
 
 ## Combine each child's contribution
 

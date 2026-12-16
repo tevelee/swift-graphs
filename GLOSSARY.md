@@ -189,6 +189,8 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Rooted forest**. A **forest** oriented away from one root per component. Every non-root vertex has exactly one incoming edge. Removing edges from a rooted tree leaves a rooted forest.
 
+**Unrooted tree**. A nonempty connected undirected **forest**. The unique path between two vertices can be followed in either direction. No vertex is designated as root.
+
 **Rooted tree**. A nonempty tree with a designated root. The directed view points away from the root, so every other vertex has exactly one incoming edge from its parent.
 
 **Subtree**. A vertex together with all of its descendants and their connecting edges. In a subtree view the chosen vertex becomes the new root.

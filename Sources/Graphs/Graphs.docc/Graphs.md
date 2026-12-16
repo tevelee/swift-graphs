@@ -186,6 +186,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - <doc:RootedTrees>
 - ``SearchTreeAlgorithm``
 - ``RootedTree``
+- ``UnrootedTree``
 - ``AncestorIndex``
 
 ### Graph Families

@@ -553,6 +553,17 @@ print(staffed.matchingSize)  // 3
 
 ### Query a hierarchy
 
+[Keep a spanning forest without choosing roots](Snippets/SpanningForest.swift) with `swift run --traits Optimization SpanningForest`.
+For a connected selection, a path works in either direction.
+
+```swift
+let selected = roads.minimumSpanningTree(weight: .value)
+let tree = selected.tree(in: roads)
+let trip = tree?.path(from: "C", to: "A")
+let hierarchy = tree?.rooted(at: "B")
+```
+
+
 [Compare three trees on the same network](Sources/Graphs/Graphs.docc/Concepts/ProducingTrees.md) with `swift run --enable-all-traits ThreeTrees`. Try [a bounded search on an infinite graph](Snippets/DiscoveryTree.swift) with `swift run DiscoveryTree`.
 
 ```swift
