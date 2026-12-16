@@ -517,7 +517,7 @@ print(index.distance(from: 4, to: 6) as Any)  // nil
 With a vertex list and incoming edges, `roots()` finds the vertices with no
 parent. With a topological order, `ancestorIndex()` handles all components
 in one pass over the edges. Queries between different trees return nil.
-Use `rootedForest()` to get an array of individually indexed trees.
+Use `rootedForest()` to index the whole forest and access individual components through `trees`.
 
 Caching adjacency rows, computing properties, ordering incidences and
 validating a bipartition preserve connectivity, roots and any supplied

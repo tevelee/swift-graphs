@@ -12,17 +12,17 @@ extension UndirectedIncidenceGraph where Self: VertexListGraph & EdgeListGraph, 
     }
 
     /// Returns one undirected tree per component, ordered by first listed vertex.
-    /// Isolates become singletons. An empty graph gives an empty array.
+    /// Isolates become singletons. An empty graph gives an empty forest.
     /// Returns nil for missing reverse incidences, cycles or cancellation.
     /// - Complexity: O(V + E) expected time and O(V) additional space.
-    public func forest() -> [IndexedTree<Self>]? {
+    public func forest() -> IndexedForest<Self>? {
         guard exposesBothIncidences, let components = rootedForest() else { return nil }
         var result: [IndexedTree<Self>] = []
-        for component in components {
+        for component in components.trees {
             guard !hasRunOut, let tree = IndexedTree(component) else { return nil }
             result.append(tree)
         }
-        return result
+        return IndexedForest(base: self, trees: result)
     }
 }
 

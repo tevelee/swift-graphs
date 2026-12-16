@@ -210,11 +210,15 @@ Its DFS index finds each path in time proportional to its length. It also comput
 
 ## Orient each component
 
-Use `graph.rootedForest()` to get an array of rooted trees directly.
+Use `graph.rootedForest()` to index the whole hierarchy. Query `forest.heights()`
+or build one `forest.ancestorIndex()` for all roots. Vertices in separate trees
+have no common ancestor. Both ``IndexedForest`` and ``IndexedRootedForest``
+expose `trees` in component order and `tree(containing:)` for a single vertex.
+
 An undirected component takes its first listed vertex as root. To choose
 another root in a connected tree, call `rooted(at:)`. In a directed forest each
 component must already point away from one root. A cycle or a second parent
-invalidates the forest. An empty graph gives an empty array.
+invalidates the forest. An empty graph gives an empty forest.
 
 ## Find the stops every route requires
 

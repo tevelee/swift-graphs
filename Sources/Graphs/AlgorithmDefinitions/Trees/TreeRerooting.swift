@@ -124,7 +124,7 @@ extension Forest where Self: UndirectedIncidenceGraph & VertexListGraph & EdgeLi
         guard exposesBothIncidences, let components = rootedForest() else { return [:] }
         var values: [VertexDescriptor: Value] = [:]
         values.reserveCapacity(vertexCount)
-        for component in components {
+        for component in components.trees {
             guard !hasRunOut else { return [:] }
             for (vertex, value) in try evaluate(component) {
                 values.updateValue(value, forKey: vertex)
