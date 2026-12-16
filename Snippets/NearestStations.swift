@@ -24,6 +24,11 @@
     precondition(nearest.distance(to: "School") == 4)
     precondition(nearest.origin(of: "School") == "East")
 
+    // Every station's territory
+    let forest = roads.searchForest(fromAnyOf: stations, using: fastest)!
+    precondition(forest.tree(containing: "School")?.root == "East")
+    precondition(forest.trees.map(\.vertexCount).sorted() == [1, 4])
+
     // Two four-minute routes, only one of them with two hops
     let saved = roads.shortestPaths(from: "East", using: fastest.recordingAllPredecessors())
     precondition(saved.isComplete)

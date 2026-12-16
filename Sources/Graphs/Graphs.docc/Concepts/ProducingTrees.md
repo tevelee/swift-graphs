@@ -150,6 +150,19 @@ The implementation consumes the visits once and requires no vertex list.
 A search that yields tentative visits or reopens settled vertices cannot rely
 on this contract.
 
+## Divide a network among stations
+
+`roads.searchForest(fromAnyOf: stations, using: .dijkstra(weight: .value))`
+runs one search and indexes the winning route to each settled vertex.
+Use `forest.tree(containing: stop)?.root` to find the station serving a stop,
+or iterate `forest.trees` to compare the number of stops served by each station.
+The search strategy breaks ties. A budget can leave some stations unsettled.
+
+A traversal rule that depends on the origin can send a route through a stop
+won by another station. There is no single parent for that stop that preserves
+both routes. The forest query returns `nil` in this case. Use
+`search(fromAnyOf:using:).settledPaths()` to query those routes individually.
+
 ## Reuse a shortest-path result
 
 ``BoundPaths`` offers two ways to inspect chosen predecessors.
