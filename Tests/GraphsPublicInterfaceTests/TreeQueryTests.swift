@@ -159,8 +159,7 @@ struct TreeQueryTests {
             }
             let graph = links.undirected()
             #expect(graph.rooted(at: "A") == nil)
-            let chosen = graph.minimumSpanningTree(weight: .value)
-            let spanning = graph.filterEdges { chosen.contains(edge: $0) }
+            let spanning = try #require(graph.minimumSpanningTree(weight: .value))
             let hierarchy = try #require(spanning.rooted(at: "A"))
             #expect(hierarchy.distanceSums()["B"] == 10)
             #expect(hierarchy.ancestorIndex().distance(from: "F", to: "G") == 5)

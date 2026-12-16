@@ -239,15 +239,21 @@ print("Bridges: \(result.bridges)")
 
 ### Minimum Spanning Tree Algorithms
 
-With Optimization, a ``MinimumSpanningTreeAlgorithm`` produces a ``MinimumSpanningTree`` with the selected edges, vertices and total weight. On a disconnected graph the default Kruskal strategy spans every component. Prim and Borůvka also support graph-wide queries.
+With Optimization, choose a ``MinimumSpanningTree`` when you need one
+connected component. Choose a ``MinimumSpanningForest`` to keep every
+component, including isolates. Both expose the selected links as a graph.
 
 ```swift
-let forest = network.minimumSpanningTree(weight: cost)
+let forest = network.minimumSpanningForest(weight: cost)
 let local = network.minimumSpanningTree(using: .prim(weight: cost).startingAt(depot))
-let merged = network.minimumSpanningTree(using: .boruvka(weight: cost))
+let merged = network.minimumSpanningForest(using: .boruvka(weight: cost))
 ```
 
-The rooted Prim query spans just the depot’s component. Prim and Kruskal also conform to ``SpanningTreeEdgesAlgorithm``, so you can iterate `spanningTreeEdges(using:)` to consume one accepted edge at a time.
+A ``MinimumSpanningTreeAlgorithm`` implements `minimumSpanningForest(in:observation:)`.
+The single-tree query runs that selection once and returns nil unless exactly
+one component was covered. Prim with a starting vertex covers only the depot's
+component. Prim and Kruskal also conform to ``SpanningTreeEdgesAlgorithm``,
+so you can iterate `spanningTreeEdges(using:)` to consume one accepted edge at a time.
 
 ### Minimum Cut Algorithms
 

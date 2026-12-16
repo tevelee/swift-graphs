@@ -41,10 +41,10 @@
 
         // MARK: - Core Behavior (Kruskal)
 
-        @Test func kruskalBuildsMinimumTree() {
+        @Test func kruskalBuildsMinimumTree() throws {
             let graph = createTestGraph()
 
-            let mst = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight)))
+            let mst = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
 
             // The MST should have 5 edges (6 vertices - 1)
             #expect(mst.edgeCount == 5)
@@ -70,7 +70,7 @@
             graph.addEdge(from: c, to: d) { $0.weight = 2.0 }
             graph.addEdge(from: d, to: c) { $0.weight = 2.0 }
 
-            let mst = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight)))
+            let mst = graph.minimumSpanningForest(using: .kruskal(weight: .property(\.weight)))
 
             // The MST should have 2 edges (4 vertices - 2 components)
             #expect(mst.edgeCount == 2)
@@ -82,7 +82,7 @@
             #expect(mst.totalWeight == 3.0)
         }
 
-        @Test func graphWideForestsCoverEveryVertexAndAnExplicitRootSelectsItsComponent() {
+        @Test func graphWideForestsCoverEveryVertexAndAnExplicitRootSelectsItsComponent() throws {
             var graph = AdjacencyList()
             let isolated = graph.addVertex()
             let a = graph.addVertex()
@@ -93,46 +93,46 @@
             graph.addEdge(from: b, to: a)
             graph.addEdge(from: d, to: c)
             let view = graph.undirected()
-            let prim = view.minimumSpanningTree(using: .prim(weight: .uniform(1)))
-            let kruskal = view.minimumSpanningTree(using: .kruskal(weight: .uniform(1)))
-            let boruvka = view.minimumSpanningTree(using: .boruvka(weight: .uniform(1)))
+            let prim = view.minimumSpanningForest(using: .prim(weight: .uniform(1)))
+            let kruskal = view.minimumSpanningForest(using: .kruskal(weight: .uniform(1)))
+            let boruvka = view.minimumSpanningForest(using: .boruvka(weight: .uniform(1)))
 
             for forest in [prim, kruskal, boruvka] {
-                #expect(forest.vertices == Set([isolated, a, b, c, d]))
+                #expect(Set(forest.vertices()) == Set([isolated, a, b, c, d]))
                 #expect(forest.totalWeight == 2)
                 #expect(forest.edgeCount == 2)
-                let endpoints = forest.edges.map { Set([view.source(of: $0), view.destination(of: $0)].compactMap { $0 }) }
+                let endpoints = forest.edges().map { Set([view.source(of: $0), view.destination(of: $0)].compactMap { $0 }) }
                 #expect(Set(endpoints) == Set([Set([a, b]), Set([c, d])]))
             }
-            let rooted = view.minimumSpanningTree(using: .prim(weight: .uniform(1), startVertex: c))
-            #expect(rooted.vertices == Set([c, d]))
+            let rooted = try #require(view.minimumSpanningTree(using: .prim(weight: .uniform(1), startVertex: c)))
+            #expect(Set(rooted.vertices()) == Set([c, d]))
             #expect(rooted.edgeCount == 1)
-            let singleton = view.minimumSpanningTree(using: .prim(weight: .uniform(1), startVertex: isolated))
-            #expect(singleton.vertices == Set([isolated]))
+            let singleton = try #require(view.minimumSpanningTree(using: .prim(weight: .uniform(1), startVertex: isolated)))
+            #expect(Set(singleton.vertices()) == Set([isolated]))
             #expect(singleton.edgeCount == 0)
         }
 
-        @Test func edgeListStrategiesEvaluateEachWeightOnce() {
+        @Test func edgeListStrategiesEvaluateEachWeightOnce() throws {
             let graph = createTestGraph()
             var reads = 0
             let weight = CostDefinition<AdjacencyList, Double> { edge, graph in
                 reads += 1
                 return graph[edge].weight
             }
-            let kruskal = graph.minimumSpanningTree(using: .kruskal(weight: weight))
+            let kruskal = try #require(graph.minimumSpanningTree(using: .kruskal(weight: weight)))
             #expect(reads == graph.edgeCount)
             reads = 0
-            let boruvka = graph.minimumSpanningTree(using: .boruvka(weight: weight))
+            let boruvka = try #require(graph.minimumSpanningTree(using: .boruvka(weight: weight)))
             #expect(reads == graph.edgeCount)
             #expect(boruvka.totalWeight == kruskal.totalWeight)
         }
 
         // MARK: - Core Behavior (Prim)
 
-        @Test func primBuildsMinimumTree() {
+        @Test func primBuildsMinimumTree() throws {
             let graph = createTestGraph()
 
-            let mst = graph.minimumSpanningTree(using: .prim(weight: .property(\.weight)))
+            let mst = try #require(graph.minimumSpanningTree(using: .prim(weight: .property(\.weight))))
 
             // The MST should have 5 edges (6 vertices - 1)
             #expect(mst.edgeCount == 5)
@@ -144,13 +144,13 @@
             #expect(mst.totalWeight == 15.0)
         }
 
-        @Test func primStartsFromAnyVertex() {
+        @Test func primStartsFromAnyVertex() throws {
             let graph = createTestGraph()
 
             // Get the first vertex to use as start
             let firstVertex = Array(graph.vertices()).first!
 
-            let mst = graph.minimumSpanningTree(using: .prim(weight: .property(\.weight), startVertex: firstVertex))
+            let mst = try #require(graph.minimumSpanningTree(using: .prim(weight: .property(\.weight), startVertex: firstVertex)))
 
             // The MST should have 5 edges (6 vertices - 1)
             #expect(mst.edgeCount == 5)
@@ -164,10 +164,10 @@
 
         // MARK: - Core Behavior (Borůvka)
 
-        @Test func boruvkaBuildsMinimumTree() {
+        @Test func boruvkaBuildsMinimumTree() throws {
             let graph = createTestGraph()
 
-            let mst = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight)))
+            let mst = try #require(graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))))
 
             // The MST should have 5 edges (6 vertices - 1)
             #expect(mst.edgeCount == 5)
@@ -181,12 +181,12 @@
 
         // MARK: - Algorithm Comparison
 
-        @Test func allAlgorithmsAgreeTotalWeight() {
+        @Test func allAlgorithmsAgreeTotalWeight() throws {
             let graph = createTestGraph()
 
-            let kruskalMST = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight)))
-            let primMST = graph.minimumSpanningTree(using: .prim(weight: .property(\.weight)))
-            let boruvkaMST = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight)))
+            let kruskalMST = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
+            let primMST = try #require(graph.minimumSpanningTree(using: .prim(weight: .property(\.weight))))
+            let boruvkaMST = try #require(graph.minimumSpanningTree(using: .boruvka(weight: .property(\.weight))))
 
             // All algorithms should produce the same total weight
             #expect(kruskalMST.totalWeight == primMST.totalWeight)
@@ -203,8 +203,8 @@
 
         // MARK: - Multi-Backend Coverage
 
-        @Test func kruskalAndPrimAgreeTotalWeight_allBackends() {
-            func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String)
+        @Test func kruskalAndPrimAgreeTotalWeight_allBackends() throws {
+            func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String) throws
             where
                 G.VertexProperties == VertexPropertyValues, G.EdgeProperties == EdgePropertyValues,
                 G.VertexDescriptor: Hashable, G: EdgeListGraph, G.EdgeDescriptor: Equatable
@@ -223,27 +223,27 @@
                 graph.addEdge(from: a, to: d) { $0.weight = 9.0 }
                 graph.addEdge(from: d, to: a) { $0.weight = 9.0 }
 
-                let kruskal = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight)))
-                let prim = graph.minimumSpanningTree(using: .prim(weight: .property(\.weight)))
+                let kruskal = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
+                let prim = try #require(graph.minimumSpanningTree(using: .prim(weight: .property(\.weight))))
 
                 #expect(kruskal.edgeCount == 3, "[\(backend)] Kruskal MST has V-1 edges")
                 #expect(prim.edgeCount == 3, "[\(backend)] Prim MST has V-1 edges")
                 #expect(kruskal.totalWeight == prim.totalWeight, "[\(backend)] Kruskal and Prim must agree on total weight")
             }
             var g1 = AdjacencyList()
-            check(&g1, "default")
+            try check(&g1, "default")
             var g4 = AdjacencyMatrix()
-            check(&g4, "Matrix")
+            try check(&g4, "Matrix")
             #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
                 var g2 = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
-                check(&g2, "CSR")
+                try check(&g2, "CSR")
                 var g3 = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
-                check(&g3, "COO")
+                try check(&g3, "COO")
             #endif
         }
 
-        @Test func mstSpansAllVertices_allBackends() {
-            func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String)
+        @Test func mstSpansAllVertices_allBackends() throws {
+            func check<G: TestablePropertyGraph>(_ graph: inout G, _ backend: String) throws
             where
                 G.VertexProperties == VertexPropertyValues, G.EdgeProperties == EdgePropertyValues,
                 G.VertexDescriptor: Hashable, G: EdgeListGraph
@@ -258,40 +258,40 @@
                 graph.addEdge(from: c, to: b) { $0.weight = 2.0 }
                 graph.addEdge(from: c, to: d) { $0.weight = 1.0 }
                 graph.addEdge(from: d, to: c) { $0.weight = 1.0 }
-                let mst = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight)))
+                let mst = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
                 #expect(mst.vertexCount == 4, "[\(backend)] MST spans all 4 vertices")
                 #expect(mst.edgeCount == 3, "[\(backend)] MST has V-1 = 3 edges")
             }
             var g1 = AdjacencyList()
-            check(&g1, "default")
+            try check(&g1, "default")
             var g4 = AdjacencyMatrix()
-            check(&g4, "Matrix")
+            try check(&g4, "Matrix")
             #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
                 var g2 = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
-                check(&g2, "CSR")
+                try check(&g2, "CSR")
                 var g3 = StorageBackedAdjacencyList(edgeStorage: COOEdgeStorage().cacheInOutEdges())
-                check(&g3, "COO")
+                try check(&g3, "COO")
             #endif
         }
 
         // MARK: - Edge Cases
 
-        @Test func singleVertexGraphHasNoEdges() {
+        @Test func singleVertexGraphHasNoEdges() throws {
             var graph = AdjacencyList()
             graph.addVertex { $0.label = "A" }
-            let mst = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight)))
+            let mst = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
             #expect(mst.edgeCount == 0)
             #expect(mst.vertexCount == 1)
             #expect(mst.totalWeight == 0.0)
         }
 
-        @Test func twoVertexGraphHasSingleEdge() {
+        @Test func twoVertexGraphHasSingleEdge() throws {
             var graph = AdjacencyList()
             let a = graph.addVertex { $0.label = "A" }
             let b = graph.addVertex { $0.label = "B" }
             graph.addEdge(from: a, to: b) { $0.weight = 5.0 }
             graph.addEdge(from: b, to: a) { $0.weight = 5.0 }
-            let mst = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight)))
+            let mst = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
             #expect(mst.edgeCount == 1)
             #expect(mst.vertexCount == 2)
             #expect(mst.totalWeight == 5.0)
@@ -299,7 +299,8 @@
 
         @Test func emptyGraphHasNoMST() {
             let graph = AdjacencyList()
-            let mst = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight)))
+            #expect(graph.minimumSpanningTree(weight: .property(\.weight)) == nil)
+            let mst = graph.minimumSpanningForest(using: .kruskal(weight: .property(\.weight)))
             #expect(mst.edgeCount == 0)
             #expect(mst.vertexCount == 0)
             #expect(mst.totalWeight == 0.0)
@@ -310,7 +311,7 @@
         ///
         /// Kruskal and Prim both select minimum-weight edges, so parallel edges with different
         /// weights must not both appear in the MST — only the cheaper survives.
-        @Test func parallelEdgesSelectsCheaperInMST() {
+        @Test func parallelEdgesSelectsCheaperInMST() throws {
             var graph = AdjacencyList()
             let a = graph.addVertex()
             let b = graph.addVertex()
@@ -322,7 +323,7 @@
             graph.addEdge(from: b, to: c) { $0.weight = 2.0 }
             graph.addEdge(from: c, to: b) { $0.weight = 2.0 }
 
-            let kruskal = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight)))
+            let kruskal = try #require(graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))))
 
             // MST should use weight-1 edge a−b and weight-2 edge b−c, total = 3
             #expect(kruskal.edgeCount == 2, "MST of a 3-vertex graph has exactly 2 edges")

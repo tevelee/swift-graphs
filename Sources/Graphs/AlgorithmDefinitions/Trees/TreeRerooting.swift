@@ -116,3 +116,53 @@ extension IndexedTree {
         index.undirectedEccentricities()
     }
 }
+
+extension Forest where Self: UndirectedIncidenceGraph & VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+    private func componentValues<Value>(
+        _ evaluate: (IndexedRootedTree<Self>) throws -> [VertexDescriptor: Value]
+    ) rethrows -> [VertexDescriptor: Value] {
+        guard exposesBothIncidences, let components = rootedForest() else { return [:] }
+        var values: [VertexDescriptor: Value] = [:]
+        values.reserveCapacity(vertexCount)
+        for component in components {
+            guard !hasRunOut else { return [:] }
+            for (vertex, value) in try evaluate(component) {
+                values.updateValue(value, forKey: vertex)
+            }
+        }
+        return hasRunOut ? [:] : values
+    }
+
+    /// Sums hop distances within each undirected component, including zero for an isolate.
+    /// Requires both incidences of every link. A one-way filter gives an empty result.
+    /// - Complexity: O(V) expected time and space for fixed-width counts.
+    public func distanceSums<Count: BinaryInteger>(as type: Count.Type = Int.self) -> [VertexDescriptor: Count] {
+        componentValues { $0.distanceSums(as: type) }
+    }
+
+    /// Computes an aggregate around each vertex of an undirected forest.
+    ///
+    /// Each component uses its first vertex for the initial traversal. Combine
+    /// the vertex's own value, then its parent contribution if present, then
+    /// its children in traversal order. Use an associative operation and
+    /// symmetric costs. Both passes use the parent-to-child incidence.
+    /// Requires both incidences of every link. A one-way filter gives an empty result.
+    /// - Complexity: O(V) expected time and space for constant-time operations.
+    public func rerootedValues<Value>(
+        initial: (VertexDescriptor) throws -> Value,
+        combining combine: (Value, Value) throws -> Value,
+        across transfer: (Value, EdgeDescriptor) throws -> Value
+    ) rethrows -> [VertexDescriptor: Value] {
+        try componentValues { try $0.rerootedValues(initial: initial, combining: combine, across: transfer) }
+    }
+}
+
+extension Tree where Self: UndirectedIncidenceGraph & VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+    /// Returns hop eccentricities, radius and diameter for a symmetric tree.
+    /// A one-way filter gives an empty result.
+    /// - Complexity: O(V) expected time and space.
+    public func eccentricities() -> Eccentricities<VertexDescriptor, Int> {
+        let hops = rerootedValues(initial: { _ in 0 }, combining: max, across: { hops, _ in hops + 1 })
+        return Eccentricities(values: hops.mapValues(Cost.finite))
+    }
+}

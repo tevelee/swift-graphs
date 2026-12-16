@@ -13,13 +13,13 @@
                 let undirected = built.graph.undirected()
                 let costs = undirected.costFromBase(built.weight)
                 let forests = [
-                    ("Kruskal", undirected.minimumSpanningTree(using: .kruskal(weight: costs))),
-                    ("Prim", undirected.minimumSpanningTree(using: .prim(weight: costs))),
-                    ("Borůvka", undirected.minimumSpanningTree(using: .boruvka(weight: costs))),
+                    ("Kruskal", undirected.minimumSpanningForest(using: .kruskal(weight: costs))),
+                    ("Prim", undirected.minimumSpanningForest(using: .prim(weight: costs))),
+                    ("Borůvka", undirected.minimumSpanningForest(using: .boruvka(weight: costs))),
                 ]
                 let components = spec.weakComponents.count
                 for (name, forest) in forests {
-                    let ids = forest.edges.map { built.id($0.base) }
+                    let ids = forest.edges().map { built.id($0.base) }
                     let chosen = GraphSpec(vertexCount: spec.vertexCount, arcs: ids.map { spec.arcs[$0] })
                     let weight = ids.reduce(0) { $0 + spec.arcs[$1].weight }
                     #expect(Set(ids).count == ids.count, "\(name) repeats an edge")

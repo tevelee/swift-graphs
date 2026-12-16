@@ -82,17 +82,16 @@ struct IndexedTreeTests {
                 (2, 0, 9)
                 (4, 3, 3)
             }.undirected()
-            let chosen = graph.minimumSpanningTree(weight: .value)
-            let trees = try #require(chosen.forest(in: graph))
+            let chosen = graph.minimumSpanningForest(weight: .value)
+            let trees = try #require(chosen.forest())
             #expect(trees.map(\.vertexCount) == [3, 2, 1])
-            #expect(chosen.tree(in: graph) == nil)
-            let component = graph.minimumSpanningTree(using: .prim(weight: .value).startingAt(2))
-            let tree = try #require(component.tree(in: graph))
+            #expect(graph.minimumSpanningTree(weight: .value) == nil)
+            let tree = try #require(graph.minimumSpanningTree(using: .prim(weight: .value).startingAt(2)))
             #expect(Set(tree.vertices()) == [0, 1, 2])
             let path = try #require(tree.path(from: 0, to: 2))
             #expect(path.edges.map { graph[$0] } == [1, 2])
             let isolate = graph.minimumSpanningTree(using: .prim(weight: .value).startingAt(5))
-            #expect(isolate.tree(in: graph)?.vertexCount == 1)
+            #expect(isolate?.vertexCount == 1)
         }
     #endif
 }

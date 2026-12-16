@@ -43,19 +43,18 @@ V vertices from that root already takes V − 1 discovery edges, leaving no room
 for an extra edge, a parallel edge or a loop. The check rejects an empty graph
 and accepts a single vertex with no edges.
 
-If the network contains redundant links, choose a spanning tree first. With
-the Optimization trait enabled, the existing minimum spanning tree result
-can select both incidences of every retained edge.
+With the Optimization trait, choose a minimum spanning tree first
+when the network contains redundant links.
 
 ```swift
 let graph = links.undirected()
-let chosen = graph.minimumSpanningTree(weight: .value)
-let spanning = chosen.tree(in: graph)
+let spanning = graph.minimumSpanningTree(weight: .value)
 let hierarchy = spanning?.rooted(at: "A")
 ```
 
-For a disconnected result, `chosen.forest(in: graph)` keeps each component
-and every covered isolate. Each tree can have its own starting point.
+A disconnected network gives nil. Use `graph.minimumSpanningForest(weight: .value)`
+to keep every component, including isolates. Calling `rootedForest()` on
+that result indexes each component separately.
 
 ## Combine each child's contribution
 
@@ -106,7 +105,7 @@ B minimizes the total. The worst-case sum for a tree of V vertices is
 V(V − 1)/2. Choose a sufficiently wide result type with `distanceSums(as:)`
 if this can exceed the range of `Int`.
 
-On a rooted forest, `distanceSums()` and `rerootedValues` work independently
+On a rooted forest or an undirected spanning forest, `distanceSums()` and `rerootedValues` work independently
 in each component. Cut the cable to E. Only E and F remain in that branch,
 so the total at E drops to one hop. An isolated junction has total zero.
 
@@ -121,7 +120,11 @@ print(sums["E"]!)  // 1
 Suppose a technician must reach every junction within three hops. From B the
 most distant junction is G via A and C. From A the longest trip ends at F.
 Both A and B qualify. The radius is three hops and the diameter is five,
-from F to G. Read both from `network.eccentricities()` on the unrooted tree or
+from F to G. A minimum spanning tree supports these queries directly.
+With Optimization enabled, `links.undirected().minimumSpanningTree(weight: .value)?.eccentricities()`
+measures the selected links.
+
+Read both from `network.eccentricities()` on the unrooted tree or
 `tree.undirectedEccentricities()` on a rooted tree. The calculation
 follows links both ways and stays within the current subtree. The general
 `eccentricities(using:)` query follows outgoing edges, so a leaf in a

@@ -128,3 +128,24 @@ struct TreeRerootingTests {
         }
     }
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    extension TreeRerootingTests {
+        @Test func spanningResultsSupportComponentAndWholeTreeMeasures() throws {
+            let roads = WeightedGraph<Int, Int>(vertices: [0, 1, 2, 3]) {
+                (1, 0, 3)
+                (1, 2, 2)
+                (0, 2, 9)
+            }.undirected()
+            let forest = roads.minimumSpanningForest(weight: .value)
+            #expect(forest.distanceSums() == [0: 3, 1: 2, 2: 3, 3: 0])
+            let longest = forest.rerootedValues(initial: { _ in 0 }, combining: max, across: { $0 + forest[$1] })
+            #expect(longest == [0: 5, 1: 3, 2: 5, 3: 0])
+            let tree = try #require(roads.minimumSpanningTree(using: .prim(weight: .value).startingAt(1)))
+            #expect(tree.eccentricities().diameter == .finite(2))
+            #expect(tree.eccentricities().radius == .finite(1))
+            #expect(tree.distanceSums() == [0: 3, 1: 2, 2: 3])
+            #expect(tree.distanceSums() == tree.rooted(at: 0)?.distanceSums())
+        }
+    }
+#endif

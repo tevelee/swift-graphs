@@ -106,8 +106,8 @@ struct AlgorithmObservationFamilyInterfaceTests {
             )
 
             #expect(addedEdge == edge)
-            #expect(tree.edgeCount == 1)
-            #expect(tree.totalWeight == 3)
+            #expect(tree?.edgeCount == 1)
+            #expect(tree?.totalWeight == 3)
         }
     #endif
 

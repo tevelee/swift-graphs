@@ -42,17 +42,11 @@
             self.edgeWeight = edgeWeight
         }
 
-        /// Computes the minimum spanning tree using Borůvka's algorithm.
-        ///
-        /// - Parameters:
-        ///   - graph: The graph to find the MST for
-        ///   - observation: An optional observation of algorithm progress.
-        /// - Returns: The minimum spanning tree result
-        @inlinable
-        public func minimumSpanningTree(
-            on graph: Graph,
-            observation: AlgorithmObservation<Event>? = nil
-        ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
+        /// Selects the minimum spanning forest in algorithm order.
+        public func minimumSpanningForest(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> MinimumSpanningForest<Graph, Weight> {
             var components = DisjointSets(graph.vertices())
 
             var mstEdges: [Edge] = []
@@ -102,13 +96,7 @@
                 if components.componentCount == previousCount { break }
             }
 
-            return MinimumSpanningTree(
-                edges: mstEdges,
-                totalWeight: totalWeight,
-                vertices: Set(components.vertices),
-                members: graph.membershipDescriptors(for: mstEdges)
-            )
-
+            return MinimumSpanningForest(unchecked: graph, vertices: components.vertices, edges: mstEdges, totalWeight: totalWeight)
         }
     }
 

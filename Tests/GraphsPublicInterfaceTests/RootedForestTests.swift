@@ -86,14 +86,13 @@ struct RootedForestTests {
                 (1, 2, 2)
                 (4, 3, 3)
             }.undirected()
-            let chosen = links.minimumSpanningTree(weight: .value)
-            let selected = links.retainingEdges(chosen.edges)
+            let selected = links.minimumSpanningForest(weight: .value)
             let forest = try #require(selected.rootedForest())
             #expect(forest.map(\.vertexCount) == [3, 2, 1])
             #expect(forest[0].parent(of: 1) == 0)
             #expect(forest[0].parent(of: 2) == 1)
             #expect(forest[2].isLeaf(5))
-            #expect(forest.flatMap { $0.edges() }.allSatisfy { chosen.contains(edge: $0) })
+            #expect(forest.flatMap { $0.edges() }.allSatisfy { selected.contains(edge: $0) })
         }
     #endif
 }

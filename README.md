@@ -460,9 +460,9 @@ How many miles of cable would connect all six cities along these roads? A minimu
 
 ```swift
 // Spanning trees and global minimum cut
-let tree = roads.minimumSpanningTree(using: .kruskal(weight: miles))
-let prim = roads.minimumSpanningTree(using: .prim(weight: miles))
-let boruvka = roads.minimumSpanningTree(using: .boruvka(weight: miles))
+let tree = roads.minimumSpanningTree(using: .kruskal(weight: miles))!
+let prim = roads.minimumSpanningTree(using: .prim(weight: miles))!
+let boruvka = roads.minimumSpanningTree(using: .boruvka(weight: miles))!
 let cut = roads.minimumCut(using: .stoerWagner(weight: .unit))
 print(tree.edgeCount, tree.totalWeight)  // 5 1670
 if let cut { print(cut.cutWeight) }  // 1
@@ -554,11 +554,13 @@ print(staffed.matchingSize)  // 3
 ### Query trees and forests
 
 [Keep a spanning forest without choosing roots](Snippets/SpanningForest.swift) with `swift run --traits Optimization SpanningForest`.
-For a connected selection, a path works in either direction.
+The tree query returns nil when the roads are disconnected. The forest keeps every component, including isolated stations.
 
 ```swift
-let selected = roads.minimumSpanningTree(weight: .value)
-let tree = selected.tree(in: roads)
+let forest = roads.minimumSpanningForest(weight: .value)
+print(forest.treeCount, forest.totalWeight)
+
+let tree = roads.minimumSpanningTree(weight: .value)
 let trip = tree?.path(from: "C", to: "A")
 let hierarchy = tree?.rooted(at: "B")
 ```

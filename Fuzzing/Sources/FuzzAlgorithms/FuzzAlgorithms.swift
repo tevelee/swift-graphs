@@ -118,9 +118,9 @@ private func exercise(_ input: GraphInput) {
     let bridgeIDs = Set(spec.bridges)
     precondition(bridges.bridges.map { edgeIDs[$0.base]! }.sorted() == bridgeIDs.sorted(), "incorrect bridge list")
     let forests = [
-        undirected.minimumSpanningTree(using: .kruskal(weight: undirected.costFromBase(weight))).totalWeight,
-        undirected.minimumSpanningTree(using: .prim(weight: undirected.costFromBase(weight))).totalWeight,
-        undirected.minimumSpanningTree(using: .boruvka(weight: undirected.costFromBase(weight))).totalWeight,
+        undirected.minimumSpanningForest(using: .kruskal(weight: undirected.costFromBase(weight))).totalWeight,
+        undirected.minimumSpanningForest(using: .prim(weight: undirected.costFromBase(weight))).totalWeight,
+        undirected.minimumSpanningForest(using: .boruvka(weight: undirected.costFromBase(weight))).totalWeight,
     ]
     let optimum = Double(spec.minimumForestWeight)
     precondition(forests.allSatisfy { $0 == optimum }, "spanning forest weights disagree: \(forests)")

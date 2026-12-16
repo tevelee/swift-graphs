@@ -9,9 +9,9 @@
             (3, 4, 3)
         }.undirected()
         let edges = g.spanningTreeEdges(using: .prim(weight: .value))
-        #expect(Array(edges) == g.minimumSpanningTree(using: .prim(weight: .value)).edges)
+        #expect(Array(edges) == g.minimumSpanningForest(using: .prim(weight: .value)).edges())
         #expect(Array(g.spanningTreeEdges(using: .prim(weight: .value, startVertex: 3))).count == 1)
-        #expect(Array(g.spanningTreeEdges(using: .kruskal(weight: .value))) == g.minimumSpanningTree(using: .kruskal(weight: .value)).edges)
+        #expect(Array(g.spanningTreeEdges(using: .kruskal(weight: .value))) == g.minimumSpanningForest(using: .kruskal(weight: .value)).edges())
     }
 
     @Test func edgeSelectionForwardsEventsInOrder() {

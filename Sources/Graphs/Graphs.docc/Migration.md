@@ -30,6 +30,30 @@ Calls that infer the result of `rooted(at:)`, `indexed()`, `searchTree(from:usin
 or `predecessorTree()` keep their spelling. See <doc:GraphConcepts> for the
 guarantees preserved by graph views.
 
+## Choose the spanning result
+
+Code that needs a total weight even on disconnected graphs can call
+`minimumSpanningForest(weight:)` or `minimumSpanningForest(using:)`.
+Use `minimumSpanningTree` when the caller needs exactly one tree.
+It returns nil for empty or disconnected coverage.
+
+```swift
+let forest = roads.minimumSpanningForest(weight: .value)
+print(forest.treeCount, forest.totalWeight)
+if let tree = roads.minimumSpanningTree(weight: .value) {
+    let hierarchy = tree.rooted(at: depot)
+}
+```
+
+Use `edges()` and `vertices()` to enumerate a result. The concrete
+types are `MinimumSpanningTree<Base, Weight>` and
+`MinimumSpanningForest<Base, Weight>`. Both retain the base graph.
+
+Custom strategies implement `minimumSpanningForest(in:observation:)` and
+can validate a selection with `MinimumSpanningForest(in:vertices:edges:totalWeight:)`.
+For direct strategy calls, use `minimumSpanningTree(in:)` or
+`minimumSpanningForest(in:)` in place of `minimumSpanningTree(on:)`.
+
 ## Choose package traits
 
 On Swift 6.2 and later, keep the default Pathfinding and Connectivity features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature. Earlier manifests include all features.
