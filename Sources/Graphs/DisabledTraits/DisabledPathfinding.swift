@@ -272,7 +272,7 @@
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> RootedTree<Graph>? { disabledTrait() }
+        ) -> IndexedRootedTree<Graph>? { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")

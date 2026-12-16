@@ -7,7 +7,7 @@
 ///
 /// Construction does not evaluate the provider. Each outgoing row or degree
 /// request evaluates it again. Bound searches on infinite trees.
-public struct LazyTree<Vertex, Children: Collection<Vertex>>: Tree {
+public struct LazyTree<Vertex, Children: Collection<Vertex>>: RootedTree {
     public typealias VertexDescriptor = Vertex
     public typealias EdgeDescriptor = SimpleEdge<Vertex>
     public typealias OutgoingEdges = LazyMapCollection<Children, EdgeDescriptor>

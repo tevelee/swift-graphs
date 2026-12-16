@@ -10,7 +10,7 @@ where SearchSequence: SettledSearch, SearchSequence.SearchedGraph == Graph, Grap
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> RootedTree<Graph>? {
+    ) -> IndexedRootedTree<Graph>? {
         guard !graph.hasRunOut else { return nil }
         var rows = TreeRows<Graph.VertexDescriptor, Graph.EdgeDescriptor>()
         var started = false
@@ -28,7 +28,7 @@ where SearchSequence: SettledSearch, SearchSequence.SearchedGraph == Graph, Grap
             rows.append(from: parent, to: vertex, via: edge)
         }
         guard started, !graph.hasRunOut else { return nil }
-        return RootedTree(base: graph, root: source, rows: rows)
+        return IndexedRootedTree(base: graph, root: source, rows: rows)
     }
 }
 
