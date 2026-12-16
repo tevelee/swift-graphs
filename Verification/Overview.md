@@ -8,6 +8,9 @@ Verification/run --profile quick
 
 This runs the all-traits property tests and, when present, the isolated Swift verifier. Use `swift test` for the ordinary library suite. The launcher selects verification checks, so a successful quick run covers only part of the full test suite.
 
+For protocol requirements, conditional conformances and strategy dispatch,
+see the [capability review](CapabilityReview.md) and its public client tests.
+
 ## Choose a runner
 
 | What do you want to check? | Command | What it does |
