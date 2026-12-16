@@ -138,8 +138,9 @@
         ) -> G.VertexDescriptor? {
             guard configuration.expansions.take() else { return nil }
             while !graph.hasRunOut, let item = queue.dequeue() {
-                guard !settled.contains(item.vertex) else { continue }
                 if skippingSettledDestinations && item.cost != labels.distance(to: item.vertex) { continue }
+                // Extraction settles the vertex, including for self-loops in its own row.
+                guard settled.insert(item.vertex).inserted else { continue }
 
                 observation?.receive(.vertexExamined(item.vertex))
                 for edge in graph.outgoingEdges(of: item.vertex) {
@@ -159,7 +160,6 @@
                         observation?.receive(.edgeNotRelaxed(edge))
                     }
                 }
-                settled.insert(item.vertex)
                 observation?.receive(.vertexFinished(item.vertex))
                 return item.vertex
             }
