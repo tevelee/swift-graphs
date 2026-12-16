@@ -162,3 +162,95 @@ extension UndirectedGraphView: Forest where Base: RootedForest {}
 extension UndirectedGraphView: Tree where Base: RootedTree {}
 extension CancellableGraphView: Forest where Base: Forest {}
 extension CancellableGraphView: RootedForest where Base: RootedForest {}
+
+// Reversal preserves the underlying links. Several children can become
+// incoming neighbors, so it need not preserve unique parentage.
+extension ReversedGraphView: Forest where Base: Forest & BidirectionalGraph {}
+extension ReversedGraphView: Tree where Base: Tree & BidirectionalGraph {}
+
+// MARK: - Acyclic graphs and trees
+
+// These views retain every vertex and directed edge. Sorting outgoing edges
+// can change the order of siblings without invalidating a topological order.
+extension MemoizedGraph: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension MemoizedGraph: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// The complete order supplied by the base graph.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
+
+extension MemoizedGraph: Forest where Base: Forest {}
+extension MemoizedGraph: RootedForest where Base: RootedForest {}
+extension MemoizedGraph: Tree where Base: Tree {}
+extension MemoizedGraph: RootedTree where Base: RootedTree {
+    /// The root of the underlying tree.
+    public var root: VertexDescriptor { base.root }
+}
+
+extension OrderedIncidences: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension OrderedIncidences: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// The complete order supplied by the base graph.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
+
+extension OrderedIncidences: Forest where Base: Forest {}
+extension OrderedIncidences: RootedForest where Base: RootedForest {}
+extension OrderedIncidences: Tree where Base: Tree {}
+extension OrderedIncidences: RootedTree where Base: RootedTree {
+    /// The root of the underlying tree.
+    public var root: VertexDescriptor { base.root }
+}
+
+extension ComputedVertexPropertyGraph: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension ComputedVertexPropertyGraph: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// The complete order supplied by the base graph.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
+
+extension ComputedVertexPropertyGraph: Forest where Base: Forest {}
+extension ComputedVertexPropertyGraph: RootedForest where Base: RootedForest {}
+extension ComputedVertexPropertyGraph: Tree where Base: Tree {}
+extension ComputedVertexPropertyGraph: RootedTree where Base: RootedTree {
+    /// The root of the underlying tree.
+    public var root: VertexDescriptor { base.root }
+}
+
+extension ComputedEdgePropertyGraph: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension ComputedEdgePropertyGraph: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// The complete order supplied by the base graph.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
+
+extension ComputedEdgePropertyGraph: Forest where Base: Forest {}
+extension ComputedEdgePropertyGraph: RootedForest where Base: RootedForest {}
+extension ComputedEdgePropertyGraph: Tree where Base: Tree {}
+extension ComputedEdgePropertyGraph: RootedTree where Base: RootedTree {
+    /// The root of the underlying tree.
+    public var root: VertexDescriptor { base.root }
+}
+
+extension BipartiteGraphView: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
+
+extension BipartiteGraphView: TopologicallyOrderedGraph where Base: TopologicallyOrderedGraph {
+    /// The complete order supplied by the base graph.
+    public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
+}
+
+extension BipartiteGraphView: Forest where Base: Forest {}
+extension BipartiteGraphView: RootedForest where Base: RootedForest {}
+extension BipartiteGraphView: Tree where Base: Tree {}
+extension BipartiteGraphView: RootedTree where Base: RootedTree {
+    /// The root of the underlying tree.
+    public var root: VertexDescriptor { base.root }
+}
+
+extension DAGView: Forest where Base: Forest {}
+extension DAGView: RootedForest where Base: RootedForest {}
+extension DAGView: Tree where Base: Tree {}
+extension DAGView: RootedTree where Base: RootedTree {
+    /// The root of the underlying tree.
+    public var root: VertexDescriptor { base.root }
+}
