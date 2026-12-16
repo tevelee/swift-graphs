@@ -29,8 +29,10 @@ The direct road has the fewest hops. The cheapest route goes through B and costs
 | `paths.tree()` for a mutable keyed graph | `paths.makePredecessorGraph()` |
 | An array from `forest()`, `rootedForest()` or `dominatorForest(from:)` | Use the result's `trees` to iterate components or `tree(containing:)` to look one up |
 
-See <doc:GraphConcepts> for the
-guarantees preserved by graph views.
+The result of `retainingEdges(_:)` is now ``SelectedEdges``. An explicit
+`InducedSubgraph<FilteredGraphView<Base>>` annotation for `induced(byEdges:)`
+becomes `InducedSubgraph<SelectedEdges<Base>>`. See <doc:GraphConcepts> for
+the guarantees preserved by graph views.
 
 ## Choose the spanning result
 

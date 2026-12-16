@@ -17,6 +17,39 @@ struct SearchForestTests {
         #expect(Array(limited.vertices()) == [0])
     }
 
+    @Test func nearestOriginsAgreeWithAllPairsDistancesOnEveryFourVertexDigraph() throws {
+        let ids = Array(0 ..< 4)
+        let pairs = ids.flatMap { u in ids.filter { $0 != u }.map { (u, $0) } }
+        for mask in 0 ..< (1 << pairs.count) {
+            var distances = Array(repeating: Array(repeating: 4, count: 4), count: 4)
+            var graph = InlineGraph<Int, SimpleEdge<Int>>()
+            for u in ids {
+                distances[u][u] = 0
+                graph.addVertex(u)
+            }
+            for (i, pair) in pairs.enumerated() where mask & (1 << i) != 0 {
+                distances[pair.0][pair.1] = 1
+                graph.addEdge(from: pair.0, to: pair.1)
+            }
+            for k in ids {
+                for u in ids {
+                    for v in ids {
+                        distances[u][v] = min(distances[u][v], distances[u][k] + distances[k][v])
+                    }
+                }
+            }
+
+            let forest = try #require(graph.searchForest(fromAnyOf: [1, 0], using: .bfs()))
+            for vertex in ids {
+                let root = distances[1][vertex] <= distances[0][vertex] ? 1 : 0
+                let hops = distances[root][vertex]
+                let tree = forest.tree(containing: vertex)
+                #expect(tree?.root == (hops == 4 ? nil : root), "mask \(mask) at \(vertex)")
+                #expect(tree?.depth(of: vertex) == (hops == 4 ? nil : hops), "mask \(mask) at \(vertex)")
+            }
+        }
+    }
+
     @Test func conflictingWinningPathsCannotShareOneParent() {
         let graph = InlineGraph(edges: [(0, 2), (1, 2), (2, 3)])
         let policy = BFSSearch<InlineGraph<Int, SimpleEdge<Int>>>().allowingTraversal {

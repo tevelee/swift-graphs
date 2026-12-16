@@ -186,10 +186,14 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - <doc:RootedTrees>
 - ``SearchTreeAlgorithm``
 - ``DominatorTree``
+- ``DominatorForest``
 - ``DominatorsAlgorithm``
 - ``IterativeDominators``
 - ``IndexedRootedTree``
 - ``IndexedTree``
+- ``IndexedForest``
+- ``IndexedRootedForest``
+- ``ForestIndex``
 - ``AncestorIndex``
 
 ### Graph Families

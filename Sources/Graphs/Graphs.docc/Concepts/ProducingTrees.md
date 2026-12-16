@@ -36,6 +36,7 @@ road edges works on the edges of a branch. Keep the underlying topology stable.
 | --- | --- | --- |
 | A source and a search policy | `graph.searchTree(from: s, using: .bfs())` or `.dfs()` | Discovered vertices, including the frontier |
 | A weighted search | `graph.searchTree(from: s, using: .dijkstra(weight: .value))` | Settled vertices with a final parent, even under a budget |
+| Several starting vertices | `graph.searchForest(fromAnyOf: sources, using: .bfs())` | Settled vertices grouped by their winning origin |
 | A complete single-source result | `saved.bound(to: graph).tree()` | One chosen route to each reachable vertex |
 | A graph expected to be a tree | `graph.rooted(at: s)` | The whole graph, if valid with that root |
 | A graph expected to be a forest | `graph.rootedForest()` | One tree per component, including isolates |
