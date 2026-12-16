@@ -1,5 +1,9 @@
 import io
+from pathlib import Path
+import tempfile
 import unittest
+
+import report
 
 from report import Sample, compare, read_samples, summary, validate_baseline
 
@@ -9,6 +13,36 @@ def samples(values):
 
 
 class BenchmarkReportTests(unittest.TestCase):
+    def test_control_uses_prepared_build_inputs_including_local_edits(self):
+        with tempfile.TemporaryDirectory() as root:
+            base, head = Path(root) / "base", Path(root) / "head"
+            inputs = ["Sources/Graphs/BFS.swift", "Benchmarks/GraphsBenchmarks/BFS.swift",
+                      "Package.swift", "Package@swift-6.2.swift", "Benchmarks/Package.swift",
+                      "Benchmarks/Package.resolved"]
+            for directory in (base, head):
+                for name in inputs:
+                    path = directory / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text('{"pins": []}')
+            (head / "Benchmarks/README.md").write_text("New instructions")
+            (base / "Benchmarks/Package.resolved").write_text('{"pins":[]}')
+            self.assertTrue(report.same_inputs(base, head))
+            for name in inputs:
+                with self.subTest(name=name):
+                    path = head / name
+                    path.write_text('{"pins":[1]}')
+                    self.assertFalse(report.same_inputs(base, head))
+                    path.write_text('{"pins":[]}' if name.endswith("resolved") else '{"pins": []}')
+            (head / "Sources/Graphs/New.swift").touch()
+            self.assertFalse(report.same_inputs(base, head))
+
+    def test_control_keeps_timing_evidence(self):
+        base, head = samples({"A": 100}), samples({"A": 130})
+        result = compare(base, head, lambda side, _: base if side == "base" else head, control=True)
+        self.assertIn("Control", summary(result))
+        self.assertEqual(result["separated"], ["A"])
+        self.assertIn("+30.0%", summary(result))
+
     def test_reads_raw_nanoseconds_and_quoted_names(self):
         csv = """#datatype tag,tag,tag,double,double,long
 test,metric,unit,percentile,value,iterations

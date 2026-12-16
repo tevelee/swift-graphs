@@ -125,7 +125,24 @@ def separated(before, after):
             and above_threshold(before.p75, after.p25))
 
 
-def compare(base, head, repeat):
+def same_inputs(base, head):
+    """Compare the files SwiftPM will use after prepare_base, including local edits."""
+    def paths(root):
+        patterns = ("Package*.swift", "Benchmarks/Package*.swift", "Sources/**/*",
+                    "Benchmarks/GraphsBenchmarks/**/*")
+        return {p.relative_to(root) for pattern in patterns for p in root.glob(pattern) if p.is_file()}
+
+    inputs = paths(base)
+    if not inputs or inputs != paths(head):
+        return False
+    if any((base / p).read_bytes() != (head / p).read_bytes() for p in sorted(inputs)):
+        return False
+    # prepare_base serializes the lockfile with different whitespace.
+    lock = "Benchmarks/Package.resolved"
+    return json.loads((base / lock).read_text()) == json.loads((head / lock).read_text())
+
+
+def compare(base, head, repeat, *, control=False):
     common = sorted(base.keys() & head.keys())
     if not common:
         raise ValueError("No matching benchmarks")
@@ -135,7 +152,7 @@ def compare(base, head, repeat):
     measured = [n for n in common if base[n].allocations is not None and head[n].allocations is not None]
     allocations = {n: [base[n].allocations, head[n].allocations] for n in measured
                    if base[n].allocations != head[n].allocations}
-    result = dict(threshold_percent=THRESHOLD, base_ns=medians(base), head_ns=medians(head),
+    result = dict(control=control, threshold_percent=THRESHOLD, base_ns=medians(base), head_ns=medians(head),
                   added=sorted(head.keys() - base.keys()), removed=sorted(base.keys() - head.keys()),
                   faster=faster, allocation_changes=allocations, allocation_cases=len(measured),
                   flagged=flagged, reproduced=[], separated=[])
@@ -161,8 +178,11 @@ def summary(result):
     changes = [head[n] / base[n] - 1 for n in common]
     allocations = result["allocation_changes"]
     increases = sum(b > a for a, b in allocations.values())
-    lines = ["## Benchmark comparison", "",
-             f"{len(common)} shared cases, {len(result['added'])} added, {len(result['removed'])} removed.",
+    lines = ["## Benchmark comparison", ""]
+    if result["control"]:
+        lines += ["**Control run.** Library and benchmark sources, manifests and dependency pins match. "
+                      "Use these timings to assess measurement variability.", ""]
+    lines += [f"{len(common)} shared cases, {len(result['added'])} added, {len(result['removed'])} removed.",
              "",
              f"- Wall time beyond ±{THRESHOLD}% on the first pass — {len(flagged)} slower, "
              f"{len(result['faster'])} faster.",
@@ -205,7 +225,8 @@ def main():
         return measure(getattr(args, side), args.output, side, cases)
 
     if args.base:
-        report = compare(run("base"), run("head"), run)
+        control = same_inputs(args.base, args.head)
+        report = compare(run("base"), run("head"), run, control=control)
         body = summary(report)
     else:
         head = run("head")

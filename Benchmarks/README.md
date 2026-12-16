@@ -192,6 +192,11 @@ with the head benchmark manifest and pins. The base keeps pins for dependencies
 that the head removed. Give changed workloads distinct names
 so reports can identify added and removed cases.
 
+When the library and benchmark sources, package manifests and prepared
+benchmark lockfiles match, the report labels the comparison a control run.
+It still measures both revisions and repeats flagged cases. These runs show
+how much timings can vary even when the code is unchanged.
+
 Each benchmark inherits a 10% relative threshold on median wall time.
 CI collects wall time, CPU time, allocation count, peak resident memory and
 throughput on both revisions. Only shared names with a median **more than
