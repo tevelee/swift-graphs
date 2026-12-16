@@ -17,8 +17,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  # A PR build must never replace a pending Pages deployment from main.
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Build and validate documentation on every PR — catches broken symbol links early.
