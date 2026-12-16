@@ -1,15 +1,43 @@
+/// A graph whose underlying undirected graph contains no cycles.
+///
+/// Each connected component is a tree, possibly an isolated vertex. An empty
+/// forest has no trees. A forest can expose both incidences of each undirected
+/// edge or orient each edge once. Parallel links, reciprocal arcs and loops
+/// would introduce cycles. The orientation need not designate any roots.
+public protocol Forest<VertexDescriptor, EdgeDescriptor>: IncidenceGraph {}
+
+extension Forest where Self: VertexListGraph & EdgeListGraph {
+    /// The number of components, including isolated vertices.
+    /// - Complexity: The cost of the vertex and logical edge counts.
+    public var treeCount: Int { vertexCount - edgeCount }
+}
+
+/// A forest with each component oriented away from its own root.
+///
+/// Every vertex has a finite chain of parents ending at a root. There may be
+/// zero, one or many roots. A directed acyclic graph with a join is insufficient
+/// because a vertex in a rooted forest has at most one incoming edge.
+public protocol RootedForest<VertexDescriptor, EdgeDescriptor>: Forest, DirectedAcyclicGraph {}
+
+extension RootedForest where Self: BidirectionalGraph & VertexListGraph {
+    /// Visits the roots in vertex-list order, including every isolate.
+    public func roots() -> some Sequence<VertexDescriptor> {
+        vertices().lazy.filter { inDegree(of: $0) == 0 }
+    }
+}
+
 /// A nonempty rooted tree with every edge directed away from its root.
 ///
 /// Each vertex is reachable from the root by a unique path. Enumerate children with
 /// `children(of:)`. Trees that also conform to ``BidirectionalGraph`` provide
 /// `parent(of:)` through their incoming edges.
-/// Filtering can disconnect a tree. The filtered graph remains acyclic.
-public protocol Tree<VertexDescriptor, EdgeDescriptor>: DirectedAcyclicGraph {
+/// Filtering can disconnect a tree. The filtered graph is a rooted forest.
+public protocol Tree<VertexDescriptor, EdgeDescriptor>: RootedForest {
     /// The unique vertex with no incoming edge.
     var root: VertexDescriptor { get }
 }
 
-extension Tree {
+extension RootedForest {
     /// Returns the immediate children of a vertex in outgoing edge order.
     /// The sequence resolves each child as you iterate.
     @inlinable
@@ -26,7 +54,7 @@ extension Tree {
     }
 }
 
-extension Tree where Self: BidirectionalGraph {
+extension RootedForest where Self: BidirectionalGraph {
     /// Returns the parent of a vertex, or nil at the root.
     public func parent(of vertex: VertexDescriptor) -> VertexDescriptor? {
         parentEdge(of: vertex).flatMap(source)

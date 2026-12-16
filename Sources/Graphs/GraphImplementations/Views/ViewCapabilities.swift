@@ -150,3 +150,14 @@ extension UndirectedGraphView: EdgeValuedGraph where Base: EdgeValuedGraph {
     @_disfavoredOverload
     @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge.base] }
 }
+
+// MARK: - Forests
+
+// Removing vertices or edges preserves unique parentage. A filter on an
+// undirected graph can instead keep a mixture of single and paired incidences.
+extension FilteredGraphView: Forest, RootedForest where Base: RootedForest {}
+extension InducedSubgraph: Forest where Base: Forest {}
+extension InducedSubgraph: RootedForest where Base: RootedForest {}
+extension UndirectedGraphView: Forest where Base: RootedForest {}
+extension CancellableGraphView: Forest where Base: Forest {}
+extension CancellableGraphView: RootedForest where Base: RootedForest {}

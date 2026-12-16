@@ -17,10 +17,10 @@ extension Tree where Self: BidirectionalGraph, VertexDescriptor: Equatable {
     }
 }
 
-extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
-    /// Computes a value along the unique path from the root to each vertex.
+extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
+    /// Computes a value along the unique path from each component root to its descendants.
     ///
-    /// The root receives the initial value. Each child receives the result of
+    /// Each root receives the initial value. Each child receives the result of
     /// extending its parent's value across the connecting edge, exactly once.
     ///
     /// ```swift
@@ -28,15 +28,20 @@ extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable
     /// ```
     ///
     /// - Complexity: O(V) expected time and space for constant-time extensions
-    ///   and linear iteration over the tree.
+    ///   and linear iteration over the forest.
     public func pathValues<Value>(
         initial: Value,
         extending extend: (Value, EdgeDescriptor) throws -> Value
     ) rethrows -> [VertexDescriptor: Value] {
-        var values = [root: initial]
+        var values: [VertexDescriptor: Value] = [:]
         let complete = try topologicalPass(
             in: &values,
-            label: { map, vertex in map[vertex] },
+            label: { map, vertex -> Value? in
+                // Only roots have no earlier parent to supply their value.
+                if let value = map[vertex] { return value }
+                map.updateValue(initial, forKey: vertex)
+                return initial
+            },
             send: { map, parent, edge, child in
                 map.updateValue(try extend(parent, edge), forKey: child)
                 return true

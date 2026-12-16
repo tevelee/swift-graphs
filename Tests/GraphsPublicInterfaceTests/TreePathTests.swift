@@ -21,6 +21,18 @@ struct TreePathTests {
         func destination(of edge: Int) -> Step? { Step(number: edge) }
     }
 
+    @Test func valuesRestartAtEachRootAndAncestorsStopThere() {
+        let tree = LazyTree(root: 1) { [$0 * 2, $0 * 2 + 1] }.indexed(throughDepth: 2)
+        let forest = tree.filterEdges { $0.destination != 2 && $0.destination != 7 }
+        let depths = forest.pathValues(initial: 0) { count, _ in count + 1 }
+        #expect(depths == [1: 0, 2: 0, 3: 1, 4: 1, 5: 1, 6: 2, 7: 0])
+        #expect(Array(forest.ancestors(of: 4)) == [2])
+        #expect(forest.parentEdge(of: 2) == nil)
+        let labels: [Int: Int?] = forest.pathValues(initial: nil) { _, _ in nil }
+        #expect(labels.count == 7)
+        #expect(tree.filterVertices { _ in false }.pathValues(initial: 1) { value, _ in value }.isEmpty)
+    }
+
     @Test func walkingUpNeedsOnlyIncomingRows() {
         var reads: [Int] = []
         let chain = Chain { reads.append($0) }

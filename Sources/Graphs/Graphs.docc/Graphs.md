@@ -224,6 +224,8 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``VertexListGraph``
 - ``DirectedAcyclicGraph``
 - ``TopologicallyOrderedGraph``
+- ``Forest``
+- ``RootedForest``
 - ``Tree``
 - ``EdgeListGraph``
 - ``AdjacencyGraph``

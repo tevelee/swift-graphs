@@ -59,8 +59,10 @@ ancestors are A and B. Use `prefix(2)` to stop there.
 
 For every destination, `pathValues(initial:extending:)` shares the work along
 common prefixes. The spanning tree gives B a cost of 3, then A gets 3 + 2,
-then C gets 5 + 1. Each edge contributes once. This works on any tree with
-a topological order, even one that only supplies outgoing edges. To accumulate
+then C gets 5 + 1. Each edge contributes once. A rooted forest with a topological order also
+supports this operation, even with only outgoing edges. Cutting a parent
+edge restarts the initial value at the newly exposed root. An isolate gets
+the initial value as well. To accumulate
 in the other direction, use `subtreeValues(initial:combining:)` as shown in
 <doc:RootedTrees>.
 
