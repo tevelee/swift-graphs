@@ -96,7 +96,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> AStar<Graph, EdgeWeight, HScore, FScore>.Result? {
-            search(from: source, in: graph, observation: observation).first { isGoal($0.currentVertex) }
+            var iterator = search(from: source, in: graph, observation: observation).makeIterator()
+            return iterator.advance(expandingGoal: observation != nil, until: isGoal)
         }
     }
 

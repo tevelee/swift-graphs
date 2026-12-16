@@ -239,19 +239,37 @@
 
             @inlinable
             public mutating func next() -> Result? {
+                advance(expandingGoal: true, until: { _ in true })
+            }
+
+            @inlinable
+            mutating func advance(expandingGoal: Bool, until isGoal: (Vertex) -> Bool) -> Result? {
+                while let current = extract() {
+                    if !expandingGoal && isGoal(current) {
+                        return Result(source: source, currentVertex: current, labels: labels)
+                    }
+                    expand(current)
+                    if expandingGoal && isGoal(current) {
+                        return Result(source: source, currentVertex: current, labels: labels)
+                    }
+                }
+                return nil
+            }
+
+            @inlinable
+            mutating func extract() -> Vertex? {
                 guard configuration.expansions.take() else { return nil }
-                // Find next valid vertex to process
-                var current: Vertex?
                 while let popped = queue.dequeue() {
                     // Closed vertices and superseded offers have no matching priority.
                     guard openPriorities[popped.vertex] == popped.totalCost else { continue }
                     openPriorities.removeValue(forKey: popped.vertex)
-                    current = popped.vertex
-                    break
+                    return popped.vertex
                 }
+                return nil
+            }
 
-                guard let current else { return nil }
-
+            @inlinable
+            mutating func expand(_ current: Vertex) {
                 observation?.receive(.vertexExamined(current))
 
                 let currentG = labels.distance(to: current)
@@ -274,8 +292,6 @@
                 }
 
                 observation?.receive(.vertexFinished(current))
-
-                return Result(source: source, currentVertex: current, labels: labels)
             }
         }
     }

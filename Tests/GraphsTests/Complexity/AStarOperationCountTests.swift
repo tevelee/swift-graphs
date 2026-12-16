@@ -47,3 +47,43 @@ import Testing
         }
     }
 #endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension AStarOperationCountTests {
+        @Test(arguments: [1, 2, 128])
+        func oneShotGoalDoesNotGenerateSuccessors(size: Int) {
+            let arcs = Array(repeating: (0, 0), count: size)
+            let graph = CountedGraph(vertices: 1, arcs: arcs)
+            let weight = graph.weight { _ in UInt(1) }
+            #expect(graph.shortestDistance(from: 0, to: 0, using: .aStar(weight: weight, heuristic: .uniform(0))) == 0)
+            #expect(graph.rows.isEmpty && graph.costs.isEmpty)
+        }
+
+        @Test func goalCheckRespectsExpansionBudgetAndObservers() {
+            let graph = GraphFamily.chain.make(size: 3).graph
+            let weight = graph.weight { _ in UInt(1) }
+            let search = AStarSearch(weight: weight, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
+            #expect(graph.shortestPath(from: 0, to: 1, using: search.stoppingAfterExpanding(1)) == nil)
+            #expect(graph.rows == [0])
+            var tested: [Int] = []
+            let path = graph.shortestPath(
+                from: 0,
+                until: {
+                    tested.append($0)
+                    return $0 == 1
+                },
+                using: search.stoppingAfterExpanding(2)
+            )
+            #expect(path?.edges == [0])
+            #expect(tested == [0, 1])
+            #expect(graph.costs == [0, 0])
+            var finished: [Int] = []
+            let observed = search.observing { event in
+                if case .vertexFinished(let vertex) = event { finished.append(vertex) }
+            }
+            #expect(graph.shortestDistance(from: 0, to: 1, using: observed) == 1)
+            #expect(finished == [0, 1])
+            #expect(graph.costs.suffix(2) == [0, 1])
+        }
+    }
+#endif
