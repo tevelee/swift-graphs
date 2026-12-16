@@ -50,14 +50,20 @@ struct IndexedTreeTests {
             (2, 3, 4)
         }.undirected()
         #expect(graph.tree() == nil)
-        let trees = try #require(graph.forest())
+        let forest: IndexedForest = try #require(graph.forest())
+        #expect(forest.treeCount == 3 && forest.vertexCount == 5)
+        #expect(forest.distanceSums() == [0: 1, 1: 1, 2: 1, 3: 1, 4: 0])
+        #expect(forest.path(from: 0, to: 2) == nil)
+        let reverse = try #require(forest.edge(from: 0, to: 1))
+        #expect(forest[reverse] == 3 && forest.destination(of: reverse) == 1)
+        let trees = forest.trees
         #expect(trees.map(\.vertexCount) == [2, 2, 1])
         #expect(trees[0].outDegree(of: 2) == 0)
         #expect(trees[0].source(of: trees[1].edges().first!) == nil)
         #expect(trees[0].path(from: 1, to: 3) == nil)
         #expect(trees[2].distanceSums() == [4: 0])
         let empty = WeightedGraph<Int, Int> {}.undirected()
-        #expect(empty.tree() == nil && empty.forest()?.isEmpty == true)
+        #expect(empty.tree() == nil && empty.forest()?.trees.isEmpty == true)
     }
 
     @Test func rejectsAsymmetryCyclesAndParallelEdges() {
@@ -83,7 +89,7 @@ struct IndexedTreeTests {
                 (4, 3, 3)
             }.undirected()
             let chosen = graph.minimumSpanningForest(weight: .value)
-            let trees = try #require(chosen.forest())
+            let trees = try #require(chosen.forest()).trees
             #expect(trees.map(\.vertexCount) == [3, 2, 1])
             #expect(graph.minimumSpanningTree(weight: .value) == nil)
             let tree = try #require(graph.minimumSpanningTree(using: .prim(weight: .value).startingAt(2)))

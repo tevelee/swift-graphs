@@ -66,14 +66,16 @@
         @Test func multipleEntrancesCanLeaveAJoinWithoutAStrictDominator() throws {
             let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2), (2, 3), (3, 4), (4, 2), (9, 8)])
             var seen: [Int] = []
-            let trees = try #require(
+            let forest = try #require(
                 graph.dominatorForest(from: [0, 1, 0], using: .iterative().observing(.vertexDiscovered) { seen.append($0) })
             )
             #expect(seen == [0, 1, 2, 3, 4])
-            #expect(trees.map(\.root) == [0, 1, 2])
-            #expect(trees.map(\.vertexCount) == [1, 1, 3])
-            #expect(trees[2].parent(of: 3) == 2 && trees[2].parent(of: 4) == 3)
-            #expect(graph.dominatorForest(from: [])?.isEmpty == true)
+            #expect(forest.ancestorIndex().lowestCommonAncestor(of: 0, and: 4) == nil)
+            #expect(forest.ancestorIndex().lowestCommonAncestor(of: 3, and: 4) == 3)
+            #expect(forest.trees.map(\.root) == [0, 1, 2])
+            #expect(forest.trees.map(\.vertexCount) == [1, 1, 3])
+            #expect(forest.parent(of: 3) == 2 && forest.parent(of: 4) == 3)
+            #expect(graph.dominatorForest(from: [])?.trees.isEmpty == true)
         }
 
         @Test(arguments: [[0], [0, 1]])
@@ -86,7 +88,7 @@
                     rows[pair.0].append(pair.1)
                 }
                 let graph = InlineGraph(vertices: ids) { rows[$0] }
-                let trees = try #require(graph.dominatorForest(from: entries))
+                let forest = try #require(graph.dominatorForest(from: entries))
                 func reachable(avoiding excluded: Int) -> Set<Int> {
                     var reached: Set<Int> = []
                     var pending = entries
@@ -98,11 +100,11 @@
                     return reached
                 }
                 let all = reachable(avoiding: -1)
-                #expect(Set(trees.flatMap { $0.vertices() }) == all, "mask \(mask)")
-                #expect(trees.reduce(0) { $0 + $1.vertexCount } == all.count)
+                #expect(Set(forest.vertices()) == all, "mask \(mask)")
+                #expect(forest.trees.reduce(0) { $0 + $1.vertexCount } == all.count)
                 for vertex in all {
                     let lost = all.subtracting(reachable(avoiding: vertex))
-                    let tree = try #require(trees.first { $0.contains(vertex) })
+                    let tree = try #require(forest.tree(containing: vertex))
                     let branch = try #require(tree.subtree(rootedAt: vertex))
                     #expect(Set(branch.vertices()) == lost, "mask \(mask), removed \(vertex)")
                 }

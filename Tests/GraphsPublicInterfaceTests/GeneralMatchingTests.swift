@@ -19,6 +19,10 @@
             #expect(blossoms > 0)
             #expect(sizes == [1, 2])
             #expect(result.matchingSize == 2)
+            #expect(result.treeCount == 3)
+            #expect(result.edges().map(\.base) == result.matchingEdges)
+            #expect(result.edge(from: 1, to: 3)?.base == SimpleEdge(source: 3, destination: 1))
+            #expect(result.forest()?.trees.map(\.vertexCount).sorted() == [1, 2, 2])
             #expect(result.unmatchedVertices == [4])
             #expect(result.matchedVertices == [0, 1, 2, 3])
             #expect(result.partner(of: 3) == 1)
@@ -36,6 +40,8 @@
             let pairs = try #require(graph.bipartiteView())
             let original = pairs.maximumMatching()
             #expect(original.matchedLeftVertices.count == 2)
+            #expect(original.treeCount == 2)
+            #expect(original.edges().allSatisfy { original.partner(of: $0.source) == $0.destination })
             #expect(pairs.maximumMatching(using: .blossom()).matchingSize == original.matchingSize)
             let direct = EdmondsBlossom<InlineGraph<Int, SimpleEdge<Int>>>().maximumMatching(in: graph)
             #expect(direct.matchingSize == 2)
@@ -61,7 +67,7 @@
                 let result = graph.maximumMatching()
                 let expected = bestSize(remaining: 63, neighbors: adjacency)
                 let endpoints = result.matchingEdges.flatMap { [$0.source, $0.destination] }
-                guard result.matchingSize == expected, Set(endpoints).count == 2 * expected,
+                guard result.matchingSize == expected, result.treeCount == 6 - expected, Set(endpoints).count == 2 * expected,
                     result.matchingEdges.allSatisfy({ adjacency[$0.source].contains($0.destination) })
                 else {
                     Issue.record("Incorrect matching for edge mask \(mask)")

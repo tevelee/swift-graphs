@@ -16,7 +16,7 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
 
     /// Builds the reachable predecessor tree. Each vertex stores its distance and each edge stores its original descriptor.
     /// Returns nil for an incomplete or unrooted result, a negative cycle or an invalid predecessor chain.
-    public func tree() -> KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>? where Base: VertexListGraph {
+    public func makePredecessorGraph() -> KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>? where Base: VertexListGraph {
         guard isComplete, let source = paths.source, !paths.hasNegativeCycle else { return nil }
         var result = KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>()
         for vertex in graph.vertices() {
@@ -51,13 +51,13 @@ extension BoundPaths where Base: VertexListGraph, Base.EdgeDescriptor: Equatable
     ///
     /// The root is the saved source. Children follow the base vertex list. Depth counts
     /// edges, while `distance(to:)` on the saved result returns the actual route cost.
-    /// The tree omits unreachable vertices. Use `tree()` for a mutable keyed graph.
+    /// The tree omits unreachable vertices. Use `makePredecessorGraph()` for a mutable keyed graph.
     ///
     /// - Returns: Nil for an interrupted search, a negative cycle, a missing source
     ///   or an invalid predecessor relation.
     /// - Complexity: O(V) expected time and O(R) space for R reachable vertices,
     ///   assuming constant-time endpoint and distance lookups.
-    public func predecessorTree() -> IndexedRootedTree<Base>? {
+    public func tree() -> IndexedRootedTree<Base>? {
         guard isComplete, !paths.hasNegativeCycle, let root = paths.source,
             paths.predecessors[root, default: nil] == nil
         else { return nil }

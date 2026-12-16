@@ -1,7 +1,7 @@
 /// A rooted tree with indexed traversal order, depth and subtree boundaries.
 ///
 /// Use `graph.rooted(at:)` to check a whole graph, `tree.indexed(throughDepth:)`
-/// to index a known tree, or `predecessorTree()` to reuse a saved source row. Descendants occupy consecutive positions in preorder.
+/// to index a known tree, or `tree()` to reuse a saved source row. Descendants occupy consecutive positions in preorder.
 /// A subtree shares these tables while hiding its root's former incoming edge.
 ///
 /// The tree retains its base graph and the original descriptors. Keep the topology

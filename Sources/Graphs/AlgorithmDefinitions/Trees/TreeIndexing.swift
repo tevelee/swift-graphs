@@ -38,11 +38,11 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     ///
     /// Undirected components use their first listed vertex as root. Directed edges
     /// must already point away from one root per component. Trees follow the
-    /// vertex-list order of their roots. An empty graph produces an empty array.
+    /// vertex-list order of their roots. An empty graph produces an empty forest.
     ///
     /// - Returns: Nil for a cycle, multiple parents or cancellation.
     /// - Complexity: O(V + E) expected time and O(V) additional space.
-    public func rootedForest() -> [IndexedRootedTree<Self>]? {
+    public func rootedForest() -> IndexedRootedForest<Self>? {
         var children = Set<VertexDescriptor>()
         if !isUndirected {
             for edge in edges() {
@@ -62,6 +62,6 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
             trees.append(tree)
         }
         guard reached == vertexCount, edgeCount == reached - trees.count, !hasRunOut else { return nil }
-        return trees
+        return IndexedRootedForest(base: self, trees: trees)
     }
 }

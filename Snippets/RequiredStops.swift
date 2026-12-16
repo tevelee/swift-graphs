@@ -17,9 +17,9 @@
     print(Array(closed.vertices()))  // ["Hall", "Gallery", "Terrace"]
 
     let entrances = routes.dominatorForest(from: ["Entrance", "Gallery"])!
-    print(entrances.map(\.root))  // ["Entrance", "Gallery", "Hall"]
+    print(Array(entrances.roots()))  // ["Entrance", "Gallery", "Hall"]
     // snippet.hide
-    precondition(entrances.map(\.root) == ["Entrance", "Gallery", "Hall"])
+    precondition(Array(entrances.roots()) == ["Entrance", "Gallery", "Hall"])
     precondition(required.parent(of: "Hall") == "Entrance")
     precondition(!required.isAncestor("Lift", of: "Gallery"))
     precondition(Array(closed.vertices()) == ["Hall", "Gallery", "Terrace"])

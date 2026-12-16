@@ -16,21 +16,24 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
     public let matchingEdges: [Edge]
     /// Vertices left without partners, including isolated vertices.
     public let unmatchedVertices: Set<Vertex>
-    private let partners: [Vertex: Vertex]
+    let positions: [Vertex: Int]
+    let links: [SimpleEdge<Vertex>]
 
     /// Creates a result from the vertex list and selected pairs.
     /// - Precondition: Each endpoint belongs to the graph and appears at most once. Each edge connects its two endpoints.
     public init(vertices: some Sequence<Vertex>, pairs: [(first: Vertex, second: Vertex, edge: Edge)]) {
         var remaining = Set(vertices)
-        var partners: [Vertex: Vertex] = [:]
-        for (u, v, _) in pairs {
+        var positions: [Vertex: Int] = [:]
+        for (i, pair) in pairs.enumerated() {
+            let (u, v, _) = pair
             let first = remaining.remove(u)
             let second = remaining.remove(v)
             precondition(first != nil && second != nil, "Pairs must use distinct vertices of the graph")
-            partners[u] = v
-            partners[v] = u
+            positions[u] = i
+            positions[v] = i
         }
-        self.partners = partners
+        self.positions = positions
+        self.links = pairs.map { SimpleEdge(source: $0.first, destination: $0.second) }
         self.matchingEdges = pairs.map(\.edge)
         self.unmatchedVertices = remaining
     }
@@ -38,9 +41,13 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
     /// The number of pairs.
     public var matchingSize: Int { matchingEdges.count }
     /// The vertices covered by the matching. Takes O(V) time.
-    public var matchedVertices: Set<Vertex> { Set(partners.keys) }
+    public var matchedVertices: Set<Vertex> { Set(positions.keys) }
     /// Returns the other endpoint of the selected edge, or nil if unpaired.
-    public func partner(of vertex: Vertex) -> Vertex? { partners[vertex] }
+    public func partner(of vertex: Vertex) -> Vertex? {
+        guard let i = positions[vertex] else { return nil }
+        let edge = links[i]
+        return edge.source == vertex ? edge.destination : edge.source
+    }
 }
 
 extension GeneralMatchingResult: Sendable where Vertex: Sendable, Edge: Sendable {}

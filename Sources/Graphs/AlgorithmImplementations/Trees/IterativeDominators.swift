@@ -19,7 +19,7 @@
             from entries: some Sequence<Graph.VertexDescriptor>,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
-        ) -> [DominatorTree<Graph.VertexDescriptor>]? {
+        ) -> DominatorForest<Graph.VertexDescriptor>? {
             let cancellation = GraphCancellation(Graph.self)
             var hierarchy = InlineGraph<Graph.VertexDescriptor, SimpleEdge<Graph.VertexDescriptor>>()
             var search = DepthFirstSearch<Graph>.Forest(graph: graph, observation: observation)

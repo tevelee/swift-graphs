@@ -1,0 +1,121 @@
+import OrderedCollections
+
+/// An undirected forest with one indexed tree per component, including isolates.
+public typealias IndexedForest<Base: UndirectedIncidenceGraph> = ForestIndex<Base, IndexedTree<Base>>
+where Base.VertexDescriptor: Hashable
+
+/// A forest oriented away from its roots, with one indexed tree per component.
+public typealias IndexedRootedForest<Base: IncidenceGraph> = ForestIndex<Base, IndexedRootedTree<Base>>
+where Base.VertexDescriptor: Hashable
+
+/// A forest indexed by vertex, sharing the descriptors and properties of its base.
+///
+/// Use the forest directly for graph queries, or choose a component with
+/// `tree(containing:)`. Each tree's vertices are consecutive in forest order.
+/// Keep the underlying topology stable while using this index.
+public struct ForestIndex<Base: IncidenceGraph, Component: Tree & VertexListGraph & EdgeListGraph & BidirectionalGraph & EdgeLookupGraph>:
+    Forest, VertexListGraph, EdgeListGraph, BidirectionalGraph, EdgeLookupGraph
+where Base.VertexDescriptor: Hashable, Component.VertexDescriptor == Base.VertexDescriptor, Component.EdgeDescriptor == Base.EdgeDescriptor {
+    public typealias VertexDescriptor = Base.VertexDescriptor
+    public typealias EdgeDescriptor = Base.EdgeDescriptor
+
+    /// The graph supplying the original descriptors.
+    public let base: Base
+    /// The disjoint components in discovery order.
+    public let trees: [Component]
+    private let owners: OrderedDictionary<VertexDescriptor, Int>
+
+    init?(base: Base, trees: [Component]) {
+        var owners: OrderedDictionary<VertexDescriptor, Int> = [:]
+        for (index, tree) in trees.enumerated() {
+            for vertex in tree.vertices() {
+                guard !base.hasRunOut, owners.updateValue(index, forKey: vertex) == nil else { return nil }
+            }
+        }
+        guard !base.hasRunOut else { return nil }
+        self.base = base
+        self.trees = trees
+        self.owners = owners
+    }
+
+    /// The component containing this vertex, or nil outside the forest. Expected O(1).
+    public func tree(containing vertex: VertexDescriptor) -> Component? { owners[vertex].map { trees[$0] } }
+
+    /// Vertices in component order.
+    public func vertices() -> OrderedSet<VertexDescriptor> { owners.keys }
+
+    /// The number of vertices across all components.
+    public var vertexCount: Int { owners.count }
+
+    /// Each logical edge once, in component order.
+    public func edges() -> some Sequence<EdgeDescriptor> { trees.lazy.flatMap { $0.edges() } }
+
+    /// The number of links across all components.
+    public var edgeCount: Int { vertexCount - trees.count }
+
+    /// The origin of a selected incidence.
+    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? {
+        guard let source = base.source(of: edge) else { return nil }
+        return tree(containing: source)?.source(of: edge)
+    }
+
+    /// The destination of a selected incidence.
+    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? {
+        guard let destination = base.destination(of: edge) else { return nil }
+        return tree(containing: destination)?.destination(of: edge)
+    }
+
+    /// The selected incidence between two vertices, if present.
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        tree(containing: source)?.edge(from: source, to: destination)
+    }
+
+    /// The component's outgoing row, empty outside the forest.
+    public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
+        guard let tree = tree(containing: vertex) else { return [] }
+        return Array(tree.outgoingEdges(of: vertex))
+    }
+
+    /// The component's incoming row, empty outside the forest.
+    public func incomingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
+        guard let tree = tree(containing: vertex) else { return [] }
+        return Array(tree.incomingEdges(of: vertex))
+    }
+
+    /// The number of outgoing incidences.
+    public func outDegree(of vertex: VertexDescriptor) -> Int { tree(containing: vertex)?.outDegree(of: vertex) ?? 0 }
+
+    /// The number of incoming incidences.
+    public func inDegree(of vertex: VertexDescriptor) -> Int { tree(containing: vertex)?.inDegree(of: vertex) ?? 0 }
+
+    /// Adapts a cost defined on the original graph.
+    public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
+        cost.lifted { $0.base }
+    }
+}
+
+extension ForestIndex: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph, Component == IndexedTree<Base> {
+    /// The original identity shared by both incidences.
+    public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
+}
+
+extension ForestIndex: DirectedAcyclicGraph, RootedForest, TopologicallyOrderedGraph where Component == IndexedRootedTree<Base> {
+    /// Concatenates the component preorders, placing every parent before its children.
+    public var topologicalOrder: OrderedSet<VertexDescriptor> { owners.keys }
+}
+
+extension ForestIndex: VertexPropertyGraph where Base: VertexPropertyGraph {
+    /// Reads the original vertex properties.
+    public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
+}
+extension ForestIndex: EdgePropertyGraph where Base: EdgePropertyGraph {
+    /// Reads the original edge properties.
+    public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
+}
+extension ForestIndex: PropertyGraph where Base: PropertyGraph {}
+extension ForestIndex: EdgeValuedGraph where Base: EdgeValuedGraph {
+    /// Reads the original edge value.
+    @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
+}
+extension ForestIndex: Sendable where Base: Sendable, Component: Sendable, VertexDescriptor: Sendable {}
+extension ForestIndex: TaskCancellableGraph where Base: TaskCancellableGraph {}

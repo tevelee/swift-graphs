@@ -8,23 +8,29 @@ struct RootedForestTests {
             (2, 3, 1)
         }
         let directed = try #require(graph.rootedForest())
-        #expect(directed.map(\.root) == [1, 2, 4])
+        #expect(directed.trees.map(\.root) == [1, 2, 4])
         let undirected = try #require(graph.undirected().rootedForest())
-        #expect(undirected.map(\.root) == [0, 2, 4])
-        #expect(undirected.map(\.vertexCount) == [2, 2, 1])
+        #expect(undirected.trees.map(\.root) == [0, 2, 4])
+        #expect(undirected.trees.map(\.vertexCount) == [2, 2, 1])
+        #expect(Array(directed.roots()) == [1, 2, 4])
+        #expect(directed.heights() == [1: 1, 0: 0, 2: 1, 3: 0, 4: 0])
+        #expect(directed.ancestorIndex().lowestCommonAncestor(of: 0, and: 3) == nil)
+        #expect(directed.ancestorIndex().lowestCommonAncestor(of: 3, and: 2) == 2)
+        #expect(directed.tree(containing: 0)?.root == 1)
+        #expect(directed.tree(containing: 8) == nil)
         let cycle = InlineGraph(edges: [(0, 1), (1, 0)])
         #expect(cycle.rootedForest() == nil)
     }
 
     @Test func rejectsMultipleParentsLoopsAndParallelEdges() throws {
         let empty = WeightedGraph<Int, Int> {}
-        #expect(empty.rootedForest()?.isEmpty == true)
+        #expect(empty.rootedForest()?.trees.isEmpty == true)
         let join = WeightedGraph<Int, Int> {
             (0, 2, 1)
             (1, 2, 1)
         }
         #expect(join.rootedForest() == nil)
-        #expect(join.undirected().rootedForest()?.count == 1)
+        #expect(join.undirected().rootedForest()?.treeCount == 1)
         let parallel = WeightedGraph<Int, Int> {
             (0, 1, 2)
             (0, 1, 1)
@@ -54,9 +60,9 @@ struct RootedForestTests {
             let undirected = graph.undirected().forest()
             try #require((undirected != nil) == acyclic, "unrooted mask \(mask)")
             guard let forest, let undirected else { continue }
-            for tree in undirected {
+            for tree in undirected.trees {
                 for start in tree.vertices() {
-                    let reference = try #require(forest.first { $0.contains(start) })
+                    let reference = try #require(forest.tree(containing: start))
                     for end in tree.vertices() {
                         let path = try #require(tree.path(from: start, to: end))
                         #expect(path.vertices.first == start && path.vertices.last == end)
@@ -67,8 +73,8 @@ struct RootedForestTests {
                 }
             }
             accepted += 1
-            #expect(forest.count == Set(components).count)
-            for tree in forest {
+            #expect(forest.treeCount == Set(components).count)
+            for tree in forest.trees {
                 let members = ids.filter { components[$0] == components[tree.root] }
                 #expect(tree.root == members.first)
                 #expect(Set(tree.vertices()) == Set(members))
@@ -88,11 +94,11 @@ struct RootedForestTests {
             }.undirected()
             let selected = links.minimumSpanningForest(weight: .value)
             let forest = try #require(selected.rootedForest())
-            #expect(forest.map(\.vertexCount) == [3, 2, 1])
-            #expect(forest[0].parent(of: 1) == 0)
-            #expect(forest[0].parent(of: 2) == 1)
-            #expect(forest[2].isLeaf(5))
-            #expect(forest.flatMap { $0.edges() }.allSatisfy { selected.contains(edge: $0) })
+            #expect(forest.trees.map(\.vertexCount) == [3, 2, 1])
+            #expect(forest.parent(of: 1) == 0)
+            #expect(forest.parent(of: 2) == 1)
+            #expect(forest.isLeaf(5))
+            #expect(forest.edges().allSatisfy { selected.contains(edge: $0) })
         }
     #endif
 }

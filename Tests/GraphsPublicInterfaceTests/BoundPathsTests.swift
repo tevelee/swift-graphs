@@ -16,7 +16,11 @@ import Testing
     #expect(bound.distance(to: 2) == .finite(3))
     let tree = try #require(bound.tree())
     #expect(tree.vertexCount == 3 && tree.edgeCount == 2)
-    #expect(tree.edges().map { tree[$0] } == [first, second])
+    #expect(tree.root == 0 && tree.depth(of: 2) == 2)
+    #expect(tree.path(to: 2)?.edges == [first, second])
+    let copy = try #require(bound.makePredecessorGraph())
+    #expect(copy.edges().map { copy[$0] } == [first, second])
+    #expect(copy[2] == 3)
     let invalid = SingleSourceShortestPaths<Int, SimpleEdge<Int>, Int>(source: 0, distances: [0: .finite(0)], predecessors: [:], hasNegativeCycle: true)
     #expect(invalid.bound(to: g).tree() == nil)
 }

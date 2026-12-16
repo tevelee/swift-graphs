@@ -12,14 +12,14 @@ extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hasha
     /// - Complexity: Expected O(k) time and space for k supplied edges on directed
     ///   graphs and plain undirected views. Other undirected views can also
     ///   require a symmetry check and a scan of selected destinations' rows.
-    public func retainingEdges(_ edges: some Sequence<EdgeDescriptor>) -> FilteredGraphView<Self> {
+    public func retainingEdges(_ edges: some Sequence<EdgeDescriptor>) -> SelectedEdges<Self> {
         var captured: [EdgeDescriptor] = []
         var iterator = edges.makeIterator()
         while !hasRunOut, let edge = iterator.next() {
             captured.append(edge)
         }
         let selection = Set(membershipDescriptors(for: captured))
-        return filterEdges(where: selection.contains)
+        return SelectedEdges(filterEdges(where: selection.contains))
     }
 
     /// The edge-induced subgraph containing the selected edges and their endpoints.
@@ -31,7 +31,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hasha
     ///
     /// - Complexity: As for `retainingEdges(_:)`, plus a pass over the input to
     ///   collect endpoints. Consumes the supplied sequence once.
-    public func induced(byEdges edges: some Sequence<EdgeDescriptor>) -> InducedSubgraph<FilteredGraphView<Self>> {
+    public func induced(byEdges edges: some Sequence<EdgeDescriptor>) -> InducedSubgraph<SelectedEdges<Self>> {
         endpoints(of: edges, retaining: retainingEdges)
     }
 }
@@ -39,8 +39,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hasha
 extension IncidenceGraph where VertexDescriptor: Hashable {
     fileprivate func endpoints(
         of edges: some Sequence<EdgeDescriptor>,
-        retaining: ([EdgeDescriptor]) -> FilteredGraphView<Self>
-    ) -> InducedSubgraph<FilteredGraphView<Self>> {
+        retaining: ([EdgeDescriptor]) -> SelectedEdges<Self>
+    ) -> InducedSubgraph<SelectedEdges<Self>> {
         var endpoints = OrderedSet<VertexDescriptor>()
         var selected: [EdgeDescriptor] = []
         var iterator = edges.makeIterator()
@@ -59,7 +59,7 @@ extension UndirectedIncidenceGraph where VertexDescriptor: Hashable {
     /// let either orientation select an undirected edge even without hashable
     /// descriptors. On an asymmetric view, selection also matches the source.
     @_disfavoredOverload
-    public func retainingEdges(_ edges: some Sequence<EdgeDescriptor>) -> FilteredGraphView<Self> {
+    public func retainingEdges(_ edges: some Sequence<EdgeDescriptor>) -> SelectedEdges<Self> {
         let symmetric = exposesBothIncidences
         func key(for edge: EdgeDescriptor) -> SelectionKey<EdgeIdentity, VertexDescriptor> {
             SelectionKey(identity: edgeIdentity(of: edge), source: symmetric ? nil : source(of: edge))
@@ -69,13 +69,13 @@ extension UndirectedIncidenceGraph where VertexDescriptor: Hashable {
         while !hasRunOut, let edge = iterator.next() {
             keys.insert(key(for: edge))
         }
-        return filterEdges { keys.contains(key(for: $0)) }
+        return SelectedEdges(filterEdges { keys.contains(key(for: $0)) })
     }
 
     /// Retains selected edges and just their endpoints, ordered by first occurrence.
     /// Uses the same identity rules as `retainingEdges(_:)`.
     @_disfavoredOverload
-    public func induced(byEdges edges: some Sequence<EdgeDescriptor>) -> InducedSubgraph<FilteredGraphView<Self>> {
+    public func induced(byEdges edges: some Sequence<EdgeDescriptor>) -> InducedSubgraph<SelectedEdges<Self>> {
         endpoints(of: edges, retaining: retainingEdges)
     }
 }

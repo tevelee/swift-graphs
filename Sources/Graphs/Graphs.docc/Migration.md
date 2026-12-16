@@ -25,10 +25,14 @@ The direct road has the fewest hops. The cheapest route goes through B and costs
 | `T: Tree` when you only need one connected acyclic component | Keep `T: Tree` |
 | `T: Tree` for operations on children across one or more hierarchies | `T: RootedForest` |
 | `RootedTree<Base>` in a stored property or return type | `IndexedRootedTree<Base>` |
+| `paths.predecessorTree()` on a bound result | `paths.tree()` for an indexed rooted tree with equatable edge descriptors |
+| `paths.tree()` for a mutable keyed graph | `paths.makePredecessorGraph()` |
+| An array from `forest()`, `rootedForest()` or `dominatorForest(from:)` | Use the result's `trees` to iterate components or `tree(containing:)` to look one up |
 
-Calls that infer the result of `rooted(at:)`, `indexed()`, `searchTree(from:using:)`
-or `predecessorTree()` keep their spelling. See <doc:GraphConcepts> for the
-guarantees preserved by graph views.
+The result of `retainingEdges(_:)` is now ``SelectedEdges``. An explicit
+`InducedSubgraph<FilteredGraphView<Base>>` annotation for `induced(byEdges:)`
+becomes `InducedSubgraph<SelectedEdges<Base>>`. See <doc:GraphConcepts> for
+the guarantees preserved by graph views.
 
 ## Choose the spanning result
 

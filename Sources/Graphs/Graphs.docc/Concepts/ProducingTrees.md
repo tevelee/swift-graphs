@@ -36,7 +36,8 @@ road edges works on the edges of a branch. Keep the underlying topology stable.
 | --- | --- | --- |
 | A source and a search policy | `graph.searchTree(from: s, using: .bfs())` or `.dfs()` | Discovered vertices, including the frontier |
 | A weighted search | `graph.searchTree(from: s, using: .dijkstra(weight: .value))` | Settled vertices with a final parent, even under a budget |
-| A complete single-source result | `saved.bound(to: graph).predecessorTree()` | One chosen route to each reachable vertex |
+| Several starting vertices | `graph.searchForest(fromAnyOf: sources, using: .bfs())` | Settled vertices grouped by their winning origin |
+| A complete single-source result | `saved.bound(to: graph).tree()` | One chosen route to each reachable vertex |
 | A graph expected to be a tree | `graph.rooted(at: s)` | The whole graph, if valid with that root |
 | A graph expected to be a forest | `graph.rootedForest()` | One tree per component, including isolates |
 | A known hierarchy | `tree.indexed(throughDepth: 3)` | The first four levels |
@@ -150,13 +151,26 @@ The implementation consumes the visits once and requires no vertex list.
 A search that yields tentative visits or reopens settled vertices cannot rely
 on this contract.
 
+## Divide a network among stations
+
+`roads.searchForest(fromAnyOf: stations, using: .dijkstra(weight: .value))`
+runs one search and indexes the winning route to each settled vertex.
+Use `forest.tree(containing: stop)?.root` to find the station serving a stop,
+or iterate `forest.trees` to compare the number of stops served by each station.
+The search strategy breaks ties. A budget can leave some stations unsettled.
+
+A traversal rule that depends on the origin can send a route through a stop
+won by another station. There is no single parent for that stop that preserves
+both routes. The forest query returns `nil` in this case. Use
+`search(fromAnyOf:using:).settledPaths()` to query those routes individually.
+
 ## Reuse a shortest-path result
 
 ``BoundPaths`` offers two ways to inspect chosen predecessors.
 
-- `tree()` builds a mutable keyed graph with distances as vertex values and
+- `makePredecessorGraph()` builds a mutable keyed graph with distances as vertex values and
   the original edge descriptors as edge values.
-- `predecessorTree()` indexes the saved parents directly. It keeps original edge
+- `tree()` indexes the saved parents directly. It keeps original edge
   descriptors, orders siblings by the base vertex list and reads no adjacency
   rows to find routes. Query `distance(to:)` on the saved result for route cost.
 
@@ -210,11 +224,15 @@ Its DFS index finds each path in time proportional to its length. It also comput
 
 ## Orient each component
 
-Use `graph.rootedForest()` to get an array of rooted trees directly.
+Use `graph.rootedForest()` to index the whole hierarchy. Query `forest.heights()`
+or build one `forest.ancestorIndex()` for all roots. Vertices in separate trees
+have no common ancestor. Both ``IndexedForest`` and ``IndexedRootedForest``
+expose `trees` in component order and `tree(containing:)` for a single vertex.
+
 An undirected component takes its first listed vertex as root. To choose
 another root in a connected tree, call `rooted(at:)`. In a directed forest each
 component must already point away from one root. A cycle or a second parent
-invalidates the forest. An empty graph gives an empty array.
+invalidates the forest. An empty graph gives an empty forest.
 
 ## Find the stops every route requires
 

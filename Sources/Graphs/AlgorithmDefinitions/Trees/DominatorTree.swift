@@ -5,6 +5,9 @@
 /// that become unreachable when that vertex is removed, including the vertex itself.
 public typealias DominatorTree<Vertex: Hashable> = IndexedRootedTree<InlineGraph<Vertex, SimpleEdge<Vertex>>>
 
+/// The immediate dominator relationships across all reachable components.
+public typealias DominatorForest<Vertex: Hashable> = IndexedRootedForest<InlineGraph<Vertex, SimpleEdge<Vertex>>>
+
 /// A strategy for finding the immediate dominator of each reachable vertex.
 public protocol DominatorsAlgorithm<Graph>: AlgorithmObserving where Graph.VertexDescriptor: Hashable {
     /// The graph to analyze.
@@ -16,7 +19,7 @@ public protocol DominatorsAlgorithm<Graph>: AlgorithmObserving where Graph.Verte
         from entries: some Sequence<Graph.VertexDescriptor>,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> [DominatorTree<Graph.VertexDescriptor>]?
+    ) -> DominatorForest<Graph.VertexDescriptor>?
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
@@ -26,7 +29,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         from entry: VertexDescriptor,
         using algorithm: some DominatorsAlgorithm<Self>
     ) -> DominatorTree<VertexDescriptor>? {
-        dominatorForest(from: [entry], using: algorithm)?.first
+        dominatorForest(from: [entry], using: algorithm)?.trees.first
     }
 
     /// Finds dominance relationships across paths starting at any supplied entry.
@@ -34,7 +37,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     public func dominatorForest(
         from entries: some Sequence<VertexDescriptor>,
         using algorithm: some DominatorsAlgorithm<Self>
-    ) -> [DominatorTree<VertexDescriptor>]? {
+    ) -> DominatorForest<VertexDescriptor>? {
         algorithm.dominatorForest(from: entries, in: self, observation: nil)
     }
 
@@ -57,7 +60,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         /// entries can also be a root. Entries appear first, in first occurrence
         /// order. No entries produce an empty forest. Returns nil if interrupted.
         /// Supply valid entries and a finite reachable region.
-        public func dominatorForest(from entries: some Sequence<VertexDescriptor>) -> [DominatorTree<VertexDescriptor>]? {
+        public func dominatorForest(from entries: some Sequence<VertexDescriptor>) -> DominatorForest<VertexDescriptor>? {
             dominatorForest(from: entries, using: .iterative())
         }
     #endif
@@ -69,7 +72,7 @@ extension ObservedAlgorithm: DominatorsAlgorithm where Base: DominatorsAlgorithm
         from entries: some Sequence<Base.Graph.VertexDescriptor>,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> [DominatorTree<Base.Graph.VertexDescriptor>]? {
+    ) -> DominatorForest<Base.Graph.VertexDescriptor>? {
         base.dominatorForest(from: entries, in: graph, observation: combinedObservation(observation))
     }
 }

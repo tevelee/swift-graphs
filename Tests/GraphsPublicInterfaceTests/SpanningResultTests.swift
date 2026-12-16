@@ -110,7 +110,7 @@
                 #expect(componentCount(forest) == 2)
                 #expect(forest.totalWeight == 4 && forest.contains(vertex: 2))
                 #expect(forest.outDegree(of: 2) == 0)
-                #expect(forest.rootedForest()?.map(\.vertexCount) == [2, 1])
+                #expect(forest.rootedForest()?.trees.map(\.vertexCount) == [2, 1])
                 #expect(forest.path(from: 0, to: 2) == nil)
                 #expect(forest.path(from: 0, to: 1)?.edges.map { forest[$0] } == [4])
             }
