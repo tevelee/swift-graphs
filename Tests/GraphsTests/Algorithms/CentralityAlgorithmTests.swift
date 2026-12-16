@@ -497,6 +497,15 @@
             #expect(result.centrality(for: isolated) == 0.0)
         }
 
+        @Test func centralitiesKeepSeparateRowsAcrossComponents() {
+            typealias Roads = InlineGraph<String, SimpleEdge<String>>
+            let graph = Roads(edges: [("a", "b"), ("b", "c"), ("c", "a"), ("x", "y"), ("y", "x")])
+            let scores = graph.centrality(using: .betweenness(normalized: false))
+            #expect(scores.values == ["a": 1, "b": 1, "c": 1, "x": 0, "y": 0])
+            let closeness = graph.centrality(using: .closeness())
+            #expect(closeness.values == ["a": 0, "b": 0, "c": 0, "x": 0, "y": 0])
+        }
+
         @Test func centralitiesReportOnlyFirstDiscoveriesEvenWithTiedPaths() {
             typealias Roads = InlineGraph<Int, SimpleEdge<Int>>
             let graph = Roads(edges: [(0, 1), (0, 1), (0, 2), (1, 3), (2, 3), (3, 0), (3, 3)])
