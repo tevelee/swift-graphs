@@ -279,13 +279,7 @@ outgoing incidences once on symmetric undirected graphs.
 
 ### `AdjacencyGraph`: Direct Neighbor Access
 
-Get adjacent vertices without going through edges:
-
-```swift
-protocol AdjacencyGraph: Graph {
-    func adjacentVertices(of: VertexDescriptor) -> some Sequence<VertexDescriptor>
-}
-```
+Call `adjacentVertices(of:)` to read neighbors directly.
 
 The adjacency list and adjacency matrix report each neighbor once across both
 directions. An inline graph or directed graph family reports the destinations of
@@ -298,37 +292,16 @@ directions, with successors first. On a graph with a vertex list, `weakNeighborI
 indexes every vertex, including isolated vertices, in one scan. It orders neighbors by
 first encounter in the scan. Use the incidence sequences to count parallel edges.
 
-### `MutableGraph`: Dynamic Modification
+### Mutation and properties
 
-Add and remove vertices and edges:
+Use ``VertexMutableGraph`` to add or remove vertices, ``EdgeMutableGraph``
+to add or remove edges, and ``MutableGraph`` for both. Insertion can fail,
+so unwrap the returned edge before using it.
 
-```swift
-protocol MutableGraph: Graph {
-    mutating func addVertex() -> VertexDescriptor
-    mutating func addEdge(from: VertexDescriptor, to: VertexDescriptor) -> EdgeDescriptor?
-    mutating func remove(vertex: VertexDescriptor)
-    mutating func remove(edge: EdgeDescriptor)
-}
-```
-
-### `PropertyGraph`: Associated Data
-
-Attach data to vertices and edges:
-
-```swift
-protocol PropertyGraph: Graph {
-    associatedtype VertexProperties
-    associatedtype EdgeProperties
-}
-```
-
-**Use case:** Storing labels, weights, colors, etc.
-
-```swift
-// Access properties
-let name = graph[vertex].label
-let distance = graph[edge].weight
-```
+Read vertex and edge properties through the two subscripts of ``PropertyGraph``.
+If you only read one kind of property, require just ``VertexPropertyGraph`` or
+``EdgePropertyGraph``. See <doc:ProtocolOrientedDesign> for the corresponding
+write capabilities and <doc:PropertiesAndPropertyMaps> for examples.
 
 ### Bipartite graphs and matching
 

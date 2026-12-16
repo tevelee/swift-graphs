@@ -1,561 +1,104 @@
 # Architecture
 
-Explore the modular architecture that makes Swift Graphs flexible, extensible, and type-safe.
+Follow a graph operation from a call site to its strategy, storage and result.
 
 ## Overview
 
-Swift Graphs follows a **modular architecture** with clear separation of concerns between definitions and implementations. This design enables pluggability, testability, and extensibility through well-defined interfaces.
-
-## Architectural Components
-
-Swift Graphs separates **what** things are (protocols/definitions) from **how** they work (concrete implementations):
-
-### Graph Components
-
-**Definitions (Protocols):**
-- Define capabilities and interfaces
-- No implementation details
-
-**Implementations (Concrete Types):**
-- Provide actual data structures
-- Implement protocol requirements
-
-### Algorithm Components
-
-**Definitions (Algorithm Protocols):**
-- Define algorithm interfaces
-- Specify requirements
-
-**Implementations (Concrete Algorithms):**
-- Provide specific algorithm logic
-- Multiple implementations per interface
-
-### Cross-Cutting Concerns
-
-Two systems span all components:
-
-- **Storage Backends** - How vertices and edges are stored
-- **Property Systems** - How data is associated with graph elements
-
-## Graph Definitions (Protocols)
-
-**Location:** `Sources/Graphs/GraphDefinitions/`
-
-Core protocols that define graph capabilities:
-
-### Base Protocol
-
-```swift
-/// Foundation for all graphs
-protocol Graph {
-    associatedtype VertexDescriptor
-    associatedtype EdgeDescriptor
-}
-```
-
-**Purpose:** Define types, no operations yet.
-
-### Structural Protocols
-
-```swift
-/// Access outgoing edges
-protocol IncidenceGraph: Graph {
-    func outgoingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor>
-    func destination(of edge: EdgeDescriptor) -> VertexDescriptor?
-    func outDegree(of vertex: VertexDescriptor) -> Int
-}
-
-/// Access incoming and outgoing edges
-protocol BidirectionalGraph: IncidenceGraph {
-    func incomingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor>
-    func inDegree(of vertex: VertexDescriptor) -> Int
-}
-
-/// Enumerate all vertices
-protocol VertexListGraph: Graph {
-    func vertices() -> some Sequence<VertexDescriptor>
-    var vertexCount: Int { get }
-}
-
-/// Enumerate all edges
-protocol EdgeListGraph: Graph {
-    func edges() -> some Sequence<EdgeDescriptor>
-    var edgeCount: Int { get }
-}
-
-/// Direct neighbor access
-protocol AdjacencyGraph: Graph {
-    func adjacentVertices(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor>
-}
-```
-
-### Mutation Protocols
-
-```swift
-/// Add/remove vertices
-protocol VertexMutableGraph: Graph {
-    mutating func addVertex() -> VertexDescriptor
-    mutating func remove(vertex: VertexDescriptor)
-}
-
-/// Add/remove edges
-protocol EdgeMutableGraph: Graph {
-    mutating func addEdge(from: VertexDescriptor, to: VertexDescriptor) -> EdgeDescriptor?
-    mutating func remove(edge: EdgeDescriptor)
-}
-
-/// Full mutation capability
-protocol MutableGraph: VertexMutableGraph, EdgeMutableGraph {}
-```
-
-### Property Protocols
-
-```swift
-/// Associate data with vertices
-protocol VertexPropertyGraph: Graph {
-    associatedtype VertexProperties
-    subscript(vertex: VertexDescriptor) -> VertexProperties { get }
-}
-
-/// Associate data with edges
-protocol EdgePropertyGraph: Graph {
-    associatedtype EdgeProperties
-    subscript(edge: EdgeDescriptor) -> EdgeProperties { get }
-}
-
-/// Both vertex and edge properties
-protocol PropertyGraph: VertexPropertyGraph, EdgePropertyGraph {}
-```
-
-**Key insight:** Protocols are minimal - each adds exactly one capability.
-
-## Graph Implementations (Concrete Types)
-
-**Location:** `Sources/Graphs/GraphImplementations/`
-
-Concrete data structures implementing the protocols:
-
-### `AdjacencyList`
-
-For sparse graphs with properties, the ready-made alias uses these stores.
-
-```swift
-typealias AdjacencyList = StorageBackedAdjacencyList<
-    OrderedVertexStorage,
-    CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>>,
-    DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>,
-    DictionaryPropertyMap<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>
->
-
-struct StorageBackedAdjacencyList<VertexStore, EdgeStore, VertexPropertyStore, EdgePropertyStore>:
-    Graph,
-    IncidenceGraph,
-    BidirectionalGraph,
-    VertexListGraph,
-    EdgeListGraph,
-    AdjacencyGraph,
-    MutableGraph,
-    PropertyGraph
-{
-    // Storage adapters are implementation details. Graph operations and
-    // property subscripts form the public behavior-oriented interface.
-}
-```
-
-**Implements:** All major protocols  
-**Best for:** Sparse graphs (social networks, road maps)  
-**Complexity:** Space O(V+E), Edge lookup O(degree)
-
-Use ``AdjacencyList`` for the standard configuration. Reach for
-``StorageBackedAdjacencyList`` only when selecting custom storage adapters.
-
-### `AdjacencyMatrix`
-
-Dense graph representation:
-
-```swift
-struct AdjacencyMatrix:
-    Graph,
-    IncidenceGraph,
-    BidirectionalGraph,
-    VertexListGraph,
-    EdgeListGraph,
-    MutableGraph,
-    PropertyGraph
-{
-    // Matrix-based storage
-}
-```
-
-**Implements:** Most protocols  
-**Best for:** Dense graphs, fast edge lookup  
-**Complexity:** Space O(V²), Edge lookup O(1)
-
-### Specialized Implementations
-
-```swift
-/// Two-colored graphs
-struct BipartiteAdjacencyList: BipartiteGraph { ... }
-
-/// 2D spatial grids
-struct GridGraph: Graph, IncidenceGraph { ... }
-
-/// Computed on-demand
-struct LazyIncidenceGraph: Graph, IncidenceGraph { ... }
-
-/// Computed properties
-struct ComputedVertexPropertyGraph: PropertyGraph { ... }
-```
-
-**Design pattern:** Each implementation chooses which protocols to conform to based on its capabilities.
-
-## Algorithm Definitions (Algorithm Protocols)
-
-**Location:** `Sources/Graphs/AlgorithmDefinitions/`
-
-Protocols defining algorithm families:
-
-### Shortest Path Algorithms
-
-```swift
-protocol ShortestPathAlgorithm<Graph, Weight>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph
-    associatedtype Weight: AdditiveArithmetic & Comparable
-    associatedtype Event
-    
-    func shortestPath(
-        from source: Graph.VertexDescriptor,
-        to destination: Graph.VertexDescriptor,
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>?
-}
-```
-
-**Purpose:** Define interface for pathfinding algorithms
-
-### Traversal Algorithms
-
-```swift
-protocol TraversalAlgorithm<Graph>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph
-    associatedtype Event
-    
-    func traverse(
-        from source: Graph.VertexDescriptor,
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor>
-}
-```
-
-### Search Algorithms
-
-```swift
-protocol SearchAlgorithm<Graph>: AlgorithmObserving {
-    associatedtype Graph: IncidenceGraph
-    associatedtype SearchSequence: Sequence
-    associatedtype Event
-    
-    func search(
-        from source: Graph.VertexDescriptor,
-        in graph: Graph,
-        observation: AlgorithmObservation<Event>?
-    ) -> SearchSequence
-}
-```
-
-### Other Algorithm Families
-
-- `ColoringAlgorithm` - Vertex coloring strategies
-- `ConnectedComponentsAlgorithm` - Component detection
-- `MinimumSpanningTreeAlgorithm` - a single minimum spanning tree
-- `MinimumSpanningForestAlgorithm` - a minimum spanning tree for every component
-- `MaxFlowAlgorithm` - Flow computation
-- `MinimumCutAlgorithm` - Global minimum cut
-- `ArticulationPointsAlgorithm` - Cut vertices and bridge edges
-- `HamiltonianPathAlgorithm` - Hamiltonian paths/cycles
-- `EulerianPathAlgorithm` - Eulerian paths/cycles
-
-**Key insight:** Algorithm families share a common interface, implementations differ.
-
-## Algorithm Implementations (Concrete Algorithms)
-
-**Location:** `Sources/Graphs/AlgorithmImplementations/`
-
-Specific algorithm implementations:
-
-### Shortest Path Implementations
-
-```swift
-struct Dijkstra<Graph, Weight>: ShortestPathAlgorithm { ... }
-struct AStar<Graph, Weight>: ShortestPathAlgorithm { ... }
-struct BellmanFord<Graph, Weight>: ShortestPathAlgorithm { ... }
-struct SPFA<Graph, Weight>: SingleSourceShortestPathAlgorithm { ... }
-struct FloydWarshall<Graph, Weight>: ShortestPathAlgorithm { ... }
-```
-
-### Traversal Implementations
-
-```swift
-struct DepthFirstSearch<Graph>: TraversalAlgorithm { ... }
-struct BreadthFirstSearch<Graph>: TraversalAlgorithm { ... }
-struct BestFirstSearch<Graph>: SearchAlgorithm { ... }
-```
-
-### Component Detection
-
-```swift
-struct DFSConnectedComponents<Graph>: ConnectedComponentsAlgorithm { ... }
-struct UnionFindConnectedComponents<Graph>: ConnectedComponentsAlgorithm { ... }
-```
-
-### Minimum spanning strategies
-
-`Kruskal`, `Prim` and `Boruvka` conform to ``MinimumSpanningForestAlgorithm``,
-which refines ``MinimumSpanningTreeAlgorithm``. Calling `startingAt(_:)` on
-`Prim` produces a strategy for one component. The compiler checks that the
-strategy supplied to a forest query can span the whole graph.
-
-## Cross-Cutting Concern: Storage Backends
-
-Storage systems are pluggable:
-
-### Vertex Storage
-
-```swift
-protocol VertexStorage {
-    associatedtype Vertex
-    
-    mutating func addVertex() -> Vertex
-    func contains(vertex: Vertex) -> Bool
-    func vertices() -> some Sequence<Vertex>
-}
-```
-
-**Implementations:**
-- `OrderedVertexStorage` - Sequential integer IDs
-- `ArrayVertexStorage` - Array-based storage
-- Custom implementations possible
-
-### Edge Storage
-
-```swift
-protocol EdgeStorage {
-    associatedtype Vertex
-    associatedtype Edge
-    
-    mutating func addEdge(from: Vertex, to: Vertex) -> Edge
-    func outgoingEdges(of vertex: Vertex) -> some Sequence<Edge>
-    func destination(of edge: Edge) -> Vertex?
-}
-```
-
-**Implementations:**
-- `OrderedEdgeStorage` - ID-based edges
-- `CacheInOutEdges` - Caches incoming edges for bidirectional access
-- `BinaryEdgeStorage` - Left/right child for trees
-
-**Composition:** Storage types can wrap each other:
-
-```swift
-// Edge storage that caches incoming edges
-let edgeStore = OrderedEdgeStorage<Int>()
-    .cacheInOutEdges()  // Wrap with caching layer
-```
-
-## Cross-Cutting Concern: Property Systems
-
-Properties separate data from structure:
-
-### Property Maps
-
-```swift
-protocol PropertyMap {
-    associatedtype Key
-    associatedtype Value
-    
-    subscript(key: Key) -> Value { get }
-}
-
-protocol MutablePropertyMap: PropertyMap {
-    subscript(key: Key) -> Value { get set }
-}
-```
-
-**Implementation:**
-- `DictionaryPropertyMap` - Hash-based storage (default and only built-in)
-
-**For computed properties:**
-- `ComputedVertexPropertyGraph` / `ComputedEdgePropertyGraph` - Graph wrappers for on-demand computation
-
-### Property Values
-
-```swift
-struct VertexPropertyValues {
-    var label: String = ""
-    var x: Double = 0.0
-    var y: Double = 0.0
-    var color: Int = 0
-    // Extensible with custom properties
-}
-
-struct EdgePropertyValues {
-    var weight: Double = 0.0
-    var capacity: Double = 0.0
-    var label: String = ""
-    // Extensible with custom properties
-}
-```
-
-**Pattern:** Properties stored externally, accessed by descriptor.
-
-## Data Flow
-
-### Example: Finding Shortest Path
-
-```swift
-// 1. User creates graph (concrete implementation)
-var graph = AdjacencyList()
-let a = graph.addVertex()
-let b = graph.addVertex()
-graph.addEdge(from: a, to: b) { $0.weight = 5.0 }
-
-// 2. User calls algorithm method (protocol extension)
-let path = graph.shortestPath(
-    from: a,
-    to: b,
-    using: .dijkstra(weight: .nonnegative(.property(\.weight)))  // concrete algorithm
-)
-
-// 3. Protocol extension dispatches to algorithm
-extension IncidenceGraph where Self: EdgePropertyGraph {
-    func shortestPath<Algorithm: ShortestPathAlgorithm>(...) -> Path? {
-        algorithm.shortestPath(from:to:in:observation:)
-    }
-}
-
-// 4. Algorithm implementation executes
-struct Dijkstra: ShortestPathAlgorithm {
-    func shortestPath(...) -> Path? {
-        // Uses protocol operations from graph definitions:
-        for edge in graph.outgoingEdges(of: current) {
-            let neighbor = graph.destination(of: edge)
-            // ...
-        }
-    }
-}
-```
-
-**Flow:**
-1. User → Concrete graph
-2. Concrete graph → Protocol method
-3. Protocol method → Algorithm protocol
-4. Algorithm protocol → Concrete algorithm
-5. Concrete algorithm → Protocol operations
-
-## Benefits of This Architecture
-
-### 1. Separation of Concerns
-
-Each component has a single responsibility:
-- **Graph Definitions:** Define what operations exist
-- **Graph Implementations:** Implement storage and structure
-- **Algorithm Definitions:** Define algorithm interfaces
-- **Algorithm Implementations:** Implement algorithm logic
-
-### 2. Pluggability
-
-Swap components without changing others:
-
-```swift
-// Same algorithm, different graphs
-let sparse = AdjacencyList()
-let dense = AdjacencyMatrix()
-
-sparse.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))  // Works
-dense.shortestPath(from: c, to: d, using: .dijkstra(weight: .nonnegative(.property(\.weight))))   // Also works
-
-// Same graph, different algorithms
-graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
-graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))
-graph.shortestPath(from: a, to: b, using: .aStar(weight: .nonnegative(.property(\.weight)), heuristic: .uniform(0)))
-```
-
-### 3. Extensibility
-
-Add new components without modifying existing code:
-
-```swift
-// Add custom graph implementation
-struct MyCustomGraph: IncidenceGraph, VertexListGraph {
-    // Works with ALL existing algorithms automatically!
-}
-
-// Add custom algorithm
-struct MyCustomAlgorithm: ShortestPathAlgorithm {
-    // Works with ALL existing graphs automatically!
-}
-```
-
-### 4. Testability
-
-Mock any component:
-
-```swift
-// Mock graph for testing algorithms
-struct TestGraph: IncidenceGraph {
-    var edges: [Int: [Int]]
-}
-
-// Mock algorithm for testing graph operations
-struct TestAlgorithm: TraversalAlgorithm {
-    var capturedCalls: [String] = []
-}
-```
-
-### 5. Type Safety
-
-Compiler enforces compatibility:
-
-```swift
-// ✅ Valid: Graph implements required protocols
-graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .unit))
-
-// ❌ Compile error: Graph doesn't implement IncidenceGraph
-minimalistGraph.shortestPath(...)  // Error!
-```
-
-## Design Patterns in Action
-
-### Strategy Pattern (Algorithms)
-
-Choose algorithm at runtime:
-
-```swift
-let path = hasNegativeWeights
-    ? graph.shortestPath(from: a, to: b, using: .bellmanFord(weight: .property(\.weight)))
-    : graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .nonnegative(.property(\.weight))))
-```
-
-### Adapter Pattern (Storage)
-
-Wrap storage to add capabilities:
-
-```swift
-let storage = BasicEdgeStorage()
-    .cacheInOutEdges()     // Add incoming edge cache
-    .addParallelStorage()  // Add thread-safe wrapper
-```
-
-### Decorator Pattern (Properties)
-
-Compose property maps:
-
-```swift
-let properties = DictionaryPropertyMap<Int, Properties>()
-    .withComputed(\.customMetric) { /* compute */ }
-```
+The direct train to the airport makes one trip in 45 minutes. Changing at
+Junction takes 25 minutes. The same outgoing edges answer both questions.
+
+@Snippet(path: "Graphs/Snippets/FastestTrip")
+
+The first call chooses breadth-first search to minimize the number of edges.
+The second chooses Dijkstra and reads travel times from stored edge values.
+It consumes visits until the airport settles. The graph supplies incidences
+for both strategies.
+
+## Where to extend the library
+
+| If you want to change… | Start with… | Example |
+| --- | --- | --- |
+| How to read your data | A capability in `GraphDefinitions` | Implement ``IncidenceGraph`` to generate legal moves |
+| Which graph every strategy sees | A view in `GraphImplementations/Views` | Filter closed roads once before planning several routes |
+| How the adjacency list stores data | A store in `GraphImplementations/Storage` | Cache incoming and outgoing rows with ``CacheInOutEdges`` |
+| Which values a query reads or writes | A ``CostDefinition`` or ``PropertyMap`` | Read fares from a table or write distances into an array |
+| Which answer an operation returns | An operation in `AlgorithmDefinitions` | Ask for a single distance, a path or a search tree |
+| How to compute the answer | A strategy in `AlgorithmImplementations` | Choose Tarjan for a graph without incoming edges |
+| What to record during execution | An ``AlgorithmObservation`` | Record examined vertices or successful edge relaxations |
+
+For a custom representation, start with <doc:ProtocolOrientedDesign>.
+For a strategy that works with existing representations, see
+<doc:AddingAnAlgorithm>. A derived query such as condensation can reuse a
+strongly connected components strategy directly.
+
+## Algorithm definitions and implementations
+
+The operation determines the strategy protocol. The graph and strategy agree
+on one concrete graph type, including its views. A strategy receives the
+graph at the call site. A configured strategy can run on another value of
+that type. A running search or saved result belongs to a particular input.
+
+| Question | Strategy protocol | Built-in examples |
+| --- | --- | --- |
+| Which vertices and edges did the traversal visit? | ``TraversalAlgorithm`` | Breadth-first, depth-first and best-first traversal |
+| Which visit comes next? | ``SearchAlgorithm`` | BFS, DFS, Dijkstra and A* |
+| Which route reaches the goal? | ``ShortestPathAlgorithm`` | BFS, Dijkstra, A* and Bellman–Ford |
+| How far is a matching goal? | ``ShortestDistanceAlgorithm`` | BFS, Dijkstra and A* |
+| How far is each reachable vertex? | ``ShortestDistancesAlgorithm`` | BFS, Dijkstra, Dial and the topological distance pass |
+| Which routes can I reconstruct later? | ``SingleSourceShortestPathAlgorithm`` | BFS, Dijkstra, Bellman–Ford and SPFA |
+| Which starting point wins each destination? | ``MultiSourceSearchAlgorithm`` | BFS, Dijkstra, uniform-cost search, Dial and 0–1 BFS |
+| Which tasks can reach one another? | ``StronglyConnectedComponentsAlgorithm`` | Tarjan and Kosaraju |
+| Which pairs can I choose without sharing a vertex? | ``MatchingAlgorithm`` or ``GeneralMatchingAlgorithm`` | Hopcroft–Karp on a bipartition or Edmonds' blossom on a general graph |
+
+The spelling `.dijkstra(weight:)` selects a ``DijkstraSearch`` strategy.
+Its lazy search produces an observed ``Dijkstra`` sequence. A point query
+needs outgoing incidences and hashable vertices. Saving a full source row
+additionally requires a vertex list. The edge cost type supplies the
+accumulated distance type through ``NonnegativeWeight``. A
+``ShortestPathAlgorithm`` can also return a path without exposing a cost.
+
+### Refining a family
+
+Some capabilities imply another operation. A
+``ShortestPathUntilAlgorithm`` can use equality with a destination as its
+goal predicate when vertices are equatable. A
+``MinimumSpanningForestAlgorithm`` can return a spanning tree when its
+forest has exactly one component. Kruskal, Prim and Borůvka all support
+the forest query. Calling `startingAt(_:)` on Prim restricts it to the
+chosen component, so that strategy only answers a tree query.
+
+Other capabilities are independent. A lazy search may yield tentative
+distances. Only a ``SettledSearch`` promises final distances with predecessors
+settled before their children. A multi-source strategy uses one frontier
+to decide the winning origin. See <doc:ProducingTrees> for the distinction
+between a discovered vertex and a settled one.
+
+### Wrapping a strategy
+
+Use `observing` to attach handlers in order. ``ObservedAlgorithm`` conditionally
+conforms to the operation protocols of its base. Configure strategy-specific
+options first. Each iterator starts a fresh search. Use `settledPaths()` when
+several lookups should resume the same search.
+
+@Snippet(path: "Graphs/Snippets/NearestStations")
+
+See <doc:AlgorithmInterfaces> for adapters such as `distancesOnly()` and
+`allPairs()`, <doc:ObservingAlgorithms> for event timing, and
+<doc:ReusingResults> for completion and invalidation rules.
+
+## Storage and properties
+
+``AdjacencyList`` selects ordered vertex storage, cached ordered edge storage
+and dictionary-backed property maps. Use ``StorageBackedAdjacencyList`` to
+choose a different store. A store can provide different sequence types for
+all edges, incoming edges and outgoing edges. See <doc:ChoosingStorageBackend>
+for the tradeoffs between ordered, CSR, COO and binary storage.
+
+Use a graph property when a value belongs to the graph, a computed property
+when it can be derived at read time, or a caller-owned map for working data.
+A graph view can change the edge descriptor. Use `costFromBase(_:)` on views
+that adapt a cost defined on their base graph. See
+<doc:PropertiesAndPropertyMaps>.
 
 ## Modular Builds with SPM Traits
 
@@ -576,7 +119,7 @@ Starting with Swift 6.2, Swift Graphs supports **SPM traits** for modular compil
 | **Generation** | Random graph generators | No |
 | **Serialization** | DOT, GraphML, JSON | No |
 | **GridGraph** | 2D grid-based graphs | No |
-| **BipartiteGraph** | Two-partitioned graphs | No |
+| **BipartiteGraph** | Mutable bipartite adjacency list | No |
 | **SpecializedStorage** | CSR, COO, Binary storage backends | No |
 | **GraphFamilies** | Complete, complete bipartite, cycle, path, star, wheel, ladder, hypercube and Petersen graphs | No |
 | **Full** | All of the above | No |
@@ -607,54 +150,6 @@ The messages come from stand-ins in `Sources/Graphs/DisabledTraits`. A new strat
 ### Backward Compatibility
 
 Graph operations for Analysis, Optimization and Advanced require their trait even when the caller provides the algorithm. You can still implement the strategy protocols and call their methods directly. See <doc:Migration> for examples. Earlier Swift manifests include all features.
-
-## Directory Structure
-
-```
-Sources/Graphs/
-├── GraphDefinitions/           # Layer 1
-│   ├── Graph.swift
-│   ├── IncidenceGraph.swift
-│   ├── BidirectionalGraph.swift
-│   ├── PropertyGraph.swift
-│   └── ...
-├── GraphImplementations/       # Layer 2
-│   ├── AdjacencyList.swift
-│   ├── AdjacencyMatrix.swift
-│   ├── GridGraph.swift
-│   ├── Views/                  # Wrappers and products
-│   └── Storage/
-│       ├── OrderedVertexStorage.swift
-│       └── OrderedEdgeStorage.swift
-├── AlgorithmDefinitions/       # Layer 3
-│   ├── ShortestPath.swift
-│   ├── Traversal.swift
-│   ├── Coloring.swift
-│   ├── Condensation.swift
-│   └── Utils/
-│       ├── AlgorithmObservation.swift
-│       ├── Cost.swift
-│       └── CostDefinition.swift
-└── AlgorithmImplementations/   # Layer 4
-    ├── ShortestPath/
-    │   ├── Dijkstra.swift
-    │   ├── AStar.swift
-    │   └── BellmanFord.swift
-    ├── ShortestPathsForAllPairs/
-    ├── Orbit/
-    ├── Traversal/
-    │   ├── BreadthFirstSearch.swift
-    │   └── DepthFirstSearch.swift
-    └── ...
-```
-
-## Next Steps
-
-Now that you understand the architecture:
-
-- Learn about <doc:PluggableArchitecture> - How to swap components
-- Explore <doc:AlgorithmInterfaces> - Creating custom algorithms
-- Read <doc:PropertiesAndPropertyMaps> - Property system details
 
 ## See Also
 
