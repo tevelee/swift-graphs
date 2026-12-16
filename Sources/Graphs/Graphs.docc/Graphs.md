@@ -185,6 +185,9 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - <doc:ProducingTrees>
 - <doc:RootedTrees>
 - ``SearchTreeAlgorithm``
+- ``DominatorTree``
+- ``DominatorsAlgorithm``
+- ``IterativeDominators``
 - ``IndexedRootedTree``
 - ``AncestorIndex``
 
