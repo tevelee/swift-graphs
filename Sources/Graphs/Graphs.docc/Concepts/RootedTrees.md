@@ -218,6 +218,25 @@ distances to the common ancestor. A directed path query on the tree
 follows only child edges, so a sibling can have a finite separation
 even when no directed route exists.
 
+## Measure a route between branches
+
+In the cable network above, the path from D to F runs through B and E.
+To find a junction at a given step, use `vertex(at:from:to:)` on the
+ancestor index. If you also need the cable length, build a ``PathSumIndex``
+and reuse its ancestor tables for both questions.
+
+```swift
+let cables = tree.pathSumIndex(using: tree.edgeMap { tree[$0] as Int })
+let length = cables.sum(from: "D", to: "F")                     // 12
+let second = cables.ancestors.vertex(at: 2, from: "D", to: "F") // E
+```
+
+The index reads every edge value once and stores the length from the root
+to each vertex. Subtracting the length to B from each endpoint's total
+leaves the two branches, D to B and B to F. Each cable has the same length
+in both directions. Rebuild if a cable length changes. Both queries return
+nil across components, and a step outside the path also returns nil.
+
 ## Keep left and right positions
 
 A ``BinaryTree`` combines ``RootedTree`` and ``BinaryIncidenceGraph``. For
@@ -285,7 +304,7 @@ print(values[1]!)  // 1 + 0 - 2 = -1
 | One lowest common ancestor | O(h + 1) | O(1) |
 | All distance sums, heights, undirected eccentricities or a fold for all roots | O(V) | O(V) |
 | Prepare binary lifting | O(V log(h + 2)) | O(V log(h + 2)) |
-| Jump, distance or common ancestor with the index | O(log(h + 2)) | O(1) |
+| Jump, distance, common ancestor, path position or path sum with the index | O(log(h + 2)) | O(1) |
 
 Here h is the tree height. Bounds assume expected constant-time hashing,
 constant-time callbacks and endpoint lookups, and linear row generation.
