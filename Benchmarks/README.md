@@ -196,13 +196,25 @@ Each benchmark inherits a 10% relative threshold on median wall time.
 CI collects wall time, CPU time, allocation count, peak resident memory and
 throughput on both revisions. Only shared names with a median **more than
 10% slower** trigger a repeat. The repeat measures head first, then base.
-The summary lists up to 15 slowdowns, prioritizing those over the threshold
-both times. This is an advisory signal on shared runners. A failed build,
-missing results or incomplete repeat fails the job.
+The summary counts both directions on the first pass. Each shared case has
+equal weight in the median change and median absolute change. Allocation
+counts are compared separately and missing counts are marked unavailable.
+
+The table lists up to 15 cases that crossed the threshold twice. It puts a
+case first when the head’s 25th percentile exceeds the base’s 75th percentile
+by more than 10% on both passes, with at least four observations in each run.
+This conservative check helps prioritize follow-up on shared runners. A
+real slowdown can still appear in the medians alone. Confirm suspected
+regressions on a quiet machine. A failed build, missing wall-time quartiles
+or incomplete repeat fails the job.
 
 Download `benchmark-results` from the workflow for each run's native JSON
 baseline, CSV percentiles, revision IDs and `report.json` with all wall-clock
-medians in nanoseconds. Compare like-for-like runs before attributing a
+medians in nanoseconds. The report retains the initial and repeated slowdowns
+(`flagged` and `reproduced`), the subset passing the quartile check
+(`separated`), first-pass speedups beyond 10% (`faster`) and changed median
+allocation counts as base/head pairs (`allocation_changes`).
+Compare like-for-like runs before attributing a
 change to the library. GitHub comments link to the full artifact.
 
 Run the reporter tests with `python3 -B -m unittest discover -s .github/benchmarks`.

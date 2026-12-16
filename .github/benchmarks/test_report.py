@@ -1,37 +1,81 @@
 import io
 import unittest
 
-from report import compare, medians, summary, validate_baseline
+from report import Sample, compare, read_samples, summary, validate_baseline
+
+
+def samples(values):
+    return {name: Sample(value, value, value, 10, 0) for name, value in values.items()}
 
 
 class BenchmarkReportTests(unittest.TestCase):
     def test_reads_raw_nanoseconds_and_quoted_names(self):
-        csv = """#datatype tag,tag,tag,double,double
-test,metric,unit,percentile,value
-"Build/n=10,d=8",Time(wallclock),ns,50.0,1234
-"Build/n=10,d=8",Time(wallclock),ns,90.0,2345
-"Build/n=10,d=8",MallocCountTotal,,50.0,99
+        csv = """#datatype tag,tag,tag,double,double,long
+test,metric,unit,percentile,value,iterations
+"Build/n=10,d=8",Time(wallclock),ns,25.0,1100,12
+"Build/n=10,d=8",Time(wallclock),ns,50.0,1234,12
+"Build/n=10,d=8",Time(wallclock),ns,75.0,2345,12
+"Build/n=10,d=8",Malloc(total),K,50.0,9900,12
 """
-        self.assertEqual(medians(io.StringIO(csv)), {"Build/n=10,d=8": 1234})
+        self.assertEqual(read_samples(io.StringIO(csv)), {"Build/n=10,d=8": Sample(1100, 1234, 2345, 12, 9900)})
+
+    def test_missing_malloc_metrics_are_reported_as_unavailable(self):
+        csv = "test,metric,unit,percentile,value,iterations\n" + "".join(
+            f"BFS,Time(wallclock),ns,{p},100,10\n" for p in (25, 50, 75))
+        head = read_samples(io.StringIO(csv))
+        result = compare(samples({"BFS": 100}), head, None)
+        self.assertIn("0 unchanged, 1 unavailable", summary(result))
 
     def test_rejects_empty_partial_or_ambiguous_measurements(self):
-        header = "test,metric,unit,percentile,value\n"
-        row = "BFS,Time(wallclock),ns,50.0,100\n"
-        for data in ("", row * 2, row.replace("100", "0"), row.replace("ns", "ms"),
-                     row + "DFS,Time(wallclock),ns,90.0,120\n"):
+        header = "test,metric,unit,percentile,value,iterations\n"
+        row = "BFS,Time(wallclock),ns,50.0,100,10\n"
+        valid = row + row.replace("50.0", "25.0") + row.replace("50.0", "75.0") + "BFS,Malloc(total),,50.0,0,10\n"
+        for data in ("", valid + row, valid.replace("100", "0"), valid.replace("ns", "ms"),
+                     valid.replace("75.0", "90.0"), valid.replace("25.0,100", "25.0,101"),
+                     valid + "DFS,Time(wallclock),ns,90.0,120,10\n"):
             with self.subTest(data=data), self.assertRaises(ValueError):
-                medians(io.StringIO(header + data))
+                read_samples(io.StringIO(header + data))
         with self.assertRaises(ValueError):
-            compare({"A": 1}, {"B": 1}, None)
+            compare(samples({"A": 1}), samples({"B": 1}), None)
+
+    def test_noisy_repeated_dijkstra_from_pr_73_stays_visible(self):
+        name = "Snapshots/Dijkstra/stream-1000"
+        base = {name: Sample(835583, 859135, 893951, 15, 494)}
+        head = {name: Sample(943103, 1099775, 1425407, 15, 494)}
+        again = {"base": Sample(808447, 814591, 831487, 15, 494),
+                 "head": Sample(1032703, 1098751, 1222655, 15, 494)}
+        result = compare(base, head, lambda side, _: {name: again[side]})
+        self.assertEqual(result["reproduced"], [name])
+        self.assertEqual(result["separated"], [])
+        self.assertIn(name, summary(result))
+        self.assertIn("0 of 1", summary(result))
+
+    def test_requires_separation_in_both_passes_and_enough_observations(self):
+        base = samples({"clear": 100, "boundary": 100, "short": 100})
+        head = samples({name: 120 for name in base})
+        again = dict(head, boundary=Sample(110, 120, 130, 10, 0), short=Sample(120, 120, 120, 2, 0))
+        result = compare(base, head, lambda side, _: base if side == "base" else again)
+        self.assertEqual(result["separated"], ["clear"])
+        self.assertEqual(len(result["reproduced"]), 3)
+
+    def test_direction_and_allocation_summary_uses_shared_cases_only(self):
+        base = samples({"faster": 100, "same": 100, "removed": 5})
+        head = {"faster": Sample(80, 80, 80, 20, 2), **samples({"same": 90, "new": 100})}
+        result = compare(base, head, None)
+        self.assertEqual(result["faster"], ["faster"])
+        self.assertEqual(result["allocation_changes"], {"faster": [0, 2]})
+        body = summary(result)
+        for text in ("1 faster", "-15.0%", "15.0%", "1 increased"):
+            self.assertIn(text, body)
 
     def test_repeats_only_strict_regressions_head_first(self):
         calls = []
         def repeat(side, cases):
             calls.append((side, cases))
-            return {"A+": 100, "B": 100} if side == "base" else {"A+": 120, "B": 99}
+            return samples({"A+": 100, "B": 100} if side == "base" else {"A+": 120, "B": 99})
 
-        result = compare({"A+": 100, "B": 100, "boundary": 100, "removed": 1},
-                         {"A+": 111, "B": 130, "boundary": 110, "new": 1}, repeat)
+        result = compare(samples({"A+": 100, "B": 100, "boundary": 100, "removed": 1}),
+                         samples({"A+": 111, "B": 130, "boundary": 110, "new": 1}), repeat)
         self.assertEqual(calls, [("head", ["A+", "B"]), ("base", ["A+", "B"])])
         self.assertEqual(result["reproduced"], ["A+"])
         self.assertEqual(result["added"], ["new"])
@@ -50,17 +94,18 @@ test,metric,unit,percentile,value
             validate_baseline(data, {"DFS": 100}, check_threshold=True)
 
     def test_improvements_and_small_slowdowns_need_no_repeat(self):
-        result = compare({"A": 100, "B": 100}, {"A": 50, "B": 109}, None)
+        result = compare(samples({"A": 100, "B": 100}), samples({"A": 50, "B": 109}), None)
         self.assertEqual(result["flagged"], [])
         self.assertIn("No slowdowns", summary(result))
 
     def test_incomplete_repeat_fails(self):
         with self.assertRaises(ValueError):
-            compare({"A": 100}, {"A": 111}, lambda *_: {"wrong": 100})
+            compare(samples({"A": 100}), samples({"A": 111}), lambda *_: samples({"wrong": 100}))
 
     def test_large_report_keeps_all_results_and_summarizes_slowest_first(self):
         base = {str(i): 100 for i in range(120)}
         head = {name: 111 + int(name) for name in base}
+        base, head = samples(base), samples(head)
         result = compare(base, head, lambda side, _: base if side == "base" else head)
         self.assertEqual(len(result["reproduced"]), 120)
         self.assertIn("`119`", summary(result))
