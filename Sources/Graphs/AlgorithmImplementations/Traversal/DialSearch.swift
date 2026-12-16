@@ -47,6 +47,15 @@
             }
 
             public mutating func next() -> Visit? {
+                advance(expandingGoal: true, matching: { _ in true })
+            }
+
+            // Observers see a complete visit before the goal predicate runs.
+            mutating func firstGoal(_ matches: (G.VertexDescriptor) -> Bool) -> Visit? {
+                advance(expandingGoal: observation != nil, matching: matches)
+            }
+
+            private mutating func advance(expandingGoal: Bool, matching matches: (G.VertexDescriptor) -> Bool) -> Visit? {
                 let graph = search.searchedGraph
                 let weight = search.strategy.weight
                 guard
@@ -55,6 +64,8 @@
                         distances: &costs,
                         weight: { weight.costToExplore($0, graph) },
                         observation: observation,
+                        expandingGoal: expandingGoal,
+                        matching: matches,
                         predecessor: { from, next, edge in
                             predecessors[next] = edge
                             if let origin = origins?[from] { origins?[next] = origin }
@@ -92,7 +103,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Int? {
-            search(from: source, in: graph, observation: observation).first { isGoal($0.currentVertex) }?.settledDistance
+            var iterator = search(from: source, in: graph, observation: observation).makeIterator()
+            return iterator.firstGoal(isGoal)?.settledDistance
         }
 
         /// Reconstructs a path to the nearest matching vertex.
@@ -103,12 +115,8 @@
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             var iterator = search(from: source, in: graph, observation: observation).makeIterator()
-            while let visit = iterator.next() {
-                if condition(visit.currentVertex) {
-                    return Path(from: source, to: visit.currentVertex, in: graph, limit: iterator.predecessors.count + 1) { iterator.predecessors[$0] }
-                }
-            }
-            return nil
+            guard let visit = iterator.firstGoal(condition) else { return nil }
+            return Path(from: source, to: visit.currentVertex, in: graph, limit: iterator.predecessors.count + 1) { iterator.predecessors[$0] }
         }
     }
 
