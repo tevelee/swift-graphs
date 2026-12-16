@@ -77,12 +77,12 @@ and check any client extensions with overlapping names.
    runs the [client checks](check-public-api) with default traits disabled.
    Multi-source BFS must compile. Dijkstra, uniform-cost, Dial and 0–1 BFS
    must each report that the Pathfinding trait is required.
-3. **Extend the existing graph laws to composed views.** Start with
-   [subgraph laws](../Tests/GraphsPublicInterfaceTests/SubgraphLawTests.swift).
-   Generate short combinations of selection, reversal, computed properties
-   and memoization over loops, parallel edges and isolates. Compare endpoints,
-   multiplicity, partition membership and degree with an independent edge
-   table. Keep negative examples for transformations that lose a guarantee.
+3. **Composed views.** [View laws](../Tests/GraphsPublicInterfaceTests/ComposedViewLawTests.swift)
+   exercise 512 combinations of vertex and edge selections in three orders.
+   An independent endpoint table checks identity, multiplicity, degree and
+   computed sources across reversal. Declared partitions retain isolates.
+   [Negative clients](check-public-api) reject rooted-tree assumptions after
+   vertex filtering and reversal.
 4. **Review strategy factories from the call site.** Compile one generic
    client per family before consolidating overlapping factories. Start with
    the shared search and distance factories and their unavailable declarations.

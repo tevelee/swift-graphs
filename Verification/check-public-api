@@ -59,6 +59,19 @@ _ = routes.withVertices([0, 1]).bipartition(using: .bfs())
     '_ = routes.isBipartite(using: .bfs())' \
     '_ = routes.bipartition(using: .bfs())'
 
+# Selection can remove the root. Reversal can give a vertex multiple parents.
+check_client '
+import Graphs
+let tree = InlineGraph(edges: [(0, 1), (0, 2)]).rooted(at: 0)!
+func needsRoot<T: RootedTree>(_ tree: T) {}
+' '
+needsRoot(tree)
+_ = tree.filterVertices { $0 != 0 }.vertices()
+_ = tree.reversed().vertices()
+' \
+    'needsRoot(tree.filterVertices { $0 != 0 })' \
+    'needsRoot(tree.reversed())'
+
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
 import Graphs
