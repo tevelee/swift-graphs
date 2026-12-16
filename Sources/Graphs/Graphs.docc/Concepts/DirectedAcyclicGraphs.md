@@ -34,8 +34,8 @@ costs or find the vertices that every longest path passes through.
 | An existing sort strategy | `acyclicView(using:)` | The same validation for an order produced by your strategy |
 | A graph known to have no directed cycles | `DirectedAcyclicGraph` | Acyclicity with outgoing edges |
 | A finite graph with a reusable order | `TopologicallyOrderedGraph` | All vertices and a complete order you can traverse in either direction |
-| A hierarchy with one path from its root to each vertex | `Tree` | The root and its descendant relationships |
-| A hierarchy with direct upward navigation | `Tree & BidirectionalGraph` | Incoming edges and `parent(of:)` |
+| A hierarchy with one path from its root to each vertex | `RootedTree` | The root and its descendant relationships |
+| A hierarchy with direct upward navigation | `RootedForest & BidirectionalGraph` | Incoming edges and `parent(of:)` |
 
 The protocols and the strategy-taking overload are available in Core. The
 convenience overload uses Kahn's algorithm from Connectivity. A failed
@@ -51,7 +51,7 @@ enumeration and edge payloads.
 
 ## Navigate a tree from its root
 
-Every ``Tree`` is a ``DirectedAcyclicGraph``. Follow `children(of:)` from the
+Every ``RootedTree`` is a ``DirectedAcyclicGraph``. Follow `children(of:)` from the
 root to explore a branch. Each child has a unique parent, so two branches
 cannot meet again. The hierarchy can grow indefinitely. A traversal of
 an unbounded tree needs a stopping condition.
@@ -123,7 +123,7 @@ At the root, they differ.
 | Multiple children | false | false |
 
 ```swift
-func height<T: Tree & TopologicallyOrderedGraph>(of tree: T) -> Int where T.VertexDescriptor: Hashable {
+func height<T: RootedTree & TopologicallyOrderedGraph>(of tree: T) -> Int where T.VertexDescriptor: Hashable {
     var heights: [T.VertexDescriptor: Int] = [:]
     for v in tree.topologicalOrder.reversed() {
         heights[v] = tree.children(of: v).reduce(0) { height, child in
@@ -137,7 +137,7 @@ func height<T: Tree & TopologicallyOrderedGraph>(of tree: T) -> Int where T.Vert
 This algorithm needs a reusable order and only outgoing edges.
 Reversing the graph itself requires incoming edges. The same distinction
 applies to upward navigation. A generic function that calls `parent(of:)`
-requires `T: Tree & BidirectionalGraph`. It reads the first incoming edge,
+requires `T: RootedForest & BidirectionalGraph`. It reads the first incoming edge,
 which is absent at the root. A forward-only tree can record parents during
 a downward traversal when a particular query needs them.
 

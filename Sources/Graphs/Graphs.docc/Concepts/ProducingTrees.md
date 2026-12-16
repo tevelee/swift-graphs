@@ -25,7 +25,7 @@ Pathfinding for Dijkstra and Optimization for the minimum spanning tree.
 
 @Snippet(path: "Graphs/Snippets/ThreeTrees")
 
-The results are all instances of ``RootedTree``. Each has a root, a parent edge
+The results are all instances of ``IndexedRootedTree``. Each has a root, a parent edge
 for every other vertex, and a preorder in which a whole branch is contiguous.
 The tree keeps the original descriptors, so a cost or property map keyed by
 road edges works on the edges of a branch. Keep the underlying topology stable.
