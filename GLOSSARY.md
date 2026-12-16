@@ -119,7 +119,7 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Reachable set**. The **vertices** accessible from a source by following allowed outgoing **edges**, including the source itself. With several sources, the result is the union of their reachable sets.
 
-**Search tree**. A **rooted tree** with one chosen parent edge per discovered non-root vertex. It can include frontier vertices that a search has yet to expand.
+**Search tree**. A **rooted tree** with one chosen parent edge per included non-root vertex. Breadth-first search keeps its discovered frontier. Weighted searches such as Dijkstra keep only settled vertices.
 
 **Predecessor tree**. The chosen **paths** from one source to reachable vertices. A single-source shortest-path result chooses one incoming edge per reachable non-root vertex even when other routes tie.
 

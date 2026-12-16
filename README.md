@@ -560,6 +560,8 @@ let routes = roads.searchTree(from: "S", using: .bfs())
 let branch = routes?.subtree(rootedAt: "A")
 ```
 
+For weighted routes, `roads.searchTree(from: "S", using: .dijkstra(weight: .value))` keeps the final incoming edge of each settled vertex. [Compare expansion and cost limits](Snippets/SettledTree.swift) with `swift run SettledTree`.
+
 [Explore a lazy tree](Snippets/LazyHierarchy.swift) with `swift run LazyHierarchy`. Supply a root and a child function, then limit breadth-first search to seven discoveries.
 For repeated subtree and ancestor queries, index just the levels you need.
 
