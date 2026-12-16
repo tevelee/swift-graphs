@@ -41,7 +41,9 @@ The uncached store scans all live edges for either incidence direction.
 
 ### CSREdgeStorage
 
-Compressed sparse row storage groups outgoing edges by source in a flat array with row offsets.
+Compressed sparse row storage groups outgoing edges by source in blocks of rows.
+Each block has a flat array of edge identifiers and its own row offsets.
+Inserting or removing an edge shifts only the remaining entries in its block.
 It also maintains incoming buckets. Each direction builds its result from the corresponding row or bucket in time proportional to its degree.
 
 **Use when:**

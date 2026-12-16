@@ -19,6 +19,33 @@
             #expect(Array(g.incomingEdges(of: w)) == [uw])
         }
 
+        @Test func csrEditsPreserveOrderAndSnapshotsAcrossRowBoundaries() {
+            var store = CSREdgeStorage<Int>()
+            let rows = 0 ..< 193
+            let originals = rows.map { store.addEdge(from: $0, to: -1) }
+            let snapshot = store
+            for row in rows.reversed() {
+                let loop = store.addEdge(from: row, to: row)
+                let parallel = store.addEdge(from: row, to: -1)
+                store.remove(edge: originals[row])
+                let reused = store.addEdge(from: 192 - row, to: -2)
+                #expect(reused == originals[row])
+                #expect(store.outgoingEdges(of: row).contains(loop))
+                #expect(store.outgoingEdges(of: row).contains(parallel))
+            }
+            for row in rows {
+                let edges = Array(store.outgoingEdges(of: row))
+                let destinations = edges.compactMap { store.endpoints(of: $0)?.destination }
+                #expect(destinations == (row < 96 ? [-2, row, -1] : [row, -1, -2]))
+                #expect(store.outDegree(of: row) == 3)
+                #expect(Array(snapshot.outgoingEdges(of: row)) == [originals[row]])
+            }
+            #expect(Array(store.incomingEdges(of: -2)) == Array(originals.reversed()))
+            #expect(store.inDegree(of: -1) == rows.count)
+            #expect(store.edgeCount == 3 * rows.count)
+            #expect(Array(snapshot.edges()) == originals)
+        }
+
         @Test func csrAdjacencyList_basic() {
             var g = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage().cacheInOutEdges())
 

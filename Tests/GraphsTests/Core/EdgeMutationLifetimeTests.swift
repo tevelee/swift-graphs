@@ -24,6 +24,27 @@ struct EdgeMutationLifetimeTests {
         #expect(fallbackEvaluations == 1)
     }
 
+    @Test func orderedIncidencesKeepInsertionOrderAfterRemoval() {
+        var storage = OrderedEdgeStorage<Int>()
+        let first = storage.addEdge(from: 1, to: 2)
+        let removed = storage.addEdge(from: 1, to: 1)
+        let incoming = storage.addEdge(from: 3, to: 1)
+        let loop = storage.addEdge(from: 1, to: 1)
+        let before = storage.outgoingEdges(of: 1)
+
+        storage.remove(edge: removed)
+        let parallel = storage.addEdge(from: 1, to: 2)
+
+        #expect(Array(before) == [first, removed, loop])
+        #expect(Array(storage.outgoingEdges(of: 1)) == [first, loop, parallel])
+        #expect(Array(storage.incomingEdges(of: 1)) == [incoming, loop])
+        #expect(Array(storage.incomingEdges(of: 2)) == [first, parallel])
+        #expect(storage.outDegree(of: 1) == 3)
+        #expect(storage.inDegree(of: 1) == 2)
+        #expect(storage.outDegree(of: 2) == 0)
+        #expect(storage.inDegree(of: 3) == 0)
+    }
+
     @Test func nestedCachesRemoveAnEdgeAndReturnItsFormerEndpoints() {
         var storage = OrderedEdgeStorage<Int>().cacheInOutEdges().cacheInOutEdges()
         let edge = storage.addEdge(from: 1, to: 2)
