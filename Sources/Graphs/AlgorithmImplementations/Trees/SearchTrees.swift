@@ -13,7 +13,7 @@ where
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> RootedTree<Graph>? {
+    ) -> IndexedRootedTree<Graph>? {
         var iterator = search(from: source, in: graph, observation: observation).makeIterator()
         var rows = TreeRows<Graph.VertexDescriptor, Graph.EdgeDescriptor>()
         var started = false
@@ -24,7 +24,7 @@ where
             }
         ) != nil { started = true }
         guard started, !graph.hasRunOut else { return nil }
-        return RootedTree(base: graph, root: source, rows: rows)
+        return IndexedRootedTree(base: graph, root: source, rows: rows)
     }
 }
 
@@ -34,14 +34,14 @@ extension DFSSearch: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {
         from source: Graph.VertexDescriptor,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> RootedTree<Graph>? {
+    ) -> IndexedRootedTree<Graph>? {
         guard budget.remaining != 0, !graph.hasRunOut else { return nil }
         var iterator = search(from: source, in: graph, observation: observation).makeIterator()
         iterator.recordsResults = shouldTraverse != nil
         if reopeningDepth != nil {
             return iterator.reopenedTree(in: graph)
         }
-        let tree = RootedTree(base: graph, root: source, matches: sameTreeEdge, next: { iterator.advance() })
+        let tree = IndexedRootedTree(base: graph, root: source, matches: sameTreeEdge, next: { iterator.advance() })
         guard !graph.hasRunOut else { return nil }
         return tree
     }
@@ -50,7 +50,7 @@ extension DFSSearch: SearchTreeAlgorithm where Graph.EdgeDescriptor: Equatable {
 extension DepthFirstSearch.Iterator where Graph.EdgeDescriptor: Equatable {
     // Reparenting invalidates earlier subtree boundaries. Keep the final edge
     // for each child, resolving sibling order by first discovery.
-    mutating func reopenedTree(in graph: Graph) -> RootedTree<Graph>? {
+    mutating func reopenedTree(in graph: Graph) -> IndexedRootedTree<Graph>? {
         var parents = OrderedDictionary<Graph.VertexDescriptor, Graph.EdgeDescriptor>()
         while !graph.hasRunOut, let step = advance() {
             if case .discovered(let vertex, let edge?, _) = step {
@@ -62,6 +62,6 @@ extension DepthFirstSearch.Iterator where Graph.EdgeDescriptor: Equatable {
             guard !graph.hasRunOut, let parent = graph.source(of: edge) else { return nil }
             rows.append(from: parent, to: child, via: edge)
         }
-        return RootedTree(base: graph, root: source, rows: rows)
+        return IndexedRootedTree(base: graph, root: source, rows: rows)
     }
 }
