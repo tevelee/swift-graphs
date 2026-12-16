@@ -242,83 +242,40 @@ protocol Graph {
 
 Every graph has vertex and edge descriptor types, but no required operations yet.
 
-### `IncidenceGraph`: Exploring Outgoing Edges
+### Incidence and enumeration
 
-Access edges leaving a vertex:
+Start with the operations your representation can supply. A graph can enumerate
+vertices without listing edges, and an algorithm can follow outgoing edges
+without enumerating either list.
+
+| Protocol | Supply | Count requirement |
+| --- | --- | --- |
+| ``IncidenceGraph`` | `outgoingEdges(of:)`, `source(of:)` and `destination(of:)` | `outDegree(of:)` |
+| ``BidirectionalGraph`` | All of ``IncidenceGraph`` plus `incomingEdges(of:)` | `inDegree(of:)` and `degree(of:)` |
+| ``VertexListGraph`` | `vertices()`, including isolates | `vertexCount` |
+| ``EdgeListGraph`` | `edges()`, including parallel edges | `edgeCount` |
+
+If a row or list returns a `Collection`, its `count` supplies the corresponding
+degree or count by default. For example, a graph backed by an array of outgoing
+rows can implement just three methods.
 
 ```swift
-protocol IncidenceGraph: Graph {
-    func outgoingEdges(of: VertexDescriptor) -> some Sequence<EdgeDescriptor>
-    func destination(of: EdgeDescriptor) -> VertexDescriptor?
-    func outDegree(of: VertexDescriptor) -> Int
+struct Routes: IncidenceGraph {
+    typealias VertexDescriptor = Int
+    typealias EdgeDescriptor = (from: Int, to: Int)
+
+    let rows: [[EdgeDescriptor]]
+
+    func outgoingEdges(of vertex: Int) -> [EdgeDescriptor] { rows[vertex] }
+    func source(of edge: EdgeDescriptor) -> Int? { edge.from }
+    func destination(of edge: EdgeDescriptor) -> Int? { edge.to }
 }
 ```
 
-**Use case:** Traversing from a vertex to its successors.
-
-```swift
-// Find all vertices reachable from alice
-for edge in graph.outgoingEdges(of: alice) {
-    if let neighbor = graph.destination(of: edge) {
-        print("Can reach: \(neighbor)")
-    }
-}
-```
-
-### `BidirectionalGraph`: Two-Way Traversal
-
-Access both outgoing and incoming edges:
-
-```swift
-protocol BidirectionalGraph: IncidenceGraph {
-    func incomingEdges(of: VertexDescriptor) -> some Sequence<EdgeDescriptor>
-    func inDegree(of: VertexDescriptor) -> Int
-}
-```
-
-**Use case:** Algorithms that need to traverse edges backwards.
-
-```swift
-// Find all vertices that connect TO alice
-for edge in graph.incomingEdges(of: alice) {
-    if let predecessor = graph.source(of: edge) {
-        print("\(graph[predecessor].label) connects to Alice")
-    }
-}
-```
-
-### `VertexListGraph`: Enumerate All Vertices
-
-Iterate over all vertices in the graph:
-
-```swift
-protocol VertexListGraph: Graph {
-    func vertices() -> some Sequence<VertexDescriptor>
-    var vertexCount: Int { get }
-}
-```
-
-**Use case:** Algorithms that process every vertex.
-
-```swift
-// Print all vertices
-for vertex in graph.vertices() {
-    print(graph[vertex].label)
-}
-```
-
-### `EdgeListGraph`: Enumerate All Edges
-
-Iterate over all edges:
-
-```swift
-protocol EdgeListGraph: Graph {
-    func edges() -> some Sequence<EdgeDescriptor>
-    var edgeCount: Int { get }
-}
-```
-
-**Use case:** Algorithms that examine every edge.
+Supply your own count when constructing the collection is expensive or when
+you return only a `Sequence`. A single-pass sequence can be consumed by counting.
+The default `degree(of:)` sums both directions on directed graphs and counts
+outgoing incidences once on symmetric undirected graphs.
 
 ### `AdjacencyGraph`: Direct Neighbor Access
 
@@ -411,7 +368,7 @@ Read across to see which information a query can get from a representation. **In
 | `BipartiteAdjacencyList` | Yes | Yes | Yes | Yes | BipartiteGraph |
 | `CompleteGraph` and `CompleteBipartiteGraph` | Yes | Yes | Yes | Yes | GraphFamilies |
 
-For the built-in operations below, start with ``IncidenceGraph` for outgoing edges and hashable vertex descriptors. Each row lists the extra capabilities needed by that specific spelling. Other strategies and caller-owned maps can have different constraints.
+For the built-in operations below, start with ``IncidenceGraph`` for outgoing edges and hashable vertex descriptors. Each row lists the extra capabilities needed by that specific spelling. Other strategies and caller-owned maps can have different constraints.
 
 | Question or operation | Additional capability | Trait |
 | --- | --- | --- |
@@ -428,7 +385,7 @@ For the built-in operations below, start with ``IncidenceGraph` for outgoing edg
 | Find disjoint pairs with Edmonds' blossom | `VertexListGraph` | Optimization |
 | Match two partitions with Hopcroft–Karp or Hungarian | `VertexListGraph` and `BipartiteGraph` | Optimization |
 
-Core operations require no optional traits. The default installation also includes Pathfinding and Connectivity. A cost can come from an edge, a map or a closure. Only the property reader requires ``EdgePropertyGraph`.
+Core operations require no optional traits. The default installation also includes Pathfinding and Connectivity. A cost can come from an edge, a map or a closure. Only the property reader requires ``EdgePropertyGraph``.
 
 ### When a call is unavailable
 

@@ -30,6 +30,14 @@ public protocol BidirectionalGraph: IncidenceGraph {
     func degree(of vertex: VertexDescriptor) -> Int
 }
 
+extension BidirectionalGraph where IncomingEdges: Collection {
+    /// Counts the incoming incidences using the collection's `count`.
+    /// - Complexity: The cost of obtaining the collection plus O(1) for
+    ///   random-access collections or O(n) for other collections.
+    @inlinable
+    public func inDegree(of vertex: VertexDescriptor) -> Int { incomingEdges(of: vertex).count }
+}
+
 extension BidirectionalGraph {
     /// Returns all predecessor vertices of the specified vertex.
     ///

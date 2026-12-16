@@ -15,3 +15,11 @@ public protocol VertexListGraph: Graph {
     /// The total number of vertices in the graph.
     var vertexCount: Int { get }
 }
+
+extension VertexListGraph where Vertices: Collection {
+    /// Counts the listed vertices using the collection's `count`.
+    /// - Complexity: The cost of obtaining the collection plus O(1) for
+    ///   random-access collections or O(n) for other collections.
+    @inlinable
+    public var vertexCount: Int { vertices().count }
+}
