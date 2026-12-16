@@ -44,6 +44,7 @@ where Base.VertexDescriptor: Hashable {
     }
 
     // Built-in strategies have already established acyclicity during selection.
+    @usableFromInline
     init(unchecked graph: Base, vertices: some Sequence<VertexDescriptor>, edges: [EdgeDescriptor], totalWeight: Weight) {
         base = graph
         self.totalWeight = totalWeight
@@ -123,6 +124,7 @@ where Base.VertexDescriptor: Hashable {
         self.init(forest)
     }
 
+    @usableFromInline
     init?(_ forest: MinimumSpanningForest<Base, Weight>) {
         guard forest.treeCount == 1, !forest.hasRunOut else { return nil }
         self.forest = forest

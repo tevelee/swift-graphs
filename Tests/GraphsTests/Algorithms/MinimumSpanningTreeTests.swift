@@ -56,6 +56,20 @@
             #expect(mst.totalWeight == 15.0)
         }
 
+        @Test func kruskalPreservesSelectionWhenObservationIncludesTrailingCycles() {
+            let graph = createTestGraph()
+            typealias Algorithm = Kruskal<AdjacencyList, Double>
+            typealias Cases = MinimumSpanningTreeEventCases<Algorithm.Vertex, Algorithm.Edge, Double>
+            let strategy = Algorithm(edgeWeight: .property(\.weight))
+            var examined = 0
+            let observed = strategy.observing(Cases.edgeExamined) { _ in examined += 1 }
+            let expected = graph.minimumSpanningForest(using: observed)
+            let actual = graph.minimumSpanningForest(using: strategy)
+            #expect(examined == graph.edgeCount)
+            #expect(Array(actual.edges()) == Array(expected.edges()))
+            #expect(actual.totalWeight == expected.totalWeight)
+        }
+
         @Test func kruskalHandlesDisconnectedGraph() {
             var graph = AdjacencyList()
 

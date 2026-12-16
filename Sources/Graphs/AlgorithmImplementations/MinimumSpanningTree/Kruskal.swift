@@ -43,6 +43,7 @@
         }
 
         /// Selects the minimum spanning forest in algorithm order.
+        @inlinable
         public func minimumSpanningForest(
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
@@ -76,6 +77,9 @@
             }
 
             @inlinable mutating func next() -> (edge: Edge, weight: Weight)? {
+                // Once connected, all remaining edges close cycles. Observers still
+                // receive examined and skipped events for the sorted suffix.
+                if observation == nil && components.componentCount <= 1 { return nil }
                 while !cancellation.hasRunOut, let item = edges.next() {
                     observation?.receive(.edgeExamined(item.edge))
                     let source = components.forest.root(of: item.source)
