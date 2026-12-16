@@ -11,6 +11,28 @@ This runs the all-traits property tests and, when present, the isolated Swift ve
 For protocol requirements, conditional conformances and strategy dispatch,
 see the [capability review](CapabilityReview.md) and its public client tests.
 
+## Deterministic work bounds
+
+Run `swift test --filter OperationCount` for the [operation probes](../Tests/GraphsTests/Complexity).
+Swift Testing reports the family and size for each failure. Replay the same pair or walk
+down to size one, then remove edges and isolates while the same bound still fails.
+Keep both the smallest witness and the growing family. No random seed is needed.
+
+- **Contracts.** Unweighted distance stops at discovery. Multi-source BFS expands each reached vertex once.
+  A saved multi-source search consumes its input once. Distance rows run on demand.
+  Settled queries share progress, and a memoized hit skips even predecessor lookup.
+  See [UnweightedDistances](../Sources/Graphs/AlgorithmImplementations/Traversal/UnweightedDistances.swift)
+  and [Reusing results](../Sources/Graphs/Graphs.docc/Concepts/ReusingResults.md).
+- **Regression budgets.** For the default traversals we check one row per reached vertex and one
+  destination lookup per reached incidence. BFS needs at most one map read per root entry
+  and edge. Eager Dijkstra writes at most once per improvement plus the source, then reads
+  at most once per edge and queued entry, including stale entries. Revisit these ceilings
+  when changing strategies. Observed DFS can batch examinations and bounded DFS can reopen vertices.
+
+The probes measure calls across the graph, sequence, property map and cost interfaces.
+They cannot detect expensive work inside an individual call, heap operations or storage copies.
+Use the [benchmarks](../Benchmarks/README.md) to investigate those costs.
+
 ## Choose a runner
 
 | What do you want to check? | Command | What it does |
