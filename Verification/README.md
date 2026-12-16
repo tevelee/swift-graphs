@@ -268,7 +268,7 @@ Run the verifier’s tests with `swift test --package-path Verification` from th
 After building Graphs, run [check-public-api](check-public-api) from the repository root. The script forwards its arguments to `swiftc -typecheck` so you can select the built module and its dependencies.
 
 ```sh
-Verification/check-public-api -I .build/debug/Modules -I .build/checkouts/swift-numerics/Sources/_NumericsShims/include
+Verification/check-public-api -I .build/debug/Modules
 ```
 
 Each `check_client` call supplies a shared setup, a client that must compile and one or more expressions that must each fail to compile in isolation. Keep the successful client close to the rejected expressions so it exercises the same imports, declarations and graph types.

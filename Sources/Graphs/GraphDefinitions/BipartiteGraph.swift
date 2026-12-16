@@ -1,5 +1,3 @@
-import Algorithms
-
 /// A protocol for bipartite graphs that can be partitioned into two disjoint sets.
 ///
 /// A bipartite graph is a graph whose vertices can be divided into two disjoint sets
@@ -53,7 +51,7 @@ extension BipartiteGraph {
     /// - Returns: A sequence containing all vertices from both partitions
     @inlinable
     public func allVertices() -> some Sequence<VertexDescriptor> {
-        chain(leftPartition(), rightPartition())
+        JoinedSequences(leftPartition(), rightPartition())
     }
 }
 

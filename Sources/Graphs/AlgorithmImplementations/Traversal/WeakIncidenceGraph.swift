@@ -1,5 +1,3 @@
-import Algorithms
-
 /// An outgoing-only graph can still be traversed in both directions. Keep the
 /// original descriptor for observers even when following an edge backward.
 @usableFromInline
@@ -25,7 +23,7 @@ struct WeakIncidenceGraph<Base: IncidenceGraph & VertexListGraph>: IncidenceGrap
             base.destination(of: edge).map { (source: vertex, destination: $0, edge: edge) }
         }
         let backward = incoming[vertex, default: []].lazy.map { (source: vertex, destination: $0.neighbor, edge: $0.edge) }
-        return chain(forward, backward)
+        return JoinedSequences(forward, backward)
     }
 
     @inlinable func source(of edge: EdgeDescriptor) -> VertexDescriptor? { edge.source }
