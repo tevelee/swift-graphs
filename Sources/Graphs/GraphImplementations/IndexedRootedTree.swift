@@ -7,7 +7,7 @@
 /// The tree retains its base graph and the original descriptors. Keep the topology
 /// stable while using the tree. On an undirected base, an edge is oriented from the
 /// parent to the child, which can reverse the stored direction.
-public struct RootedTree<Base: IncidenceGraph>: Tree, TopologicallyOrderedGraph, BidirectionalGraph, EdgeListGraph
+public struct IndexedRootedTree<Base: IncidenceGraph>: RootedTree, TopologicallyOrderedGraph, BidirectionalGraph, EdgeListGraph
 where Base.VertexDescriptor: Hashable {
     public typealias VertexDescriptor = Base.VertexDescriptor
     public typealias EdgeDescriptor = Base.EdgeDescriptor
@@ -109,7 +109,7 @@ where Base.VertexDescriptor: Hashable {
     }
 }
 
-extension RootedTree: EdgeLookupGraph {
+extension IndexedRootedTree: EdgeLookupGraph {
     /// Returns the edge if `source` is the current parent of `destination`. Expected O(1).
     public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
         guard let i = position(of: destination), i != bounds.lowerBound,
@@ -119,18 +119,18 @@ extension RootedTree: EdgeLookupGraph {
     }
 }
 
-extension RootedTree: VertexPropertyGraph where Base: VertexPropertyGraph {
+extension IndexedRootedTree: VertexPropertyGraph where Base: VertexPropertyGraph {
     /// Reads the vertex properties from the base graph.
     public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }
 }
-extension RootedTree: EdgePropertyGraph where Base: EdgePropertyGraph {
+extension IndexedRootedTree: EdgePropertyGraph where Base: EdgePropertyGraph {
     /// Reads the edge properties from the base graph.
     public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
 }
-extension RootedTree: PropertyGraph where Base: PropertyGraph {}
-extension RootedTree: EdgeValuedGraph where Base: EdgeValuedGraph {
+extension IndexedRootedTree: PropertyGraph where Base: PropertyGraph {}
+extension IndexedRootedTree: EdgeValuedGraph where Base: EdgeValuedGraph {
     /// Reads the edge value from the base graph.
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
 }
-extension RootedTree: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable {}
-extension RootedTree: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension IndexedRootedTree: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable {}
+extension IndexedRootedTree: TaskCancellableGraph where Base: TaskCancellableGraph {}

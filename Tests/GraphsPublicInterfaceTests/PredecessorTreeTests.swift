@@ -5,7 +5,7 @@ struct PredecessorTreeTests {
     @Test func savedRoutesKeepOriginalEdges() throws {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
         let paths = graph.shortestPaths(from: 0, using: .bfs())
-        let tree: RootedTree<InlineGraph<Int, SimpleEdge<Int>>> = try #require(paths.bound(to: graph).predecessorTree())
+        let tree: IndexedRootedTree<InlineGraph<Int, SimpleEdge<Int>>> = try #require(paths.bound(to: graph).predecessorTree())
         #expect(Array(tree.edges()) == paths.path(to: 2, in: graph)?.edges)
     }
 

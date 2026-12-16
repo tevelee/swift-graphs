@@ -3,7 +3,7 @@
 /// Each edge describes a dominance relationship. Its endpoints need not be adjacent
 /// in the input graph. The subtree at a vertex contains exactly the destinations
 /// that become unreachable when that vertex is removed, including the vertex itself.
-public typealias DominatorTree<Vertex: Hashable> = RootedTree<InlineGraph<Vertex, SimpleEdge<Vertex>>>
+public typealias DominatorTree<Vertex: Hashable> = IndexedRootedTree<InlineGraph<Vertex, SimpleEdge<Vertex>>>
 
 /// A strategy for finding the immediate dominator of each reachable vertex.
 public protocol DominatorsAlgorithm<Graph>: AlgorithmObserving where Graph.VertexDescriptor: Hashable {
