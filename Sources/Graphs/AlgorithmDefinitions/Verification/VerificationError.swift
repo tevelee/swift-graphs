@@ -10,4 +10,14 @@ public enum VerificationError: Error, Equatable {
     case invalidMatching
     /// An alternating path can increase the matching size.
     case augmentingPath
+    /// Source and sink must be distinct vertices of the supplied graph.
+    case invalidTerminals
+    /// An edge capacity, flow bound or residual capacity is inconsistent.
+    case invalidCapacity
+    /// The flow entries, vertex balances or reported value are inconsistent.
+    case invalidFlow
+    /// The reported sides, crossing edges or cut capacity fail to certify the flow.
+    case invalidCut
+    /// An exact intermediate sum cannot be represented in the supplied integer type.
+    case overflow
 }
