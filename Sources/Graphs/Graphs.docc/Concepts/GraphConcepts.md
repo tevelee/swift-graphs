@@ -351,6 +351,12 @@ let workers: Set = ["Ana", "Bo"]
 let assignments = eligibility.bipartiteView { workers.contains($0) ? .left : .right }
 ```
 
+Once you have declared the two sides, adding computed vertex or edge properties,
+validating a topological order with `acyclicView()`, or calling `undirected()`
+preserves them. For example, an isolated shift stays on the right when you
+add a computed cost before matching. Calling `bipartiteView()` again would
+assign the isolated shift to the left.
+
 ## When to Use Which Protocol?
 
 Read across to see which information a query can get from a representation. **Incoming** means that the graph indexes incoming edges or computes them on demand. A bidirectional graph can still represent one-way streets.
