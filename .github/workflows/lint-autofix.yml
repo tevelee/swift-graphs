@@ -2,7 +2,7 @@ name: Lint auto-fix
 
 on:
   pull_request:
-    types: [opened, synchronize]
+    types: [opened, reopened, synchronize, closed]
     paths:
       - "Sources/**"
       - "Tests/**"
@@ -11,11 +11,16 @@ permissions:
   contents: write
   pull-requests: write
 
+# Closing a PR cancels pending edits before the source branch disappears.
+concurrency:
+  group: lint-autofix-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   autofix:
     name: Apply SwiftLint, SwiftFormat and swift-format fixes
     # Forks don't have write access — skip silently; CI lint will catch issues.
-    if: github.event.pull_request.head.repo.fork == false
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.fork == false
     # Match the lint job's Homebrew packages and architecture.
     runs-on: macos-26
     timeout-minutes: 10
