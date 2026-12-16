@@ -1,0 +1,51 @@
+import Graphs
+import Testing
+
+struct DescriptorIndexTests {
+    @Test func sparseVerticesSharePositionsAcrossSearches() {
+        let graph = LazyIncidenceGraph { (v: Int) in v == 90 ? [12] : [] }.withVertices([90, 12, 72])
+        let index = graph.vertexIndex()
+        #expect(graph.vertices().map(index) == [0, 1, 2])
+        #expect(index[0] == nil)
+        #expect(index.descriptors[1] == 12)
+        let empty = index.map(repeating: Int?.none)
+        let forward = graph.unweightedDistances(from: 90, storingIn: empty)
+        let backward = graph.indexingIncomingEdges().reversed().unweightedDistances(from: 12, storingIn: empty)
+        #expect(forward[12] == 1 && backward[12] == 0 && empty[12] == nil)
+        #expect(graph.vertices().grouped(by: forward)[nil] == [72])
+    }
+
+    @Test func parallelEdgesHaveIndependentSlotsAndGroupByValue() {
+        let graph = WeightedGraph<String, Int> {
+            ("a", "b", 7)
+            ("a", "b", 3)
+            ("b", "c", 7)
+        }
+        let edges = graph.edges()
+        let index = graph.edgeIndex()
+        var loads = index.map(repeating: 0)
+        loads[edges[0]] = 5
+        #expect(edges.map(loads) == [5, 0, 0])
+        var reads = 0
+        let byCost = edges.grouped(
+            by: graph.edgeMap { edge -> Int in
+                reads += 1
+                return graph[edge]
+            }
+        )
+        #expect(byCost[7] == [edges[0], edges[2]])
+        #expect(byCost[3] == [edges[1]])
+        #expect(reads == 3)
+    }
+
+    @Test func equalDescriptorsShareASlotButGroupingPreservesOccurrences() {
+        let graph = InlineGraph(edges: [(7, 8), (7, 8), (8, 9)])
+        let index = graph.edgeIndex()
+        #expect(index.descriptors.count == 2)
+        #expect(graph.edges().map(index) == [0, 0, 1])
+        #expect(graph.edges().grouped(by: index)[0]?.count == 2)
+        let empty = WeightedGraph<String, Int>()
+        #expect(empty.edgeIndex().descriptors.isEmpty)
+        #expect(empty.vertexIndex().descriptors.isEmpty)
+    }
+}

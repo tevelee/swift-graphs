@@ -114,6 +114,26 @@ uses the key itself. To supply fresh storage inline, pass
 `storingIn: .indexed(count: connections.count, repeating: nil, index: \Stop.index)`.
 For another storage layout, implement the read/write subscript of ``MutablePropertyMap``.
 
+When keys are names or sparse identifiers, build a ``DescriptorIndex`` once
+and reuse it to allocate independent maps. Grouping by the result gives a
+reverse lookup from a hop count to all stops at that distance.
+
+```swift
+let lines = InlineGraph(edges: [("A", "B"), ("A", "C"), ("D", "C")])
+let stops = lines.vertexIndex()
+let hops = lines.unweightedDistances(from: "A", storingIn: stops.map(repeating: Int?.none))
+let layers = lines.vertices().grouped(by: hops)
+// layers[1] contains B and C. layers[nil] contains D.
+```
+
+`stops["B"]` returns an optional position and `stops.descriptors[0]` returns
+the first stop. Only use a dense map with keys in its index. Rebuild the
+index when the descriptors change. For edges, `edgeIndex()` assigns one
+slot per distinct descriptor in `edges()`. Repeated equal edge values
+share a slot. An undirected view can list only one orientation per link,
+so use `edgeIdentity(of:)` as the key in a dictionary when both directions
+need to share a value.
+
 For hashable vertices, omit `storingIn:` to get a dictionary. Passing an initial
 map by value also returns a populated map of its concrete type. Use
 `graph.shortestDistances(from: start, storingIn: .sparse(), using: .bfs())`
