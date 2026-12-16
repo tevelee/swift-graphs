@@ -158,7 +158,7 @@ public struct IterativelyDeepeningDFSIterator<Graph: IncidenceGraph>: IteratorPr
     public mutating func next() -> Element? {
         while let step = passes.advance() {
             if case .finished(let vertex) = step, visitedVertices.insert(vertex).inserted {
-                return .init(source: passes.current.source, currentVertex: vertex, propertyMap: passes.current.propertyMap)
+                return .init(source: passes.current.source, currentVertex: vertex, visits: passes.current.visits)
             }
         }
         return nil
