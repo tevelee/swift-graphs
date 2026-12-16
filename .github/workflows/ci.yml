@@ -137,7 +137,7 @@ jobs:
         if: matrix.swift == '6.3'
         env:
           CHECK_DEFAULT_TRAITS: ${{ matrix.traits == 'default' && '1' || '0' }}
-        run: Verification/check-public-api -I .build/debug/Modules -I .build/checkouts/swift-numerics/Sources/_NumericsShims/include
+        run: Verification/check-public-api -I .build/debug/Modules
       - name: Public API snapshot
         if: >-
           !cancelled() && matrix.swift == '6.3' &&

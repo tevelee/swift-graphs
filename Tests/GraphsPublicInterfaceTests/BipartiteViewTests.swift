@@ -8,6 +8,7 @@ struct BipartiteViewTests {
     #if !GRAPHS_USES_TRAITS || GRAPHS_GRAPH_FAMILIES
         @Test func completeBipartiteGraphsPreserveTheirDeclaredIsolates() {
             let rightOnly = CompleteBipartiteGraph(m: 0, n: 3)
+            #expect(Array(rightOnly.allVertices()) == [0, 1, 2])
             #expect(rightOnly.leftPartition().isEmpty)
             #expect(rightOnly.rightPartition() == 0 ..< 3)
             #expect(rightOnly.partition(of: 0) == .right)
@@ -16,6 +17,7 @@ struct BipartiteViewTests {
             let leftOnly = CompleteBipartiteGraph(m: 3, n: 0)
             #expect(leftOnly.leftPartition() == 0 ..< 3)
             #expect(leftOnly.rightPartition().isEmpty)
+            #expect(Array(leftOnly.allVertices()) == [0, 1, 2])
             let graph = CompleteBipartiteGraph(m: 2, n: 3)
             #expect(graph.partition(of: 1) == .left)
             #expect(graph.partition(of: 2) == .right)
@@ -38,6 +40,9 @@ struct BipartiteViewTests {
         let view = try #require(graph.bipartiteView())
         #expect(Array(view.leftPartition()) == [slot, isolate])
         #expect(Array(view.rightPartition()) == [worker])
+        let vertices = view.allVertices()
+        #expect(Array(vertices.prefix(1)) == [slot])
+        #expect(Array(vertices) == [slot, isolate, worker])
         #expect(view.partition(of: worker) == .right)
         #expect(graph.bipartition()?.left == [slot, isolate])
         #expect(Array(view.outgoingEdges(of: worker)) == [eligibility])

@@ -1,4 +1,3 @@
-import Collections
 import Graphs
 
 // These functions never run. They are compiled with every combination of traits, against the real declarations when a trait is

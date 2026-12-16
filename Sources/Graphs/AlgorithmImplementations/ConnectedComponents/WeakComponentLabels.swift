@@ -1,6 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    import Algorithms
-
     extension BidirectionalGraph where Self: VertexListGraph {
         /// Labels vertices in the same weakly connected component with the same integer.
         ///
@@ -13,7 +11,7 @@
             storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>
         ) -> Int {
             for vertex in vertices() { labels[vertex] = nil }
-            return visitWeakComponents(storingIn: &labels, neighbors: { chain(successors(of: $0), predecessors(of: $0)) })
+            return visitWeakComponents(storingIn: &labels, neighbors: { JoinedSequences(successors(of: $0), predecessors(of: $0)) })
         }
     }
 
@@ -24,7 +22,7 @@
         public func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>) -> Int {
             let incoming = predecessorIndex()
             for vertex in vertices() { labels[vertex] = nil }
-            return visitWeakComponents(storingIn: &labels, neighbors: { chain(successors(of: $0), incoming[$0, default: []]) })
+            return visitWeakComponents(storingIn: &labels, neighbors: { JoinedSequences(successors(of: $0), incoming[$0, default: []]) })
         }
     }
 

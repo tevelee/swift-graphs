@@ -45,6 +45,25 @@ The standalone package enables the `Full` trait. Commit changes to its
 `Package.resolved` when intentionally upgrading the benchmark tool or its
 dependencies. Library clients resolve their own dependencies.
 
+## Client compilation
+
+Measure how long a small application takes to build with the default traits.
+The [client](Compilation/main.swift) checks an unweighted distance and a weighted
+shortest path after every build. Run from the repository root with Swift 6.2 or newer.
+
+```sh
+python3 Benchmarks/Compilation/measure.py
+python3 Benchmarks/Compilation/measure.py --pathfinding-only
+python3 Benchmarks/Compilation/measure.py -c release /path/to/baseline .
+```
+
+Each checkout gets a temporary client package. The script resolves dependencies
+before timing, then alternates checkout order across three runs. It times a clean
+SwiftPM build and three edits to the client alone. The first edit can include
+extra build planning or recompilation. Compare the later edits separately.
+Keep the machine idle and check the resolved dependency versions before comparing
+revisions. Shared compiler caches can stay warm between builds.
+
 ## What's covered
 
 The [algorithm reuse measurements](AlgorithmReuse.md) compare changes to DFS, BFS, disjoint sets, path reconstruction, coloring, vertex ordering and DAG routes in release builds on Swift 6.3.3.
@@ -165,7 +184,8 @@ swift package --package-path Benchmarks benchmark baseline compare before after 
 [Benchmarks](../.github/workflows/benchmarks.yml) saves a standalone baseline
 on relevant pushes to main and manual runs. Pull requests measure the event's
 base and head commits on the same runner. Each checkout uses its own fixtures
-with the head manifest and lockfile. Give changed workloads distinct names
+with the head benchmark manifest and pins. The base keeps pins for dependencies
+that the head removed. Give changed workloads distinct names
 so reports can identify added and removed cases.
 
 Each benchmark inherits a 10% relative threshold on median wall time.
@@ -184,8 +204,13 @@ change to the library. GitHub comments link to the full artifact.
 Run the reporter tests with `python3 -B -m unittest discover -s .github/benchmarks`.
 To reproduce the baseline job locally, run
 `python3 -B .github/benchmarks/report.py --head . --output /tmp/graphs-results`.
-For a comparison, also pass `--base /path/to/checkout` after copying the
-head benchmark manifest and lockfile into that checkout as CI does.
+For a comparison, use a disposable base checkout. The first command rewrites
+its benchmark manifest and lockfile.
+
+```sh
+python3 -B .github/benchmarks/prepare_base.py /path/to/base/Benchmarks Benchmarks
+python3 -B .github/benchmarks/report.py --head . --base /path/to/base --output /tmp/graphs-results
+```
 
 ## Adding a benchmark
 

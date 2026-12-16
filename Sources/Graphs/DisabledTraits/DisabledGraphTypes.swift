@@ -1,5 +1,5 @@
 #if GRAPHS_USES_TRAITS && !GRAPHS_GRID_GRAPH
-    import Collections
+    import OrderedCollections
 
     /// A rectangular grid whose cells are connected to their neighbors.
     @available(*, unavailable, message: "Enable the \"GridGraph\" trait of swift-graphs in Package.swift.")

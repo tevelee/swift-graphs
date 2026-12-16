@@ -872,13 +872,19 @@ In Xcode, add `https://github.com/tevelee/swift-graphs.git` as a package depende
 
 ## Using optional features
 
-Run the examples from the root of this checkout. For a local dependency, use a Swift 6.2 or newer manifest to choose traits. This adds grids to the default `Pathfinding` and `Connectivity` traits.
+The default build includes `Pathfinding` and `Connectivity`. With a Swift 6.2 or newer manifest, you can request just the algorithms your app uses. For Dijkstra or A* without connectivity algorithms, choose `Pathfinding`.
+
+```swift
+.package(name: "swift-graphs", path: "../swift-graphs", traits: ["Pathfinding"])
+```
+
+For unweighted routes and traversals alone, use `traits: []`. To add grids to the defaults, include `.defaults` alongside `"GridGraph"`.
 
 ```swift
 .package(name: "swift-graphs", path: "../swift-graphs", traits: [.defaults, "GridGraph"])
 ```
 
-An explicit list replaces the defaults. Include `.defaults` to keep them, or select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
+Select `["Full"]` for all features. Older Swift toolchains include everything. See the [trait list](Sources/Graphs/Graphs.docc/Concepts/Architecture.md#available-traits).
 
 ## Algorithms by trait
 
@@ -909,7 +915,7 @@ MIT License - see [LICENSE](LICENSE.txt) file for details.
 ## Acknowledgments
 
 - Inspired by the [Boost Graph Library](https://www.boost.org/doc/libs/1_82_0/libs/graph/doc/)
-- Built with [Swift Collections](https://github.com/apple/swift-collections) and [Swift Algorithms](https://github.com/apple/swift-algorithms)
+- Built with [Swift Collections](https://github.com/apple/swift-collections)
 
 ---
 
