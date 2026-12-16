@@ -10,11 +10,16 @@ import re
 import shutil
 from statistics import median
 import subprocess
+import tempfile
+import time
 from typing import Optional
 import uuid
 
 
 THRESHOLD = 10
+PAIRS = 8
+REQUIRED = 7
+METRICS = ("wallClock", "cpuTotal", "mallocCountTotal", "peakMemoryResident", "throughput")
 
 
 @dataclass(frozen=True)
@@ -93,7 +98,7 @@ def measure(root, output, side, cases=None):
     flags = ["--benchmark-build-configuration", "release", "--no-progress",
              "--time-units", "nanoseconds"]
     # Apply the same instrumentation even when a fixture changes its local defaults.
-    for metric in ("wallClock", "cpuTotal", "mallocCountTotal", "peakMemoryResident", "throughput"):
+    for metric in METRICS:
         flags.extend(["--metric", metric])
     if cases:
         flags.extend(["--filter", "|".join(map(re.escape, cases))])
@@ -170,6 +175,53 @@ def compare(base, head, repeat, *, control=False):
     return result
 
 
+def measure_one(root, name):
+    """Reuse the plugin's release products, without a SwiftPM build between sides."""
+    print(f"Measuring {name} in {root}", flush=True)
+    products = root.resolve() / "Benchmarks/.build/release"
+    with tempfile.TemporaryDirectory() as directory:
+        command = [str(products / "BenchmarkTool"), "--benchmark-executable-paths",
+                   str(products / "GraphsBenchmarks"), "--command", "run", "--format", "influx",
+                   "--grouping", "benchmark", "--baseline-storage-path", directory,
+                   "--path", directory, "--no-progress", "--time-units", "nanoseconds",
+                   "--filter", re.escape(name)]
+        for metric in METRICS:
+            command.extend(["--metrics", metric])
+        subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+        with (Path(directory) / "Current_run.influx.csv").open(newline="") as stream:
+            samples = read_samples(stream)
+        if samples.keys() != {name}:
+            raise ValueError(f"Expected only {name} in paired measurement")
+        return samples[name].p50
+
+
+def pair_hits(pairs):
+    return sum(above_threshold(base, head) for base, head in pairs)
+
+
+def ranked(result):
+    return sorted(result["reproduced"], key=lambda n: (
+        n not in result["separated"], -result["head_ns"][n] / result["base_ns"][n]))
+
+
+def check_pairs(result, measure, budget=600):
+    """Use fresh processes for confirmation. Neither screening pass gets a vote."""
+    deadline = time.monotonic() + budget
+    measurements = {}
+    for name in ranked(result):
+        if time.monotonic() >= deadline:
+            break
+        pairs = []
+        for i in range(PAIRS):
+            order = ("base", "head") if i % 2 == 0 else ("head", "base")
+            values = {side: measure(side, name) for side in order}
+            pairs.append([values["base"], values["head"]])
+        measurements[name] = pairs
+    consistent = [n for n, pairs in measurements.items() if pair_hits(pairs) >= REQUIRED]
+    result.update(pairs_ns=measurements, consistent=consistent,
+                  regressions=[] if result["control"] else consistent)
+
+
 def summary(result):
     base, head = result["base_ns"], result["head_ns"]
     common = base.keys() & head.keys()
@@ -194,19 +246,35 @@ def summary(result):
     if not flagged:
         lines.append(f"No slowdowns above {THRESHOLD}%.")
     else:
-        lines.append(f"**{len(reproduced)} of {len(flagged)}** slowdowns repeated in reverse order.")
+        lines.append(f"**{len(reproduced)} of {len(flagged)}** initial gaps repeated in reverse order.")
     if reproduced:
-        lines += [f"**{len(clear)} of {len(reproduced)}** also had head p25 more than {THRESHOLD}% above "
-                  "base p75 on both passes with at least four observations per run.",
-                  "", "Repeated slowdowns, up to 15 cases. Wall-clock timings are advisory.", "",
-                  "| Case | Base (µs) | Head (µs) | Change | Repeat | Evidence |",
-                  "| --- | ---: | ---: | ---: | ---: | --- |"]
-        ordered = sorted(reproduced, key=lambda n: (n not in clear, -head[n] / base[n]))
+        lines.append(f"**{len(clear)} of {len(reproduced)}** also had head p25 more than {THRESHOLD}% above "
+                     "base p75 on both passes with at least four observations per run.")
+        measurements = result["pairs_ns"]
+        consistent = result["consistent"]
+        unverified = len(reproduced) - len(measurements)
+        lines += ["", "### " + ("Control variability" if result["control"] else "Paired measurements"), ""]
+        if result["control"]:
+            lines.append("Identical inputs. The paired results show how much timings vary between runs.")
+        else:
+            lines.append(f"**{len(result['regressions'])} potential regressions** for investigation.")
+        lines += [f"{len(consistent)} of {len(measurements)} checked cases exceeded {THRESHOLD}% in at least "
+                  f"{REQUIRED} of {PAIRS} fresh pairs. {unverified} unverified.",
+                  "", "Each pair runs the same case back to back, alternating which build goes first. "
+                  "The paired change is the median of the individual percentage changes. Up to 15 cases shown.",
+                  "", "| Case | Base (µs) | Head (µs) | Initial | Repeat | Paired change | Pairs over threshold |",
+                  "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+        ordered = sorted(ranked(result), key=lambda n: (n not in consistent, n not in measurements))
         for name in ordered[:15]:
             change = head[name] / base[name] - 1
             again = result["repeat_head_ns"][name] / result["repeat_base_ns"][name] - 1
             label = name.replace("|", r"\|").replace("`", "'")[:180]
-            evidence = "Quartiles separated" if name in clear else "Medians only"
+            pairs = measurements.get(name)
+            if pairs:
+                shift = median(h / b - 1 for b, h in pairs)
+                evidence = f"{shift:+.1%} | {pair_hits(pairs)}/{len(pairs)}"
+            else:
+                evidence = "Unverified | —"
             lines.append(f"| `{label}` | {base[name]/1000:.3f} | {head[name]/1000:.3f} "
                          f"| {change:+.1%} | {again:+.1%} | {evidence} |")
     return "\n".join(lines)
@@ -227,6 +295,7 @@ def main():
     if args.base:
         control = same_inputs(args.base, args.head)
         report = compare(run("base"), run("head"), run, control=control)
+        check_pairs(report, lambda side, name: measure_one(getattr(args, side), name))
         body = summary(report)
     else:
         head = run("head")

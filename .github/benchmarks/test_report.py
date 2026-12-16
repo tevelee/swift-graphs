@@ -39,9 +39,54 @@ class BenchmarkReportTests(unittest.TestCase):
     def test_control_keeps_timing_evidence(self):
         base, head = samples({"A": 100}), samples({"A": 130})
         result = compare(base, head, lambda side, _: base if side == "base" else head, control=True)
+        report.check_pairs(result, lambda side, _: 100)
         self.assertIn("Control", summary(result))
         self.assertEqual(result["separated"], ["A"])
         self.assertIn("+30.0%", summary(result))
+
+    def test_paired_runs_distinguish_order_bias_and_persistent_cost(self):
+        names = ["order", "stable", "occasional", "threshold", "oneOutlier"]
+        base, head = samples(dict.fromkeys(names, 100)), samples(dict.fromkeys(names, 150))
+        result = compare(base, head, lambda side, _: base if side == "base" else head)
+        calls = {n: [] for n in names}
+
+        def measure(side, name):
+            i = len(calls[name])
+            calls[name].append(side)
+            if name == "order":
+                return 100 if i % 2 == 0 else 150
+            if side == "base":
+                return 100
+            return {"stable": 120, "occasional": 140 if i < 12 else 100,
+                    "threshold": 110, "oneOutlier": 100 if i < 2 else 120}[name]
+
+        report.check_pairs(result, measure)
+        for name in names:
+            self.assertEqual(calls[name], ["base", "head", "head", "base"] * 4)
+        self.assertEqual(set(result["consistent"]), {"stable", "oneOutlier"})
+        self.assertEqual(result["consistent"], result["regressions"])
+        self.assertEqual(result["pairs_ns"]["order"][:2], [[100, 150], [150, 100]])
+        self.assertIn("8/8", summary(result))
+        self.assertIn("7/8", summary(result))
+        self.assertIn("4/8", summary(result))
+
+    def test_control_classifies_even_a_consistent_gap_as_variability(self):
+        base, head = samples({"A": 100}), samples({"A": 150})
+        result = compare(base, head, lambda side, _: base if side == "base" else head, control=True)
+        report.check_pairs(result, lambda side, _: 100 if side == "base" else 150)
+        self.assertEqual(result["consistent"], ["A"])
+        self.assertEqual(result["regressions"], [])
+        self.assertIn("8/8", summary(result))
+        self.assertIn("Control", summary(result))
+        self.assertNotIn("Repeated slowdowns", summary(result))
+
+    def test_unmeasured_cases_are_explicit(self):
+        base, head = samples({"A": 100}), samples({"A": 150})
+        result = compare(base, head, lambda side, _: base if side == "base" else head)
+        report.check_pairs(result, lambda *_: self.fail("unexpected call"), budget=0)
+        self.assertEqual(result["pairs_ns"], {})
+        self.assertEqual(result["regressions"], [])
+        self.assertIn("1 unverified", summary(result))
 
     def test_reads_raw_nanoseconds_and_quoted_names(self):
         csv = """#datatype tag,tag,tag,double,double,long
@@ -81,6 +126,7 @@ test,metric,unit,percentile,value,iterations
         result = compare(base, head, lambda side, _: {name: again[side]})
         self.assertEqual(result["reproduced"], [name])
         self.assertEqual(result["separated"], [])
+        report.check_pairs(result, lambda side, _: 100)
         self.assertIn(name, summary(result))
         self.assertIn("0 of 1", summary(result))
 
@@ -114,6 +160,7 @@ test,metric,unit,percentile,value,iterations
         self.assertEqual(result["reproduced"], ["A+"])
         self.assertEqual(result["added"], ["new"])
         self.assertEqual(result["removed"], ["removed"])
+        report.check_pairs(result, lambda side, _: 100)
         self.assertIn("1 of 2", summary(result))
 
     def test_empty_thresholds_are_not_a_clean_report(self):
@@ -142,5 +189,6 @@ test,metric,unit,percentile,value,iterations
         base, head = samples(base), samples(head)
         result = compare(base, head, lambda side, _: base if side == "base" else head)
         self.assertEqual(len(result["reproduced"]), 120)
+        report.check_pairs(result, lambda side, _: 100)
         self.assertIn("`119`", summary(result))
         self.assertNotIn("`0`", summary(result))
