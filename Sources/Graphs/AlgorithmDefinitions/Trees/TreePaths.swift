@@ -1,4 +1,4 @@
-extension Tree where Self: BidirectionalGraph, VertexDescriptor: Equatable {
+extension RootedTree where Self: BidirectionalGraph, VertexDescriptor: Equatable {
     /// Returns the unique path from this tree's root to the destination.
     ///
     /// The path to the root contains just the root. A missing parent before

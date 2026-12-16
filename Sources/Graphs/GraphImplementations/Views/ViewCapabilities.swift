@@ -159,5 +159,6 @@ extension FilteredGraphView: Forest, RootedForest where Base: RootedForest {}
 extension InducedSubgraph: Forest where Base: Forest {}
 extension InducedSubgraph: RootedForest where Base: RootedForest {}
 extension UndirectedGraphView: Forest where Base: RootedForest {}
+extension UndirectedGraphView: Tree where Base: RootedTree {}
 extension CancellableGraphView: Forest where Base: Forest {}
 extension CancellableGraphView: RootedForest where Base: RootedForest {}

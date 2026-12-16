@@ -9,17 +9,17 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     ///   the root is absent, any vertex is unreachable, the graph has an extra
     ///   edge, or the traversal was interrupted.
     /// - Complexity: O(V + E) expected time and O(V) additional space.
-    public func rooted(at root: VertexDescriptor) -> RootedTree<Self>? {
+    public func rooted(at root: VertexDescriptor) -> IndexedRootedTree<Self>? {
         guard !hasRunOut else { return nil }
         let count = vertexCount
         guard count > 0, edgeCount == count - 1, vertices().contains(root), !hasRunOut else { return nil }
-        let tree = RootedTree(indexing: self, from: root, throughDepth: nil)
+        let tree = IndexedRootedTree(indexing: self, from: root, throughDepth: nil)
         // Reaching V vertices already requires V - 1 distinct edges.
         return !hasRunOut && tree.vertexCount == count ? tree : nil
     }
 }
 
-extension Tree where VertexDescriptor: Hashable {
+extension RootedTree where VertexDescriptor: Hashable {
     /// Indexes the tree, optionally stopping at a depth measured in edges from the root.
     ///
     /// The result records parent edges, depths and subtree boundaries. A limit of
@@ -28,8 +28,8 @@ extension Tree where VertexDescriptor: Hashable {
     ///
     /// - Complexity: O(V) expected time and space for V included vertices,
     ///   assuming linear time to generate the child rows.
-    public func indexed(throughDepth limit: UInt? = nil) -> RootedTree<Self> {
-        RootedTree(indexing: self, from: root, throughDepth: limit)
+    public func indexed(throughDepth limit: UInt? = nil) -> IndexedRootedTree<Self> {
+        IndexedRootedTree(indexing: self, from: root, throughDepth: limit)
     }
 }
 
@@ -42,7 +42,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     ///
     /// - Returns: Nil for a cycle, multiple parents or cancellation.
     /// - Complexity: O(V + E) expected time and O(V) additional space.
-    public func rootedForest() -> [RootedTree<Self>]? {
+    public func rootedForest() -> [IndexedRootedTree<Self>]? {
         var children = Set<VertexDescriptor>()
         if !isUndirected {
             for edge in edges() {
@@ -50,12 +50,12 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
             }
         }
         var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: nil)
-        var trees: [RootedTree<Self>] = []
+        var trees: [IndexedRootedTree<Self>] = []
         var reached = 0
         for vertex in vertices() {
             guard !hasRunOut else { return nil }
             guard !children.contains(vertex), forest.startTree(at: vertex) else { continue }
-            let tree = RootedTree(base: self, root: vertex) {
+            let tree = IndexedRootedTree(base: self, root: vertex) {
                 forest.advance(allowing: { _, _, _ in true })
             }
             reached += tree.vertexCount

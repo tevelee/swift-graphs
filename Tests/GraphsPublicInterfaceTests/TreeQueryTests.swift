@@ -76,7 +76,7 @@ struct TreeQueryTests {
     }
 
     // Breadth-first numbering supplies an order without exposing incoming edges.
-    private struct BinaryTree: Tree, TopologicallyOrderedGraph {
+    private struct BinaryTree: RootedTree, TopologicallyOrderedGraph {
         typealias VertexDescriptor = Int
         typealias EdgeDescriptor = Int
         let root = 1

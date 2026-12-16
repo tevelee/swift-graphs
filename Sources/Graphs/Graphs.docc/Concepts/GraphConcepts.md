@@ -470,22 +470,21 @@ See <doc:ChoosingGraphType> for detailed comparison.
 
 ### Trees
 
-A nonempty **tree** has V−1 edges. In an undirected tree there is exactly one simple path
-between any two vertices. For directed inputs, `isTree()` checks that the edges point away
-from one root and every other vertex has exactly one parent. The empty graph also passes.
+A ``Tree`` is a connected, nonempty ``Forest``. An undirected spanning
+tree needs no distinguished vertex. A finite tree has V − 1 edges and
+exactly one simple path between any two vertices when direction is ignored.
 
-```swift
-if graph.isTree() {
-    print("This graph is a tree")
-}
-```
+A ``RootedTree`` refines both ``Tree`` and ``RootedForest``. It has a root
+and exactly one parent for every other vertex. Its edges point away from
+the root. Use `children(of:)` to visit immediate children and `isLeaf(_:)`
+to identify vertices with none. A rooted tree may generate children on
+demand without listing all vertices. A rooted forest that also conforms
+to ``BidirectionalGraph`` provides `parent(of:)` for walking toward a root.
 
-A ``Tree`` has a root and exactly one parent for every other vertex. Its edges
-point away from the root. Use `children(of:)` to visit immediate children and
-`isLeaf(_:)` to identify vertices with none. A tree may generate children
-on demand without listing all vertices. A tree that also conforms to
-``BidirectionalGraph`` provides `parent(of:)` for walking back toward
-the root.
+The Boolean query `isTree()` has its own conventions. It accepts an empty
+graph and checks outward orientation on directed inputs. For example, a
+reversed branching hierarchy still has the shape of a tree, but it fails
+that orientation check.
 
 ### Forests and roots
 
@@ -497,8 +496,9 @@ contain a diamond, so acyclicity in the directed sense alone is insufficient.
 | Capability | What it guarantees | What you can ask |
 | --- | --- | --- |
 | ``Forest`` | Each component has a unique undirected path between any two vertices | Count trees when both lists are available |
+| ``Tree`` | One nonempty connected component | Rely on a unique undirected path between any two vertices |
 | ``RootedForest`` | Edges point out from one root per component | Visit children, walk parents with incoming edges, fold subtrees in a supplied order |
-| ``Tree`` | Exactly one component with a designated root | Read the root directly, index a finite prefix |
+| ``RootedTree`` | Exactly one component with a designated root | Read the root directly, index a finite prefix |
 
 Cutting links in a rooted tree leaves a rooted forest. Even a vertex whose
 parent disappeared can keep all of its children. The filtered graph keeps

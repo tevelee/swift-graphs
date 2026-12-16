@@ -5,7 +5,7 @@ struct TreePathTests {
     private struct Step: Equatable { let number: Int }
 
     // An implicit tree with no vertex list or hashing requirement.
-    private struct Chain: Tree, BidirectionalGraph {
+    private struct Chain: RootedTree, BidirectionalGraph {
         typealias VertexDescriptor = Step
         typealias EdgeDescriptor = Int
         let root = Step(number: 0)

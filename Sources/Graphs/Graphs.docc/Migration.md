@@ -17,6 +17,19 @@ let ties = roads.allShortestPaths(from: "A", to: "C")
 
 The direct road has the fewest hops. The cheapest route goes through B and costs five. The last call returns all minimum-hop paths. Their number can grow exponentially. Use `shortestPathCount` to count them or `shortestPathSequence` to consume them incrementally.
 
+## Choose the tree guarantee your code uses
+
+| Previous spelling | Use now |
+| --- | --- |
+| `T: Tree` when you read `tree.root`, or a custom tree conformance that supplies a root | `T: RootedTree` or conform to ``RootedTree`` |
+| `T: Tree` when you only need one connected acyclic component | Keep `T: Tree` |
+| `T: Tree` for operations on children across one or more hierarchies | `T: RootedForest` |
+| `RootedTree<Base>` in a stored property or return type | `IndexedRootedTree<Base>` |
+
+Calls that infer the result of `rooted(at:)`, `indexed()`, `searchTree(from:using:)`
+or `predecessorTree()` keep their spelling. See <doc:GraphConcepts> for the
+guarantees preserved by graph views.
+
 ## Choose package traits
 
 On Swift 6.2 and later, keep the default Pathfinding and Connectivity features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature. Earlier manifests include all features.
