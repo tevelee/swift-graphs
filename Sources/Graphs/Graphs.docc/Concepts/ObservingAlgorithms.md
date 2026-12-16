@@ -127,6 +127,45 @@ Dijkstra, uniform-cost search and A* check endpoint policies before evaluating a
 
 Uniform-cost search examines edges into settled vertices but skips their policy checks, weight reads and relaxation events. Use `.dijkstra(weight: cost).skippingSettledDestinations()` to select this behavior. Calling `skippingSettledDestinations()` on a configured Dijkstra strategy preserves its limits and endpoint rules.
 
+### Attach a goal to a strategy
+
+Use `until` when several destinations would work. For example, a driver can
+finish at either the depot or the station.
+
+```swift
+let roads = WeightedGraph<String, UInt> {
+    ("Market", "Depot", 9)
+    ("Market", "Bridge", 2)
+    ("Bridge", "Station", 1)
+}
+
+let route = roads.shortestPath(
+    from: "Market",
+    using: .dijkstra(weight: .value).until { $0 == "Depot" || $0 == "Station" }
+)
+// Market → Bridge → Station
+```
+
+Dijkstra stops when it settles a matching vertex. Bellman–Ford compares final
+distances, since a later edge can lower the cost. For all tied routes, use
+`.dijkstra(weight: .value).recordingAllPredecessors().until { … }` with
+`allShortestPaths(from:using:)`.
+
+A stored strategy can answer several queries. Apply limits and traversal
+rules before attaching the goal. Observers work on either side of `until`.
+
+```swift
+let nearby = DijkstraSearch<WeightedGraph<String, UInt>, UInt>(weight: .value)
+    .withinCost(5)
+    .until { $0 == "Station" }
+let cost = roads.shortestDistance(from: "Market", using: nearby)  // 3
+let trip = roads.shortestPath(from: "Bridge", using: nearby)      // Bridge → Station
+```
+
+Calling `nearby.until { … }` returns a strategy with a new goal and leaves
+`nearby` unchanged. An explicit `to:` or `until:` argument on the graph
+takes precedence for that call.
+
 ### Choose a limit
 
 | Question | Modifier on the strategy passed to `search` | What it bounds |

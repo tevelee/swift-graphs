@@ -87,6 +87,22 @@ _ = cut.rightEdge(of: 1)
     'needsBinary(LazyTree(root: 0) { [$0 + 1] })' \
     '_ = cut.inorder()'
 
+# Only configured strategies can supply an omitted goal.
+check_client '
+import Graphs
+let graph = InlineGraph(edges: [(0, 1)])
+' '
+func bind<A: ShortestDistanceAlgorithm & AllShortestPathsUntilAlgorithm>(_ algorithm: A) {
+    _ = algorithm.until { _ in true }
+}
+_ = graph.shortestPath(from: 0, using: .bfs().until { $0 == 1 })
+_ = graph.shortestDistance(from: 0, using: .bfs().until { $0 == 1 })
+_ = graph.allShortestPaths(from: 0, using: .bfs().recordingAllPredecessors().until { $0 == 1 })
+' \
+    '_ = graph.shortestPath(from: 0, using: .bfs())' \
+    '_ = graph.shortestDistance(from: 0, using: .bfs())' \
+    '_ = graph.allShortestPaths(from: 0, using: .bfs().recordingAllPredecessors())'
+
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
 import Graphs
@@ -94,6 +110,9 @@ let graph = InlineGraph(edges: [(0, 1), (2, 1)])
 ' '
 _ = graph.search(fromAnyOf: [0, 2], using: .bfs())
 ' \
+        '_ = graph.shortestPath(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
+        '_ = graph.shortestDistance(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
+        '_ = graph.allShortestPaths(from: 0, using: .dijkstra(weight: .unit).recordingAllPredecessors().until { $0 == 1 })' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .dijkstra(weight: .unit))' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .uniformCostSearch(weight: .unit))' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))' \
