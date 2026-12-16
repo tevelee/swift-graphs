@@ -73,12 +73,10 @@ and check any client extensions with overlapping names.
    check both slots with removed and live replacement candidates. Only
    conformers that implement the positional setters can replace an edge.
    See the [migration guide](../Sources/Graphs/Graphs.docc/Migration.md#replacing-a-binary-child).
-2. **Check trait diagnostics in a core-only build.** Add a
-   `--disable-default-traits` job to the [CI matrix](../.github/workflows/ci.yml).
-   Compile a BFS control and assert that multi-source Dijkstra, uniform-cost,
-   Dial and 0–1 BFS each name Pathfinding in the diagnostic. The
-   [unavailable client tests](../Tests/GraphsPublicInterfaceTests/TraitMessagesTests.swift)
-   check type inference but cannot verify the emitted message on their own.
+2. **Trait diagnostics.** The Swift 6.3 Linux [core job](../.github/workflows/ci.yml)
+   runs the [client checks](check-public-api) with default traits disabled.
+   Multi-source BFS must compile. Dijkstra, uniform-cost, Dial and 0–1 BFS
+   must each report that the Pathfinding trait is required.
 3. **Extend the existing graph laws to composed views.** Start with
    [subgraph laws](../Tests/GraphsPublicInterfaceTests/SubgraphLawTests.swift).
    Generate short combinations of selection, reversal, computed properties

@@ -21,6 +21,10 @@ $expression"); then
             echo "Unexpected compiler failure for $expression" >&2
             echo "$diagnostic" >&2
             failed=1
+        elif [[ -n ${expected_diagnostic:-} && "$diagnostic" != *"$expected_diagnostic"* ]]; then
+            echo "Missing '$expected_diagnostic' for $expression" >&2
+            echo "$diagnostic" >&2
+            failed=1
         fi
     done
 }
@@ -54,6 +58,19 @@ _ = routes.withVertices([0, 1]).bipartition(using: .bfs())
     '_ = routes.isCyclic(using: .dfs())' \
     '_ = routes.isBipartite(using: .bfs())' \
     '_ = routes.bipartition(using: .bfs())'
+
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
+import Graphs
+let graph = InlineGraph(edges: [(0, 1), (2, 1)])
+' '
+_ = graph.search(fromAnyOf: [0, 2], using: .bfs())
+' \
+        '_ = graph.search(fromAnyOf: [0, 2], using: .dijkstra(weight: .unit))' \
+        '_ = graph.search(fromAnyOf: [0, 2], using: .uniformCostSearch(weight: .unit))' \
+        '_ = graph.search(fromAnyOf: [0, 2], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))' \
+        '_ = graph.search(fromAnyOf: [0, 2], using: .zeroOneBFS(weight: .uniform(1)))'
+fi
 
 if [[ ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     # Clients can implement and run the protocol directly. Only the graph operation needs the trait.
