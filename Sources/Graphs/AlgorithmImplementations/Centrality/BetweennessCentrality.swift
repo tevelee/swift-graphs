@@ -129,59 +129,64 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let vertices = Array(graph.vertices())
+            let count = vertices.count
+            var scores = Array(repeating: 0.0, count: count)
+            guard count > 2 else { return CentralityResult(values: Dictionary(uniqueKeysWithValues: zip(vertices, scores))) }
 
-            var betweenness = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, 0.0) })
-            guard vertices.count > 2 else { return CentralityResult(values: betweenness) }
-
-            // Brandes' algorithm: for each source vertex, compute shortest paths
-            for source in vertices {
+            var search = CentralitySearch(graph, vertices: vertices)
+            var pathCounts = Array(repeating: ShortestPathCount(0), count: count)
+            var predecessors = Array(repeating: [Int](), count: count)
+            var dependencies = IndexedPropertyMap<Int, Double>(count: count, repeating: 0)
+            for (i, source) in vertices.enumerated() {
                 if graph.hasRunOut { break }
                 observation?.receive(.vertexExamined(source))
-
-                var distances = SparsePropertyMap<Graph.VertexDescriptor, Int>()
-                var pathCounts = DictionaryPropertyMap<Graph.VertexDescriptor, ShortestPathCount>(defaultValue: ShortestPathCount(0))
-                pathCounts[source] = ShortestPathCount(1)
-                var predecessors: [Graph.VertexDescriptor: [Graph.VertexDescriptor]] = [:]
-                var order: [Graph.VertexDescriptor] = []
-                graph.recordDistances(
-                    fromAnyOf: CollectionOfOne(source),
-                    storingIn: &distances,
+                pathCounts[i] = ShortestPathCount(1)
+                search.run(
+                    from: i,
                     onDiscovery: { vertex, distance in
-                        order.append(vertex)
-                        observation?.receive(.shortestPathFound(source: source, destination: vertex, distance: distance))
+                        observation?.receive(.shortestPathFound(source: source, destination: vertices[vertex], distance: distance))
                     },
                     onNextLevelEdge: { from, to in
                         let count = pathCounts[from]
                         pathCounts[to].add(count)
-                        predecessors[to, default: []].append(from)
+                        predecessors[to].append(from)
                     }
                 )
-
-                // BFS already discovered the reachable vertices in distance order.
-                // Each predecessor is one level earlier, so ties can be visited in either order.
-                accumulateDependencies(order: order, predecessors: predecessors, pathCounts: pathCounts, into: &betweenness)
+                accumulateDependencies(
+                    order: search.order,
+                    predecessors: { predecessors[$0] },
+                    pathCounts: { pathCounts[$0] },
+                    dependencies: &dependencies,
+                    addScore: { scores[$0] += $1 }
+                )
+                // Only clear reached vertices. The source receives dependencies but never contributes a score.
+                dependencies[i] = 0
+                pathCounts[i] = ShortestPathCount(0)
+                for vertex in search.order {
+                    dependencies[vertex] = 0
+                    pathCounts[vertex] = ShortestPathCount(0)
+                    predecessors[vertex].removeAll(keepingCapacity: true)
+                }
             }
-            return betweennessScores(betweenness, normalized: normalized, isDirected: isDirected)
+            return betweennessScores(Dictionary(uniqueKeysWithValues: zip(vertices, scores)), normalized: normalized, isDirected: isDirected)
         }
     }
 
-    @usableFromInline
-    func accumulateDependencies<Vertex: Hashable>(
+    @inlinable
+    func accumulateDependencies<Vertex>(
         order: [Vertex],
-        predecessors: [Vertex: [Vertex]],
-        pathCounts: DictionaryPropertyMap<Vertex, ShortestPathCount>,
-        into betweenness: inout [Vertex: Double]
+        predecessors: (Vertex) -> [Vertex],
+        pathCounts: (Vertex) -> ShortestPathCount,
+        dependencies: inout some MutablePropertyMap<Vertex, Double>,
+        addScore: (Vertex, Double) -> Void
     ) {
-        var dependencies = DictionaryPropertyMap<Vertex, Double>(defaultValue: 0)
         for v in order.reversed() {
-            let pathCount = pathCounts[v]
+            let pathCount = pathCounts(v)
             let delta = 1.0 + dependencies[v]
-
-            for pred in predecessors[v, default: []] {
-                dependencies[pred] += pathCounts[pred].fraction(of: pathCount) * delta
+            for pred in predecessors(v) {
+                dependencies[pred] += pathCounts(pred).fraction(of: pathCount) * delta
             }
-
-            betweenness[v, default: 0.0] += dependencies[v]
+            addScore(v, dependencies[v])
         }
     }
 

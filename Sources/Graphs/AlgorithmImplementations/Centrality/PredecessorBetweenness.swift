@@ -66,7 +66,14 @@
                     predecessors[vertex, default: []].append(parent)
                 }
             }
-            accumulateDependencies(order: order, predecessors: predecessors, pathCounts: counts, into: &scores)
+            var dependencies = DictionaryPropertyMap<Vertex, Double>(defaultValue: 0)
+            accumulateDependencies(
+                order: order,
+                predecessors: { predecessors[$0, default: []] },
+                pathCounts: { counts[$0] },
+                dependencies: &dependencies,
+                addScore: { scores[$0, default: 0] += $1 }
+            )
             return true
         }
     }

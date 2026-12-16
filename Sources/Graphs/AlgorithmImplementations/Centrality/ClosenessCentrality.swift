@@ -68,27 +68,23 @@
         public func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
-            let count = graph.vertexCount
+            let vertices = Array(graph.vertices())
+            let count = vertices.count
             var closeness: [Graph.VertexDescriptor: Double] = [:]
-            var distances = DictionaryPropertyMap<Graph.VertexDescriptor, Int?>(defaultValue: nil)
-            for source in graph.vertices() {
+            guard count > 1 else {
+                if let vertex = vertices.first { closeness[vertex] = 0 }
+                return CentralityResult(values: closeness)
+            }
+            var search = CentralitySearch(graph, vertices: vertices)
+            for (i, source) in vertices.enumerated() {
                 if graph.hasRunOut { break }
-                guard count > 1 else {
-                    closeness[source] = 0
-                    continue
-                }
                 observation?.receive(.vertexExamined(source))
-                distances.removeAll(keepingCapacity: true)
                 var total = 0.0
-                graph.recordDistances(
-                    fromAnyOf: CollectionOfOne(source),
-                    storingIn: &distances,
-                    onDiscovery: { vertex, distance in
-                        total += Double(distance)
-                        observation?.receive(.distanceComputed(source: source, destination: vertex, distance: distance))
-                    }
-                )
-                closeness[source] = distances.values.count == count ? closenessScore(count: count, total: total) : 0
+                search.run(from: i) { vertex, distance in
+                    total += Double(distance)
+                    observation?.receive(.distanceComputed(source: source, destination: vertices[vertex], distance: distance))
+                }
+                closeness[source] = search.order.count == count - 1 ? closenessScore(count: count, total: total) : 0
             }
             return CentralityResult(values: closeness)
         }
