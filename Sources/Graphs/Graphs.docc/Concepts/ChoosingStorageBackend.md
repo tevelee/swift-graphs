@@ -73,6 +73,13 @@ tree.setRightNeighbor(of: root, to: child)
 precondition(tree.leftNeighbor(of: root) == nil)
 ```
 
+The adjacency list delegates positional writes to its binary store. The
+built-in store supports a right child with an empty left position. If you
+implement ``MutableBinaryIncidenceGraph`` directly, the default setters assume
+left-first insertion and decline a right-only write. Implement positional
+setters yourself for independent slots or to validate replacements before
+removing a child.
+
 **Use when:** modelling binary trees or any structure where every vertex has at most two outgoing edges with positional meaning.
 
 ## Caching incoming and outgoing edges

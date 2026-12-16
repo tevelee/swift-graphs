@@ -26,6 +26,8 @@ public protocol MutableBinaryIncidenceGraph: BinaryIncidenceGraph, MutableGraph 
 }
 
 extension MutableBinaryIncidenceGraph {
+    /// Replaces the left child using ordinary insertion. This default assumes
+    /// insertion fills an empty left position first.
     @discardableResult
     @inlinable
     public mutating func setLeftNeighbor(of parent: VertexDescriptor, to child: VertexDescriptor) -> EdgeDescriptor? {
@@ -33,9 +35,13 @@ extension MutableBinaryIncidenceGraph {
         return addEdge(from: parent, to: child)
     }
 
+    /// Replaces the right child using left-first insertion. With no left child,
+    /// returns nil without removing an existing right child. Override this method
+    /// to support a right child alone or a different insertion order.
     @discardableResult
     @inlinable
     public mutating func setRightNeighbor(of parent: VertexDescriptor, to child: VertexDescriptor) -> EdgeDescriptor? {
+        guard leftEdge(of: parent) != nil else { return nil }
         if let existing = rightEdge(of: parent) { remove(edge: existing) }
         return addEdge(from: parent, to: child)
     }
