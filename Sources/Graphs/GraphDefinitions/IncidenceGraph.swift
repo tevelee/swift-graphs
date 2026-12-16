@@ -37,6 +37,14 @@ public protocol IncidenceGraph<VertexDescriptor, EdgeDescriptor>: Graph {
     func outDegree(of vertex: VertexDescriptor) -> Int
 }
 
+extension IncidenceGraph where OutgoingEdges: Collection {
+    /// Counts the outgoing incidences using the collection's `count`.
+    /// - Complexity: The cost of obtaining the collection plus O(1) for
+    ///   random-access collections or O(n) for other collections.
+    @inlinable
+    public func outDegree(of vertex: VertexDescriptor) -> Int { outgoingEdges(of: vertex).count }
+}
+
 extension IncidenceGraph {
     /// Returns all successor vertices of the specified vertex.
     ///

@@ -106,7 +106,7 @@ extension IndexedTree: EdgePropertyGraph where Base: EdgePropertyGraph {
     public subscript(edge: EdgeDescriptor) -> Base.EdgeProperties { base[edge] }
 }
 
-extension IndexedTree: PropertyGraph where Base: PropertyGraph {}
+extension IndexedTree: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
 extension IndexedTree: EdgeValuedGraph where Base: EdgeValuedGraph {
     /// Reads the original edge value.
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }

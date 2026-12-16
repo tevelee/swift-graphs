@@ -12,6 +12,81 @@ extension ReversedGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
 // while another edge with the same endpoints remains visible.
 extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equatable {}
 
+extension ComputedVertexPropertyGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
+    /// Looks up the original edge without evaluating the computed property.
+    @inlinable public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        base.edge(from: source, to: destination)
+    }
+}
+
+extension ComputedEdgePropertyGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
+    /// Looks up the original edge without evaluating the computed property.
+    @inlinable public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        base.edge(from: source, to: destination)
+    }
+}
+
+// MARK: - Adjacency
+
+extension ComputedVertexPropertyGraph: AdjacencyGraph where Base: AdjacencyGraph {
+    /// Preserves the base graph's choice of neighbors and their order.
+    @inlinable public func adjacentVertices(of vertex: VertexDescriptor) -> Base.AdjacentVertices { base.adjacentVertices(of: vertex) }
+}
+
+extension ComputedEdgePropertyGraph: AdjacencyGraph where Base: AdjacencyGraph {
+    /// Preserves the base graph's choice of neighbors and their order.
+    @inlinable public func adjacentVertices(of vertex: VertexDescriptor) -> Base.AdjacentVertices { base.adjacentVertices(of: vertex) }
+}
+
+extension DAGView: AdjacencyGraph where Base: AdjacencyGraph {
+    /// Preserves the base graph's choice of neighbors and their order.
+    @inlinable public func adjacentVertices(of vertex: VertexDescriptor) -> Base.AdjacentVertices { base.adjacentVertices(of: vertex) }
+}
+
+// MARK: - Binary positions
+
+// Inorder traversal also relies on the outgoing row visiting the left edge first.
+// Sorting or reversing that row does not preserve this guarantee.
+extension ComputedVertexPropertyGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Returns the original left edge, if present.
+    @inlinable public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
+
+    /// Returns the original right edge, if present.
+    @inlinable public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
+}
+
+extension ComputedEdgePropertyGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Returns the original left edge, if present.
+    @inlinable public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
+
+    /// Returns the original right edge, if present.
+    @inlinable public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
+}
+
+extension DAGView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Returns the original left edge, if present.
+    @inlinable public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
+
+    /// Returns the original right edge, if present.
+    @inlinable public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
+}
+
+extension BipartiteGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Returns the original left edge, if present.
+    @inlinable public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
+
+    /// Returns the original right edge, if present.
+    @inlinable public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
+}
+
+extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Returns the original left edge, if present.
+    @inlinable public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
+
+    /// Returns the original right edge, if present.
+    @inlinable public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
+}
+
 // MARK: - Declared partitions
 
 extension ReversedGraphView: BipartiteGraph where Base: BipartiteGraph {
@@ -52,6 +127,50 @@ extension FilteredGraphView: BipartiteGraph where Base: BipartiteGraph {
         guard let side = base.partition(of: vertex), includeVertex(vertex) else { return nil }
         return side
     }
+}
+
+extension ComputedVertexPropertyGraph: BipartiteGraph where Base: BipartiteGraph {
+    /// Returns the declared left vertices in base order.
+    @inlinable public func leftPartition() -> Base.PartitionVertices { base.leftPartition() }
+
+    /// Returns the declared right vertices in base order.
+    @inlinable public func rightPartition() -> Base.PartitionVertices { base.rightPartition() }
+
+    /// Returns the original partition, including for isolated vertices.
+    @inlinable public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
+}
+
+extension ComputedEdgePropertyGraph: BipartiteGraph where Base: BipartiteGraph {
+    /// Returns the declared left vertices in base order.
+    @inlinable public func leftPartition() -> Base.PartitionVertices { base.leftPartition() }
+
+    /// Returns the declared right vertices in base order.
+    @inlinable public func rightPartition() -> Base.PartitionVertices { base.rightPartition() }
+
+    /// Returns the original partition, including for isolated vertices.
+    @inlinable public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
+}
+
+extension DAGView: BipartiteGraph where Base: BipartiteGraph {
+    /// Returns the declared left vertices in base order.
+    @inlinable public func leftPartition() -> Base.PartitionVertices { base.leftPartition() }
+
+    /// Returns the declared right vertices in base order.
+    @inlinable public func rightPartition() -> Base.PartitionVertices { base.rightPartition() }
+
+    /// Returns the original partition, including for isolated vertices.
+    @inlinable public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
+}
+
+extension UndirectedGraphView: BipartiteGraph where Base: BipartiteGraph {
+    /// Returns the declared left vertices in base order.
+    @inlinable public func leftPartition() -> Base.PartitionVertices { base.leftPartition() }
+
+    /// Returns the declared right vertices in base order.
+    @inlinable public func rightPartition() -> Base.PartitionVertices { base.rightPartition() }
+
+    /// Returns the original partition, including for isolated vertices.
+    @inlinable public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
 }
 
 // MARK: - Costs and property maps

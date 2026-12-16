@@ -78,7 +78,7 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
     #endif
 }
 
-extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where Self: BidirectionalGraph, VertexDescriptor: Hashable {
     /// Checks if the graph satisfies Dirac's theorem using the specified algorithm.
     ///
     /// - Parameter algorithm: The Dirac property algorithm to use

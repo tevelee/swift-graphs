@@ -18,6 +18,10 @@ extension EdgePropertyValues {
 
 @available(*, unavailable)
 private func pathfinding(graph: Network, from a: Vertex, to b: Vertex) {
+    _ = graph.search(fromAnyOf: [a, b], using: .uniformCostSearch(weight: .unit))
+    _ = graph.search(fromAnyOf: [a, b], using: .dijkstra(weight: .unit))
+    _ = graph.search(fromAnyOf: [a, b], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
+    _ = graph.search(fromAnyOf: [a, b], using: .zeroOneBFS(weight: .uniform(1)))
     _ = graph.searchTree(from: a, using: .dijkstra(weight: .unit))
     _ = graph.searchTree(from: a, using: .uniformCostSearch(weight: .unit))
     _ = graph.searchTree(from: a, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))

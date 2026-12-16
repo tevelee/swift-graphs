@@ -1,3 +1,25 @@
+extension MultiSourceSearchAlgorithm where SearchSequence.Element.SettledDistance == Distance {
+    // Defer both observation and seeding until iteration. Every pass owns a fresh frontier.
+    func seededVisits(
+        from sources: [Graph.VertexDescriptor],
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?,
+        canStart: Bool = true,
+        seed: @escaping (inout SearchSequence.Iterator, ArraySlice<Graph.VertexDescriptor>) -> Void
+    ) -> MultiSourceVisits<SearchSequence, Distance> {
+        MultiSourceVisits(
+            searchedGraph: graph,
+            start: { later in
+                guard canStart, let first = sources.first else { return nil }
+                var iterator = search(from: first, in: graph, observation: observation).makeIterator(observation: later)
+                seed(&iterator, sources.dropFirst())
+                return iterator
+            },
+            distance: { $0.settledDistance }
+        )
+    }
+}
+
 extension BFSSearch: MultiSourceSearchAlgorithm {
     /// Enqueues distinct roots in input order. Each root consumes one discovery.
     /// Endpoint rules and hop limits share one discovery table across all roots.
@@ -15,16 +37,9 @@ extension BFSSearch: MultiSourceSearchAlgorithm {
         observation: AlgorithmObservation<Event>?,
         separatingOrigins: Bool
     ) -> MultiSourceVisits<SearchSequence, Int> {
-        MultiSourceVisits(
-            searchedGraph: graph,
-            start: { later in
-                guard let first = sources.first, discoveryLimit != 0, expansions.remaining != 0 else { return nil }
-                var iterator = search(from: first, in: graph, observation: observation).makeIterator(observation: later)
-                iterator.seedAdditionalRoots(sources.dropFirst(), separatingOrigins: separatingOrigins)
-                return iterator
-            },
-            distance: { $0.settledDistance }
-        )
+        seededVisits(from: sources, in: graph, observation: observation, canStart: discoveryLimit != 0 && expansions.remaining != 0) {
+            $0.seedAdditionalRoots($1, separatingOrigins: separatingOrigins)
+        }
     }
 }
 
@@ -36,16 +51,22 @@ extension BFSSearch: MultiSourceSearchAlgorithm {
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> MultiSourceVisits<SearchSequence, Weight> {
-            MultiSourceVisits(
-                searchedGraph: graph,
-                start: { later in
-                    guard let first = sources.first, configuration.expansions.remaining != 0 else { return nil }
-                    var iterator = search(from: first, in: graph, observation: observation).makeIterator(observation: later)
-                    iterator.state.seedAdditionalRoots(sources.dropFirst())
-                    return iterator
-                },
-                distance: { $0.currentDistance() }
-            )
+            seededVisits(from: sources, in: graph, observation: observation, canStart: configuration.expansions.remaining != 0) {
+                $0.state.seedAdditionalRoots($1)
+            }
+        }
+    }
+
+    extension UniformCostSearchAlgorithm: MultiSourceSearchAlgorithm {
+        /// Seeds distinct roots at zero cost and skips weight reads into settled vertices.
+        public func search(
+            fromAnyOf sources: [Graph.VertexDescriptor],
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> MultiSourceVisits<SearchSequence, Weight> {
+            seededVisits(from: sources, in: graph, observation: observation, canStart: configuration.expansions.remaining != 0) {
+                $0.base.state.seedAdditionalRoots($1)
+            }
         }
     }
 #endif

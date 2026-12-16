@@ -100,15 +100,19 @@
         public static func spfa<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        @_disfavoredOverload
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
+        @_disfavoredOverload
         public static func zeroOneBFS<G: IncidenceGraph>(
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
+        @_disfavoredOverload
         public static func dijkstra<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        @_disfavoredOverload
         public static func dial<Graph>(
             maximumEdgeWeight: Int,
             weight: CostDefinition<Graph, Int>
@@ -260,11 +264,28 @@
     // MARK: - Searches
 
     extension DisabledAlgorithm: SearchAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
+        /// Keeps the graph, event and distance types available to multi-source queries.
+        public struct Visits: SettledSearch {
+            public typealias Event = Never
+            public typealias Element = MultiSourceVisits<BreadthFirstSearch<Graph>, Value>.Visit
+            public var searchedGraph: Graph { disabledTrait() }
+            public func makeIterator(observation: AlgorithmObservation<Never>?) -> EmptyCollection<Element>.Iterator { disabledTrait() }
+            public func makeIterator() -> EmptyCollection<Element>.Iterator { disabledTrait() }
+        }
+
         public func search(
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> EmptyCollection<Graph.VertexDescriptor> { disabledTrait() }
+        ) -> Visits { disabledTrait() }
+    }
+
+    extension DisabledAlgorithm: MultiSourceSearchAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
+        public func search(
+            fromAnyOf sources: [Graph.VertexDescriptor],
+            in graph: Graph,
+            observation: AlgorithmObservation<Never>?
+        ) -> MultiSourceVisits<Visits, Value> { disabledTrait() }
     }
 
     extension DisabledAlgorithm: SearchTreeAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
@@ -289,16 +310,16 @@
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight.Distance, HScore) -> FScore
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func dijkstra<Graph, Weight>(
+        public static func dijkstra<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
         public static func aStar<Graph, Weight, HScore>(
             weight: CostDefinition<Graph, Weight>,
             heuristic: Heuristic<Graph, HScore>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func uniformCostSearch<Graph, Weight>(
+        public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
     }
 
     // MARK: - Graphs

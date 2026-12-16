@@ -15,3 +15,11 @@ public protocol EdgeListGraph: Graph {
     /// The total number of edges in the graph.
     var edgeCount: Int { get }
 }
+
+extension EdgeListGraph where Edges: Collection {
+    /// Counts the listed edges using the collection's `count`.
+    /// - Complexity: The cost of obtaining the collection plus O(1) for
+    ///   random-access collections or O(n) for other collections.
+    @inlinable
+    public var edgeCount: Int { edges().count }
+}

@@ -1,4 +1,4 @@
-extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
+extension IncidenceGraph where Self: EdgeListGraph, VertexDescriptor: Hashable {
     /// Checks if the graph is a tree using the specified algorithm.
     ///
     /// - Parameter algorithm: The tree property algorithm to use

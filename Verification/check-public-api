@@ -41,6 +41,20 @@ _ = graph.shortestPaths(from: 0, using: bfs.recordingAllPredecessors())
     '_ = graph.shortestPathCount(from: 0, to: 2, using: .bfs().allowingTraversal { _ in true })' \
     '_ = graph.allShortestPaths(from: 0, to: 2, using: .bfs().allowingTraversal { _ in true }.recordingAllPredecessors())'
 
+# Explicit strategies can supply their own domain. The built-ins still need the vertex list.
+check_client '
+import Graphs
+let routes = LazyIncidenceGraph { (v: Int) in v == 0 ? [1] : [] }
+' '
+_ = routes.withVertices([0, 1]).isConnected()
+_ = routes.withVertices([0, 1]).bipartition(using: .bfs())
+' \
+    '_ = routes.isConnected()' \
+    '_ = routes.isConnected(using: .dfs())' \
+    '_ = routes.isCyclic(using: .dfs())' \
+    '_ = routes.isBipartite(using: .bfs())' \
+    '_ = routes.bipartition(using: .bfs())'
+
 if [[ ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
     # Clients can implement and run the protocol directly. Only the graph operation needs the trait.
     check_trait() {
