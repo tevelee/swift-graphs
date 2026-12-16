@@ -39,6 +39,8 @@
     {
         /// The type in which weights add up to the distance of a route.
         public typealias Weight = EdgeWeight.Distance
+        /// The accumulated cost reported by single-source and multi-source queries.
+        public typealias Distance = Weight
         public typealias Event = UniformCostSearch<Graph, EdgeWeight>.Event
 
         /// The cost definition for edge weights.

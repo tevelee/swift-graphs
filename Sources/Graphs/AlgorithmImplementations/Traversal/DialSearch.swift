@@ -119,16 +119,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> MultiSourceVisits<SearchSequence, Int> {
-            MultiSourceVisits(
-                searchedGraph: graph,
-                start: { later in
-                    guard let first = sources.first else { return nil }
-                    var iterator = search(from: first, in: graph, observation: observation).makeIterator(observation: later)
-                    iterator.seedAdditionalRoots(sources.dropFirst())
-                    return iterator
-                },
-                distance: { $0.settledDistance }
-            )
+            seededVisits(from: sources, in: graph, observation: observation) { $0.seedAdditionalRoots($1) }
         }
     }
 

@@ -31,6 +31,8 @@
 #if GRAPHS_USES_TRAITS && (!GRAPHS_PATHFINDING || !GRAPHS_CONNECTIVITY)
     // Pathfinding factories and the topological distance pass share this conformance.
     extension DisabledAlgorithm: ShortestDistanceAlgorithm, ShortestDistancesAlgorithm where Graph: IncidenceGraph {
+        public typealias Distance = Value
+
         public func shortestDistance(
             from source: Graph.VertexDescriptor,
             until isGoal: (Graph.VertexDescriptor) -> Bool,

@@ -228,7 +228,7 @@ The one-argument form of `allowingTraversal` also provides the edge and the curr
 
 ### Nearest sources and tied routes
 
-A school can be reached from two stations. Which station offers the fastest trip? Start BFS, Dijkstra, Dial or 0–1 BFS with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept. For a single destination, use `shortestPath(fromAnyOf:to:using:)` or `shortestDistance(fromAnyOf:to:using:)`. For many destinations, read `origin(of:)` on the settled paths to identify the starting station without reconstructing the route. Pass an initially empty map to `shortestDistances(fromAnyOf:storingIn:using:)` to choose where to store the costs.
+A school can be reached from two stations. Which station offers the fastest trip? Start BFS, Dijkstra, uniform-cost search, Dial or 0–1 BFS with `fromAnyOf:` to put every distinct station at distance zero. Each visit records one winning `origin`. When several stations tie, the first route that established the winning distance is kept. For a single destination, use `shortestPath(fromAnyOf:to:using:)` or `shortestDistance(fromAnyOf:to:using:)`. For many destinations, read `origin(of:)` on the settled paths to identify the starting station without reconstructing the route. Pass an initially empty map to `shortestDistances(fromAnyOf:storingIn:using:)` to choose where to store the costs.
 
 See <doc:ReusingResults#Find-the-nearest-station> for a runnable example comparing the fastest routes with the fewest-hop route.
 
