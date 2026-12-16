@@ -45,6 +45,25 @@ The standalone package enables the `Full` trait. Commit changes to its
 `Package.resolved` when intentionally upgrading the benchmark tool or its
 dependencies. Library clients resolve their own dependencies.
 
+## Client compilation
+
+Measure how long a small application takes to build with the default traits.
+The [client](Compilation/main.swift) checks an unweighted distance and a weighted
+shortest path after every build. Run from the repository root with Swift 6.2 or newer.
+
+```sh
+python3 Benchmarks/Compilation/measure.py
+python3 Benchmarks/Compilation/measure.py --pathfinding-only
+python3 Benchmarks/Compilation/measure.py -c release /path/to/baseline .
+```
+
+Each checkout gets a temporary client package. The script resolves dependencies
+before timing, then alternates checkout order across three runs. It times a clean
+SwiftPM build and three edits to the client alone. The first edit can include
+extra build planning or recompilation. Compare the later edits separately.
+Keep the machine idle and check the resolved dependency versions before comparing
+revisions. Shared compiler caches can stay warm between builds.
+
 ## What's covered
 
 The [algorithm reuse measurements](AlgorithmReuse.md) compare changes to DFS, BFS, disjoint sets, path reconstruction, coloring, vertex ordering and DAG routes in release builds on Swift 6.3.3.
