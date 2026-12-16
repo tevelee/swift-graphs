@@ -23,10 +23,33 @@
 
         @usableFromInline
         var vertexIndex: OrderedDictionary<Vertex, Int> = [:]
+        // A row never straddles blocks. An edit shifts only the suffix of one
+        // block, even when the source is the first vertex of a large graph.
         @usableFromInline
-        var rowOffsets: [Int] = [0]
-        @usableFromInline
-        var flatEdgeIds: [Int] = []
+        struct RowBlock: Sendable {
+            @inlinable static var capacity: Int { 64 }
+            @usableFromInline var offsets = Array(repeating: 0, count: capacity + 1)
+            @usableFromInline var ids: [Int] = []
+
+            @inlinable init() {}
+
+            @inlinable func edges(in row: Int) -> ArraySlice<Int> {
+                ids[offsets[row] ..< offsets[row + 1]]
+            }
+
+            @inlinable mutating func append(_ id: Int, to row: Int) {
+                ids.insert(id, at: offsets[row + 1])
+                for i in (row + 1) ..< offsets.count { offsets[i] += 1 }
+            }
+
+            @inlinable mutating func remove(_ id: Int, from row: Int) {
+                guard let position = edges(in: row).firstIndex(of: id) else { return }
+                ids.remove(at: position)
+                for i in (row + 1) ..< offsets.count { offsets[i] -= 1 }
+            }
+        }
+
+        @usableFromInline var blocks: [RowBlock] = []
         @usableFromInline
         var edgeSources: [Vertex] = []
         @usableFromInline
@@ -59,24 +82,18 @@
 
         @inlinable
         public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-            guard let vertexIndex = vertexIndex[vertex] else { return [] }
-            let startIndex = rowOffsets[vertexIndex]
-            let endIndex = rowOffsets[vertexIndex + 1]
+            guard let index = vertexIndex[vertex] else { return [] }
+            let row = blocks[index / RowBlock.capacity].edges(in: index % RowBlock.capacity)
             var result: OrderedSet<Edge> = []
-            result.reserveCapacity(endIndex - startIndex)
-            var currentIndex = startIndex
-            while currentIndex < endIndex {
-                let edgeId = flatEdgeIds[currentIndex]
-                if alive.contains(edgeId) { result.updateOrAppend(Edge(id: edgeId)) }
-                currentIndex &+= 1
-            }
+            result.reserveCapacity(row.count)
+            for id in row { result.updateOrAppend(Edge(id: id)) }
             return result
         }
 
         @inlinable
         public func outDegree(of vertex: Vertex) -> Int {
-            guard let vertexIndex = vertexIndex[vertex] else { return 0 }
-            return rowOffsets[vertexIndex + 1] - rowOffsets[vertexIndex]
+            guard let index = vertexIndex[vertex] else { return 0 }
+            return blocks[index / RowBlock.capacity].edges(in: index % RowBlock.capacity).count
         }
 
         @inlinable
@@ -84,7 +101,7 @@
             guard let bucket = incomingBuckets[vertex] else { return [] }
             var result: OrderedSet<Edge> = []
             result.reserveCapacity(bucket.count)
-            for edgeId in bucket where alive.contains(edgeId) {
+            for edgeId in bucket {
                 result.updateOrAppend(Edge(id: edgeId))
             }
             return result
@@ -100,7 +117,7 @@
             if let existingIndex = vertexIndex[vertex] { return existingIndex }
             let newIndex = vertexIndex.count
             vertexIndex[vertex] = newIndex
-            rowOffsets.append(rowOffsets.last ?? 0)
+            if newIndex % RowBlock.capacity == 0 { blocks.append(RowBlock()) }
             return newIndex
         }
 
@@ -119,15 +136,7 @@
             alive.updateOrAppend(edgeId)
 
             let sourceIndex = ensureIndex(for: source)
-            let insertPosition = rowOffsets[sourceIndex + 1]
-            flatEdgeIds.insert(edgeId, at: insertPosition)
-
-            var currentIndex = sourceIndex + 1
-            while currentIndex < rowOffsets.count {
-                rowOffsets[currentIndex] &+= 1
-                currentIndex &+= 1
-            }
-
+            blocks[sourceIndex / RowBlock.capacity].append(edgeId, to: sourceIndex % RowBlock.capacity)
             incomingBuckets[destination, default: []].updateOrAppend(edgeId)
 
             return Edge(id: edgeId)
@@ -154,16 +163,7 @@
             let destination = edgeDestinations[edgeId]
 
             if let sourceIndex = vertexIndex[source] {
-                let startIndex = rowOffsets[sourceIndex]
-                let endIndex = rowOffsets[sourceIndex + 1]
-                if let position = flatEdgeIds[startIndex ..< endIndex].firstIndex(of: edgeId) {
-                    flatEdgeIds.remove(at: position)
-                    var currentIndex = sourceIndex + 1
-                    while currentIndex < rowOffsets.count {
-                        rowOffsets[currentIndex] &-= 1
-                        currentIndex &+= 1
-                    }
-                }
+                blocks[sourceIndex / RowBlock.capacity].remove(edgeId, from: sourceIndex % RowBlock.capacity)
             }
 
             incomingBuckets[destination]?.remove(edgeId)
