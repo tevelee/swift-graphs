@@ -6,4 +6,8 @@ public enum VerificationError: Error, Equatable {
     case invalidOrder
     /// The proposed cycle is missing, malformed or unsupported by the graph.
     case invalidCycle
+    /// A selected edge or a saved partner disagrees with the bipartite graph.
+    case invalidMatching
+    /// An alternating path can increase the matching size.
+    case augmentingPath
 }
