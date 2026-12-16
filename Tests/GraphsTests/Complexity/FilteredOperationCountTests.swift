@@ -43,3 +43,33 @@ struct FilteredOperationCountTests {
         #expect(Array(split.edges()).sorted() == [0, 1, 2, 3, 5])
     }
 }
+
+extension FilteredOperationCountTests {
+    // Regression budget for excluded vertices. Their rows are known to be
+    // empty even when the underlying provider has infinitely many incidences.
+    @Test(arguments: [1, 2, 128])
+    func hiddenVertexNeverRequestsItsBaseRows(size: Int) {
+        let graph = CountedGraph(vertices: 2, arcs: Array(repeating: (1, 1), count: size))
+        let filtered = graph.filterVertices { $0 == 0 }
+        #expect(filtered.outDegree(of: 1) == 0)
+        #expect(filtered.inDegree(of: 1) == 0)
+        #expect(graph.rows.isEmpty && graph.incomingRows.isEmpty)
+        #expect(graph.localOnly)
+
+        let selection = CountedSequence([0, 0])
+        let induced = graph.reversed().induced(by: selection)
+        #expect(selection.consumedOnce)
+        #expect(graph.listings.count == 1 && graph.listings.first?.pulls == 1)
+        #expect(Array(induced.outgoingEdges(of: 1)).isEmpty)
+        #expect(Array(induced.incomingEdges(of: 1)).isEmpty)
+        #expect(graph.rows.isEmpty && graph.incomingRows.isEmpty)
+    }
+
+    @Test func incomingFilterKeepsVisibleSourcesAndParallelEdges() {
+        let graph = CountedGraph(vertices: 3, arcs: [(1, 0), (2, 0), (1, 0), (0, 0)])
+        let filtered = graph.filterVertices { $0 != 2 }.filterEdges { $0 != 3 }
+        #expect(Array(filtered.incomingEdges(of: 0)) == [0, 2])
+        #expect(graph.incomingRows == [0] && graph.rows.isEmpty)
+        #expect(graph.incomingSequences.first?.consumedOnce == true)
+    }
+}
