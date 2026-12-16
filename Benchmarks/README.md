@@ -183,7 +183,11 @@ swift package --package-path Benchmarks benchmark baseline compare before after 
 
 [Benchmarks](../.github/workflows/benchmarks.yml) saves a standalone baseline
 on relevant pushes to main and manual runs. Pull requests measure the event's
-base and head commits on the same runner. Each checkout uses its own fixtures
+base and head commits on the same runner. The first PR attempt uses Intel.
+Reruns and standalone baselines use Apple Silicon. Check the architecture in
+`revisions.txt` before comparing measurements across runs.
+
+Each checkout uses its own fixtures
 with the head benchmark manifest and pins. The base keeps pins for dependencies
 that the head removed. Give changed workloads distinct names
 so reports can identify added and removed cases.

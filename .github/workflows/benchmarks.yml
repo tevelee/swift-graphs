@@ -24,7 +24,8 @@ concurrency:
 
 jobs:
   measure:
-    runs-on: macos-26
+    # Compare both revisions on one machine. Keep standalone baselines on Apple Silicon.
+    runs-on: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 60
     outputs:
       report: ${{ steps.summary.outputs.report }}
@@ -58,6 +59,7 @@ jobs:
             args+=(--base base)
           fi
           {
+            uname -m
             swift --version
             git -C head rev-parse HEAD
             if [[ -d base ]]; then git -C base rev-parse HEAD; fi

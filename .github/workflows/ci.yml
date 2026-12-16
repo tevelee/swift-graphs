@@ -64,7 +64,8 @@ jobs:
     name: Test the API comparison
     needs: scope
     if: needs.scope.outputs.reporter == 'true'
-    runs-on: macos-26
+    # A rerun can use the other Xcode pool when Intel runners are unavailable.
+    runs-on: ${{ github.run_attempt == 1 && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
