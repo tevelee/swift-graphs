@@ -238,6 +238,21 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
     public func inDegree(of vertex: VertexDescriptor) -> Int { incomingEdges(of: vertex).count }
 }
 
+// Edge-only graphs can list many representatives ending at the same vertex.
+// Index its row once per pass when vertex descriptors support hashing.
+private protocol IndexedOppositeIncidences: UndirectedIncidenceGraph {
+    func oppositeLookup() -> (VertexDescriptor, EdgeIdentity) -> [EdgeDescriptor]
+}
+
+extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedIncidenceGraph, VertexDescriptor: Hashable {
+    fileprivate func oppositeLookup() -> (VertexDescriptor, EdgeIdentity) -> [EdgeDescriptor] {
+        let rows = base.vertexMap { vertex in
+            Dictionary(grouping: base.outgoingEdges(of: vertex), by: base.edgeIdentity)
+        }.memoized()
+        return { vertex, identity in rows[vertex][identity] ?? [] }
+    }
+}
+
 /// A filtered undirected graph stays undirected, so algorithms still walk each of its edges once, unless the
 /// edge predicate hides one of an edge's two incidences.
 extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
@@ -270,10 +285,14 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
         func edges<G: EdgeListGraph>(_ graph: G) -> [EdgeDescriptor]? { Array(graph.edges()) as? [EdgeDescriptor] }
         guard let list = base as? any EdgeListGraph, let edges = edges(list) else { return false }
         let paired = base.exposesBothIncidences
+        typealias Lookup = (VertexDescriptor, EdgeIdentity) -> [EdgeDescriptor]
+        func lookup<G: IndexedOppositeIncidences>(_ graph: G) -> Lookup? { graph.oppositeLookup() as? Lookup }
+        var indexed: Lookup?
+        if paired, let view = self as? any IndexedOppositeIncidences { indexed = lookup(view) }
         for edge in edges {
             if paired, let destination = base.destination(of: edge) {
                 let identity = edgeIdentity(of: edge)
-                let others = base.outgoingEdges(of: destination).filter { edgeIdentity(of: $0) == identity }
+                let others = indexed?(destination, identity) ?? base.outgoingEdges(of: destination).filter { edgeIdentity(of: $0) == identity }
                 for other in others where visibleEndpoints(of: other) != nil { visit(other) }
                 if others.count == 2 { continue }  // Both incidences of a loop belong to its destination.
             }
