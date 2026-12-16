@@ -112,7 +112,7 @@ let all: [Int] = graph.edges()
 precondition(Array(graph.incomingEdges(of: b)) == all)
 ```
 
-The cache builds its incoming and outgoing ordered sets in the order of the base store’s `edges()`. Subsequent insertions append to the affected buckets and removals preserve the order of surviving edges. Binary stores keep outgoing edges in child order so inorder traversal visits the left subtree first.
+The cache builds its incoming and outgoing ordered sets in the order of the base store’s `edges()`. Subsequent insertions append to the affected buckets and removals preserve the order of surviving edges. Binary stores list the left edge first. Inorder traversal reads the positions directly, even on a view that sorts the outgoing edges.
 
 ## Migrating generic edge storage clients
 

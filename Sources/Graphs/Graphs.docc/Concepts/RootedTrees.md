@@ -218,6 +218,63 @@ distances to the common ancestor. A directed path query on the tree
 follows only child edges, so a sibling can have a finite separation
 even when no directed route exists.
 
+## Keep left and right positions
+
+A ``BinaryTree`` combines ``RootedTree`` and ``BinaryIncidenceGraph``. For
+example, give each vertex of an infinite heap two children and index its
+first three levels before asking for the leftmost vertex.
+
+```swift
+let heap = LazyBinaryTree(root: 1) { n in
+    (left: 2 * n, right: 2 * n + 1)
+}
+let levels = heap.indexed(throughDepth: 2)
+print(Array(levels.inorder()))             // [4, 2, 5, 1, 6, 3, 7]
+print(Array(levels.mirrored().inorder()))  // [7, 3, 6, 1, 5, 2, 4]
+```
+
+The `inorder()` sequence needs only a stack of ancestors. An unbounded
+left descent never reaches a first vertex. For a graph with shared children
+or cycles, use `.dfs(order: .inorder)` from a chosen vertex. DFS tracks
+discoveries and skips previously visited children.
+
+A position belongs to an edge independently of sibling iteration order.
+A weighted search tree can list its right child first. Cutting its left
+edge leaves the other child on the right, and the result is a ``BinaryForest``.
+A mirrored view swaps the positions without changing the parent edges.
+
+### Encode and follow a path
+
+A left turn can stand for zero and a right turn for one. Use the existing
+path fold to assign a code to every vertex, or ask for a single route.
+
+```swift
+let codes = levels.pathValues(initial: "") { prefix, edge in
+    prefix + (levels.position(of: edge) == .left ? "0" : "1")
+}
+print(codes[5]!)                                     // 01
+print(levels.positions(to: 5)!)                      // [.left, .right]
+print(heap.descendant(at: [.left, .right])!)         // 5
+```
+
+Paths start at the current root. Selecting a subtree drops the prefix
+above its root. Following a path into a vacant position returns nil.
+
+### Distinguish a missing left operand from a missing right operand
+
+The positional overload of `subtreeValues` supplies both child results at
+once. Here the left and right branches have opposite signs. Removing the
+left branch keeps the right contribution negative.
+
+```swift
+let cut = levels.filterEdges { $0.destination != 2 }
+let values = cut.subtreeValues { vertex, left, right -> Int in
+    vertex + (left ?? 0) - (right ?? 0)
+}
+print(values[3]!)  // 3 + 6 - 7 = 2
+print(values[1]!)  // 1 + 0 - 2 = -1
+```
+
 ## Work and storage
 
 | Operation | Time | Additional storage |

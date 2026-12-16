@@ -103,9 +103,9 @@ cycle in a directed graph.
 | Compute a vertex or edge property | Original adjacency, endpoint lookup, partitions and binary positions when supplied by the base | Reading topology does not evaluate the property |
 | Validate a topological order | Original rows, endpoint lookup, adjacency, partitions and binary positions | Rebuild after changing shared topology |
 | Memoize incidences | Original partitions, binary positions and rooted structure | Invalidate cached rows when their inputs change |
-| Order outgoing edges | Partitions and rooted structure | An arbitrary sort can put the right child first |
+| Order outgoing edges | Partitions, binary positions and rooted structure | An arbitrary sort can put the right child first |
 | Reverse edges | Partitions, forest and tree shape, and a reversed topological order when available | Several children can become several incoming edges |
-| Filter vertices or edges | Visible partition membership and a rooted forest when the base is rooted | The original root or the first parallel edge can disappear |
+| Filter vertices or edges | Visible partition membership, surviving binary positions and a rooted forest when the base is rooted | The original root or the first parallel edge can disappear |
 | Treat edges as undirected | The two declared partitions and the underlying tree of a rooted tree | Use the oriented edge's `base` to recover the original descriptor |
 
 Derive a view's operations from the visible graph whenever a transformation

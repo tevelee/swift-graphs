@@ -5,14 +5,21 @@
 /// traversal strategies like preorder, postorder, and inorder.
 public struct DFSOrder<Graph: IncidenceGraph> where Graph.VertexDescriptor: Hashable {
     @usableFromInline
-    let makeObservation: (Graph, @escaping (Graph.VertexDescriptor) -> Void) -> AlgorithmObservation<DepthFirstSearch<Graph>.Event>
+    enum Mode {
+        case events((Graph, @escaping (Graph.VertexDescriptor) -> Void) -> AlgorithmObservation<DepthFirstSearch<Graph>.Event>)
+        case inorder((Graph, Graph.VertexDescriptor) -> (left: Graph.EdgeDescriptor?, right: Graph.EdgeDescriptor?))
+    }
+
+    @usableFromInline let mode: Mode
+
+    @usableFromInline init(mode: Mode) { self.mode = mode }
 
     /// Creates an observer for each traversal. Call `emit` to yield each vertex in order.
     @inlinable
     public init(
         makeObservation: @escaping (Graph, @escaping (Graph.VertexDescriptor) -> Void) -> AlgorithmObservation<DepthFirstSearch<Graph>.Event>
     ) {
-        self.makeObservation = makeObservation
+        mode = .events(makeObservation)
     }
 }
 
@@ -41,41 +48,11 @@ extension DFSOrder {
 }
 
 extension DFSOrder where Graph: BinaryIncidenceGraph {
+    /// Explores the left position, emits the vertex, then explores the right.
+    /// A missing, rejected or already visited child contributes no subtree.
+    /// Positions take precedence over the graph's outgoing iteration order.
     @inlinable
     public static var inorder: DFSOrder {
-        DFSOrder { graph, emit in
-            var emitted = Set<Graph.VertexDescriptor>()
-            var parent = SparsePropertyMap<Graph.VertexDescriptor, Graph.VertexDescriptor>()
-
-            func emitOnce(_ v: Graph.VertexDescriptor) {
-                if emitted.insert(v).inserted {
-                    emit(v)
-                }
-            }
-
-            return .init { event in
-                switch event {
-                    case .vertexDiscovered(let vertex):
-                        if graph.leftNeighbor(of: vertex) == nil {
-                            emitOnce(vertex)
-                        }
-                    case .treeEdgeTraversed(let edge):
-                        if let parentVertex = graph.source(of: edge),
-                            let child = graph.destination(of: edge)
-                        {
-                            parent[child] = parentVertex
-                        }
-                    case .vertexFinished(let vertex):
-                        if let parentVertex = parent[vertex],
-                            let leftChild = graph.leftNeighbor(of: parentVertex),
-                            leftChild == vertex
-                        {
-                            emitOnce(parentVertex)
-                        }
-                    default:
-                        break
-                }
-            }
-        }
+        DFSOrder(mode: .inorder { graph, vertex in graph.binaryEdges(of: vertex) })
     }
 }

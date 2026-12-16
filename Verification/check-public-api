@@ -72,6 +72,21 @@ _ = tree.reversed().vertices()
     'needsRoot(tree.filterVertices { $0 != 0 })' \
     'needsRoot(tree.reversed())'
 
+# A binary forest can have several roots. A general tree lacks child positions.
+check_client '
+import Graphs
+let tree = LazyBinaryTree(root: 1) { ($0 * 2, $0 * 2 + 1) }.indexed(throughDepth: 2)
+let cut = tree.filterEdges { $0.destination != 2 }
+func needsBinary<T: BinaryTree>(_ tree: T) {}
+' '
+needsBinary(tree.mirrored())
+_ = cut.rightEdge(of: 1)
+' \
+    'needsBinary(cut)' \
+    'needsBinary(tree.reversed())' \
+    'needsBinary(LazyTree(root: 0) { [$0 + 1] })' \
+    '_ = cut.inorder()'
+
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
 import Graphs

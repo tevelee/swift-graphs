@@ -20,6 +20,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline var outgoing: [Base.VertexDescriptor: [Base.EdgeDescriptor]] = [:]
         @usableFromInline var incoming: [Base.VertexDescriptor: [Base.EdgeDescriptor]] = [:]
         @usableFromInline var adjacent: [Base.VertexDescriptor: [Base.VertexDescriptor]] = [:]
+        @usableFromInline var binary: [Base.VertexDescriptor: (left: Base.EdgeDescriptor?, right: Base.EdgeDescriptor?)] = [:]
         @usableFromInline let capacity: Int?
         @usableFromInline var recency: OrderedSet<Base.VertexDescriptor> = []
 
@@ -39,6 +40,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
                 outgoing[expired] = nil
                 incoming[expired] = nil
                 adjacent[expired] = nil
+                binary[expired] = nil
             }
         }
     }
@@ -64,6 +66,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         cache.outgoing.removeAll()
         cache.incoming.removeAll()
         cache.adjacent.removeAll()
+        cache.binary.removeAll()
         cache.recency.removeAll()
     }
 }
@@ -243,3 +246,26 @@ extension MemoizedGraph: UndirectedIncidenceGraph where Base: UndirectedIncidenc
 }
 
 extension MemoizedGraph: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
+
+extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Caches the pair separately from the outgoing row, which can have either order.
+    public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        if base.hasRunOut { return (nil, nil) }
+        if let hit = cache.binary[vertex] {
+            cache.touch(vertex)
+            return hit
+        }
+        let pair = base.binaryEdges(of: vertex)
+        if cache.capacity != 0 && !base.hasRunOut {
+            cache.touch(vertex)
+            cache.binary[vertex] = pair
+        }
+        return pair
+    }
+
+    /// Returns the cached left position, loading both on a miss.
+    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { binaryEdges(of: vertex).left }
+
+    /// Returns the cached right position, loading both on a miss.
+    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { binaryEdges(of: vertex).right }
+}

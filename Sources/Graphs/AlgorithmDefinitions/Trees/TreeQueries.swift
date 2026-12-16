@@ -6,7 +6,7 @@ extension IndexedRootedTree {
     /// its subtree. For many queries on a deep tree, prepare an `ancestorIndex()`.
     /// - Complexity: O(h + 1) time for height h, O(1) additional space.
     public func lowestCommonAncestor(of first: VertexDescriptor, and second: VertexDescriptor) -> VertexDescriptor? {
-        guard var i = position(of: first), let j = position(of: second) else { return nil }
+        guard var i = preorderIndex(of: first), let j = preorderIndex(of: second) else { return nil }
         let cancellation = GraphCancellation(Self.self)
         while j < i || j >= storage.nodes[i].end {
             guard !cancellation.hasRunOut else { return nil }

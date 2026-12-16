@@ -41,23 +41,23 @@ where Base.VertexDescriptor: Hashable {
     /// The number of edges in this tree.
     public var edgeCount: Int { vertexCount - 1 }
 
-    func position(of vertex: VertexDescriptor) -> Int? {
+    func preorderIndex(of vertex: VertexDescriptor) -> Int? {
         guard let i = storage.positions[vertex], bounds.contains(i) else { return nil }
         return i
     }
 
     /// Returns whether the vertex lies in this tree. Expected O(1).
-    public func contains(_ vertex: VertexDescriptor) -> Bool { position(of: vertex) != nil }
+    public func contains(_ vertex: VertexDescriptor) -> Bool { preorderIndex(of: vertex) != nil }
 
     /// Returns the number of edges from the current root, or nil outside this tree. Expected O(1).
     public func depth(of vertex: VertexDescriptor) -> Int? {
-        position(of: vertex).map { storage.nodes[$0].depth - storage.nodes[bounds.lowerBound].depth }
+        preorderIndex(of: vertex).map { storage.nodes[$0].depth - storage.nodes[bounds.lowerBound].depth }
     }
 
     /// Returns whether `ancestor` lies strictly above `vertex` in this tree.
     /// A vertex is never its own strict ancestor. Expected O(1).
     public func isAncestor(_ ancestor: VertexDescriptor, of vertex: VertexDescriptor) -> Bool {
-        guard let a = position(of: ancestor), let b = position(of: vertex) else { return false }
+        guard let a = preorderIndex(of: ancestor), let b = preorderIndex(of: vertex) else { return false }
         return a < b && b < storage.nodes[a].end
     }
 
@@ -66,13 +66,13 @@ where Base.VertexDescriptor: Hashable {
     /// The new root has depth zero and no parent. The result shares storage with the
     /// entire tree and requires O(1) additional space and expected O(1) time.
     public func subtree(rootedAt vertex: VertexDescriptor) -> Self? {
-        guard let i = position(of: vertex) else { return nil }
+        guard let i = preorderIndex(of: vertex) else { return nil }
         return Self(base: base, storage: storage, bounds: i ..< storage.nodes[i].end)
     }
 
     /// Returns the child edges in their original traversal order.
     public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
-        guard let i = position(of: vertex) else { return [] }
+        guard let i = preorderIndex(of: vertex) else { return [] }
         return storage.nodes[i].children
     }
 
@@ -81,7 +81,7 @@ where Base.VertexDescriptor: Hashable {
 
     /// Returns the parent edge, or an empty slice at the root and outside this tree.
     public func incomingEdges(of vertex: VertexDescriptor) -> ArraySlice<EdgeDescriptor> {
-        guard let i = position(of: vertex), i != bounds.lowerBound else { return [] }
+        guard let i = preorderIndex(of: vertex), i != bounds.lowerBound else { return [] }
         return storage.edges[(i - 1) ..< i]
     }
 
@@ -90,7 +90,7 @@ where Base.VertexDescriptor: Hashable {
 
     private func endpoints(of edge: EdgeDescriptor) -> (parent: VertexDescriptor, child: VertexDescriptor)? {
         guard let parent = base.source(of: edge), let child = base.destination(of: edge),
-            let i = position(of: child), i != bounds.lowerBound,
+            let i = preorderIndex(of: child), i != bounds.lowerBound,
             storage.order[storage.nodes[i].parent] == parent,
             storage.matches?(storage.edges[i - 1], edge) != false
         else { return nil }
@@ -112,7 +112,7 @@ where Base.VertexDescriptor: Hashable {
 extension IndexedRootedTree: EdgeLookupGraph {
     /// Returns the edge if `source` is the current parent of `destination`. Expected O(1).
     public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
-        guard let i = position(of: destination), i != bounds.lowerBound,
+        guard let i = preorderIndex(of: destination), i != bounds.lowerBound,
             storage.order[storage.nodes[i].parent] == source
         else { return nil }
         return storage.edges[i - 1]
@@ -134,3 +134,28 @@ extension IndexedRootedTree: EdgeValuedGraph where Base: EdgeValuedGraph {
 }
 extension IndexedRootedTree: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable {}
 extension IndexedRootedTree: TaskCancellableGraph where Base: TaskCancellableGraph {}
+
+extension IndexedRootedTree: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    // Endpoint validation also checks descriptor identity on selected trees.
+    private func retained(_ edge: EdgeDescriptor?) -> EdgeDescriptor? {
+        guard let edge, destination(of: edge) != nil else { return nil }
+        return edge
+    }
+
+    /// Reads both positions once, skipping the base at cutoffs and outside the subtree.
+    public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        guard outDegree(of: vertex) > 0 else { return (nil, nil) }
+        let pair = base.binaryEdges(of: vertex)
+        return (retained(pair.left), retained(pair.right))
+    }
+
+    /// The original left edge if it belongs to this tree.
+    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
+        outDegree(of: vertex) > 0 ? retained(base.leftEdge(of: vertex)) : nil
+    }
+
+    /// The original right edge if it belongs to this tree.
+    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
+        outDegree(of: vertex) > 0 ? retained(base.rightEdge(of: vertex)) : nil
+    }
+}
