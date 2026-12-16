@@ -177,7 +177,7 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Condensation**. The graph obtained by collapsing every **strongly connected component** into one **vertex**. It never has a cycle, so modules that import each other can be ordered as a group.
 
-**Dominator**. For a fixed entry, a vertex on every path from the entry to a reachable destination. Each reachable vertex dominates itself. Its **immediate dominator** is its closest strict dominator, which is its parent in the **dominator tree**. The entry is the root and has no immediate dominator.
+**Dominator**. For a fixed entry, a vertex on every path from the entry to a reachable destination. Each reachable vertex dominates itself. Its **immediate dominator** is its closest strict dominator, which is its parent in the **dominator tree**. The entry is the root and has no immediate dominator. With multiple entries, the **dominator forest** has one root per reachable vertex without a strict dominator, including every entry.
 
 **Articulation point**. A **vertex** whose removal, together with its incident **edges**, increases the number of connected components in an undirected graph. In A–B–C, B is the articulation point.
 
@@ -186,6 +186,10 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 **Topological order**. An ordering of all **vertices** in a directed graph in which every **edge** goes from an earlier vertex to a later one. Such an order exists exactly when the graph has no directed cycle.
 
 **Directed acyclic graph (DAG)**. A directed graph with no directed cycle. A **topological order** lists each vertex once, including isolated vertices. Reversing every edge reverses a valid order.
+
+**Forest**. A graph with no cycles after forgetting edge directions. Each component is a tree. A forest can be empty, and each isolated vertex counts as one tree.
+
+**Rooted forest**. A **forest** oriented away from one root per component. Every non-root vertex has exactly one incoming edge. Removing edges from a rooted tree leaves a rooted forest.
 
 **Rooted tree**. A nonempty tree with a designated root. The directed view points away from the root, so every other vertex has exactly one incoming edge from its parent.
 

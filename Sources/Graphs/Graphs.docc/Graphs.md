@@ -186,7 +186,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - <doc:RootedTrees>
 - ``SearchTreeAlgorithm``
 - ``DominatorTree``
-- ``DominatorTreeAlgorithm``
+- ``DominatorsAlgorithm``
 - ``IterativeDominators``
 - ``RootedTree``
 - ``AncestorIndex``
@@ -227,6 +227,8 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``VertexListGraph``
 - ``DirectedAcyclicGraph``
 - ``TopologicallyOrderedGraph``
+- ``Forest``
+- ``RootedForest``
 - ``Tree``
 - ``EdgeListGraph``
 - ``AdjacencyGraph``

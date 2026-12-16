@@ -1,4 +1,4 @@
-/// A rooted tree of immediate dominators, containing the vertices reachable from an entry.
+/// A rooted tree of immediate dominators within the reachable graph.
 ///
 /// Each edge describes a dominance relationship. Its endpoints need not be adjacent
 /// in the input graph. The subtree at a vertex contains exactly the destinations
@@ -6,16 +6,17 @@
 public typealias DominatorTree<Vertex: Hashable> = RootedTree<InlineGraph<Vertex, SimpleEdge<Vertex>>>
 
 /// A strategy for finding the immediate dominator of each reachable vertex.
-public protocol DominatorTreeAlgorithm<Graph>: AlgorithmObserving where Graph.VertexDescriptor: Hashable {
+public protocol DominatorsAlgorithm<Graph>: AlgorithmObserving where Graph.VertexDescriptor: Hashable {
     /// The graph to analyze.
     associatedtype Graph: IncidenceGraph
 
-    /// Returns the dominance hierarchy rooted at the entry, or nil if interrupted.
-    func dominatorTree(
-        from entry: Graph.VertexDescriptor,
+    /// Returns one tree per reachable vertex without a strict dominator.
+    /// A single entry produces a single tree. Returns nil if interrupted.
+    func dominatorForest(
+        from entries: some Sequence<Graph.VertexDescriptor>,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> DominatorTree<Graph.VertexDescriptor>?
+    ) -> [DominatorTree<Graph.VertexDescriptor>]?
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
@@ -23,9 +24,18 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Supply a valid entry and a finite reachable subgraph.
     public func dominatorTree(
         from entry: VertexDescriptor,
-        using algorithm: some DominatorTreeAlgorithm<Self>
+        using algorithm: some DominatorsAlgorithm<Self>
     ) -> DominatorTree<VertexDescriptor>? {
-        algorithm.dominatorTree(from: entry, in: self, observation: nil)
+        dominatorForest(from: [entry], using: algorithm)?.first
+    }
+
+    /// Finds dominance relationships across paths starting at any supplied entry.
+    /// Supply finite, valid entries and a finite reachable region.
+    public func dominatorForest(
+        from entries: some Sequence<VertexDescriptor>,
+        using algorithm: some DominatorsAlgorithm<Self>
+    ) -> [DominatorTree<VertexDescriptor>]? {
+        algorithm.dominatorForest(from: entries, in: self, observation: nil)
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
@@ -40,16 +50,26 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         public func dominatorTree(from entry: VertexDescriptor) -> DominatorTree<VertexDescriptor>? {
             dominatorTree(from: entry, using: .iterative())
         }
+
+        /// Returns one tree for each reachable vertex with no strict dominator.
+        ///
+        /// Every entry is a root. A junction reached independently from several
+        /// entries can also be a root. Entries appear first, in first occurrence
+        /// order. No entries produce an empty forest. Returns nil if interrupted.
+        /// Supply valid entries and a finite reachable region.
+        public func dominatorForest(from entries: some Sequence<VertexDescriptor>) -> [DominatorTree<VertexDescriptor>]? {
+            dominatorForest(from: entries, using: .iterative())
+        }
     #endif
 }
 
-extension ObservedAlgorithm: DominatorTreeAlgorithm where Base: DominatorTreeAlgorithm {
+extension ObservedAlgorithm: DominatorsAlgorithm where Base: DominatorsAlgorithm {
     /// Forwards attached observers to the selected algorithm.
-    public func dominatorTree(
-        from entry: Base.Graph.VertexDescriptor,
+    public func dominatorForest(
+        from entries: some Sequence<Base.Graph.VertexDescriptor>,
         in graph: Base.Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> DominatorTree<Base.Graph.VertexDescriptor>? {
-        base.dominatorTree(from: entry, in: graph, observation: combinedObservation(observation))
+    ) -> [DominatorTree<Base.Graph.VertexDescriptor>]? {
+        base.dominatorForest(from: entries, in: graph, observation: combinedObservation(observation))
     }
 }

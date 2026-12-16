@@ -1,21 +1,22 @@
 #if GRAPHS_USES_TRAITS && !GRAPHS_CONNECTIVITY
     // MARK: - Strategies
 
-    extension DisabledAlgorithm: DominatorTreeAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
-        public func dominatorTree(
-            from entry: Graph.VertexDescriptor,
+    extension DisabledAlgorithm: DominatorsAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
+        public func dominatorForest(
+            from entries: some Sequence<Graph.VertexDescriptor>,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> DominatorTree<Graph.VertexDescriptor>? { disabledTrait() }
+        ) -> [DominatorTree<Graph.VertexDescriptor>]? { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
-    extension DominatorTreeAlgorithm {
+    extension DominatorsAlgorithm {
         public static func iterative<G>() -> Self where Self == DisabledAlgorithm<G, Never> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where VertexDescriptor: Hashable {
+        public func dominatorForest(from entries: some Sequence<VertexDescriptor>) -> [DominatorTree<VertexDescriptor>]? { disabledTrait() }
         public func dominatorTree(from entry: VertexDescriptor) -> DominatorTree<VertexDescriptor>? { disabledTrait() }
     }
 

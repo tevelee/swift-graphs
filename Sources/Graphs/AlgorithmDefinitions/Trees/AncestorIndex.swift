@@ -3,14 +3,14 @@
 /// Prepare one with `tree.ancestorIndex()`. The index stores descriptors and
 /// integer offsets, so answering queries does not retain or traverse the tree.
 /// Rebuild it after changing the topology. All queries return nil for vertices
-/// outside the indexed tree.
+/// outside the indexed forest. Queries between different trees return nil.
 public struct AncestorIndex<Vertex: Hashable> {
     private let vertices: [Vertex]
     private let ranks: [Vertex: Int]
     private let depths: [Int]
     private let jumps: [[Int]]
 
-    fileprivate static func build<T: Tree & TopologicallyOrderedGraph>(_ tree: T) -> Self where T.VertexDescriptor == Vertex {
+    fileprivate static func build<T: RootedForest & TopologicallyOrderedGraph>(_ tree: T) -> Self where T.VertexDescriptor == Vertex {
         let cancellation = GraphCancellation(T.self)
         let empty = Self(vertices: [], ranks: [:], depths: [], jumps: [])
         var order: [Vertex] = []
@@ -75,7 +75,7 @@ public struct AncestorIndex<Vertex: Hashable> {
         return vertices[lift(i, by: steps)]
     }
 
-    private func commonRank(_ u: Int, _ v: Int) -> Int {
+    private func commonRank(_ u: Int, _ v: Int) -> Int? {
         let level = min(depths[u], depths[v])
         var a = lift(u, by: depths[u] - level)
         var b = lift(v, by: depths[v] - level)
@@ -84,28 +84,31 @@ public struct AncestorIndex<Vertex: Hashable> {
             a = row[a]
             b = row[b]
         }
-        return jumps[0][a]
+        // Each root points to itself. Chains in different components
+        // still have distinct parents after every possible jump.
+        return jumps[0][a] == jumps[0][b] ? jumps[0][a] : nil
     }
 
     /// Returns the deepest vertex on both root paths. A vertex counts as its own ancestor here.
     /// - Complexity: O(log(h + 2)) time for tree height h.
     public func lowestCommonAncestor(of first: Vertex, and second: Vertex) -> Vertex? {
         guard let a = ranks[first], let b = ranks[second] else { return nil }
-        return vertices[commonRank(a, b)]
+        return commonRank(a, b).map { vertices[$0] }
     }
 
     /// Returns the number of edges on the unique path between the vertices, ignoring direction and weights.
     /// - Complexity: O(log(h + 2)) time for tree height h.
     public func distance(from first: Vertex, to second: Vertex) -> Int? {
         guard let a = ranks[first], let b = ranks[second] else { return nil }
-        let depth = depths[commonRank(a, b)]
+        guard let common = commonRank(a, b) else { return nil }
+        let depth = depths[common]
         return (depths[a] - depth) + (depths[b] - depth)
     }
 }
 
 extension AncestorIndex: Sendable where Vertex: Sendable {}
 
-extension Tree where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
+extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: Hashable {
     /// Prepares an index for repeated ancestor, lowest common ancestor and distance queries.
     ///
     /// The order and outgoing edges supply all parent links. A forward-only tree can

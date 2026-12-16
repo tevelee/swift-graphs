@@ -155,7 +155,19 @@ A subtree includes the removed vertex and all the places that become
 unreachable. A vertex that was never reachable has no subtree. To find the
 last stop required for two destinations, use `lowestCommonAncestor(of:and:)`.
 
-Supply a valid entry and a finite reachable region. The iterative strategy
+Now open an entrance directly into the gallery. The two entrances are roots
+of the dominator forest. The hall is a third root because visitors can reach
+it without passing through either particular entrance. The terrace still
+requires the gallery. A single shared DFS visits each reachable vertex once,
+even when the second entrance was already reachable from the first.
+
+Filtering the original dominator tree answers a different question.
+For example, `required.filterVertices { $0 != "Entrance" }.roots()` lists
+the lift, stairs and hall, which were directly under the entrance in the
+original hierarchy. Changing where visitors can start requires computing
+dominance from the new entries.
+
+Supply valid entries and a finite reachable region. The iterative strategy
 reads the reachable rows once in depth-first order. It then intersects
 the predecessor chains in reverse finish order, repeating until the parents
 stop changing. A cycle can reveal a route around an earlier candidate.
