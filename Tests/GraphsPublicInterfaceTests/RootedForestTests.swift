@@ -51,7 +51,21 @@ struct RootedForestTests {
             }
             let forest = graph.undirected().rootedForest()
             try #require((forest != nil) == acyclic, "mask \(mask)")
-            guard let forest else { continue }
+            let undirected = graph.undirected().forest()
+            try #require((undirected != nil) == acyclic, "unrooted mask \(mask)")
+            guard let forest, let undirected else { continue }
+            for tree in undirected {
+                for start in tree.vertices() {
+                    let reference = try #require(forest.first { $0.contains(start) })
+                    for end in tree.vertices() {
+                        let path = try #require(tree.path(from: start, to: end))
+                        #expect(path.vertices.first == start && path.vertices.last == end)
+                        #expect(path.steps.allSatisfy { tree.source(of: $0.edge) == $0.source && tree.destination(of: $0.edge) == $0.destination })
+                        #expect(Set(path.vertices).count == path.vertices.count)
+                        #expect(reference.contains(end))
+                    }
+                }
+            }
             accepted += 1
             #expect(forest.count == Set(components).count)
             for tree in forest {
@@ -72,14 +86,13 @@ struct RootedForestTests {
                 (1, 2, 2)
                 (4, 3, 3)
             }.undirected()
-            let chosen = links.minimumSpanningTree(weight: .value)
-            let selected = links.retainingEdges(chosen.edges)
+            let selected = links.minimumSpanningForest(weight: .value)
             let forest = try #require(selected.rootedForest())
             #expect(forest.map(\.vertexCount) == [3, 2, 1])
             #expect(forest[0].parent(of: 1) == 0)
             #expect(forest[0].parent(of: 2) == 1)
             #expect(forest[2].isLeaf(5))
-            #expect(forest.flatMap { $0.edges() }.allSatisfy { chosen.contains(edge: $0) })
+            #expect(forest.flatMap { $0.edges() }.allSatisfy { selected.contains(edge: $0) })
         }
     #endif
 }

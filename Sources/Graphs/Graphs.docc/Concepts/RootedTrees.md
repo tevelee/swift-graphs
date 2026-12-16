@@ -43,19 +43,18 @@ V vertices from that root already takes V − 1 discovery edges, leaving no room
 for an extra edge, a parallel edge or a loop. The check rejects an empty graph
 and accepts a single vertex with no edges.
 
-If the network contains redundant links, choose a spanning tree first. With
-the Optimization trait enabled, the existing minimum spanning tree result
-can select both incidences of every retained edge.
+With the Optimization trait, choose a minimum spanning tree first
+when the network contains redundant links.
 
 ```swift
 let graph = links.undirected()
-let chosen = graph.minimumSpanningTree(weight: .value)
-let spanning = graph.filterEdges { chosen.contains(edge: $0) }
-let hierarchy = spanning.rooted(at: "A")
+let spanning = graph.minimumSpanningTree(weight: .value)
+let hierarchy = spanning?.rooted(at: "A")
 ```
 
-This keeps isolates. If the graph is disconnected, the forest still fails
-the whole-tree check.
+A disconnected network gives nil. Use `graph.minimumSpanningForest(weight: .value)`
+to keep every component, including isolates. Calling `rootedForest()` on
+that result indexes each component separately.
 
 ## Combine each child's contribution
 

@@ -140,12 +140,12 @@
         public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Graph.EdgeDescriptor, Never> { disabledTrait() }
     }
 
-    extension DisabledAlgorithm: MinimumSpanningTreeAlgorithm
+    extension DisabledAlgorithm: MinimumSpanningTreeAlgorithm, MinimumSpanningForestAlgorithm
     where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
-        public func minimumSpanningTree(
+        public func minimumSpanningForest(
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> MinimumSpanningTree<Graph.VertexDescriptor, Graph.EdgeDescriptor, Value> { disabledTrait() }
+        ) -> MinimumSpanningForest<Graph, Value> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
@@ -164,15 +164,26 @@
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         public static func prim<Graph, Weight>(
-            weight: CostDefinition<Graph, Weight>,
-            startVertex: Graph.VertexDescriptor? = nil
+            weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func prim<Graph, Weight>(
+            weight: CostDefinition<Graph, Weight>,
+            startVertex: Graph.VertexDescriptor
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    extension DisabledAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
+        public func startingAt(_ vertex: Graph.VertexDescriptor) -> Self { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
     extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable {
         public func minimumSpanningTree<Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Self, Weight>
-        ) -> MinimumSpanningTree<VertexDescriptor, EdgeDescriptor, Weight> { disabledTrait() }
+        ) -> MinimumSpanningTree<Self, Weight>? { disabledTrait() }
+        public func minimumSpanningForest<Weight: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<Self, Weight>
+        ) -> MinimumSpanningForest<Self, Weight> { disabledTrait() }
     }
 #endif

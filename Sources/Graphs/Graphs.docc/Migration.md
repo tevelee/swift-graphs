@@ -30,6 +30,39 @@ Calls that infer the result of `rooted(at:)`, `indexed()`, `searchTree(from:usin
 or `predecessorTree()` keep their spelling. See <doc:GraphConcepts> for the
 guarantees preserved by graph views.
 
+## Choose the spanning result
+
+Code that needs a total weight even on disconnected graphs can call
+`minimumSpanningForest(weight:)` or `minimumSpanningForest(using:)`.
+Use `minimumSpanningTree` when the caller needs exactly one tree.
+It returns nil for empty or disconnected coverage.
+
+```swift
+let forest = roads.minimumSpanningForest(weight: .value)
+print(forest.treeCount, forest.totalWeight)
+if let tree = roads.minimumSpanningTree(weight: .value) {
+    let hierarchy = tree.rooted(at: depot)
+}
+```
+
+Use `edges()` and `vertices()` to enumerate a result. The concrete
+types are `MinimumSpanningTree<Base, Weight>` and
+`MinimumSpanningForest<Base, Weight>`. Both retain the base graph.
+
+For a single component, use `roads.minimumSpanningTree(using: .prim(weight: .value).startingAt(depot))`.
+The equivalent `.prim(weight: .value, startVertex: depot)` also selects one tree.
+For a reusable strategy, replace `Prim(edgeWeight: cost, startVertex: depot)`
+with `Prim(edgeWeight: cost).startingAt(depot)`. Omit the start to use
+`minimumSpanningForest(using:)`.
+
+Custom strategies that select one tree conform to ``MinimumSpanningTreeAlgorithm``
+and implement `minimumSpanningTree(in:observation:)`. Use
+`MinimumSpanningTree(in:vertices:edges:totalWeight:)` to validate the selection.
+Strategies that span all components conform to ``MinimumSpanningForestAlgorithm``
+and implement `minimumSpanningForest(in:observation:)`. The protocol provides
+the single-tree query. For direct calls, use `minimumSpanningTree(in:)` or
+`minimumSpanningForest(in:)` in place of `minimumSpanningTree(on:)`.
+
 ## Choose package traits
 
 On Swift 6.2 and later, keep the default Pathfinding and Connectivity features and add planning with `traits: [.defaults, "Routing"]` on your package dependency. Routing enables Pathfinding. Full includes every feature. Earlier manifests include all features.

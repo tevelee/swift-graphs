@@ -14,8 +14,8 @@
     let fewest = roads.searchTree(from: "S", using: .bfs())!
     let saved = roads.shortestPaths(from: "S", using: .dijkstra(weight: .value))
     let cheapest = saved.bound(to: roads).predecessorTree()!
-    let selected = roads.minimumSpanningTree(weight: .value)
-    let spanning = roads.retainingEdges(selected.edges).rooted(at: "S")!
+    let selected = roads.minimumSpanningTree(weight: .value)!
+    let spanning = selected.rooted(at: "S")!
 
     print(fewest.depth(of: "C")!)  // 1
     print(cheapest.depth(of: "C")!)  // 2

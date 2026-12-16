@@ -363,12 +363,24 @@ struct ExhaustiveRepresentationChecks {
                 let undirected = built.graph.undirected()
                 let costs = undirected.costFromBase(built.weight)
                 let forests = [
-                    ("Kruskal", undirected.minimumSpanningTree(using: .kruskal(weight: costs))),
-                    ("Prim", undirected.minimumSpanningTree(using: .prim(weight: costs))),
-                    ("Borůvka", undirected.minimumSpanningTree(using: .boruvka(weight: costs))),
+                    ("Kruskal", undirected.minimumSpanningForest(using: .kruskal(weight: costs))),
+                    ("Prim", undirected.minimumSpanningForest(using: .prim(weight: costs))),
+                    ("Borůvka", undirected.minimumSpanningForest(using: .boruvka(weight: costs))),
                 ]
-                for (name, forest) in forests {
-                    let ids = forest.edges.map { built.id($0.base) }
+                let trees = [
+                    undirected.minimumSpanningTree(using: .kruskal(weight: costs)),
+                    undirected.minimumSpanningTree(using: .prim(weight: costs)),
+                    undirected.minimumSpanningTree(using: .boruvka(weight: costs)),
+                ]
+                for ((name, forest), tree) in zip(forests, trees) {
+                    let components = spec.weakComponents.count
+                    guard forest.treeCount == components, (tree != nil) == (components == 1) else {
+                        return "\(name) disagrees with the component count"
+                    }
+                    if let tree, tree.edges() != forest.edges() || tree.totalWeight != forest.totalWeight {
+                        return "\(name) changed the connected selection"
+                    }
+                    let ids = forest.edges().map { built.id($0.base) }
                     let chosen = GraphSpec(vertexCount: spec.vertexCount, arcs: ids.map { spec.arcs[$0] })
                     let weight = ids.reduce(0) { $0 + spec.arcs[$1].weight }
                     if let problem = violated([

@@ -25,7 +25,7 @@ Pathfinding for Dijkstra and Optimization for the minimum spanning tree.
 
 @Snippet(path: "Graphs/Snippets/ThreeTrees")
 
-The results are all instances of ``IndexedRootedTree``. Each has a root, a parent edge
+The three results above are all instances of ``IndexedRootedTree``. Each has a root, a parent edge
 for every other vertex, and a preorder in which a whole branch is contiguous.
 The tree keeps the original descriptors, so a cost or property map keyed by
 road edges works on the edges of a branch. Keep the underlying topology stable.
@@ -172,21 +172,45 @@ original B → A → C costs 3. Start another search at B to answer that questio
 For tied routes, see <doc:ReusingResults>. The entire optimal predecessor
 relation can have multiple parents and even zero-cost cycles.
 
-## Preserve disconnected components
+## Keep the links without choosing a root
 
-After a minimum spanning forest selects the edges, keep the full vertex list.
-An edge-induced subgraph would drop isolated stations.
+A spanning tree connects stations without assigning parents. Run
+`swift run --traits Optimization SpanningForest` to follow the selected links
+in either direction and choose a root later.
 
-```swift
-let selected = roads.minimumSpanningTree(weight: .value)
-let network = roads.retainingEdges(selected.edges)
-if let trees = network.rootedForest() {
-    for tree in trees {
-        print(tree.root, tree.vertexCount)
-    }
-}
-```
+@Snippet(path: "Graphs/Snippets/SpanningForest")
 
+The island has no roads. A single tree cannot cover the whole network,
+so `roads.minimumSpanningTree(weight: .value)` returns nil. The
+``MinimumSpanningForest`` spans both components. The mainland needs two
+links costing 5 in total. The island contributes a singleton with cost zero.
+Use `forest.treeCount` to count components or `forest.rootedForest()` to
+choose a root for each.
+
+Giving Prim a starting vertex limits coverage to its component. The
+``MinimumSpanningTree`` it returns has no designated root. You can follow
+C → B → A or choose any station on the mainland as the root. Both result
+types retain the original graph and expose `totalWeight`, `vertices()`
+and `edges()`. Each link appears once in `edges()` and in both directions
+in the undirected incidence rows.
+
+When the graph already has the desired undirected edges, call
+`graph.tree()` for a single connected tree or `graph.forest()`
+for all components. Both require symmetric incidences. A loop, parallel pair
+or cycle fails validation. An empty graph gives an empty forest.
+
+Both ``IndexedTree`` and ``IndexedRootedTree`` conform to ``Tree``.
+The first exposes both incidences of each link. The second conforms to
+``RootedTree`` and exposes each parent-to-child edge. Both retain the
+original vertex and incidence descriptors.
+A path from C to A reverses the stored B → C link. The returned edges point
+along the trip, so the same property maps work in both directions. For repeated paths, call `tree()` on the spanning tree once.
+Its DFS index finds each path in time proportional to its length. It also computes
+`distanceSums()` for every station without requiring a root from the caller.
+
+## Orient each component
+
+Use `graph.rootedForest()` to get an array of rooted trees directly.
 An undirected component takes its first listed vertex as root. To choose
 another root in a connected tree, call `rooted(at:)`. In a directed forest each
 component must already point away from one root. A cycle or a second parent
@@ -250,7 +274,7 @@ Observe the initial search with `.iterative().observing(.vertexDiscovered)`.
 | --- | --- | --- |
 | Search tree | Search plus linear work in discoveries or settlements | Linear in included vertices, plus search state |
 | Saved predecessor tree | Linear in listed vertices | Linear in reachable vertices |
-| Rooted forest | Linear in vertices and edges | Linear in vertices |
+| Rooted or unrooted forest | Linear in vertices and edges | Linear in vertices |
 
 These bounds assume constant-time endpoint and hash table operations.
 A forest shares discovery state across components. Each returned tree retains

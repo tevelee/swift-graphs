@@ -103,7 +103,7 @@ func registerLazyResultsBenchmarks() {
             let weight: CostDefinition<BenchGraph, Double> = .property(\.weight)
             mode.measure(
                 b,
-                eager: graph.minimumSpanningTree(using: .prim(weight: weight)).edges,
+                eager: graph.minimumSpanningForest(using: .prim(weight: weight)).edges(),
                 stream: graph.spanningTreeEdges(using: .prim(weight: weight))
             )
         }
@@ -112,7 +112,7 @@ func registerLazyResultsBenchmarks() {
             let weight: CostDefinition<BenchGraph, Double> = .property(\.weight)
             mode.measure(
                 b,
-                eager: graph.minimumSpanningTree(using: .kruskal(weight: weight)).edges,
+                eager: graph.minimumSpanningForest(using: .kruskal(weight: weight)).edges(),
                 stream: graph.spanningTreeEdges(using: .kruskal(weight: weight))
             )
         }

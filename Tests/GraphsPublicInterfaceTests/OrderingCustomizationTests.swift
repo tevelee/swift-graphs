@@ -17,20 +17,20 @@ struct OrderingCustomizationTests {
     #endif
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-        @Test func spanningEdgePriorities() {
+        @Test func spanningEdgePriorities() throws {
             let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2)])
             let cost = CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, Int>.uniform(4)
             func prefer(_ a: SimpleEdge<Int>, _ b: SimpleEdge<Int>) -> Bool {
                 (a.destination, a.source) > (b.destination, b.source)
             }
-            let forest = graph.minimumSpanningTree(using: .kruskal(weight: cost).breakingTies(by: prefer))
-            let merged = graph.minimumSpanningTree(using: .boruvka(weight: cost).breakingTies(by: prefer))
-            #expect(forest.edges.map(\.destination) == [2, 2])
-            #expect(merged.edges.map(\.destination) == [2, 2])
+            let forest = graph.minimumSpanningForest(using: .kruskal(weight: cost).breakingTies(by: prefer))
+            let merged = graph.minimumSpanningForest(using: .boruvka(weight: cost).breakingTies(by: prefer))
+            #expect(forest.edges().map(\.destination) == [2, 2])
+            #expect(merged.edges().map(\.destination) == [2, 2])
             let stream = graph.spanningTreeEdges(using: .prim(weight: cost).breakingTies(by: prefer).startingAt(0))
             #expect(stream.map(\.destination) == [2, 1])
-            let tree = graph.minimumSpanningTree(using: .prim(weight: cost).startingAt(0).breakingTies(by: prefer))
-            #expect(tree.edges == Array(stream) && tree.totalWeight == 8)
+            let tree = try #require(graph.minimumSpanningTree(using: .prim(weight: cost).startingAt(0).breakingTies(by: prefer)))
+            #expect(tree.edges() == Array(stream) && tree.totalWeight == 8)
         }
     #endif
 

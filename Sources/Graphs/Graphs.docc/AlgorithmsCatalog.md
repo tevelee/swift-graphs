@@ -899,9 +899,9 @@ print(result.bridges)      // Array of bridge edges
 
 Uses the **Optimization** trait.
 
-Use `minimumSpanningTree(weight:)` for Kruskal. To process accepted edges as they become available, pass `.kruskal(weight:)` or `.prim(weight:)` to `spanningTreeEdges(using:)`. Kruskal sorts the edges on the first request. Prim yields each accepted edge before expanding its destination.
+Both `minimumSpanningTree(weight:)` and `minimumSpanningForest(weight:)` use Kruskal. The tree query returns nil for empty or disconnected graphs. The forest query keeps all components. To process accepted edges as they become available, pass `.kruskal(weight:)` or `.prim(weight:)` to `spanningTreeEdges(using:)`. Kruskal sorts the edges on the first request. Prim yields each accepted edge before expanding its destination.
 
-The built-in strategies solve the undirected problem. When each stored edge represents a two-way link, call `undirected()` before solving. The graph-wide result spans every component, including isolated vertices.
+The built-in strategies solve the undirected problem. When each stored edge represents a two-way link, call `undirected()` before solving. The forest spans every component, including isolated vertices. Both results preserve the original descriptors and total weight.
 
 Choose among equally cheap links with `.kruskal(weight: cost).breakingTies { id[$0] < id[$1] }`. Prim and Borůvka accept the same `breakingTies(by:)` modifier. Supply a strict weak ordering of edge descriptors. The comparison only applies to equal weights, so it can change which tree you see while preserving the minimum cost. Prim applies it to the current frontier, including after `startingAt(_:)`.
 
@@ -933,7 +933,7 @@ let mst = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))
 let mst = graph.minimumSpanningTree(using: .prim(weight: .property(\.weight)))
 ```
 
-Prim spans every component by default. To grow just the tree containing a particular vertex, use `.prim(weight: cost).startingAt(root)` or `.prim(weight: cost, startVertex: root)`. The same root applies to streamed edges.
+Prim spans every component by default. Pass `.prim(weight: cost).startingAt(depot)` or `.prim(weight: cost, startVertex: depot)` to `minimumSpanningTree(using:)` or `spanningTreeEdges(using:)` to select just the depot’s component. The resulting tree has no designated root.
 
 **Characteristics:**
 - **Time Complexity:** O((V + E) log V) with binary heap

@@ -189,6 +189,7 @@ Start with <doc:AlgorithmInterfaces> to choose a strategy, pass a comparison clo
 - ``DominatorsAlgorithm``
 - ``IterativeDominators``
 - ``IndexedRootedTree``
+- ``IndexedTree``
 - ``AncestorIndex``
 
 ### Graph Families

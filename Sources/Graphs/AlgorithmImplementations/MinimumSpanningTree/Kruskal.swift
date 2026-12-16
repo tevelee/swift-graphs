@@ -42,16 +42,11 @@
             self.edgeWeight = edgeWeight
         }
 
-        /// Computes the minimum spanning tree using Kruskal's algorithm.
-        ///
-        /// - Parameters:
-        ///   - graph: The graph to find the MST for
-        ///   - observation: An optional observation of algorithm progress.
-        /// - Returns: The minimum spanning tree result
-        @inlinable public func minimumSpanningTree(
-            on graph: Graph,
-            observation: AlgorithmObservation<Event>? = nil
-        ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
+        /// Selects the minimum spanning forest in algorithm order.
+        public func minimumSpanningForest(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> MinimumSpanningForest<Graph, Weight> {
             var selection = Selection(self, graph: graph, observation: observation)
             var edges: [Edge] = []
             var total = Weight.zero
@@ -59,14 +54,14 @@
                 edges.append(item.edge)
                 total += item.weight
             }
-            return MinimumSpanningTree(edges: edges, totalWeight: total, vertices: selection.vertices, members: graph.membershipDescriptors(for: edges))
+            return MinimumSpanningForest(unchecked: graph, vertices: selection.vertices, edges: edges, totalWeight: total)
         }
 
         @usableFromInline struct Selection {
             @usableFromInline let cancellation = GraphCancellation(Graph.self)
             @usableFromInline let observation: AlgorithmObservation<Event>?
             @usableFromInline var components: DisjointSets<Vertex>
-            @inlinable var vertices: Set<Vertex> { Set(components.vertices) }
+            @inlinable var vertices: [Vertex] { components.vertices }
             @usableFromInline var edges: IndexingIterator<[(edge: Edge, source: Int, destination: Int, weight: Weight)]>
 
             @inlinable init(_ strategy: Kruskal, graph: Graph, observation: AlgorithmObservation<Event>?) {

@@ -135,10 +135,15 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     _ = graph.minimumCostFlow(from: a, to: b, using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .property(\.distance)))
     _ = graph.minimumCut(weight: .property(\.distance))
     _ = graph.minimumCut(using: .stoerWagner(weight: .property(\.distance)))
+    _ = graph.minimumSpanningForest(weight: .property(\.distance))
+    _ = graph.minimumSpanningForest(using: .prim(weight: .property(\.distance)))
     _ = graph.minimumSpanningTree(weight: .property(\.distance))
     _ = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.distance)))
     _ = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.distance)))
     _ = graph.minimumSpanningTree(using: .prim(weight: .property(\.distance)))
+    _ = graph.minimumSpanningTree(using: .prim(weight: .uniform(1), startVertex: a))
+    _ = graph.minimumSpanningTree(using: .prim(weight: .uniform(1)).startingAt(a))
+    _ = graph.spanningTreeEdges(using: .prim(weight: .uniform(1)).startingAt(a))
 }
 
 @available(*, unavailable)

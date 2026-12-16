@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import OrderedCollections
+
     /// Prim's algorithm for finding minimum spanning trees.
     ///
     /// This algorithm finds the MST by starting from a vertex and greedily adding
@@ -52,49 +54,51 @@
         /// The edge weight definition.
         @usableFromInline
         let edgeWeight: CostDefinition<Graph, Weight>
-        /// The starting vertex for the algorithm.
-        @usableFromInline
-        var startVertex: Vertex?
 
-        /// Spans only the component containing this vertex, using the configured edge weights.
-        public func startingAt(_ vertex: Vertex) -> Self {
-            var copy = self
-            copy.startVertex = vertex
-            return copy
-        }
-
-        /// Creates a new Prim's algorithm.
-        ///
-        /// - Parameters:
-        ///   - edgeWeight: The cost definition for edge weights
-        ///   - startVertex: An explicit root limits coverage to its component. Omit it to span every component.
+        /// Creates a graph-wide Prim strategy.
         @inlinable
-        public init(
-            edgeWeight: CostDefinition<Graph, Weight>,
-            startVertex: Vertex? = nil
-        ) {
+        public init(edgeWeight: CostDefinition<Graph, Weight>) {
             self.edgeWeight = edgeWeight
-            self.startVertex = startVertex
         }
 
-        /// Computes the minimum spanning tree using Prim's algorithm.
-        ///
-        /// - Parameters:
-        ///   - graph: The graph to find the MST for
-        ///   - observation: An optional observation of algorithm progress.
-        /// - Returns: The minimum spanning tree result
-        @inlinable public func minimumSpanningTree(
-            on graph: Graph,
-            observation: AlgorithmObservation<Event>? = nil
-        ) -> MinimumSpanningTree<Vertex, Edge, Weight> {
-            var selection = Selection(self, graph: graph, observation: observation)
-            var edges: [Edge] = []
-            var total = Weight.zero
-            while let item = selection.next() {
-                edges.append(item.edge)
-                total += item.weight
+        /// Spans only the component containing this vertex, preserving the tie order.
+        public func startingAt(_ vertex: Vertex) -> Component {
+            Component(strategy: self, start: vertex)
+        }
+
+        /// Prim restricted to a single component. The start chooses the component
+        /// without designating a root in the resulting tree.
+        public struct Component: SpanningTreeEdgesAlgorithm {
+            let strategy: Prim
+            let start: Vertex
+
+            /// Uses a strict weak ordering to choose between equal-weight edges only.
+            public func breakingTies(by precedes: @escaping (Edge, Edge) -> Bool) -> Self {
+                strategy.breakingTies(by: precedes).startingAt(start)
             }
-            return MinimumSpanningTree(edges: edges, totalWeight: total, vertices: selection.vertices, members: graph.membershipDescriptors(for: edges))
+
+            /// Returns the tree containing the start, or nil if the vertex is absent or selection is interrupted.
+            public func minimumSpanningTree(
+                in graph: Graph,
+                observation: AlgorithmObservation<Event>?
+            ) -> MinimumSpanningTree<Graph, Weight>? {
+                var selection = Selection(strategy, graph: graph, start: start, observation: observation)
+                return MinimumSpanningTree(selection.finish())
+            }
+
+            /// Yields accepted edges in the start vertex's component.
+            public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Edge, Event> {
+                strategy.edges(in: graph, start: start)
+            }
+        }
+
+        /// Selects the minimum spanning forest in algorithm order.
+        public func minimumSpanningForest(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> MinimumSpanningForest<Graph, Weight> {
+            var selection = Selection(self, graph: graph, start: nil, observation: observation)
+            return selection.finish()
         }
 
         @usableFromInline struct Selection {
@@ -105,22 +109,34 @@
             @usableFromInline let tieBreak: ((Edge, Edge) -> Bool)?
             @usableFromInline let vertexCount: Int
             @usableFromInline var queue = PriorityQueue<PriorityItem>()
-            @usableFromInline var vertices: Set<Vertex> = []
+            @usableFromInline var vertices: OrderedSet<Vertex> = []
             @usableFromInline var roots: Graph.Vertices.Iterator?
-            @usableFromInline var explicitRoot: Vertex?
             @usableFromInline var pending: Vertex?
 
-            @inlinable init(_ strategy: Prim, graph: Graph, observation: AlgorithmObservation<Event>?) {
+            @inlinable init(_ strategy: Prim, graph: Graph, start: Vertex?, observation: AlgorithmObservation<Event>?) {
                 self.graph = graph
                 self.observation = observation
                 edgeWeight = strategy.edgeWeight
                 tieBreak = strategy.tieBreak
                 vertexCount = graph.vertexCount
-                explicitRoot = strategy.startVertex
-                if explicitRoot == nil {
+                if let start {
+                    guard !cancellation.hasRunOut, graph.vertices().contains(start) else { return }
+                    vertices.append(start)
+                    pending = start
+                } else {
                     roots = graph.vertices().makeIterator()
                     vertices.reserveCapacity(vertexCount)
                 }
+            }
+
+            mutating func finish() -> MinimumSpanningForest<Graph, Weight> {
+                var edges: [Edge] = []
+                var total = Weight.zero
+                while let item = next() {
+                    edges.append(item.edge)
+                    total += item.weight
+                }
+                return MinimumSpanningForest(unchecked: graph, vertices: vertices, edges: edges, totalWeight: total)
             }
 
             @inlinable mutating func next() -> (edge: Edge, weight: Weight)? {
@@ -138,7 +154,7 @@
                     guard vertices.count < vertexCount else { return nil }
                     if let item = queue.dequeue() {
                         observation?.receive(.edgeExamined(item.edge))
-                        guard vertices.insert(item.destination).inserted else {
+                        guard vertices.append(item.destination).inserted else {
                             observation?.receive(.edgeSkipped(item.edge, reason: "Destination already in MST"))
                             continue
                         }
@@ -146,9 +162,8 @@
                         observation?.receive(.edgeAdded(item.edge, weight: item.weight))
                         return (item.edge, item.weight)
                     }
-                    guard let root = explicitRoot ?? roots?.next() else { return nil }
-                    explicitRoot = nil
-                    if vertices.insert(root).inserted { pending = root }
+                    guard let root = roots?.next() else { return nil }
+                    if vertices.append(root).inserted { pending = root }
                 }
                 return nil
             }
@@ -158,8 +173,12 @@
     extension Prim: SpanningTreeEdgesAlgorithm {
         /// Yields each accepted edge before expanding its destination.
         @inlinable public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Edge, Event> {
+            edges(in: graph, start: nil)
+        }
+
+        @inlinable internal func edges(in graph: Graph, start: Vertex?) -> AlgorithmResults<Edge, Event> {
             AlgorithmResults { observation in
-                var selection = Selection(self, graph: graph, observation: observation)
+                var selection = Selection(self, graph: graph, start: start, observation: observation)
                 return AnyIterator { selection.next()?.edge }
             }
         }

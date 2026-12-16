@@ -76,16 +76,16 @@ import Testing
             ("hamiltonianPath(using: .backtracking())?.vertices", { "\(graph.hamiltonianPath(using: .backtracking())?.vertices.map(built.id) ?? [])" }),
             ("hamiltonianCycle(using: .backtracking())?.vertices", { "\(graph.hamiltonianCycle(using: .backtracking())?.vertices.map(built.id) ?? [])" }),
             (
-                "undirected().minimumSpanningTree(using: .kruskal(weight: costs)).edges",
-                { "\(undirected.minimumSpanningTree(using: .kruskal(weight: costs)).edges.map { built.id($0.base) })" }
+                "undirected().minimumSpanningForest(using: .kruskal(weight: costs)).edges()",
+                { "\(undirected.minimumSpanningForest(using: .kruskal(weight: costs)).edges().map { built.id($0.base) })" }
             ),
             (
-                "undirected().minimumSpanningTree(using: .prim(weight: costs)).edges",
-                { "\(undirected.minimumSpanningTree(using: .prim(weight: costs)).edges.map { built.id($0.base) })" }
+                "undirected().minimumSpanningForest(using: .prim(weight: costs)).edges()",
+                { "\(undirected.minimumSpanningForest(using: .prim(weight: costs)).edges().map { built.id($0.base) })" }
             ),
             (
-                "undirected().minimumSpanningTree(using: .boruvka(weight: costs)).edges",
-                { "\(undirected.minimumSpanningTree(using: .boruvka(weight: costs)).edges.map { built.id($0.base) })" }
+                "undirected().minimumSpanningForest(using: .boruvka(weight: costs)).edges()",
+                { "\(undirected.minimumSpanningForest(using: .boruvka(weight: costs)).edges().map { built.id($0.base) })" }
             ),
             (
                 "undirected().minimumCut(using: .stoerWagner(weight: costs))",
