@@ -1,0 +1,102 @@
+import Graphs
+import Testing
+
+struct TreeRerootingTests {
+    private struct Totals {
+        let count: Int
+        let cost: Int
+
+        static func + (lhs: Self, rhs: Self) -> Self {
+            Self(count: lhs.count + rhs.count, cost: lhs.cost + rhs.cost)
+        }
+    }
+
+    @Test func weightedTotalsAgreeWithAnIndependentWalkFromEveryRoot() throws {
+        // Every parent assignment where each parent has a smaller number.
+        for seed in 0 ..< 720 {
+            var code = seed
+            var neighbors = Array(repeating: [(Int, Int)](), count: 7)
+            var graph = WeightedGraph<Int, Int>(vertices: Array(0 ..< 7)) {}
+            for child in 1 ... 6 {
+                let parent = code % child
+                code /= child
+                let weight = child - 3
+                graph.addEdge(from: parent, to: child, value: weight)
+                neighbors[parent].append((child, weight))
+                neighbors[child].append((parent, weight))
+            }
+            let tree = try #require(graph.rooted(at: 0))
+            let totals = tree.rerootedValues(
+                initial: { _ in Totals(count: 1, cost: 0) },
+                combining: +,
+                across: { value, edge in
+                    Totals(count: value.count, cost: value.cost + value.count * tree[edge])
+                }
+            )
+            let distances = tree.undirectedEccentricities()
+            for source in 0 ... 6 {
+                var pending = [(source, -1, 0, 0)]
+                var total = 0
+                var farthest = 0
+                while let (vertex, previous, cost, hops) = pending.popLast() {
+                    total += cost
+                    farthest = max(farthest, hops)
+                    for (neighbor, weight) in neighbors[vertex] where neighbor != previous {
+                        pending.append((neighbor, vertex, cost + weight, hops + 1))
+                    }
+                }
+                #expect(totals[source]?.cost == total, "seed \(seed), source \(source)")
+                #expect(distances.values[source] == .finite(farthest), "seed \(seed), source \(source)")
+            }
+        }
+    }
+
+    @Test func respectsOrderAndSubtreeBoundaries() throws {
+        let tree = LazyTree(root: 1) { [$0 * 2, $0 * 2 + 1] }.indexed(throughDepth: 3)
+        let branch = try #require(tree.subtree(rootedAt: 3))
+        let orders = branch.rerootedValues(initial: { [$0] }, combining: +, across: { values, _ in values })
+        #expect(orders[3] == [3, 6, 12, 13, 7, 14, 15])
+        #expect(orders[13] == [13, 6, 3, 7, 14, 15, 12])
+        #expect(orders[7] == [7, 3, 6, 12, 13, 14, 15])
+        let distances = branch.undirectedEccentricities()
+        #expect(distances.radius == .finite(2))
+        #expect(distances.diameter == .finite(4))
+        let singleton = try #require(branch.subtree(rootedAt: 14))
+        #expect(singleton.undirectedEccentricities().values == [14: .finite(0)])
+    }
+
+    @Test func wideTreesUseLinearWork() {
+        let width = 4096
+        let tree = LazyTree(root: 0) { $0 == 0 ? 1 ..< (width + 1) : 0 ..< 0 }.indexed()
+        var seeds = 0
+        var crossings = 0
+        var merges = 0
+        let sizes = tree.rerootedValues(
+            initial: { _ in
+                seeds += 1
+                return 1
+            },
+            combining: { lhs, rhs in
+                merges += 1
+                return lhs + rhs
+            },
+            across: { value, _ in
+                crossings += 1
+                return value
+            }
+        )
+        #expect(sizes.count == width + 1 && sizes.values.allSatisfy { $0 == width + 1 })
+        #expect(seeds == width + 1 && crossings == 2 * width)
+        #expect(merges <= 5 * width)
+    }
+
+    @Test func optionalContributionsAndThrowingCallbacks() {
+        enum Stop: Error { case requested }
+        let tree = LazyTree(root: 0) { [$0 + 1] }.indexed(throughDepth: 2)
+        let labels: [Int: Int?] = tree.rerootedValues(initial: { $0 == 1 ? 1 : nil }, combining: { $0 ?? $1 }, across: { value, _ in value })
+        #expect(labels.count == 3 && labels.values.allSatisfy { $0 == 1 })
+        #expect(throws: Stop.self) {
+            try tree.rerootedValues(initial: { _ in 0 }, combining: +, across: { _, _ in throw Stop.requested })
+        }
+    }
+}

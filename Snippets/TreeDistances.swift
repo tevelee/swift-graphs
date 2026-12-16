@@ -22,7 +22,22 @@ if let tree = links.undirected().rooted(at: "A") {
     let totals = tree.distanceSums()
     let best = totals.min { $0.value < $1.value }!
     print(best.key, best.value)  // B 10
+
+    let hops = tree.undirectedEccentricities()
+    print(hops.radius!)  // finite(3)
+    print(hops.diameter!)  // finite(5)
+
+    let farthest = tree.rerootedValues(
+        initial: { _ in 0 },
+        combining: max,
+        across: { length, edge in
+            length + tree[edge]
+        }
+    )
+    print(farthest["B"]!)  // 10
     // snippet.hide
+    precondition(hops.radius == .finite(3) && hops.diameter == .finite(5))
+    precondition(farthest == ["A": 13, "B": 10, "C": 18, "D": 12, "E": 13, "F": 19, "G": 19])
     precondition(cable["B"] == 12 && cable["A"] == 21)
     precondition(tree.heights()["B"] == 2)
     precondition(best.key == "B" && best.value == 10)
