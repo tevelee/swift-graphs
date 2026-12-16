@@ -19,6 +19,7 @@ public protocol MinimumSpanningTreeAlgorithm<Graph, Weight>: AlgorithmObserving 
 
 extension MinimumSpanningTreeAlgorithm {
     /// Selects a single tree without observing algorithm events.
+    @inlinable
     public func minimumSpanningTree(in graph: Graph) -> MinimumSpanningTree<Graph, Weight>? {
         minimumSpanningTree(in: graph, observation: nil)
     }
@@ -37,11 +38,13 @@ public protocol MinimumSpanningForestAlgorithm<Graph, Weight>: MinimumSpanningTr
 
 extension MinimumSpanningForestAlgorithm {
     /// Selects the forest without observing algorithm events.
+    @inlinable
     public func minimumSpanningForest(in graph: Graph) -> MinimumSpanningForest<Graph, Weight> {
         minimumSpanningForest(in: graph, observation: nil)
     }
 
     /// Returns a tree when the graph has exactly one component.
+    @inlinable
     public func minimumSpanningTree(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
@@ -79,6 +82,7 @@ extension ObservedAlgorithm: MinimumSpanningForestAlgorithm where Base: MinimumS
 extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Returns the minimum spanning tree, or nil for empty or disconnected coverage.
     /// Prim with an explicit start spans only the component containing that vertex.
+    @inlinable
     public func minimumSpanningTree<Weight>(
         using algorithm: some MinimumSpanningTreeAlgorithm<Self, Weight>
     ) -> MinimumSpanningTree<Self, Weight>? {
@@ -86,6 +90,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     }
 
     /// Spans each component, including isolated vertices. An empty graph gives an empty forest.
+    @inlinable
     public func minimumSpanningForest<Weight>(
         using algorithm: some MinimumSpanningForestAlgorithm<Self, Weight>
     ) -> MinimumSpanningForest<Self, Weight> {

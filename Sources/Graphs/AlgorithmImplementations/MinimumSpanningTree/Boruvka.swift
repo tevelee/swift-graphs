@@ -43,6 +43,7 @@
         }
 
         /// Selects the minimum spanning forest in algorithm order.
+        @inlinable
         public func minimumSpanningForest(
             in graph: Graph,
             observation: AlgorithmObservation<Event>?

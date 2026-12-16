@@ -93,6 +93,7 @@
         }
 
         /// Selects the minimum spanning forest in algorithm order.
+        @inlinable
         public func minimumSpanningForest(
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
@@ -129,7 +130,7 @@
                 }
             }
 
-            mutating func finish() -> MinimumSpanningForest<Graph, Weight> {
+            @inlinable mutating func finish() -> MinimumSpanningForest<Graph, Weight> {
                 var edges: [Edge] = []
                 var total = Weight.zero
                 while let item = next() {
