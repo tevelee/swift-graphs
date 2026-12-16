@@ -38,17 +38,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         guard !hasRunOut else { return nil }
         let result = topologicalSort(using: algorithm)
         let order = result.sortedVertices
-        guard result.isValid, !hasRunOut, order.count == vertexCount else { return nil }
-        var rank = [VertexDescriptor: Int](minimumCapacity: order.count)
-        for (index, vertex) in order.enumerated() {
-            guard !hasRunOut, rank.updateValue(index, forKey: vertex) == nil else { return nil }
-        }
-        for vertex in vertices() {
-            guard !hasRunOut, let start = rank[vertex] else { return nil }
-            for edge in outgoingEdges(of: vertex) {
-                guard !hasRunOut, let next = destination(of: edge), let end = rank[next], start < end else { return nil }
-            }
-        }
+        guard result.isValid, respectsTopologicalOrder(order) else { return nil }
         return hasRunOut ? nil : DAGView(base: self, topologicalOrder: order)
     }
 
