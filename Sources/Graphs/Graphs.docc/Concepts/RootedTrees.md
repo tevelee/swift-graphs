@@ -218,6 +218,31 @@ distances to the common ancestor. A directed path query on the tree
 follows only child edges, so a sibling can have a finite separation
 even when no directed route exists.
 
+## Keep left and right positions
+
+A ``BinaryTree`` combines ``RootedTree`` and ``BinaryIncidenceGraph``. For
+example, give each vertex of an infinite heap two children and index its
+first three levels before asking for the leftmost vertex.
+
+```swift
+let heap = LazyBinaryTree(root: 1) { n in
+    (left: 2 * n, right: 2 * n + 1)
+}
+let levels = heap.indexed(throughDepth: 2)
+print(Array(levels.inorder()))             // [4, 2, 5, 1, 6, 3, 7]
+print(Array(levels.mirrored().inorder()))  // [7, 3, 6, 1, 5, 2, 4]
+```
+
+The `inorder()` sequence needs only a stack of ancestors. An unbounded
+left descent never reaches a first vertex. For a graph with shared children
+or cycles, use `.dfs(order: .inorder)` from a chosen vertex. DFS tracks
+discoveries and skips previously visited children.
+
+A position belongs to an edge independently of sibling iteration order.
+A weighted search tree can list its right child first. Cutting its left
+edge leaves the other child on the right, and the result is a ``BinaryForest``.
+A mirrored view swaps the positions without changing the parent edges.
+
 ## Work and storage
 
 | Operation | Time | Additional storage |

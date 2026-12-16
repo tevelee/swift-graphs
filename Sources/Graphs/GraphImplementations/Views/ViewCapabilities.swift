@@ -99,14 +99,6 @@ extension BipartiteGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGr
     @inlinable public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
 }
 
-extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
-    /// Returns the original left edge, if present.
-    @inlinable public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
-
-    /// Returns the original right edge, if present.
-    @inlinable public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
-}
-
 // MARK: - Declared partitions
 
 extension ReversedGraphView: BipartiteGraph where Base: BipartiteGraph {
