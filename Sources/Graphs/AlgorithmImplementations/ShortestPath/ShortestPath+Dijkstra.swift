@@ -50,7 +50,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Dijkstra<Graph, EdgeWeight>.Result? {
-            search(from: source, in: graph, observation: observation).first { isGoal($0.currentVertex) }
+            configuration.firstGoal(from: source, until: isGoal, in: graph, skippingSettledDestinations: false, observation: observation)
         }
     }
 

@@ -89,7 +89,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Weight? {
-            search(from: source, in: graph, observation: observation).first { isGoal($0.currentVertex) }?.currentDistance()
+            configuration.firstGoal(from: source, until: isGoal, in: graph, skippingSettledDestinations: true, observation: observation)?.currentDistance()
         }
 
         /// Reconstructs a path to the first matching settled vertex.
@@ -99,7 +99,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            guard let goal = search(from: source, in: graph, observation: observation).first(where: { condition($0.currentVertex) }) else { return nil }
+            guard let goal = configuration.firstGoal(from: source, until: condition, in: graph, skippingSettledDestinations: true, observation: observation)
+            else { return nil }
             return goal.shortestPath(to: goal.currentVertex, in: graph)
         }
     }

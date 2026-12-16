@@ -33,5 +33,38 @@ import Testing
             #expect(graph.costs.count == forward)
             #expect(outcomes == forward)
         }
+
+        // A single goal query has no use for tentative labels beyond the goal.
+        // This is a work budget for unobserved queries. A search iterator still
+        // expands the vertex so that it can resume and publish a complete visit.
+        @Test(arguments: [1, 2, 64])
+        func unobservedGoalSkipsItsRow(size: Int) {
+            let graph = GraphFamily.star.make(size: size).graph
+            let dijkstra = DijkstraSearch(weight: graph.weight { _ in UInt(1) })
+            #expect(graph.shortestDistance(from: 0, to: 0, using: dijkstra) == 0)
+            #expect(graph.shortestPath(from: 0, to: 0, using: dijkstra.skippingSettledDestinations())?.edges.isEmpty == true)
+            #expect(graph.rows.isEmpty && graph.costs.isEmpty)
+
+            let incoming = CountedGraph(vertices: size + 2, arcs: [(0, 1)] + (2 ... (size + 1)).map { (1, $0) })
+            let search = DijkstraSearch(weight: incoming.weight { _ in UInt(1) })
+            #expect(incoming.shortestPath(from: 0, to: 1, using: search)?.edges == [0])
+            #expect(incoming.shortestDistance(from: 0, to: 1, using: search.skippingSettledDestinations()) == 1)
+            #expect(incoming.rows == [0, 0])
+            #expect(incoming.costs == [0, 0])
+        }
+
+        @Test func observedGoalFinishesItsRowAndHonorsBudget() {
+            let graph = GraphFamily.chain.make(size: 2).graph
+            let search = DijkstraSearch(weight: graph.weight { _ in UInt(1) })
+            #expect(graph.shortestDistance(from: 0, to: 0, using: search.stoppingAfterExpanding(0)) == nil)
+            #expect(graph.rows.isEmpty)
+            var finished: [Int] = []
+            let observed = search.stoppingAfterExpanding(2).observing { event in
+                if case .vertexFinished(let vertex) = event { finished.append(vertex) }
+            }
+            #expect(graph.shortestDistance(from: 0, to: 1, using: observed) == 1)
+            #expect(finished == [0, 1])
+            #expect(graph.costs == [0, 1])
+        }
     }
 #endif
