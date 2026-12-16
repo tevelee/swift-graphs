@@ -45,12 +45,16 @@ final class CountedMap<Value>: MutablePropertyMap {
 }
 
 /// Edge descriptors are input offsets, including for parallel edges.
-final class CountedGraph: IncidenceGraph, VertexListGraph {
+final class CountedGraph: BidirectionalGraph, VertexListGraph {
     typealias VertexDescriptor = Int
     typealias EdgeDescriptor = Int
 
     let arcs: [(Int, Int)]
     let adjacency: [[Int]]
+    let incoming: [[Int]]
+    private(set) var incomingRows: [Int] = []
+    private(set) var incomingSequences: [CountedSequence<Int>] = []
+    private(set) var incomingDegrees: [Int] = []
     private(set) var counts = 0
     private(set) var listings: [CountedSequence<Int>] = []
     private(set) var degrees: [Int] = []
@@ -63,7 +67,12 @@ final class CountedGraph: IncidenceGraph, VertexListGraph {
     init(vertices: Int, arcs: [(Int, Int)]) {
         self.arcs = arcs
         var rows = Array(repeating: [Int](), count: vertices)
-        for (index, edge) in arcs.enumerated() { rows[edge.0].append(index) }
+        var reversed = rows
+        for (index, edge) in arcs.enumerated() {
+            rows[edge.0].append(index)
+            reversed[edge.1].append(index)
+        }
+        incoming = reversed
         adjacency = rows
     }
 
@@ -83,6 +92,18 @@ final class CountedGraph: IncidenceGraph, VertexListGraph {
         let sequence = CountedSequence(adjacency[vertex])
         sequences.append(sequence)
         return sequence
+    }
+
+    func incomingEdges(of vertex: Int) -> CountedSequence<Int> {
+        incomingRows.append(vertex)
+        let sequence = CountedSequence(incoming[vertex])
+        incomingSequences.append(sequence)
+        return sequence
+    }
+
+    func inDegree(of vertex: Int) -> Int {
+        incomingDegrees.append(vertex)
+        return incoming[vertex].count
     }
 
     func outDegree(of vertex: Int) -> Int {
