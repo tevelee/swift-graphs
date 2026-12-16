@@ -4,6 +4,7 @@
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension DisabledAlgorithm {
         public func withinCost(_ limit: Value) -> Self { disabledTrait() }
+        public func stoppingAfterExpanding(_ limit: Int) -> Self { disabledTrait() }
     }
 
     extension DisabledAlgorithm: SingleSourceShortestPathAlgorithm
@@ -131,13 +132,18 @@
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
-        public static func dijkstra<Graph, Weight>(
+        public static func dijkstra<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func aStar<Graph, Weight, HScore>(
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>,
-            heuristic: Heuristic<Graph, HScore>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+            heuristic: Heuristic<Graph, Weight.Distance>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph, Weight: NonnegativeWeight, HScore, FScore: Comparable>(
+            weight: CostDefinition<Graph, Weight>,
+            heuristic: Heuristic<Graph, HScore>,
+            calculateTotalCost: @escaping (Weight.Distance, HScore) -> FScore
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
         public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
@@ -251,6 +257,8 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension AllShortestPathsAlgorithm {
+        public static func backtrackingDijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
+        where Self == DisabledAlgorithm<G, W.Distance>, G.VertexDescriptor: Hashable { disabledTrait() }
         public static func dial<G: IncidenceGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Self
         where Self == DisabledAlgorithm<G, Int>, G.VertexDescriptor: Hashable { disabledTrait() }
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self
@@ -305,18 +313,18 @@
         public static func zeroOneBFS<G: IncidenceGraph>(
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
+        public static func dijkstra<Graph, Weight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph, Weight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, Weight>,
+            heuristic: Heuristic<Graph, Weight.Distance>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
         public static func aStar<Graph, Weight: NonnegativeWeight, HScore, FScore: Comparable>(
             weight: CostDefinition<Graph, Weight>,
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight.Distance, HScore) -> FScore
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func dijkstra<Graph, Weight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
-        public static func aStar<Graph, Weight, HScore>(
-            weight: CostDefinition<Graph, Weight>,
-            heuristic: Heuristic<Graph, HScore>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }

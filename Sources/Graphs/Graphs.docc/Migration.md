@@ -17,6 +17,18 @@ let ties = roads.allShortestPaths(from: "A", to: "C")
 
 The direct road has the fewest hops. The cheapest route goes through B and costs five. The last call returns all minimum-hop paths. Their number can grow exponentially. Use `shortestPathCount` to count them or `shortestPathSequence` to consume them incrementally.
 
+## Replacing a binary child
+
+If your type relies on the default setters of ``MutableBinaryIncidenceGraph``,
+an occupied position now returns `nil` even for a live child. Previously a
+rejected insertion could discard the old edge and its properties.
+
+To support replacement, implement `setLeftNeighbor(of:to:)` and
+`setRightNeighbor(of:to:)` on your conformer. Validate both vertices and
+any insertion constraints before displacing the old edge. A wrapper can
+forward both calls directly to its backing graph. The built-in binary
+adjacency list already supports replacement in either position.
+
 ## Choose the tree guarantee your code uses
 
 | Previous spelling | Use now |

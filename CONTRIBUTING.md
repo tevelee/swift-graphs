@@ -61,6 +61,8 @@ Keep the graph-facing operation and its strategy protocol in `Sources/Graphs/Alg
 
 A derived query can expose a direct graph operation when it reuses existing algorithms and has no independent strategy choice or event contract. For example, `condensation(using:)` accepts the strongly connected components strategy and reuses its result. Keep the public query in `AlgorithmDefinitions` and place internal search state and reusable helpers under `AlgorithmImplementations`. Introduce a new strategy protocol when callers need to vary the algorithm or observe its own events.
 
+When adding a factory, check whether the operation's protocol already inherits it. Compile the [generic clients](Tests/GraphsPublicInterfaceTests/WeightedFactoryTests.swift) with the trait enabled and disabled. Keep modifier chains usable with the same argument types in both builds so the diagnostic can identify the required trait.
+
 For a trait-gated feature, choose a trait in [Package@swift-6.2.swift](Package@swift-6.2.swift) and use the same `#if !GRAPHS_USES_TRAITS || GRAPHS_<CATEGORY>` condition on its implementation, factories, convenience overloads, and tests. The first clause keeps the feature available on toolchains that use the earlier manifests. Verify the default and all-traits builds when changing guards.
 
 ---
@@ -72,6 +74,15 @@ Use the [unified verification guide](Verification/Overview.md) to choose a runne
 Tests live in `Tests/GraphsTests/`, organised by category (`Core/`, `Algorithms/`, `Serialization/`, etc.). The library uses **Swift Testing** (`@Test`, `#expect`).
 
 In [GraphsPublicInterfaceTests](Tests/GraphsPublicInterfaceTests), exercise new or changed public APIs through plain `import Graphs`. Use the same call syntax as a library client to check API visibility and type inference.
+
+To check unavailable factories on Swift 6.3, build the core module first.
+The client check compiles a BFS control and verifies each weighted search's
+Pathfinding diagnostic separately.
+
+```bash
+GRAPHS_PROPERTY_TESTS=1 swift test --disable-default-traits -Xswiftc -warnings-as-errors
+CHECK_CORE_TRAITS=1 Verification/check-public-api -I .build/debug/Modules
+```
 
 The [Public API changes workflow](.github/workflows/api-diff.yml) compares the PR's prospective merge with its exact base commit, with default traits and with all traits enabled. It reports declaration and conformance changes and flags potential source breaks from Swift's API digester. Links next to each declaration open the corresponding line in the PR diff. Additions and edits use the new side, removals the old side. When the source location falls outside the diff or the prospective merge changes the file's line numbers, the link opens the pinned source instead. Symbols without a source location still appear in the report.
 

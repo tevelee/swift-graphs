@@ -1,18 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension ShortestPathUntilAlgorithm {
-        /// Creates a Dijkstra shortest path algorithm.
-        ///
-        /// - Parameter weight: The cost definition for edge weights.
-        /// - Returns: A Dijkstra shortest path algorithm instance.
-        @_disfavoredOverload
-        @inlinable
-        public static func dijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
-            .init(weight: weight)
-        }
-    }
-
     extension ShortestDistanceAlgorithm {
         /// Searches for the closest goal using nonnegative edge costs.
         @_disfavoredOverload

@@ -71,9 +71,3 @@ extension AllShortestPathsAlgorithm {
     public static func bfs<G: IncidenceGraph>() -> BFSSearch<G>
     where Self == AllPredecessors<G, BFSSearch<G>.Event>, G.VertexDescriptor: Hashable { .init() }
 }
-
-extension AllShortestPathsUntilAlgorithm {
-    /// Configures BFS before selecting `recordingAllPredecessors()`.
-    public static func bfs<G: IncidenceGraph>() -> BFSSearch<G>
-    where Self == AllPredecessors<G, BFSSearch<G>.Event>, G.VertexDescriptor: Hashable { .init() }
-}

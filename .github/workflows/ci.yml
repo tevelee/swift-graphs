@@ -6,6 +6,7 @@ on:
     paths:
       - "Sources/**"
       - "Tests/**"
+      - "Verification/check-public-api"
       - "Package*.swift"
       - ".swiftlint.yml"
       - ".swift-format"
@@ -56,7 +57,7 @@ jobs:
               echo "$1=false" >> "$GITHUB_OUTPUT"
             fi
           }
-          changed build '^(Sources/|Tests/|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
+          changed build '^(Sources/|Tests/|Verification/check-public-api$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
 
@@ -187,6 +188,10 @@ jobs:
           # Swift 6.3 all traits — full feature coverage on Linux
           - swift: "6.3"
             traits: "full"
+            trait_flags: --enable-all-traits
+          - swift: "6.3"
+            traits: "core"
+            trait_flags: --disable-default-traits
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/spm-cache
@@ -195,12 +200,17 @@ jobs:
           configuration: ${{ matrix.traits || 'default' }}
       - name: Build
         if: matrix.build_only
-        run: swift build -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
+        run: swift build -Xswiftc -warnings-as-errors ${{ matrix.trait_flags }}
       - name: Test
         if: ${{ !matrix.build_only }}
         env:
           GRAPHS_PROPERTY_TESTS: "1"
-        run: swift test -Xswiftc -warnings-as-errors ${{ matrix.traits == 'full' && '--enable-all-traits' || '' }}
+        run: swift test -Xswiftc -warnings-as-errors ${{ matrix.trait_flags }}
+      - name: Check core-only public calls and Pathfinding diagnostics
+        if: matrix.traits == 'core'
+        env:
+          CHECK_CORE_TRAITS: "1"
+        run: Verification/check-public-api -I .build/debug/Modules
 
   lint:
     needs: scope

@@ -75,6 +75,10 @@ extension ShortestPathAlgorithm {
 }
 ```
 
+If the strategy also conforms to ``ShortestPathUntilAlgorithm``, the same
+factory works for a goal predicate. The refinement inherits the factory from
+``ShortestPathAlgorithm``. Check both call sites before adding another overload.
+
 ## Step 4 — Use it
 
 The algorithm now works with every graph type that satisfies its constraints:

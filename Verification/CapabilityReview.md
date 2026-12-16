@@ -66,34 +66,42 @@ built-in factories compiled against both revisions on Swift 6.3.3. That
 check covers representative source clients. Rebuild downstream binaries
 and check any client extensions with overlapping names.
 
-## Recommended next steps
+## Follow-up verification
 
-1. **Define failed replacement semantics for client binary graphs.** The
-   [default setters](../Sources/Graphs/GraphDefinitions/MutableBinaryIncidenceGraph.swift)
-   remove an occupied edge before calling a fallible insertion. The graph
-   protocol gives them no way to restore an arbitrary descriptor and its
-   properties. A client wrapping a binary adjacency list and inheriting the
-   setters reproduced the loss. Set a left child, remove a different vertex,
-   then pass that removed vertex to `setLeftNeighbor`. The call returns nil
-   and the previous left edge is gone. The built-in adjacency list overrides
-   the setters and checks membership first. For a general guarantee, require
-   a positional primitive from the conformer and plan migration for existing
-   implementations.
-2. **Check trait diagnostics in a core-only build.** Add a
-   `--disable-default-traits` job to the [CI matrix](../.github/workflows/ci.yml).
-   Compile a BFS control and assert that multi-source Dijkstra, uniform-cost,
-   Dial and 0–1 BFS each name Pathfinding in the diagnostic. The
-   [unavailable client tests](../Tests/GraphsPublicInterfaceTests/TraitMessagesTests.swift)
-   check type inference but cannot verify the emitted message on their own.
-3. **Extend the existing graph laws to composed views.** Start with
-   [subgraph laws](../Tests/GraphsPublicInterfaceTests/SubgraphLawTests.swift).
-   Generate short combinations of selection, reversal, computed properties
-   and memoization over loops, parallel edges and isolates. Compare endpoints,
-   multiplicity, partition membership and degree with an independent edge
-   table. Keep negative examples for transformations that lose a guarantee.
-4. **Review strategy factories from the call site.** Compile one generic
-   client per family before consolidating overlapping factories. Start with
-   the shared search and distance factories and their unavailable declarations.
-   Require inference with `.value`, a caller-owned map, an observer and a
-   strategy-specific modifier. Preserve the differences between a partial
-   distance map, a complete row and a settled sequence.
+1. **Binary mutation.** Both positional setters must preserve the graph
+   on failure. [Default setter tests](../Tests/GraphsPublicInterfaceTests/DefaultBinaryMutationTests.swift)
+   check both slots with removed and live replacement candidates. Only
+   conformers that implement the positional setters can replace an edge.
+   See the [migration guide](../Sources/Graphs/Graphs.docc/Migration.md#replacing-a-binary-child).
+2. **Trait diagnostics.** The Swift 6.3 Linux [core job](../.github/workflows/ci.yml)
+   runs the [client checks](check-public-api) with default traits disabled.
+   Multi-source BFS must compile. Dijkstra, uniform-cost, Dial and 0–1 BFS
+   must each report that the Pathfinding trait is required.
+3. **Composed views.** [View laws](../Tests/GraphsPublicInterfaceTests/ComposedViewLawTests.swift)
+   exercise 512 combinations of vertex and edge selections in three orders.
+   An independent endpoint table checks identity, multiplicity, degree and
+   computed sources across reversal. Declared partitions retain isolates.
+   [Negative clients](check-public-api) reject rooted-tree assumptions after
+   vertex filtering and reversal.
+4. **Strategy factories.** [Generic clients](../Tests/GraphsPublicInterfaceTests/WeightedFactoryTests.swift)
+   exercise lazy searches, observed multi-source visits, a partial distance
+   map, a complete row, all pairs, nearest goals and tied routes. They use
+   `.value`, explicit storage and strategy modifiers. The same bodies
+   type-check against unavailable declarations in a core build. The probe
+   also checks diagnostics for a work limit, custom A* priority and
+   backtracking Dijkstra.
+
+### Factory compatibility
+
+`ShortestPathUntilAlgorithm` inherits factories from `ShortestPathAlgorithm`.
+`AllShortestPathsUntilAlgorithm` does the same for `AllShortestPathsAlgorithm`.
+The generic clients compiled with Swift 6.3.3 before and after removing six
+duplicate factories from each refinement. Swift's API digester reports
+all twelve removed declarations. Rebuild binary clients and verify any
+overlapping client extensions before release.
+
+Keep separate factories for search and distance maps. For example, Dial can
+write a caller-owned map without a hashable vertex descriptor. Its settled
+search needs hashable vertices. A saved single-source row also needs the
+vertex list to represent unreachable vertices. The same factory spelling
+at these call sites serves different requirements.

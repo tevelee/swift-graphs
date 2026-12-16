@@ -39,14 +39,4 @@
         where Self == AllPredecessors<G, DialShortestDistances<G>.Event>, G.VertexDescriptor: Hashable { .init(binaryWeight: weight) }
     }
 
-    extension AllShortestPathsUntilAlgorithm {
-        /// Configures Dial before selecting `recordingAllPredecessors()`.
-        public static func dial<G: IncidenceGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> DialShortestDistances<G>
-        where Self == AllPredecessors<G, DialShortestDistances<G>.Event>, G.VertexDescriptor: Hashable {
-            .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
-        }
-        /// Configures a binary deque before selecting `recordingAllPredecessors()`.
-        public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> DialShortestDistances<G>
-        where Self == AllPredecessors<G, DialShortestDistances<G>.Event>, G.VertexDescriptor: Hashable { .init(binaryWeight: weight) }
-    }
 #endif
