@@ -140,7 +140,7 @@
         public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Graph.EdgeDescriptor, Never> { disabledTrait() }
     }
 
-    extension DisabledAlgorithm: MinimumSpanningTreeAlgorithm
+    extension DisabledAlgorithm: MinimumSpanningTreeAlgorithm, MinimumSpanningForestAlgorithm
     where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
         public func minimumSpanningForest(
             in graph: Graph,
@@ -164,9 +164,17 @@
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         public static func prim<Graph, Weight>(
-            weight: CostDefinition<Graph, Weight>,
-            startVertex: Graph.VertexDescriptor? = nil
+            weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func prim<Graph, Weight>(
+            weight: CostDefinition<Graph, Weight>,
+            startVertex: Graph.VertexDescriptor
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
+    extension DisabledAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable, Value: AdditiveArithmetic & Comparable {
+        public func startingAt(_ vertex: Graph.VertexDescriptor) -> Self { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")

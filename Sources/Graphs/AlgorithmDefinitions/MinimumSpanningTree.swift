@@ -1,8 +1,7 @@
-/// Selects minimum-weight links for the components of an undirected graph.
+/// Selects one minimum-weight tree in an undirected graph.
 ///
-/// A graph-wide strategy includes every vertex, even isolates. Prim with an
-/// explicit start covers just that component. Use `undirected()` when each
-/// stored edge represents travel in both directions.
+/// Graph-wide strategies require a connected, nonempty graph for this query.
+/// Component strategies such as Prim with a start vertex span just that component.
 public protocol MinimumSpanningTreeAlgorithm<Graph, Weight>: AlgorithmObserving {
     /// The graph supplying the original descriptors and properties.
     associatedtype Graph: IncidenceGraph where Graph.VertexDescriptor: Hashable
@@ -11,23 +10,41 @@ public protocol MinimumSpanningTreeAlgorithm<Graph, Weight>: AlgorithmObserving 
     /// The event type published by the algorithm.
     associatedtype Event
 
-    /// Selects one tree per covered component, including singletons.
+    /// Returns nil when the requested vertices cannot be spanned by one tree.
+    func minimumSpanningTree(
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> MinimumSpanningTree<Graph, Weight>?
+}
+
+extension MinimumSpanningTreeAlgorithm {
+    /// Selects a single tree without observing algorithm events.
+    public func minimumSpanningTree(in graph: Graph) -> MinimumSpanningTree<Graph, Weight>? {
+        minimumSpanningTree(in: graph, observation: nil)
+    }
+}
+
+/// Spans every component of an undirected graph, including isolated vertices.
+///
+/// The default tree query runs the selection once and checks for a single component.
+public protocol MinimumSpanningForestAlgorithm<Graph, Weight>: MinimumSpanningTreeAlgorithm {
+    /// Returns one minimum-weight tree per component, or an empty forest for an empty graph.
     func minimumSpanningForest(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> MinimumSpanningForest<Graph, Weight>
 }
 
-extension MinimumSpanningTreeAlgorithm {
+extension MinimumSpanningForestAlgorithm {
     /// Selects the forest without observing algorithm events.
     public func minimumSpanningForest(in graph: Graph) -> MinimumSpanningForest<Graph, Weight> {
         minimumSpanningForest(in: graph, observation: nil)
     }
 
-    /// Returns a tree when the selected forest has exactly one component.
+    /// Returns a tree when the graph has exactly one component.
     public func minimumSpanningTree(
         in graph: Graph,
-        observation: AlgorithmObservation<Event>? = nil
+        observation: AlgorithmObservation<Event>?
     ) -> MinimumSpanningTree<Graph, Weight>? {
         MinimumSpanningTree(minimumSpanningForest(in: graph, observation: observation))
     }
@@ -37,6 +54,16 @@ extension ObservedAlgorithm: MinimumSpanningTreeAlgorithm where Base: MinimumSpa
     public typealias Graph = Base.Graph
     public typealias Weight = Base.Weight
 
+    /// Forwards the tree query with both observations in attachment order.
+    public func minimumSpanningTree(
+        in graph: Base.Graph,
+        observation: AlgorithmObservation<Base.Event>?
+    ) -> MinimumSpanningTree<Base.Graph, Base.Weight>? {
+        withObservation(observation) { base, combined in base.minimumSpanningTree(in: graph, observation: combined) }
+    }
+}
+
+extension ObservedAlgorithm: MinimumSpanningForestAlgorithm where Base: MinimumSpanningForestAlgorithm {
     /// Preserves the order of the strategy and caller observations.
     public func minimumSpanningForest(
         in graph: Base.Graph,
@@ -59,9 +86,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     }
 
     /// Spans each component, including isolated vertices. An empty graph gives an empty forest.
-    /// Prim with an explicit start spans only the component containing that vertex.
     public func minimumSpanningForest<Weight>(
-        using algorithm: some MinimumSpanningTreeAlgorithm<Self, Weight>
+        using algorithm: some MinimumSpanningForestAlgorithm<Self, Weight>
     ) -> MinimumSpanningForest<Self, Weight> {
         algorithm.minimumSpanningForest(in: self)
     }

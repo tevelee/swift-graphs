@@ -12,5 +12,5 @@
         }
     }
 
-    extension Boruvka: MinimumSpanningTreeAlgorithm {}
+    extension Boruvka: MinimumSpanningForestAlgorithm {}
 #endif

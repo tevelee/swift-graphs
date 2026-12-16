@@ -933,7 +933,7 @@ let mst = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.weight))
 let mst = graph.minimumSpanningTree(using: .prim(weight: .property(\.weight)))
 ```
 
-Prim spans every component by default. To grow just the tree containing a particular vertex, use `.prim(weight: cost).startingAt(root)` or `.prim(weight: cost, startVertex: root)`. The same root applies to streamed edges.
+Prim spans every component by default. Pass `.prim(weight: cost).startingAt(depot)` or `.prim(weight: cost, startVertex: depot)` to `minimumSpanningTree(using:)` or `spanningTreeEdges(using:)` to select just the depot’s component. The resulting tree has no designated root.
 
 **Characteristics:**
 - **Time Complexity:** O((V + E) log V) with binary heap
