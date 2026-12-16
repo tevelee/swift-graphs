@@ -1,24 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension AllShortestPathsUntilAlgorithm {
-        /// Creates a backtracking Dijkstra algorithm for finding all shortest paths until a condition is met.
-        ///
-        /// This algorithm finds all paths from source to vertices that satisfy a condition and share the optimal (minimum) cost.
-        /// One Dijkstra search records every optimal predecessor, then enumerates the vertex-simple paths.
-        ///
-        /// - Parameter weight: The cost definition for edge weights
-        /// - Returns: A backtracking Dijkstra algorithm instance
-        @inlinable
-        public static func backtrackingDijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self
-        where
-            Self == BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, EdgeWeight>,
-            Graph.VertexDescriptor: Hashable
-        {
-            DijkstraSearch<Graph, EdgeWeight>(weight: weight).recordingAllPredecessors()
-        }
-    }
-
     extension AllShortestPathsAlgorithm {
         /// Creates a backtracking Dijkstra algorithm for finding all shortest paths.
         ///
@@ -129,13 +109,6 @@
     }
 
     extension AllShortestPathsAlgorithm {
-        /// Configures Dijkstra before selecting `recordingAllPredecessors()`.
-        public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> DijkstraSearch<G, W>
-        where Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(weight: weight)
-        }
-    }
-    extension AllShortestPathsUntilAlgorithm {
         /// Configures Dijkstra before selecting `recordingAllPredecessors()`.
         public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> DijkstraSearch<G, W>
         where Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, W>, G.VertexDescriptor: Hashable {

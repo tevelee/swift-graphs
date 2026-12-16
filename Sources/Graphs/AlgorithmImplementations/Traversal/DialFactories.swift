@@ -47,22 +47,6 @@
         }
     }
 
-    extension ShortestPathUntilAlgorithm {
-        /// Uses distance buckets for integer edge costs in the specified range.
-        @_disfavoredOverload
-        public static func dial<G: IncidenceGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Self
-        where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable {
-            .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
-        }
-
-        /// Uses a deque when every edge costs zero or one.
-        @_disfavoredOverload
-        public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self
-        where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable {
-            .init(binaryWeight: weight)
-        }
-    }
-
     extension SingleSourceShortestPathAlgorithm {
         /// Uses distance buckets for integer edge costs in the specified range.
         @_disfavoredOverload

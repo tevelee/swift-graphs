@@ -82,7 +82,10 @@ _ = graph.search(fromAnyOf: [0, 2], using: .bfs())
         '_ = graph.search(fromAnyOf: [0, 2], using: .dijkstra(weight: .unit))' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .uniformCostSearch(weight: .unit))' \
         '_ = graph.search(fromAnyOf: [0, 2], using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))' \
-        '_ = graph.search(fromAnyOf: [0, 2], using: .zeroOneBFS(weight: .uniform(1)))'
+        '_ = graph.search(fromAnyOf: [0, 2], using: .zeroOneBFS(weight: .uniform(1)))' \
+        '_ = graph.shortestDistances(from: 0, using: .dijkstra(weight: .unit).stoppingAfterExpanding(2))' \
+        '_ = graph.shortestPath(from: 0, until: { $0 == 1 }, using: .aStar(weight: .unit, heuristic: .uniform(UInt.zero), calculateTotalCost: +))' \
+        '_ = graph.allShortestPaths(from: 0, until: { $0 == 1 }, using: .backtrackingDijkstra(weight: .unit))'
 fi
 
 if [[ ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then

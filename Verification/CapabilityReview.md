@@ -83,9 +83,25 @@ and check any client extensions with overlapping names.
    computed sources across reversal. Declared partitions retain isolates.
    [Negative clients](check-public-api) reject rooted-tree assumptions after
    vertex filtering and reversal.
-4. **Review strategy factories from the call site.** Compile one generic
-   client per family before consolidating overlapping factories. Start with
-   the shared search and distance factories and their unavailable declarations.
-   Require inference with `.value`, a caller-owned map, an observer and a
-   strategy-specific modifier. Preserve the differences between a partial
-   distance map, a complete row and a settled sequence.
+4. **Strategy factories.** [Generic clients](../Tests/GraphsPublicInterfaceTests/WeightedFactoryTests.swift)
+   exercise lazy searches, observed multi-source visits, a partial distance
+   map, a complete row, all pairs, nearest goals and tied routes. They use
+   `.value`, explicit storage and strategy modifiers. The same bodies
+   type-check against unavailable declarations in a core build. The probe
+   also checks diagnostics for a work limit, custom A* priority and
+   backtracking Dijkstra.
+
+### Factory compatibility
+
+`ShortestPathUntilAlgorithm` inherits factories from `ShortestPathAlgorithm`.
+`AllShortestPathsUntilAlgorithm` does the same for `AllShortestPathsAlgorithm`.
+The generic clients compiled with Swift 6.3.3 before and after removing six
+duplicate factories from each refinement. Swift's API digester reports
+all twelve removed declarations. Rebuild binary clients and verify any
+overlapping client extensions before release.
+
+Keep separate factories for search and distance maps. For example, Dial can
+write a caller-owned map without a hashable vertex descriptor. Its settled
+search needs hashable vertices. A saved single-source row also needs the
+vertex list to represent unreachable vertices. The same factory spelling
+at these call sites serves different requirements.

@@ -111,14 +111,6 @@
             .init(weight: weight)
         }
     }
-    extension ShortestPathUntilAlgorithm {
-        /// Uses uniform-cost search, skipping costs of edges into settled vertices.
-        @_disfavoredOverload
-        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
-        where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(weight: weight)
-        }
-    }
     extension ShortestDistanceAlgorithm {
         /// Uses uniform-cost search, skipping costs of edges into settled vertices.
         @_disfavoredOverload
@@ -213,11 +205,4 @@
         }
     }
 
-    extension AllShortestPathsUntilAlgorithm {
-        /// Configures uniform-cost search with the given edge costs.
-        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> UniformCostSearchAlgorithm<G, W>
-        where Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(weight: weight)
-        }
-    }
 #endif
