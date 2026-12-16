@@ -3,9 +3,9 @@
 Choose a root, inspect a branch and reuse the same traversal to answer questions about an entire hierarchy.
 
 A network engineer needs the cable length below each junction and a good place
-to install a service that reaches every junction in few hops. Both questions use
-the same physical tree. One combines values from children and the other moves
-an answer from each parent to its children.
+to install a service that reaches every junction in few hops. The physical network has no preferred root.
+Choose A to define which cables lie below a junction. Compare service
+locations directly on the unrooted network.
 
 ```text
           A
@@ -105,6 +105,55 @@ B minimizes the total. The worst-case sum for a tree of V vertices is
 V(V − 1)/2. Choose a sufficiently wide result type with `distanceSums(as:)`
 if this can exceed the range of `Int`.
 
+On a rooted forest or an undirected spanning forest, `distanceSums()` and `rerootedValues` work independently
+in each component. Cut the cable to E. Only E and F remain in that branch,
+so the total at E drops to one hop. An isolated junction has total zero.
+
+```swift
+let forest = tree.filterEdges { tree.destination(of: $0) != "E" }
+let sums = forest.distanceSums()
+print(sums["E"]!)  // 1
+```
+
+## Minimize the longest trip
+
+Suppose a technician must reach every junction within three hops. From B the
+most distant junction is G via A and C. From A the longest trip ends at F.
+Both A and B qualify. The radius is three hops and the diameter is five,
+from F to G. A minimum spanning tree supports these queries directly.
+With Optimization enabled, `links.undirected().minimumSpanningTree(weight: .value)?.eccentricities()`
+measures the selected links.
+
+Read both from `network.eccentricities()` on the unrooted tree or
+`tree.undirectedEccentricities()` on a rooted tree. The calculation
+follows links both ways and stays within the current subtree. The general
+`eccentricities(using:)` query follows outgoing edges, so a leaf in a
+nontrivial directed tree cannot reach its parent.
+
+To measure cable length instead, give each junction an initial distance
+of zero, take the maximum across branches, and add each link's length
+when crossing it.
+
+```swift
+let farthest = network.rerootedValues(initial: { _ in 0 }, combining: max, across: { length, edge in
+    length + network[edge]
+})
+```
+
+B now has a unique advantage. Its farthest trip is 10 to F, compared with
+13 from A. Measuring hops only required adding one at each crossing.
+
+The first pass combines each vertex's descendants. On the way back down,
+B needs to tell E how far it can travel through B without turning back into E.
+Combine the branches before and after E and add the length of BE. Caching
+the running results on both sides keeps the work linear even at a junction
+with thousands of children.
+
+The combining operation must be associative. Each vertex contributes its
+own value first, then the original parent branch, then the original children
+in outgoing order. The crossing closure sees the original edge descriptor
+in both directions. Use fixed-size values for linear storage.
+
 ## Explore a tree without listing it
 
 Every ``RootedTree`` is a ``DirectedAcyclicGraph``. A hierarchy can keep growing
@@ -177,7 +226,7 @@ even when no directed route exists.
 | Index k vertices from a known tree | O(k) | O(k) |
 | Parent, depth, membership, edge lookup, strict ancestry or subtree view | O(1) | O(1) |
 | One lowest common ancestor | O(h + 1) | O(1) |
-| All distance sums, heights or a bottom-up fold | O(V) | O(V) |
+| All distance sums, heights, undirected eccentricities or a fold for all roots | O(V) | O(V) |
 | Prepare binary lifting | O(V log(h + 2)) | O(V log(h + 2)) |
 | Jump, distance or common ancestor with the index | O(log(h + 2)) | O(1) |
 
