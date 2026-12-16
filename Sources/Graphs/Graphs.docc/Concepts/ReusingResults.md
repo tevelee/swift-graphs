@@ -45,9 +45,9 @@ let trip = schedule.path(to: "Airport")
 let tree = schedule.tree()                   // Center, Junction and Airport
 ```
 
-For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. The tree stores distances on reachable vertices and original edge descriptors on the selected edges. `saved.distanceMap` and `saved.predecessorMap` give other algorithms read-only access to the labels. Island has a recorded `.infinite` cost. A name missing from the timetable has no entry. Neither Island nor the source has a predecessor.
+For one reconstruction, use `saved.path(to: "Airport", in: trains)` directly. Use `schedule.makePredecessorGraph()` for a mutable copy with distances as vertex values and original descriptors as edge values. `saved.distanceMap` and `saved.predecessorMap` give other algorithms read-only access to the labels. Island has a recorded `.infinite` cost. A name missing from the timetable has no entry. Neither Island nor the source has a predecessor.
 
-Use `schedule.predecessorTree()` for an indexed tree with the original edge descriptors. For example, `schedule.predecessorTree()?.subtree(rootedAt: "Junction")` contains Junction and Airport. See <doc:ProducingTrees> for how the search determines parent edges.
+Use `schedule.tree()` for an indexed tree with the original edge descriptors. For example, `schedule.tree()?.subtree(rootedAt: "Junction")` contains Junction and Airport. See <doc:ProducingTrees> for how the search determines parent edges.
 
 Check `saved.isComplete` when you set a work budget. If you stop after expanding Center and Junction, the cost to Junction is final. Airport and Island both show `.infinite`, which means no settled distance was recorded. Only a completed search can tell you that Island is unreachable. The bound result also exposes `isComplete`. Its `tree()` returns `nil` for an incomplete search, and `allPairs()` discards the table if any row is incomplete.
 

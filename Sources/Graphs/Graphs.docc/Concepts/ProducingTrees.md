@@ -36,7 +36,7 @@ road edges works on the edges of a branch. Keep the underlying topology stable.
 | --- | --- | --- |
 | A source and a search policy | `graph.searchTree(from: s, using: .bfs())` or `.dfs()` | Discovered vertices, including the frontier |
 | A weighted search | `graph.searchTree(from: s, using: .dijkstra(weight: .value))` | Settled vertices with a final parent, even under a budget |
-| A complete single-source result | `saved.bound(to: graph).predecessorTree()` | One chosen route to each reachable vertex |
+| A complete single-source result | `saved.bound(to: graph).tree()` | One chosen route to each reachable vertex |
 | A graph expected to be a tree | `graph.rooted(at: s)` | The whole graph, if valid with that root |
 | A graph expected to be a forest | `graph.rootedForest()` | One tree per component, including isolates |
 | A known hierarchy | `tree.indexed(throughDepth: 3)` | The first four levels |
@@ -167,9 +167,9 @@ both routes. The forest query returns `nil` in this case. Use
 
 ``BoundPaths`` offers two ways to inspect chosen predecessors.
 
-- `tree()` builds a mutable keyed graph with distances as vertex values and
+- `makePredecessorGraph()` builds a mutable keyed graph with distances as vertex values and
   the original edge descriptors as edge values.
-- `predecessorTree()` indexes the saved parents directly. It keeps original edge
+- `tree()` indexes the saved parents directly. It keeps original edge
   descriptors, orders siblings by the base vertex list and reads no adjacency
   rows to find routes. Query `distance(to:)` on the saved result for route cost.
 
