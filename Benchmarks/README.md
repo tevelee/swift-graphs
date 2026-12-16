@@ -184,7 +184,8 @@ swift package --package-path Benchmarks benchmark baseline compare before after 
 [Benchmarks](../.github/workflows/benchmarks.yml) saves a standalone baseline
 on relevant pushes to main and manual runs. Pull requests measure the event's
 base and head commits on the same runner. Each checkout uses its own fixtures
-with the head manifest and lockfile. Give changed workloads distinct names
+with the head benchmark manifest and pins. The base keeps pins for dependencies
+that the head removed. Give changed workloads distinct names
 so reports can identify added and removed cases.
 
 Each benchmark inherits a 10% relative threshold on median wall time.
@@ -203,8 +204,13 @@ change to the library. GitHub comments link to the full artifact.
 Run the reporter tests with `python3 -B -m unittest discover -s .github/benchmarks`.
 To reproduce the baseline job locally, run
 `python3 -B .github/benchmarks/report.py --head . --output /tmp/graphs-results`.
-For a comparison, also pass `--base /path/to/checkout` after copying the
-head benchmark manifest and lockfile into that checkout as CI does.
+For a comparison, use a disposable base checkout. The first command rewrites
+its benchmark manifest and lockfile.
+
+```sh
+python3 -B .github/benchmarks/prepare_base.py /path/to/base/Benchmarks Benchmarks
+python3 -B .github/benchmarks/report.py --head . --base /path/to/base --output /tmp/graphs-results
+```
 
 ## Adding a benchmark
 

@@ -54,7 +54,7 @@ jobs:
           args=(--head head --output results)
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             # Keep each revision's fixtures so newly introduced APIs can build.
-            cp head/Benchmarks/Package.{swift,resolved} base/Benchmarks/
+            python3 -B head/.github/benchmarks/prepare_base.py base/Benchmarks head/Benchmarks
             args+=(--base base)
           fi
           {
