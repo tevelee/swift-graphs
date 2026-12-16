@@ -133,6 +133,9 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
     _ = graph.minimumSpanningTree(using: .boruvka(weight: .property(\.distance)))
     _ = graph.minimumSpanningTree(using: .kruskal(weight: .property(\.distance)))
     _ = graph.minimumSpanningTree(using: .prim(weight: .property(\.distance)))
+    _ = graph.minimumSpanningTree(using: .prim(weight: .uniform(1), startVertex: a))
+    _ = graph.minimumSpanningTree(using: .prim(weight: .uniform(1)).startingAt(a))
+    _ = graph.spanningTreeEdges(using: .prim(weight: .uniform(1)).startingAt(a))
 }
 
 @available(*, unavailable)

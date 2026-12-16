@@ -49,9 +49,18 @@ Use `edges()` and `vertices()` to enumerate a result. The concrete
 types are `MinimumSpanningTree<Base, Weight>` and
 `MinimumSpanningForest<Base, Weight>`. Both retain the base graph.
 
-Custom strategies implement `minimumSpanningForest(in:observation:)` and
-can validate a selection with `MinimumSpanningForest(in:vertices:edges:totalWeight:)`.
-For direct strategy calls, use `minimumSpanningTree(in:)` or
+For a single component, use `roads.minimumSpanningTree(using: .prim(weight: .value).startingAt(depot))`.
+The equivalent `.prim(weight: .value, startVertex: depot)` also selects one tree.
+For a reusable strategy, replace `Prim(edgeWeight: cost, startVertex: depot)`
+with `Prim(edgeWeight: cost).startingAt(depot)`. Omit the start to use
+`minimumSpanningForest(using:)`.
+
+Custom strategies that select one tree conform to ``MinimumSpanningTreeAlgorithm``
+and implement `minimumSpanningTree(in:observation:)`. Use
+`MinimumSpanningTree(in:vertices:edges:totalWeight:)` to validate the selection.
+Strategies that span all components conform to ``MinimumSpanningForestAlgorithm``
+and implement `minimumSpanningForest(in:observation:)`. The protocol provides
+the single-tree query. For direct calls, use `minimumSpanningTree(in:)` or
 `minimumSpanningForest(in:)` in place of `minimumSpanningTree(on:)`.
 
 ## Choose package traits

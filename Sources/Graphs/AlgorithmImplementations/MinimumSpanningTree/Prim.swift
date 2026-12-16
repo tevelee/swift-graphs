@@ -54,29 +54,42 @@
         /// The edge weight definition.
         @usableFromInline
         let edgeWeight: CostDefinition<Graph, Weight>
-        /// The starting vertex for the algorithm.
-        @usableFromInline
-        var startVertex: Vertex?
 
-        /// Spans only the component containing this vertex, using the configured edge weights.
-        public func startingAt(_ vertex: Vertex) -> Self {
-            var copy = self
-            copy.startVertex = vertex
-            return copy
+        /// Creates a graph-wide Prim strategy.
+        @inlinable
+        public init(edgeWeight: CostDefinition<Graph, Weight>) {
+            self.edgeWeight = edgeWeight
         }
 
-        /// Creates a new Prim's algorithm.
-        ///
-        /// - Parameters:
-        ///   - edgeWeight: The cost definition for edge weights
-        ///   - startVertex: An explicit root limits coverage to its component. Omit it to span every component.
-        @inlinable
-        public init(
-            edgeWeight: CostDefinition<Graph, Weight>,
-            startVertex: Vertex? = nil
-        ) {
-            self.edgeWeight = edgeWeight
-            self.startVertex = startVertex
+        /// Spans only the component containing this vertex, preserving the tie order.
+        public func startingAt(_ vertex: Vertex) -> Component {
+            Component(strategy: self, start: vertex)
+        }
+
+        /// Prim restricted to a single component. The start chooses the component
+        /// without designating a root in the resulting tree.
+        public struct Component: SpanningTreeEdgesAlgorithm {
+            let strategy: Prim
+            let start: Vertex
+
+            /// Uses a strict weak ordering to choose between equal-weight edges only.
+            public func breakingTies(by precedes: @escaping (Edge, Edge) -> Bool) -> Self {
+                strategy.breakingTies(by: precedes).startingAt(start)
+            }
+
+            /// Returns the tree containing the start, or nil if the vertex is absent or selection is interrupted.
+            public func minimumSpanningTree(
+                in graph: Graph,
+                observation: AlgorithmObservation<Event>?
+            ) -> MinimumSpanningTree<Graph, Weight>? {
+                var selection = Selection(strategy, graph: graph, start: start, observation: observation)
+                return MinimumSpanningTree(selection.finish())
+            }
+
+            /// Yields accepted edges in the start vertex's component.
+            public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Edge, Event> {
+                strategy.edges(in: graph, start: start)
+            }
         }
 
         /// Selects the minimum spanning forest in algorithm order.
@@ -84,14 +97,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> MinimumSpanningForest<Graph, Weight> {
-            var selection = Selection(self, graph: graph, observation: observation)
-            var edges: [Edge] = []
-            var total = Weight.zero
-            while let item = selection.next() {
-                edges.append(item.edge)
-                total += item.weight
-            }
-            return MinimumSpanningForest(unchecked: graph, vertices: selection.vertices, edges: edges, totalWeight: total)
+            var selection = Selection(self, graph: graph, start: nil, observation: observation)
+            return selection.finish()
         }
 
         @usableFromInline struct Selection {
@@ -104,20 +111,32 @@
             @usableFromInline var queue = PriorityQueue<PriorityItem>()
             @usableFromInline var vertices: OrderedSet<Vertex> = []
             @usableFromInline var roots: Graph.Vertices.Iterator?
-            @usableFromInline var explicitRoot: Vertex?
             @usableFromInline var pending: Vertex?
 
-            @inlinable init(_ strategy: Prim, graph: Graph, observation: AlgorithmObservation<Event>?) {
+            @inlinable init(_ strategy: Prim, graph: Graph, start: Vertex?, observation: AlgorithmObservation<Event>?) {
                 self.graph = graph
                 self.observation = observation
                 edgeWeight = strategy.edgeWeight
                 tieBreak = strategy.tieBreak
                 vertexCount = graph.vertexCount
-                explicitRoot = strategy.startVertex
-                if explicitRoot == nil {
+                if let start {
+                    guard !cancellation.hasRunOut, graph.vertices().contains(start) else { return }
+                    vertices.append(start)
+                    pending = start
+                } else {
                     roots = graph.vertices().makeIterator()
                     vertices.reserveCapacity(vertexCount)
                 }
+            }
+
+            mutating func finish() -> MinimumSpanningForest<Graph, Weight> {
+                var edges: [Edge] = []
+                var total = Weight.zero
+                while let item = next() {
+                    edges.append(item.edge)
+                    total += item.weight
+                }
+                return MinimumSpanningForest(unchecked: graph, vertices: vertices, edges: edges, totalWeight: total)
             }
 
             @inlinable mutating func next() -> (edge: Edge, weight: Weight)? {
@@ -143,8 +162,7 @@
                         observation?.receive(.edgeAdded(item.edge, weight: item.weight))
                         return (item.edge, item.weight)
                     }
-                    guard let root = explicitRoot ?? roots?.next() else { return nil }
-                    explicitRoot = nil
+                    guard let root = roots?.next() else { return nil }
                     if vertices.append(root).inserted { pending = root }
                 }
                 return nil
@@ -155,8 +173,12 @@
     extension Prim: SpanningTreeEdgesAlgorithm {
         /// Yields each accepted edge before expanding its destination.
         @inlinable public func spanningTreeEdges(in graph: Graph) -> AlgorithmResults<Edge, Event> {
+            edges(in: graph, start: nil)
+        }
+
+        @inlinable internal func edges(in graph: Graph, start: Vertex?) -> AlgorithmResults<Edge, Event> {
             AlgorithmResults { observation in
-                var selection = Selection(self, graph: graph, observation: observation)
+                var selection = Selection(self, graph: graph, start: start, observation: observation)
                 return AnyIterator { selection.next()?.edge }
             }
         }

@@ -12,5 +12,5 @@
         }
     }
 
-    extension Kruskal: MinimumSpanningTreeAlgorithm {}
+    extension Kruskal: MinimumSpanningForestAlgorithm {}
 #endif

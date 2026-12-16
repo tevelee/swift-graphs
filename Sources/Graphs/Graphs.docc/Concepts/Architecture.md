@@ -269,7 +269,8 @@ protocol SearchAlgorithm<Graph>: AlgorithmObserving {
 
 - `ColoringAlgorithm` - Vertex coloring strategies
 - `ConnectedComponentsAlgorithm` - Component detection
-- `MinimumSpanningTreeAlgorithm` - MST strategies
+- `MinimumSpanningTreeAlgorithm` - a single minimum spanning tree
+- `MinimumSpanningForestAlgorithm` - a minimum spanning tree for every component
 - `MaxFlowAlgorithm` - Flow computation
 - `MinimumCutAlgorithm` - Global minimum cut
 - `ArticulationPointsAlgorithm` - Cut vertices and bridge edges
@@ -309,15 +310,12 @@ struct DFSConnectedComponents<Graph>: ConnectedComponentsAlgorithm { ... }
 struct UnionFindConnectedComponents<Graph>: ConnectedComponentsAlgorithm { ... }
 ```
 
-### MST Implementations
+### Minimum spanning strategies
 
-```swift
-struct KruskalMST<Graph, Weight>: MinimumSpanningTreeAlgorithm { ... }
-struct PrimMST<Graph, Weight>: MinimumSpanningTreeAlgorithm { ... }
-struct BoruvkaMST<Graph, Weight>: MinimumSpanningTreeAlgorithm { ... }
-```
-
-**Design pattern:** Multiple implementations of same protocol, chosen at call site.
+`Kruskal`, `Prim` and `Boruvka` conform to ``MinimumSpanningForestAlgorithm``,
+which refines ``MinimumSpanningTreeAlgorithm``. Calling `startingAt(_:)` on
+`Prim` produces a strategy for one component. The compiler checks that the
+strategy supplied to a forest query can span the whole graph.
 
 ## Cross-Cutting Concern: Storage Backends
 

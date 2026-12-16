@@ -114,6 +114,15 @@ where Base.VertexDescriptor: Hashable {
     public typealias EdgeDescriptor = Base.EdgeDescriptor
     private let forest: MinimumSpanningForest<Base, Weight>
 
+    /// Creates a tree from a strategy's selected links and covered vertices.
+    ///
+    /// Supply the original descriptors and total weight. Returns nil for empty,
+    /// disconnected or cyclic selections, or if an endpoint is missing.
+    public init?(in graph: Base, vertices: some Sequence<VertexDescriptor>, edges: [EdgeDescriptor], totalWeight: Weight) {
+        guard let forest = MinimumSpanningForest(in: graph, vertices: vertices, edges: edges, totalWeight: totalWeight) else { return nil }
+        self.init(forest)
+    }
+
     init?(_ forest: MinimumSpanningForest<Base, Weight>) {
         guard forest.treeCount == 1, !forest.hasRunOut else { return nil }
         self.forest = forest
