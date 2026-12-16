@@ -55,6 +55,19 @@ struct TreeViewTests {
         #expect(forest.undirected().memoized().treeCount == 2)
     }
 
+    @Test func reversingOrForgettingOrientationKeepsOneConnectedTree() throws {
+        func size<T: Tree & VertexListGraph>(_ tree: T) -> Int { tree.vertexCount }
+        func root<T: RootedTree>(_ tree: T) -> T.VertexDescriptor { tree.root }
+        let tree = LazyTree(root: 1) { [$0 * 2, $0 * 2 + 1] }.indexed(throughDepth: 2)
+        let reversed = tree.reversed().memoized()
+        #expect(size(reversed) == 7)
+        #expect(reversed.inDegree(of: 1) == 2)
+        let network = tree.undirected().withVertexProperty(for: Level.self) { vertex, _ in vertex }.memoized()
+        #expect(size(network) == 7)
+        let rerooted = try #require(network.rooted(at: 3))
+        #expect(root(rerooted.memoized()) == 3)
+    }
+
     @Test func validatingOtherStructureRetainsTreeQueries() throws {
         let tree = LazyTree(root: 0) { [$0 + 1] }.indexed(throughDepth: 3)
         let partitioned = try #require(BipartiteGraphView(tree))

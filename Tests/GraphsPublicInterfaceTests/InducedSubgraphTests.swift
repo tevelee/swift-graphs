@@ -102,7 +102,7 @@ struct InducedSubgraphTests {
             graph.vertices().filter { graph.isSink(vertex: $0) }
         }
         // Each non-root vertex identifies its incoming edge.
-        struct BinaryTree: Tree {
+        struct BinaryTree: RootedTree {
             typealias VertexDescriptor = Int
             typealias EdgeDescriptor = Int
             let root = 1

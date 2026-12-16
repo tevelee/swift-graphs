@@ -159,12 +159,14 @@ extension FilteredGraphView: Forest, RootedForest where Base: RootedForest {}
 extension InducedSubgraph: Forest where Base: Forest {}
 extension InducedSubgraph: RootedForest where Base: RootedForest {}
 extension UndirectedGraphView: Forest where Base: RootedForest {}
+extension UndirectedGraphView: Tree where Base: RootedTree {}
 extension CancellableGraphView: Forest where Base: Forest {}
 extension CancellableGraphView: RootedForest where Base: RootedForest {}
 
 // Reversal preserves the underlying links. Several children can become
 // incoming neighbors, so it need not preserve unique parentage.
 extension ReversedGraphView: Forest where Base: Forest & BidirectionalGraph {}
+extension ReversedGraphView: Tree where Base: Tree & BidirectionalGraph {}
 
 // MARK: - Acyclic graphs and trees
 
@@ -179,7 +181,8 @@ extension MemoizedGraph: TopologicallyOrderedGraph where Base: TopologicallyOrde
 
 extension MemoizedGraph: Forest where Base: Forest {}
 extension MemoizedGraph: RootedForest where Base: RootedForest {}
-extension MemoizedGraph: Tree where Base: Tree {
+extension MemoizedGraph: Tree where Base: Tree {}
+extension MemoizedGraph: RootedTree where Base: RootedTree {
     /// The root of the underlying tree.
     public var root: VertexDescriptor { base.root }
 }
@@ -193,7 +196,8 @@ extension OrderedIncidences: TopologicallyOrderedGraph where Base: Topologically
 
 extension OrderedIncidences: Forest where Base: Forest {}
 extension OrderedIncidences: RootedForest where Base: RootedForest {}
-extension OrderedIncidences: Tree where Base: Tree {
+extension OrderedIncidences: Tree where Base: Tree {}
+extension OrderedIncidences: RootedTree where Base: RootedTree {
     /// The root of the underlying tree.
     public var root: VertexDescriptor { base.root }
 }
@@ -207,7 +211,8 @@ extension ComputedVertexPropertyGraph: TopologicallyOrderedGraph where Base: Top
 
 extension ComputedVertexPropertyGraph: Forest where Base: Forest {}
 extension ComputedVertexPropertyGraph: RootedForest where Base: RootedForest {}
-extension ComputedVertexPropertyGraph: Tree where Base: Tree {
+extension ComputedVertexPropertyGraph: Tree where Base: Tree {}
+extension ComputedVertexPropertyGraph: RootedTree where Base: RootedTree {
     /// The root of the underlying tree.
     public var root: VertexDescriptor { base.root }
 }
@@ -221,7 +226,8 @@ extension ComputedEdgePropertyGraph: TopologicallyOrderedGraph where Base: Topol
 
 extension ComputedEdgePropertyGraph: Forest where Base: Forest {}
 extension ComputedEdgePropertyGraph: RootedForest where Base: RootedForest {}
-extension ComputedEdgePropertyGraph: Tree where Base: Tree {
+extension ComputedEdgePropertyGraph: Tree where Base: Tree {}
+extension ComputedEdgePropertyGraph: RootedTree where Base: RootedTree {
     /// The root of the underlying tree.
     public var root: VertexDescriptor { base.root }
 }
@@ -235,14 +241,16 @@ extension BipartiteGraphView: TopologicallyOrderedGraph where Base: Topologicall
 
 extension BipartiteGraphView: Forest where Base: Forest {}
 extension BipartiteGraphView: RootedForest where Base: RootedForest {}
-extension BipartiteGraphView: Tree where Base: Tree {
+extension BipartiteGraphView: Tree where Base: Tree {}
+extension BipartiteGraphView: RootedTree where Base: RootedTree {
     /// The root of the underlying tree.
     public var root: VertexDescriptor { base.root }
 }
 
 extension DAGView: Forest where Base: Forest {}
 extension DAGView: RootedForest where Base: RootedForest {}
-extension DAGView: Tree where Base: Tree {
+extension DAGView: Tree where Base: Tree {}
+extension DAGView: RootedTree where Base: RootedTree {
     /// The root of the underlying tree.
     public var root: VertexDescriptor { base.root }
 }

@@ -187,7 +187,9 @@ extension CancellableGraphView {
 
 extension CancellableGraphView: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
 
-extension CancellableGraphView: Tree where Base: Tree {
+extension CancellableGraphView: Tree where Base: Tree {}
+
+extension CancellableGraphView: RootedTree where Base: RootedTree {
     /// The original tree's root.
     public var root: VertexDescriptor { base.root }
 }
