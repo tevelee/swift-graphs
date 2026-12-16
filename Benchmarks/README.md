@@ -183,22 +183,60 @@ swift package --package-path Benchmarks benchmark baseline compare before after 
 
 [Benchmarks](../.github/workflows/benchmarks.yml) saves a standalone baseline
 on relevant pushes to main and manual runs. Pull requests measure the event's
-base and head commits on the same runner. Each checkout uses its own fixtures
+base and head commits on the same runner. The first PR attempt uses Intel.
+Reruns and standalone baselines use Apple Silicon. Check the architecture in
+`revisions.txt` before comparing measurements across runs.
+
+Each checkout uses its own fixtures
 with the head benchmark manifest and pins. The base keeps pins for dependencies
 that the head removed. Give changed workloads distinct names
 so reports can identify added and removed cases.
+
+When the library and benchmark sources, package manifests and prepared
+benchmark lockfiles match, the report labels the comparison a control run.
+It still measures both revisions and repeats flagged cases. These runs show
+how much timings can vary even when the code is unchanged.
 
 Each benchmark inherits a 10% relative threshold on median wall time.
 CI collects wall time, CPU time, allocation count, peak resident memory and
 throughput on both revisions. Only shared names with a median **more than
 10% slower** trigger a repeat. The repeat measures head first, then base.
-The summary lists up to 15 slowdowns, prioritizing those over the threshold
-both times. This is an advisory signal on shared runners. A failed build,
-missing results or incomplete repeat fails the job.
+The summary counts both directions on the first pass. Each shared case has
+equal weight in the median change and median absolute change. Allocation
+counts are compared separately and missing counts are marked unavailable.
+
+### Checking a repeated slowdown
+
+Full-suite runs can measure the same case minutes apart. For each case
+that crosses the threshold twice, the reporter runs the two release
+executables back to back in fresh processes. It collects eight pairs,
+alternating which revision goes first. The paired change is the median
+of eight head-to-base percentage changes. The initial runs select cases
+and do not count toward the eight pairs.
+
+The reporter flags a potential regression when at least seven pairs exceed
+10%. This is an advisory rule. Confirm suspected regressions on a quiet
+machine. In a control run, the same evidence measures variability and
+cannot identify a library change.
+
+Pairing starts with cases where the head’s 25th percentile exceeded the
+base’s 75th percentile by more than 10% on both passes with at least four
+observations per run. After ten minutes, the reporter finishes the current
+case and marks any remaining cases unverified. The table shows up to 15
+cases. A failed build, missing wall-time quartiles or an incomplete
+measurement fails the job.
 
 Download `benchmark-results` from the workflow for each run's native JSON
 baseline, CSV percentiles, revision IDs and `report.json` with all wall-clock
-medians in nanoseconds. Compare like-for-like runs before attributing a
+medians in nanoseconds. The report retains the initial and repeated slowdowns
+(`flagged` and `reproduced`), the subset passing the quartile check
+(`separated`), first-pass speedups beyond 10% (`faster`) and changed median
+allocation counts as base/head pairs (`allocation_changes`). Each entry in
+`pairs_ns` lists the eight pairs of base and head medians in execution
+round order. The `consistent` list includes cases meeting the seven-pair
+rule, including controls. Only comparisons with different inputs can
+populate `regressions`.
+Compare like-for-like runs before attributing a
 change to the library. GitHub comments link to the full artifact.
 
 Run the reporter tests with `python3 -B -m unittest discover -s .github/benchmarks`.

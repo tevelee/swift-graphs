@@ -2,33 +2,73 @@
 
 import argparse
 import csv
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+from statistics import median
 import subprocess
+import tempfile
+import time
+from typing import Optional
 import uuid
 
 
 THRESHOLD = 10
+PAIRS = 8
+REQUIRED = 7
+METRICS = ("wallClock", "cpuTotal", "mallocCountTotal", "peakMemoryResident", "throughput")
 
 
-def medians(stream):
-    """Use the plugin's unrounded percentiles, including cases without throughput."""
-    values = {}
-    names = set()
+@dataclass(frozen=True)
+class Sample:
+    p25: int
+    p50: int
+    p75: int
+    iterations: int
+    allocations: Optional[int] = None
+
+
+def read_samples(stream):
+    """Read raw percentile values. The plugin's K/M suffixes are display units."""
+    cases = {}
     for row in csv.DictReader(line for line in stream if not line.startswith("#")):
         name = row["test"]
-        names.add(name)
-        if row["metric"] == "Time(wallclock)" and float(row["percentile"]) == 50:
-            value = int(row["value"])
-            if not name or name in values or value <= 0 or row["unit"] != "ns":
-                raise ValueError(f"Invalid or duplicate wall-clock median for {name}")
-            values[name] = value
-    if not values or names != values.keys():
-        raise ValueError(f"Missing wall-clock medians: {names - values.keys()}")
-    return values
+        values = cases.setdefault(name, {})
+        metric, percentile = row["metric"], float(row["percentile"])
+        if metric == "Time(wallclock)" and percentile in (25, 50, 75):
+            if row["unit"] != "ns":
+                raise ValueError(f"Expected nanoseconds for {name}")
+            key = f"p{int(percentile)}"
+            if percentile == 50:
+                values["iterations"] = int(row["iterations"])
+        elif metric == "Malloc(total)" and percentile == 50:
+            key = "allocations"
+        else:
+            continue
+        if key in values:
+            raise ValueError(f"Duplicate {key} for {name}")
+        values[key] = int(row["value"])
+
+    if not cases:
+        raise ValueError("No benchmarks")
+    samples = {}
+    for name, values in cases.items():
+        try:
+            sample = Sample(**values)
+        except TypeError as error:
+            raise ValueError(f"Incomplete measurements for {name}") from error
+        if (not name or not 0 < sample.p25 <= sample.p50 <= sample.p75
+                or sample.iterations < 1 or (sample.allocations is not None and sample.allocations < 0)):
+            raise ValueError(f"Invalid measurements for {name}")
+        samples[name] = sample
+    return samples
+
+
+def medians(samples):
+    return {name: sample.p50 for name, sample in samples.items()}
 
 
 def validate_baseline(data, values, check_threshold):
@@ -58,7 +98,7 @@ def measure(root, output, side, cases=None):
     flags = ["--benchmark-build-configuration", "release", "--no-progress",
              "--time-units", "nanoseconds"]
     # Apply the same instrumentation even when a fixture changes its local defaults.
-    for metric in ("wallClock", "cpuTotal", "mallocCountTotal", "peakMemoryResident", "throughput"):
+    for metric in METRICS:
         flags.extend(["--metric", metric])
     if cases:
         flags.extend(["--filter", "|".join(map(re.escape, cases))])
@@ -74,54 +114,169 @@ def measure(root, output, side, cases=None):
     baseline.unlink()
     baseline.parent.rmdir()
     with (output / f"{label}.csv").open(newline="") as stream:
-        values = medians(stream)
+        values = read_samples(stream)
     validate_baseline(json.loads((output / f"{label}.json").read_text()), values, side == "head")
     return values
 
 
-def compare(base, head, repeat):
-    if base.keys().isdisjoint(head):
+def above_threshold(before, after):
+    return after * 100 > before * (100 + THRESHOLD)
+
+
+def separated(before, after):
+    # A conservative triage rule, not a significance test. Require at least
+    # four observations so that each quartile can contain an observation.
+    return (min(before.iterations, after.iterations) >= 4
+            and above_threshold(before.p75, after.p25))
+
+
+def same_inputs(base, head):
+    """Compare the files SwiftPM will use after prepare_base, including local edits."""
+    def paths(root):
+        patterns = ("Package*.swift", "Benchmarks/Package*.swift", "Sources/**/*",
+                    "Benchmarks/GraphsBenchmarks/**/*")
+        return {p.relative_to(root) for pattern in patterns for p in root.glob(pattern) if p.is_file()}
+
+    inputs = paths(base)
+    if not inputs or inputs != paths(head):
+        return False
+    if any((base / p).read_bytes() != (head / p).read_bytes() for p in sorted(inputs)):
+        return False
+    # prepare_base serializes the lockfile with different whitespace.
+    lock = "Benchmarks/Package.resolved"
+    return json.loads((base / lock).read_text()) == json.loads((head / lock).read_text())
+
+
+def compare(base, head, repeat, *, control=False):
+    common = sorted(base.keys() & head.keys())
+    if not common:
         raise ValueError("No matching benchmarks")
 
-    def regressions(before, after):
-        return [name for name in sorted(before.keys() & after.keys())
-                if after[name] * 100 > before[name] * (100 + THRESHOLD)]
-
-    flagged = regressions(base, head)
-    result = dict(threshold_percent=THRESHOLD, base_ns=base, head_ns=head,
+    flagged = [n for n in common if above_threshold(base[n].p50, head[n].p50)]
+    faster = [n for n in common if head[n].p50 * 100 < base[n].p50 * (100 - THRESHOLD)]
+    measured = [n for n in common if base[n].allocations is not None and head[n].allocations is not None]
+    allocations = {n: [base[n].allocations, head[n].allocations] for n in measured
+                   if base[n].allocations != head[n].allocations}
+    result = dict(control=control, threshold_percent=THRESHOLD, base_ns=medians(base), head_ns=medians(head),
                   added=sorted(head.keys() - base.keys()), removed=sorted(base.keys() - head.keys()),
-                  flagged=flagged, reproduced=[])
+                  faster=faster, allocation_changes=allocations, allocation_cases=len(measured),
+                  flagged=flagged, reproduced=[], separated=[])
     if flagged:
         # Reverse the order to reduce bias from runner warmup or throttling.
         second_head = repeat("head", flagged)
         second_base = repeat("base", flagged)
         if second_head.keys() != set(flagged) or second_base.keys() != set(flagged):
             raise ValueError("Repeat did not measure exactly the flagged cases")
-        result.update(repeat_base_ns=second_base, repeat_head_ns=second_head,
-                      reproduced=regressions(second_base, second_head))
+        reproduced = [n for n in flagged if above_threshold(second_base[n].p50, second_head[n].p50)]
+        result.update(repeat_base_ns=medians(second_base), repeat_head_ns=medians(second_head),
+                      reproduced=reproduced,
+                      separated=[n for n in reproduced if separated(base[n], head[n])
+                                 and separated(second_base[n], second_head[n])])
     return result
+
+
+def measure_one(root, name):
+    """Reuse the plugin's release products, without a SwiftPM build between sides."""
+    print(f"Measuring {name} in {root}", flush=True)
+    products = root.resolve() / "Benchmarks/.build/release"
+    with tempfile.TemporaryDirectory() as directory:
+        command = [str(products / "BenchmarkTool"), "--benchmark-executable-paths",
+                   str(products / "GraphsBenchmarks"), "--command", "run", "--format", "influx",
+                   "--grouping", "benchmark", "--baseline-storage-path", directory,
+                   "--path", directory, "--no-progress", "--time-units", "nanoseconds",
+                   "--filter", re.escape(name)]
+        for metric in METRICS:
+            command.extend(["--metrics", metric])
+        subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+        with (Path(directory) / "Current_run.influx.csv").open(newline="") as stream:
+            samples = read_samples(stream)
+        if samples.keys() != {name}:
+            raise ValueError(f"Expected only {name} in paired measurement")
+        return samples[name].p50
+
+
+def pair_hits(pairs):
+    return sum(above_threshold(base, head) for base, head in pairs)
+
+
+def ranked(result):
+    return sorted(result["reproduced"], key=lambda n: (
+        n not in result["separated"], -result["head_ns"][n] / result["base_ns"][n]))
+
+
+def check_pairs(result, measure, budget=600):
+    """Use fresh processes for confirmation. Neither screening pass gets a vote."""
+    deadline = time.monotonic() + budget
+    measurements = {}
+    for name in ranked(result):
+        if time.monotonic() >= deadline:
+            break
+        pairs = []
+        for i in range(PAIRS):
+            order = ("base", "head") if i % 2 == 0 else ("head", "base")
+            values = {side: measure(side, name) for side in order}
+            pairs.append([values["base"], values["head"]])
+        measurements[name] = pairs
+    consistent = [n for n, pairs in measurements.items() if pair_hits(pairs) >= REQUIRED]
+    result.update(pairs_ns=measurements, consistent=consistent,
+                  regressions=[] if result["control"] else consistent)
 
 
 def summary(result):
     base, head = result["base_ns"], result["head_ns"]
     common = base.keys() & head.keys()
     flagged, reproduced = result["flagged"], result["reproduced"]
-    outcome = (f"**{len(reproduced)} of {len(flagged)}** initial slowdowns above {THRESHOLD}% "
-               "repeated on the second run." if flagged else f"No slowdowns above {THRESHOLD}%.")
-    lines = ["## Benchmark comparison", "",
-             f"{len(common)} shared cases, {len(result['added'])} added, {len(result['removed'])} removed.",
-             f"{outcome} Wall-clock medians are advisory.", ""]
-    if flagged:
-        lines += ["Largest repeated slowdowns first, up to 15 cases.", "",
-                  "| Case | Base (µs) | Head (µs) | Change | Repeat |",
-                  "| --- | ---: | ---: | ---: | ---: |"]
-        ordered = sorted(flagged, key=lambda n: (n not in reproduced, -head[n] / base[n]))
+    clear = result["separated"]
+    changes = [head[n] / base[n] - 1 for n in common]
+    allocations = result["allocation_changes"]
+    increases = sum(b > a for a, b in allocations.values())
+    lines = ["## Benchmark comparison", ""]
+    if result["control"]:
+        lines += ["**Control run.** Library and benchmark sources, manifests and dependency pins match. "
+                      "Use these timings to assess measurement variability.", ""]
+    lines += [f"{len(common)} shared cases, {len(result['added'])} added, {len(result['removed'])} removed.",
+             "",
+             f"- Wall time beyond ±{THRESHOLD}% on the first pass — {len(flagged)} slower, "
+             f"{len(result['faster'])} faster.",
+             f"- Median change across cases {median(changes):+.1%}, "
+             f"median absolute change {median(map(abs, changes)):.1%}.",
+             f"- Median allocation counts — {increases} increased, {len(allocations) - increases} decreased, "
+             f"{result['allocation_cases'] - len(allocations)} unchanged, "
+             f"{len(common) - result['allocation_cases']} unavailable.", ""]
+    if not flagged:
+        lines.append(f"No slowdowns above {THRESHOLD}%.")
+    else:
+        lines.append(f"**{len(reproduced)} of {len(flagged)}** initial gaps repeated in reverse order.")
+    if reproduced:
+        lines.append(f"**{len(clear)} of {len(reproduced)}** also had head p25 more than {THRESHOLD}% above "
+                     "base p75 on both passes with at least four observations per run.")
+        measurements = result["pairs_ns"]
+        consistent = result["consistent"]
+        unverified = len(reproduced) - len(measurements)
+        lines += ["", "### " + ("Control variability" if result["control"] else "Paired measurements"), ""]
+        if result["control"]:
+            lines.append("Identical inputs. The paired results show how much timings vary between runs.")
+        else:
+            lines.append(f"**{len(result['regressions'])} potential regressions** for investigation.")
+        lines += [f"{len(consistent)} of {len(measurements)} checked cases exceeded {THRESHOLD}% in at least "
+                  f"{REQUIRED} of {PAIRS} fresh pairs. {unverified} unverified.",
+                  "", "Each pair runs the same case back to back, alternating which build goes first. "
+                  "The paired change is the median of the individual percentage changes. Up to 15 cases shown.",
+                  "", "| Case | Base (µs) | Head (µs) | Initial | Repeat | Paired change | Pairs over threshold |",
+                  "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+        ordered = sorted(ranked(result), key=lambda n: (n not in consistent, n not in measurements))
         for name in ordered[:15]:
             change = head[name] / base[name] - 1
             again = result["repeat_head_ns"][name] / result["repeat_base_ns"][name] - 1
-            label = name.replace("|", "\\|").replace("`", "'")[:180]
+            label = name.replace("|", r"\|").replace("`", "'")[:180]
+            pairs = measurements.get(name)
+            if pairs:
+                shift = median(h / b - 1 for b, h in pairs)
+                evidence = f"{shift:+.1%} | {pair_hits(pairs)}/{len(pairs)}"
+            else:
+                evidence = "Unverified | —"
             lines.append(f"| `{label}` | {base[name]/1000:.3f} | {head[name]/1000:.3f} "
-                         f"| {change:+.1%} | {again:+.1%} |")
+                         f"| {change:+.1%} | {again:+.1%} | {evidence} |")
     return "\n".join(lines)
 
 
@@ -138,11 +293,13 @@ def main():
         return measure(getattr(args, side), args.output, side, cases)
 
     if args.base:
-        report = compare(run("base"), run("head"), run)
+        control = same_inputs(args.base, args.head)
+        report = compare(run("base"), run("head"), run, control=control)
+        check_pairs(report, lambda side, name: measure_one(getattr(args, side), name))
         body = summary(report)
     else:
         head = run("head")
-        report = {"head_ns": head}
+        report = {"head_ns": medians(head)}
         body = f"## Benchmark baseline\n\nRecorded {len(head)} release benchmarks."
     (args.output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     (args.output / "summary.md").write_text(body + "\n")
