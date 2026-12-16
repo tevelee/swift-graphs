@@ -93,6 +93,9 @@ struct BinaryTreeTests {
             let selected = try #require(parallel.searchTree(from: 0, using: .dijkstra(weight: weight)))
             #expect(selected.leftEdge(of: 0) == nil)
             #expect(selected.rightEdge(of: 0) == 1)
+            #expect(selected.position(of: 0) == nil)
+            #expect(selected.position(of: 1) == .right)
+            #expect(selected.positions(to: 1) == [.right])
             #expect(Array(selected.search(from: 0, using: .dfs(order: .inorder))) == [0, 1])
         }
     #endif

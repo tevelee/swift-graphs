@@ -243,6 +243,38 @@ A weighted search tree can list its right child first. Cutting its left
 edge leaves the other child on the right, and the result is a ``BinaryForest``.
 A mirrored view swaps the positions without changing the parent edges.
 
+### Encode and follow a path
+
+A left turn can stand for zero and a right turn for one. Use the existing
+path fold to assign a code to every vertex, or ask for a single route.
+
+```swift
+let codes = levels.pathValues(initial: "") { prefix, edge in
+    prefix + (levels.position(of: edge) == .left ? "0" : "1")
+}
+print(codes[5]!)                                     // 01
+print(levels.positions(to: 5)!)                      // [.left, .right]
+print(heap.descendant(at: [.left, .right])!)         // 5
+```
+
+Paths start at the current root. Selecting a subtree drops the prefix
+above its root. Following a path into a vacant position returns nil.
+
+### Distinguish a missing left operand from a missing right operand
+
+The positional overload of `subtreeValues` supplies both child results at
+once. Here the left and right branches have opposite signs. Removing the
+left branch keeps the right contribution negative.
+
+```swift
+let cut = levels.filterEdges { $0.destination != 2 }
+let values = cut.subtreeValues { vertex, left, right -> Int in
+    vertex + (left ?? 0) - (right ?? 0)
+}
+print(values[3]!)  // 3 + 6 - 7 = 2
+print(values[1]!)  // 1 + 0 - 2 = -1
+```
+
 ## Work and storage
 
 | Operation | Time | Additional storage |
