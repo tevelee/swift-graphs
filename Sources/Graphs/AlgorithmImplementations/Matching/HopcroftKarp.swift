@@ -105,21 +105,12 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> MatchingResult<Vertex, Edge> {
             var partners = SparsePropertyMap<Vertex, Vertex>()
-            let (size, edges) = solve(in: graph, partners: &partners, observation: observation)
-            let matched = Set(partners.values.keys)
-            let left = Set(graph.leftPartition())
-            let right = Set(graph.rightPartition())
-            return MatchingResult(
-                matchingSize: size,
-                matchingEdges: edges.compactMap { $0 },
-                matchedVertices: matched,
-                unmatchedVertices: left.union(right).subtracting(matched),
-                matchedLeftVertices: left.intersection(matched),
-                matchedRightVertices: right.intersection(matched),
-                unmatchedLeftVertices: left.subtracting(matched),
-                unmatchedRightVertices: right.subtracting(matched),
-                partnerMap: partners.values
-            )
+            let result = solve(in: graph, partners: &partners, observation: observation)
+            var pairs: [(left: Vertex, right: Vertex, edge: Edge)] = []
+            for (left, edge) in zip(result.left, result.edges) {
+                if let edge, let right = partners[left] { pairs.append((left, right, edge)) }
+            }
+            return MatchingResult(pairs: pairs, in: graph)
         }
 
         /// Finds the maximum matching using the supplied map for partner lookups.
@@ -137,7 +128,7 @@
             in graph: Graph,
             partners: inout some MutablePropertyMap<Vertex, Vertex?>,
             observation: AlgorithmObservation<Event>?
-        ) -> (size: Int, edges: [Edge?]) {
+        ) -> (size: Int, left: [Vertex], edges: [Edge?]) {
             for vertex in graph.vertices() { partners[vertex] = nil }
             var search = Search(graph: graph)
             var size = 0
@@ -150,7 +141,7 @@
                     if search.augment(from: root, partners: &partners, observation: observation) { size += 1 }
                 }
             }
-            return (size, search.matchedEdges)
+            return (size, search.left, search.matchedEdges)
         }
 
         private struct Search {

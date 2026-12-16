@@ -24,16 +24,16 @@ public protocol MatchingAlgorithm<Graph>: AlgorithmObserving {
 /// Result of a maximum matching computation.
 public struct MatchingResult<Vertex: Hashable, Edge> {
     /// The maximum matching size (number of matched pairs).
-    public let matchingSize: Int
+    public var matchingSize: Int { matching.matchingSize }
 
     /// The edges in the maximum matching.
-    public let matchingEdges: [Edge]
+    public var matchingEdges: [Edge] { matching.matchingEdges }
 
     /// The vertices that are matched (covered by the matching).
     public let matchedVertices: Set<Vertex>
 
     /// The vertices that are unmatched (not covered by the matching).
-    public let unmatchedVertices: Set<Vertex>
+    public var unmatchedVertices: Set<Vertex> { matching.unmatchedVertices }
 
     /// The left partition vertices that are matched.
     public let matchedLeftVertices: Set<Vertex>
@@ -47,10 +47,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     /// The right partition vertices that are unmatched.
     public let unmatchedRightVertices: Set<Vertex>
 
-    /// Internal mapping from vertex to its matching partner.
-    /// This is used to efficiently look up partners without needing graph access.
-    @usableFromInline
-    let partnerMap: [Vertex: Vertex]
+    let matching: GeneralMatchingResult<Vertex, Edge>
 
     /// Creates a matching from graph edges, deriving the partitions and partner map.
     ///
@@ -69,30 +66,6 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
             pairs.append(side == .left ? (source, destination, edge) : (destination, source, edge))
         }
         self.init(pairs: pairs, in: graph)
-    }
-
-    @usableFromInline
-    init(
-        matchingSize: Int,
-        matchingEdges: [Edge],
-        matchedVertices: Set<Vertex>,
-        unmatchedVertices: Set<Vertex>,
-        matchedLeftVertices: Set<Vertex>,
-        matchedRightVertices: Set<Vertex>,
-        unmatchedLeftVertices: Set<Vertex>,
-        unmatchedRightVertices: Set<Vertex>,
-        partnerMap: [Vertex: Vertex]
-    ) {
-        self.matchingSize = matchingSize
-        self.matchingEdges = matchingEdges
-        self.matchedVertices = matchedVertices
-        self.unmatchedVertices = unmatchedVertices
-        self.matchedLeftVertices = matchedLeftVertices
-        self.matchedRightVertices = matchedRightVertices
-        self.unmatchedLeftVertices = unmatchedLeftVertices
-        self.unmatchedRightVertices = unmatchedRightVertices
-
-        self.partnerMap = partnerMap
     }
 
     /// Check if a vertex is matched.
@@ -117,11 +90,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     ///
     /// - Parameter vertex: The vertex to get the partner for
     /// - Returns: The matching partner, or nil if the vertex is unmatched.
-    @inlinable
-    public func partner(of vertex: Vertex) -> Vertex? {
-        guard isMatched(vertex) else { return nil }
-        return partnerMap[vertex]
-    }
+    public func partner(of vertex: Vertex) -> Vertex? { matching.partner(of: vertex) }
 }
 
 extension MatchingResult {
@@ -129,25 +98,18 @@ extension MatchingResult {
     @usableFromInline
     init<Graph: BipartiteGraph>(pairs: [(left: Vertex, right: Vertex, edge: Edge)], in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
-        var partners: [Vertex: Vertex] = [:]
-        for pair in pairs {
-            partners[pair.left] = pair.right
-            partners[pair.right] = pair.left
-        }
-        let matched = Set(partners.keys)
         let left = Set(graph.leftPartition())
         let right = Set(graph.rightPartition())
-        self.init(
-            matchingSize: pairs.count,
-            matchingEdges: pairs.map(\.edge),
-            matchedVertices: matched,
-            unmatchedVertices: left.union(right).subtracting(matched),
-            matchedLeftVertices: left.intersection(matched),
-            matchedRightVertices: right.intersection(matched),
-            unmatchedLeftVertices: left.subtracting(matched),
-            unmatchedRightVertices: right.subtracting(matched),
-            partnerMap: partners
-        )
+        // Cancellation can truncate either partition after pairs were selected.
+        // Discard those pairs before checking membership in the captured vertex set.
+        let matching = GeneralMatchingResult(vertices: left.union(right), pairs: graph.hasRunOut ? [] : pairs.map { ($0.left, $0.right, $0.edge) })
+        let matched = matching.matchedVertices
+        self.matching = matching
+        matchedVertices = matched
+        matchedLeftVertices = left.intersection(matched)
+        matchedRightVertices = right.intersection(matched)
+        unmatchedLeftVertices = left.subtracting(matched)
+        unmatchedRightVertices = right.subtracting(matched)
     }
 }
 

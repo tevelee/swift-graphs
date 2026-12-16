@@ -1242,6 +1242,13 @@ Use the Optimization trait to form as many disjoint pairs as possible, even when
 
 @Snippet(path: "Graphs/Snippets/MatchFriends")
 
+Each matching is an undirected ``Forest``. Every pair forms one tree, and
+each unmatched vertex forms a singleton. Use `matching.treeCount` to count
+both, or `matching.partner(of:)` to look up one partner. Each incidence in
+`matching.edges()` has a `base` descriptor from the input graph. Walking
+the pair in reverse preserves that descriptor, even for a directed input.
+`matching.matchingEdges` lists the original descriptors directly.
+
 On general graphs `maximumMatching()` selects Edmonds’ blossom algorithm, also available as `.blossom()`. It contracts odd cycles during a search and expands the matching along an augmenting path. The worst-case running time is O(V³ + E) with expected constant-time hashing. Use `maximumMatching(storingPartnersIn:using:)` to write the partners to a vertex map.
 
 On a type conforming to ``BipartiteGraph``, the default remains Hopcroft–Karp and the result includes left and right partitions. If you have two distinct groups or need to optimize costs, use the bipartite operations below.

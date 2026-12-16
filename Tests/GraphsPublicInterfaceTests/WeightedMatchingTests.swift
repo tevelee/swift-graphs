@@ -30,6 +30,7 @@
             let shifts = try shifts()
             let assignment = shifts.maximumMatching(using: .hungarian(minimizing: shifts.costFromBase(.value { $0 })))
             #expect(assignment.matchingSize == 3)
+            #expect(assignment.treeCount == 3 && assignment.edges().map(\.base) == assignment.matchingEdges)
             #expect(["Ada", "Ben", "Cleo"].map { assignment.partner(of: $0) } == ["late", "early", "night"])
             #expect(assignment.matchingEdges.reduce(0) { $0 + shifts.base[$1] } == 6)
             #expect(assignment.unmatchedVertices.isEmpty)
