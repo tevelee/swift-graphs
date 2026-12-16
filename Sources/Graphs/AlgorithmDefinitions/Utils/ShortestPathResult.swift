@@ -87,16 +87,38 @@ extension Path where Vertex: Hashable {
         limit: Int? = nil,
         predecessor: (Vertex) -> Edge?
     ) {
+        var count = 0
+        var visited = Set<Vertex>()
+        self.init(
+            rootedAt: source,
+            to: destination,
+            in: graph,
+            following: { vertex in
+                if let limit {
+                    guard count < limit else { return nil }
+                    count += 1
+                } else {
+                    guard visited.insert(vertex).inserted else { return nil }
+                }
+                return predecessor(vertex)
+            }
+        )
+    }
+}
+
+extension Path where Vertex: Equatable {
+    /// Follows a finite predecessor chain. The caller guarantees termination.
+    @inlinable
+    init?(
+        rootedAt source: Vertex,
+        to destination: Vertex,
+        in graph: some IncidenceGraph<Vertex, Edge>,
+        following predecessor: (Vertex) -> Edge?
+    ) {
         var current = destination
         var vertices = [destination]
         var edges: [Edge] = []
-        var visited = Set<Vertex>()
         while current != source {
-            if let limit {
-                guard edges.count < limit else { return nil }
-            } else {
-                guard visited.insert(current).inserted else { return nil }
-            }
             guard let edge = predecessor(current), graph.destination(of: edge) == current, let previous = graph.source(of: edge) else { return nil }
             edges.append(edge)
             vertices.append(previous)

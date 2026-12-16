@@ -46,6 +46,27 @@ require Pathfinding. All the indexed trees use hashable
 vertices. The search and predecessor operations also require equatable edge
 descriptors to distinguish a chosen edge from a rejected parallel edge.
 
+## Follow one route or total them all
+
+For one destination, `spanning.path(to: "C")` follows incoming edges to the root
+and returns a ``Path`` in travel order. Its edges are exactly the ones selected,
+even if the original graph has parallel links. The path to the root has zero
+edges. On a subtree the route starts at the new root and destinations outside
+that branch return nil.
+
+On any bidirectional tree, `parentEdge(of:)` reads the last link and
+`ancestors(of:)` walks upward lazily. For C in the spanning tree, the first two
+ancestors are A and B. Use `prefix(2)` to stop there.
+
+For every destination, `pathValues(initial:extending:)` shares the work along
+common prefixes. The spanning tree gives B a cost of 3, then A gets 3 + 2,
+then C gets 5 + 1. Each edge contributes once. A rooted forest with a topological order also
+supports this operation, even with only outgoing edges. Cutting a parent
+edge restarts the initial value at the newly exposed root. An isolate gets
+the initial value as well. To accumulate
+in the other direction, use `subtreeValues(initial:combining:)` as shown in
+<doc:RootedTrees>.
+
 ## Keep the frontier of an implicit search
 
 How much of an infinite graph do two expansions reveal? Run

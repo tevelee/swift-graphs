@@ -557,6 +557,7 @@ print(staffed.matchingSize)  // 3
 
 ```swift
 let routes = roads.searchTree(from: "S", using: .bfs())
+let route = routes?.path(to: "C")
 let branch = routes?.subtree(rootedAt: "A")
 ```
 

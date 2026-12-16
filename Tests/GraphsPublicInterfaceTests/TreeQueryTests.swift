@@ -92,6 +92,8 @@ struct TreeQueryTests {
     @Test func orderedTreeNeedsNoIncomingEdges() {
         let tree = BinaryTree()
         let index = tree.ancestorIndex()
+        let routes = tree.pathValues(initial: [tree.root]) { $0 + [$1] }
+        #expect(routes[6] == [1, 3, 6])
         #expect(tree.heights() == [1: 2, 2: 1, 3: 1, 4: 0, 5: 0, 6: 0, 7: 0])
         #expect(index.parent(of: tree.root) == nil && index.parent(of: 7) == 3)
         #expect(index.ancestor(of: 7, steps: 2) == tree.root)

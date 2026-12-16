@@ -64,7 +64,22 @@ extension RootedForest {
 extension RootedForest where Self: BidirectionalGraph {
     /// Returns the parent of a vertex, or nil at the root.
     public func parent(of vertex: VertexDescriptor) -> VertexDescriptor? {
+        parentEdge(of: vertex).flatMap(source)
+    }
+
+    /// Returns the edge from the parent to this vertex, or nil at the root.
+    public func parentEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
         var incoming = incomingEdges(of: vertex).makeIterator()
-        return incoming.next().flatMap(source)
+        return incoming.next()
+    }
+
+    /// Visits the parent, grandparent and remaining ancestors up to the root.
+    /// Each step reads one incoming row. The sequence is empty at the root.
+    public func ancestors(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
+        sequence(state: vertex) { current in
+            guard !hasRunOut, let next = parent(of: current) else { return nil }
+            current = next
+            return next
+        }
     }
 }

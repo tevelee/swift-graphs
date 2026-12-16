@@ -21,10 +21,17 @@
     print(cheapest.depth(of: "C")!)  // 2
     print(spanning.depth(of: "C")!)  // 3
 
+    let route = spanning.path(to: "C")!
+    print(route.vertices)  // ["S", "B", "A", "C"]
+    let totals = spanning.pathValues(initial: 0) { cost, edge in cost + roads[edge] }
+    print(totals["C"]!)  // 6
+
     let branch = cheapest.subtree(rootedAt: "A")!
     print(Array(branch.vertices()))  // ["A", "C"]
     print(branch.edges().map { roads[$0] })  // [1]
     // snippet.hide
+    precondition(route.vertices == ["S", "B", "A", "C"])
+    precondition(totals == ["S": 0, "B": 3, "A": 5, "C": 6])
     precondition(fewest.depth(of: "C") == 1)
     precondition(cheapest.depth(of: "C") == 2)
     precondition(spanning.depth(of: "C") == 3)
