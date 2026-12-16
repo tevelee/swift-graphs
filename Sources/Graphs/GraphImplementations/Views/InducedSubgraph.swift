@@ -238,3 +238,11 @@ extension InducedSubgraph: TopologicallyOrderedGraph where Base: TopologicallyOr
 
 extension InducedSubgraph: TaskCancellableGraph where Base: TaskCancellableGraph {}
 extension InducedSubgraph: Sendable where Base: Sendable, VertexDescriptor: Sendable {}
+
+extension InducedSubgraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// The retained left edge, if present.
+    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.leftEdge(of: vertex) }
+
+    /// The retained right edge, if present.
+    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.rightEdge(of: vertex) }
+}

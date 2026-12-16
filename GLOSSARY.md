@@ -195,6 +195,10 @@ _Avoid_ “index” when the descriptor has no positional meaning.
 
 **Rooted tree**. A nonempty tree with a designated root. The directed view points away from the root, so every other vertex has exactly one incoming edge from its parent.
 
+**Binary incidence graph**. A graph with two independently optional outgoing **edge** positions per vertex, left and right. Position is independent of iteration order. Cycles and shared children are possible.
+
+**Binary tree**. A **rooted tree** with binary positions. A **binary forest** is a **rooted forest** with those positions, including any isolated vertices.
+
 **Subtree**. A vertex together with all of its descendants and their connecting edges. In a subtree view the chosen vertex becomes the new root.
 
 **Height**. The longest downward distance in edges from a vertex to a leaf. Leaves have height zero. Depth counts edges from the root to the vertex.

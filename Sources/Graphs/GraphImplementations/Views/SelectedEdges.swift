@@ -98,3 +98,11 @@ extension SelectedEdges: BipartiteGraph where Base: BipartiteGraph {
         public func vertexMap<Value>(repeating value: Value) -> GridGraph.VertexMap<Value> { base.vertexMap(repeating: value) }
     }
 #endif
+
+extension SelectedEdges: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// The retained left edge, if present.
+    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.leftEdge(of: vertex) }
+
+    /// The retained right edge, if present.
+    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.rightEdge(of: vertex) }
+}

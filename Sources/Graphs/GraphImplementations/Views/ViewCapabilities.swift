@@ -45,8 +45,28 @@ extension DAGView: AdjacencyGraph where Base: AdjacencyGraph {
 
 // MARK: - Binary positions
 
-// Inorder traversal also relies on the outgoing row visiting the left edge first.
-// Sorting or reversing that row does not preserve this guarantee.
+extension OrderedIncidences: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Sorting changes iteration order while preserving the original positions.
+    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
+
+    /// The original right edge, even if it now occurs first.
+    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
+}
+
+extension FilteredGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// The left edge if both endpoints and the edge are visible.
+    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
+        guard includeVertex(vertex), let edge = base.leftEdge(of: vertex), visibleEndpoints(of: edge) != nil else { return nil }
+        return edge
+    }
+
+    /// The right edge stays on the right when the left edge is hidden.
+    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
+        guard includeVertex(vertex), let edge = base.rightEdge(of: vertex), visibleEndpoints(of: edge) != nil else { return nil }
+        return edge
+    }
+}
+
 extension ComputedVertexPropertyGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
     /// Returns the original left edge, if present.
     @inlinable public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }

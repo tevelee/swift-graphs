@@ -134,3 +134,22 @@ extension IndexedRootedTree: EdgeValuedGraph where Base: EdgeValuedGraph {
 }
 extension IndexedRootedTree: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable {}
 extension IndexedRootedTree: TaskCancellableGraph where Base: TaskCancellableGraph {}
+
+extension IndexedRootedTree: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    // Skip the base entirely at a depth cutoff or outside this subtree.
+    // Endpoint validation also checks descriptor identity on selected trees.
+    private func retained(_ edge: @autoclosure () -> EdgeDescriptor?, at vertex: VertexDescriptor) -> EdgeDescriptor? {
+        guard outDegree(of: vertex) > 0, let edge = edge(), destination(of: edge) != nil else { return nil }
+        return edge
+    }
+
+    /// The original left edge if it belongs to this tree.
+    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
+        retained(base.leftEdge(of: vertex), at: vertex)
+    }
+
+    /// The original right edge if it belongs to this tree.
+    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
+        retained(base.rightEdge(of: vertex), at: vertex)
+    }
+}

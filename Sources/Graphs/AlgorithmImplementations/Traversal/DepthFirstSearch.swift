@@ -243,6 +243,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             init(_ limit: UInt) { self.limit = limit }
         }
 
+        @usableFromInline var nextInorderEdge: ((inout DFSFrame, Bool) -> Edge?)?
         @usableFromInline var depthBound: DepthBound?
         @usableFromInline let graph: Graph
         @usableFromInline let observation: AlgorithmObservation<Event>?
@@ -303,25 +304,30 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             while let index = stack.indices.last {
                 let vertex = stack[index].vertex
                 let exhausted = budget.remaining == 0
-                if !exhausted && stack[index].isFirstVisit {
-                    stack[index].isFirstVisit = false
-                    let outgoing = graph.outgoingEdges(of: vertex)
-                    if let observation {
-                        // Edge examination is published in adjacency batches. Classification
-                        // waits until a parent resumes, when the child's true color is known.
-                        var examined: [Edge] = []
-                        examined.reserveCapacity(outgoing.underestimatedCount)
-                        for edge in outgoing {
-                            observation.receive(.edgeExamined(edge))
-                            examined.append(edge)
+                let nextEdge: Edge?
+                if let nextInorderEdge {
+                    nextEdge = nextInorderEdge(&stack[index], exhausted)
+                } else {
+                    if !exhausted && stack[index].isFirstVisit {
+                        stack[index].isFirstVisit = false
+                        let outgoing = graph.outgoingEdges(of: vertex)
+                        if let observation {
+                            // Edge examination is published in adjacency batches. Classification
+                            // waits until a parent resumes, when the child's true color is known.
+                            var examined: [Edge] = []
+                            examined.reserveCapacity(outgoing.underestimatedCount)
+                            for edge in outgoing {
+                                observation.receive(.edgeExamined(edge))
+                                examined.append(edge)
+                            }
+                            stack[index].examinedEdges = examined.makeIterator()
+                        } else {
+                            stack[index].edges = outgoing.makeIterator()
                         }
-                        stack[index].examinedEdges = examined.makeIterator()
-                    } else {
-                        stack[index].edges = outgoing.makeIterator()
                     }
-                }
 
-                let nextEdge = exhausted ? nil : (observation == nil ? stack[index].edges?.next() : stack[index].examinedEdges?.next())
+                    nextEdge = exhausted ? nil : (observation == nil ? stack[index].edges?.next() : stack[index].examinedEdges?.next())
+                }
                 guard let edge = nextEdge else {
                     time += 1
                     visits[vertex] = .finished(discoveryTime: stack.removeLast().discoveryTime)

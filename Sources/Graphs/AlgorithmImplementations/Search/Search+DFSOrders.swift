@@ -69,7 +69,7 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
 extension DFSOrderedSearch: AlgorithmObserving {}
 
 extension DFSSearch {
-    /// Ordered consumers collect vertices from events. Only candidate policies need visit snapshots.
+    /// Only candidate policies need visit snapshots.
     @inlinable
     func orderedIterator(
         from source: Graph.VertexDescriptor,
@@ -78,8 +78,34 @@ extension DFSSearch {
         emit: @escaping (Graph.VertexDescriptor) -> Void,
         observation: AlgorithmObservation<Event>?
     ) -> DepthFirstSearch<Graph>.Iterator {
-        let events = order.makeObservation(graph, emit).followed(by: observation)
-        var iterator = search(from: source, in: graph, observation: events).makeIterator()
+        var iterator: DepthFirstSearch<Graph>.Iterator
+        switch order.mode {
+            case .events(let makeObservation):
+                let events = makeObservation(graph, emit).followed(by: observation)
+                iterator = search(from: source, in: graph, observation: events).makeIterator()
+            case .inorder(let positions):
+                iterator = search(from: source, in: graph, observation: observation).makeIterator()
+                iterator.forest.nextInorderEdge = { frame, exhausted in
+                    // The boundary between positions exists even when the left
+                    // edge never discovers a child. Resume there exactly once.
+                    if frame.isFirstVisit {
+                        frame.isFirstVisit = false
+                        guard !exhausted else {
+                            emit(frame.vertex)
+                            return nil
+                        }
+                        let (left, right) = positions(graph, frame.vertex)
+                        if let left { observation?.receive(.edgeExamined(left)) }
+                        if let right { observation?.receive(.edgeExamined(right)) }
+                        frame.examinedEdges = (right.map { [$0] } ?? []).makeIterator()
+                        if let left { return left }
+                    }
+                    guard var remaining = frame.examinedEdges else { return nil }
+                    frame.examinedEdges = nil
+                    emit(frame.vertex)
+                    return exhausted ? nil : remaining.next()
+                }
+        }
         iterator.recordsResults = shouldTraverse != nil
         return iterator
     }
