@@ -4,7 +4,8 @@ Run **Benchmarks** manually with **Compare the two latest stable releases**
 enabled. The job selects the highest two published versions numerically,
 ignoring drafts, prereleases and unrelated tags. A stable version tag push
 instead compares that tag to the highest published version below it. A tag
-can arrive before its release is published. Neither mode publishes anything.
+can arrive before its release is published. Both tags must resolve to commits in the selected revision's history.
+Neither mode publishes anything.
 
 Both builds share a runner, benchmark harness and common dependency pins.
 Each uses its own workloads. Review fixture changes before interpreting a

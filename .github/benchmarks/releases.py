@@ -1,12 +1,13 @@
 """Select stable tags by semantic version, independent of publication order."""
 
 import os
-import re
 import sys
+
+from checkout_release import STABLE_TAG
 
 
 def version(tag):
-    match = re.fullmatch(r"v?([0-9]+)\.([0-9]+)\.([0-9]+)", tag)
+    match = STABLE_TAG.fullmatch(tag)
     if not match:
         raise ValueError(f"Expected a stable version tag, got {tag!r}")
     return tuple(map(int, match.groups()))
@@ -15,7 +16,7 @@ def version(tag):
 def select_pair(published, candidate=None):
     tags = {}
     for tag in published:
-        if not re.fullmatch(r"v?[0-9]+\.[0-9]+\.[0-9]+", tag):
+        if not STABLE_TAG.fullmatch(tag):
             continue
         key = version(tag)
         if key in tags and tags[key] != tag:

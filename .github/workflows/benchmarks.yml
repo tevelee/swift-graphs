@@ -40,6 +40,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           path: head
+          fetch-depth: ${{ (github.ref_type == 'tag' || inputs.compare-releases) && '0' || '1' }}
           persist-credentials: false
       - name: Find published performance baseline
         id: releases
@@ -54,16 +55,18 @@ jobs:
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' |
             python3 -B head/.github/benchmarks/releases.py >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v7
+      - name: Verify release ancestry and prepare both revisions
         if: steps.releases.outputs.head
-        with:
-          ref: refs/tags/${{ steps.releases.outputs.head }}
-          path: candidate
-          persist-credentials: false
+        env:
+          BASE_TAG: ${{ steps.releases.outputs.base }}
+          HEAD_TAG: ${{ steps.releases.outputs.head }}
+        run: |
+          python3 -B head/.github/benchmarks/checkout_release.py head "$HEAD_TAG" candidate
+          python3 -B head/.github/benchmarks/checkout_release.py head "$BASE_TAG" base
       - uses: actions/checkout@v7
-        if: github.event_name == 'pull_request' || steps.releases.outputs.base
+        if: github.event_name == 'pull_request'
         with:
-          ref: ${{ github.event.pull_request.base.sha || format('refs/tags/{0}', steps.releases.outputs.base) }}
+          ref: ${{ github.event.pull_request.base.sha }}
           path: base
           persist-credentials: false
       - uses: ./head/.github/actions/setup-xcode
