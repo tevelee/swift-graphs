@@ -17,6 +17,21 @@
             return nil
         }
 
+        /// A stopped search publishes settled distances only. Skip superseded
+        /// offers so a stale entry cannot erase a vertex's final distance.
+        @inlinable
+        mutating func finish<Map: MutablePropertyMap<Vertex, Distance?>>(
+            in distances: inout Map,
+            cancellation: GraphCancellation
+        ) -> Bool {
+            var exhausted = true
+            while let pending = next(in: distances) {
+                distances[pending.vertex] = nil
+                exhausted = false
+            }
+            return exhausted && !cancellation.hasRunOut
+        }
+
         /// Enqueue strict improvements only. Equal predecessors can be recorded even after settlement.
         @inlinable
         mutating func relax<G: IncidenceGraph, Map: MutablePropertyMap<Vertex, Distance?>>(

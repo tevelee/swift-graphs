@@ -193,16 +193,7 @@
                 observation?.receive(.vertexFinished(entry.vertex))
             }
 
-            // A budget can leave tentative distances in the caller's map. Stale queue
-            // entries for a vertex already settled at a lower cost must not erase it.
-            var exhausted = true
-            while let pending = frontier.pop() {
-                if distances[pending.vertex] == pending.distance {
-                    distances[pending.vertex] = nil
-                    exhausted = false
-                }
-            }
-            return exhausted && !cancellation.hasRunOut
+            return frontier.finish(in: &distances, cancellation: cancellation)
         }
 
     }
