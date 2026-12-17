@@ -1,0 +1,66 @@
+"""Run with python3 -B Verification/Mutations/test-sample."""
+
+from collections import Counter
+import csv
+from pathlib import Path
+import runpy
+import tempfile
+import unittest
+
+HERE = Path(__file__).resolve().parent
+outcome = runpy.run_path(str(HERE / "replay-sample"))["outcome"]
+prepare = runpy.run_path(str(HERE / "prepare-sample"))
+
+
+class SamplingTests(unittest.TestCase):
+    def result(self, status, message):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "run.log"
+            log.write_text("Test run started.\n" + message)
+            return outcome(status, log)
+
+    def test_report_partitions_each_switch_once(self):
+        with (HERE / "sample.tsv").open() as report:
+            rows = list(csv.DictReader(report, delimiter="\t"))
+        self.assertEqual(len(rows), 260)
+        self.assertEqual(len({row["source"] for row in rows}), 260)
+        self.assertEqual(len({row["switch"] for row in rows}), 260)
+        totals = Counter()
+        for row in rows:
+            self.assertEqual(row["properties"] != "-", row["ordinary"] == "survived")
+            self.assertEqual(row["new_tests"] != "-", row["properties"] == "survived")
+            self.assertEqual(row["risk"] != "-", row["new_tests"] != "-")
+            final = next(row[key] for key in ("new_tests", "properties", "ordinary") if row[key] != "-")
+            totals[final] += 1
+        self.assertEqual(totals, {"detected": 197, "crash": 43, "timeout": 13, "survived": 7})
+
+    def test_completed_run(self):
+        self.assertEqual(self.result(0, "Test run with 130 tests in 38 suites passed"), ("survived", "130"))
+        self.assertEqual(self.result(1, "Test path() recorded an issue"), ("detected", "path()"))
+
+    def test_crash_takes_precedence_over_a_partial_failure(self):
+        self.assertEqual(self.result(-5, "Test path() recorded an issue"), ("crash", "-5"))
+
+    def test_missing_tests_and_unexplained_exits_abort(self):
+        for status, output in [(0, "Test run with 0 tests passed"), (1, "linker failed")]:
+            with self.assertRaises(SystemExit):
+                self.result(status, output)
+
+    def test_invalid_mutation_keeps_switches_in_the_original_branch(self):
+        source = f'''        if __SwiftMutator.environment["{prepare["BROKEN"]}"] != nil {{
+        }} else {{
+        return __SwiftMutator.environment["nested"]
+        }}
+    }}
+}}
+fileprivate enum __SwiftMutator {{
+    static let environment = ProcessInfo.processInfo.environment
+}}'''
+        patched = prepare["instrument"](source, "a")
+        self.assertNotIn(prepare["BROKEN"], patched)
+        self.assertIn('return __SwiftMutator_a.environment["nested"]', patched)
+        self.assertIn("@usableFromInline enum __SwiftMutator_a", patched)
+
+
+if __name__ == "__main__":
+    unittest.main()
