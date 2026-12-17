@@ -80,17 +80,25 @@
         ) -> [Graph.VertexDescriptor] {
             let cancellation = GraphCancellation(Graph.self)
             let vertices = OrderedSet(graph.vertices())
-            var neighbors: [[Int]] = []
-            neighbors.reserveCapacity(vertices.count)
-            for vertex in vertices {
+            var neighbors: [Int] = []
+            var rows: [Range<Int>] = []
+            rows.reserveCapacity(vertices.count)
+            var seenInRow = Array(repeating: -1, count: vertices.count)
+            for position in vertices.indices {
                 guard !cancellation.hasRunOut else { return [] }
-                // Preserve first encounter order for equal degrees. Both BFS passes
-                // can then use positions without hashing descriptors in the sort.
-                neighbors.append(
-                    graph.weakNeighbors(of: vertex).compactMap {
-                        $0 == vertex ? nil : vertices.firstIndex(of: $0)
-                    }
-                )
+                let vertex = vertices[position]
+                let start = neighbors.count
+                // Match weakNeighbors order without building a set per row.
+                // Mark the vertex itself first so loops never contribute to degree.
+                seenInRow[position] = position
+                func appendNeighbor(_ neighbor: Graph.VertexDescriptor) {
+                    guard let next = vertices.firstIndex(of: neighbor), seenInRow[next] != position else { return }
+                    seenInRow[next] = position
+                    neighbors.append(next)
+                }
+                for successor in graph.successors(of: vertex) { appendNeighbor(successor) }
+                for predecessor in graph.predecessors(of: vertex) { appendNeighbor(predecessor) }
+                rows.append(start ..< neighbors.count)
             }
 
             var visited = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
@@ -103,12 +111,12 @@
                     breadthFirstDistances(
                         fromAnyOf: CollectionOfOne(root),
                         storingIn: &found,
-                        entries: { neighbors[$0] },
+                        entries: { neighbors[rows[$0]] },
                         project: { $0 },
                         cancellation: cancellation,
                         allowingStep: { _, next in visited[next] == nil },
                         onExamination: { vertex in
-                            if neighbors[vertex].count < neighbors[start].count { start = vertex }
+                            if rows[vertex].count < rows[start].count { start = vertex }
                         }
                     )
 
@@ -118,12 +126,12 @@
                         fromAnyOf: CollectionOfOne(start),
                         storingIn: &visited,
                         entries: { vertex in
-                            neighbors[vertex].sorted { neighbors[$0].count < neighbors[$1].count }
+                            neighbors[rows[vertex]].sorted { rows[$0].count < rows[$1].count }
                         },
                         project: { $0 },
                         cancellation: cancellation,
                         onDiscovery: { vertex, _ in
-                            observation?.receive(.vertexEnqueued(vertex: vertices[vertex], degree: neighbors[vertex].count))
+                            observation?.receive(.vertexEnqueued(vertex: vertices[vertex], degree: rows[vertex].count))
                         },
                         onExamination: { vertex in
                             ordering.append(vertices[vertex])

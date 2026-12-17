@@ -33,6 +33,22 @@ import Testing
         #expect(examined == [20, 40, 90, 30, 70, 80])
         #expect(order.orderedVertices == Array(examined.reversed()))
     }
+
+    @Test func reverseCuthillMcKeeBreaksDegreeTiesWithSuccessorsBeforeUnseenPredecessors() {
+        let graph = WeightedGraph<Int, Int>(vertices: [40, 90, 10, 20, 30, 70]) {
+            (40, 90, 1)
+            (10, 90, 1)
+            (90, 90, 1)
+            (90, 70, 1)
+            (90, 30, 1)
+            (90, 70, 1)
+            (30, 90, 1)
+            (20, 90, 1)
+            (10, 90, 1)
+        }
+        let order = graph.orderVertices(using: .reverseCuthillMcKee())
+        #expect(order.orderedVertices == [20, 10, 30, 70, 90, 40])
+    }
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
