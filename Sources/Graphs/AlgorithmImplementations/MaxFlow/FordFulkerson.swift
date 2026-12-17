@@ -172,7 +172,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> MaxFlowResult<Vertex, Edge, Flow> {
             let (network, total) = solve(from: source, to: sink, in: graph, observation: observation)
-            return network.result(in: graph, total: total)
+            return network.result(total: total)
         }
 
         /// Writes the final edge flows without constructing a minimum cut.

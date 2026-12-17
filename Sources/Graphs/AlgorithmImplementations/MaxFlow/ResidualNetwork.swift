@@ -5,6 +5,7 @@
     struct ResidualNetwork<Vertex: Hashable, Edge: Hashable, Flow: AdditiveArithmetic & Comparable> {
         @usableFromInline let cancellation: GraphCancellation
         @usableFromInline let vertices: [Vertex]
+        @usableFromInline let listedVertexCount: Int
         @usableFromInline let source: Int
         @usableFromInline let sink: Int
         @usableFromInline let outgoing: [[Int]]
@@ -22,6 +23,7 @@
             cancellation = GraphCancellation(G.self)
             var vertices = Array(graph.vertices())
             var indices = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
+            listedVertexCount = vertices.count
             // Keep isolated terminals addressable even when supplied by a caller.
             for terminal in [source, sink] where indices[terminal] == nil {
                 indices[terminal] = vertices.count
@@ -184,8 +186,7 @@
         }
 
         @inlinable
-        func result<G: VertexListGraph>(in graph: G, total: Flow) -> MaxFlowResult<Vertex, Edge, Flow>
-        where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
+        func result(total: Flow) -> MaxFlowResult<Vertex, Edge, Flow> {
             // The cancellation scope discards this result. Avoid finishing the cut and flow maps.
             func interrupted() -> MaxFlowResult<Vertex, Edge, Flow> {
                 .init(flowValue: .zero, edgeFlows: [:], residualCapacities: [:], minCutEdges: [], sourceSideVertices: [], sinkSideVertices: [])
@@ -217,14 +218,24 @@
                 residuals[edge, default: .zero] += capacity[forward]
                 if reachable[destination[forward + 1]] && !reachable[destination[forward]] { crossing.append(edge) }
             }
-            let sourceSide = Set(queue.map { vertices[$0] })
+            // The input sequence may be exhausted. Only listed vertices belong on the sink side.
+            var sourceSide = Set<Vertex>(minimumCapacity: queue.count)
+            var sinkSide = Set<Vertex>(minimumCapacity: max(0, listedVertexCount - queue.count))
+            for (index, vertex) in vertices.enumerated() {
+                guard !cancellation.hasRunOut else { return interrupted() }
+                if reachable[index] {
+                    sourceSide.insert(vertex)
+                } else if index < listedVertexCount {
+                    sinkSide.insert(vertex)
+                }
+            }
             return .init(
                 flowValue: total,
                 edgeFlows: flows,
                 residualCapacities: residuals,
                 minCutEdges: crossing,
                 sourceSideVertices: sourceSide,
-                sinkSideVertices: Set(graph.vertices()).subtracting(sourceSide)
+                sinkSideVertices: sinkSide
             )
         }
     }
