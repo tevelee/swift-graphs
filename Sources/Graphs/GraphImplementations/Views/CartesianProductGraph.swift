@@ -14,6 +14,8 @@ where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     /// The edge descriptor is a simple edge between product vertices.
     public typealias EdgeDescriptor = SimpleEdge<VertexDescriptor>
 
+    // Resolve the opt-in once, even when a search opens many rows.
+    @usableFromInline let cancellation: GraphCancellation
     @usableFromInline let left: G
     @usableFromInline let right: H
 
@@ -24,6 +26,7 @@ where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     ///   - right: The second factor graph (H)
     @inlinable
     public init(left: G, right: H) {
+        self.cancellation = GraphCancellation(Self.self)
         self.left = left
         self.right = right
     }
@@ -80,8 +83,7 @@ extension CartesianProductGraph: IncidenceGraph {
         @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
         @usableFromInline let leftOutgoing: G.OutgoingEdges
         @usableFromInline let rightOutgoing: H.OutgoingEdges
-        @usableFromInline let left: G
-        @usableFromInline let right: H
+        @usableFromInline let product: CartesianProductGraph<G, H>
 
         @inlinable
         public init(
@@ -94,30 +96,35 @@ extension CartesianProductGraph: IncidenceGraph {
             self.vertex = vertex
             self.leftOutgoing = leftOutgoing
             self.rightOutgoing = rightOutgoing
-            self.left = left
-            self.right = right
+            self.product = .init(left: left, right: right)
+        }
+
+        @inlinable init(vertex: VertexDescriptor, product: CartesianProductGraph<G, H>) {
+            self.vertex = vertex
+            self.product = product
+            leftOutgoing = product.left.outgoingEdges(of: vertex.first)
+            rightOutgoing = product.right.outgoingEdges(of: vertex.second)
         }
 
         /// Creates an iterator over outgoing edges from this vertex.
         @inlinable public func makeIterator() -> Iterator {
-            Iterator(
-                vertex: vertex,
-                leftIter: leftOutgoing.makeIterator(),
-                rightIter: rightOutgoing.makeIterator(),
-                left: left,
-                right: right
-            )
+            Iterator(self)
         }
 
         /// An iterator that first yields G-moves (keep v, advance u), then H-moves (keep u, advance v).
         public struct Iterator: IteratorProtocol {
-            @usableFromInline let cancellation = GraphCancellation(CartesianProductGraph.self)
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter: G.OutgoingEdges.Iterator
             @usableFromInline var rightIter: H.OutgoingEdges.Iterator
-            @usableFromInline let left: G
-            @usableFromInline let right: H
+            @usableFromInline let product: CartesianProductGraph<G, H>
             @usableFromInline var inHPhase: Bool = false
+
+            @inlinable init(_ sequence: OutgoingEdges) {
+                product = sequence.product
+                vertex = sequence.vertex
+                leftIter = sequence.leftOutgoing.makeIterator()
+                rightIter = sequence.rightOutgoing.makeIterator()
+            }
 
             @inlinable
             public init(
@@ -130,22 +137,21 @@ extension CartesianProductGraph: IncidenceGraph {
                 self.vertex = vertex
                 self.leftIter = leftIter
                 self.rightIter = rightIter
-                self.left = left
-                self.right = right
+                self.product = .init(left: left, right: right)
             }
 
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                guard !cancellation.hasRunOut else { return nil }
+                guard !product.cancellation.hasRunOut else { return nil }
                 if !inHPhase {
                     while let e = leftIter.next() {
-                        if let d = left.destination(of: e) {
+                        if let d = product.left.destination(of: e) {
                             return SimpleEdge(source: vertex, destination: Pair(d, vertex.second))
                         }
                     }
                     inHPhase = true
                 }
-                guard let e = rightIter.next(), let d = right.destination(of: e) else { return nil }
+                guard let e = rightIter.next(), let d = product.right.destination(of: e) else { return nil }
                 return SimpleEdge(source: vertex, destination: Pair(vertex.first, d))
             }
         }
@@ -154,13 +160,7 @@ extension CartesianProductGraph: IncidenceGraph {
     /// Returns all outgoing edges from the given product vertex.
     @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
-        OutgoingEdges(
-            vertex: vertex,
-            leftOutgoing: left.outgoingEdges(of: vertex.first),
-            rightOutgoing: right.outgoingEdges(of: vertex.second),
-            left: left,
-            right: right
-        )
+        OutgoingEdges(vertex: vertex, product: self)
     }
 
     /// Returns the source of a product edge.
@@ -181,8 +181,7 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
         @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
         @usableFromInline let leftIncoming: G.IncomingEdges
         @usableFromInline let rightIncoming: H.IncomingEdges
-        @usableFromInline let left: G
-        @usableFromInline let right: H
+        @usableFromInline let product: CartesianProductGraph<G, H>
 
         @inlinable
         public init(
@@ -195,30 +194,35 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
             self.vertex = vertex
             self.leftIncoming = leftIncoming
             self.rightIncoming = rightIncoming
-            self.left = left
-            self.right = right
+            self.product = .init(left: left, right: right)
+        }
+
+        @inlinable init(vertex: VertexDescriptor, product: CartesianProductGraph<G, H>) {
+            self.vertex = vertex
+            self.product = product
+            leftIncoming = product.left.incomingEdges(of: vertex.first)
+            rightIncoming = product.right.incomingEdges(of: vertex.second)
         }
 
         /// Creates an iterator over incoming edges to this vertex.
         @inlinable public func makeIterator() -> Iterator {
-            Iterator(
-                vertex: vertex,
-                leftIter: leftIncoming.makeIterator(),
-                rightIter: rightIncoming.makeIterator(),
-                left: left,
-                right: right
-            )
+            Iterator(self)
         }
 
         /// An iterator that first yields G-incoming edges, then H-incoming edges.
         public struct Iterator: IteratorProtocol {
-            @usableFromInline let cancellation = GraphCancellation(CartesianProductGraph.self)
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter: G.IncomingEdges.Iterator
             @usableFromInline var rightIter: H.IncomingEdges.Iterator
-            @usableFromInline let left: G
-            @usableFromInline let right: H
+            @usableFromInline let product: CartesianProductGraph<G, H>
             @usableFromInline var inHPhase: Bool = false
+
+            @inlinable init(_ sequence: IncomingEdges) {
+                product = sequence.product
+                vertex = sequence.vertex
+                leftIter = sequence.leftIncoming.makeIterator()
+                rightIter = sequence.rightIncoming.makeIterator()
+            }
 
             @inlinable
             public init(
@@ -231,22 +235,21 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
                 self.vertex = vertex
                 self.leftIter = leftIter
                 self.rightIter = rightIter
-                self.left = left
-                self.right = right
+                self.product = .init(left: left, right: right)
             }
 
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                guard !cancellation.hasRunOut else { return nil }
+                guard !product.cancellation.hasRunOut else { return nil }
                 if !inHPhase {
                     while let e = leftIter.next() {
-                        if let s = left.source(of: e) {
+                        if let s = product.left.source(of: e) {
                             return SimpleEdge(source: Pair(s, vertex.second), destination: vertex)
                         }
                     }
                     inHPhase = true
                 }
-                guard let e = rightIter.next(), let s = right.source(of: e) else { return nil }
+                guard let e = rightIter.next(), let s = product.right.source(of: e) else { return nil }
                 return SimpleEdge(source: Pair(vertex.first, s), destination: vertex)
             }
         }
@@ -255,13 +258,7 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
     /// Returns all incoming edges to the given product vertex.
     @inlinable
     public func incomingEdges(of vertex: VertexDescriptor) -> IncomingEdges {
-        IncomingEdges(
-            vertex: vertex,
-            leftIncoming: left.incomingEdges(of: vertex.first),
-            rightIncoming: right.incomingEdges(of: vertex.second),
-            left: left,
-            right: right
-        )
+        IncomingEdges(vertex: vertex, product: self)
     }
 
     /// Returns the in-degree of a product vertex (sum of in-degrees in both factor graphs).

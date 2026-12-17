@@ -13,6 +13,8 @@ where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     /// The edge descriptor is a simple edge between product vertices.
     public typealias EdgeDescriptor = SimpleEdge<VertexDescriptor>
 
+    // Resolve the opt-in once, even when a search opens many rows.
+    @usableFromInline let cancellation: GraphCancellation
     @usableFromInline let left: G
     @usableFromInline let right: H
 
@@ -23,6 +25,7 @@ where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     ///   - right: The second factor graph (H)
     @inlinable
     public init(left: G, right: H) {
+        self.cancellation = GraphCancellation(Self.self)
         self.left = left
         self.right = right
     }
@@ -81,8 +84,7 @@ extension TensorProductGraph: IncidenceGraph {
         @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
         @usableFromInline let leftOutgoing: G.OutgoingEdges
         @usableFromInline let rightOutgoing: H.OutgoingEdges
-        @usableFromInline let left: G
-        @usableFromInline let right: H
+        @usableFromInline let product: TensorProductGraph<G, H>
 
         @inlinable
         public init(
@@ -95,8 +97,14 @@ extension TensorProductGraph: IncidenceGraph {
             self.vertex = vertex
             self.leftOutgoing = leftOutgoing
             self.rightOutgoing = rightOutgoing
-            self.left = left
-            self.right = right
+            self.product = .init(left: left, right: right)
+        }
+
+        @inlinable init(vertex: VertexDescriptor, product: TensorProductGraph<G, H>) {
+            self.vertex = vertex
+            self.product = product
+            rightOutgoing = product.right.outgoingEdges(of: vertex.second)
+            leftOutgoing = product.left.outgoingEdges(of: vertex.first)
         }
 
         /// Creates an iterator over outgoing edges from this product vertex.
@@ -106,20 +114,17 @@ extension TensorProductGraph: IncidenceGraph {
 
         /// An iterator that yields (u,v)→(u',v') for each pair of outgoing edges u→u' ∈ G and v→v' ∈ H.
         public struct Iterator: IteratorProtocol {
-            @usableFromInline let cancellation = GraphCancellation(TensorProductGraph.self)
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter: G.OutgoingEdges.Iterator
             @usableFromInline var currentLeftDest: G.VertexDescriptor?
             @usableFromInline var rightRow: ProductEdgeRow<H.OutgoingEdges>
-            @usableFromInline let left: G
-            @usableFromInline let right: H
+            @usableFromInline let product: TensorProductGraph<G, H>
 
             @inlinable init(_ sequence: OutgoingEdges) {
                 vertex = sequence.vertex
                 leftIter = sequence.leftOutgoing.makeIterator()
                 rightRow = ProductEdgeRow(sequence.rightOutgoing)
-                left = sequence.left
-                right = sequence.right
+                product = sequence.product
             }
 
             @inlinable
@@ -136,20 +141,19 @@ extension TensorProductGraph: IncidenceGraph {
                 self.leftIter = leftIter
                 self.currentLeftDest = currentLeftDest
                 self.rightRow = ProductEdgeRow(rightOutgoing, continuing: rightIter)
-                self.left = left
-                self.right = right
+                self.product = .init(left: left, right: right)
             }
 
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                guard !cancellation.hasRunOut else { return nil }
+                guard !product.cancellation.hasRunOut else { return nil }
                 while !rightRow.knownEmpty {
                     if currentLeftDest == nil {
-                        guard let e = leftIter.next(), let gd = left.destination(of: e) else { return nil }
+                        guard let e = leftIter.next(), let gd = product.left.destination(of: e) else { return nil }
                         currentLeftDest = gd
                         rightRow.restart()
                     }
-                    if let gd = currentLeftDest, let e = rightRow.next(), let hd = right.destination(of: e) {
+                    if let gd = currentLeftDest, let e = rightRow.next(), let hd = product.right.destination(of: e) {
                         return SimpleEdge(source: vertex, destination: Pair(gd, hd))
                     }
                     currentLeftDest = nil
@@ -162,14 +166,7 @@ extension TensorProductGraph: IncidenceGraph {
     /// Returns all outgoing edges from the given product vertex.
     @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
-        let rightOut = right.outgoingEdges(of: vertex.second)
-        return OutgoingEdges(
-            vertex: vertex,
-            leftOutgoing: left.outgoingEdges(of: vertex.first),
-            rightOutgoing: rightOut,
-            left: left,
-            right: right
-        )
+        OutgoingEdges(vertex: vertex, product: self)
     }
 
     /// Returns the source of a product edge.
@@ -193,8 +190,7 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
         @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
         @usableFromInline let leftIncoming: G.IncomingEdges
         @usableFromInline let rightIncoming: H.IncomingEdges
-        @usableFromInline let left: G
-        @usableFromInline let right: H
+        @usableFromInline let product: TensorProductGraph<G, H>
 
         @inlinable
         public init(
@@ -207,8 +203,14 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
             self.vertex = vertex
             self.leftIncoming = leftIncoming
             self.rightIncoming = rightIncoming
-            self.left = left
-            self.right = right
+            self.product = .init(left: left, right: right)
+        }
+
+        @inlinable init(vertex: VertexDescriptor, product: TensorProductGraph<G, H>) {
+            self.vertex = vertex
+            self.product = product
+            rightIncoming = product.right.incomingEdges(of: vertex.second)
+            leftIncoming = product.left.incomingEdges(of: vertex.first)
         }
 
         /// Creates an iterator over incoming edges to this product vertex.
@@ -218,20 +220,17 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
 
         /// An iterator that yields (u'',v'')→(u,v) for each pair of incoming edges u''→u ∈ G and v''→v ∈ H.
         public struct Iterator: IteratorProtocol {
-            @usableFromInline let cancellation = GraphCancellation(TensorProductGraph.self)
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter: G.IncomingEdges.Iterator
             @usableFromInline var currentLeftSrc: G.VertexDescriptor?
             @usableFromInline var rightRow: ProductEdgeRow<H.IncomingEdges>
-            @usableFromInline let left: G
-            @usableFromInline let right: H
+            @usableFromInline let product: TensorProductGraph<G, H>
 
             @inlinable init(_ sequence: IncomingEdges) {
                 vertex = sequence.vertex
                 leftIter = sequence.leftIncoming.makeIterator()
                 rightRow = ProductEdgeRow(sequence.rightIncoming)
-                left = sequence.left
-                right = sequence.right
+                product = sequence.product
             }
 
             @inlinable
@@ -248,20 +247,19 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
                 self.leftIter = leftIter
                 self.currentLeftSrc = currentLeftSrc
                 self.rightRow = ProductEdgeRow(rightIncoming, continuing: rightIter)
-                self.left = left
-                self.right = right
+                self.product = .init(left: left, right: right)
             }
 
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                guard !cancellation.hasRunOut else { return nil }
+                guard !product.cancellation.hasRunOut else { return nil }
                 while !rightRow.knownEmpty {
                     if currentLeftSrc == nil {
-                        guard let e = leftIter.next(), let gs = left.source(of: e) else { return nil }
+                        guard let e = leftIter.next(), let gs = product.left.source(of: e) else { return nil }
                         currentLeftSrc = gs
                         rightRow.restart()
                     }
-                    if let gs = currentLeftSrc, let e = rightRow.next(), let hs = right.source(of: e) {
+                    if let gs = currentLeftSrc, let e = rightRow.next(), let hs = product.right.source(of: e) {
                         return SimpleEdge(source: Pair(gs, hs), destination: vertex)
                     }
                     currentLeftSrc = nil
@@ -274,14 +272,7 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
     /// Returns all incoming edges to the given product vertex.
     @inlinable
     public func incomingEdges(of vertex: VertexDescriptor) -> IncomingEdges {
-        let rightIn = right.incomingEdges(of: vertex.second)
-        return IncomingEdges(
-            vertex: vertex,
-            leftIncoming: left.incomingEdges(of: vertex.first),
-            rightIncoming: rightIn,
-            left: left,
-            right: right
-        )
+        IncomingEdges(vertex: vertex, product: self)
     }
 
     /// The in-degree of a product vertex equals G.inDegree(u) × H.inDegree(v).

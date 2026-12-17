@@ -66,7 +66,7 @@ extension Graph {
 /// Resolve the graph's opt-in once for an iterator that polls in its inner loop.
 /// The current task can change between calls to next(), so only cache the opt-in.
 @usableFromInline
-struct GraphCancellation {
+struct GraphCancellation: Sendable {
     @usableFromInline let enabled: Bool
 
     @inlinable init<G: Graph>(_ type: G.Type) {
@@ -75,3 +75,17 @@ struct GraphCancellation {
 
     @inlinable var hasRunOut: Bool { enabled && Task.isCancelled }
 }
+
+// Make the default opt-out visible when the compiler specializes a product
+// over concrete storage. Other graphs still default to false in GraphCancellation.
+@usableFromInline
+protocol UncancellableStorage: TaskCancellableGraph {}
+
+extension UncancellableStorage {
+    @inlinable static var checksTaskCancellation: Bool { false }
+}
+
+extension InlineGraph: UncancellableStorage {}
+extension StorageBackedAdjacencyList: UncancellableStorage {}
+extension AdjacencyMatrix: UncancellableStorage {}
+extension LazyIncidenceGraph: UncancellableStorage {}
