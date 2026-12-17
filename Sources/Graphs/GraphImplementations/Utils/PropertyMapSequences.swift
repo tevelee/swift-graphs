@@ -17,3 +17,11 @@ extension Sequence {
         reduce(.zero) { $0 + values[$1] }
     }
 }
+
+extension Sequence {
+    /// Indexes keys by property value, preserving order and repetitions within each group.
+    /// Reads the map once per occurrence. Expected O(n) time and space for constant-time reads.
+    public func grouped<Value: Hashable>(by values: some PropertyMap<Element, Value>) -> [Value: [Element]] {
+        Dictionary(grouping: self) { values[$0] }
+    }
+}

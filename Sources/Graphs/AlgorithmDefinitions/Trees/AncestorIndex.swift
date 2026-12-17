@@ -104,6 +104,23 @@ public struct AncestorIndex<Vertex: Hashable> {
         let depth = depths[common]
         return (depths[a] - depth) + (depths[b] - depth)
     }
+
+    /// Returns the vertex after `offset` hops along the unique path, ignoring direction.
+    /// Zero selects the source. Returns nil outside the path or across components.
+    /// - Complexity: O(log(h + 2)) time for height h, without constructing the path.
+    public func vertex(at offset: Int, from source: Vertex, to destination: Vertex) -> Vertex? {
+        guard offset >= 0, let a = ranks[source], let b = ranks[destination],
+            let common = commonRank(a, b)
+        else { return nil }
+        let ascent = depths[a] - depths[common]
+        if offset <= ascent { return vertices[lift(a, by: offset)] }
+
+        // On the descending leg, count the remaining steps back from the destination.
+        let descent = depths[b] - depths[common]
+        let traveled = offset - ascent
+        guard traveled <= descent else { return nil }
+        return vertices[lift(b, by: descent - traveled)]
+    }
 }
 
 extension AncestorIndex: Sendable where Vertex: Sendable {}
