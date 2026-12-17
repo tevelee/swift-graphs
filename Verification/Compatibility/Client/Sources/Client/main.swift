@@ -15,6 +15,27 @@ func searchFactories() {
     precondition(graph.shortestDistance(from: 0, to: 2, using: .aStar(weight: .value, heuristic: .uniform(0))) == 5)
 }
 
+func dagAndDeepeningFactories() {
+    let graph = WeightedGraph<Int, Int> {
+        (0, 1, -2)
+        (1, 2, 1)
+        (0, 2, 3)
+    }
+    let dag = graph.acyclicView()!
+    let shortest = dag.shortestPath(from: 0, to: 2, using: .dag(weight: .value))
+    let longest = dag.longestPath(from: 0, to: 2, using: .dag(weight: .value))
+    let distances = dag.shortestDistances(from: 0, using: .dag(weight: .value))
+    precondition(shortest?.vertices == [0, 1, 2])
+    precondition(longest?.vertices == [0, 2])
+    precondition(distances == [0: 0, 1: -2, 2: -1])
+
+    let chain = InlineGraph(edges: [(0, 1), (1, 2)])
+    let visits = chain.search(from: 0, using: .iterativelyDeepeningDFS(maxDepth: 1))
+    let traversal = chain.traverse(from: 0, using: .iterativelyDeepeningDFS())
+    precondition(visits.map(\.currentVertex) == [0, 1])
+    precondition(traversal.vertices == [0, 1, 2])
+}
+
 func goalFactories() {
     let graph = WeightedGraph<Int, UInt> {
         (0, 2, 4)
@@ -85,6 +106,7 @@ func derivedProperties() {
 
 customGraph()
 searchFactories()
+dagAndDeepeningFactories()
 goalFactories()
 graphProperties()
 visitProperties()

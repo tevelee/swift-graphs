@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from release import check, reviews_for
+from release import COMPATIBILITY, check, reviews_for
 
 
 class ReleaseTests(unittest.TestCase):
@@ -38,6 +38,23 @@ class ReleaseTests(unittest.TestCase):
                 check("full", [], [], [dict(self.group, **{key: ""})], {"paths"})
         with self.assertRaises(ValueError):
             check("full", [], [], [self.group], set())
+
+    def test_011_factory_moves_can_land_independently(self):
+        reviews = reviews_for(COMPATIBILITY, "0.11.0")
+        clients = {group["client"] for group in reviews}
+
+        def moved(text):
+            return "iterativelyDeepeningDFS" in text or "func dag<" in text or ".dag(" in text
+
+        for trait in ("default", "full"):
+            groups = [review for review in reviews if trait in review["traits"]]
+            for include in (True, False):
+                edits = [edit for review in groups for edit in review["edits"] if moved(" ".join(edit)) == include]
+                warnings = [w for review in groups for w in review["warnings"] if moved(w) == include]
+                with self.subTest(trait=trait, include=include):
+                    self.assertTrue(edits and warnings)
+                    self.assertFalse(check(trait, edits, warnings, reviews, clients))
+                    self.assertTrue(check(trait, edits, warnings[1:], reviews, clients))
 
     def test_new_release_gets_no_old_exceptions(self):
         with TemporaryDirectory() as directory:
