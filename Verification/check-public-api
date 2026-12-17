@@ -127,6 +127,19 @@ check("informed", operations[:3], ["aStar(weight: .value, heuristic: .uniform(0)
                                   "aStar(weight: .value, heuristic: .uniform(UInt.zero), calculateTotalCost: +)"])
 check("signed", operations[1:], ["bellmanFord(weight: .value)", "spfa(weight: .value)"])
 PY
+
+    # Sharing a constructor does not make the strategy its own adapter.
+    check_client '
+import Graphs
+let graph = InlineGraph(edges: [(0, 1)])
+' '
+_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit).allPairs())
+_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal(edges: .examined))
+_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())
+' \
+        '_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit))' \
+        '_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit))' \
+        '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs())'
 fi
 
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
