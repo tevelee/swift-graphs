@@ -25,3 +25,26 @@ extension Path {
         self.init(source: source, destination: vertices.last ?? source, vertices: vertices, edges: edges)
     }
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
+    /// Multiple offers can reach one vertex. Each label keeps its original
+    /// parent even when a better offer arrives later.
+    protocol RouteLabel {
+        associatedtype Vertex
+        associatedtype Edge
+        var vertex: Vertex { get }
+        var arrival: (parent: Int, edge: Edge)? { get }
+    }
+
+    extension RouteLabel {
+        func path(from source: Vertex, in history: [Self]) -> Path<Vertex, Edge> {
+            var steps: [(vertex: Vertex, edge: Edge)] = []
+            var cursor = self
+            while let step = cursor.arrival {
+                steps.append((cursor.vertex, step.edge))
+                cursor = history[step.parent]
+            }
+            return Path(from: source, following: steps.reversed())
+        }
+    }
+#endif
