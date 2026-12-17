@@ -109,7 +109,7 @@
             // Combine whole subpaths before converting to the public distance type.
             // Either half can be out of range even when the final distance fits.
             typealias Distance = RelaxationDistance<Weight>
-            let indices = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
+            let indices = VertexOrdering(orderedVertices: vertices).vertexPositions
             let empty = [Distance?](repeating: nil, count: vertices.count)
             var distances = Array(repeating: empty, count: vertices.count)
             var predecessors = Array(repeating: [Vertex: Edge?](), count: vertices.count)

@@ -166,7 +166,7 @@
             init(graph: Graph) {
                 let left = Array(graph.leftPartition())
                 self.left = left
-                let index = Dictionary(uniqueKeysWithValues: left.enumerated().map { ($1, $0) })
+                let index = VertexOrdering(orderedVertices: left).vertexPositions
                 self.index = index
                 var candidates = Array(repeating: [Candidate](), count: left.count)
                 // Orient eligibility left-to-right while retaining each original edge descriptor.
