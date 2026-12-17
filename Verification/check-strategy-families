@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Check observed strategies against the public protocols in the current SwiftPM build."""
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+def protocols():
+    # Use the same toolchain for the symbol graph and the client. On macOS a
+    # standalone swift-symbolgraph-extract in PATH can belong to another Xcode.
+    tool = ["swift-symbolgraph-extract"]
+    if sys.platform == "darwin":
+        sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
+        tool = ["xcrun", *tool, "-sdk", sdk]
+    target = json.loads(subprocess.check_output(["swiftc", "-print-target-info"]))["target"]["triple"]
+    with tempfile.TemporaryDirectory() as output:
+        subprocess.run([*tool, "-module-name", "Graphs", "-target", target, "-I", ".build/debug/Modules",
+                        "-minimum-access-level", "public", "-skip-synthesized-members",
+                        "-output-dir", output], check=True)
+        graph = json.loads((Path(output) / "Graphs.symbols.json").read_text())
+
+    for symbol in graph["symbols"]:
+        if symbol["kind"]["identifier"] != "swift.protocol":
+            continue
+        name, = symbol["pathComponents"]
+        if name.endswith("Algorithm"):
+            declaration = "".join(part["spelling"] for part in symbol["declarationFragments"])
+            primary = re.search(r"<([^>]+)>", declaration)
+            yield name, primary[1].split(", ") if primary else []
+
+
+def client(name, primary):
+    base = name
+    condition = ""
+    if name == "AllPathsAlgorithm":
+        # Ordinary client sequences are valid. Only event-producing sequences
+        # can receive a handler through the enclosing strategy.
+        base += " & AlgorithmObserving"
+        condition = " where A.PathSequence: AlgorithmObservationSequence, A.PathSequence.Event == A.Event"
+    target = name
+    if primary:
+        target += "<" + ", ".join(f"A.{parameter}" for parameter in primary) + ">"
+    return f"""
+func preserve{name}<A: {base}>(_ algorithm: A){condition} {{
+    func use<B: {target} & AlgorithmObserving>(_ observed: B) where B.Event == A.Event {{}}
+    use(algorithm.observing {{ _ in }})
+}}
+"""
+
+
+families = sorted(protocols())
+if not families:
+    sys.exit("No public strategy protocols found in Graphs")
+source = "import Graphs\n" + "".join(client(*family) for family in families)
+subprocess.run(["swiftc", "-typecheck", "-warnings-as-errors", "-I", ".build/debug/Modules", "-"],
+               input=source, text=True, check=True)
+print(f"Verified observer substitution for {len(families)} public strategy protocols.")
