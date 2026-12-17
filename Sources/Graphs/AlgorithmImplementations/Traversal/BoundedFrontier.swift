@@ -47,29 +47,34 @@
             weight: (G.EdgeDescriptor) -> Int,
             observation: AlgorithmObservation<DialShortestDistances<G>.Event>?,
             until maximumDistance: Int? = nil,
+            expandingGoal: Bool = true,
+            matching isGoal: (Vertex) -> Bool = { _ in true },
             tied: (Vertex, Vertex, G.EdgeDescriptor) -> Void = { _, _, _ in },
             predecessor: (Vertex, Vertex, G.EdgeDescriptor) -> Void
         ) -> (vertex: Vertex, distance: Int)? where G.VertexDescriptor == Vertex {
-            guard !graph.hasRunOut, let entry = next(in: distances) else { return nil }
-            if let maximumDistance, entry.distance > maximumDistance { return nil }
-            observation?.receive(.vertexExamined(entry.vertex))
-            let limit = maximum
-            relax(
-                from: entry.vertex,
-                in: graph,
-                distances: &distances,
-                candidate: { edge, _ in
-                    let cost = weight(edge)
-                    precondition((0 ... limit).contains(cost))
-                    return entry.distance + cost
-                },
-                improved: { edge, next, cost in
-                    predecessor(entry.vertex, next, edge)
-                    observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
-                },
-                unchanged: { edge, next, equal in if equal { tied(entry.vertex, next, edge) } }
-            )
-            return entry
+            while !graph.hasRunOut, let entry = next(in: distances) {
+                if let maximumDistance, entry.distance > maximumDistance { return nil }
+                if !expandingGoal && isGoal(entry.vertex) { return entry }
+                observation?.receive(.vertexExamined(entry.vertex))
+                let limit = maximum
+                relax(
+                    from: entry.vertex,
+                    in: graph,
+                    distances: &distances,
+                    candidate: { edge, _ in
+                        let cost = weight(edge)
+                        precondition((0 ... limit).contains(cost))
+                        return entry.distance + cost
+                    },
+                    improved: { edge, next, cost in
+                        predecessor(entry.vertex, next, edge)
+                        observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
+                    },
+                    unchanged: { edge, next, equal in if equal { tied(entry.vertex, next, edge) } }
+                )
+                if expandingGoal && isGoal(entry.vertex) { return entry }
+            }
+            return nil
         }
     }
 #endif

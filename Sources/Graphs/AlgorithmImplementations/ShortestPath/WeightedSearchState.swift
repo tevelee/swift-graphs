@@ -136,14 +136,26 @@
         }
 
         @inlinable
-        mutating func next(
-            skippingSettledDestinations: Bool,
-            observation: AlgorithmObservation<DijkstraSearch<G, EdgeWeight>.Event>?
-        ) -> G.VertexDescriptor? {
+        mutating func settleNext(skippingSettledDestinations: Bool) -> Dijkstra<G, EdgeWeight>.PriorityItem? {
             guard configuration.expansions.take() else { return nil }
             while !graph.hasRunOut, let item = queue.dequeue() {
-                guard !settled.contains(item.vertex) else { continue }
                 if skippingSettledDestinations && item.cost != labels.distance(to: item.vertex) { continue }
+                // Extraction settles the vertex, including for self-loops in its own row.
+                guard settled.insert(item.vertex).inserted else { continue }
+                return item
+            }
+            return nil
+        }
+
+        @inlinable
+        mutating func next(
+            skippingSettledDestinations: Bool,
+            observation: AlgorithmObservation<DijkstraSearch<G, EdgeWeight>.Event>?,
+            expandingGoal: Bool = true,
+            until isGoal: (G.VertexDescriptor) -> Bool = { _ in true }
+        ) -> G.VertexDescriptor? {
+            while let item = settleNext(skippingSettledDestinations: skippingSettledDestinations) {
+                if !expandingGoal && isGoal(item.vertex) { return item.vertex }
 
                 observation?.receive(.vertexExamined(item.vertex))
                 for edge in graph.outgoingEdges(of: item.vertex) {
@@ -163,11 +175,34 @@
                         observation?.receive(.edgeNotRelaxed(edge))
                     }
                 }
-                settled.insert(item.vertex)
                 observation?.receive(.vertexFinished(item.vertex))
-                return item.vertex
+                if expandingGoal && isGoal(item.vertex) { return item.vertex }
             }
             return nil
+        }
+    }
+
+    extension WeightedSearchConfiguration where G.VertexDescriptor: Hashable {
+        // A one-shot query can stop on extraction. Observers still receive the
+        // complete visit, including the goal's outgoing edges, before the predicate.
+        @inlinable
+        func firstGoal(
+            from source: G.VertexDescriptor,
+            until isGoal: (G.VertexDescriptor) -> Bool,
+            in graph: G,
+            skippingSettledDestinations: Bool,
+            observation: AlgorithmObservation<DijkstraSearch<G, EdgeWeight>.Event>?
+        ) -> Dijkstra<G, EdgeWeight>.Result? {
+            var state = WeightedSearchState(graph: graph, source: source, configuration: self, initialDistance: .zero)
+            guard
+                let goal = state.next(
+                    skippingSettledDestinations: skippingSettledDestinations,
+                    observation: observation,
+                    expandingGoal: observation != nil,
+                    until: isGoal
+                )
+            else { return nil }
+            return .init(source: source, currentVertex: goal, labels: state.labels)
         }
     }
 #endif

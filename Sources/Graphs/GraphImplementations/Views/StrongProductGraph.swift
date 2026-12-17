@@ -180,7 +180,7 @@ extension StrongProductGraph: IncidenceGraph {
                     phase = 2
                 }
                 // Phase 2: Tensor — both components move
-                while true {
+                while !rightRow.knownEmpty {
                     if currentLeftDest == nil {
                         guard let e = leftIter2.next(), let gd = left.destination(of: e) else { return nil }
                         currentLeftDest = gd
@@ -191,6 +191,7 @@ extension StrongProductGraph: IncidenceGraph {
                     }
                     currentLeftDest = nil
                 }
+                return nil
             }
         }
     }
@@ -325,7 +326,7 @@ extension StrongProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
                     }
                     phase = 2
                 }
-                while true {
+                while !rightRow.knownEmpty {
                     if currentLeftSrc == nil {
                         guard let e = leftIter2.next(), let gs = left.source(of: e) else { return nil }
                         currentLeftSrc = gs
@@ -336,6 +337,7 @@ extension StrongProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
                     }
                     currentLeftSrc = nil
                 }
+                return nil
             }
         }
     }

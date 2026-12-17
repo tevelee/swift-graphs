@@ -204,7 +204,7 @@
             @usableFromInline
             var queue = PriorityQueue<PriorityItem>()
             @usableFromInline
-            var visited: Set<Vertex> = []
+            var openPriorities: [Vertex: FScore] = [:]
 
             @usableFromInline
             var labels = WeightedSearchLabels<Vertex, Edge, Weight>()
@@ -227,28 +227,49 @@
 
                 let gScore: GScore = .finite(.zero)
                 labels.record(.zero, at: source)
-                let hScore: HScore = heuristic.estimatedCost(source, graph)
-                let fScore: FScore = calculateTotalCost(gScore, hScore)
-                self.queue.enqueue(.init(vertex: source, totalCost: fScore))
+                enqueue(source, at: gScore)
+            }
+
+            @inlinable
+            mutating func enqueue(_ vertex: Vertex, at cost: GScore) {
+                let priority = calculateTotalCost(cost, heuristic.estimatedCost(vertex, graph))
+                openPriorities[vertex] = priority
+                queue.enqueue(.init(vertex: vertex, totalCost: priority))
             }
 
             @inlinable
             public mutating func next() -> Result? {
-                guard configuration.expansions.take() else { return nil }
-                // Find next valid vertex to process
-                var current: Vertex?
-                while let popped = queue.dequeue() {
-                    if visited.contains(popped.vertex) { continue }
-                    let storedG = labels.distance(to: popped.vertex)
-                    // Recompute f from current best g to ensure consistency
-                    let currentF = calculateTotalCost(storedG, heuristic.estimatedCost(popped.vertex, graph))
-                    if popped.totalCost != currentF { continue }
-                    current = popped.vertex
-                    break
+                advance(expandingGoal: true, until: { _ in true })
+            }
+
+            @inlinable
+            mutating func advance(expandingGoal: Bool, until isGoal: (Vertex) -> Bool) -> Result? {
+                while let current = extract() {
+                    if !expandingGoal && isGoal(current) {
+                        return Result(source: source, currentVertex: current, labels: labels)
+                    }
+                    expand(current)
+                    if expandingGoal && isGoal(current) {
+                        return Result(source: source, currentVertex: current, labels: labels)
+                    }
                 }
+                return nil
+            }
 
-                guard let current else { return nil }
+            @inlinable
+            mutating func extract() -> Vertex? {
+                guard configuration.expansions.take() else { return nil }
+                while let popped = queue.dequeue() {
+                    // Closed vertices and superseded offers have no matching priority.
+                    guard openPriorities[popped.vertex] == popped.totalCost else { continue }
+                    openPriorities.removeValue(forKey: popped.vertex)
+                    return popped.vertex
+                }
+                return nil
+            }
 
+            @inlinable
+            mutating func expand(_ current: Vertex) {
                 observation?.receive(.vertexExamined(current))
 
                 let currentG = labels.distance(to: current)
@@ -263,19 +284,14 @@
                         labels.record(newCost, at: neighbor, via: edge)
                         // An admissible but inconsistent heuristic can expand a vertex before its best g-score is known.
                         // Reopen it so this improvement can reach its successors.
-                        visited.remove(neighbor)
-                        let fScore = calculateTotalCost(.finite(newCost), heuristic.estimatedCost(neighbor, graph))
-                        queue.enqueue(.init(vertex: neighbor, totalCost: fScore))
+                        enqueue(neighbor, at: .finite(newCost))
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: newCost)))
                     } else {
                         observation?.receive(.edgeNotRelaxed(edge))
                     }
                 }
 
-                visited.insert(current)
                 observation?.receive(.vertexFinished(current))
-
-                return Result(source: source, currentVertex: current, labels: labels)
             }
         }
     }

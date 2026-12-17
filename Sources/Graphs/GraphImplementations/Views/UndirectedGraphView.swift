@@ -123,33 +123,45 @@ extension UndirectedGraphView: IncidenceGraph {
 
         @inlinable
         public func makeIterator() -> Iterator {
-            Iterator(outIt: base.outgoingEdges(of: vertex).makeIterator(), inIt: base.incomingEdges(of: vertex).makeIterator(), incoming: incoming)
+            Iterator(self)
         }
 
         public struct Iterator: IteratorProtocol {
             @usableFromInline
             let incoming: Bool
             @usableFromInline
-            var outIt: Base.OutgoingEdges.Iterator
+            var outIt: Base.OutgoingEdges.Iterator?
             @usableFromInline
-            var inIt: Base.IncomingEdges.Iterator
+            var inIt: Base.IncomingEdges.Iterator?
+            @usableFromInline
+            var pending: OutgoingEdges?
 
             @inlinable
-            public init(base: Base, vertex: Base.VertexDescriptor, outIt: Base.OutgoingEdges.Iterator, inIt: Base.IncomingEdges.Iterator) {
-                self.init(outIt: outIt, inIt: inIt, incoming: false)
+            init(_ edges: OutgoingEdges) {
+                incoming = edges.incoming
+                outIt = edges.base.outgoingEdges(of: edges.vertex).makeIterator()
+                pending = edges
             }
 
             @inlinable
-            init(outIt: Base.OutgoingEdges.Iterator, inIt: Base.IncomingEdges.Iterator, incoming: Bool) {
+            public init(base: Base, vertex: Base.VertexDescriptor, outIt: Base.OutgoingEdges.Iterator, inIt: Base.IncomingEdges.Iterator) {
                 self.outIt = outIt
                 self.inIt = inIt
-                self.incoming = incoming
+                incoming = false
             }
 
             @inlinable
             public mutating func next() -> EdgeDescriptor? {
-                if let edge = outIt.next() { return EdgeDescriptor(base: edge, flipped: incoming) }
-                if let edge = inIt.next() { return EdgeDescriptor(base: edge, flipped: !incoming) }
+                if outIt != nil {
+                    if let edge = outIt?.next() { return EdgeDescriptor(base: edge, flipped: incoming) }
+                    outIt = nil
+                    if let pending {
+                        inIt = pending.base.incomingEdges(of: pending.vertex).makeIterator()
+                        self.pending = nil
+                    }
+                }
+                if let edge = inIt?.next() { return EdgeDescriptor(base: edge, flipped: !incoming) }
+                inIt = nil
                 return nil
             }
         }

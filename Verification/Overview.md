@@ -11,6 +11,48 @@ This runs the all-traits property tests and, when present, the isolated Swift ve
 For protocol requirements, conditional conformances and strategy dispatch,
 see the [capability review](CapabilityReview.md) and its public client tests.
 
+## Deterministic work bounds
+
+Run `swift test --filter OperationCount` for the [operation probes](../Tests/GraphsTests/Complexity).
+Swift Testing reports the family and size for each failure. Replay the same pair or walk
+down to size one, then remove edges and isolates while the same bound still fails.
+Keep both the smallest witness and the growing family. No random seed is needed.
+
+- **Contracts.** Unweighted distance stops at discovery. Multi-source BFS expands each reached vertex once.
+  A saved multi-source search consumes its input once. Distance rows run on demand.
+  Settled queries share progress, and a memoized hit skips even predecessor lookup.
+  See [UnweightedDistances](../Sources/Graphs/AlgorithmImplementations/Traversal/UnweightedDistances.swift)
+  and [Reusing results](../Sources/Graphs/Graphs.docc/Concepts/ReusingResults.md).
+- **Regression budgets.** For the default traversals we check one row per reached vertex and one
+  destination lookup per reached incidence. BFS needs at most one map read per root entry
+  and edge. Eager Dijkstra writes at most once per improvement plus the source, then reads
+  at most once per edge and queued entry, including stale entries. Revisit these ceilings
+  when changing strategies. Observed DFS can batch examinations and bounded DFS can reopen vertices.
+
+The probes measure calls across the graph, sequence, property map and cost interfaces.
+They cannot detect expensive work inside an individual call, heap operations or storage copies.
+Use the [benchmarks](../Benchmarks/README.md) to investigate those costs.
+
+### Reading a failed count
+
+Count row requests separately from iterator pulls. A provider can compute an entire row on request.
+The final pull that returns `nil` also counts, so draining a row of length n takes n + 1 pulls.
+The following budgets describe the current strategies and can change with their implementations.
+
+| Probe | Small input | Expected work |
+|---|---|---|
+| Union-find | One filtered isolate | List vertices once and reuse registration order. |
+| Strong components | A chain and a disconnected island | Tarjan can close the first component before reading the next root. Kosaraju scans each row once in each direction. |
+| Kahn | One diamond | Count all incoming incidences once, then rescan only the rows of each requested batch. |
+| Tensor and strong products | One left incidence, empty right row | The tensor phase stops after at most one left pull. The strong product still emits its Cartesian incidences. |
+| Undirected view | One arc | A prefix satisfied by outgoing edges needs no incoming provider. Switch providers at most once. |
+| Filtered or induced view | A hidden vertex with a loop | Request neither base row for that vertex. |
+| A* | An isolated source | At most one heuristic and priority evaluation per enqueue. A cheaper offer can reopen a vertex. |
+| Weighted point queries | Source equals goal, with a loop | Unobserved Dijkstra, uniform-cost, A*, Dial and 0–1 BFS skip the goal row. Observers still see a complete visit. |
+
+Keep the query shape fixed when shrinking. A resumable search needs the frontier for later queries,
+and recording all predecessors can require scanning the whole optimal level for zero-cost ties.
+
 ## Choose a runner
 
 | What do you want to check? | Command | What it does |

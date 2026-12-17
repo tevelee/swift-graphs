@@ -62,8 +62,9 @@
         ) -> ConnectedComponentsResult<Vertex> {
             var sets = DisjointSets(graph.vertices())
 
-            // Process all edges to build connected components
-            for vertex in graph.vertices() {
+            // Registration preserves listing order, even for a computed view.
+            for vertex in sets.vertices {
+                if graph.hasRunOut { break }
                 observation?.receive(.vertexDiscovered(vertex))
 
                 for edge in graph.outgoingEdges(of: vertex) {
