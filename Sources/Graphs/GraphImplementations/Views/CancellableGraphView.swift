@@ -46,8 +46,9 @@ public struct CancellableGraphView<Base: Graph>: Graph {
 extension Graph {
     /// Runs algorithms on this graph so that cancelling the current task stops them.
     ///
-    /// Algorithms are synchronous and do not check for cancellation themselves. The closure receives a view of the graph
-    /// whose vertices and edges run out once the task is cancelled, which makes any algorithm finish early.
+    /// The closure receives a graph view whose vertex and edge sequences end when the current task is cancelled.
+    /// When you build a graph product from that view, either factor can opt the entire product into cancellation.
+    /// This also applies to buffered rows, memoized views and searches started on the product.
     ///
     /// ```swift
     /// let ranking = Task {

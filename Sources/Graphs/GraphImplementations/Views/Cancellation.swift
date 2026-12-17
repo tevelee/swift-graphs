@@ -32,6 +32,13 @@ extension TaskCancellationProduct {
     @inlinable static var checksTaskCancellation: Bool {
         GraphCancellation(Left.self).enabled || GraphCancellation(Right.self).enabled
     }
+
+    /// The other factor may be the one that opted into cancellation.
+    @inlinable static func factorVertices<G: VertexListGraph>(_ graph: G) -> [G.VertexDescriptor] {
+        guard checksTaskCancellation else { return Array(graph.vertices()) }
+        guard !Task.isCancelled else { return [] }
+        return Array(CancellableGraphView(base: graph).vertices())
+    }
 }
 
 extension CartesianProductGraph: TaskCancellationProduct {}

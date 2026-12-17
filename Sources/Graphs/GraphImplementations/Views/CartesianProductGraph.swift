@@ -46,6 +46,7 @@ extension CartesianProductGraph: VertexListGraph where G: VertexListGraph, H: Ve
 
         /// An iterator that yields every vertex pair in factor order.
         public struct Iterator: IteratorProtocol {
+            @usableFromInline let cancellation = GraphCancellation(CartesianProductGraph.self)
             @usableFromInline var cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator
 
             @inlinable init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator) {
@@ -57,14 +58,14 @@ extension CartesianProductGraph: VertexListGraph where G: VertexListGraph, H: Ve
                 cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
             }
 
-            @inlinable public mutating func next() -> VertexDescriptor? { cursor.next() }
+            @inlinable public mutating func next() -> VertexDescriptor? { cancellation.hasRunOut ? nil : cursor.next() }
         }
     }
 
     /// Returns a sequence of all vertices in the Cartesian product.
     @inlinable
     public func vertices() -> Vertices {
-        Vertices(leftVertices: Array(left.vertices()), rightVertices: Array(right.vertices()))
+        Vertices(leftVertices: Self.factorVertices(left), rightVertices: Self.factorVertices(right))
     }
 
     /// The total number of vertices, equal to |V(G)| × |V(H)|.
@@ -110,6 +111,7 @@ extension CartesianProductGraph: IncidenceGraph {
 
         /// An iterator that first yields G-moves (keep v, advance u), then H-moves (keep u, advance v).
         public struct Iterator: IteratorProtocol {
+            @usableFromInline let cancellation = GraphCancellation(CartesianProductGraph.self)
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter: G.OutgoingEdges.Iterator
             @usableFromInline var rightIter: H.OutgoingEdges.Iterator
@@ -134,6 +136,7 @@ extension CartesianProductGraph: IncidenceGraph {
 
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
+                guard !cancellation.hasRunOut else { return nil }
                 if !inHPhase {
                     while let e = leftIter.next() {
                         if let d = left.destination(of: e) {
@@ -209,6 +212,7 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
 
         /// An iterator that first yields G-incoming edges, then H-incoming edges.
         public struct Iterator: IteratorProtocol {
+            @usableFromInline let cancellation = GraphCancellation(CartesianProductGraph.self)
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter: G.IncomingEdges.Iterator
             @usableFromInline var rightIter: H.IncomingEdges.Iterator
@@ -233,6 +237,7 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
 
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
+                guard !cancellation.hasRunOut else { return nil }
                 if !inHPhase {
                     while let e = leftIter.next() {
                         if let s = left.source(of: e) {

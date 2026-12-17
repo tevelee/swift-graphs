@@ -27,7 +27,7 @@ where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     ///   - right: The second factor graph (H)
     @inlinable
     public init(left: G, right: H) {
-        self.init(left: left, right: right, rightVertices: Array(right.vertices()))
+        self.init(left: left, right: right, rightVertices: Self.factorVertices(right))
     }
 
     @inlinable init(left: G, right: H, rightVertices: [H.VertexDescriptor]) {
@@ -54,6 +54,7 @@ extension LexicographicProductGraph: VertexListGraph where G: VertexListGraph {
 
         /// An iterator that yields every vertex pair in factor order.
         public struct Iterator: IteratorProtocol {
+            @usableFromInline let cancellation = GraphCancellation(LexicographicProductGraph.self)
             @usableFromInline var cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator
 
             @inlinable init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator) {
@@ -65,14 +66,14 @@ extension LexicographicProductGraph: VertexListGraph where G: VertexListGraph {
                 cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
             }
 
-            @inlinable public mutating func next() -> VertexDescriptor? { cursor.next() }
+            @inlinable public mutating func next() -> VertexDescriptor? { cancellation.hasRunOut ? nil : cursor.next() }
         }
     }
 
     /// Returns a sequence of all vertices in the lexicographic product.
     @inlinable
     public func vertices() -> Vertices {
-        Vertices(leftVertices: Array(left.vertices()), rightVertices: rightVertices)
+        Vertices(leftVertices: Self.factorVertices(left), rightVertices: rightVertices)
     }
 
     /// The total number of vertices, equal to |V(G)| × |V(H)|.
@@ -129,6 +130,7 @@ extension LexicographicProductGraph: IncidenceGraph {
 
         /// An iterator that yields lexicographic product edges in two phases: G-move fan-out, then H-move.
         public struct Iterator: IteratorProtocol {
+            @usableFromInline let cancellation = GraphCancellation(LexicographicProductGraph.self)
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter: G.OutgoingEdges.Iterator
             @usableFromInline var currentLeftDest: G.VertexDescriptor?
@@ -164,6 +166,7 @@ extension LexicographicProductGraph: IncidenceGraph {
 
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
+                guard !cancellation.hasRunOut else { return nil }
                 // Phase 1: for each G-edge, fan out to all H-vertices
                 if !inHPhase {
                     while true {
@@ -262,6 +265,7 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
 
         /// An iterator over incoming edges of a lexicographic product vertex.
         public struct Iterator: IteratorProtocol {
+            @usableFromInline let cancellation = GraphCancellation(LexicographicProductGraph.self)
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter: G.IncomingEdges.Iterator
             @usableFromInline var currentLeftSrc: G.VertexDescriptor?
@@ -296,6 +300,7 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
 
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
+                guard !cancellation.hasRunOut else { return nil }
                 if !inHPhase {
                     while true {
                         if currentLeftSrc == nil {

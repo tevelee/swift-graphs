@@ -68,3 +68,90 @@ struct ProductCancellationTests {
         }.value
     }
 }
+
+extension ProductCancellationTests {
+    enum Kind: CaseIterable, Sendable {
+        case cartesian, tensor, strong, lexicographic
+    }
+
+    /// Stop after the product has captured its vertices and started a row.
+    private static func interrupt<G: BidirectionalGraph & VertexListGraph & EdgeListGraph>(
+        _ product: G,
+        after prefix: Int
+    ) where G.VertexDescriptor == Vertex {
+        var vertices = product.vertices().makeIterator()
+        var edges = product.edges().makeIterator()
+        var outgoing = product.outgoingEdges(of: start).makeIterator()
+        var incoming = product.incomingEdges(of: .init(2, 2)).makeIterator()
+        #expect(vertices.next() != nil)
+        for _ in 0 ..< prefix {
+            #expect(edges.next() != nil)
+            #expect(outgoing.next() != nil)
+            #expect(incoming.next() != nil)
+        }
+        withUnsafeCurrentTask { $0?.cancel() }
+        #expect(vertices.next() == nil)
+        #expect(edges.next() == nil)
+        #expect(outgoing.next() == nil)
+        #expect(incoming.next() == nil)
+    }
+
+    private static func interrupt<L: BidirectionalGraph & VertexListGraph & EdgeListGraph, R: BidirectionalGraph & VertexListGraph & EdgeListGraph>(
+        _ kind: Kind,
+        left: L,
+        right: R
+    ) where L.VertexDescriptor == Int, R.VertexDescriptor == Int {
+        switch kind {
+            case .cartesian: interrupt(left.cartesianProduct(with: right), after: 1)
+            case .tensor: interrupt(left.tensorProduct(with: right), after: 2)
+            case .strong: interrupt(left.strongProduct(with: right), after: 4)
+            case .lexicographic: interrupt(left.lexicographicProduct(with: right), after: 1)
+        }
+    }
+
+    @Test(arguments: Kind.allCases, [true, false])
+    func bufferedRowsStopAtCancellation(_ kind: Kind, left: Bool) async {
+        await Task {
+            let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2)]).indexingIncomingEdges()
+            let finished = try? graph.withTaskCancellation { view in
+                if left {
+                    Self.interrupt(kind, left: view, right: graph)
+                } else {
+                    Self.interrupt(kind, left: graph, right: view)
+                }
+                return true
+            }
+            #expect(finished == nil)
+        }.value
+    }
+}
+
+extension ProductCancellationTests {
+    @Test(arguments: Kind.allCases, [true, false])
+    func cancellingDuringVertexCaptureStopsTheOrdinaryFactor(_ kind: Kind, left: Bool) async {
+        await Task {
+            let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 3)])
+            var reads = 0
+            let ordinary = graph.filtered(includeVertex: { _ in
+                reads += 1
+                if reads == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                return true
+            })
+            let completed = try? graph.withTaskCancellation { view in
+                switch (kind, left) {
+                    case (.cartesian, true): _ = view.cartesianProduct(with: ordinary).vertices()
+                    case (.cartesian, false): _ = ordinary.cartesianProduct(with: view).vertices()
+                    case (.tensor, true): _ = view.tensorProduct(with: ordinary).vertices()
+                    case (.tensor, false): _ = ordinary.tensorProduct(with: view).vertices()
+                    case (.strong, true): _ = view.strongProduct(with: ordinary).vertices()
+                    case (.strong, false): _ = ordinary.strongProduct(with: view).vertices()
+                    case (.lexicographic, true): _ = view.lexicographicProduct(with: ordinary).vertices()
+                    case (.lexicographic, false): _ = ordinary.lexicographicProduct(with: view).vertices()
+                }
+                return true
+            }
+            #expect(completed == nil)
+            #expect(reads == 2)
+        }.value
+    }
+}

@@ -50,6 +50,7 @@ extension StrongProductGraph: VertexListGraph where G: VertexListGraph, H: Verte
 
         /// An iterator that yields every vertex pair in factor order.
         public struct Iterator: IteratorProtocol {
+            @usableFromInline let cancellation = GraphCancellation(StrongProductGraph.self)
             @usableFromInline var cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator
 
             @inlinable init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator) {
@@ -61,14 +62,14 @@ extension StrongProductGraph: VertexListGraph where G: VertexListGraph, H: Verte
                 cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
             }
 
-            @inlinable public mutating func next() -> VertexDescriptor? { cursor.next() }
+            @inlinable public mutating func next() -> VertexDescriptor? { cancellation.hasRunOut ? nil : cursor.next() }
         }
     }
 
     /// Returns a sequence of all vertices in the strong product.
     @inlinable
     public func vertices() -> Vertices {
-        Vertices(leftVertices: Array(left.vertices()), rightVertices: Array(right.vertices()))
+        Vertices(leftVertices: Self.factorVertices(left), rightVertices: Self.factorVertices(right))
     }
 
     /// The total number of vertices, equal to |V(G)| × |V(H)|.
@@ -124,6 +125,7 @@ extension StrongProductGraph: IncidenceGraph {
 
         /// An iterator that yields strong product edges in three phases: Cartesian-G, Cartesian-H, then Tensor.
         public struct Iterator: IteratorProtocol {
+            @usableFromInline let cancellation = GraphCancellation(StrongProductGraph.self)
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter1: G.OutgoingEdges.Iterator
             @usableFromInline var rightIter1: H.OutgoingEdges.Iterator?
@@ -183,6 +185,7 @@ extension StrongProductGraph: IncidenceGraph {
             @inlinable
             @inline(__always)
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
+                guard !cancellation.hasRunOut else { return nil }
                 if phase == 0 {
                     while let e = leftIter1.next() {
                         if let d = left.destination(of: e) {
@@ -292,6 +295,7 @@ extension StrongProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
 
         /// An iterator over incoming edges of a strong product vertex.
         public struct Iterator: IteratorProtocol {
+            @usableFromInline let cancellation = GraphCancellation(StrongProductGraph.self)
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter1: G.IncomingEdges.Iterator
             @usableFromInline var rightIter1: H.IncomingEdges.Iterator?
@@ -350,6 +354,7 @@ extension StrongProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
             @inlinable
             @inline(__always)
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
+                guard !cancellation.hasRunOut else { return nil }
                 if phase == 0 {
                     while let e = leftIter1.next() {
                         if let s = left.source(of: e) {

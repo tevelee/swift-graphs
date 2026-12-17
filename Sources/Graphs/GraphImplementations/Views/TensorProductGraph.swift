@@ -45,6 +45,7 @@ extension TensorProductGraph: VertexListGraph where G: VertexListGraph, H: Verte
 
         /// An iterator that yields every vertex pair in factor order.
         public struct Iterator: IteratorProtocol {
+            @usableFromInline let cancellation = GraphCancellation(TensorProductGraph.self)
             @usableFromInline var cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator
 
             @inlinable init(cursor: ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.Iterator) {
@@ -56,14 +57,14 @@ extension TensorProductGraph: VertexListGraph where G: VertexListGraph, H: Verte
                 cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
             }
 
-            @inlinable public mutating func next() -> VertexDescriptor? { cursor.next() }
+            @inlinable public mutating func next() -> VertexDescriptor? { cancellation.hasRunOut ? nil : cursor.next() }
         }
     }
 
     /// Returns a sequence of all vertices in the tensor product.
     @inlinable
     public func vertices() -> Vertices {
-        Vertices(leftVertices: Array(left.vertices()), rightVertices: Array(right.vertices()))
+        Vertices(leftVertices: Self.factorVertices(left), rightVertices: Self.factorVertices(right))
     }
 
     /// The total number of vertices, equal to |V(G)| × |V(H)|.
@@ -105,6 +106,7 @@ extension TensorProductGraph: IncidenceGraph {
 
         /// An iterator that yields (u,v)→(u',v') for each pair of outgoing edges u→u' ∈ G and v→v' ∈ H.
         public struct Iterator: IteratorProtocol {
+            @usableFromInline let cancellation = GraphCancellation(TensorProductGraph.self)
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter: G.OutgoingEdges.Iterator
             @usableFromInline var currentLeftDest: G.VertexDescriptor?
@@ -140,6 +142,7 @@ extension TensorProductGraph: IncidenceGraph {
 
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
+                guard !cancellation.hasRunOut else { return nil }
                 while !rightRow.knownEmpty {
                     if currentLeftDest == nil {
                         guard let e = leftIter.next(), let gd = left.destination(of: e) else { return nil }
@@ -215,6 +218,7 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
 
         /// An iterator that yields (u'',v'')→(u,v) for each pair of incoming edges u''→u ∈ G and v''→v ∈ H.
         public struct Iterator: IteratorProtocol {
+            @usableFromInline let cancellation = GraphCancellation(TensorProductGraph.self)
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter: G.IncomingEdges.Iterator
             @usableFromInline var currentLeftSrc: G.VertexDescriptor?
@@ -250,6 +254,7 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
 
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
+                guard !cancellation.hasRunOut else { return nil }
                 while !rightRow.knownEmpty {
                     if currentLeftSrc == nil {
                         guard let e = leftIter.next(), let gs = left.source(of: e) else { return nil }
