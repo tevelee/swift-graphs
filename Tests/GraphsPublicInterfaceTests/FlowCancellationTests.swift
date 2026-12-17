@@ -96,42 +96,61 @@
             }.value
         }
 
-        @Test(arguments: [1, 2, 3, 5])
-        func minimumCostFlowStopsAtSearchAugmentationAndUpdateEvents(stop: Int) async {
-            await Task {
-                var events = 0
-                let result = try? Self.network().withTaskCancellation { graph in
-                    graph.minimumCostFlow(
-                        from: 0,
-                        to: 3,
-                        using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .uniform(1)).observing { _ in
-                            events += 1
-                            if events == stop { withUnsafeCurrentTask { $0?.cancel() } }
-                        }
-                    )
-                }
-                #expect(result == nil)
-                #expect(events == stop)
-            }.value
+        private static func minimumCost<G: IncidenceGraph<Int, SimpleEdge<Int>> & VertexListGraph & EdgeListGraph>(
+            in graph: G,
+            demand: Int?,
+            step: @escaping () -> Void
+        ) -> MinimumCostFlowResult<Int, SimpleEdge<Int>, Int> {
+            let one = CostDefinition<G, Int>.edge { _ in
+                step()
+                return 1
+            }
+            return graph.minimumCostFlow(
+                from: 0,
+                to: 3,
+                demand: demand,
+                using: .successiveShortestPaths(capacity: one, unitCost: one).observing { _ in step() }
+            )
         }
 
-        @Test func cancelledPreparationStopsReadingUnitCosts() async {
-            await Task {
-                var reads = 0
-                let result = try? Self.network().withTaskCancellation { graph in
-                    graph.minimumCostFlow(
-                        from: 0,
-                        to: 3,
-                        capacity: .uniform(1),
-                        unitCost: .edge { _ in
-                            reads += 1
-                            withUnsafeCurrentTask { $0?.cancel() }
-                            return 1
+        // Include both successful and unsatisfied demands. Finishing with too little
+        // capacity still gives a valid assignment, unlike a half-applied augmentation.
+        @Test(arguments: [nil, 0, 1, 2, 3] as [Int?])
+        func interruptedMinimumCostFlowDiscardsTheAssignment(demand: Int?) async {
+            var count = 0
+            let complete = Self.minimumCost(in: Self.network(), demand: demand) { count += 1 }
+            let expected = min(demand ?? 2, 2)
+            #expect(complete.flowValue == expected && complete.totalCost == 2 * expected)
+            #expect(complete.isFeasible == (demand != 3))
+            #expect(complete.edgeFlows.count == 5 && count > 0)
+
+            for stop in 0 ..< count {
+                await Task {
+                    var seen = 0
+                    let result = try? Self.network().withTaskCancellation { graph in
+                        let flow = Self.minimumCost(in: graph, demand: demand) {
+                            seen += 1
+                            if seen == stop + 1 { withUnsafeCurrentTask { $0?.cancel() } }
                         }
-                    )
+                        #expect(flow.edgeFlows.isEmpty && flow.flowValue == 0 && flow.totalCost == 0, "cancelled at callback \(stop + 1)")
+                        #expect(!flow.isFeasible)
+                        return flow.flowValue
+                    }
+                    #expect(result == nil && seen == stop + 1)
+                }.value
+            }
+        }
+
+        @Test func minimumCostFlowRequiresOptInForCancellation() async {
+            await Task {
+                let graph = Self.network()
+                _ = try? graph.withTaskCancellation { view in
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    let interrupted = view.minimumCostFlow(from: 0, to: 0, capacity: .uniform(1), unitCost: .uniform(1))
+                    #expect(!interrupted.isFeasible && interrupted.edgeFlows.isEmpty)
                 }
-                #expect(result == nil)
-                #expect(reads == 1)
+                let complete = Self.minimumCost(in: graph, demand: nil) {}
+                #expect(complete.isFeasible && complete.flowValue == 2 && complete.totalCost == 4)
             }.value
         }
 

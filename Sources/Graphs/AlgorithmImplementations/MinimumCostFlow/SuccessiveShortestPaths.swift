@@ -171,7 +171,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> MinimumCostFlowResult<Vertex, Edge, Value> {
             guard source != sink else {
-                let feasible = demand.map { $0 <= .zero } ?? true
+                let feasible = !graph.hasRunOut && (demand.map { $0 <= .zero } ?? true)
                 return MinimumCostFlowResult(flowValue: .zero, totalCost: .zero, edgeFlows: [:], isFeasible: feasible)
             }
 
@@ -211,6 +211,11 @@
                 observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow, totalCost: totalCost)))
             }
 
+            // Cancellation can split an augmentation between two edge updates.
+            // Only a finished search can report a flow, even for an unmet demand.
+            guard !cancellation.hasRunOut else {
+                return .init(flowValue: .zero, totalCost: .zero, edgeFlows: [:], isFeasible: false)
+            }
             return MinimumCostFlowResult(
                 flowValue: totalFlow,
                 totalCost: totalCost,
