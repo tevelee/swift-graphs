@@ -92,7 +92,8 @@ comments can change across versions. A missing frontend counter appears as
 `null`. The cost of specialization alone cannot be inferred from elapsed time.
 
 The manual [Client compilation workflow](../.github/workflows/client-compilation.yml)
-compares a supplied tag with the selected revision on one runner. The artifact
+compares a stable version tag from the selected revision's history with
+that revision on one runner. The artifact
 contains the commit IDs and four reports for ordinary and generic clients with
 default and full traits. Start with the two later edits and check for library
 rebuilds before investigating differences.
