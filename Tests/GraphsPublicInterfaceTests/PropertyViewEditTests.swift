@@ -29,7 +29,7 @@ struct PropertyViewEditTests {
         let vertices = [initial.addVertex(), initial.addVertex()]
 
         func check(_ graph: View, _ model: [Edge: (Int, Int)], remaining: Int) throws {
-            try #require(Set(graph.edges()) == Set(model.keys))
+            #expect(Set(graph.edges()) == Set(model.keys))
             #expect(graph.edgeCount == model.count)
             #expect(Set(graph.vertices()) == Set(vertices))
             for i in vertices.indices {
