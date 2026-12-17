@@ -120,8 +120,8 @@
                 if let previous = distances[i][j], previous <= candidate { return }
                 distances[i][j] = candidate
                 predecessors[i][vertices[j]] = edge()
-                if candidate.wraps == 0 {
-                    observation?.receive(.distanceUpdated(.init(source: vertices[i], destination: vertices[j], distance: candidate.cost)))
+                if candidate.wraps == 0, let observation, !cancellation.hasRunOut {
+                    observation.receive(.distanceUpdated(.init(source: vertices[i], destination: vertices[j], distance: candidate.cost)))
                 }
             }
 
@@ -147,8 +147,8 @@
                 for i in vertices.indices {
                     guard !cancellation.hasRunOut else { return .empty }
                     guard let prefix = distances[i][k] else { continue }
+                    // Each row polls once. An observed update also checks before calling the observer.
                     for j in vertices.indices {
-                        guard !cancellation.hasRunOut else { return .empty }
                         guard let suffix = distances[k][j] else { continue }
                         improve(i, j, prefix + suffix, via: predecessors[k][vertices[j], default: nil])
                     }

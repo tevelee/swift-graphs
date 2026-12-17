@@ -12,25 +12,26 @@ struct AllPairsCompletionTests {
             in graph: G,
             step: @escaping () -> Void
         ) -> AllPairsShortestPaths<Int, SimpleEdge<Int>, Int> {
+            let weight = CostDefinition<G, Int>.edge { edge in
+                if method == .floydWarshall { step() }
+                return edge.source == 0 && edge.destination > 1 ? 9 : 1
+            }
             switch method {
                 case .floydWarshall:
-                    let weight = CostDefinition<G, Int>.edge { edge in
-                        step()
-                        return edge.source == 0 && edge.destination == 2 ? 9 : 1
-                    }
                     return graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight).observing { _ in step() })
                 case .johnson:
-                    let weight = CostDefinition<G, Int>.edge { edge in edge.source == 0 && edge.destination == 2 ? 9 : 1 }
                     return graph.shortestPathsForAllPairs(using: .johnson(weight: weight).observing { _ in step() })
             }
         }
 
         @Test(arguments: Method.allCases)
         func cancellationDiscardsEveryRowAndStopsCallbacks(_ method: Method) async {
-            let graph = InlineGraph(edges: [(0, 1), (1, 2), (0, 2)])
+            // Going through 1 improves two destinations in the same Floyd–Warshall row.
+            let graph = InlineGraph(edges: [(0, 1), (1, 2), (0, 2), (1, 3), (0, 3)])
             var count = 0
             let complete = Self.run(method, in: graph) { count += 1 }
             #expect(complete.distance(from: 0, to: 2) == .finite(2))
+            #expect(complete.distance(from: 0, to: 3) == .finite(2))
             #expect(complete.distance(from: 2, to: 0) == .infinite)
             #expect(count > 0)
 
