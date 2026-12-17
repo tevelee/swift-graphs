@@ -2284,6 +2284,11 @@ out once the task is cancelled. The function then throws instead of returning an
 original graph with `costFromBase`, as with other views. Return finished results from the closure, not lazy sequences that
 read the view later.
 
+When a search, reachability query, unweighted distance calculation or incidence snapshot takes several roots,
+cancellation also stops reading the root sequence. This matters when computing the next root takes work.
+An in-progress call to `next()` can finish. If you supply a distance map with `storingIn: &distances`,
+writes made before cancellation remain in the map. Start a new query with an empty map.
+
 ## Algorithm Selection Guide
 
 ### By Problem Type
