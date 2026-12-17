@@ -56,10 +56,12 @@
                 await Task {
                     var steps = 0
                     let result = try? Self.jobs().withTaskCancellation { graph in
-                        Self.run(method, in: graph) {
+                        let count = Self.run(method, in: graph) {
                             steps += 1
                             if steps == stop + 1 { withUnsafeCurrentTask { $0?.cancel() } }
                         }
+                        #expect(count == 0)
+                        return count
                     }
                     #expect(result == nil)
                     #expect(steps == stop + 1, "cancelled at callback \(stop + 1)")

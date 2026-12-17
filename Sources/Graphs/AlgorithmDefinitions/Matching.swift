@@ -150,6 +150,8 @@ extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
     }
 
     /// Finds a maximum matching and replaces the partner of every graph vertex.
+    /// Inside ``Graph/withTaskCancellation(_:)``, use the count and map only after the scope succeeds.
+    /// Cancellation can interrupt a pair of writes. Earlier writes remain visible.
     @inlinable
     public func maximumMatching(
         storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>,
@@ -207,6 +209,6 @@ extension MatchingAlgorithm {
             guard !cancellation.hasRunOut else { break }
             partners[vertex] = result.partner(of: vertex)
         }
-        return result.matchingSize
+        return cancellation.hasRunOut ? 0 : result.matchingSize
     }
 }

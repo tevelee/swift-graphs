@@ -142,7 +142,7 @@
                     if search.augment(from: root, partners: &partners, observation: observation) { size += 1 }
                 }
             }
-            return (size, search.left, search.matchedEdges)
+            return (search.cancellation.hasRunOut ? 0 : size, search.left, search.matchedEdges)
         }
 
         private struct Search {
