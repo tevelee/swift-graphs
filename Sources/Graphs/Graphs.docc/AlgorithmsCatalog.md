@@ -1056,6 +1056,13 @@ let maxFlow = graph.maximumFlow(
 - Need better performance
 - Bipartite matching
 
+While building each level graph, Dinic emits `edgeExamined` for every residual
+arc it checks, including arcs with zero capacity. `pathAugmentationStarted`
+lists the original edge descriptors from source to sink. A backward step
+keeps the original descriptor because it undoes flow on that edge.
+`flowUpdated` reports the amount pushed, working back from the sink.
+`edgeBlocked` follows an update that uses the last of that arc’s capacity.
+
 ## Minimum Cost Flow
 
 Uses the **Optimization** trait.

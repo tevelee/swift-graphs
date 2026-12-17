@@ -20,9 +20,9 @@
 
         /// Details about an edge examination in the residual graph.
         public struct EdgeExamination {
-            /// The edge being examined.
+            /// The original edge, even when examining its backward residual arc.
             public let edge: Edge
-            /// The edge's residual capacity at examination time.
+            /// The capacity of the examined residual arc, which can be zero.
             public let residualCapacity: Flow
 
             /// Creates edge-examination details.
@@ -35,7 +35,7 @@
 
         /// Details about an augmenting path before flow is pushed through it.
         public struct PathAugmentation {
-            /// The edges in the augmenting path.
+            /// Original edge descriptors in source-to-sink order, including for backward arcs.
             public let edges: [Edge]
             /// The flow to push through the path.
             public let flow: Flow
@@ -80,7 +80,7 @@
 
         /// An event emitted synchronously while Dinic's algorithm advances.
         public enum Event {
-            /// A residual edge was examined.
+            /// A residual arc was examined while building the level graph.
             case edgeExamined(EdgeExamination)
             /// Flow augmentation along a path started.
             case pathAugmentationStarted(PathAugmentation)
@@ -92,7 +92,7 @@
             case blockingFlowSearchStarted
             /// A vertex was assigned to a level graph layer.
             case levelAssigned(LevelAssignment)
-            /// An edge became blocked.
+            /// The preceding flow update exhausted the traversed residual arc.
             case edgeBlocked(Edge)
         }
 
@@ -207,6 +207,10 @@
                     if vertex == network.sink { break }
                     for arc in network.outgoing[vertex] {
                         guard !cancellation.hasRunOut else { break }
+                        if let observation {
+                            observation.receive(.edgeExamined(.init(edge: network.originals[arc / 2], residualCapacity: network.capacity[arc])))
+                            guard !cancellation.hasRunOut else { break }
+                        }
                         guard network.capacity[arc] > .zero else { continue }
                         let next = network.destination[arc]
                         guard levels[next] == -1 else { continue }
@@ -244,10 +248,17 @@
                         }
                     }
                     guard let pushed = path.lazy.map({ network.capacity[$0] }).min() else { return .zero }
+                    observation?.receive(.pathAugmentationStarted(.init(edges: path.map { network.originals[$0 / 2] }, flow: pushed)))
                     for arc in path.reversed() {
                         guard !cancellation.hasRunOut else { return .zero }
                         network.push(pushed, through: arc)
-                        observation?.receive(.flowUpdated(.init(edge: network.originals[arc / 2], flow: pushed)))
+                        if let observation {
+                            let edge = network.originals[arc / 2]
+                            observation.receive(.flowUpdated(.init(edge: edge, flow: pushed)))
+                            if !cancellation.hasRunOut && network.capacity[arc] == .zero {
+                                observation.receive(.edgeBlocked(edge))
+                            }
+                        }
                     }
                     return pushed
                 }
