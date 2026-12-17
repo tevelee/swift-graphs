@@ -1,61 +1,62 @@
-#!/usr/bin/env python3
-"""Check observed strategies against the public protocols in the current SwiftPM build."""
+#!/bin/bash
+# Compile observer clients against the public protocols in the current SwiftPM build.
+set -euo pipefail
+work=$(mktemp -d)
+trap 'rm -r "$work"' EXIT
+target=$(swiftc -print-target-info | awk -F '"' '/"triple":/ { print $4 }')
+extract=(swift-symbolgraph-extract)
+if [[ $(uname -s) == Darwin ]]; then
+    # A standalone extractor in PATH can belong to another Xcode.
+    extract=(xcrun swift-symbolgraph-extract -sdk "$(xcrun --show-sdk-path)")
+fi
+"${extract[@]}" -module-name Graphs -target "$target" -I .build/debug/Modules \
+    -minimum-access-level public -skip-synthesized-members -output-dir "$work"
 
-import json
-import re
-import subprocess
-import sys
-import tempfile
-from pathlib import Path
+swift - "$work/Graphs.symbols.json" > "$work/Client.swift" <<'SWIFT'
+import Foundation
 
+struct SymbolGraph: Decodable {
+    struct Symbol: Decodable {
+        struct Kind: Decodable { let identifier: String }
+        struct Fragment: Decodable { let spelling: String }
+        let kind: Kind
+        let pathComponents: [String]
+        let declarationFragments: [Fragment]?
+    }
+    let symbols: [Symbol]
+}
 
-def protocols():
-    # Use the same toolchain for the symbol graph and the client. On macOS a
-    # standalone swift-symbolgraph-extract in PATH can belong to another Xcode.
-    tool = ["swift-symbolgraph-extract"]
-    if sys.platform == "darwin":
-        sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
-        tool = ["xcrun", *tool, "-sdk", sdk]
-    target = json.loads(subprocess.check_output(["swiftc", "-print-target-info"]))["target"]["triple"]
-    with tempfile.TemporaryDirectory() as output:
-        subprocess.run([*tool, "-module-name", "Graphs", "-target", target, "-I", ".build/debug/Modules",
-                        "-minimum-access-level", "public", "-skip-synthesized-members",
-                        "-output-dir", output], check=True)
-        graph = json.loads((Path(output) / "Graphs.symbols.json").read_text())
+let data = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
+let graph = try JSONDecoder().decode(SymbolGraph.self, from: data)
+print("import Graphs")
+for symbol in graph.symbols where symbol.kind.identifier == "swift.protocol" {
+    let name = symbol.pathComponents.joined(separator: ".")
+    guard name.hasSuffix("Algorithm") else { continue }
+    guard let fragments = symbol.declarationFragments else { fatalError("Missing declaration for \(name)") }
+    let declaration = fragments.map(\.spelling).joined()
+    var target = name
+    if let start = declaration.firstIndex(of: "<"), let end = declaration.firstIndex(of: ">") {
+        let parameters = declaration[declaration.index(after: start)..<end].split(separator: ",")
+        let arguments = parameters.map { "A." + $0.trimmingCharacters(in: .whitespaces) }
+        target += "<" + arguments.joined(separator: ", ") + ">"
+    }
 
-    for symbol in graph["symbols"]:
-        if symbol["kind"]["identifier"] != "swift.protocol":
-            continue
-        name, = symbol["pathComponents"]
-        if name.endswith("Algorithm"):
-            declaration = "".join(part["spelling"] for part in symbol["declarationFragments"])
-            primary = re.search(r"<([^>]+)>", declaration)
-            yield name, primary[1].split(", ") if primary else []
-
-
-def client(name, primary):
-    base = name
-    condition = ""
-    if name == "AllPathsAlgorithm":
-        # Ordinary client sequences are valid. Only event-producing sequences
-        # can receive a handler through the enclosing strategy.
+    var base = name
+    var condition = ""
+    if name == "AllPathsAlgorithm" {
+        // Ordinary sequences are valid. Only an event-producing sequence can
+        // receive a handler through the enclosing strategy.
         base += " & AlgorithmObserving"
         condition = " where A.PathSequence: AlgorithmObservationSequence, A.PathSequence.Event == A.Event"
-    target = name
-    if primary:
-        target += "<" + ", ".join(f"A.{parameter}" for parameter in primary) + ">"
-    return f"""
-func preserve{name}<A: {base}>(_ algorithm: A){condition} {{
-    func use<B: {target} & AlgorithmObserving>(_ observed: B) where B.Event == A.Event {{}}
-    use(algorithm.observing {{ _ in }})
-}}
-"""
-
-
-families = sorted(protocols())
-if not families:
-    sys.exit("No public strategy protocols found in Graphs")
-source = "import Graphs\n" + "".join(client(*family) for family in families)
-subprocess.run(["swiftc", "-typecheck", "-warnings-as-errors", "-I", ".build/debug/Modules", "-"],
-               input=source, text=True, check=True)
-print(f"Verified observer substitution for {len(families)} public strategy protocols.")
+    }
+    print("""
+    func preserve\(name)<A: \(base)>(_ algorithm: A)\(condition) {
+        func use<B: \(target) & AlgorithmObserving>(_ observed: B) where B.Event == A.Event {}
+        use(algorithm.observing { _ in })
+    }
+    """)
+}
+SWIFT
+count=$(grep -c '^func preserve' "$work/Client.swift") || { echo "No public strategy protocols found" >&2; exit 1; }
+swiftc -typecheck -warnings-as-errors -I .build/debug/Modules "$work/Client.swift"
+echo "Verified observer substitution for $count public strategy protocols."
