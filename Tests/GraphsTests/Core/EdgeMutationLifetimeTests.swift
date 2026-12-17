@@ -24,6 +24,19 @@ struct EdgeMutationLifetimeTests {
         #expect(fallbackEvaluations == 1)
     }
 
+    @Test func orderedIncidencesMatchFilteringAtEveryPrefix() {
+        var storage = OrderedEdgeStorage<Int>()
+        for count in 0 ... 33 {
+            for vertex in 0 ... 4 {
+                let outgoing = storage.edges().filter { storage.endpoints(of: $0)?.source == vertex }
+                let incoming = storage.edges().filter { storage.endpoints(of: $0)?.destination == vertex }
+                #expect(storage.outgoingEdges(of: vertex) == outgoing)
+                #expect(storage.incomingEdges(of: vertex) == incoming)
+            }
+            _ = storage.addEdge(from: count % 4, to: count < 17 ? 0 : count % 3)
+        }
+    }
+
     @Test func orderedIncidencesKeepInsertionOrderAfterRemoval() {
         var storage = OrderedEdgeStorage<Int>()
         let first = storage.addEdge(from: 1, to: 2)

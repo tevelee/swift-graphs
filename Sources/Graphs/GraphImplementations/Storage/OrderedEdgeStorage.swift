@@ -54,12 +54,33 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     /// - Returns: A set of edges originating from the vertex
     @inlinable
     public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
+        incidences { $0.source == vertex }
+    }
+
+    // Most endpoints do not match in a sparse graph. Check four at a time
+    // to amortize loop overhead and read keys only for matching endpoints.
+    @inlinable
+    @inline(__always)
+    internal func incidences(where matches: ((source: Vertex, destination: Vertex)) -> Bool) -> OrderedSet<Edge> {
         let values = _edges.values
-        var matches: OrderedSet<Edge> = []
-        for i in values.indices where values[i].source == vertex {
-            matches.append(_edges.keys[i])
+        var result: OrderedSet<Edge> = []
+        var i = 0
+        while i <= values.count - 4 {
+            var mask = matches(values[i]) ? 1 : 0
+            if matches(values[i + 1]) { mask |= 2 }
+            if matches(values[i + 2]) { mask |= 4 }
+            if matches(values[i + 3]) { mask |= 8 }
+            // Consume the lowest match first to preserve insertion order.
+            while mask != 0 {
+                result.append(_edges.keys[i + mask.trailingZeroBitCount])
+                mask &= mask - 1
+            }
+            i += 4
         }
-        return matches
+        for j in i ..< values.count where matches(values[j]) {
+            result.append(_edges.keys[j])
+        }
+        return result
     }
 
     /// Returns the out-degree of a vertex.
@@ -79,12 +100,7 @@ public struct OrderedEdgeStorage<Vertex: Hashable>: EdgeStorage {
     /// - Returns: A set of edges terminating at the vertex
     @inlinable
     public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-        let values = _edges.values
-        var matches: OrderedSet<Edge> = []
-        for i in values.indices where values[i].destination == vertex {
-            matches.append(_edges.keys[i])
-        }
-        return matches
+        incidences { $0.destination == vertex }
     }
 
     /// Returns the in-degree of a vertex.
