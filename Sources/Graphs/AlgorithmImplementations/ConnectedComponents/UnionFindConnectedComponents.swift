@@ -60,14 +60,16 @@
         public func connectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> ConnectedComponentsResult<Vertex> {
+            let cancellation = GraphCancellation(Graph.self)
             var sets = DisjointSets(graph.vertices())
 
             // Registration preserves listing order, even for a computed view.
             for vertex in sets.vertices {
-                if graph.hasRunOut { break }
+                if cancellation.hasRunOut { break }
                 observation?.receive(.vertexDiscovered(vertex))
 
                 for edge in graph.outgoingEdges(of: vertex) {
+                    if cancellation.hasRunOut { break }
                     observation?.receive(.edgeExamined(edge))
 
                     guard let destination = graph.destination(of: edge) else { continue }
@@ -75,8 +77,11 @@
                 }
             }
 
+            // A partial scan can still show connected vertices as separate sets.
+            guard !cancellation.hasRunOut else { return ConnectedComponentsResult(components: []) }
             let result = sets.groupedVertices()
             for component in result {
+                if cancellation.hasRunOut { break }
                 observation?.receive(.componentFinished(component))
             }
 
