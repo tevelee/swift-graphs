@@ -1,5 +1,14 @@
 import OrderedCollections
 
+// Function references avoid capturing isolated conformances in sendable storage.
+@Sendable
+private func equalIncidences<G, E: Equatable>(_: G, _ a: E, _ b: E) -> Bool { a == b }
+
+@Sendable
+private func sameLink<G: UndirectedIncidenceGraph>(_ graph: G, _ a: G.EdgeDescriptor, _ b: G.EdgeDescriptor) -> Bool {
+    graph.edgeIdentity(of: a) == graph.edgeIdentity(of: b)
+}
+
 /// Minimum-weight links spanning every covered component, including isolates.
 ///
 /// The forest retains the base graph and its descriptors. Use `edges()` for
@@ -19,6 +28,28 @@ where Base.VertexDescriptor: Hashable {
     public let totalWeight: Weight
     private let selected: [EdgeDescriptor]
     private let rows: OrderedDictionary<VertexDescriptor, Row>
+
+    // A forest contains at most one incidence for each ordered pair. Keep the
+    // selected descriptor so endpoint checks never scan a high-degree row.
+    @usableFromInline let incidences: [Pair<VertexDescriptor, VertexDescriptor>: EdgeDescriptor]
+    @usableFromInline typealias Matches = @Sendable (Base, EdgeDescriptor, EdgeDescriptor) -> Bool
+    @usableFromInline let matches: Matches?
+
+    // Resolve the available identity once. Store a function without capturing
+    // the graph or placing an Equatable requirement on custom strategies.
+    private static func comparison(for graph: Base) -> Matches? {
+        func equality<E: Equatable>(_: E.Type) -> Matches? {
+            let compare: @Sendable (Base, E, E) -> Bool = equalIncidences
+            return compare as? Matches
+        }
+        func identity<G: UndirectedIncidenceGraph>(_: G) -> Matches? {
+            let compare: @Sendable (G, G.EdgeDescriptor, G.EdgeDescriptor) -> Bool = sameLink
+            return compare as? Matches
+        }
+        if let type = EdgeDescriptor.self as? any Equatable.Type { return equality(type) }
+        if let undirected = graph as? any UndirectedIncidenceGraph { return identity(undirected) }
+        return nil
+    }
 
     /// Creates a forest from a strategy's selected links and covered vertices.
     ///
@@ -52,12 +83,18 @@ where Base.VertexDescriptor: Hashable {
         var rows: OrderedDictionary<VertexDescriptor, Row> = [:]
         rows.reserveCapacity(vertices.underestimatedCount)
         for vertex in vertices { rows[vertex] = ([], []) }
-        for edge in graph.membershipDescriptors(for: edges) {
+        var incidences: [Pair<VertexDescriptor, VertexDescriptor>: EdgeDescriptor] = [:]
+        let members = graph.membershipDescriptors(for: edges)
+        incidences.reserveCapacity(members.count)
+        for edge in members {
             guard let source = graph.source(of: edge), let destination = graph.destination(of: edge) else { continue }
+            incidences[Pair(source, destination)] = edge
             rows[source]?.outgoing.append(edge)
             rows[destination]?.incoming.append(edge)
         }
         self.rows = rows
+        self.incidences = incidences
+        matches = Self.comparison(for: graph)
     }
 
     /// Covered vertices in strategy order.
@@ -75,11 +112,25 @@ where Base.VertexDescriptor: Hashable {
     /// Whether this vertex is covered, including a possible singleton.
     public func contains(vertex: VertexDescriptor) -> Bool { rows[vertex] != nil }
 
-    /// Original source of a selected incidence.
-    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
+    /// Returns the selected incidence in this direction in expected O(1) time.
+    @inlinable public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        incidences[Pair(source, destination)]
+    }
 
-    /// Original destination of a selected incidence.
-    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { base.destination(of: edge) }
+    @inlinable func endpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
+        guard let source = base.source(of: edge), let destination = base.destination(of: edge),
+            let selected = self.edge(from: source, to: destination),
+            matches?(base, selected, edge) != false
+        else { return nil }
+        return (source, destination)
+    }
+
+    /// The source of a retained incidence. For directed descriptors without
+    /// equality, membership can only be checked by the ordered endpoints.
+    @inlinable public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { endpoints(of: edge)?.source }
+
+    /// The destination of a retained incidence, using the same membership check as the source.
+    @inlinable public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { endpoints(of: edge)?.destination }
 
     /// Selected incidences leaving this vertex.
     public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] { rows[vertex]?.outgoing ?? [] }
@@ -99,9 +150,8 @@ where Base.VertexDescriptor: Hashable {
     }
 
     /// Whether this incidence belongs to the forest. Either direction of a symmetric link matches.
-    public func contains(edge: EdgeDescriptor) -> Bool where EdgeDescriptor: Equatable {
-        guard let source = base.source(of: edge) else { return false }
-        return outgoingEdges(of: source).contains(edge)
+    @inlinable public func contains(edge: EdgeDescriptor) -> Bool where EdgeDescriptor: Equatable {
+        endpoints(of: edge) != nil
     }
 }
 
@@ -113,7 +163,7 @@ public struct MinimumSpanningTree<Base: IncidenceGraph, Weight: AdditiveArithmet
 where Base.VertexDescriptor: Hashable {
     public typealias VertexDescriptor = Base.VertexDescriptor
     public typealias EdgeDescriptor = Base.EdgeDescriptor
-    private let forest: MinimumSpanningForest<Base, Weight>
+    @usableFromInline let forest: MinimumSpanningForest<Base, Weight>
 
     /// Creates a tree from a strategy's selected links and covered vertices.
     ///
@@ -152,13 +202,18 @@ where Base.VertexDescriptor: Hashable {
     public func contains(vertex: VertexDescriptor) -> Bool { forest.contains(vertex: vertex) }
 
     /// Whether the incidence belongs to the tree.
-    public func contains(edge: EdgeDescriptor) -> Bool where EdgeDescriptor: Equatable { forest.contains(edge: edge) }
+    @inlinable public func contains(edge: EdgeDescriptor) -> Bool where EdgeDescriptor: Equatable { forest.contains(edge: edge) }
+
+    /// Returns the selected incidence in this direction in expected O(1) time.
+    @inlinable public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        forest.edge(from: source, to: destination)
+    }
 
     /// Original source of a selected incidence.
-    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { forest.source(of: edge) }
+    @inlinable public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { forest.source(of: edge) }
 
     /// Original destination of a selected incidence.
-    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { forest.destination(of: edge) }
+    @inlinable public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { forest.destination(of: edge) }
 
     /// Selected incidences leaving this vertex.
     public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] { forest.outgoingEdges(of: vertex) }
