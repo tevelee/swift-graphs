@@ -1,14 +1,16 @@
-// Only the metatype crosses isolation in the reader, never a graph instance.
-#if compiler(>=6.2)
-    typealias EndpointGraph = IncidenceGraph & SendableMetatype
-#else
-    typealias EndpointGraph = IncidenceGraph
-#endif
-
 // A selection must validate both endpoints before returning either one.
 // Asking a previous selection for them separately doubles the work at each layer.
-protocol SelectedEndpoints: EndpointGraph {
+protocol SelectedEndpoints: IncidenceGraph {
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)?
+}
+
+// A free function needs no capture of the graph or its metatype.
+@Sendable
+private func readEndpoints<G: SelectedEndpoints>(
+    _ graph: G,
+    _ edge: G.EdgeDescriptor
+) -> (source: G.VertexDescriptor, destination: G.VertexDescriptor)? {
+    graph.visibleEndpoints(of: edge)
 }
 
 // Check the base type once at construction. Ordinary graphs keep the direct,
@@ -24,7 +26,7 @@ struct EndpointSelection<Base: IncidenceGraph>: Sendable {
     init() {
         // Open the metatype once. The reader captures no graph or query state.
         func reader<G: SelectedEndpoints>(for _: G.Type) -> Reader? {
-            let read: EndpointSelection<G>.Reader = { graph, edge in graph.visibleEndpoints(of: edge) }
+            let read: EndpointSelection<G>.Reader = readEndpoints
             return read as? Reader
         }
         if let nested = Base.self as? any SelectedEndpoints.Type {
