@@ -79,53 +79,56 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> [Graph.VertexDescriptor] {
             let cancellation = GraphCancellation(Graph.self)
-            let vertices = Array(graph.vertices())
-            var neighbors: [Graph.VertexDescriptor: OrderedSet<Graph.VertexDescriptor>] = [:]
+            let vertices = OrderedSet(graph.vertices())
+            var neighbors: [[Int]] = []
+            neighbors.reserveCapacity(vertices.count)
             for vertex in vertices {
                 guard !cancellation.hasRunOut else { return [] }
-                var adjacent = graph.weakNeighbors(of: vertex)
-                adjacent.remove(vertex)
-                neighbors[vertex] = adjacent
+                // Preserve first encounter order for equal degrees. Both BFS passes
+                // can then use positions without hashing descriptors in the sort.
+                neighbors.append(
+                    graph.weakNeighbors(of: vertex).compactMap {
+                        $0 == vertex ? nil : vertices.firstIndex(of: $0)
+                    }
+                )
             }
 
-            var visited = SparsePropertyMap<Graph.VertexDescriptor, Int>()
+            var visited = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
             var ordering: [Graph.VertexDescriptor] = []
-            for root in vertices {
+            for root in vertices.indices {
                 while visited[root] == nil {
                     guard !cancellation.hasRunOut else { return [] }
-                    var found = SparsePropertyMap<Graph.VertexDescriptor, Int>()
+                    var found = SparsePropertyMap<Int, Int>()
                     var start = root
                     breadthFirstDistances(
                         fromAnyOf: CollectionOfOne(root),
                         storingIn: &found,
-                        entries: { neighbors[$0, default: []] },
+                        entries: { neighbors[$0] },
                         project: { $0 },
                         cancellation: cancellation,
                         allowingStep: { _, next in visited[next] == nil },
                         onExamination: { vertex in
-                            if neighbors[vertex, default: []].count < neighbors[start, default: []].count { start = vertex }
+                            if neighbors[vertex].count < neighbors[start].count { start = vertex }
                         }
                     )
 
                     guard !cancellation.hasRunOut else { return [] }
-                    observation?.receive(.componentStarted(start))
+                    observation?.receive(.componentStarted(vertices[start]))
                     breadthFirstDistances(
                         fromAnyOf: CollectionOfOne(start),
                         storingIn: &visited,
                         entries: { vertex in
-                            neighbors[vertex, default: []].sorted {
-                                neighbors[$0, default: []].count < neighbors[$1, default: []].count
-                            }
+                            neighbors[vertex].sorted { neighbors[$0].count < neighbors[$1].count }
                         },
                         project: { $0 },
                         cancellation: cancellation,
                         onDiscovery: { vertex, _ in
-                            observation?.receive(.vertexEnqueued(vertex: vertex, degree: neighbors[vertex, default: []].count))
+                            observation?.receive(.vertexEnqueued(vertex: vertices[vertex], degree: neighbors[vertex].count))
                         },
                         onExamination: { vertex in
-                            ordering.append(vertex)
-                            observation?.receive(.vertexExamined(vertex))
-                            observation?.receive(.vertexDequeued(vertex))
+                            ordering.append(vertices[vertex])
+                            observation?.receive(.vertexExamined(vertices[vertex]))
+                            observation?.receive(.vertexDequeued(vertices[vertex]))
                         }
                     )
                 }
