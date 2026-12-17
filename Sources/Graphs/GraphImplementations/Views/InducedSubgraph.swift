@@ -19,10 +19,12 @@ where Base.VertexDescriptor: Hashable {
     /// The graph on which the selection was made. Resolve crossing edges here.
     public let base: Base
     private let selected: OrderedSet<VertexDescriptor>
+    private let isNested: Bool
 
     internal init(base: Base, selected: OrderedSet<VertexDescriptor>) {
         self.base = base
         self.selected = selected
+        isNested = base is any SelectedEndpoints
     }
 
     private var view: FilteredGraphView<Base> {
@@ -46,11 +48,28 @@ where Base.VertexDescriptor: Hashable {
     /// Counts retained outgoing incidences by scanning the base row.
     public func outDegree(of vertex: VertexDescriptor) -> Int { view.outDegree(of: vertex) }
 
+    /// Resolve both endpoints together. Asking the previous selection for
+    /// source and destination separately doubles its work at every level.
+    fileprivate func endpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
+        guard isNested, let nested = base as? any SelectedEndpoints else {
+            guard let source = base.source(of: edge), selected.contains(source),
+                let destination = base.destination(of: edge), selected.contains(destination)
+            else { return nil }
+            return (source, destination)
+        }
+        func resolve<G: SelectedEndpoints>(_ graph: G) -> (VertexDescriptor, VertexDescriptor)? {
+            guard let descriptor = edge as? G.EdgeDescriptor else { return nil }
+            return graph.endpoints(of: descriptor) as? (VertexDescriptor, VertexDescriptor)
+        }
+        guard let (source, destination) = resolve(nested), selected.contains(source), selected.contains(destination) else { return nil }
+        return (source, destination)
+    }
+
     /// The source of a retained edge, or nil if either endpoint is outside.
-    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { view.source(of: edge) }
+    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { endpoints(of: edge)?.source }
 
     /// The destination of a retained edge, or nil if either endpoint is outside.
-    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { view.destination(of: edge) }
+    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { endpoints(of: edge)?.destination }
 
     /// Lifts a cost that needs the original graph, including its excluded edges.
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
@@ -71,6 +90,12 @@ where Base.VertexDescriptor: Hashable {
         }
     }
 }
+
+private protocol SelectedEndpoints: IncidenceGraph {
+    func endpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)?
+}
+
+extension InducedSubgraph: SelectedEndpoints {}
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Selects distinct vertices in first-occurrence order and all internal edges.
