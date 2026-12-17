@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run after building Graphs. All arguments go to swiftc, including -I module search paths.
-set -eu
+set -euo pipefail
 
 flags=("$@")
 failed=0
@@ -103,13 +103,42 @@ _ = graph.allShortestPaths(from: 0, using: .bfs().recordingAllPredecessors().unt
     '_ = graph.shortestDistance(from: 0, using: .bfs())' \
     '_ = graph.allShortestPaths(from: 0, using: .bfs().recordingAllPredecessors())'
 
+# A strategy used for two operations must have a single contextual factory.
+# Type-check each pair separately. Adding a third constraint can mask ambiguity.
+if [[ ${CHECK_CORE_TRAITS:-0} != 1 ]]; then
+    python3 - <<'PY' | swiftc -typecheck "${flags[@]}" -
+from itertools import combinations
+
+print("import Graphs", "typealias G = WeightedGraph<Int, UInt>", sep="\n")
+operations = ["SearchAlgorithm<G>", "ShortestPathAlgorithm<G>", "ShortestDistanceAlgorithm<G, UInt>",
+              "ShortestDistancesAlgorithm<G, UInt>", "SingleSourceShortestPathAlgorithm<G, UInt>"]
+
+def check(prefix, protocols, factories):
+    for index, (first, second) in enumerate(combinations(protocols, 2)):
+        name = f"{prefix}{index}"
+        print(f"func {name}<A: {first} & {second}>(_ strategy: A) {{}}")
+        for factory in factories:
+            print(f"{name}(.{factory})")
+
+check("weighted", operations, ["dijkstra(weight: .value)", "uniformCostSearch(weight: .value)"])
+check("integer", [p.replace("UInt", "Int") for p in operations],
+      ["bfs()", "dial(maximumEdgeWeight: 1, weight: .uniform(1))", "zeroOneBFS(weight: .uniform(1))"])
+check("informed", operations[:3], ["aStar(weight: .value, heuristic: .uniform(0))",
+                                  "aStar(weight: .value, heuristic: .uniform(UInt.zero), calculateTotalCost: +)"])
+check("signed", operations[1:], ["bellmanFord(weight: .value)", "spfa(weight: .value)"])
+PY
+fi
+
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
 import Graphs
 let graph = InlineGraph(edges: [(0, 1), (2, 1)])
+typealias G = InlineGraph<Int, SimpleEdge<Int>>
+func both<A: ShortestPathAlgorithm<G> & ShortestDistanceAlgorithm<G, UInt>>(_ strategy: A) {}
 ' '
 _ = graph.search(fromAnyOf: [0, 2], using: .bfs())
 ' \
+        'both(.dijkstra(weight: .unit))' \
         '_ = graph.shortestPath(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
         '_ = graph.shortestDistance(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
         '_ = graph.allShortestPaths(from: 0, using: .dijkstra(weight: .unit).recordingAllPredecessors().until { $0 == 1 })' \

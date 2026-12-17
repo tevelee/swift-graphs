@@ -61,7 +61,9 @@ Keep the graph-facing operation and its strategy protocol in `Sources/Graphs/Alg
 
 A derived query can expose a direct graph operation when it reuses existing algorithms and has no independent strategy choice or event contract. For example, `condensation(using:)` accepts the strongly connected components strategy and reuses its result. Keep the public query in `AlgorithmDefinitions` and place internal search state and reusable helpers under `AlgorithmImplementations`. Introduce a new strategy protocol when callers need to vary the algorithm or observe its own events.
 
-When adding a factory, check whether the operation's protocol already inherits it. Compile the [generic clients](Tests/GraphsPublicInterfaceTests/WeightedFactoryTests.swift) with the trait enabled and disabled. Keep modifier chains usable with the same argument types in both builds so the diagnostic can identify the required trait.
+When adding a factory, check whether the operation's protocol already inherits it. If several operations use the same strategy, declare the factory once on their common protocol with `Self` constrained to the concrete strategy. For example, `.bfs()` on `AlgorithmObserving` constructs `BFSSearch`. Each operation still checks the strategy's conformance. Separate factories are useful when the same spelling starts a different adapter, as in `.bfs().allPairs()`.
+
+Compile the [generic clients](Tests/GraphsPublicInterfaceTests/WeightedFactoryTests.swift) with the trait enabled and disabled. Keep modifier chains usable with the same argument types in both builds so the diagnostic can identify the required trait.
 
 For a trait-gated feature, choose a trait in [Package@swift-6.2.swift](Package@swift-6.2.swift) and use the same `#if !GRAPHS_USES_TRAITS || GRAPHS_<CATEGORY>` condition on its implementation, factories, convenience overloads, and tests. The first clause keeps the feature available on toolchains that use the earlier manifests. Verify the default and all-traits builds when changing guards.
 

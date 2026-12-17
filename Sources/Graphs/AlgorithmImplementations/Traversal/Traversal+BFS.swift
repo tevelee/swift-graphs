@@ -1,14 +1,3 @@
-extension TraversalAlgorithm where Graph.VertexDescriptor: Hashable {
-    /// Creates a breadth-first traversal algorithm.
-    ///
-    /// - Returns: A BFS traversal algorithm instance.
-    @_disfavoredOverload
-    @inlinable
-    public static func bfs<Graph>() -> Self where Self == BFSSearch<Graph> {
-        .init()
-    }
-}
-
 extension BFSSearch: TraversalAlgorithm {
     /// Performs a breadth-first traversal from the source vertex.
     ///

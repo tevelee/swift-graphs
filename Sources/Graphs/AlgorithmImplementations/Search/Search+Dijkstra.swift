@@ -1,16 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension SearchAlgorithm {
-        /// Creates a Dijkstra search algorithm.
-        ///
-        /// - Parameter weight: The cost definition for edge weights.
-        /// - Returns: A Dijkstra search algorithm instance.
+    extension AlgorithmObserving {
+        /// Uses Dijkstra’s algorithm with nonnegative edge costs.
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
         ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight> {
             .init(weight: weight)
         }
-
     }
 
     /// A reusable Dijkstra strategy for lazy search, goal queries, distance maps and saved paths.

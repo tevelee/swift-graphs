@@ -1,16 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension SearchAlgorithm {
-        /// Creates a uniform cost search algorithm.
-        ///
-        /// - Parameter weight: The cost definition for edge weights.
-        /// - Returns: A uniform cost search algorithm instance.
+    extension AlgorithmObserving {
+        /// Uses uniform-cost search, skipping costs of edges into settled vertices.
         @inlinable
         public static func uniformCostSearch<Graph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>
         ) -> Self where Self == UniformCostSearchAlgorithm<Graph, EdgeWeight> {
-            DijkstraSearch(weight: weight).skippingSettledDestinations()
+            .init(weight: weight)
         }
-
     }
 
     extension DijkstraSearch where Graph.VertexDescriptor: Hashable {
@@ -104,22 +100,6 @@
             return goal.shortestPath(to: goal.currentVertex, in: graph)
         }
     }
-    extension ShortestPathAlgorithm {
-        /// Uses uniform-cost search, skipping costs of edges into settled vertices.
-        @_disfavoredOverload
-        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
-        where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(weight: weight)
-        }
-    }
-    extension ShortestDistanceAlgorithm {
-        /// Uses uniform-cost search, skipping costs of edges into settled vertices.
-        @_disfavoredOverload
-        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
-        where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(weight: weight)
-        }
-    }
 
     extension UniformCostSearchAlgorithm: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph {
         /// Saves only finalized visits, preserving the configured search limits.
@@ -167,24 +147,6 @@
             var search = DijkstraSearch<Graph, EdgeWeight>(weight: weight)
             search.configuration = configuration
             return search.recordingAllPredecessors()
-        }
-    }
-
-    extension ShortestDistancesAlgorithm {
-        /// Configures uniform-cost search with the given edge costs.
-        @_disfavoredOverload
-        public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
-        where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(weight: weight)
-        }
-    }
-
-    extension SingleSourceShortestPathAlgorithm {
-        /// Configures uniform-cost search with the given edge costs.
-        @_disfavoredOverload
-        public static func uniformCostSearch<G: IncidenceGraph & VertexListGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
-        where Self == UniformCostSearchAlgorithm<G, W>, G.VertexDescriptor: Hashable {
-            .init(weight: weight)
         }
     }
 
