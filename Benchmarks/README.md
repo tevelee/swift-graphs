@@ -78,6 +78,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `DijkstraMemoization.swift` | Repeated distance queries | Uncached, cold, warm and capacity-one Dijkstra result maps |
 | `AllPairs.swift`        | All-pairs shortest paths            | FloydWarshall, Johnson                  |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
+| `Matching.swift`        | Bipartite matching                  | Hopcroft–Karp, indexed partner map, Hungarian assignment |
 | `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
