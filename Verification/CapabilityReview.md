@@ -135,7 +135,7 @@ the root protocols. The counts below exclude synthesized members, disabled
 trait placeholders and unconditionally unavailable or deprecated declarations.
 A spelling includes the argument labels and ignores the declaring protocol.
 
-| Swift 6.3.3 configuration | Graph methods, unchanged | Factory declarations at `072227ba` | After consolidation | Distinct factory spellings, unchanged |
+| Swift 6.3.3 configuration | Graph methods, unchanged | Factory declarations at `072227ba` | After search and tour changes ([#87](https://github.com/tevelee/swift-graphs/pull/87)) | Distinct factory spellings, unchanged |
 | --- | ---: | ---: | ---: | ---: |
 | Core | 216 | 35 | 29 | 16 |
 | Default | 251 | 104 | 72 | 39 |
@@ -165,8 +165,16 @@ also check the paths and costs. The probe checks that bare strategies still
 fail where an adapter is required. The core build checks that a paired
 Dijkstra client receives the Pathfinding diagnostic.
 
-Two remaining candidates for review are `dag(weight:)` and
-`iterativelyDeepeningDFS(maxDepth:)`. The shortest and longest path client
-and the search and traversal client already compiled together on the
-baseline. Before moving these factories, check the topological order
-constraint for DAG distance maps and the effects on unqualified DFS calls.
+### DAG paths and iterative deepening
+
+The [separate factory review](https://github.com/tevelee/swift-graphs/pull/99)
+covers `dag(weight:)` and `iterativelyDeepeningDFS(maxDepth:)`. The paired
+clients already compiled on the baseline. Sharing the declarations removes
+three more duplicates while preserving the following distinctions.
+
+- DAG point queries can use an incidence graph. A DAG distance map needs a
+  topologically ordered graph. On a checked DAG, the same observed strategy
+  can answer both shortest and longest path queries and produce a distance map.
+- Iterative deepening uses the same depth limit for a lazy search and an
+  eager traversal. Plain `dfs()` still yields completion order for search
+  and preorder for traversal.
