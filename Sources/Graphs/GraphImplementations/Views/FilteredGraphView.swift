@@ -362,7 +362,11 @@ extension FilteredGraphView {
     /// Combines vertex predicates while keeping the original base graph.
     @inlinable
     public func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> FilteredGraphView<Base> {
-        filtered(includeVertex: predicate)
+        FilteredGraphView(
+            base: base,
+            includeVertex: { self.includeVertex($0) && predicate($0) },
+            includeEdge: includeEdge
+        )
     }
 
     /// Tests only edges visible in this view and keeps the original base graph.
@@ -379,7 +383,7 @@ extension FilteredGraphView {
     ///
     /// - Parameters:
     ///   - includeVertex: Additional vertex predicate (combined with existing)
-    ///   - includeEdge: Additional edge predicate (combined with existing)
+    ///   - includeEdge: Additional predicate evaluated only on edges visible in this view.
     /// - Returns: A `FilteredGraphView` with combined filtering
     @inlinable
     public func filtered(
@@ -389,7 +393,7 @@ extension FilteredGraphView {
         FilteredGraphView(
             base: base,
             includeVertex: { self.includeVertex($0) && includeVertex($0) },
-            includeEdge: { self.includeEdge($0) && includeEdge($0) }
+            includeEdge: { self.visibleEndpoints(of: $0) != nil && includeEdge($0) }
         )
     }
 }
