@@ -182,6 +182,11 @@
 
         private func indexedLinks(vertices: [Graph.VertexDescriptor]) -> (offsets: [Int], destinations: [Int], probabilities: [Double])? {
             let cancellation = GraphCancellation(Graph.self)
+            guard let strength else {
+                let rows = CentralityRows(graph, vertices: vertices)
+                guard !cancellation.hasRunOut else { return nil }
+                return (rows.offsets, rows.neighbors, [])
+            }
             // Index links once. Each parallel link carries its own share of the source's rank.
             let index = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
             var offsets = [0]
@@ -189,32 +194,26 @@
             var probabilities: [Double] = []
             for vertex in vertices {
                 guard !cancellation.hasRunOut else { return nil }
-                if let strength {
-                    let start = probabilities.count
-                    var largest = 0.0
-                    for edge in graph.outgoingEdges(of: vertex) {
-                        guard let neighbor = graph.destination(of: edge), let i = index[neighbor] else { continue }
-                        guard !cancellation.hasRunOut else { return nil }
-                        let value = strength.strength(of: edge, in: graph)
-                        guard value > 0 else { continue }
-                        destinations.append(i)
-                        probabilities.append(value)
-                        largest = max(largest, value)
-                    }
+                let start = probabilities.count
+                var largest = 0.0
+                for edge in graph.outgoingEdges(of: vertex) {
+                    guard let neighbor = graph.destination(of: edge), let i = index[neighbor] else { continue }
                     guard !cancellation.hasRunOut else { return nil }
-                    // Scale before summing, even when two finite strengths would overflow.
-                    let row = start ..< probabilities.count
-                    var sum = 0.0
-                    for i in row {
-                        probabilities[i] /= largest
-                        sum += probabilities[i]
-                    }
-                    for i in row { probabilities[i] /= sum }
-                } else {
-                    for neighbor in graph.successors(of: vertex) {
-                        if let i = index[neighbor] { destinations.append(i) }
-                    }
+                    let value = strength.strength(of: edge, in: graph)
+                    guard value > 0 else { continue }
+                    destinations.append(i)
+                    probabilities.append(value)
+                    largest = max(largest, value)
                 }
+                guard !cancellation.hasRunOut else { return nil }
+                // Scale before summing, even when two finite strengths would overflow.
+                let row = start ..< probabilities.count
+                var sum = 0.0
+                for i in row {
+                    probabilities[i] /= largest
+                    sum += probabilities[i]
+                }
+                for i in row { probabilities[i] /= sum }
                 offsets.append(destinations.count)
             }
             return (offsets, destinations, probabilities)
