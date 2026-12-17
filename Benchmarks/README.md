@@ -64,6 +64,39 @@ extra build planning or recompilation. Compare the later edits separately.
 Keep the machine idle and check the resolved dependency versions before comparing
 revisions. Shared compiler caches can stay warm between builds.
 
+For the same client with all optional capabilities, add `--full`. Use
+`--generic` to append [a generic route query](Compilation/Generic.swift)
+that infers the strategy and cost from the graph and checks its answer against
+the concrete call. Compare the same fixture on each revision.
+
+```sh
+python3 Benchmarks/Compilation/measure.py -c release --generic --output default.json /path/to/baseline .
+python3 Benchmarks/Compilation/measure.py -c release --generic --full --output full.json /path/to/baseline .
+```
+
+The optional JSON records the compiler, resolved dependency pins, build times
+in seconds and any edits where SwiftPM reported recompiling Graphs. After the
+last edit, a separate optimized compiler invocation emits Swift intermediate
+language (SIL) using the existing modules. This probe records the following
+measurements alongside the build times.
+
+| Measurement | Interpretation |
+| --- | --- |
+| `semantic_seconds` | Time in semantic analysis, including type checking |
+| `constraint_scopes` | Constraint solver scopes, an indicator of inference work |
+| `specialized_functions` | Functions marked `// specialized` in the optimized client SIL, including dependencies |
+| `optimized_sil_seconds` | Elapsed time for the entire probe, including compiler startup and SIL output |
+
+Compare these counters within a single toolchain. Compiler statistics and SIL
+comments can change across versions. A missing frontend counter appears as
+`null`. The cost of specialization alone cannot be inferred from elapsed time.
+
+The manual [Client compilation workflow](../.github/workflows/client-compilation.yml)
+compares a supplied tag with the selected revision on one runner. The artifact
+contains the commit IDs and four reports for ordinary and generic clients with
+default and full traits. Start with the two later edits and check for library
+rebuilds before investigating differences.
+
 ## What's covered
 
 The [algorithm reuse measurements](AlgorithmReuse.md) compare changes to DFS, BFS, disjoint sets, path reconstruction, coloring, vertex ordering and DAG routes in release builds on Swift 6.3.3.

@@ -1,0 +1,51 @@
+name: Client compilation
+
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Published tag to compare with the selected revision
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: head
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.baseline }}
+          path: base
+          persist-credentials: false
+      - uses: ./head/.github/actions/setup-xcode
+        with:
+          xcode-version: "26.4"
+      - name: Measure both revisions on the same runner
+        run: |
+          mkdir results
+          {
+            git -C base rev-parse HEAD
+            git -C head rev-parse HEAD
+            swift --version
+          } | tee results/revisions.txt
+          for fixture in ordinary generic; do
+            for traits in default full; do
+              flags=(-c release --output "results/$fixture-$traits.json")
+              if [[ "$fixture" == generic ]]; then flags+=(--generic); fi
+              if [[ "$traits" == full ]]; then flags+=(--full); fi
+              python3 -B head/Benchmarks/Compilation/measure.py "${flags[@]}" base head
+            done
+          done
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: client-compilation
+          path: results/
