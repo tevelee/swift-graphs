@@ -8,6 +8,7 @@ struct TreeCapabilityTests {
         typealias EdgeDescriptor = Int
         let root = 0
         let vertexCount = 4
+        var onRow: (Int) -> Void = { _ in }
         var onDestination: (Int) -> Void = { _ in }
         var topologicalOrder: Range<Int> { 0 ..< vertexCount }
         func vertices() -> Range<Int> { topologicalOrder }
@@ -16,8 +17,29 @@ struct TreeCapabilityTests {
             onDestination(edge)
             return edge
         }
-        func outgoingEdges(of vertex: Int) -> Range<Int> { vertex == root ? 1 ..< vertexCount : 0 ..< 0 }
+        func outgoingEdges(of vertex: Int) -> Range<Int> {
+            onRow(vertex)
+            return vertex == root ? 1 ..< vertexCount : 0 ..< 0
+        }
         func outDegree(of vertex: Int) -> Int { outgoingEdges(of: vertex).count }
+    }
+
+    @Test func pathSumsAndAncestorsShareTheForwardPass() {
+        var rows: [Int] = []
+        var resolved: [Int] = []
+        var reads: [Int] = []
+        let tree = Star(onRow: { rows.append($0) }, onDestination: { resolved.append($0) })
+        let sums = tree.pathSumIndex(
+            using: tree.edgeMap { edge in
+                reads.append(edge)
+                return edge
+            }
+        )
+        #expect(sums.sum(from: 1, to: 3) == 4)
+        #expect(sums.ancestors.parent(of: 2) == 0)
+        #expect(rows == [0, 1, 2, 3])
+        #expect(resolved == [1, 2, 3])
+        #expect(reads == [1, 2, 3])
     }
 
     @Test func childrenAreLazyAndLeafChecksDoNotResolveDestinations() {
