@@ -62,7 +62,54 @@ extension ComplementGraphView: EdgeListGraph {
         }
 
         @inlinable
-        public func makeIterator() -> Iterator { Iterator(base: base, outer: base.vertices().makeIterator(), inner: nil, currentSource: nil) }
+        @inline(__always)
+        public func makeIterator() -> Iterator {
+            let vertices = base.vertices()
+            var iterator = Iterator(base: base, outer: vertices.makeIterator(), inner: nil, currentSource: nil)
+            if Base.Vertices.self is any Collection.Type {
+                iterator.vertices = vertices
+            } else {
+                iterator.replay = VertexReplay()
+            }
+            return iterator
+        }
+
+        /// The first source discovers the destinations. Each later row can replay
+        /// those same vertices without asking the base for a second sequence.
+        @usableFromInline
+        struct VertexReplay {
+            @usableFromInline let cancellation = GraphCancellation(Base.self)
+            @usableFromInline var seen: [VertexDescriptor] = []
+            @usableFromInline var source = 0
+            @usableFromInline var destination = 0
+
+            @inlinable init() {}
+
+            @inlinable
+            mutating func nextEdge(in base: Base, from iterator: inout Base.Vertices.Iterator) -> EdgeDescriptor? {
+                while !cancellation.hasRunOut, let (source, destination) = next(from: &iterator) {
+                    if source != destination, base.edge(from: source, to: destination) == nil, !cancellation.hasRunOut {
+                        return EdgeDescriptor(source: source, destination: destination)
+                    }
+                }
+                return nil
+            }
+
+            @inlinable
+            mutating func next(from iterator: inout Base.Vertices.Iterator) -> (VertexDescriptor, VertexDescriptor)? {
+                if source == 0, let vertex = iterator.next() {
+                    seen.append(vertex)
+                    return (seen[0], vertex)
+                }
+                if source == 0 || destination == seen.count {
+                    source += 1
+                    destination = 0
+                }
+                guard source < seen.count else { return nil }
+                defer { destination += 1 }
+                return (seen[source], seen[destination])
+            }
+        }
 
         public struct Iterator: IteratorProtocol {
             @usableFromInline
@@ -74,6 +121,9 @@ extension ComplementGraphView: EdgeListGraph {
             @usableFromInline
             var currentSource: Base.VertexDescriptor?
 
+            @usableFromInline var vertices: Base.Vertices?
+            @usableFromInline var replay: VertexReplay?
+
             @inlinable
             public init(base: Base, outer: Base.Vertices.Iterator, inner: Base.Vertices.Iterator?, currentSource: Base.VertexDescriptor?) {
                 self.base = base
@@ -83,7 +133,12 @@ extension ComplementGraphView: EdgeListGraph {
             }
 
             @inlinable
+            @inline(__always)
             public mutating func next() -> EdgeDescriptor? {
+                if !(Base.Vertices.self is any Collection.Type), replay != nil {
+                    let graph = base
+                    return replay?.nextEdge(in: graph, from: &outer)
+                }
                 while true {
                     if var innerIt = inner, let s = currentSource {
                         while let d = innerIt.next() {
@@ -97,12 +152,15 @@ extension ComplementGraphView: EdgeListGraph {
                     }
                     guard let s = outer.next() else { return nil }
                     currentSource = s
-                    inner = base.vertices().makeIterator()
+                    inner = vertices?.makeIterator() ?? base.vertices().makeIterator()
                 }
             }
         }
     }
 
+    /// Enumerates missing ordered pairs of distinct vertices in source order.
+    /// Each iterator requests one vertex sequence. Collections are reused directly.
+    /// Other sequences are buffered as they are read, using up to O(V) extra space.
     @inlinable
     public func edges() -> Edges { .init(base: base) }
 

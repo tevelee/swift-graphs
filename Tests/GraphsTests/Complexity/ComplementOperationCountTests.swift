@@ -1,0 +1,111 @@
+import Graphs
+import Testing
+
+struct ComplementOperationCountTests {
+    private final class Stream: EdgeLookupGraph, VertexListGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = SimpleEdge<Int>
+
+        let vertexCount: Int
+        var listings = 0
+        var pulls = 0
+        var lookups = 0
+
+        init(_ size: Int) { vertexCount = size }
+
+        func vertices() -> AnyIterator<Int> {
+            listings += 1
+            return AnyIterator {
+                guard self.pulls < self.vertexCount else { return nil }
+                defer { self.pulls += 1 }
+                return self.pulls
+            }
+        }
+
+        func edge(from source: Int, to destination: Int) -> SimpleEdge<Int>? {
+            lookups += 1
+            return source + 1 == destination ? .init(source: source, destination: destination) : nil
+        }
+    }
+
+    @Test(arguments: [0, 1, 2, 4, 17])
+    func listsOnceAndChecksEachOrderedPairOnce(size: Int) {
+        let graph = Stream(size)
+        let expected = (0 ..< size).flatMap { source in
+            (0 ..< size).compactMap { destination -> SimpleEdge<Int>? in
+                guard source != destination, source + 1 != destination else { return nil }
+                return .init(source: source, destination: destination)
+            }
+        }
+        let edges = graph.complement().edges().map { SimpleEdge(source: $0.source, destination: $0.destination) }
+        #expect(edges == expected)
+        #expect(graph.listings == 1)
+        #expect(graph.pulls == size)
+        #expect(graph.lookups == size * (size - 1))
+        #expect(Stream(size).complement().edgeCount == expected.count)
+    }
+
+    @Test func firstMissingEdgeReadsOnlyTheRequiredPrefix() {
+        let graph = Stream(1000)
+        var edges = graph.complement().edges().makeIterator()
+        #expect(graph.pulls == 0)
+        #expect(edges.next() == .init(source: 0, destination: 2))
+        #expect(graph.listings == 1)
+        #expect(graph.pulls == 3)
+        #expect(graph.lookups == 2)
+    }
+
+    @Test func cancellationStopsReplay() async {
+        await Task {
+            let graph = Stream(4)
+            let result = try? graph.withTaskCancellation { view in
+                var edges = view.complement().edges().makeIterator()
+                #expect(edges.next() == .init(source: 0, destination: 2))
+                #expect(edges.next() == .init(source: 0, destination: 3))
+                #expect(edges.next() == .init(source: 1, destination: 0))
+                withUnsafeCurrentTask { $0?.cancel() }
+                #expect(edges.next() == nil)
+                return graph.lookups
+            }
+            #expect(result == nil)
+            #expect(graph.lookups == 4)
+        }.value
+    }
+}
+
+extension ComplementOperationCountTests {
+    private final class Listed: EdgeLookupGraph, VertexListGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = SimpleEdge<Int>
+
+        var listings = 0
+
+        func vertices() -> [Int] {
+            listings += 1
+            return [3, 1, 4]
+        }
+
+        func edge(from source: Int, to destination: Int) -> SimpleEdge<Int>? { nil }
+    }
+
+    @Test func reusesACollectionForEverySource() {
+        let graph = Listed()
+        let edges = Array(graph.complement().edges())
+        #expect(edges.map(\.source) == [3, 3, 1, 1, 4, 4])
+        #expect(edges.map(\.destination) == [1, 4, 3, 4, 3, 1])
+        #expect(graph.listings == 1)
+    }
+
+    @Test func explicitIteratorResumesTheSuppliedRow() {
+        let graph = Listed()
+        let iterator = ComplementGraphView<Listed>.Edges.Iterator(
+            base: graph,
+            outer: [4].makeIterator(),
+            inner: [3].makeIterator(),
+            currentSource: 1
+        )
+        let edges = Array(IteratorSequence(iterator))
+        #expect(edges.map(\.source) == [1, 4, 4])
+        #expect(edges.map(\.destination) == [3, 3, 1])
+    }
+}
