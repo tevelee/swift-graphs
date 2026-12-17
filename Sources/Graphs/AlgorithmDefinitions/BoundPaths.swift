@@ -36,13 +36,13 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
         for vertex in graph.vertices() {
             if case .finite(let weight) = paths.distances[vertex] { result[vertex] = weight }
         }
-        guard result.contains(vertex: source) else { return nil }
+        guard !graph.hasRunOut, result.contains(vertex: source) else { return nil }
         for vertex in result.vertices() where vertex != source {
-            guard let (parent, edge) = predecessor(of: vertex),
+            guard !graph.hasRunOut, let (parent, edge) = predecessor(of: vertex),
                 result.addEdge(from: parent, to: vertex, value: edge) != nil
             else { return nil }
         }
-        guard result.reachableVertices(from: source).count == result.vertexCount else { return nil }
+        guard !graph.hasRunOut, result.reachableVertices(from: source).count == result.vertexCount, !graph.hasRunOut else { return nil }
         return result
     }
 }

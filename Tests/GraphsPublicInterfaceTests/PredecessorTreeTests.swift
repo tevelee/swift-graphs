@@ -44,6 +44,20 @@ struct PredecessorTreeTests {
         }
     }
 
+    @Test func cancellationCannotTurnAPrefixIntoACompletePredecessorGraph() async {
+        await Task {
+            let edges = [(0, 1), (1, 2)]
+            let saved = InlineGraph(edges: edges).shortestPaths(from: 0, using: .bfs())
+            let graph = SelfCancellingGraph(vertexCount: 3, edges: edges, limit: 2)
+            _ = try? graph.withTaskCancellation { view in
+                let copy = saved.bound(to: view).makePredecessorGraph()
+                #expect(Task.isCancelled)
+                #expect(copy == nil)
+            }
+            #expect(graph.progress.listed == 2)
+        }.value
+    }
+
     @Test func incompleteOrInvalidRowsDoNotProduceTrees() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 1)])
         let capped = graph.shortestPaths(from: 0, using: .bfs().stoppingAfterExpanding(1))
