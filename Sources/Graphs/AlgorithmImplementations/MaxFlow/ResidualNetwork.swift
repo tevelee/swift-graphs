@@ -23,8 +23,8 @@
             cancellation = GraphCancellation(G.self)
             var vertices = Array(graph.vertices())
             var indices = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
-            listedVertexCount = vertices.count
             // Keep isolated terminals addressable even when supplied by a caller.
+            listedVertexCount = vertices.count
             for terminal in [source, sink] where indices[terminal] == nil {
                 indices[terminal] = vertices.count
                 vertices.append(terminal)
