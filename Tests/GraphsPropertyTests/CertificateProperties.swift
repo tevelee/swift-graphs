@@ -360,6 +360,9 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
                     ("Dinic", built.graph.maximumFlow(from: source, to: sink, using: .dinic(capacity: built.capacity))),
                 ]
                 for (name, result) in results {
+                    #expect(throws: Never.self) {
+                        try result.verify(in: built.graph, from: source, to: sink, capacity: built.capacity)
+                    }
                     let flows = built.edges.map(result.flow(through:))
                     let problem = Certificates.maximumFlow(spec, from: s, to: t, flows: flows, value: result.flowValue)
                     #expect(problem == nil, "\(name) \(s)→\(t): \(problem ?? "")")
@@ -447,6 +450,13 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
             for edge in edges { _ = graph.addEdge(from: vertices[edge[0]], to: vertices[edge[1]]) }
             let ids = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
             let result = graph.maximumMatching(using: .hopcroftKarp())
+            do {
+                let cover = try result.verify(in: graph)
+                #expect(cover.count == result.matchingSize)
+                #expect(edges.allSatisfy { cover.contains(vertices[$0[0]]) || cover.contains(vertices[$0[1]]) })
+            } catch {
+                Issue.record("Matching verification failed with \(error)")
+            }
             let partner = vertices.map { result.partner(of: $0).flatMap { ids[$0] } }
             let problem = Certificates.maximumMatching(left: left, right: right, edges: edges, partner: partner)
             #expect(problem == nil, "\(problem ?? "")")
