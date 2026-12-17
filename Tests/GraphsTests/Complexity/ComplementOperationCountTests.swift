@@ -10,6 +10,7 @@ struct ComplementOperationCountTests {
         var listings = 0
         var pulls = 0
         var lookups = 0
+        var cancelAt: Int?
 
         init(_ size: Int) { vertexCount = size }
 
@@ -24,6 +25,7 @@ struct ComplementOperationCountTests {
 
         func edge(from source: Int, to destination: Int) -> SimpleEdge<Int>? {
             lookups += 1
+            if lookups == cancelAt { withUnsafeCurrentTask { $0?.cancel() } }
             return source + 1 == destination ? .init(source: source, destination: destination) : nil
         }
     }
@@ -53,6 +55,21 @@ struct ComplementOperationCountTests {
         #expect(graph.listings == 1)
         #expect(graph.pulls == 3)
         #expect(graph.lookups == 2)
+    }
+
+    @Test func cancellationDuringLookupDoesNotPublishThePair() async {
+        await Task {
+            let graph = Stream(8)
+            graph.cancelAt = 2
+            let result = try? graph.withTaskCancellation { view in
+                var edges = view.complement().edges().makeIterator()
+                #expect(edges.next() == nil)
+                return graph.lookups
+            }
+            #expect(result == nil)
+            #expect(graph.lookups == 2)
+            #expect(Stream(4).complement().edgeCount == 9)
+        }.value
     }
 
     @Test func cancellationStopsReplay() async {
@@ -107,5 +124,25 @@ extension ComplementOperationCountTests {
         let edges = Array(IteratorSequence(iterator))
         #expect(edges.map(\.source) == [1, 4, 4])
         #expect(edges.map(\.destination) == [3, 3, 1])
+    }
+}
+
+extension ComplementOperationCountTests {
+    @Test func cancellationDoesNotTurnHiddenEdgesIntoMissingPairs() async {
+        await Task {
+            let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+            let result = try? graph.withTaskCancellation { view in
+                let complement = view.induced(by: [0, 1, 2]).complement()
+                var edges = complement.edges().makeIterator()
+                var row = complement.outgoingEdges(of: 0).makeIterator()
+                #expect(edges.next() == .init(source: 0, destination: 2))
+                withUnsafeCurrentTask { $0?.cancel() }
+                #expect(edges.next() == nil)
+                #expect(row.next() == nil)
+                #expect(complement.outDegree(of: 0) == 0)
+                return complement.edgeCount
+            }
+            #expect(result == nil)
+        }.value
     }
 }

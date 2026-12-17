@@ -29,6 +29,25 @@ where
     /// The underlying graph.
     public let base: Base
 
+    @usableFromInline let cancellation = GraphCancellation(Base.self)
+
+    // A cancelled lookup can look like a missing edge. Never turn it into a step.
+    @inlinable
+    func missingEdge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        guard source != destination, base.edge(from: source, to: destination) == nil,
+            !cancellation.hasRunOut
+        else { return nil }
+        return .init(source: source, destination: destination)
+    }
+
+    @inlinable
+    func nextEdge(from source: VertexDescriptor, in destinations: inout Base.Vertices.Iterator?) -> EdgeDescriptor? {
+        while !cancellation.hasRunOut, let destination = destinations?.next() {
+            if let edge = missingEdge(from: source, to: destination) { return edge }
+        }
+        return nil
+    }
+
     /// Creates a new complement graph view.
     ///
     /// - Parameter base: The underlying graph to create the complement of
@@ -53,47 +72,23 @@ extension ComplementGraphView: VertexListGraph {
 
 extension ComplementGraphView: EdgeListGraph {
     public struct Edges: Sequence {
-        @usableFromInline
-        let base: Base
+        @usableFromInline let graph: ComplementGraphView
+
+        @inlinable public init(base: Base) { self.init(graph: .init(base: base)) }
+        @inlinable init(graph: ComplementGraphView) { self.graph = graph }
 
         @inlinable
-        public init(base: Base) {
-            self.base = base
-        }
-
-        @inlinable
-        @inline(__always)
-        public func makeIterator() -> Iterator {
-            let vertices = base.vertices()
-            var iterator = Iterator(base: base, outer: vertices.makeIterator(), inner: nil, currentSource: nil)
-            if Base.Vertices.self is any Collection.Type {
-                iterator.vertices = vertices
-            } else {
-                iterator.replay = VertexReplay()
-            }
-            return iterator
-        }
+        public func makeIterator() -> Iterator { Iterator(graph: graph) }
 
         /// The first source discovers the destinations. Each later row can replay
         /// those same vertices without asking the base for a second sequence.
         @usableFromInline
         struct VertexReplay {
-            @usableFromInline let cancellation = GraphCancellation(Base.self)
             @usableFromInline var seen: [VertexDescriptor] = []
             @usableFromInline var source = 0
             @usableFromInline var destination = 0
 
             @inlinable init() {}
-
-            @inlinable
-            mutating func nextEdge(in base: Base, from iterator: inout Base.Vertices.Iterator) -> EdgeDescriptor? {
-                while !cancellation.hasRunOut, let (source, destination) = next(from: &iterator) {
-                    if source != destination, base.edge(from: source, to: destination) == nil, !cancellation.hasRunOut {
-                        return EdgeDescriptor(source: source, destination: destination)
-                    }
-                }
-                return nil
-            }
 
             @inlinable
             mutating func next(from iterator: inout Base.Vertices.Iterator) -> (VertexDescriptor, VertexDescriptor)? {
@@ -112,21 +107,30 @@ extension ComplementGraphView: EdgeListGraph {
         }
 
         public struct Iterator: IteratorProtocol {
-            @usableFromInline
-            let base: Base
-            @usableFromInline
-            var outer: Base.Vertices.Iterator
-            @usableFromInline
-            var inner: Base.Vertices.Iterator?
-            @usableFromInline
-            var currentSource: Base.VertexDescriptor?
-
-            @usableFromInline var vertices: Base.Vertices?
+            @usableFromInline let graph: ComplementGraphView
+            @usableFromInline let vertices: Base.Vertices?
+            @usableFromInline var outer: Base.Vertices.Iterator
+            @usableFromInline var inner: Base.Vertices.Iterator?
+            @usableFromInline var currentSource: VertexDescriptor?
             @usableFromInline var replay: VertexReplay?
 
             @inlinable
+            init(graph: ComplementGraphView) {
+                self.graph = graph
+                let vertices = graph.base.vertices()
+                outer = vertices.makeIterator()
+                if Base.Vertices.self is any Collection.Type {
+                    self.vertices = vertices
+                } else {
+                    self.vertices = nil
+                    replay = VertexReplay()
+                }
+            }
+
+            @inlinable
             public init(base: Base, outer: Base.Vertices.Iterator, inner: Base.Vertices.Iterator?, currentSource: Base.VertexDescriptor?) {
-                self.base = base
+                graph = .init(base: base)
+                vertices = nil
                 self.outer = outer
                 self.inner = inner
                 self.currentSource = currentSource
@@ -136,23 +140,19 @@ extension ComplementGraphView: EdgeListGraph {
             @inline(__always)
             public mutating func next() -> EdgeDescriptor? {
                 if !(Base.Vertices.self is any Collection.Type), replay != nil {
-                    let graph = base
-                    return replay?.nextEdge(in: graph, from: &outer)
+                    while !graph.cancellation.hasRunOut, let (source, destination) = replay?.next(from: &outer) {
+                        if let edge = graph.missingEdge(from: source, to: destination) { return edge }
+                    }
+                    return nil
                 }
                 while true {
-                    if var innerIt = inner, let s = currentSource {
-                        while let d = innerIt.next() {
-                            if s == d { continue }
-                            if base.edge(from: s, to: d) == nil {
-                                inner = innerIt
-                                return EdgeDescriptor(source: s, destination: d)
-                            }
-                        }
-                        inner = nil
+                    if let source = currentSource, let edge = graph.nextEdge(from: source, in: &inner) {
+                        return edge
                     }
-                    guard let s = outer.next() else { return nil }
-                    currentSource = s
-                    inner = vertices?.makeIterator() ?? base.vertices().makeIterator()
+                    inner = nil
+                    guard !graph.cancellation.hasRunOut, let source = outer.next() else { return nil }
+                    currentSource = source
+                    inner = vertices?.makeIterator() ?? graph.base.vertices().makeIterator()
                 }
             }
         }
@@ -162,59 +162,63 @@ extension ComplementGraphView: EdgeListGraph {
     /// Each iterator requests one vertex sequence. Collections are reused directly.
     /// Other sequences are buffered as they are read, using up to O(V) extra space.
     @inlinable
-    public func edges() -> Edges { .init(base: base) }
+    public func edges() -> Edges { .init(graph: self) }
 
     @inlinable
     public var edgeCount: Int {
-        // Count complement edges by iteration to avoid existential casts
-        edges().reduce(0) { acc, _ in acc + 1 }
+        let count = edges().reduce(0) { acc, _ in acc + 1 }
+        return cancellation.hasRunOut ? 0 : count
     }
 }
 
 extension ComplementGraphView: IncidenceGraph {
     public struct OutgoingEdges: Sequence {
-        @usableFromInline
-        let base: Base
-        @usableFromInline
-        let source: Base.VertexDescriptor
+        @usableFromInline let graph: ComplementGraphView
+        @usableFromInline let source: VertexDescriptor
 
         @inlinable
         public init(base: Base, source: Base.VertexDescriptor) {
-            self.base = base
+            self.init(graph: .init(base: base), source: source)
+        }
+
+        @inlinable
+        init(graph: ComplementGraphView, source: VertexDescriptor) {
+            self.graph = graph
             self.source = source
         }
 
         @inlinable
-        public func makeIterator() -> Iterator { Iterator(base: base, source: source, it: base.vertices().makeIterator()) }
+        public func makeIterator() -> Iterator {
+            Iterator(graph: graph, source: source, it: graph.base.vertices().makeIterator())
+        }
 
         public struct Iterator: IteratorProtocol {
-            @usableFromInline
-            let base: Base
-            @usableFromInline
-            let source: Base.VertexDescriptor
-            @usableFromInline
-            var it: Base.Vertices.Iterator
+            @usableFromInline let graph: ComplementGraphView
+            @usableFromInline let source: VertexDescriptor
+            @usableFromInline var it: Base.Vertices.Iterator?
 
             @inlinable
             public init(base: Base, source: Base.VertexDescriptor, it: Base.Vertices.Iterator) {
-                self.base = base
+                self.init(graph: .init(base: base), source: source, it: it)
+            }
+
+            @inlinable
+            init(graph: ComplementGraphView, source: VertexDescriptor, it: Base.Vertices.Iterator) {
+                self.graph = graph
                 self.source = source
                 self.it = it
             }
 
             @inlinable
+            @inline(__always)
             public mutating func next() -> EdgeDescriptor? {
-                while let d = it.next() {
-                    if d == source { continue }
-                    if base.edge(from: source, to: d) == nil { return EdgeDescriptor(source: source, destination: d) }
-                }
-                return nil
+                graph.nextEdge(from: source, in: &it)
             }
         }
     }
 
     @inlinable
-    public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges { .init(base: base, source: vertex) }
+    public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges { .init(graph: self, source: vertex) }
 
     @inlinable
     public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { edge.source }
@@ -224,12 +228,8 @@ extension ComplementGraphView: IncidenceGraph {
 
     @inlinable
     public func outDegree(of vertex: VertexDescriptor) -> Int {
-        var count = 0
-        for d in base.vertices() {
-            if d == vertex { continue }
-            if base.edge(from: vertex, to: d) == nil { count &+= 1 }
-        }
-        return count
+        let count = outgoingEdges(of: vertex).reduce(0) { acc, _ in acc + 1 }
+        return cancellation.hasRunOut ? 0 : count
     }
 }
 
