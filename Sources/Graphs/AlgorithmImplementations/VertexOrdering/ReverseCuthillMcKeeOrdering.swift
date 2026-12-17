@@ -40,10 +40,7 @@
 
             /// Selects examined vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .vertexExamined
             }
 
             /// Selects enqueued vertices and their degrees.

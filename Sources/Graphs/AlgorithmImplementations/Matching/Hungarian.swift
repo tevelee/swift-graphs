@@ -39,17 +39,11 @@
         public enum EventCases {
             /// Selects examined vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .vertexExamined
             }
             /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeExamined
             }
             /// Selects exchanged alternating paths.
             public static var alternatingPathFound: AlgorithmEventCase<Event, [Edge]> {

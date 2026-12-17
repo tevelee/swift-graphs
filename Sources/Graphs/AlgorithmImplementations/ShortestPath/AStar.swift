@@ -39,24 +39,15 @@
         public enum EventCases {
             /// Selects examined vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexExamined(let vertex) = $0 else { return nil }
-                    return vertex
-                }
+                .vertexExamined
             }
             /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeExamined(let edge) = $0 else { return nil }
-                    return edge
-                }
+                .edgeExamined
             }
             /// Selects successful edge relaxations.
             public static var edgeRelaxed: AlgorithmEventCase<Event, Relaxation> {
-                .init {
-                    guard case .edgeRelaxed(let relaxation) = $0 else { return nil }
-                    return relaxation
-                }
+                .edgeRelaxed
             }
             /// Selects edges that were not relaxed.
             public static var edgeNotRelaxed: AlgorithmEventCase<Event, Edge> {
