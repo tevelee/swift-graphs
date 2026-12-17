@@ -40,14 +40,14 @@ import Testing
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
     @Test func unsuccessfulCycleSearchExaminesEveryStart() {
         let graph = WeightedGraph<Int, Int>(vertices: [0, 1]) {}
-        var starts: [Int] = []
-        let cycle = graph.hamiltonianCycle(
-            using: .backtracking().observing { event in
-                if case .vertexExamined(let vertex) = event { starts.append(vertex) }
-            }
-        )
-        #expect(cycle == nil)
-        #expect(Set(starts) == [0, 1])
+        var backtracking: [Int] = []
+        var heuristic: [Int] = []
+        let first = graph.hamiltonianCycle(using: .backtracking().observing(.vertexExamined) { backtracking.append($0) })
+        let second = graph.hamiltonianCycle(using: .heuristic().observing(.vertexExamined) { heuristic.append($0) })
+        #expect(first == nil)
+        #expect(second == nil)
+        #expect(Set(backtracking) == [0, 1])
+        #expect(Set(heuristic) == [0, 1])
     }
 
     @Test func backtrackingReportsTheEdgesOfTheChosenCandidate() {
