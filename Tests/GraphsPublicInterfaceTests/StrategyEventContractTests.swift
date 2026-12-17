@@ -38,6 +38,18 @@ import Testing
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    @Test func unsuccessfulCycleSearchExaminesEveryStart() {
+        let graph = WeightedGraph<Int, Int>(vertices: [0, 1]) {}
+        var starts: [Int] = []
+        let cycle = graph.hamiltonianCycle(
+            using: .backtracking().observing { event in
+                if case .vertexExamined(let vertex) = event { starts.append(vertex) }
+            }
+        )
+        #expect(cycle == nil)
+        #expect(Set(starts) == [0, 1])
+    }
+
     @Test func backtrackingReportsTheEdgesOfTheChosenCandidate() {
         let graph = InlineGraph(edges: [(0, 2), (0, 1), (1, 2)])
         var examined: [SimpleEdge<Int>] = []
