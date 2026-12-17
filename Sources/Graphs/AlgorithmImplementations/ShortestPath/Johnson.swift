@@ -160,7 +160,7 @@
             let edges = vertices.flatMap { source in
                 graph.outgoingEdges(of: source).compactMap { edge in graph.destination(of: edge).map { (source, edge, $0) } }
             }
-            let cycle = graph.relaxDistances(&potentials, along: edges, weight: { weight.costToExplore($0, graph) })
+            let cycle = graph.relaxDistances(&potentials, vertexCount: vertices.count, along: edges, weight: { weight.costToExplore($0, graph) })
             return cycle == nil ? potentials : nil
         }
     }

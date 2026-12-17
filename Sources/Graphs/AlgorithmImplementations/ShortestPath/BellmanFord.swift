@@ -112,16 +112,20 @@
             var labels = RelaxationLabels<Vertex, Weight>()
             var predecessors: [Vertex: Edge?] = [:]
 
+            let undirected = graph.isUndirected
+            var sources: [Vertex] = []
             for vertex in graph.vertices() {
+                if undirected { sources.append(vertex) }
                 observation?.receive(.vertexExamined(vertex))
                 labels.costs[vertex] = .infinite
             }
+            let vertexCount = labels.costs.count
             labels.costs[source] = .finite(.zero)
 
             let edges: [(Vertex, Edge, Vertex)]
-            if graph.isUndirected {
+            if undirected {
                 // A listed road has one representative. Each orientation can have its own cost.
-                edges = graph.vertices().flatMap { from in
+                edges = sources.flatMap { from in
                     graph.outgoingEdges(of: from).compactMap { edge in
                         graph.destination(of: edge).map { (from, edge, $0) }
                     }
@@ -134,6 +138,7 @@
             }
             let cycle = graph.relaxDistances(
                 &labels,
+                vertexCount: vertexCount,
                 along: edges,
                 weight: { edge in
                     observation?.receive(.edgeExamined(edge))

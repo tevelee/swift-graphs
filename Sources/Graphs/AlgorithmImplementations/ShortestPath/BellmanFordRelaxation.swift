@@ -39,6 +39,7 @@
         @inlinable
         func relaxDistances<Weight: AdditiveArithmetic & Comparable>(
             _ labels: inout RelaxationLabels<VertexDescriptor, Weight>,
+            vertexCount: Int,
             along edges: [(source: VertexDescriptor, edge: EdgeDescriptor, destination: VertexDescriptor)],
             weight: (EdgeDescriptor) -> Weight,
             relaxed: (EdgeDescriptor, VertexDescriptor, Cost<Weight>) -> Void = { _, _, _ in },
