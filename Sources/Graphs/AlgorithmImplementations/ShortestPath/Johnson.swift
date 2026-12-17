@@ -147,7 +147,9 @@
                         frontier.insert(v, at: offer)
                     }
                 }
+                guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraCompleted(source))
+                guard !cancellation.hasRunOut else { return nil }
                 return (distances, predecessors)
             }
         }

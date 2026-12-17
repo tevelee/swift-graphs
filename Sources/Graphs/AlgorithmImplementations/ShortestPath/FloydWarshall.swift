@@ -105,7 +105,9 @@
         /// - Returns: The shortest paths between all pairs of vertices.
         @inlinable
         public func shortestPathsForAllPairs(observation: AlgorithmObservation<Event>? = nil) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
+            let cancellation = GraphCancellation(Graph.self)
             let vertices = Array(graph.vertices())
+            guard !cancellation.hasRunOut else { return .empty }
             // Combine whole subpaths before converting to the public distance type.
             // Either half can be out of range even when the final distance fits.
             typealias Distance = RelaxationDistance<Weight>
@@ -124,29 +126,39 @@
             }
 
             for (i, source) in vertices.enumerated() {
+                guard !cancellation.hasRunOut else { return .empty }
                 distances[i][i] = Distance(.zero)
                 observation?.receive(.vertexExamined(source))
+                guard !cancellation.hasRunOut else { return .empty }
                 for edge in graph.outgoingEdges(of: source) {
                     guard let destination = graph.destination(of: edge), let j = indices[destination] else { continue }
+                    guard !cancellation.hasRunOut else { return .empty }
                     observation?.receive(.edgeExamined(edge))
-                    improve(i, j, Distance(edgeWeight.costToExplore(edge, graph)), via: edge)
+                    guard !cancellation.hasRunOut else { return .empty }
+                    let cost = edgeWeight.costToExplore(edge, graph)
+                    guard !cancellation.hasRunOut else { return .empty }
+                    improve(i, j, Distance(cost), via: edge)
                 }
             }
 
             for (k, intermediate) in vertices.enumerated() {
+                guard !cancellation.hasRunOut else { return .empty }
                 observation?.receive(.vertexExamined(intermediate))
                 for i in vertices.indices {
-                    if graph.hasRunOut { break }
+                    guard !cancellation.hasRunOut else { return .empty }
                     guard let prefix = distances[i][k] else { continue }
                     for j in vertices.indices {
+                        guard !cancellation.hasRunOut else { return .empty }
                         guard let suffix = distances[k][j] else { continue }
                         improve(i, j, prefix + suffix, via: predecessors[k][vertices[j], default: nil])
                     }
                 }
+                guard !cancellation.hasRunOut else { return .empty }
                 observation?.receive(.intermediateVertexCompleted(k))
             }
 
             return AllPairsShortestPaths(vertices: vertices) { i, _ in
+                guard !cancellation.hasRunOut else { return nil }
                 let costs = Dictionary(uniqueKeysWithValues: zip(vertices, distances[i].map { $0?.cost ?? .infinite }))
                 return (costs, predecessors[i])
             }
