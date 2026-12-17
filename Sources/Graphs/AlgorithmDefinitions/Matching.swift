@@ -47,7 +47,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     /// The right partition vertices that are unmatched.
     public let unmatchedRightVertices: Set<Vertex>
 
-    let matching: GeneralMatchingResult<Vertex, Edge>
+    @usableFromInline let matching: GeneralMatchingResult<Vertex, Edge>
 
     /// Creates a matching from graph edges, deriving the partitions and partner map.
     ///
@@ -200,15 +200,6 @@ extension MatchingAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> Int {
         let result = maximumMatching(in: graph, observation: observation)
-        let cancellation = GraphCancellation(Graph.self)
-        for vertex in result.unmatchedVertices {
-            guard !cancellation.hasRunOut else { break }
-            partners[vertex] = nil
-        }
-        for vertex in result.matchedVertices {
-            guard !cancellation.hasRunOut else { break }
-            partners[vertex] = result.partner(of: vertex)
-        }
-        return cancellation.hasRunOut ? 0 : result.matchingSize
+        return result.matching.writePartners(to: &partners, cancellation: GraphCancellation(Graph.self))
     }
 }

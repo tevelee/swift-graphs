@@ -77,5 +77,49 @@
                 #expect(count == 2)
             }.value
         }
+
+        // The triangle contracts before the second augmentation. The self-loop
+        // leaves an unmatched vertex whose stale partner must be cleared.
+        private static func oddCycle() -> InlineGraph<Int, SimpleEdge<Int>> {
+            InlineGraph(edges: [(0, 1), (1, 2), (2, 0), (3, 1), (4, 4)])
+        }
+
+        private static func blossom<G: VertexListGraph & IncidenceGraph<Int, SimpleEdge<Int>>>(
+            in graph: G,
+            storingPartners: Bool,
+            step: @escaping () -> Void
+        ) -> Int {
+            let strategy = EdmondsBlossom<G>().observing { _ in step() }
+            if storingPartners {
+                var partners = Partners(step: step)
+                return graph.maximumMatching(storingPartnersIn: &partners, using: strategy)
+            }
+            return graph.maximumMatching(using: strategy).matchingSize
+        }
+
+        @Test(arguments: [false, true])
+        func blossomStopsAtEachEventAndWrite(storingPartners: Bool) async {
+            var callbacks = 0
+            let count = Self.blossom(in: Self.oddCycle(), storingPartners: storingPartners) { callbacks += 1 }
+            #expect(count == 2 && callbacks > 0)
+
+            for stop in 1 ... callbacks {
+                await Task {
+                    var steps = 0
+                    let result = try? Self.oddCycle().withTaskCancellation { graph in
+                        let size = Self.blossom(in: graph, storingPartners: storingPartners) {
+                            steps += 1
+                            if steps == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                        }
+                        #expect(size == 0)
+                        return size
+                    }
+                    #expect(result == nil)
+                    #expect(steps == stop, "cancelled at callback \(stop)")
+                    let complete = Self.blossom(in: Self.oddCycle(), storingPartners: storingPartners) {}
+                    #expect(complete == 2)
+                }.value
+            }
+        }
     }
 #endif
