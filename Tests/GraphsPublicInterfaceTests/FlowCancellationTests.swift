@@ -5,6 +5,8 @@
     struct FlowCancellationTests {
         enum Method: CaseIterable, Sendable {
             case breadthFirst, depthFirst, edmondsKarp, dinic, resultAdapter
+
+            static var readingOutput: [Self] { allCases.filter { $0 != .resultAdapter } }
         }
 
         // Exercise the default map adapter that custom result-only strategies inherit.
@@ -110,7 +112,7 @@
             }
         }
 
-        @Test(arguments: Method.allCases.filter { $0 != .resultAdapter })
+        @Test(arguments: Method.readingOutput)
         func cancellingWhileReadingTheMapPreventsTheFollowingWrite(_ method: Method) async {
             await Task {
                 var output = Output(cancelOnRead: true)
