@@ -182,7 +182,9 @@ swift package --package-path Benchmarks benchmark baseline compare before after 
 ## CI integration
 
 [Benchmarks](../.github/workflows/benchmarks.yml) saves a standalone baseline
-on relevant pushes to main and manual runs. Pull requests measure the event's
+on relevant pushes to main. Manual runs default to a
+[release comparison](ReleaseComparison.md). Disable the comparison to record
+a standalone baseline. Pull requests measure the event's
 base and head commits on the same runner. The first PR attempt uses Intel.
 Reruns and standalone baselines use Apple Silicon. Check the architecture in
 `revisions.txt` before comparing measurements across runs.
@@ -228,7 +230,9 @@ measurement fails the job.
 
 Download `benchmark-results` from the workflow for each run's native JSON
 baseline, CSV percentiles, revision IDs and `report.json` with all wall-clock
-medians in nanoseconds. The report retains the initial and repeated slowdowns
+medians in nanoseconds. For each revision, the report also records median
+CPU nanoseconds, peak resident bytes and allocation counts. Missing metrics
+appear as `null`. The report retains the initial and repeated slowdowns
 (`flagged` and `reproduced`), the subset passing the quartile check
 (`separated`), first-pass speedups beyond 10% (`faster`) and changed median
 allocation counts as base/head pairs (`allocation_changes`). Each entry in

@@ -29,6 +29,8 @@ class Sample:
     p75: int
     iterations: int
     allocations: Optional[int] = None
+    cpu_ns: Optional[int] = None
+    peak_bytes: Optional[int] = None
 
 
 def read_samples(stream):
@@ -46,6 +48,12 @@ def read_samples(stream):
                 values["iterations"] = int(row["iterations"])
         elif metric == "Malloc(total)" and percentile == 50:
             key = "allocations"
+        elif metric == "Time(totalCPU)" and percentile == 50:
+            if row["unit"] != "ns":
+                raise ValueError(f"Expected CPU nanoseconds for {name}")
+            key = "cpu_ns"
+        elif metric == "Memory(residentpeak)" and percentile == 50:
+            key = "peak_bytes"
         else:
             continue
         if key in values:
@@ -61,7 +69,8 @@ def read_samples(stream):
         except TypeError as error:
             raise ValueError(f"Incomplete measurements for {name}") from error
         if (not name or not 0 < sample.p25 <= sample.p50 <= sample.p75
-                or sample.iterations < 1 or (sample.allocations is not None and sample.allocations < 0)):
+                or sample.iterations < 1 or any(value is not None and value < 0
+                                               for value in (sample.allocations, sample.cpu_ns, sample.peak_bytes))):
             raise ValueError(f"Invalid measurements for {name}")
         samples[name] = sample
     return samples
@@ -69,6 +78,13 @@ def read_samples(stream):
 
 def medians(samples):
     return {name: sample.p50 for name, sample in samples.items()}
+
+
+def first_pass(side, samples):
+    result = {f"{side}_ns": medians(samples)}
+    for metric in ("cpu_ns", "peak_bytes", "allocations"):
+        result[f"{side}_{metric}"] = {name: getattr(row, metric) for name, row in samples.items()}
+    return result
 
 
 def validate_baseline(data, values, check_threshold):
@@ -88,9 +104,9 @@ def validate_baseline(data, values, check_threshold):
         raise ValueError("CSV and saved baseline have different cases")
 
 
-def measure(root, output, side, cases=None):
+def measure(root, output, side, cases=None, *, repeat=False):
     package = root.resolve() / "Benchmarks"
-    label = side if cases is None else side + "-repeat"
+    label = side + "-repeat" if repeat else side
     name = f"ci-{uuid.uuid4().hex}"
     command = ["swift", "package", "--package-path", str(package),
                "--disable-automatic-resolution", "--allow-writing-to-package-directory",
@@ -157,7 +173,7 @@ def compare(base, head, repeat, *, control=False):
     measured = [n for n in common if base[n].allocations is not None and head[n].allocations is not None]
     allocations = {n: [base[n].allocations, head[n].allocations] for n in measured
                    if base[n].allocations != head[n].allocations}
-    result = dict(control=control, threshold_percent=THRESHOLD, base_ns=medians(base), head_ns=medians(head),
+    result = dict(control=control, threshold_percent=THRESHOLD, **first_pass("base", base), **first_pass("head", head),
                   added=sorted(head.keys() - base.keys()), removed=sorted(base.keys() - head.keys()),
                   faster=faster, allocation_changes=allocations, allocation_cases=len(measured),
                   flagged=flagged, reproduced=[], separated=[])
@@ -285,12 +301,17 @@ def main():
     parser.add_argument("--base", type=Path)
     parser.add_argument("--head", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--case", dest="cases", action="append", help="Exact benchmark name, repeatable")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     os.environ["SWIFT_DETERMINISTIC_HASHING"] = "1"
 
     def run(side, cases=None):
-        return measure(getattr(args, side), args.output, side, cases)
+        selected = cases or args.cases
+        values = measure(getattr(args, side), args.output, side, selected, repeat=cases is not None)
+        if selected and values.keys() != set(selected):
+            raise ValueError(f"Unexpected or missing {side} cases: {set(selected) ^ values.keys()}")
+        return values
 
     if args.base:
         control = same_inputs(args.base, args.head)
@@ -299,7 +320,7 @@ def main():
         body = summary(report)
     else:
         head = run("head")
-        report = {"head_ns": medians(head)}
+        report = first_pass("head", head)
         body = f"## Benchmark baseline\n\nRecorded {len(head)} release benchmarks."
     (args.output / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     (args.output / "summary.md").write_text(body + "\n")
