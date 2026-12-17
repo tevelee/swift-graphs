@@ -132,11 +132,13 @@
             var search = Search(graph: graph, partners: &partners)
             var size = 0
             var iteration = 0
-            while true {
+            while !search.cancellation.hasRunOut {
                 iteration += 1
                 observation?.receive(.iterationStarted(iteration))
                 guard search.buildLayers(partners: partners, observation: observation) else { break }
-                for root in search.left.indices where search.depth[root] == 0 {
+                for root in search.left.indices {
+                    guard !search.cancellation.hasRunOut else { break }
+                    guard search.depth[root] == 0 else { continue }
                     if search.augment(from: root, partners: &partners, observation: observation) { size += 1 }
                 }
             }
@@ -154,6 +156,7 @@
                 }
             }
 
+            let cancellation = GraphCancellation(Graph.self)
             let left: [Vertex]
             let index: [Vertex: Int]
             let candidates: [[Candidate]]
@@ -186,18 +189,25 @@
                 cursor = Array(repeating: 0, count: left.count)
                 shortest = .max
                 var queue: [Int] = []
-                for i in left.indices where partners[left[i]] == nil {
+                for i in left.indices {
+                    guard !cancellation.hasRunOut else { return false }
+                    guard partners[left[i]] == nil else { continue }
                     depth[i] = 0
                     queue.append(i)
                 }
                 var head = 0
                 while head < queue.count {
+                    guard !cancellation.hasRunOut else { return false }
                     let i = queue[head]
                     head += 1
                     if depth[i] >= shortest { break }
                     observation?.receive(.vertexExamined(left[i]))
                     for candidate in candidates[i] {
-                        observation?.receive(.edgeExamined(candidate.edge))
+                        guard !cancellation.hasRunOut else { return false }
+                        if let observation {
+                            observation.receive(.edgeExamined(candidate.edge))
+                            guard !cancellation.hasRunOut else { return false }
+                        }
                         if let partner = partners[candidate.right], let next = index[partner] {
                             if depth[next] == .max {
                                 depth[next] = depth[i] + 1
@@ -218,6 +228,7 @@
             ) -> Bool {
                 var path = [root]
                 while let i = path.last {
+                    guard !cancellation.hasRunOut else { return false }
                     guard cursor[i] < candidates[i].count else {
                         depth[i] = .max
                         path.removeLast()
@@ -228,27 +239,40 @@
                     if let partner = partners[candidate.right], let next = index[partner] {
                         if depth[next] == depth[i] + 1 { path.append(next) }
                     } else if depth[i] + 1 == shortest {
-                        if let observation {
-                            var edges: [Edge] = []
-                            for step in path {
-                                if let old = matchedEdges[step] { edges.append(old) }
-                                edges.append(candidates[step][cursor[step] - 1].edge)
-                            }
-                            observation.receive(.augmentingPathFound(edges))
-                            observation.receive(.matchingAugmentationStarted(edges))
-                        }
-                        for step in path {
-                            let selected = candidates[step][cursor[step] - 1]
-                            partners[left[step]] = selected.right
-                            partners[selected.right] = left[step]
-                            matchedEdges[step] = selected.edge
-                            depth[step] = .max
-                            observation?.receive(.matchingUpdated(selected.update(with: left[step])))
-                        }
-                        return true
+                        return apply(path, partners: &partners, observation: observation)
                     }
                 }
                 return false
+            }
+
+            private mutating func apply(
+                _ path: [Int],
+                partners: inout some MutablePropertyMap<Vertex, Vertex?>,
+                observation: AlgorithmObservation<Event>?
+            ) -> Bool {
+                if let observation {
+                    var edges: [Edge] = []
+                    for step in path {
+                        guard !cancellation.hasRunOut else { return false }
+                        if let old = matchedEdges[step] { edges.append(old) }
+                        edges.append(candidates[step][cursor[step] - 1].edge)
+                    }
+                    observation.receive(.augmentingPathFound(edges))
+                    guard !cancellation.hasRunOut else { return false }
+                    observation.receive(.matchingAugmentationStarted(edges))
+                }
+                for step in path {
+                    guard !cancellation.hasRunOut else { return false }
+                    let selected = candidates[step][cursor[step] - 1]
+                    partners[left[step]] = selected.right
+                    guard !cancellation.hasRunOut else { return false }
+                    partners[selected.right] = left[step]
+                    guard !cancellation.hasRunOut else { return false }
+                    matchedEdges[step] = selected.edge
+                    depth[step] = .max
+                    observation?.receive(.matchingUpdated(selected.update(with: left[step])))
+                }
+                return true
             }
         }
     }

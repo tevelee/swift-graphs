@@ -190,7 +190,7 @@ extension MatchingAlgorithm {
         maximumMatching(in: graph, observation: nil)
     }
 
-    /// Adapts the matching edges from a result-producing algorithm to a partner map.
+    /// Copies final partners without reading the graph again.
     @inlinable
     public func maximumMatching(
         in graph: Graph,
@@ -198,8 +198,15 @@ extension MatchingAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> Int {
         let result = maximumMatching(in: graph, observation: observation)
-        for vertex in result.unmatchedVertices { partners[vertex] = nil }
-        for vertex in result.matchedVertices { partners[vertex] = result.partner(of: vertex) }
+        let cancellation = GraphCancellation(Graph.self)
+        for vertex in result.unmatchedVertices {
+            guard !cancellation.hasRunOut else { break }
+            partners[vertex] = nil
+        }
+        for vertex in result.matchedVertices {
+            guard !cancellation.hasRunOut else { break }
+            partners[vertex] = result.partner(of: vertex)
+        }
         return result.matchingSize
     }
 }
