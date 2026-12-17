@@ -236,7 +236,7 @@ extension InducedSubgraph: TopologicallyOrderedGraph where Base: TopologicallyOr
     public var topologicalOrder: LazyFilterSequence<Base.TopologicalOrder> { view.topologicalOrder }
 }
 
-extension InducedSubgraph: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension InducedSubgraph: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 extension InducedSubgraph: Sendable where Base: Sendable, VertexDescriptor: Sendable {}
 
 extension InducedSubgraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {

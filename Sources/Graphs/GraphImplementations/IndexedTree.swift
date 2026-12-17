@@ -112,4 +112,4 @@ extension IndexedTree: EdgeValuedGraph where Base: EdgeValuedGraph {
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
 }
 extension IndexedTree: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable {}
-extension IndexedTree: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension IndexedTree: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}

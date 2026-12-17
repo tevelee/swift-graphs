@@ -118,7 +118,7 @@ extension ForestIndex: EdgeValuedGraph where Base: EdgeValuedGraph {
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
 }
 extension ForestIndex: Sendable where Base: Sendable, Component: Sendable, VertexDescriptor: Sendable {}
-extension ForestIndex: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension ForestIndex: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 
 extension ForestIndex: BinaryIncidenceGraph where Component: BinaryIncidenceGraph {
     /// The left edge within the vertex's component.

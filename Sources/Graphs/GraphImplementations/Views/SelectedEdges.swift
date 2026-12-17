@@ -60,7 +60,7 @@ extension SelectedEdges: UndirectedIncidenceGraph where Base: UndirectedIncidenc
 }
 
 extension SelectedEdges: EdgeLookupGraph where VertexDescriptor: Equatable {}
-extension SelectedEdges: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension SelectedEdges: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 extension SelectedEdges: Forest where Base: Forest {}
 extension SelectedEdges: RootedForest where Base: RootedForest {}
 extension SelectedEdges: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}

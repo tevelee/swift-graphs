@@ -91,4 +91,4 @@ extension MirroredBinaryForest: EdgeValuedGraph where Base: EdgeValuedGraph {
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
 }
 extension MirroredBinaryForest: Sendable where Base: Sendable {}
-extension MirroredBinaryForest: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension MirroredBinaryForest: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}

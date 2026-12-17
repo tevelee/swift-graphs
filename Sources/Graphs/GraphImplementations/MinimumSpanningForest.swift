@@ -202,7 +202,7 @@ extension MinimumSpanningForest: EdgeValuedGraph where Base: EdgeValuedGraph {
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
 }
 extension MinimumSpanningForest: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable, Weight: Sendable {}
-extension MinimumSpanningForest: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension MinimumSpanningForest: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 
 extension MinimumSpanningTree: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
     /// Preserves the underlying link identity across orientations.
@@ -228,4 +228,4 @@ extension MinimumSpanningTree: EdgeValuedGraph where Base: EdgeValuedGraph {
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
 }
 extension MinimumSpanningTree: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable, Weight: Sendable {}
-extension MinimumSpanningTree: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension MinimumSpanningTree: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
