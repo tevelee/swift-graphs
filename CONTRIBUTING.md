@@ -84,6 +84,8 @@ GRAPHS_PROPERTY_TESTS=1 swift test --disable-default-traits -Xswiftc -warnings-a
 CHECK_CORE_TRAITS=1 Verification/check-public-api -I .build/debug/Modules
 ```
 
+The [source compatibility check](Verification/Compatibility/README.md) compares the candidate with the latest published release. CI fails on unreviewed declaration changes and on external client failures. See the guide for running the check and documenting intentional migrations.
+
 The [Public API changes workflow](.github/workflows/api-diff.yml) compares the PR's prospective merge with its exact base commit, with default traits and with all traits enabled. It reports declaration and conformance changes and flags potential source breaks from Swift's API digester. Links next to each declaration open the corresponding line in the PR diff. Additions and edits use the new side, removals the old side. When the source location falls outside the diff or the prospective merge changes the file's line numbers, the link opens the pinned source instead. Symbols without a source location still appear in the report.
 
 The advisory report appears in the workflow summary. On same-repository PRs, the bot updates one comment and removes it when a comparison finds no changes.

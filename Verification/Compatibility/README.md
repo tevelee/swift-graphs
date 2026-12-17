@@ -1,0 +1,32 @@
+# Source compatibility with a published version
+
+The **Source stability** CI check compares the proposed merge with the latest stable GitHub release. The [workflow](../../.github/workflows/source-compatibility.yml) resolves the release tag once and checks out its exact commit for every job. A missing release, unavailable tag, failed build or failed API extraction fails the check. The advisory PR report still compares the proposed merge with the PR base.
+
+## Run locally
+
+From the repository root, with the published tag fetched, use a separate checkout for the release. The API comparison requires macOS and Xcode. The client runs on macOS and Linux.
+
+```bash
+tag=$(gh api repos/tevelee/swift-graphs/releases/latest --jq .tag_name)
+work=$(mktemp -d)
+git worktree add --detach "$work/published" "refs/tags/$tag"
+Verification/Compatibility/check-clients "$work/published" . default
+Verification/Compatibility/check-clients "$work/published" . full
+python3 -B .github/api-diff/release.py "$tag" "$work/published" --report "$work/changes.json"
+git worktree remove "$work/published"
+```
+
+The [client package](Client/Sources/Client) runs twice in isolated directories. Both runs use the same source, including a generic incidence graph, a search strategy, a mutable property map, contextual factory calls and checks on the returned values. It imports the public Graphs product. Swift 5.9, 5.10, 6.0 and 6.1 use the original unpartitioned API. Swift 6.2 and 6.3 each run default and Full configurations.
+
+The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for default and all traits. Download the `release-api-comparison` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
+
+## Review a change
+
+1. Reproduce the old spelling with a call in the external client. Run it against both packages. Preserve the client test when fixing an accidental break. The register cannot override a failed client.
+2. Check each affected declaration and overload. For an intentional incompatibility, document the old expression, its replacement and any behavior change in the [migration guide](../../Sources/Graphs/Graphs.docc/Migration.md).
+3. Add a narrowly scoped group to `<published-tag>.json` in this directory. Include a reason, migration instructions, the exercised client function and the applicable traits. Copy the exact `[owner, old declaration, new declaration]` entries and digester messages from the report. Include the replacement declaration when a factory moves. An empty old or new string means an addition or removal respectively.
+4. Run both comparisons again and run `python3 -B -m unittest discover -s .github/api-diff`. A group activates on a matching removal, modification or diagnostic. An active group must match in full. A partially moved family, an extra overload removal or a new diagnostic fails the check. Reviews only apply to the named release.
+
+The [0.11.0 register](0.11.0.json) records relaxed graph constraints, derived property conformances, the read-only DFS getter and inherited goal factories. The search and tour groups cover the shared factory moves in [PR #87](https://github.com/tevelee/swift-graphs/pull/87). Those groups stay inactive until those changes land.
+
+This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.
