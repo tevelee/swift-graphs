@@ -136,8 +136,8 @@
                     return (from, edge, to)
                 }
             }
-            let cycle = graph.relaxDistances(
-                &labels,
+            let cycle = labels.relax(
+                cancellation: GraphCancellation(Graph.self),
                 vertexCount: vertexCount,
                 along: edges,
                 weight: { edge in

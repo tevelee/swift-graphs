@@ -101,28 +101,38 @@
         public func shortestPathsForAllPairs(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
             typealias Distance = RelaxationDistance<Weight>
             let vertices = Array(graph.vertices())
-            guard let potentials = computeReweightingValues(for: vertices, in: graph) else {
-                observation?.receive(.negativeCycleDetected)
-                return AllPairsShortestPaths(distances: [:], predecessors: [:])
-            }
-
-            // All rows share the same reduced costs. Preserve incidence order and
-            // original edge descriptors so equal-cost routes keep the same predecessor.
+            let cancellation = GraphCancellation(Graph.self)
             let indices = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
-            let offsets = vertices.map { potentials.distance(to: $0) ?? .zero }
-            var outgoing = Array(repeating: [(edge: Edge, target: Int, cost: Distance)](), count: vertices.count)
+            // Capture each incidence once. The same row order breaks ties in every source search.
+            var rows = [0]
+            var arcs: [(source: Int, edge: (original: Edge, cost: Distance), destination: Int)] = []
             for (i, vertex) in vertices.enumerated() {
-                if graph.hasRunOut { break }
+                if cancellation.hasRunOut { return .init(distances: [:], predecessors: [:]) }
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard let end = graph.destination(of: edge), let j = indices[end] else { continue }
-                    // Match the relaxation order to avoid negative rounding errors.
-                    let reduced = offsets[i] + Distance(weight.costToExplore(edge, graph)) - offsets[j]
-                    outgoing[i].append((edge, j, Nonnegative(reduced).distance))
+                    arcs.append((i, (edge, Distance(weight.costToExplore(edge, graph))), j))
                 }
+                rows.append(arcs.count)
+            }
+
+            // A zero-cost edge from an implicit super-source makes every vertex reachable.
+            var potentials = RelaxationLabels<Int, Weight>()
+            for i in vertices.indices { potentials.costs[i] = .finite(.zero) }
+            let cycle = potentials.relax(cancellation: cancellation, vertexCount: vertices.count, along: arcs, weight: { $0.cost.value })
+            guard cycle == nil else {
+                observation?.receive(.negativeCycleDetected)
+                return .init(distances: [:], predecessors: [:])
+            }
+            let offsets = vertices.indices.map { potentials.distance(to: $0) ?? .zero }
+            for index in arcs.indices {
+                if cancellation.hasRunOut { return .init(distances: [:], predecessors: [:]) }
+                let arc = arcs[index]
+                // Match the relaxation order to avoid negative rounding errors.
+                let reduced = offsets[arc.source] + arc.edge.cost - offsets[arc.destination]
+                arcs[index].edge.cost = Nonnegative(reduced).distance
             }
 
             let unreachable = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, Cost<Weight>.infinite) })
-            let cancellation = GraphCancellation(Graph.self)
             return AllPairsShortestPaths(vertices: vertices) { i, source in
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraStarted(source))
@@ -139,7 +149,7 @@
                     if u != i {
                         distances[vertices[u]] = (distance - offsets[i] + offsets[u]).cost
                     }
-                    for (edge, v, cost) in outgoing[u] {
+                    for (_, (edge, cost), v) in arcs[rows[u] ..< rows[u + 1]] {
                         let offer = distance + cost
                         if let previous = best[v], previous <= offer { continue }
                         best[v] = offer
@@ -150,18 +160,6 @@
                 observation?.receive(.dijkstraCompleted(source))
                 return (distances, predecessors)
             }
-        }
-
-        /// A zero-cost edge from an implicit super-source makes every vertex reachable.
-        @inlinable
-        func computeReweightingValues(for vertices: [Vertex], in graph: Graph) -> RelaxationLabels<Vertex, Weight>? {
-            var potentials = RelaxationLabels<Vertex, Weight>()
-            for vertex in vertices { potentials.costs[vertex] = .finite(.zero) }
-            let edges = vertices.flatMap { source in
-                graph.outgoingEdges(of: source).compactMap { edge in graph.destination(of: edge).map { (source, edge, $0) } }
-            }
-            let cycle = graph.relaxDistances(&potentials, vertexCount: vertices.count, along: edges, weight: { weight.costToExplore($0, graph) })
-            return cycle == nil ? potentials : nil
         }
     }
 

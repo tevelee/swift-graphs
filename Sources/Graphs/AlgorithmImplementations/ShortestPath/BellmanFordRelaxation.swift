@@ -31,26 +31,24 @@
                 outOfRange[vertex] = nil
             }
         }
-    }
 
-    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Relaxes the given starting distances. An edge that still improves its
         /// destination after V − 1 passes witnesses a reachable negative cycle.
         @inlinable
-        func relaxDistances<Weight: AdditiveArithmetic & Comparable>(
-            _ labels: inout RelaxationLabels<VertexDescriptor, Weight>,
+        mutating func relax<Arc>(
+            cancellation: GraphCancellation,
             vertexCount: Int,
-            along edges: [(source: VertexDescriptor, edge: EdgeDescriptor, destination: VertexDescriptor)],
-            weight: (EdgeDescriptor) -> Weight,
-            relaxed: (EdgeDescriptor, VertexDescriptor, Cost<Weight>) -> Void = { _, _, _ in },
-            unchanged: (EdgeDescriptor) -> Void = { _ in },
+            along edges: [(source: Vertex, edge: Arc, destination: Vertex)],
+            weight: (Arc) -> Weight,
+            relaxed: (Arc, Vertex, Cost<Weight>) -> Void = { _, _, _ in },
+            unchanged: (Arc) -> Void = { _ in },
             passCompleted: (Int) -> Void = { _ in }
-        ) -> EdgeDescriptor? {
+        ) -> Arc? {
             for pass in 0 ..< max(0, vertexCount - 1) {
                 var improved = false
                 for (source, edge, end) in edges {
-                    if let cost = labels.improvement(from: source, to: end, weight: weight(edge)) {
-                        labels.record(cost, at: end)
+                    if let cost = improvement(from: source, to: end, weight: weight(edge)) {
+                        record(cost, at: end)
                         relaxed(edge, end, cost.cost)
                         improved = true
                     } else {
@@ -60,11 +58,11 @@
                 passCompleted(pass)
                 if !improved { break }
                 // Distances that could still improve do not witness a cycle here.
-                if hasRunOut { return nil }
+                if cancellation.hasRunOut { return nil }
             }
 
             for (source, edge, end) in edges {
-                if labels.improvement(from: source, to: end, weight: weight(edge)) != nil { return edge }
+                if improvement(from: source, to: end, weight: weight(edge)) != nil { return edge }
             }
             return nil
         }
