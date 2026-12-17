@@ -149,7 +149,8 @@ extension SingleSourceShortestPathAlgorithm {
 }
 
 extension SingleSourceShortestPaths {
-    /// One closest finite match. Equal-cost matches may be returned in any order.
+    /// One closest finite match among the recorded labels. Equal-cost matches may be returned in any order.
+    /// On an incomplete row, an unrecorded vertex may be closer.
     /// A reachable negative cycle invalidates all labels.
     public func closestVertex(where matches: (Vertex) -> Bool) -> Vertex? {
         var best: (vertex: Vertex, distance: Weight)?
