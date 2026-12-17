@@ -176,15 +176,21 @@
             }
 
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
-            let costs = network.originals.map { unitCost.costToExplore($0, graph) }
+            let cancellation = network.cancellation
+            var costs: [Value] = []
+            costs.reserveCapacity(network.originals.count)
             var edgeFlows: [Edge: Value] = [:]
-            for edge in network.originals { edgeFlows[edge] = .zero }
+            for edge in network.originals {
+                guard !cancellation.hasRunOut else { break }
+                costs.append(unitCost.costToExplore(edge, graph))
+                edgeFlows[edge] = .zero
+            }
             var totalFlow = Value.zero
             var totalCost = Value.zero
 
-            while !graph.hasRunOut, demand.map({ totalFlow < $0 }) ?? true {
+            while !cancellation.hasRunOut, demand.map({ totalFlow < $0 }) ?? true {
                 observation?.receive(.pathSearchStarted(.init(source: source, sink: sink)))
-                guard let path = network.cheapestAugmentingPath(costs: costs) else { break }
+                guard !cancellation.hasRunOut, let path = network.cheapestAugmentingPath(costs: costs) else { break }
                 let amount = demand.map { min(path.bottleneck, $0 - totalFlow) } ?? path.bottleneck
 
                 observation?.receive(
@@ -199,6 +205,7 @@
                     edgeFlows[edge, default: .zero] += isForward ? amount : -amount
                     observation?.receive(.flowUpdated(.init(edge: edge, flow: edgeFlows[edge]!)))
                 }
+                guard !cancellation.hasRunOut else { break }
                 totalFlow += amount
                 totalCost += amount * path.unitCost
                 observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow, totalCost: totalCost)))
@@ -225,9 +232,12 @@
             queued[source] = true
 
             while let vertex = queue.popFirst() {
+                guard !cancellation.hasRunOut else { return nil }
                 queued[vertex] = false
                 let distance = distances[vertex]!
-                for arc in outgoing[vertex] where capacity[arc] > .zero {
+                for arc in outgoing[vertex] {
+                    guard !cancellation.hasRunOut else { return nil }
+                    guard capacity[arc] > .zero else { continue }
                     let next = destination[arc]
                     // Subtract on the backward arc. The minimum signed cost has no representable negation.
                     let cost = costs[arc / 2]

@@ -163,6 +163,9 @@ extension IncidenceGraph {
     }
 
     /// Writes the total flow for each distinct descriptor, including zero on unused edges.
+    ///
+    /// Inside `withTaskCancellation`, cancellation during output can leave the map
+    /// partially written. Use the map only after the cancellation scope succeeds.
     @inlinable
     public func maximumFlow<Flow>(
         from source: VertexDescriptor,

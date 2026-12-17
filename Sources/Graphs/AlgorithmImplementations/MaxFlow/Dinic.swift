@@ -194,17 +194,20 @@
             observation: AlgorithmObservation<Event>?
         ) -> (ResidualNetwork<Vertex, Edge, Flow>, Flow) {
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
+            let cancellation = network.cancellation
             var total = Flow.zero
-            while !graph.hasRunOut {
+            while !cancellation.hasRunOut {
                 observation?.receive(.levelGraphBuildStarted)
                 var levels = Array(repeating: -1, count: network.vertices.count)
                 var queue = [network.source]
                 levels[network.source] = 0
                 var head = 0
-                while head < queue.count {
+                while head < queue.count, !cancellation.hasRunOut {
                     let vertex = queue[head]
                     if vertex == network.sink { break }
-                    for arc in network.outgoing[vertex] where network.capacity[arc] > .zero {
+                    for arc in network.outgoing[vertex] {
+                        guard !cancellation.hasRunOut else { break }
+                        guard network.capacity[arc] > .zero else { continue }
                         let next = network.destination[arc]
                         guard levels[next] == -1 else { continue }
                         levels[next] = levels[vertex] + 1
@@ -213,7 +216,7 @@
                     }
                     head += 1
                 }
-                guard levels[network.sink] >= 0 else { break }
+                guard !cancellation.hasRunOut, levels[network.sink] >= 0 else { break }
                 observation?.receive(.blockingFlowSearchStarted)
                 if network.source == network.sink { break }
                 var current = Array(repeating: 0, count: levels.count)
@@ -222,6 +225,7 @@
                     var path: [Int] = []
                     var vertex = network.source
                     while vertex != network.sink {
+                        guard !cancellation.hasRunOut else { return .zero }
                         if current[vertex] < network.outgoing[vertex].count {
                             let arc = network.outgoing[vertex][current[vertex]]
                             let next = network.destination[arc]
@@ -241,12 +245,13 @@
                     }
                     guard let pushed = path.lazy.map({ network.capacity[$0] }).min() else { return .zero }
                     for arc in path.reversed() {
+                        guard !cancellation.hasRunOut else { return .zero }
                         network.push(pushed, through: arc)
                         observation?.receive(.flowUpdated(.init(edge: network.originals[arc / 2], flow: pushed)))
                     }
                     return pushed
                 }
-                while !graph.hasRunOut {
+                while !cancellation.hasRunOut {
                     let flow = pushPath()
                     if flow == .zero { break }
                     total += flow
