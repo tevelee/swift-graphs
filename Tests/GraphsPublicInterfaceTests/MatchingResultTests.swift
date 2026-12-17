@@ -2,6 +2,48 @@ import Graphs
 import Testing
 
 struct MatchingResultTests {
+    @Test func aDifferentParallelLinkCannotStandInForTheMatchedPair() throws {
+        let graph = WeightedGraph<Int, Int> {
+            (0, 1, 3)
+            (0, 1, 7)
+        }
+        let edges = Array(graph.edges())
+        let view = try #require(BipartiteGraphView(graph))
+        let first = try #require(MatchingResult(matchingEdges: [edges[0]], in: view))
+        let second = try #require(MatchingResult(matchingEdges: [edges[1]], in: view))
+        let general = GeneralMatchingResult(vertices: [0, 1], pairs: [(0, 1, edges[0])])
+        for vertex in 0 ... 1 {
+            let selected = try #require(first.outgoingEdges(of: vertex).first)
+            let other = try #require(second.outgoingEdges(of: vertex).first)
+            #expect(selected.base != other.base)
+            #expect(first.source(of: selected) == vertex)
+            #expect(first.destination(of: selected) == 1 - vertex)
+            #expect(general.source(of: selected) == vertex)
+            #expect(first.source(of: other) == nil)
+            #expect(first.destination(of: other) == nil)
+            #expect(general.source(of: other) == nil)
+            #expect(general.destination(of: other) == nil)
+            #expect(first.induced(byEdges: [other]).vertexCount == 0)
+            #expect(first.induced(byEdges: [selected]).edgeCount == 1)
+        }
+    }
+
+    @Test func opaqueEdgesRemainValidOnCopiesAndWithinTheirMatching() throws {
+        struct Link { let number: Int }
+        let first = GeneralMatchingResult(vertices: [0, 1], pairs: [(0, 1, Link(number: 7))])
+        let second = GeneralMatchingResult(vertices: [0, 1], pairs: [(0, 1, Link(number: 8))])
+        let copy = first
+        for vertex in 0 ... 1 {
+            let edge = try #require(first.outgoingEdges(of: vertex).first)
+            #expect(copy.source(of: edge) == vertex)
+            #expect(copy.destination(of: edge) == 1 - vertex)
+            #expect(copy.induced(byEdges: [edge]).edgeCount == 1)
+            #expect(second.source(of: edge) == nil)
+            #expect(second.destination(of: edge) == nil)
+            #expect(second.induced(byEdges: [edge]).vertexCount == 0)
+        }
+    }
+
     @Test func matchingEdgesDeterminePartnersInBothDirections() throws {
         var graph = KeyedGraph<String, Void, Int>()
         for key in ["A", "B", "C", "D", "E"] { graph[key] = () }
