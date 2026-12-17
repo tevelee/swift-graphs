@@ -1,0 +1,58 @@
+import Graphs
+
+private struct Network<Stop: Hashable>: IncidenceGraph {
+    typealias VertexDescriptor = Stop
+    typealias EdgeDescriptor = SimpleEdge<Stop>
+    let connections: [Stop: [Stop]]
+
+    func outgoingEdges(of vertex: Stop) -> [EdgeDescriptor] {
+        connections[vertex, default: []].map { SimpleEdge(source: vertex, destination: $0) }
+    }
+
+    func outDegree(of vertex: Stop) -> Int { connections[vertex, default: []].count }
+    func source(of edge: EdgeDescriptor) -> Stop? { edge.source }
+    func destination(of edge: EdgeDescriptor) -> Stop? { edge.destination }
+}
+
+private struct Distances<Key: Hashable>: MutablePropertyMap {
+    private var values: [Key: Int] = [:]
+    subscript(key: Key) -> Int? {
+        get { values[key] }
+        set { values[key] = newValue }
+    }
+}
+
+private struct OneHop<G: IncidenceGraph>: ShortestDistancesAlgorithm {
+    typealias Graph = G
+    typealias Distance = Int
+    typealias Event = G.VertexDescriptor
+
+    func shortestDistances<Map: MutablePropertyMap<Event, Int?>>(
+        from source: Event,
+        in graph: G,
+        storingIn emptyMap: Map,
+        observation: AlgorithmObservation<Event>?
+    ) -> Map {
+        var result = emptyMap
+        result[source] = 0
+        for vertex in graph.successors(of: source) where result[vertex] == nil {
+            result[vertex] = 1
+            observation?.receive(vertex)
+        }
+        return result
+    }
+}
+
+func customGraph() {
+    let graph = Network(connections: ["A": ["A", "B", "B"], "B": ["C"]])
+    var reached: [String] = []
+    var costs = Distances<String>()
+    let complete = graph.shortestDistances(
+        from: "A",
+        storingIn: &costs,
+        using: OneHop().observing { reached.append($0) }
+    )
+    precondition(complete && reached == ["B"])
+    precondition([costs["A"], costs["B"], costs["C"]] == [0, 1, nil])
+    precondition(graph.shortestPath(from: "A", to: "C", using: .bfs())?.vertices == ["A", "B", "C"])
+}

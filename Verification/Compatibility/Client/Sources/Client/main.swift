@@ -1,0 +1,110 @@
+import Graphs
+
+func searchFactories() {
+    let graph = WeightedGraph<Int, UInt> {
+        (0, 2, 8)
+        (0, 1, 2)
+        (1, 2, 3)
+    }
+    let cheapest = graph.shortestPath(from: 0, to: 2, using: .dijkstra(weight: .value))
+    precondition(cheapest?.vertices == [0, 1, 2])
+    let row = graph.shortestDistances(from: 0, using: .dijkstra(weight: .value))
+    precondition(row[2] == 5)
+    let visited = graph.search(from: 0, using: .bfs()).map(\.currentVertex)
+    precondition(visited == [0, 2, 1])
+    precondition(graph.shortestDistance(from: 0, to: 2, using: .aStar(weight: .value, heuristic: .uniform(0))) == 5)
+}
+
+func goalFactories() {
+    let graph = WeightedGraph<Int, UInt> {
+        (0, 2, 4)
+        (0, 1, 1)
+        (1, 2, 1)
+    }
+    let hops = graph.shortestPath(from: 0, until: { $0 == 2 }, using: .bfs())
+    let cheapest = graph.shortestPath(from: 0, until: { $0 == 2 }, using: .dijkstra(weight: .value))
+    let ties = graph.allShortestPaths(from: 0, until: { $0 == 2 }, using: .bfs().recordingAllPredecessors())
+    precondition(hops?.vertices == [0, 2] && cheapest?.vertices == [0, 1, 2])
+    precondition(ties.map(\.vertices) == [[0, 2]])
+    let informed = graph.shortestPath(
+        from: 0,
+        until: { $0 == 2 },
+        using: .aStar(weight: .value, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
+    )
+    let uniform = graph.shortestPath(from: 0, until: { $0 == 2 }, using: .uniformCostSearch(weight: .value))
+    let alternatives = graph.allShortestPaths(from: 0, until: { $0 == 2 }, using: .backtrackingDijkstra(weight: .value))
+    precondition(informed?.vertices == cheapest?.vertices && uniform?.vertices == cheapest?.vertices)
+    precondition(alternatives.map(\.vertices) == [[0, 1, 2]])
+
+    let binary = WeightedGraph<Int, Int> { (0, 1, 1) }
+    let dial = binary.shortestPath(from: 0, until: { $0 == 1 }, using: .dial(maximumEdgeWeight: 1, weight: .value))
+    let deque = binary.allShortestPaths(from: 0, until: { $0 == 1 }, using: .zeroOneBFS(weight: .value).recordingAllPredecessors())
+    precondition(dial?.vertices == [0, 1] && deque.map(\.vertices) == [[0, 1]])
+}
+
+func graphProperties() {
+    let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+    precondition(!graph.isCyclic(using: .dfs()))
+    precondition(graph.isConnected(using: .dfs()))
+    precondition(graph.isBipartite(using: .dfs()))
+    precondition(graph.isTree(using: .dfs()))
+    precondition(graph.bipartition(using: .bfs()) != nil)
+    var pair = AdjacencyList()
+    let a = pair.addVertex()
+    let b = pair.addVertex()
+    pair.addEdge(from: a, to: b)
+    precondition(pair.satisfiesDirac(using: .standard()) == pair.satisfiesDirac())
+    precondition(pair.satisfiesOre(using: .standard()) == pair.satisfiesOre())
+}
+
+func visitProperties() {
+    let graph = InlineGraph(edges: [(0, 1), (1, 2)])
+    let visit = graph.search(from: 0, using: .dfs()).first { $0.currentVertex == 2 }!
+    precondition(visit.propertyMap[2][visit.depthProperty] == visit.depth())
+}
+
+func derivedProperties() {
+    func read<G: PropertyGraph & EdgeListGraph>(_ graph: G) {
+        precondition(graph.edgeCount == 1)
+    }
+    var graph = AdjacencyList()
+    let a = graph.addVertex()
+    let b = graph.addVertex()
+    graph.addEdge(from: a, to: b)
+    read(graph.rootedForest()!)
+    read(graph.rooted(at: a)!)
+    read(graph.acyclicView()!)
+    read(graph.undirected().tree()!)
+    #if FULL
+        read(graph.minimumSpanningForest(weight: .uniform(1)))
+        read(graph.minimumSpanningTree(weight: .uniform(1))!)
+        let scores = graph.centrality(using: .pageRank())
+        precondition(scores.centrality(for: b) > scores.centrality(for: a))
+    #endif
+}
+
+customGraph()
+searchFactories()
+goalFactories()
+graphProperties()
+visitProperties()
+derivedProperties()
+
+#if FULL
+    func tourFactories() {
+        var graph = AdjacencyList()
+        let a = graph.addVertex()
+        let b = graph.addVertex()
+        let c = graph.addVertex()
+        graph.addEdge(from: a, to: b)
+        graph.addEdge(from: b, to: c)
+        graph.addEdge(from: c, to: a)
+        precondition(graph.eulerianCycle(using: .hierholzer()) != nil)
+        precondition(graph.hamiltonianPath(from: a, using: .backtracking()) != nil)
+    }
+
+    tourFactories()
+    print("Full client passed")
+#else
+    print("Default client passed")
+#endif
