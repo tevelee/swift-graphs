@@ -651,6 +651,8 @@ let personalized = try articles.centrality(using: .pageRank().personalized(by: r
 
 Both PageRank spellings read the same map. To tighten the tolerance for a particular audience, use `.pageRank().personalized(by: readership).converging(to: 1e-8)`. The map-writing call returns `status.iterations` and `status.converged`. Invalid weights throw `PageRankError.invalidPersonalization` before any scores are written.
 
+Inside `withTaskCancellation`, PageRank leaves the score map untouched if cancellation occurs while reading weights, indexing links or computing ranks. Cancellation during the final writes leaves the entries already written in place. Use the scores after the cancellation scope returns successfully.
+
 ### Weight links separately from vertices
 
 Readership determines where a reader restarts. A link’s click count determines which link the reader follows when leaving a page. Use `weighted(by:)` with a `CostDefinition` returning a finite nonnegative `Double`. Invalid link strengths violate a precondition. A page with no positive outgoing link restarts.
