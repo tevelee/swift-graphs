@@ -187,8 +187,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> Flow {
             let (network, total) = solve(from: source, to: sink, in: graph, observation: observation)
-            network.writeFlows(to: &flows)
-            return total
+            return network.writeFlows(total: total, to: &flows)
         }
 
         @inlinable

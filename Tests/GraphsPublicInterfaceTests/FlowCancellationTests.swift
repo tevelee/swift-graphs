@@ -4,13 +4,30 @@
 
     struct FlowCancellationTests {
         enum Method: CaseIterable, Sendable {
-            case breadthFirst, depthFirst, edmondsKarp, dinic
+            case breadthFirst, depthFirst, edmondsKarp, dinic, resultAdapter
+        }
+
+        // Exercise the default map adapter that custom result-only strategies inherit.
+        private struct ResultOnly<Base: MaxFlowAlgorithm>: MaxFlowAlgorithm {
+            typealias Graph = Base.Graph
+            typealias Flow = Base.Flow
+            typealias Event = Base.Event
+            let base: Base
+
+            func maximumFlow(
+                from source: Graph.VertexDescriptor,
+                to sink: Graph.VertexDescriptor,
+                in graph: Graph,
+                observation: AlgorithmObservation<Event>?
+            ) -> MaxFlowResult<Graph.VertexDescriptor, Graph.EdgeDescriptor, Flow> {
+                base.maximumFlow(from: source, to: sink, in: graph, observation: observation)
+            }
         }
 
         private struct Output: MutablePropertyMap {
             var values: [SimpleEdge<Int>: Int] = [:]
             var writes = 0
-            var cancelOnWrite = false
+            var cancelOnWrite: Int?
             var cancelOnRead = false
 
             subscript(edge: SimpleEdge<Int>) -> Int {
@@ -21,7 +38,7 @@
                 set {
                     writes += 1
                     values[edge] = newValue
-                    if cancelOnWrite { withUnsafeCurrentTask { $0?.cancel() } }
+                    if writes == cancelOnWrite { withUnsafeCurrentTask { $0?.cancel() } }
                 }
             }
         }
@@ -41,6 +58,7 @@
                 case .depthFirst: return solve(FordFulkerson(capacity: capacity).augmentingPaths(using: .dfs()))
                 case .edmondsKarp: return solve(.edmondsKarp(capacity: capacity))
                 case .dinic: return solve(.dinic(capacity: capacity))
+                case .resultAdapter: return solve(ResultOnly(base: EdmondsKarp(capacity: capacity)))
             }
         }
 
@@ -59,10 +77,12 @@
                     var output = Output()
                     var seen = 0
                     let result = try? Self.network().withTaskCancellation { graph in
-                        Self.run(method, in: graph, output: &output) {
+                        let value = Self.run(method, in: graph, output: &output) {
                             seen += 1
                             if seen == stop + 1 { withUnsafeCurrentTask { $0?.cancel() } }
                         }
+                        #expect(value == 0, "cancelled at event \(stop + 1)")
+                        return value
                     }
                     #expect(result == nil)
                     #expect(seen == stop + 1, "cancelled at event \(stop + 1)")
@@ -72,23 +92,32 @@
         }
 
         @Test(arguments: Method.allCases)
-        func outputCancellationStopsAtTheFirstWrite(_ method: Method) async {
-            await Task {
-                var output = Output(cancelOnWrite: true)
-                let result = try? Self.network().withTaskCancellation { graph in
-                    Self.run(method, in: graph, output: &output) {}
-                }
-                #expect(result == nil)
-                #expect(output.writes == 1)
-            }.value
+        func outputCancellationStopsAtTheCancellingWrite(_ method: Method) async {
+            var control = Output()
+            _ = Self.run(method, in: Self.network(), output: &control) {}
+            #expect(control.writes > 0)
+            for stop in 0 ..< control.writes {
+                await Task {
+                    var output = Output(cancelOnWrite: stop + 1)
+                    let result = try? Self.network().withTaskCancellation { graph in
+                        let value = Self.run(method, in: graph, output: &output) {}
+                        #expect(value == 0, "cancelled at write \(stop + 1)")
+                        return value
+                    }
+                    #expect(result == nil)
+                    #expect(output.writes == stop + 1)
+                }.value
+            }
         }
 
-        @Test(arguments: Method.allCases)
+        @Test(arguments: Method.allCases.filter { $0 != .resultAdapter })
         func cancellingWhileReadingTheMapPreventsTheFollowingWrite(_ method: Method) async {
             await Task {
                 var output = Output(cancelOnRead: true)
                 let result = try? Self.network().withTaskCancellation { graph in
-                    Self.run(method, in: graph, output: &output) {}
+                    let value = Self.run(method, in: graph, output: &output) {}
+                    #expect(value == 0)
+                    return value
                 }
                 #expect(result == nil)
                 #expect(output.writes == 5)

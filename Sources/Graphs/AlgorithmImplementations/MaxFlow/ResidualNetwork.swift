@@ -171,18 +171,20 @@
         }
 
         @inlinable
-        func writeFlows(to flows: inout some MutablePropertyMap<Edge, Flow>) {
+        func writeFlows(total: Flow, to flows: inout some MutablePropertyMap<Edge, Flow>) -> Flow {
             // The caller can supply a prepopulated map or a nonzero default.
             for edge in originals {
-                guard !cancellation.hasRunOut else { return }
+                guard !cancellation.hasRunOut else { return .zero }
                 flows[edge] = .zero
             }
             for (index, edge) in originals.enumerated() {
-                guard !cancellation.hasRunOut else { return }
+                guard !cancellation.hasRunOut else { return .zero }
                 let previous = flows[edge]
-                guard !cancellation.hasRunOut else { return }
+                guard !cancellation.hasRunOut else { return .zero }
                 flows[edge] = previous + capacity[2 * index + 1]
             }
+            // The final setter can cancel too, with no following edge to catch it.
+            return cancellation.hasRunOut ? .zero : total
         }
 
         @inlinable
