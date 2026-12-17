@@ -110,7 +110,7 @@
             for (left, edge) in zip(result.left, result.edges) {
                 if let edge, let right = partners[left] { pairs.append((left, right, edge)) }
             }
-            return MatchingResult(pairs: pairs, in: graph)
+            return MatchingResult(pairs: pairs, left: result.left, in: graph)
         }
 
         /// Finds the maximum matching using the supplied map for partner lookups.
@@ -129,8 +129,7 @@
             partners: inout some MutablePropertyMap<Vertex, Vertex?>,
             observation: AlgorithmObservation<Event>?
         ) -> (size: Int, left: [Vertex], edges: [Edge?]) {
-            for vertex in graph.vertices() { partners[vertex] = nil }
-            var search = Search(graph: graph)
+            var search = Search(graph: graph, partners: &partners)
             var size = 0
             var iteration = 0
             while true {
@@ -163,23 +162,19 @@
             var cursor: [Int]
             var shortest = Int.max
 
-            init(graph: Graph) {
+            init(graph: Graph, partners: inout some MutablePropertyMap<Vertex, Vertex?>) {
                 let left = Array(graph.leftPartition())
                 self.left = left
                 let index = Dictionary(uniqueKeysWithValues: left.enumerated().map { ($1, $0) })
                 self.index = index
                 var candidates = Array(repeating: [Candidate](), count: left.count)
-                // Orient eligibility left-to-right while retaining each original edge descriptor.
-                for vertex in graph.vertices() {
-                    for edge in graph.outgoingEdges(of: vertex) {
-                        guard let other = graph.destination(of: edge) else { continue }
-                        if let i = index[vertex] {
-                            candidates[i].append(Candidate(edge: edge, right: other, reversed: false))
-                        } else if let i = index[other] {
-                            candidates[i].append(Candidate(edge: edge, right: vertex, reversed: true))
-                        }
+                graph.forEachMatchingCandidate(
+                    leftIndex: index,
+                    visit: { partners[$0] = nil },
+                    candidate: { i, right, edge, reversed in
+                        candidates[i].append(Candidate(edge: edge, right: right, reversed: reversed))
                     }
-                }
+                )
                 self.candidates = candidates
                 matchedEdges = Array(repeating: nil, count: left.count)
                 depth = []

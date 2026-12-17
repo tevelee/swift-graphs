@@ -1,0 +1,65 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import Graphs
+    import Testing
+
+    struct MatchingOperationCountTests {
+        private final class Jobs: IncidenceGraph, VertexListGraph, BipartiteGraph {
+            let listing = CountedSequence([0, 1, 2, 3, 4, 5])
+            let edges = [(0, 2), (0, 3), (2, 1)]
+            var leftReads = 0
+            var rightReads = 0
+            var rows: [Int] = []
+
+            func vertices() -> CountedSequence<Int> { listing }
+            var vertexCount: Int { listing.elements.count }
+            func leftPartition() -> [Int] {
+                leftReads += 1
+                return [0, 1, 4]
+            }
+            func rightPartition() -> [Int] {
+                rightReads += 1
+                return [2, 3, 5]
+            }
+            func partition(of v: Int) -> BipartitePartition? {
+                guard (0 ..< 6).contains(v) else { return nil }
+                return [0, 1, 4].contains(v) ? .left : .right
+            }
+            func outgoingEdges(of v: Int) -> [Int] {
+                rows.append(v)
+                return edges.indices.filter { edges[$0].0 == v }
+            }
+            func source(of edge: Int) -> Int? { edges[edge].0 }
+            func destination(of edge: Int) -> Int? { edges[edge].1 }
+        }
+
+        @Test func bothSolversRetainThePartitionsAndOriginalDescriptors() {
+            func check(_ algorithm: some MatchingAlgorithm<Jobs>) {
+                let jobs = Jobs()
+                let result = jobs.maximumMatching(using: algorithm)
+                #expect(result.matchingSize == 2)
+                #expect(Set(result.matchingEdges) == [1, 2])
+                #expect(result.unmatchedLeftVertices == [4])
+                #expect(result.unmatchedRightVertices == [5])
+                #expect(jobs.listing.consumedOnce)
+                #expect(jobs.rows == jobs.listing.elements)
+                #expect(jobs.leftReads == 1 && jobs.rightReads == 1)
+            }
+            check(.hopcroftKarp())
+            check(.hungarian(minimizing: .uniform(1)))
+        }
+
+        @Test func outputClearsIsolatesAndWritesBothDirectionsWithoutRelisting() {
+            func check(_ algorithm: some MatchingAlgorithm<Jobs>) {
+                let jobs = Jobs()
+                var partners = IndexedPropertyMap(count: 7, repeating: Int?.some(99))
+                let count = jobs.maximumMatching(storingPartnersIn: &partners, using: algorithm)
+                #expect(count == 2)
+                #expect((0 ..< 7).map { partners[$0] } == [3, 2, 1, 0, nil, nil, 99])
+                #expect(jobs.listing.consumedOnce)
+                #expect(jobs.leftReads == 1 && jobs.rightReads <= 1)
+            }
+            check(.hopcroftKarp())
+            check(.hungarian(maximizing: .uniform(1)))
+        }
+    }
+#endif

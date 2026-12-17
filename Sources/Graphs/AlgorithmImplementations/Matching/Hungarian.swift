@@ -89,7 +89,7 @@
         public func maximumMatching(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MatchingResult<Vertex, Edge> {
             var search = AssignmentSearch(graph: graph, cost: cost, maximizing: maximizing)
             for person in search.left.indices where !graph.hasRunOut { search.match(person, observation: observation) }
-            return MatchingResult(pairs: search.pairs, in: graph)
+            return MatchingResult(pairs: search.pairs, left: search.left, in: graph)
         }
     }
 
@@ -164,9 +164,9 @@
         }
 
         let left: [Graph.VertexDescriptor]
-        private(set) var right: [Graph.VertexDescriptor] = []
+        private let right: [Graph.VertexDescriptor]
         /// The edges of each left vertex, oriented from left to right.
-        private var candidates: [[Candidate]]
+        private let candidates: [[Candidate]]
         /// The chosen edge of each left vertex.
         private var chosen: [Candidate?]
         /// The partner of each right vertex.
@@ -182,22 +182,20 @@
             left = Array(graph.leftPartition())
             let leftIndex = Dictionary(uniqueKeysWithValues: left.enumerated().map { ($1, $0) })
             var rightIndex: [Graph.VertexDescriptor: Int] = [:]
-            candidates = Array(repeating: [], count: left.count)
-            for vertex in graph.vertices() {
-                for edge in graph.outgoingEdges(of: vertex) {
-                    guard let other = graph.destination(of: edge) else { continue }
-                    let ends = leftIndex[vertex].map { ($0, other) } ?? leftIndex[other].map { ($0, vertex) }
-                    guard let (person, target) = ends, leftIndex[target] == nil else { continue }
-                    let position = rightIndex[target] ?? right.count
-                    if position == right.count {
-                        rightIndex[target] = position
-                        right.append(target)
-                    }
-                    let value = cost.costToExplore(edge, graph)
-                    let amount = Amount(value.magnitude, negative: (value < .zero) != maximizing)
-                    candidates[person].append(Candidate(edge: edge, right: position, cost: amount))
+            var right: [Graph.VertexDescriptor] = []
+            var candidates = Array(repeating: [Candidate](), count: left.count)
+            graph.forEachMatchingCandidate(leftIndex: leftIndex) { person, target, edge, _ in
+                let position = rightIndex[target] ?? right.count
+                if position == right.count {
+                    rightIndex[target] = position
+                    right.append(target)
                 }
+                let value = cost.costToExplore(edge, graph)
+                let amount = Amount(value.magnitude, negative: (value < .zero) != maximizing)
+                candidates[person].append(Candidate(edge: edge, right: position, cost: amount))
             }
+            self.right = right
+            self.candidates = candidates
             chosen = Array(repeating: nil, count: left.count)
             partner = Array(repeating: nil, count: right.count)
             potential = Array(repeating: .zero, count: right.count)

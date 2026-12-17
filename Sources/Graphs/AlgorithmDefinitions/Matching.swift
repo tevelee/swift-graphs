@@ -65,7 +65,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
             else { return nil }
             pairs.append(side == .left ? (source, destination, edge) : (destination, source, edge))
         }
-        self.init(pairs: pairs, in: graph)
+        self.init(pairs: pairs, left: graph.leftPartition(), in: graph)
     }
 
     /// Check if a vertex is matched.
@@ -96,9 +96,9 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
 extension MatchingResult {
     /// Creates the result of matching the given pairs of left and right vertices.
     @usableFromInline
-    init<Graph: BipartiteGraph>(pairs: [(left: Vertex, right: Vertex, edge: Edge)], in graph: Graph)
+    init<Graph: BipartiteGraph>(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: some Sequence<Vertex>, in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
-        let left = Set(graph.leftPartition())
+        let left = Set(left)
         let right = Set(graph.rightPartition())
         // Cancellation can truncate either partition after pairs were selected.
         // Discard those pairs before checking membership in the captured vertex set.
@@ -198,13 +198,8 @@ extension MatchingAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> Int {
         let result = maximumMatching(in: graph, observation: observation)
-        for vertex in graph.vertices() { partners[vertex] = nil }
-        for edge in result.matchingEdges {
-            if let source = graph.source(of: edge), let destination = graph.destination(of: edge) {
-                partners[source] = destination
-                partners[destination] = source
-            }
-        }
+        for vertex in result.unmatchedVertices { partners[vertex] = nil }
+        for vertex in result.matchedVertices { partners[vertex] = result.partner(of: vertex) }
         return result.matchingSize
     }
 }
