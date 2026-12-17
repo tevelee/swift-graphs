@@ -9,6 +9,41 @@ struct PredecessorTreeTests {
         #expect(Array(tree.edges()) == paths.path(to: 2, in: graph)?.edges)
     }
 
+    @Test func bothPredecessorProjectionsRequireARootedRelation() {
+        // Each vertex has either no parent or one of the three vertices as its parent.
+        // Include loops and both orientations, so every candidate is a real edge.
+        let vertices = [0, 1, 2]
+        let graph = InlineGraph(edges: vertices.flatMap { u in vertices.map { v in (u, v) } })
+        let choices: [Int?] = [nil, 0, 1, 2]
+        let triples = choices.flatMap { a in choices.flatMap { b in choices.map { c in [a, b, c] } } }
+        for parents in triples {
+            let valid =
+                parents[0] == nil
+                && vertices.dropFirst().allSatisfy { vertex in
+                    var current = vertex
+                    for _ in 1 ..< vertices.count {
+                        guard let parent = parents[current] else { return false }
+                        if parent == 0 { return true }
+                        current = parent
+                    }
+                    return false
+                }
+            var predecessors: [Int: SimpleEdge<Int>?] = [:]
+            for vertex in vertices {
+                let edge = parents[vertex].map { SimpleEdge(source: $0, destination: vertex) }
+                predecessors.updateValue(edge, forKey: vertex)
+            }
+            let row = SingleSourceShortestPaths<Int, SimpleEdge<Int>, Int>(
+                source: 0,
+                distances: [0: .finite(0), 1: .finite(0), 2: .finite(0)],
+                predecessors: predecessors,
+                hasNegativeCycle: false
+            ).bound(to: graph)
+            #expect((row.tree() != nil) == valid, "parents: \(parents)")
+            #expect((row.makePredecessorGraph() != nil) == valid, "parents: \(parents)")
+        }
+    }
+
     @Test func incompleteOrInvalidRowsDoNotProduceTrees() {
         let graph = InlineGraph(edges: [(0, 1), (1, 2), (2, 1)])
         let capped = graph.shortestPaths(from: 0, using: .bfs().stoppingAfterExpanding(1))
