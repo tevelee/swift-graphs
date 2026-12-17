@@ -5,7 +5,10 @@
     /// in a sparse graph. It works by reweighting the graph to eliminate negative edges,
     /// then running Dijkstra's algorithm from each vertex.
     ///
-    /// - Complexity: O(V² log V + VE) where V is the number of vertices and E is the number of edges
+    /// Each outgoing row and each incidence weight is read once. The stored edge descriptors
+    /// retain their order when the same reduced costs are used for every source.
+    ///
+    /// - Complexity: O(V² + VE log(E + 1)) time and O(V² + E) space with a binary heap.
     public struct Johnson<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
@@ -31,8 +34,11 @@
         }
 
         public enum Event {
+            /// A vertex is about to supply its outgoing row.
             case vertexExamined(Vertex)
+            /// An incidence is about to supply its original weight.
             case edgeExamined(Edge)
+            /// A reduced edge cost fits in `Weight`. Wider costs remain available to the search.
             case edgeReweighted(EdgeReweighting)
             case dijkstraStarted(Vertex)
             case dijkstraCompleted(Vertex)
@@ -91,6 +97,40 @@
             self.weight = weight
         }
 
+        @usableFromInline
+        typealias Arc = (source: Int, edge: (original: Edge, cost: RelaxationDistance<Weight>), destination: Int)
+
+        /// Replace each original cost in place and keep the offsets for restoring distances.
+        @inlinable
+        func reweight(
+            _ arcs: inout [Arc],
+            vertexCount: Int,
+            cancellation: GraphCancellation,
+            observation: AlgorithmObservation<Event>?
+        ) -> [RelaxationDistance<Weight>]? {
+            // A zero-cost edge from an implicit super-source makes every vertex reachable.
+            var potentials = RelaxationLabels<Int, Weight>()
+            for i in 0 ..< vertexCount { potentials.costs[i] = .finite(.zero) }
+            let cycle = potentials.relax(cancellation: cancellation, vertexCount: vertexCount, along: arcs, weight: { $0.cost.value })
+            guard !cancellation.hasRunOut else { return nil }
+            guard cycle == nil else {
+                observation?.receive(.negativeCycleDetected)
+                return nil
+            }
+            let offsets = (0 ..< vertexCount).map { potentials.distance(to: $0) ?? .zero }
+            for index in arcs.indices {
+                if cancellation.hasRunOut { return nil }
+                let arc = arcs[index]
+                // Match the relaxation order to avoid negative rounding errors.
+                let reduced = offsets[arc.source] + arc.edge.cost - offsets[arc.destination]
+                arcs[index].edge.cost = Nonnegative(reduced).distance
+                if let observation, case .finite(let value) = reduced.cost {
+                    observation.receive(.edgeReweighted(.init(edge: arc.edge.original, weight: value)))
+                }
+            }
+            return offsets
+        }
+
         /// Computes shortest paths between all pairs of vertices.
         ///
         /// - Parameters:
@@ -105,33 +145,28 @@
             let indices = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
             // Capture each incidence once. The same row order breaks ties in every source search.
             var rows = [0]
-            var arcs: [(source: Int, edge: (original: Edge, cost: Distance), destination: Int)] = []
+            var arcs: [Arc] = []
             for (i, vertex) in vertices.enumerated() {
                 if cancellation.hasRunOut { return .init(distances: [:], predecessors: [:]) }
+                if let observation {
+                    observation.receive(.vertexExamined(vertex))
+                    guard !cancellation.hasRunOut else { return .init(distances: [:], predecessors: [:]) }
+                }
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard let end = graph.destination(of: edge), let j = indices[end] else { continue }
+                    guard !cancellation.hasRunOut else { return .init(distances: [:], predecessors: [:]) }
+                    if let observation {
+                        observation.receive(.edgeExamined(edge))
+                        guard !cancellation.hasRunOut else { return .init(distances: [:], predecessors: [:]) }
+                    }
                     arcs.append((i, (edge, Distance(weight.costToExplore(edge, graph))), j))
                 }
                 rows.append(arcs.count)
             }
 
-            // A zero-cost edge from an implicit super-source makes every vertex reachable.
-            var potentials = RelaxationLabels<Int, Weight>()
-            for i in vertices.indices { potentials.costs[i] = .finite(.zero) }
-            let cycle = potentials.relax(cancellation: cancellation, vertexCount: vertices.count, along: arcs, weight: { $0.cost.value })
-            guard cycle == nil else {
-                observation?.receive(.negativeCycleDetected)
+            guard let offsets = reweight(&arcs, vertexCount: vertices.count, cancellation: cancellation, observation: observation) else {
                 return .init(distances: [:], predecessors: [:])
             }
-            let offsets = vertices.indices.map { potentials.distance(to: $0) ?? .zero }
-            for index in arcs.indices {
-                if cancellation.hasRunOut { return .init(distances: [:], predecessors: [:]) }
-                let arc = arcs[index]
-                // Match the relaxation order to avoid negative rounding errors.
-                let reduced = offsets[arc.source] + arc.edge.cost - offsets[arc.destination]
-                arcs[index].edge.cost = Nonnegative(reduced).distance
-            }
-
             let unreachable = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, Cost<Weight>.infinite) })
             return AllPairsShortestPaths(vertices: vertices) { i, source in
                 guard !cancellation.hasRunOut else { return nil }
@@ -157,6 +192,7 @@
                         frontier.insert(v, at: offer)
                     }
                 }
+                guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraCompleted(source))
                 return (distances, predecessors)
             }

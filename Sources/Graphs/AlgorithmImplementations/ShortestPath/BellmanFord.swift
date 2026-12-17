@@ -140,10 +140,8 @@
                 cancellation: GraphCancellation(Graph.self),
                 vertexCount: vertexCount,
                 along: edges,
-                weight: { edge in
-                    observation?.receive(.edgeExamined(edge))
-                    return edgeWeight.costToExplore(edge, graph)
-                },
+                weight: { edgeWeight.costToExplore($0, graph) },
+                examined: { observation?.receive(.edgeExamined($0)) },
                 relaxed: { edge, destination, cost in
                     predecessors[destination] = edge
                     if case .finite(let value) = cost { observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value))) }

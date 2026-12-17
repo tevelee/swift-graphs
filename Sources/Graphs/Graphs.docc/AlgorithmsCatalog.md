@@ -483,9 +483,9 @@ let allPaths = graph.shortestPathsForAllPairs(
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(V² log V + VE)
-- **Space Complexity:** O(V²)
-- **Requirements:** None
+- **Time Complexity:** O(V² + VE log(E + 1))
+- **Space Complexity:** O(V² + E)
+- **Requirements:** No negative cycle
 - **Uses:** Bellman-Ford + Dijkstra internally
 - **Optimal:** Yes
 
@@ -493,6 +493,13 @@ let allPaths = graph.shortestPathsForAllPairs(
 - Need all-pairs shortest paths
 - Graph is sparse (E << V²)
 - Faster than Floyd-Warshall for sparse graphs
+
+Johnson reads each outgoing row and each incidence weight once. It emits
+`vertexExamined` and `edgeExamined` as it reads them. A negative cycle
+produces `negativeCycleDetected` and an empty table. Otherwise, each
+reduced cost that fits in the weight type produces `edgeReweighted`.
+Wider integer costs remain available to the search. Each source row then
+has a `dijkstraStarted` and a `dijkstraCompleted` event.
 
 ### Yen's K-Shortest Paths
 

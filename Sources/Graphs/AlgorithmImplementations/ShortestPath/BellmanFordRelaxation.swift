@@ -40,14 +40,25 @@
             vertexCount: Int,
             along edges: [(source: Vertex, edge: Arc, destination: Vertex)],
             weight: (Arc) -> Weight,
+            examined: (Arc) -> Void = { _ in },
             relaxed: (Arc, Vertex, Cost<Weight>) -> Void = { _, _, _ in },
             unchanged: (Arc) -> Void = { _ in },
             passCompleted: (Int) -> Void = { _ in }
         ) -> Arc? {
+            // Either the observer or the client's cost definition can cancel the task.
+            func checkedWeight(_ edge: Arc) -> Weight? {
+                guard !cancellation.hasRunOut else { return nil }
+                examined(edge)
+                guard !cancellation.hasRunOut else { return nil }
+                let value = weight(edge)
+                return cancellation.hasRunOut ? nil : value
+            }
+
             for pass in 0 ..< max(0, vertexCount - 1) {
                 var improved = false
                 for (source, edge, end) in edges {
-                    if let cost = improvement(from: source, to: end, weight: weight(edge)) {
+                    guard let value = checkedWeight(edge) else { return nil }
+                    if let cost = improvement(from: source, to: end, weight: value) {
                         record(cost, at: end)
                         relaxed(edge, end, cost.cost)
                         improved = true
@@ -55,14 +66,14 @@
                         unchanged(edge)
                     }
                 }
+                guard !cancellation.hasRunOut else { return nil }
                 passCompleted(pass)
                 if !improved { break }
-                // Distances that could still improve do not witness a cycle here.
-                if cancellation.hasRunOut { return nil }
             }
 
             for (source, edge, end) in edges {
-                if improvement(from: source, to: end, weight: weight(edge)) != nil { return edge }
+                guard let value = checkedWeight(edge) else { return nil }
+                if improvement(from: source, to: end, weight: value) != nil { return edge }
             }
             return nil
         }
