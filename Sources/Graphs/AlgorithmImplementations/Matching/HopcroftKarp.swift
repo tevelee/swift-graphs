@@ -164,6 +164,7 @@
             var depth: [Int]
             var cursor: [Int]
             var shortest = Int.max
+            private var path: [Int] = []
 
             init(graph: Graph, partners: inout some MutablePropertyMap<Vertex, Vertex?>) {
                 let left = Array(graph.leftPartition())
@@ -191,7 +192,7 @@
                 var queue: [Int] = []
                 for i in left.indices {
                     guard !cancellation.hasRunOut else { return false }
-                    guard partners[left[i]] == nil else { continue }
+                    guard matchedEdges[i] == nil else { continue }
                     depth[i] = 0
                     queue.append(i)
                 }
@@ -226,7 +227,8 @@
                 partners: inout some MutablePropertyMap<Vertex, Vertex?>,
                 observation: AlgorithmObservation<Event>?
             ) -> Bool {
-                var path = [root]
+                path.removeAll(keepingCapacity: true)
+                path.append(root)
                 while let i = path.last {
                     guard !cancellation.hasRunOut else { return false }
                     guard cursor[i] < candidates[i].count else {
@@ -239,14 +241,13 @@
                     if let partner = partners[candidate.right], let next = index[partner] {
                         if depth[next] == depth[i] + 1 { path.append(next) }
                     } else if depth[i] + 1 == shortest {
-                        return apply(path, partners: &partners, observation: observation)
+                        return applyPath(partners: &partners, observation: observation)
                     }
                 }
                 return false
             }
 
-            private mutating func apply(
-                _ path: [Int],
+            private mutating func applyPath(
                 partners: inout some MutablePropertyMap<Vertex, Vertex?>,
                 observation: AlgorithmObservation<Event>?
             ) -> Bool {

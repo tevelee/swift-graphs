@@ -48,6 +48,16 @@
             check(.hungarian(minimizing: .uniform(1)))
         }
 
+        @Test func hopcroftKarpReusesItsMatchedEdgesToFindFreeLeftVertices() {
+            let jobs = Jobs()
+            var partners = CountedMap<Int?>(nil)
+            let count = jobs.maximumMatching(storingPartnersIn: &partners)
+            #expect(count == 2)
+            // The partner map resolves which left vertex owns each occupied right vertex.
+            #expect(!partners.reads.isEmpty)
+            #expect(partners.reads.allSatisfy { jobs.partition(of: $0) == .right })
+        }
+
         @Test func outputClearsIsolatesAndWritesBothDirectionsWithoutRelisting() {
             func check(_ algorithm: some MatchingAlgorithm<Jobs>) {
                 let jobs = Jobs()
