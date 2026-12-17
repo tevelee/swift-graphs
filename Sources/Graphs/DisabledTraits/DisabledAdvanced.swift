@@ -55,23 +55,8 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
-    extension EulerianPathAlgorithm {
+    extension AlgorithmObserving {
         public static func hierholzer<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
-    }
-
-    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
-    extension EulerianCycleAlgorithm {
-        public static func hierholzer<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
-    }
-
-    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
-    extension HamiltonianPathAlgorithm {
-        public static func backtracking<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
-        public static func heuristic<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
-    }
-
-    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
-    extension HamiltonianCycleAlgorithm {
         public static func backtracking<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         public static func heuristic<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
