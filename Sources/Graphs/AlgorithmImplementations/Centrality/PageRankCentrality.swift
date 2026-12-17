@@ -180,10 +180,8 @@
             )
         }
 
-        private func indexedLinks(
-            vertices: [Graph.VertexDescriptor],
-            cancellation: GraphCancellation
-        ) -> (offsets: [Int], destinations: [Int], probabilities: [Double])? {
+        private func indexedLinks(vertices: [Graph.VertexDescriptor]) -> (offsets: [Int], destinations: [Int], probabilities: [Double])? {
+            let cancellation = GraphCancellation(Graph.self)
             // Index links once. Each parallel link carries its own share of the source's rank.
             let index = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
             var offsets = [0]
@@ -240,7 +238,7 @@
             guard vertices.count > 1 else { return .init(iterations: 0, converged: true) }
             guard maxIterations > 0 else { return .init(iterations: 0, converged: false) }
 
-            guard !cancellation.hasRunOut, let (offsets, destinations, probabilities) = indexedLinks(vertices: vertices, cancellation: cancellation) else {
+            guard !cancellation.hasRunOut, let (offsets, destinations, probabilities) = indexedLinks(vertices: vertices) else {
                 return .init(iterations: 0, converged: false)
             }
 
@@ -252,8 +250,8 @@
                 for i in rank.indices where offsets[i] == offsets[i + 1] { dangling += rank[i] }
                 let restart = 1 - dampingFactor + dampingFactor * dangling
                 for i in rank.indices { next[i] = restart * distribution[i] }
+                guard !cancellation.hasRunOut else { return nil }
                 for i in rank.indices {
-                    guard !cancellation.hasRunOut else { return nil }
                     let links = offsets[i] ..< offsets[i + 1]
                     guard !links.isEmpty else { continue }
                     let mass = dampingFactor * rank[i]
@@ -264,6 +262,7 @@
                         for link in links { next[destinations[link]] += mass * probabilities[link] }
                     }
                 }
+                guard !cancellation.hasRunOut else { return nil }
                 var change = 0.0
                 for i in rank.indices { change = max(change, abs(next[i] - rank[i])) }
                 swap(&rank, &next)
