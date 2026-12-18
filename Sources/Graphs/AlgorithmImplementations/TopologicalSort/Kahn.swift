@@ -43,7 +43,10 @@
     /// If all vertices are processed, the graph is acyclic and the order is a valid topological sort.
     /// If some vertices remain, the graph contains a cycle.
     ///
-    /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
+    /// The initial scan reads each outgoing edge sequence once. It keeps destinations for
+    /// scheduling and cycle detection, and edge descriptors for observers of the release pass.
+    ///
+    /// - Complexity: O(V + E) time and space in FIFO order. Prioritizing takes O(E + V log V) time.
     public struct Kahn<Graph: IncidenceGraph & VertexListGraph>: TopologicalSortAlgorithm where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
@@ -139,13 +142,14 @@
         private struct Ready: Comparable {
             let vertex: Vertex
             let position: Int
+            let cancellation: GraphCancellation
             let precedes: (Vertex, Vertex) -> Bool
 
             static func == (lhs: Self, rhs: Self) -> Bool { lhs.position == rhs.position }
 
             static func < (lhs: Self, rhs: Self) -> Bool {
-                if lhs.precedes(lhs.vertex, rhs.vertex) { return true }
-                if lhs.precedes(rhs.vertex, lhs.vertex) { return false }
+                if !lhs.cancellation.hasRunOut, lhs.precedes(lhs.vertex, rhs.vertex) { return true }
+                if !lhs.cancellation.hasRunOut, lhs.precedes(rhs.vertex, lhs.vertex) { return false }
                 return lhs.position < rhs.position
             }
         }
@@ -171,7 +175,7 @@
             @inlinable init(graph: Graph, observation: AlgorithmObservation<Event>?) {
                 self.graph = graph
                 self.observation = observation
-                let vertices = Array(graph.vertices())
+                let vertices: [Vertex] = cancellation.hasRunOut ? [] : Array(graph.vertices())
                 self.vertices = vertices
                 var degrees = DictionaryPropertyMap<Vertex, Int>(Dictionary(minimumCapacity: vertices.count), defaultValue: 0)
                 var rows: [Vertex: Row] = [:]
@@ -191,7 +195,7 @@
                     if !row.targets.isEmpty { rows[vertex] = row }
                 }
                 self.rows = rows
-                order = vertices.filter { degrees[$0] == 0 }
+                order = cancellation.hasRunOut ? [] : vertices.filter { degrees[$0] == 0 }
                 order.reserveCapacity(vertices.count)
                 inDegree = degrees
             }
@@ -218,15 +222,19 @@
             @usableFromInline
             mutating func prioritized(by precedes: @escaping (Vertex, Vertex) -> Bool) -> TopologicalSortResult<Vertex> {
                 var levels = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
+                let cancellation = self.cancellation
                 var ready = PriorityQueue<Ready>()
                 var position = 0
                 func enqueue(_ vertex: Vertex) {
-                    ready.enqueue(Ready(vertex: vertex, position: position, precedes: precedes))
+                    ready.enqueue(Ready(vertex: vertex, position: position, cancellation: cancellation, precedes: precedes))
                     position += 1
                 }
-                for vertex in order { enqueue(vertex) }
+                for vertex in order {
+                    guard !cancellation.hasRunOut else { break }
+                    enqueue(vertex)
+                }
                 order.removeAll(keepingCapacity: true)
-                while !graph.hasRunOut, let item = ready.dequeue() {
+                while !cancellation.hasRunOut, let item = ready.dequeue(), !cancellation.hasRunOut {
                     let vertex = item.vertex
                     order.append(vertex)
                     let nextLevel = levels[vertex] + 1

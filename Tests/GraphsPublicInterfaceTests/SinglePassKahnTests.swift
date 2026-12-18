@@ -95,6 +95,65 @@
             }
         }
 
+        @Test func cancelledComparisonEndsPriorityCallbacks() async {
+            let counts = await Task {
+                let graph = Input([])
+                var comparisons = 0
+                var events = 0
+                let result = try? graph.withTaskCancellation { view in
+                    view.topologicalSort(
+                        using: .kahn().prioritizing { _, _ in
+                            comparisons += 1
+                            withUnsafeCurrentTask { $0?.cancel() }
+                            return false
+                        }.observing { _ in events += 1 }
+                    )
+                }
+                #expect(result == nil)
+                return (comparisons, events)
+            }.value
+            #expect(counts.0 == 1)
+            #expect(counts.1 == 0)
+        }
+
+        @Test func cancellationDuringScanSkipsPriorityQueue() async {
+            let counts = await Task {
+                let graph = Input()
+                var comparisons = 0
+                var events = 0
+                _ = try? graph.withTaskCancellation { view in
+                    view.topologicalSort(
+                        using: .kahn().prioritizing { _, _ in
+                            comparisons += 1
+                            return false
+                        }.observing { _ in
+                            events += 1
+                            withUnsafeCurrentTask { $0?.cancel() }
+                        }
+                    )
+                }
+                return (comparisons, events, graph.opened, graph.destinations)
+            }.value
+            #expect(counts.0 == 0)
+            #expect(counts.1 == 1)
+            #expect(counts.2 == [0])
+            #expect(counts.3.isEmpty)
+        }
+
+        @Test func onlyOptedInSortsStopBeforeListingVertices() async {
+            let counts = await Task {
+                let graph = Input()
+                _ = try? graph.withTaskCancellation { view in
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return view.topologicalSort(using: .kahn())
+                }
+                let order = Input().topologicalSort(using: .kahn().prioritizing(by: <))
+                return (graph.listings, order.sortedVertices)
+            }.value
+            #expect(counts.0 == 0)
+            #expect(counts.1 == [0, 1, 2, 3, 4])
+        }
+
         @Test func lazyBatchesSortTiesInVertexOrder() {
             let graph = Input()
             let batches = graph.readyGenerations()
