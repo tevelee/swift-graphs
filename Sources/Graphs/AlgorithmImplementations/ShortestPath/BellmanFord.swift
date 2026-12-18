@@ -100,15 +100,26 @@
 
         @inlinable
         public func shortestPathsFromSource(_ source: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Result {
+            shortestPathsFromSource(source, listing: nil, observation: observation)
+        }
+
+        @inlinable
+        func shortestPathsFromSource(_ source: Vertex, listing: [Vertex]?, observation: AlgorithmObservation<Event>?) -> Result {
             var labels = RelaxationLabels<Vertex, Weight>()
             var predecessors: [Vertex: Edge?] = [:]
 
             let undirected = graph.isUndirected
             var sources: [Vertex] = []
-            for vertex in graph.vertices() {
+            func initialize(_ vertex: Vertex) {
                 if undirected { sources.append(vertex) }
                 observation?.receive(.vertexExamined(vertex))
                 labels.costs[vertex] = .infinite
+            }
+            let cancellation = GraphCancellation(Graph.self)
+            if let listing {
+                cancellation.forEach(listing, initialize)
+            } else {
+                cancellation.forEach(graph.vertices(), initialize)
             }
             let vertexCount = labels.costs.count
             labels.costs[source] = .finite(.zero)

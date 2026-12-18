@@ -90,3 +90,38 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
         #endif
     }
 #endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    private final class SingleListingLine: IncidenceGraph, VertexListGraph, EdgeListGraph {
+        let listing = AnyIterator([0, 1].makeIterator())
+        let vertexCount = 2
+        var listings = 0
+        func vertices() -> AnyIterator<Int> {
+            listings += 1
+            return listing
+        }
+        func edges() -> [Int] { [0] }
+        func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [0] : [] }
+        func source(of edge: Int) -> Int? { 0 }
+        func destination(of edge: Int) -> Int? { 1 }
+    }
+
+    @Test func bellmanFordSharesOneListingAcrossSources() {
+        let graph = SingleListingLine()
+        var examined: [Int] = []
+        let sequence = graph.shortestPathRows(using: .bellmanFord(weight: .uniform(1)).observing(.vertexExamined) { examined.append($0) })
+        #expect(graph.listings == 0)
+        let paths = Array(sequence)
+        #expect(graph.listings == 1)
+        #expect(examined == [0, 1, 0, 1])
+        #expect(paths.map(\.source) == [0, 1])
+        #expect(paths.first?.hasNegativeCycle == false)
+        #expect(paths.first?.distance(to: 1) == .finite(1))
+        let rows = Array(SingleListingLine().distanceRows(using: .bellmanFord(weight: .uniform(1))))
+        #expect(rows.map(\.source) == [0, 1])
+        #expect(rows.first?.distances[1] == 1)
+        let table = SingleListingLine().shortestPathsForAllPairs(using: .bellmanFord(weight: .uniform(1)).allPairs())
+        #expect(table.distance(from: 0, to: 1) == .finite(1))
+        #expect(table.distance(from: 1, to: 0) == .infinite)
+    }
+#endif
