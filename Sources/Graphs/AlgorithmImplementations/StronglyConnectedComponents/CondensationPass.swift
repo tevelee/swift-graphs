@@ -55,7 +55,7 @@
             var order: [Vertex] = []
             var candidates: [(Vertex, Edge)] = []
             var groups: [[Vertex]] = []
-            var traversal = Components(graph: graph, observation: observation)
+            guard var traversal = Components(graph: graph, observation: observation) else { return .init() }
             while let group = traversal.next(onRoot: { order.append($0) }, onCandidate: { candidates.append(($0, $1)) }) {
                 groups.append(group)
             }
