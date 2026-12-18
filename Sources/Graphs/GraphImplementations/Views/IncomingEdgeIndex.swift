@@ -57,7 +57,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 }
 
 extension IncomingEdgeIndex: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable {}
-extension IncomingEdgeIndex: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension IncomingEdgeIndex: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 
 extension IncomingEdgeIndex: EdgeListGraph where Base: EdgeListGraph {
     /// Lists the base's logical edges in their original order.

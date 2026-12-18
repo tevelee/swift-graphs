@@ -83,7 +83,7 @@ extension DAGView: EdgeLookupGraph where Base: EdgeLookupGraph {
     }
 }
 extension DAGView: Sendable where Base: Sendable, VertexDescriptor: Sendable {}
-extension DAGView: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension DAGView: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 
 extension FilteredGraphView: DirectedAcyclicGraph where Base: DirectedAcyclicGraph {}
 

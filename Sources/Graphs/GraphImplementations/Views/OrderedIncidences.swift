@@ -51,7 +51,7 @@ extension OrderedIncidences: UndirectedIncidenceGraph where Base: UndirectedInci
     /// Whether all orientations are present.
     public var exposesBothIncidences: Bool { base.exposesBothIncidences }
 }
-extension OrderedIncidences: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension OrderedIncidences: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 extension OrderedIncidences {
     /// Reads a cost defined on the original graph.
     public func costFromBase<C>(_ cost: CostDefinition<Base, C>) -> CostDefinition<Self, C> {

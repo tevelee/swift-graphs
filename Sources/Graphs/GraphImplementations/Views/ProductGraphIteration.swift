@@ -51,6 +51,7 @@ enum ProductVertexPairs<Left: Hashable, Right: Hashable>: Sequence {
 struct ProductEdgeIterator<Product: IncidenceGraph, Vertices: IteratorProtocol>: IteratorProtocol
 where Vertices.Element == Product.VertexDescriptor {
     @usableFromInline let product: Product
+    @usableFromInline let cancellation = GraphCancellation(Product.self)
     @usableFromInline var vertices: Vertices
     @usableFromInline var outgoing: Product.OutgoingEdges.Iterator?
 
@@ -62,7 +63,7 @@ where Vertices.Element == Product.VertexDescriptor {
     @inlinable mutating func next() -> Product.EdgeDescriptor? {
         while true {
             if let edge = outgoing?.next() { return edge }
-            guard let vertex = vertices.next() else { return nil }
+            guard !cancellation.hasRunOut, let vertex = vertices.next() else { return nil }
             outgoing = product.outgoingEdges(of: vertex).makeIterator()
         }
     }

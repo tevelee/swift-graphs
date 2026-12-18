@@ -18,8 +18,9 @@ extension IncidenceGraph {
     )
         -> MultiSourceVisits<A.SearchSequence, A.Distance> where A.Graph == Self
     {
-        if Self.self is any TaskCancellableGraph.Type {
-            let roots = sources.prefix { _ in !hasRunOut }
+        let cancellation = GraphCancellation(Self.self)
+        if cancellation.enabled {
+            let roots = sources.prefix { _ in !cancellation.hasRunOut }
             return algorithm.search(fromAnyOf: Array(roots), in: self, observation: nil)
         }
         return algorithm.search(fromAnyOf: Array(sources), in: self, observation: nil)

@@ -132,7 +132,7 @@ public protocol SettledSearch: AlgorithmObservationSequence where Element: Settl
 }
 
 extension SettledSearch {
-    fileprivate static var usesCancellableGraph: Bool { SearchedGraph.self is any TaskCancellableGraph.Type }
+    fileprivate static var usesCancellableGraph: Bool { GraphCancellation(SearchedGraph.self).enabled }
 }
 
 extension BreadthFirstSearch: SettledSearch {

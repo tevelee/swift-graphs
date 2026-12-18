@@ -133,7 +133,7 @@ extension IndexedRootedTree: EdgeValuedGraph where Base: EdgeValuedGraph {
     @_disfavoredOverload public subscript(edge: EdgeDescriptor) -> Base.Payload { base[edge] }
 }
 extension IndexedRootedTree: Sendable where Base: Sendable, VertexDescriptor: Sendable, EdgeDescriptor: Sendable {}
-extension IndexedRootedTree: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension IndexedRootedTree: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 
 extension IndexedRootedTree: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
     // Endpoint validation also checks descriptor identity on selected trees.

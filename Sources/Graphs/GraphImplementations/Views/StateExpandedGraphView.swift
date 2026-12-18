@@ -112,7 +112,7 @@ extension StateExpandedGraphView.EdgeDescriptor: Hashable where Base.VertexDescr
 extension StateExpandedGraphView.EdgeDescriptor: Sendable where Base.VertexDescriptor: Sendable, Base.EdgeDescriptor: Sendable, State: Sendable {}
 
 extension StateExpandedGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equatable, State: Equatable {}
-extension StateExpandedGraphView: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension StateExpandedGraphView: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 
 extension StateExpandedGraphView: VertexPropertyGraph where Base: VertexPropertyGraph {
     /// Reads the same base properties in every state at this location.

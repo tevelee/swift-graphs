@@ -177,3 +177,21 @@ extension ProductOperationCountTests {
         #expect(graph.incomingRows.isEmpty)
     }
 }
+
+extension ProductOperationCountTests {
+    @Test func lexicographicFanOutDoesNotRequestTheSecondRow() {
+        let left = CountedGraph(vertices: 2, arcs: [(0, 1)])
+        let right = CountedGraph(vertices: 2, arcs: [(0, 1)])
+        let product = left.lexicographicProduct(with: right)
+        var outward = product.outgoingEdges(of: .init(0, 0)).makeIterator()
+        var inward = product.incomingEdges(of: .init(1, 1)).makeIterator()
+        #expect(outward.next()?.destination == .init(1, 0))
+        #expect(outward.next()?.destination == .init(1, 1))
+        #expect(inward.next()?.source == .init(0, 0))
+        #expect(inward.next()?.source == .init(0, 1))
+        #expect(right.rows.isEmpty && right.incomingRows.isEmpty)
+        #expect(outward.next()?.destination == .init(0, 1))
+        #expect(inward.next()?.source == .init(1, 0))
+        #expect(right.rows == [0] && right.incomingRows == [1])
+    }
+}

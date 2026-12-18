@@ -1,23 +1,65 @@
-/// Views carry this marker through composition, including graphs without a vertex list.
+/// Views carry the opt-in through composition, including graphs without a vertex list.
 /// Checking graph elements for exhaustion would invoke client code or read a lazy graph twice.
 @usableFromInline
-protocol TaskCancellableGraph {}
+protocol TaskCancellableGraph {
+    static var checksTaskCancellation: Bool { get }
+}
 
-extension CancellableGraphView: TaskCancellableGraph {}
-extension BipartiteGraphView: TaskCancellableGraph where Base: TaskCancellableGraph {}
-extension ComplementGraphView: TaskCancellableGraph where Base: TaskCancellableGraph {}
-extension ComputedEdgePropertyGraph: TaskCancellableGraph where Base: TaskCancellableGraph {}
-extension ComputedVertexPropertyGraph: TaskCancellableGraph where Base: TaskCancellableGraph {}
-extension FilteredGraphView: TaskCancellableGraph where Base: TaskCancellableGraph {}
-extension MemoizedGraph: TaskCancellableGraph where Base: TaskCancellableGraph {}
-extension ReversedGraphView: TaskCancellableGraph where Base: TaskCancellableGraph {}
-extension UndirectedGraphView: TaskCancellableGraph where Base: TaskCancellableGraph {}
+extension CancellableGraphView: TaskCancellableGraph {
+    @inlinable static var checksTaskCancellation: Bool { true }
+}
+
+/// A product may have two ordinary factors. Propagate its decision through each view.
+@usableFromInline
+protocol TaskCancellationView: TaskCancellableGraph {
+    associatedtype Base: TaskCancellableGraph
+    var base: Base { get }
+}
+
+extension TaskCancellationView {
+    @inlinable static var checksTaskCancellation: Bool { Base.checksTaskCancellation }
+}
+
+@usableFromInline
+protocol TaskCancellationProduct: TaskCancellableGraph {
+    associatedtype Left: Graph
+    associatedtype Right: Graph
+    var left: Left { get }
+    var right: Right { get }
+}
+
+extension TaskCancellationProduct {
+    @inlinable static var checksTaskCancellation: Bool {
+        GraphCancellation(Left.self).enabled || GraphCancellation(Right.self).enabled
+    }
+
+    /// The other factor may be the one that opted into cancellation.
+    @inlinable static func factorVertices<G: VertexListGraph>(_ graph: G) -> [G.VertexDescriptor] {
+        guard checksTaskCancellation else { return Array(graph.vertices()) }
+        guard !Task.isCancelled else { return [] }
+        return Array(CancellableGraphView(base: graph).vertices())
+    }
+}
+
+extension CartesianProductGraph: TaskCancellationProduct {}
+extension TensorProductGraph: TaskCancellationProduct {}
+extension StrongProductGraph: TaskCancellationProduct {}
+extension LexicographicProductGraph: TaskCancellationProduct {}
+
+extension BipartiteGraphView: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
+extension ComplementGraphView: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
+extension ComputedEdgePropertyGraph: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
+extension ComputedVertexPropertyGraph: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
+extension FilteredGraphView: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
+extension MemoizedGraph: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
+extension ReversedGraphView: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
+extension UndirectedGraphView: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 
 extension Graph {
     /// Algorithms working on copied data may stop only when the caller opted into cancellation.
     @inlinable
     var hasRunOut: Bool {
-        Task.isCancelled && Self.self is any TaskCancellableGraph.Type
+        Task.isCancelled && GraphCancellation(Self.self).enabled
     }
 }
 
@@ -28,8 +70,22 @@ struct GraphCancellation: Sendable {
     @usableFromInline let enabled: Bool
 
     @inlinable init<G: Graph>(_ type: G.Type) {
-        enabled = type is any TaskCancellableGraph.Type
+        enabled = (type as? any TaskCancellableGraph.Type)?.checksTaskCancellation ?? false
     }
 
     @inlinable var hasRunOut: Bool { enabled && Task.isCancelled }
 }
+
+// Make the default opt-out visible when the compiler specializes a product
+// over concrete storage. Other graphs still default to false in GraphCancellation.
+@usableFromInline
+protocol UncancellableStorage: TaskCancellableGraph {}
+
+extension UncancellableStorage {
+    @inlinable static var checksTaskCancellation: Bool { false }
+}
+
+extension InlineGraph: UncancellableStorage {}
+extension StorageBackedAdjacencyList: UncancellableStorage {}
+extension AdjacencyMatrix: UncancellableStorage {}
+extension LazyIncidenceGraph: UncancellableStorage {}
