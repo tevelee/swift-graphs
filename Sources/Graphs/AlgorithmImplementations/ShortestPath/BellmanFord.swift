@@ -103,12 +103,22 @@
             shortestPathsFromSource(source, listing: nil, observation: observation)
         }
 
+        // Each row iterator owns its topology. Labels, weights and observations
+        // still belong to the individual source search.
+        @usableFromInline
+        final class Listing {
+            @usableFromInline let vertices: [Vertex]
+            @usableFromInline var arcs: [(Vertex, Edge, Vertex)]?
+
+            init(_ vertices: [Vertex]) { self.vertices = vertices }
+        }
+
         @inlinable
-        func shortestPathsFromSource(_ source: Vertex, listing: [Vertex]?, observation: AlgorithmObservation<Event>?) -> Result {
+        func shortestPathsFromSource(_ source: Vertex, listing: Listing?, observation: AlgorithmObservation<Event>?) -> Result {
             var labels = RelaxationLabels<Vertex, Weight>()
             var predecessors: [Vertex: Edge?] = [:]
 
-            let undirected = graph.isUndirected
+            let undirected = listing?.arcs == nil && graph.isUndirected
             var sources: [Vertex] = []
             func initialize(_ vertex: Vertex) {
                 if undirected { sources.append(vertex) }
@@ -117,29 +127,34 @@
             }
             let cancellation = GraphCancellation(Graph.self)
             if let listing {
-                cancellation.forEach(listing, initialize)
+                cancellation.forEach(listing.vertices, initialize)
             } else {
                 cancellation.forEach(graph.vertices(), initialize)
             }
             let vertexCount = labels.costs.count
             labels.costs[source] = .finite(.zero)
 
-            let edges: [(Vertex, Edge, Vertex)]
-            if undirected {
-                // A listed road has one representative. Each orientation can have its own cost.
-                edges = sources.flatMap { from in
-                    graph.outgoingEdges(of: from).compactMap { edge in
-                        graph.destination(of: edge).map { (from, edge, $0) }
+            var edges: [(Vertex, Edge, Vertex)] = []
+            if let arcs = listing?.arcs {
+                edges = arcs
+            } else {
+                if undirected {
+                    // A listed road has one representative. Each orientation can have its own cost.
+                    cancellation.forEach(sources) { from in
+                        cancellation.forEach(graph.outgoingEdges(of: from)) { edge in
+                            if let to = graph.destination(of: edge) { edges.append((from, edge, to)) }
+                        }
+                    }
+                } else {
+                    cancellation.forEach(graph.edges()) { edge in
+                        guard let from = graph.source(of: edge), !cancellation.hasRunOut, let to = graph.destination(of: edge) else { return }
+                        edges.append((from, edge, to))
                     }
                 }
-            } else {
-                edges = graph.edges().compactMap { edge in
-                    guard let from = graph.source(of: edge), let to = graph.destination(of: edge) else { return nil }
-                    return (from, edge, to)
-                }
+                if !cancellation.hasRunOut { listing?.arcs = edges }
             }
             let cycle = labels.relax(
-                cancellation: GraphCancellation(Graph.self),
+                cancellation: cancellation,
                 vertexCount: vertexCount,
                 along: edges,
                 weight: { edgeWeight.costToExplore($0, graph) },

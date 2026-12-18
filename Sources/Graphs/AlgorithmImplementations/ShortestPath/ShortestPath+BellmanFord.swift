@@ -75,7 +75,7 @@
 
         /// The cost definition for edge weights.
         public let weight: CostDefinition<Graph, Weight>
-        @usableFromInline var listing: [Graph.VertexDescriptor]?
+        @usableFromInline var listing: BellmanFord<Graph, Weight>.Listing?
 
         /// Creates a new Bellman-Ford shortest path algorithm.
         ///
@@ -131,7 +131,7 @@
     extension BellmanFordShortestPath: RowListingStrategy {
         func sharingListing(_ vertices: [Graph.VertexDescriptor]) -> Self {
             var copy = self
-            copy.listing = vertices
+            copy.listing = .init(vertices)
             return copy
         }
     }
