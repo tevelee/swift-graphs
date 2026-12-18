@@ -134,19 +134,19 @@
             self.tolerance = tolerance
         }
 
-        /// One global scale preserves relative strengths across incoming rows.
-        /// Keep parallel incidences separate and skip zero-strength links.
+        /// Cache positive incoming strengths once, keeping parallel incidences separate.
         @inlinable
-        func incomingRows(_ vertices: [Graph.VertexDescriptor]) -> (rows: CentralityRows, weights: [Double])? {
+        func incomingRows(_ vertices: [Graph.VertexDescriptor]) -> (rows: CentralityRows, weights: [Double], safeSteps: Int)? {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return nil }
             guard let strength else {
-                return (CentralityRows(graph.reversed(), vertices: vertices), [])
+                return (CentralityRows(graph.reversed(), vertices: vertices), [], 1 - Double.leastNormalMagnitude.exponent)
             }
             let indices = VertexOrdering(orderedVertices: vertices).vertexPositions
             var offsets = [0]
             var neighbors: [Int] = []
             var weights: [Double] = []
+            var smallest = Double.infinity
             var largest = 0.0
             for vertex in vertices {
                 guard !cancellation.hasRunOut else { return nil }
@@ -159,15 +159,23 @@
                     guard value > 0 else { continue }
                     neighbors.append(index)
                     weights.append(value)
+                    smallest = min(smallest, value)
                     largest = max(largest, value)
                 }
                 offsets.append(neighbors.count)
             }
+            let rows = CentralityRows(offsets: offsets, neighbors: neighbors)
+            guard largest > 0 else { return (rows, weights, .max) }
+
+            // Supported scores start at one and can at most halve with each shift.
+            // Every spare exponent bit buys another step with normal products.
+            let headroom = (smallest / largest).exponent - Double.leastNormalMagnitude.exponent
+            guard headroom >= 0 else { return (rows, weights, 0) }
             for i in weights.indices {
                 guard !cancellation.hasRunOut else { return nil }
                 weights[i] /= largest
             }
-            return (CentralityRows(offsets: offsets, neighbors: neighbors), weights)
+            return (rows, weights, headroom + 1)
         }
 
         @inlinable
@@ -185,45 +193,24 @@
             }
             guard vertices.count > 1, maxIterations > 0 else { return CentralityResult(values: values(scores)) }
             observation?.receive(.iterationStarted(0))
-            guard let (rows, weights) = incomingRows(vertices), !cancellation.hasRunOut else { return interrupted }
+            guard let (rows, weights, safeSteps) = incomingRows(vertices), !cancellation.hasRunOut else { return interrupted }
             var next = Array(repeating: 0.0, count: vertices.count)
-            func advance() -> Double? {
-                var scale = 0.0
-                for i in vertices.indices {
-                    guard !cancellation.hasRunOut else { return nil }
-                    var sum = 0.0
-                    for j in rows.offsets[i] ..< rows.offsets[i + 1] {
-                        guard !cancellation.hasRunOut else { return nil }
-                        let score = scores[rows.neighbors[j]]
-                        sum += weights.isEmpty ? score : score * weights[j]
-                    }
-                    next[i] = sum
-                    scale = max(scale, sum)
-                }
-
-                // Shift the scaled product to prevent oscillation on bipartite graphs.
-                // Unsupported vertices stay at zero so acyclic components drop out.
-                guard !cancellation.hasRunOut else { return nil }
-                if scale > 0 {
-                    var maximum = 0.0
-                    for i in next.indices where next[i] > 0 {
-                        next[i] = next[i] / scale + scores[i]
-                        maximum = max(maximum, next[i])
-                    }
-                    guard !cancellation.hasRunOut else { return nil }
-                    for i in next.indices { next[i] /= maximum }
-                }
-
-                guard !cancellation.hasRunOut else { return nil }
-                var maxDiff = 0.0
-                for i in next.indices { maxDiff = max(maxDiff, abs(next[i] - scores[i])) }
-                return maxDiff
-            }
-
+            var power = EigenvectorIteration(safeSteps: safeSteps)
             for iteration in 0 ..< maxIterations {
                 guard !cancellation.hasRunOut else { return interrupted }
                 if iteration > 0 { observation?.receive(.iterationStarted(iteration)) }
-                guard let maxDiff = advance(), !cancellation.hasRunOut else { return interrupted }
+                guard
+                    power.advance(
+                        rows: rows,
+                        weights: weights,
+                        scores: scores,
+                        into: &next,
+                        cancellation: cancellation
+                    ), !cancellation.hasRunOut
+                else { return interrupted }
+                var maxDiff = 0.0
+                for i in next.indices { maxDiff = max(maxDiff, abs(next[i] - scores[i])) }
+                guard !cancellation.hasRunOut else { return interrupted }
                 swap(&scores, &next)
                 let converged = maxDiff < tolerance
                 if let observation {
@@ -238,6 +225,141 @@
                 if converged { break }
             }
             return CentralityResult(values: values(scores))
+        }
+    }
+
+    /// Keep the same shifted iteration for ordinary and extended exponents.
+    private protocol EigenvectorScore: Comparable {
+        static var zero: Self { get }
+        static func += (lhs: inout Self, rhs: Self)
+        static func * (lhs: Self, rhs: Double) -> Self
+        static func /= (lhs: inout Self, rhs: Self)
+    }
+
+    extension Double: EigenvectorScore {}
+
+    /// Nonnegative scores can fall below Double's range and later dominate
+    /// when a stronger component loses its last incoming incidence.
+    private struct ExtendedScore: EigenvectorScore {
+        static let zero = Self(0)
+        let significand: Double
+        let exponent: Int
+
+        init(_ value: Double, shiftedBy shift: Int = 0) {
+            significand = value.significand
+            exponent = value == 0 ? .min : value.exponent + shift
+        }
+
+        var value: Double {
+            self == .zero ? 0 : Double(sign: .plus, exponent: exponent, significand: significand)
+        }
+
+        static func < (lhs: Self, rhs: Self) -> Bool {
+            lhs.exponent == rhs.exponent ? lhs.significand < rhs.significand : lhs.exponent < rhs.exponent
+        }
+
+        static func += (lhs: inout Self, rhs: Self) {
+            guard rhs != .zero else { return }
+            if lhs == .zero {
+                lhs = rhs
+                return
+            }
+            let scale = max(lhs.exponent, rhs.exponent)
+            lhs = Self(lhs.scaled(to: scale) + rhs.scaled(to: scale), shiftedBy: scale)
+        }
+
+        private func scaled(to scale: Int) -> Double {
+            exponent == scale ? significand : Double(sign: .plus, exponent: exponent - scale, significand: significand)
+        }
+
+        static func * (lhs: Self, rhs: Double) -> Self {
+            // Incoming rows only store positive strengths.
+            guard lhs != .zero else { return .zero }
+            return Self(lhs.significand * rhs.significand, shiftedBy: lhs.exponent + rhs.exponent)
+        }
+
+        static func /= (lhs: inout Self, rhs: Self) {
+            guard lhs != .zero else { return }
+            lhs = Self(lhs.significand / rhs.significand, shiftedBy: lhs.exponent - rhs.exponent)
+        }
+    }
+
+    @usableFromInline
+    struct EigenvectorIteration {
+        private let safeSteps: Int
+        private var remaining: Int
+        private var current: [ExtendedScore] = []
+        private var buffer: [ExtendedScore] = []
+
+        @usableFromInline
+        init(safeSteps: Int) {
+            self.safeSteps = safeSteps
+            remaining = safeSteps
+        }
+
+        @usableFromInline
+        mutating func advance(
+            rows: CentralityRows,
+            weights: [Double],
+            scores: [Double],
+            into next: inout [Double],
+            cancellation: GraphCancellation
+        ) -> Bool {
+            // The bound assumes every step halved the smallest score. Check
+            // the actual scores before widening a long but well-scaled run.
+            if remaining == 0, current.isEmpty, safeSteps > 0 {
+                let smallest = scores.lazy.filter { $0 > 0 }.min() ?? 1
+                remaining = safeSteps + smallest.exponent
+            }
+            if remaining > 0 {
+                remaining -= 1
+                return Self.step(rows, weights, scores, &next, cancellation)
+            }
+            // Widen once. Only round for snapshots, convergence and the result.
+            if current.isEmpty {
+                current = scores.map { ExtendedScore($0) }
+                buffer = Array(repeating: .zero, count: scores.count)
+            }
+            guard Self.step(rows, weights, current, &buffer, cancellation) else { return false }
+            swap(&current, &buffer)
+            for i in next.indices { next[i] = current[i].value }
+            return true
+        }
+
+        private static func step<Score: EigenvectorScore>(
+            _ rows: CentralityRows,
+            _ weights: [Double],
+            _ scores: [Score],
+            _ next: inout [Score],
+            _ cancellation: GraphCancellation
+        ) -> Bool {
+            var scale = Score.zero
+            for i in scores.indices {
+                guard !cancellation.hasRunOut else { return false }
+                var sum = Score.zero
+                for j in rows.offsets[i] ..< rows.offsets[i + 1] {
+                    guard !cancellation.hasRunOut else { return false }
+                    let score = scores[rows.neighbors[j]]
+                    sum += weights.isEmpty ? score : score * weights[j]
+                }
+                next[i] = sum
+                scale = max(scale, sum)
+            }
+
+            // Shift the scaled product to prevent oscillation on bipartite graphs.
+            // Unsupported vertices stay at zero so acyclic components drop out.
+            guard !cancellation.hasRunOut else { return false }
+            if scale > .zero {
+                var maximum = Score.zero
+                for i in next.indices where next[i] > .zero {
+                    next[i] /= scale
+                    next[i] += scores[i]
+                    maximum = max(maximum, next[i])
+                }
+                guard !cancellation.hasRunOut else { return false }
+                for i in next.indices { next[i] /= maximum }
+            }
+            return !cancellation.hasRunOut
         }
     }
 #endif
