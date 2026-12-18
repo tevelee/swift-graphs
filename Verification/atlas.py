@@ -97,7 +97,9 @@ def cases(atlas):
         # Each stored arc is one undirected edge, even when it has a reciprocal.
         undirected = directed.to_undirected()
         yield "euler/singlePass", index, request, eulerian(directed)
-        yield "euler/undirected", index, request, eulerian(undirected)
+        trails = eulerian(undirected)
+        yield "euler/undirected", index, request, trails
+        yield "euler/split", index, request, trails
         # A bridge always has a single key. Global edge IDs keep reciprocal arcs distinct.
         bridges = [next(iter(undirected[u][v])) for u, v in nx.bridges(undirected)]
         expected = dict(vertices=sorted(nx.articulation_points(simple)), edges=sorted(bridges))
@@ -139,7 +141,7 @@ def normalize(operation, result, request):
             raise ValueError("incomplete distance matrix")
         return [check_distances(row, request, source) for source, row in enumerate(result)]
     if operation.startswith("euler/"):
-        return check_eulerian(result, request, undirected=operation == "euler/undirected")
+        return check_eulerian(result, request, undirected=operation in ("euler/undirected", "euler/split"))
     if operation.startswith("forest/"):
         if sorted(result["vertices"]) != list(range(request["count"])):
             raise ValueError("incorrect forest vertices")

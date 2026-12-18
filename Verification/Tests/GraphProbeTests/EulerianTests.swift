@@ -38,3 +38,7 @@ func eulerianTrailsOnEveryThreeVertexDigraph(id: String) throws {
     }
     #expect(try rule("rereads", json(["vertices"])) == "Eulerian query reopened a single-pass input")
 }
+
+@Test func filteredOrientationsPreserveEveryUndirectedEulerianTrail() throws {
+    try checkThreeVertexWalks("euler/undirected", workerID: "euler/split")
+}

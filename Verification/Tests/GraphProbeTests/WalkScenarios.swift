@@ -11,9 +11,9 @@ func walkInput(_ pairs: [(Int, Int)], order: [Int] = [2, 1, 0]) -> Input {
     return Input(count: order.count, edges: edges, order: order, source: nil, target: nil, parameter: 0)
 }
 
-func checkThreeVertexWalks(_ id: String) throws {
+func checkThreeVertexWalks(_ id: String, workerID: String? = nil) throws {
     let scenario = try #require(try ScenarioRegistry(graphScenarios())[id])
-    let worker = try graphWorkers().operation(id)
+    let worker = try graphWorkers().operation(workerID ?? id)
     func check(_ input: Input) throws {
         let output = try JSONDecoder().decode(JSON.self, from: worker.response(encoded(input)))
         let issue = try scenario.violation(json(input), output)
