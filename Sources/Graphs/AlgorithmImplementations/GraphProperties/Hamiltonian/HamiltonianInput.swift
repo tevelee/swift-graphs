@@ -20,7 +20,11 @@ final class HamiltonianInput<Graph: IncidenceGraph & VertexListGraph> where Grap
     @usableFromInline let vertices: Set<Vertex>
     @usableFromInline let retainingRows: Bool
     @usableFromInline var rows: [Vertex: Row] = [:]
-    private var grouped: [Vertex: [Vertex: [Edge]]] = [:]
+    private struct Choices {
+        var destinations: [Vertex] = []
+        var edges: [Vertex: [Edge]] = [:]
+    }
+    private var grouped: [Vertex: Choices] = [:]
 
     @usableFromInline
     init(_ graph: Graph, retainingRows: Bool = true) {
@@ -43,17 +47,34 @@ final class HamiltonianInput<Graph: IncidenceGraph & VertexListGraph> where Grap
         return row
     }
 
-    /// The sufficient conditions never need a parallel-edge index.
+    /// Parallel edges lead to the same remaining vertex search. Keep the first
+    /// encounter order and every descriptor for observation and reconstruction.
+    func destinations(from vertex: Vertex) -> [Vertex] {
+        let row = row(vertex)
+        guard row.neighbors.count > 1 else { return row.neighbors }
+        if let choices = grouped[vertex] { return choices.destinations }
+        return group(from: vertex, row: row).destinations
+    }
+
     func edges(from vertex: Vertex, to next: Vertex) -> [Edge] {
-        if let index = grouped[vertex] { return index[next] ?? [] }
+        if let choices = grouped[vertex] { return choices.edges[next] ?? [] }
         let row = row(vertex)
         if row.neighbors.count <= 1 { return row.neighbors.first == next ? row.edges : [] }
-        var index: [Vertex: [Edge]] = [:]
+        return group(from: vertex, row: row).edges[next] ?? []
+    }
+
+    private func group(from vertex: Vertex, row: Row) -> Choices {
+        var choices = Choices()
+        let capacity = min(row.neighbors.count, listing.count)
+        choices.destinations.reserveCapacity(capacity)
+        choices.edges.reserveCapacity(capacity)
         cancellation.forEach(row.neighbors.indices) { i in
-            index[row.neighbors[i], default: []].append(row.edges[i])
+            let next = row.neighbors[i]
+            choices.edges[next, default: []].append(row.edges[i])
+            if choices.edges.count > choices.destinations.count { choices.destinations.append(next) }
         }
-        grouped[vertex] = index
-        return index[next] ?? []
+        grouped[vertex] = choices
+        return choices
     }
 }
 
