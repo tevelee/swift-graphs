@@ -19,7 +19,7 @@ extension IncidenceGraph {
         -> MultiSourceVisits<A.SearchSequence, A.Distance> where A.Graph == Self
     {
         let cancellation = GraphCancellation(Self.self)
-        let roots = cancellation.enabled ? Array(cancellation.roots(sources)) : Array(sources)
+        let roots = cancellation.enabled ? Array(cancellation.elements(sources)) : Array(sources)
         return algorithm.search(fromAnyOf: roots, in: self, observation: nil)
     }
 

@@ -21,7 +21,7 @@ public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGrap
         var endpoints: [Edge: (source: Vertex, destination: Vertex)] = [:]
         var edgeCount = 0
 
-        for root in cancellation.roots(roots) { outgoing[root] = [] }
+        for root in cancellation.elements(roots) { outgoing[root] = [] }
         // The ordered keys double as the queue of discovered vertices.
         var next = 0
         while next < outgoing.count, !cancellation.hasRunOut {

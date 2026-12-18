@@ -21,6 +21,7 @@ where Base.VertexDescriptor: Hashable {
     private let selected: OrderedSet<VertexDescriptor>
     private let selection = EndpointSelection<Base>()
 
+    @usableFromInline
     internal init(base: Base, selected: OrderedSet<VertexDescriptor>) {
         self.base = base
         self.selected = selected
@@ -86,19 +87,17 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     ///
     /// - Complexity: For k inputs, expected O(k) time and space plus at most
     ///   one pass over the base vertex list. Stops scanning once all are found.
+    @inlinable
     public func induced(by vertices: some Sequence<VertexDescriptor>) -> InducedSubgraph<Self> {
-        var selected = OrderedSet<VertexDescriptor>()
-        for vertex in vertices {
-            if hasRunOut { break }
-            selected.append(vertex)
-        }
-        if !selected.isEmpty, let listed = self as? any VertexListGraph {
+        let cancellation = GraphCancellation(Self.self)
+        var selected = cancellation.enabled ? OrderedSet(cancellation.elements(vertices)) : OrderedSet(vertices)
+        if !selected.isEmpty, !cancellation.hasRunOut, let listed = self as? any VertexListGraph {
             // Open the existential so generic incidence-only callers also
             // respect an existing selection on the immediate base.
             func intersect<G: VertexListGraph>(_ graph: G) {
                 var missing = Set(selected)
                 for vertex in graph.vertices() {
-                    if hasRunOut { break }
+                    if cancellation.hasRunOut { return }
                     if let descriptor = vertex as? VertexDescriptor {
                         missing.remove(descriptor)
                         if missing.isEmpty { return }

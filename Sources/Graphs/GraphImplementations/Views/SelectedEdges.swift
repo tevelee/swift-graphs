@@ -8,6 +8,7 @@ public struct SelectedEdges<Base: IncidenceGraph>: IncidenceGraph {
     public typealias EdgeDescriptor = Base.EdgeDescriptor
     private let view: FilteredGraphView<Base>
 
+    @usableFromInline
     init(_ view: FilteredGraphView<Base>) { self.view = view }
 
     /// The graph on which the selection was made.
