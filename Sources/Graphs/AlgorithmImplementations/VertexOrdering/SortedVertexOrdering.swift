@@ -2,12 +2,40 @@
     /// Orders vertices stably, emitting each vertex in its final position.
     public struct SortedVertexOrdering<Graph: BidirectionalGraph & VertexListGraph>: VertexOrderingAlgorithm where Graph.VertexDescriptor: Hashable {
         public typealias Event = Graph.VertexDescriptor
-        let sorted: (Graph) -> [Graph.VertexDescriptor]
+        let precedes: ((Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool)?
 
         /// Returns the ordered vertices. Equivalent vertices retain vertex-list order.
         public func orderVertices(in graph: Graph, observation: AlgorithmObservation<Event>?) -> [Graph.VertexDescriptor] {
+            orderRows(in: graph, observation: observation)
+        }
+    }
+
+    extension SortedVertexOrdering: IncidenceOrdering {
+        @usableFromInline var readsIncidences: Bool { precedes == nil }
+
+        @usableFromInline
+        func orderPreparedRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
+            in graph: Rows,
+            observation: AlgorithmObservation<Event>?
+        ) -> [Graph.VertexDescriptor] {
             let cancellation = GraphCancellation(Graph.self)
-            let vertices = sorted(graph)
+            let vertices: [Graph.VertexDescriptor]
+            if let precedes {
+                vertices = cancellation.sorted(graph.vertices(), by: precedes)
+            } else {
+                var ranked: [(vertex: Graph.VertexDescriptor, degree: Int)] = []
+                guard !cancellation.hasRunOut else { return [] }
+                // A symmetry check may itself consume and retain the vertex list.
+                let symmetric = (graph as? any UndirectedIncidenceGraph)?.exposesBothIncidences
+                guard !cancellation.hasRunOut else { return [] }
+                cancellation.forEach(graph.vertices()) { vertex in
+                    let degree =
+                        symmetric.map { graph.degree(of: vertex, isUndirected: $0, cancellation: cancellation) }
+                        ?? graph.degree(of: vertex)
+                    ranked.append((vertex, degree))
+                }
+                vertices = cancellation.sorted(ranked) { $0.degree > $1.degree }.map(\.vertex)
+            }
             if let observation { cancellation.forEach(vertices, observation.receive) }
             return cancellation.hasRunOut ? [] : vertices
         }
@@ -16,17 +44,12 @@
     extension VertexOrderingAlgorithm {
         /// Sorts by a strict weak ordering, retaining vertex-list order for ties.
         public static func sorted<G>(by precedes: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool) -> Self where Self == SortedVertexOrdering<G> {
-            Self { GraphCancellation(G.self).sorted($0.vertices(), by: precedes) }
+            Self(precedes: precedes)
         }
 
         /// Orders vertices by decreasing degree, computing the degree of each vertex once.
         public static func largestDegreeFirst<G>() -> Self where Self == SortedVertexOrdering<G> {
-            Self { graph in
-                let cancellation = GraphCancellation(G.self)
-                var ranked: [(vertex: G.VertexDescriptor, degree: Int)] = []
-                cancellation.forEach(graph.vertices()) { ranked.append(($0, graph.degree(of: $0))) }
-                return cancellation.sorted(ranked) { $0.degree > $1.degree }.map(\.vertex)
-            }
+            Self(precedes: nil)
         }
     }
 #endif

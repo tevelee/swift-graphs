@@ -57,18 +57,24 @@
         ///   - observation: An optional algorithm observation.
         /// - Returns: An array of vertex descriptors in the computed order
         @inlinable
-        public func orderVertices(
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>? = nil
+        public func orderVertices(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Graph.VertexDescriptor] {
+            orderRows(in: graph, observation: observation)
+        }
+
+        @inlinable
+        func orderPreparedRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
+            in graph: Rows,
+            observation: AlgorithmObservation<Event>?
         ) -> [Graph.VertexDescriptor] {
             let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return [] }
+            let isUndirected = graph.isUndirected
             guard !cancellation.hasRunOut else { return [] }
             let vertices = OrderedSet(graph.vertices())
             guard !cancellation.hasRunOut else { return [] }
             var degrees = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
             var queue = PriorityQueue<VertexPriority>()
             var ordering: [Graph.VertexDescriptor] = []
-            let isUndirected = graph.isUndirected
             for (index, vertex) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { return [] }
                 let degree = graph.degree(of: vertex, isUndirected: isUndirected, cancellation: cancellation)

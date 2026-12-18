@@ -71,9 +71,14 @@
         ///   - observation: An optional algorithm observation.
         /// - Returns: An array of vertex descriptors in the computed order
         @inlinable
-        public func orderVertices(
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>? = nil
+        public func orderVertices(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Graph.VertexDescriptor] {
+            orderRows(in: graph, observation: observation)
+        }
+
+        @inlinable
+        func orderPreparedRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
+            in graph: Rows,
+            observation: AlgorithmObservation<Event>?
         ) -> [Graph.VertexDescriptor] {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return [] }

@@ -8,21 +8,24 @@
             let vertexCount = 4
             var listings = 0
             var rows: [Int] = []
+            var incomingRows: [Int] = []
+            var repeatable = false
 
             init(_ edges: [(Int, Int)]) { self.edges = edges }
 
             func vertices() -> AnyIterator<Int> {
                 listings += 1
-                return AnyIterator((listings == 1 ? [2, 0, 3, 1] : []).makeIterator())
+                return AnyIterator((repeatable || listings == 1 ? [2, 0, 3, 1] : []).makeIterator())
             }
 
             func outgoingEdges(of vertex: Int) -> [Int] {
                 defer { rows.append(vertex) }
-                return rows.contains(vertex) ? [] : edges.indices.filter { edges[$0].0 == vertex }
+                return !repeatable && rows.contains(vertex) ? [] : edges.indices.filter { edges[$0].0 == vertex }
             }
 
             func incomingEdges(of vertex: Int) -> [Int] {
-                edges.indices.filter { edges[$0].1 == vertex }
+                defer { incomingRows.append(vertex) }
+                return !repeatable && incomingRows.contains(vertex) ? [] : edges.indices.filter { edges[$0].1 == vertex }
             }
 
             func source(of edge: Int) -> Int? { edges[edge].0 }

@@ -379,7 +379,7 @@ extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedInc
             inputs?.incoming = rows.incoming
         } else if !(Base.OutgoingEdges.self is any Collection.Type) {
             let graph = base.memoized()
-            inputs?.row = { graph.outgoingEdges(of: $0).lazy.map(\.self) }
+            inputs?.row = { graph.outgoingEdges(of: $0).lazy.map(unchangedIncidence) }
         }
     }
 
@@ -631,8 +631,8 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
         // An inner filter can split a pair. Evaluate it separately in each direction.
         let graph = memoized()
         return .init(
-            outgoing: { graph.outgoingEdges(of: $0).lazy.map(\.self) },
-            incoming: { graph.incomingEdges(of: $0).lazy.map(\.self) }
+            outgoing: { graph.outgoingEdges(of: $0).lazy.map(unchangedIncidence) },
+            incoming: { graph.incomingEdges(of: $0).lazy.map(unchangedIncidence) }
         )
     }
 }

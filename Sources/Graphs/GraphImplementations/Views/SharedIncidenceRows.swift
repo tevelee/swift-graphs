@@ -1,3 +1,6 @@
+// Swift 5.10 cannot convert the identity key path to a lazy map transform.
+func unchangedIncidence<Edge>(_ edge: Edge) -> Edge { edge }
+
 // UndirectedGraphView reads the same underlying rows in both directions.
 // Capture once, then orient each descriptor only when its iterator asks for it.
 // An arbitrary UndirectedIncidenceGraph need not share this order or storage.
@@ -19,7 +22,7 @@ extension UndirectedGraphView: PairedIncidenceSource where VertexDescriptor: Has
         let row = cancellation.enabled ? CancellableGraphView(base: self).memoized().outgoingEdges : memoized().outgoingEdges
         return .init(
             opposite: opposite,
-            outgoing: { row($0).lazy.map(\.self) },
+            outgoing: { row($0).lazy.map(unchangedIncidence) },
             incoming: { row($0).lazy.map(opposite) }
         )
     }
@@ -58,12 +61,12 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
         return .init(
             opposite: rows.opposite,
             outgoing: { vertex in
-                if let hit = outgoing[vertex] { return hit.lazy.map(\.self) }
+                if let hit = outgoing[vertex] { return hit.lazy.map(unchangedIncidence) }
                 if let hit = incoming[vertex], let opposite = rows.opposite { return hit.lazy.map(opposite) }
                 return rows.outgoing(vertex)
             },
             incoming: { vertex in
-                if let hit = incoming[vertex] { return hit.lazy.map(\.self) }
+                if let hit = incoming[vertex] { return hit.lazy.map(unchangedIncidence) }
                 if let hit = outgoing[vertex], let opposite = rows.opposite { return hit.lazy.map(opposite) }
                 return rows.incoming(vertex)
             }
