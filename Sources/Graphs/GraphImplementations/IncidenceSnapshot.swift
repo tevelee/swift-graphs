@@ -28,8 +28,7 @@ public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGrap
             let vertex = outgoing.keys[next]
             next += 1
             var edges: [Edge] = []
-            for edge in graph.outgoingEdges(of: vertex) {
-                guard let destination = graph.destination(of: edge) else { continue }
+            graph.forEachDestination(from: vertex, cancellation: cancellation) { edge, destination in
                 if outgoing[destination] == nil { outgoing[destination] = [] }
                 edges.append(edge)
                 endpoints[edge] = (vertex, destination)
@@ -78,6 +77,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// The snapshot records the two orientations of an undirected edge as separate directed edges.
     @inlinable
     public func snapshot() -> IncidenceSnapshot<VertexDescriptor, EdgeDescriptor> {
-        snapshot(reachableFrom: vertices())
+        guard !hasRunOut else { return snapshot(reachableFrom: EmptyCollection<VertexDescriptor>()) }
+        return snapshot(reachableFrom: vertices())
     }
 }
