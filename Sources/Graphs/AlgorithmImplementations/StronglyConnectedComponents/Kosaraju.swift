@@ -89,6 +89,7 @@
                 }
             }
 
+            let cancellation = GraphCancellation(Graph.self)
             let finishOrder = graph.depthFirstFinishOrder(observation: passObservation(for: Graph.self))
 
             let transpose = graph.reversed()
@@ -97,12 +98,15 @@
                 observation: passObservation(for: ReversedGraphView<Graph>.self)
             )
             var components: [[Vertex]] = []
-            for root in finishOrder.reversed() where secondPass.startTree(at: root) {
+            for root in finishOrder.reversed() {
+                guard !cancellation.hasRunOut else { break }
+                guard secondPass.startTree(at: root) else { continue }
                 observation?.receive(.componentStarted(root))
                 var component: [Vertex] = []
-                while let step = secondPass.advance(allowing: { _, _, _ in true }) {
+                while !cancellation.hasRunOut, let step = secondPass.advance(until: { _ in cancellation.hasRunOut }, allowing: { _, _, _ in true }) {
                     if case .discovered(let vertex, _, _) = step { component.append(vertex) }
                 }
+                guard !cancellation.hasRunOut else { break }
                 components.append(component)
                 observation?.receive(.componentFinished(component))
             }
