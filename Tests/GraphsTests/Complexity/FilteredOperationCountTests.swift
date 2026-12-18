@@ -66,6 +66,39 @@ struct FilteredOperationCountTests {
         #expect(Array(view.edges()).count == 2 * size - 1)
     }
 
+    @Test func onlyVisibleSplitsChangeHowParallelEdgesAndLoopsAreCounted() {
+        let roads = WeightedGraph<Int, Int> {
+            (0, 1, 0)
+            (0, 1, 1)
+            (1, 1, 2)
+            (1, 2, 3)
+        }
+        let edges = Array(roads.edges())
+        #expect(edges.count == 4)
+        let visible = edges.filter { roads[$0] != 3 }
+
+        // Two bits per road select neither direction, one direction, or both.
+        for mask in 0 ..< 256 {
+            func directions(_ id: Int) -> Int { (mask >> (2 * id)) & 3 }
+            let split = edges.firstIndex { roads[$0] != 3 && directions(roads[$0]).nonzeroBitCount == 1 }
+            let count = visible.reduce(0) { total, edge in
+                let kept = directions(roads[edge]).nonzeroBitCount
+                return total + (split == nil ? min(1, kept) : kept)
+            }
+            var reads = 0
+            let local = roads.undirected().filterEdges { edge in
+                reads += 1
+                return directions(roads[edge.base]) & (edge.flipped ? 2 : 1) != 0
+            }.filterVertices { $0 != 2 }
+            #expect(local.exposesBothIncidences == (split == nil), "mask \(mask)")
+            #expect(reads == 2 * (split.map { $0 + 1 } ?? edges.count), "mask \(mask)")
+            reads = 0
+            #expect(local.edgeCount == count, "mask \(mask)")
+            #expect(reads == 2 * edges.count, "mask \(mask)")
+            #expect(Array(local.edges()).count == count, "mask \(mask)")
+        }
+    }
+
     @Test func preservesLoopsAndPairsWhenBothEndpointsHaveRows() {
         let roads = Roads([(0, 1), (1, 0), (1, 1)])
         #expect(roads.filterEdges { _ in true }.exposesBothIncidences)

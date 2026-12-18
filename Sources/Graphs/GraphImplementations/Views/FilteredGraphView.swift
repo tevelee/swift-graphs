@@ -116,9 +116,7 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
     }
 
     public var edgeCount: Int {
-        if let counts = pairCounts(stoppingAtFirstSplit: false) {
-            return counts.singles == 0 ? counts.pairs : 2 * counts.pairs + counts.singles
-        }
+        if let pairs = pairCounts(exhaustive: true) { return pairs.edgeCount }
         return edges().reduce(0) { count, _ in count + 1 }
     }
 }
@@ -126,14 +124,22 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
 // A plain undirected view can check a pair directly, without hashing identities,
 // indexing vertices or building an array of the retained incidences.
 extension FilteredGraphView {
-    private func pairCounts(stoppingAtFirstSplit: Bool) -> (pairs: Int, singles: Int)? {
-        func count<G: PairedEdgeList>(_ graph: G) -> (Int, Int)? {
+    private struct PairCounts {
+        var complete = 0
+        var singles = 0
+
+        var symmetric: Bool { singles == 0 }
+        var edgeCount: Int { symmetric ? complete : 2 * complete + singles }
+    }
+
+    // One split settles symmetry. Only edgeCount needs the remaining pairs.
+    private func pairCounts(exhaustive: Bool = false) -> PairCounts? {
+        func count<G: PairedEdgeList>(_ graph: G) -> PairCounts? {
             guard let keepVertex = includeVertex as? (G.VertexDescriptor) -> Bool,
                 let keepEdge = includeEdge as? (G.EdgeDescriptor) -> Bool
             else { return nil }
 
-            var pairs = 0
-            var singles = 0
+            var counts = PairCounts()
             for edge in graph.edges() {
                 let forward = keepEdge(edge)
                 let backward = keepEdge(graph.opposite(of: edge))
@@ -141,13 +147,13 @@ extension FilteredGraphView {
                     let destination = graph.destination(of: edge), keepVertex(destination)
                 else { continue }
                 if forward && backward {
-                    pairs += 1
+                    counts.complete += 1
                 } else {
-                    singles += 1
-                    if stoppingAtFirstSplit { break }
+                    counts.singles += 1
+                    if !exhaustive { break }
                 }
             }
-            return (pairs, singles)
+            return counts
         }
         guard let paired = base as? any PairedEdgeList else { return nil }
         return count(paired)
@@ -276,7 +282,7 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     /// An arbitrary edge predicate requires a vertex list or edge list to verify symmetry.
     public var exposesBothIncidences: Bool {
         if !filtersEdges && base.exposesBothIncidences { return true }
-        if let counts = pairCounts(stoppingAtFirstSplit: true) { return counts.singles == 0 }
+        if let pairs = pairCounts() { return pairs.symmetric }
         var unpaired: Set<EdgeIdentity> = []
         let listed = visitIncidences { edge in
             let identity = edgeIdentity(of: edge)
