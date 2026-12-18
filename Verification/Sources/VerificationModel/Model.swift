@@ -93,6 +93,14 @@ package struct Forest: Codable, Hashable, Sendable {
     package var edges: [Int]
     package var weight: Double
 
+    // Incidences 2i and 2i+1 are input edge i in its original and reverse directions.
+    package var members: [Int] = []
+    package var sources: [Int?] = []
+    package var destinations: [Int?] = []
+    package var outgoing: [[Int]] = []
+    package var incoming: [[Int]] = []
+    package var lookup: [[Int?]] = []
+
     package init(vertices: [Int], edges: [Int], weight: Double) {
         self.vertices = vertices
         self.edges = edges

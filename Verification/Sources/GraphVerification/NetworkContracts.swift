@@ -61,6 +61,7 @@ func checkNetworks(_ g: Input, _ family: String, _ strategy: String, _ output: J
                 try require(expected == actual, "nonminimum forest", expected, actual, ["weight threshold": json(weight)])
             }
             try require(g.cost(result.edges) == result.weight, "wrong forest weight", g.cost(result.edges), result.weight)
+            try checkIncidences(g, result)
         case "cut":
             let result = try output.decode(Cut?.self)
             try require((g.count >= 2) == (result != nil), "incorrect cut existence", g.count >= 2, result != nil)
@@ -149,4 +150,33 @@ private func checkFlow(_ g: Input, _ strategy: String, _ r: Flow) throws {
             )
         }
     }
+}
+
+/// Reconstruct both orientations from the input arcs once the selected links have
+/// passed the spanning and optimality checks. Any minimum forest is acceptable.
+private func checkIncidences(_ g: Input, _ forest: Forest) throws {
+    let selected = Set(forest.edges)
+    var members: [Int] = []
+    var sources = [Int?](repeating: nil, count: 2 * g.edges.count)
+    var destinations = sources
+    var outgoing = [[Int]](repeating: [], count: g.count)
+    var incoming = outgoing
+    var lookup = [[Int?]](repeating: [Int?](repeating: nil, count: g.count), count: g.count)
+    for (id, arc) in g.edges.enumerated() where selected.contains(id) {
+        for (index, from, to) in [(2 * id, arc.source, arc.target), (2 * id + 1, arc.target, arc.source)] {
+            members.append(index)
+            sources[index] = from
+            destinations[index] = to
+            outgoing[from].append(index)
+            incoming[to].append(index)
+            lookup[from][to] = index
+        }
+    }
+
+    try require(forest.members.sorted() == members, "wrong forest membership", members, forest.members)
+    try require(forest.sources == sources, "wrong forest sources", sources, forest.sources)
+    try require(forest.destinations == destinations, "wrong forest destinations", destinations, forest.destinations)
+    try require(forest.outgoing.map { $0.sorted() } == outgoing, "wrong outgoing forest incidences", outgoing, forest.outgoing)
+    try require(forest.incoming.map { $0.sorted() } == incoming, "wrong incoming forest incidences", incoming, forest.incoming)
+    try require(forest.lookup == lookup, "wrong forest edge lookup", lookup, forest.lookup)
 }

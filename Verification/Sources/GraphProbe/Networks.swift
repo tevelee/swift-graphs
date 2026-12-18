@@ -2,6 +2,31 @@ import Graphs
 import VerificationModel
 
 extension Fixture {
+    private typealias Incidence = UndirectedGraphView<AdjacencyList>.EdgeDescriptor
+
+    // Probe rejected links as well as accepted ones, independently of the result's rows.
+    private var incidences: [Incidence] {
+        edges.flatMap { [Incidence(base: $0, flipped: false), Incidence(base: $0, flipped: true)] }
+    }
+
+    private func incidenceID(_ edge: Incidence) -> Int {
+        2 * self.edge(edge.base) + (edge.flipped ? 1 : 0)
+    }
+
+    private func observe(_ result: MinimumSpanningForest<UndirectedGraphView<AdjacencyList>, Double>) -> VerificationModel.Forest {
+        var forest = VerificationModel.Forest(vertices: result.vertices().map(vertex), edges: result.edges().map { edge($0.base) }, weight: result.totalWeight)
+        let candidates = incidences
+        forest.members = candidates.filter(result.contains(edge:)).map(incidenceID)
+        forest.sources = candidates.map { result.source(of: $0).map(vertex) }
+        forest.destinations = candidates.map { result.destination(of: $0).map(vertex) }
+        forest.outgoing = vertices.map { result.outgoingEdges(of: $0).map(incidenceID) }
+        forest.incoming = vertices.map { result.incomingEdges(of: $0).map(incidenceID) }
+        forest.lookup = vertices.map { source in
+            vertices.map { result.edge(from: source, to: $0).map(incidenceID) }
+        }
+        return forest
+    }
+
     func networkResult(_ family: String, _ strategy: String) throws -> any Encodable {
         let undirected = graph.undirected()
         switch (family, strategy) {
@@ -38,7 +63,7 @@ extension Fixture {
                     case "boruvka": result = undirected.minimumSpanningForest(using: .boruvka(weight: costs))
                     default: result = undirected.minimumSpanningForest(using: .kruskal(weight: costs))
                 }
-                return VerificationModel.Forest(vertices: result.vertices().map(vertex), edges: result.edges().map { edge($0.base) }, weight: result.totalWeight)
+                return observe(result)
             case ("cut", "stoerWagner"):
                 let result = undirected.minimumCut(using: .stoerWagner(weight: undirected.costFromBase(weight)))
                 return result.map {
