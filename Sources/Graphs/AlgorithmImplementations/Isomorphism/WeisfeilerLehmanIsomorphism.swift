@@ -102,7 +102,6 @@
 
         @inlinable
         public func findIsomorphism(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Vertex: Vertex]? {
-            guard IsomorphismSearch<Graph>.sameSize(graph1, graph2) else { return nil }
             return IsomorphismSearch<Graph>.find(graph1, graph2, rules: rules, iterations: maxIterations, refinementObservation: observation)
         }
     }
@@ -202,7 +201,6 @@
 
         @inlinable
         public func findIsomorphism(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Vertex: Vertex]? {
-            guard IsomorphismSearch<Graph>.sameSize(graph1, graph2) else { return nil }
             let refinementObservation = observation.map { downstream in
                 AlgorithmObservation<WeisfeilerLehmanIsomorphism<Graph>.Event> { event in
                     switch event {

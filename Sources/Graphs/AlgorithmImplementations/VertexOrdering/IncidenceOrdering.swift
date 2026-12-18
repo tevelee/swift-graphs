@@ -1,13 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    /// These stores already retain both rows. A collection return type alone
-    /// does not guarantee that another call yields the same incidences.
-    @usableFromInline
-    protocol StoredIncidences {}
-
-    extension CacheInOutEdges: StoredIncidences {}
-    extension StorageBackedAdjacencyList: StoredIncidences where EdgeStore: StoredIncidences {}
-    extension KeyedGraph: StoredIncidences {}
-
     /// Built-in orderings can run on a view of the same vertices. This lets
     /// sequential coloring retain incidences across both passes without changing
     /// the graph type or event payloads seen by a client's ordering strategy.

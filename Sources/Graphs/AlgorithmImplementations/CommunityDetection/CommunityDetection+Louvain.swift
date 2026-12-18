@@ -1,10 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    // These graphs can hand an ordering their existing vertex index and rows.
-    // Cached edges alone say nothing about a caller-supplied vertex store.
-    private protocol StoredCommunityInput {}
-    extension KeyedGraph: StoredCommunityInput {}
-    extension StorageBackedAdjacencyList: StoredCommunityInput where VertexStore == OrderedVertexStorage, EdgeStore: StoredIncidences {}
-
     /// Louvain community detection algorithm implementation.
     public struct LouvainCommunityDetectionAlgorithm<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>: CommunityDetectionAlgorithm
     where Graph.VertexDescriptor: Hashable {
@@ -37,7 +31,7 @@
                 return method as? LouvainCommunityDetection<Graph>.Ordering
             }
             var copy = self
-            if !(Graph.self is any StoredCommunityInput.Type),
+            if !(Graph.self is any StoredGraphInput.Type),
                 let ordering = strategy as? any IncidenceOrdering, let prepareOrder = prepare(ordering)
             {
                 copy.order = prepareOrder
