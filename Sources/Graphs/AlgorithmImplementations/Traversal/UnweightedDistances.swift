@@ -194,6 +194,15 @@ extension Sequence {
     }
 }
 
+extension ShortestDistanceAlgorithm {
+    /// Counts edges to the nearest goal using breadth-first search, optionally restricted by a traversal policy.
+    @_disfavoredOverload
+    @inlinable
+    public static func bfs<Graph>() -> Self where Self == BFSSearch<Graph> {
+        .init()
+    }
+}
+
 extension BFSSearch: ShortestDistanceAlgorithm {
     /// Stops at discovery for an unobserved, endpoint-only policy and otherwise when the search yields a goal.
     @inlinable
@@ -219,6 +228,15 @@ extension BFSSearch: ShortestDistanceAlgorithm {
             return Int(visit.depth())
         }
         return nil
+    }
+}
+
+extension ShortestDistancesAlgorithm {
+    /// Counts edges using breadth-first search, optionally restricted by a traversal policy.
+    @_disfavoredOverload
+    @inlinable
+    public static func bfs<Graph>() -> Self where Self == BFSSearch<Graph> {
+        .init()
     }
 }
 

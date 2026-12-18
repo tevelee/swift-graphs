@@ -1,5 +1,7 @@
-extension BreadthFirstSearchFactories {
-    /// Visits vertices in breadth-first order and measures distance in hops.
+extension SearchAlgorithm {
+    /// Creates a breadth-first search algorithm.
+    ///
+    /// - Returns: A BFS search algorithm instance.
     @inlinable
     public static func bfs<Graph>() -> Self where Self == BFSSearch<Graph> {
         .init()

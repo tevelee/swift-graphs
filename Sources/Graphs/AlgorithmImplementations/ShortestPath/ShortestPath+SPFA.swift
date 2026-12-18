@@ -1,12 +1,30 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension RelaxationFactories {
-        /// Uses SPFA with signed costs. A reachable negative cycle invalidates the result.
-        @inlinable
+    extension ShortestPathAlgorithm {
+        /// Selects one path from an SPFA run. A reachable negative cycle invalidates the result.
+        @_disfavoredOverload
         public static func spfa<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == SPFAShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
+    }
+
+    extension ShortestDistanceAlgorithm {
+        /// Selects the closest matching vertex from the completed distance labels.
+        @_disfavoredOverload
+        public static func spfa<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<G, W>
+        ) -> Self where Self == SPFAShortestPath<G, W>, G.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
+
+    extension ShortestDistancesAlgorithm {
+        /// Copies the final finite labels into a distance map.
+        @_disfavoredOverload
+        public static func spfa<G: IncidenceGraph & VertexListGraph, W: AdditiveArithmetic & Comparable>(
+            weight: CostDefinition<G, W>
+        ) -> Self where Self == SPFAShortestPath<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
     }
 
     extension ShortestPathsForAllPairsAlgorithm {
@@ -19,6 +37,21 @@
     extension SPFAShortestPath: ShortestDistanceAlgorithm, ShortestDistancesAlgorithm, ShortestPathUntilAlgorithm {
         /// The cost accumulated along a route.
         public typealias Distance = Weight
+    }
+
+    extension SingleSourceShortestPathAlgorithm {
+        /// Creates an SPFA single-source shortest path algorithm.
+        ///
+        /// Call `shortestPaths(from:using:)`, then `path(to:in:)` on its result to recover an individual route.
+        ///
+        /// - Parameter weight: The cost definition for edge weights.
+        /// - Returns: An SPFA shortest path algorithm instance.
+        @inlinable
+        public static func spfa<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == SPFAShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
     }
 
     /// An SPFA shortest path algorithm implementation.

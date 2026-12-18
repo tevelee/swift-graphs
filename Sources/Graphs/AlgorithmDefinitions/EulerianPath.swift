@@ -51,7 +51,7 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
 #endif
 
 /// A protocol for algorithms that find Eulerian paths.
-public protocol EulerianPathAlgorithm<Graph>: AlgorithmObserving, EulerianFactories {
+public protocol EulerianPathAlgorithm<Graph>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: BidirectionalGraph & VertexListGraph where Graph.VertexDescriptor: Hashable
     /// The event type published by the algorithm.
@@ -67,7 +67,7 @@ public protocol EulerianPathAlgorithm<Graph>: AlgorithmObserving, EulerianFactor
 }
 
 /// A protocol for algorithms that find Eulerian cycles.
-public protocol EulerianCycleAlgorithm<Graph>: AlgorithmObserving, EulerianFactories {
+public protocol EulerianCycleAlgorithm<Graph>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: BidirectionalGraph & VertexListGraph where Graph.VertexDescriptor: Hashable
     /// The event type published by the algorithm.

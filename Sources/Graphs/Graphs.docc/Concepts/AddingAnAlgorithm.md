@@ -79,19 +79,6 @@ If the strategy also conforms to ``ShortestPathUntilAlgorithm``, the same
 factory works for a goal predicate. The refinement inherits the factory from
 ``ShortestPathAlgorithm``. Check both call sites before adding another overload.
 
-If two independent protocols use the same strategy, a generic client can
-require both. Defining the same factory on each protocol makes the call
-ambiguous. Share a declaration through the narrowest factory protocol that
-covers the operations. For example, ``SettledSearchFactories`` supplies
-`.dijkstra(weight:)` to search, path and distance queries. Spanning tree
-queries suggest `.prim(weight:)`, `.kruskal(weight:)` and `.boruvka(weight:)`.
-Putting a factory on ``AlgorithmObserving`` would suggest it in both lists.
-
-Check the result type of a modifier chain before combining factories.
-In `.dijkstra(weight: .value).allPairs()`, the caller needs a
-``RepeatedSingleSource`` strategy. The factory on
-``ShortestPathsForAllPairsAlgorithm`` supplies the starting search for that chain.
-
 ## Step 4 — Use it
 
 The algorithm now works with every graph type that satisfies its constraints:

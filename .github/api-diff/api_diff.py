@@ -157,8 +157,6 @@ def symbols(directory, locations):
                 return owners
 
     graphs, strategies = refinements("Graph"), refinements("AlgorithmObserving")
-    # Factory markers share constructors across independent strategy protocols.
-    strategies.update(names[key] for key in protocols if names[key].endswith("Factories"))
     methods = {item for item in visible if item[0] in graphs and item[1] == "swift.method"}
     factories = {item for item in visible if item[0] in strategies and item[1] == "swift.type.method"}
     # Count overloads by receiver and selector. A changed return type or

@@ -1,13 +1,15 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension HamiltonianFactories {
-        /// Finds a Hamiltonian path or cycle by backtracking.
+    extension HamiltonianPathAlgorithm {
+        /// Creates a backtracking Hamiltonian path algorithm.
+        ///
+        /// - Returns: A new backtracking Hamiltonian path algorithm
         @inlinable
         public static func backtracking<Graph>() -> Self where Self == BacktrackingHamiltonian<Graph> {
             .init()
         }
     }
 
-    extension BacktrackingHamiltonian: HamiltonianPathAlgorithm, HamiltonianCycleAlgorithm {
+    extension BacktrackingHamiltonian: HamiltonianPathAlgorithm {
         @inlinable
         public func hamiltonianPath(in graph: Graph) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             hamiltonianPath(in: graph, observation: nil)

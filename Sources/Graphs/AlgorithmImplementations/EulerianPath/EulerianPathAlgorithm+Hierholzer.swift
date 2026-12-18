@@ -1,11 +1,13 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension EulerianFactories {
-        /// Finds an Eulerian path or cycle with Hierholzer’s algorithm.
+    extension EulerianPathAlgorithm {
+        /// Creates a Hierholzer algorithm for finding Eulerian paths.
+        ///
+        /// - Returns: A Hierholzer algorithm instance.
         @inlinable
         public static func hierholzer<Graph>() -> Self where Self == Hierholzer<Graph> {
             .init()
         }
     }
 
-    extension Hierholzer: EulerianPathAlgorithm, EulerianCycleAlgorithm {}
+    extension Hierholzer: EulerianPathAlgorithm {}
 #endif

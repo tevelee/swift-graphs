@@ -20,10 +20,11 @@ The direct road has the fewest hops. The cheapest route goes through B and costs
 ## Give a strategy its operation as context
 
 Calls such as `graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .value))`
-keep their spelling. A helper constrained only to ``AlgorithmObserving`` can
-receive any observable value. Pass it a concrete strategy such as
-`DijkstraSearch<Network, UInt>(weight: .value)` or constrain the helper to
-the operations it uses, such as `ShortestPathAlgorithm<Network> & ShortestDistanceAlgorithm`.
+keep their spelling. When a generic helper requires both
+`ShortestPathAlgorithm<Network>` and `ShortestDistanceAlgorithm`, Swift
+can find `.dijkstra(weight:)` on both protocols. Pass the concrete strategy
+`DijkstraSearch<Network, UInt>(weight: .value)` to disambiguate the call.
+The same spelling works for helpers constrained only to ``AlgorithmObserving``.
 Rebuild binary clients after updating.
 
 ## Replacing a binary child

@@ -1,4 +1,28 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension ShortestDistanceAlgorithm {
+        /// Searches for the closest goal using nonnegative edge costs.
+        @_disfavoredOverload
+        @inlinable
+        public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
+        where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
+
+    extension ShortestPathAlgorithm {
+        /// Creates a Dijkstra shortest path algorithm.
+        ///
+        /// - Parameter weight: The cost definition for edge weights.
+        /// - Returns: A Dijkstra shortest path algorithm instance.
+        @_disfavoredOverload
+        @inlinable
+        public static func dijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, EdgeWeight>
+        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
+
     extension DijkstraSearch: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Finds the shortest path from source until a condition is met using Dijkstra's algorithm.
         ///
@@ -55,6 +79,17 @@
         }
     }
 
+    extension SingleSourceShortestPathAlgorithm {
+        /// Saves Dijkstra's distances and predecessor edges for repeated path queries from one source.
+        @_disfavoredOverload
+        @inlinable
+        public static func dijkstra<Graph: IncidenceGraph & VertexListGraph, EdgeWeight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, EdgeWeight>
+        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
+            .init(weight: weight)
+        }
+    }
+
     extension DijkstraSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
         /// Saves a distance for every listed vertex and the incoming edge of each reachable vertex except the source.
         /// Unreachable vertices have infinite distance. For a sparse distance map use `shortestDistances(from:using:)`.
@@ -83,6 +118,16 @@
                 hasNegativeCycle: false,
                 isComplete: complete
             )
+        }
+    }
+
+    extension ShortestDistancesAlgorithm {
+        /// Computes distances for nonnegative edge weights using Dijkstra's algorithm.
+        @_disfavoredOverload
+        @inlinable
+        public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
+        where Self == DijkstraSearch<Graph, EdgeWeight> {
+            .init(weight: weight)
         }
     }
 

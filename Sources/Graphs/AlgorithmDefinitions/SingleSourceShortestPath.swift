@@ -3,7 +3,7 @@
 /// Single-source shortest path algorithms find the shortest distances from one vertex to all others
 /// in a weighted graph. Different algorithms handle different weight constraints — for example,
 /// SPFA and Bellman-Ford support negative edge weights, while Dijkstra requires non-negative weights.
-public protocol SingleSourceShortestPathAlgorithm<Graph, Weight>: AlgorithmObserving, SettledSearchFactories, RelaxationFactories {
+public protocol SingleSourceShortestPathAlgorithm<Graph, Weight>: AlgorithmObserving {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable
     /// The weight type used for edge weights.

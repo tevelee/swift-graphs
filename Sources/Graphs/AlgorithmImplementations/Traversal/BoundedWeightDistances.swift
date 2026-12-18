@@ -1,12 +1,14 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension SettledSearchFactories {
+    extension ShortestDistancesAlgorithm {
         /// Uses Dial's buckets for integer edge costs in `0...maximumEdgeWeight`.
         @inlinable
         public static func dial<Graph>(maximumEdgeWeight: Int, weight: CostDefinition<Graph, Int>) -> Self
         where Self == DialShortestDistances<Graph> {
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
+    }
 
+    extension ShortestDistancesAlgorithm {
         /// Uses a deque for costs restricted to zero and one.
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G> {
             .init(binaryWeight: weight)

@@ -40,8 +40,7 @@ class APIDiffTests(unittest.TestCase):
                     public protocol Graph {}
                     public protocol IncidenceGraph: Graph {}
                     public protocol AlgorithmObserving {}
-                    public protocol SearchFactories {}
-                    public protocol SearchAlgorithm: AlgorithmObserving, SearchFactories {}
+                    public protocol SearchAlgorithm: AlgorithmObserving {}
                     extension Graph { public func search() -> Int { 1 } }
                     public protocol Marker { func mark() }
                     private func helper() {}
@@ -62,7 +61,7 @@ class APIDiffTests(unittest.TestCase):
                     public func schedule() {}
                     public func schedule(limit: Int) {}
                 }
-                extension SearchFactories { public static func dfs() {} }
+                extension SearchAlgorithm { public static func dfs() {} }
                 extension Int { public func adjacent() {} }
                 #endif
             """)

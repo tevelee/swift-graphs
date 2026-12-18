@@ -1,5 +1,5 @@
 /// A strategy for finding the highest-cost path between two endpoints.
-public protocol LongestPathAlgorithm<Graph>: AlgorithmObserving, AcyclicPathFactories {
+public protocol LongestPathAlgorithm<Graph>: AlgorithmObserving {
     associatedtype Graph: IncidenceGraph
 
     /// Returns nil when the strategy cannot establish a longest path.
