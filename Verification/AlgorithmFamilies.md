@@ -89,11 +89,32 @@ The following decisions address lookup when a client works with multiple protoco
 
 ## Verification
 
-Run [the strategy client check](check-strategy-families) after each debug build.
-It reads public protocols ending in `Algorithm` from the built symbol graph. For every
-protocol it compiles a generic client that attaches an observer and passes the result
-back to the same operation with unchanged primary associated types and event type.
-This checks substitution at compile time. The linked tests cover runtime behavior.
+Run [the strategy client check](check-strategy-families) after a Swift 6.3 debug build.
+For every public protocol ending in `Algorithm`, it compiles a generic client that attaches
+an observer and passes the result back to the same operation. The primary associated types
+and event type must match. Searches also retain their concrete search sequence, and
+incremental strategies retain their planner. An observed all-paths strategy must return
+`ObservedAlgorithm<A.PathSequence>` so the sequence can deliver the strategy's events.
+The linked tests cover runtime behavior.
+
+To check another compiler, generate the client on Swift 6.3 and compile it against the
+same revision and traits on both toolchains. Swift 6.2.0 can abort during symbol extraction
+for the event constraint on `AllPathsAlgorithm`. Reusing the client lets that compiler
+check the calls and emit debug information without extracting symbols. For example,
+with both toolchains installed through Swiftly, run these commands from the package root.
+
+```bash
+(
+    set -e
+    work=$(mktemp -d)
+    trap 'rm -r "$work"' EXIT
+    swiftly run swift build --target Graphs --enable-all-traits +6.3
+    swiftly run bash Verification/check-strategy-families --emit-client +6.3 > "$work/Client.swift"
+    swiftly run swift build --target Graphs --enable-all-traits --scratch-path "$work/build" +6.2
+    swiftly run swiftc -c -g -warnings-as-errors -I "$work/build/debug/Modules" "$work/Client.swift" -o "$work/Client.o" +6.2
+)
+```
+
 See [contributing](../CONTRIBUTING.md#testing) for the trait and negative client checks.
 
 ### Scope of the consolidation
