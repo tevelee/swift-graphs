@@ -148,11 +148,29 @@ extension CancellableGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
 }
 
 extension CancellableGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both positions together, discarding the pair if generation is cancelled.
     @inlinable
-    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
+    public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        guard !Task.isCancelled else { return (nil, nil) }
+        let pair = base.binaryEdges(of: vertex)
+        return Task.isCancelled ? (nil, nil) : pair
+    }
 
+    /// The left edge while the task is active.
     @inlinable
-    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
+    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
+        guard !Task.isCancelled else { return nil }
+        let edge = base.leftEdge(of: vertex)
+        return Task.isCancelled ? nil : edge
+    }
+
+    /// The right edge while the task is active.
+    @inlinable
+    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
+        guard !Task.isCancelled else { return nil }
+        let edge = base.rightEdge(of: vertex)
+        return Task.isCancelled ? nil : edge
+    }
 }
 
 extension CancellableGraphView: BipartiteGraph where Base: BipartiteGraph {

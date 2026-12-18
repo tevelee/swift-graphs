@@ -243,6 +243,11 @@ extension InducedSubgraph: TaskCancellableGraph, TaskCancellationView where Base
 extension InducedSubgraph: Sendable where Base: Sendable, VertexDescriptor: Sendable {}
 
 extension InducedSubgraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both positions together, leaving excluded positions empty.
+    public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        view.binaryEdges(of: vertex)
+    }
+
     /// The retained left edge, if present.
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.leftEdge(of: vertex) }
 

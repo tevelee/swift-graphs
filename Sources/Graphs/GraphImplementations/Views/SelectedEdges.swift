@@ -107,6 +107,11 @@ extension SelectedEdges: BipartiteGraph where Base: BipartiteGraph {
 #endif
 
 extension SelectedEdges: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both positions together, leaving excluded positions empty.
+    public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        view.binaryEdges(of: vertex)
+    }
+
     /// The retained left edge, if present.
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.leftEdge(of: vertex) }
 
