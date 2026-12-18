@@ -115,7 +115,9 @@
             while let range = state.advance() { ends.append(range.upperBound) }
             let cycle = state.remainingCycle()
             var result = TopologicalSortResult(sortedVertices: state.order, hasCycle: state.incomplete, cycleVertices: cycle)
-            result.generationEnds = ends
+            if result.isValid, !state.cancellation.hasRunOut {
+                result.generationPlan = .fifo(vertices: state.vertices, ends: ends)
+            }
             return result
         }
 
@@ -215,6 +217,7 @@
 
             @usableFromInline
             mutating func prioritized(by precedes: @escaping (Vertex, Vertex) -> Bool) -> TopologicalSortResult<Vertex> {
+                var levels = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
                 var ready = PriorityQueue<Ready>()
                 var position = 0
                 func enqueue(_ vertex: Vertex) {
@@ -226,13 +229,18 @@
                 while !graph.hasRunOut, let item = ready.dequeue() {
                     let vertex = item.vertex
                     order.append(vertex)
+                    let nextLevel = levels[vertex] + 1
                     Self.release(vertex, row: rows[vertex], cancellation: cancellation, observation: observation) { successor in
+                        levels[successor] = max(levels[successor], nextLevel)
                         inDegree[successor] -= 1
                         if inDegree[successor] == 0 { enqueue(successor) }
                     }
                 }
-                // Priority can interleave generations, so leave generationEnds unset.
-                return TopologicalSortResult(sortedVertices: order, hasCycle: incomplete, cycleVertices: remainingCycle())
+                var result = TopologicalSortResult(sortedVertices: order, hasCycle: incomplete, cycleVertices: remainingCycle())
+                if result.isValid, !cancellation.hasRunOut {
+                    result.generationPlan = .prioritized(vertices: vertices, levels: vertices.map { levels[$0] })
+                }
+                return result
             }
 
             @inlinable mutating func advance() -> Range<Int>? {

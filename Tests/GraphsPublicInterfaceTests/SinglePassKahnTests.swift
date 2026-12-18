@@ -45,6 +45,56 @@
             #expect(graph.listings == 1)
         }
 
+        @Test(arguments: [false, true])
+        func savedGenerationsNeverReopenInputs(priority: Bool) {
+            let graph = Input()
+            let algorithm = priority ? Kahn<Input>().prioritizing(by: <) : Kahn<Input>()
+            let result = graph.topologicalSort(using: algorithm)
+            let expected = [[0, 4], [1, 2], [3]]
+            #expect(result.generations(in: graph) == expected)
+            #expect(result.generationsResult(in: graph) == .generations(expected))
+            #expect(graph.listings == 1)
+            #expect(graph.opened == [0, 1, 2, 3, 4])
+            let plain = TopologicalSortResult(sortedVertices: result.sortedVertices)
+            #expect(Set([plain, result]).count == 1)
+        }
+
+        @Test func everyDirectedTripleSchedulesExactlyTheReadyLayers() {
+            for mask in 0 ..< 512 {
+                let links = (0 ..< 9).compactMap { mask & (1 << $0) == 0 ? nil : ($0 / 3, $0 % 3) }
+                var pending = Array(0 ..< 5)
+                var batches: [[Int]] = []
+                while !pending.isEmpty {
+                    let blocked = Set(links.filter { pending.contains($0.0) }.map(\.1))
+                    let ready = pending.filter { !blocked.contains($0) }
+                    if ready.isEmpty { break }
+                    batches.append(ready)
+                    pending.removeAll { !blocked.contains($0) }
+                }
+
+                let graph = Input(links)
+                let result = graph.topologicalSort(using: .kahn().prioritizing(by: <))
+                let expected = pending.isEmpty ? batches : nil
+                guard result.generations(in: graph) == expected, graph.listings == 1, graph.opened.count == 5,
+                    Input(links).topologicalGenerations() == expected, Array(Input(links).readyGenerations()) == batches
+                else {
+                    Issue.record("Wrong generation schedule for mask \(mask)")
+                    return
+                }
+                if !pending.isEmpty {
+                    let cycle = result.cycleVertices
+                    guard !cycle.isEmpty, Set(cycle).isSubset(of: pending),
+                        cycle.indices.allSatisfy({ index in
+                            links.contains { $0 == (cycle[index], cycle[(index + 1) % cycle.count]) }
+                        })
+                    else {
+                        Issue.record("Invalid witness \(cycle) for mask \(mask)")
+                        return
+                    }
+                }
+            }
+        }
+
         @Test func lazyBatchesSortTiesInVertexOrder() {
             let graph = Input()
             let batches = graph.readyGenerations()
