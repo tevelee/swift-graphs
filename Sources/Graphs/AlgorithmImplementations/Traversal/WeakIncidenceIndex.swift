@@ -1,5 +1,5 @@
 /// Dense positions for traversals that need both directions on an outgoing-only graph.
-/// Original descriptors and reverse slot numbers are retained only for edge observers.
+/// Original descriptors and reverse slot numbers are retained for observers and edge witnesses.
 @usableFromInline
 struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
     @usableFromInline typealias Vertex = Graph.VertexDescriptor
@@ -12,7 +12,7 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
         @usableFromInline var slots: [Int] = []
 
         @inlinable
-        init?(in graph: Graph, starts outgoing: [Int], targets: [Int], observing: Bool) {
+        init?(in graph: Graph, starts outgoing: [Int], targets: [Int], retainingEdges: Bool) {
             starts = Array(repeating: 0, count: outgoing.count)
             // Undirected graphs already supply the reverse incidence at the other endpoint.
             guard !graph.isUndirected else { return }
@@ -25,14 +25,14 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
             }
             for vertex in outgoing.indices.dropLast() { starts[vertex + 1] += starts[vertex] }
             sources = Array(repeating: 0, count: starts.last ?? 0)
-            if observing { slots = Array(repeating: 0, count: sources.count) }
+            if retainingEdges { slots = Array(repeating: 0, count: sources.count) }
             var next = starts
             for source in outgoing.indices.dropLast() {
                 guard !graph.hasRunOut else { return nil }
                 for slot in outgoing[source] ..< outgoing[source + 1] {
                     let target = targets[slot]
                     guard target != source else { continue }
-                    if observing { slots[next[target]] = slot }
+                    if retainingEdges { slots[next[target]] = slot }
                     sources[next[target]] = source
                     next[target] += 1
                 }
@@ -44,10 +44,10 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
     @usableFromInline let edges: [Edge]
     @usableFromInline let successorPositions: [Int]
     @usableFromInline let successorStart: [Int]
-    @usableFromInline let incoming: Incoming
+    @usableFromInline var incoming: Incoming
 
     @inlinable
-    init?(_ graph: Graph, observing: Bool) {
+    init?(_ graph: Graph, retainingEdges: Bool) {
         var members: [Vertex] = []
         var position: [Vertex: Int] = [:]
         for vertex in graph.vertices() where position[vertex] == nil {
@@ -64,7 +64,7 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
             guard !graph.hasRunOut else { return nil }
             for edge in graph.outgoingEdges(of: vertex) {
                 guard let successor = graph.destination(of: edge) else { continue }
-                if observing { edges.append(edge) }
+                if retainingEdges { edges.append(edge) }
                 guard let target = position[successor] else { return nil }
                 successorPositions.append(target)
             }
@@ -76,7 +76,7 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
                 in: graph,
                 starts: successorStart,
                 targets: successorPositions,
-                observing: observing
+                retainingEdges: retainingEdges
             )
         else { return nil }
 

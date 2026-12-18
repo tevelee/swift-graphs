@@ -64,241 +64,180 @@
             }
         }
 
-        /// The color of a vertex in the algorithm.
-        @usableFromInline
-        enum Color: Sendable {
-            /// Undiscovered vertex.
-            case white
-            /// Discovered but not fully processed vertex.
-            case gray
-            /// Fully processed vertex.
-            case black
-        }
-
-        /// Property for tracking vertex colors.
-        @usableFromInline
-        enum ColorProperty: VertexProperty {
-            @usableFromInline
-            static var defaultValue: Color { .white }
-        }
-
-        /// Property for tracking vertex discovery times.
-        @usableFromInline
-        enum DiscoveryTimeProperty: VertexProperty {
-            @usableFromInline
-            static var defaultValue: UInt? { nil }
-        }
-
-        /// Property for tracking vertex low-link values.
-        @usableFromInline
-        enum LowProperty: VertexProperty {
-            @usableFromInline
-            static var defaultValue: UInt? { nil }
-        }
-
-        /// DFS stack frame for iterative depth-first search.
+        /// Low-link state for one active DFS vertex. The forest owns the row iterators.
         @usableFromInline
         struct Frame {
-            /// The vertex being processed.
-            @usableFromInline var vertex: Vertex
-            /// The parent vertex in the DFS tree.
-            @usableFromInline var parentVertex: Vertex?
-            /// Whether this frame is the root of the DFS tree.
-            @usableFromInline var isRoot: Bool
-            /// The tree edge that was used to reach this vertex (nil for root).
-            @usableFromInline var treeEdgeFromParent: Edge?
-            /// Incidences at this vertex, retaining the original descriptor.
-            @usableFromInline var edges: [(edge: Edge, neighbor: Vertex)]
-            /// Current index into the edges array.
-            @usableFromInline var edgeIndex: Int
-            /// Number of DFS tree children discovered so far.
-            @usableFromInline var childCount: UInt
-            /// Whether the edge back to the parent has already been skipped.
-            @usableFromInline var skippedParentEdge: Bool
+            @usableFromInline let vertex: Vertex
+            @usableFromInline let discovery: Int
+            @usableFromInline let treeEdge: Edge?
+            @usableFromInline var low: Int
+            @usableFromInline var childCount = 0
+            @usableFromInline var reverse: Edge?
 
-            @usableFromInline
-            init(vertex: Vertex, parentVertex: Vertex?, isRoot: Bool, treeEdgeFromParent: Edge?, edges: [(edge: Edge, neighbor: Vertex)]) {
+            @inlinable
+            init(vertex: Vertex, discovery: Int, treeEdge: Edge?) {
                 self.vertex = vertex
-                self.parentVertex = parentVertex
-                self.isRoot = isRoot
-                self.treeEdgeFromParent = treeEdgeFromParent
-                self.edges = edges
-                self.edgeIndex = 0
-                self.childCount = 0
-                self.skippedParentEdge = false
+                self.discovery = discovery
+                self.treeEdge = treeEdge
+                low = discovery
             }
         }
 
-        /// The graph to analyze.
-        @usableFromInline
-        let graph: Graph
+        @usableFromInline let graph: Graph
 
         /// Creates a new Tarjan articulation points algorithm.
-        ///
-        /// - Parameter graph: The graph to analyze
         @inlinable
         public init(on graph: Graph) {
             self.graph = graph
         }
 
-        /// Finds articulation points and bridges using Tarjan's algorithm.
-        ///
-        /// - Parameter observation: An optional observation of the algorithm progress
-        /// - Returns: The articulation points result
+        /// Finds cut vertices and bridges. Both orientations of an undirected bridge
+        /// support membership queries, even if its incidences can be read only once.
         @inlinable
         public func articulationPoints(
             observation: AlgorithmObservation<Event>? = nil
         ) -> ArticulationPointsResult<Vertex, Edge> {
-            var propertyMap = graph.makeVertexPropertyMap()
-            let colorProperty = ColorProperty.self
-            let discoveryTimeProperty = DiscoveryTimeProperty.self
-            let lowProperty = LowProperty.self
-
-            let incoming = graph.incomingIncidencesForWeakTraversal()
-            func incidences(at vertex: Vertex) -> [(edge: Edge, neighbor: Vertex)] {
-                var entries = graph.outgoingEdges(of: vertex).compactMap { edge in
-                    graph.destination(of: edge).map { (edge: edge, neighbor: $0) }
-                }
-                guard let reverse = incoming[vertex] else { return entries }
-
-                // Preserve paired representations without losing unmatched parallel edges.
-                var available: [Vertex: Int] = [:]
-                for entry in entries { available[entry.neighbor, default: 0] += 1 }
-                for entry in reverse {
-                    if available[entry.neighbor, default: 0] > 0 {
-                        available[entry.neighbor, default: 0] -= 1
-                    } else {
-                        entries.append(entry)
-                    }
-                }
-                return entries
-            }
-
-            var timer: UInt = 0
-            var cutVertices: Set<Vertex> = []
-            var bridges: [Edge] = []
-            var frameStack: [Frame] = []
-
-            for startVertex in graph.vertices() where propertyMap[startVertex][colorProperty] == .white {
-
-                // Initialize root frame
-                timer += 1
-                propertyMap[startVertex][discoveryTimeProperty] = timer
-                propertyMap[startVertex][lowProperty] = timer
-                propertyMap[startVertex][colorProperty] = .gray
-                observation?.receive(.vertexDiscovered(startVertex))
-
-                frameStack.append(
-                    Frame(
-                        vertex: startVertex,
-                        parentVertex: nil,
-                        isRoot: true,
-                        treeEdgeFromParent: nil,
-                        edges: incidences(at: startVertex)
-                    )
+            if graph.isUndirected {
+                return analyze(
+                    WeakIncidenceGraph(graph),
+                    roots: graph.vertices(),
+                    vertex: { $0 },
+                    edge: { $0 },
+                    symmetric: true,
+                    observation: observation
                 )
+            }
+            guard var index = WeakIncidenceIndex(graph, retainingEdges: true) else {
+                return .init(cutVertices: [], bridges: [])
+            }
+            index.pairReciprocalArcs()
+            return analyze(
+                index,
+                roots: index.members.indices,
+                vertex: { index.members[$0] },
+                edge: index.originalEdge,
+                symmetric: false,
+                observation: observation
+            )
+        }
 
-                while !frameStack.isEmpty {
-                    let frameIndex = frameStack.count - 1
+        @inlinable
+        func analyze<Weak: IncidenceGraph, Key: Hashable, Label>(
+            _ weak: Weak,
+            roots: some Sequence<Key>,
+            vertex: (Key) -> Vertex,
+            edge: (Label) -> Edge,
+            symmetric: Bool,
+            observation: AlgorithmObservation<Event>?
+        ) -> ArticulationPointsResult<Vertex, Edge>
+        where Weak.VertexDescriptor == Key, Weak.EdgeDescriptor == (source: Key, destination: Key, edge: Label) {
+            let cancellation = GraphCancellation(Graph.self)
+            let interrupted = ArticulationPointsResult<Vertex, Edge>(cutVertices: [], bridges: [])
+            var forest = DepthFirstSearch<Weak>.Forest(graph: weak, observation: nil)
+            var stack: [Frame] = []
+            var active: [Key: Int] = [:]
+            var time = 0
+            var cuts: Set<Vertex> = []
+            var bridges: [Edge] = []
+            var reverseBridges: [Edge] = []
 
-                    if frameStack[frameIndex].edgeIndex < frameStack[frameIndex].edges.count {
-                        let (edge, destination) = frameStack[frameIndex].edges[frameStack[frameIndex].edgeIndex]
-                        frameStack[frameIndex].edgeIndex += 1
+            func examine(_ incidence: Weak.EdgeDescriptor) -> Bool {
+                guard !cancellation.hasRunOut else { return true }
+                let original = edge(incidence.edge)
+                observation?.receive(.edgeExamined(original))
+                guard !cancellation.hasRunOut else { return true }
+                guard let ancestor = active[incidence.destination], let current = stack.indices.last else { return false }
 
-                        observation?.receive(.edgeExamined(edge))
+                // Skip just one incidence back to the parent. Another parallel edge
+                // reaches the parent independently and rules out a bridge.
+                if ancestor == current - 1, stack[current].reverse == nil {
+                    stack[current].reverse = original
+                } else {
+                    observation?.receive(.backEdgeEncountered(original))
+                    stack[current].low = min(stack[current].low, stack[ancestor].discovery)
+                }
+                return cancellation.hasRunOut
+            }
 
-                        let currentVertex = frameStack[frameIndex].vertex
-                        let destinationColor = propertyMap[destination][colorProperty]
+            func recordCut(_ vertex: Vertex) {
+                if cuts.insert(vertex).inserted { observation?.receive(.articulationPointFound(vertex)) }
+            }
 
-                        switch destinationColor {
-                            case .white:
-                                // Tree edge — push child frame
-                                frameStack[frameIndex].childCount += 1
-                                observation?.receive(.treeEdgeEncountered(edge))
-
-                                timer += 1
-                                propertyMap[destination][discoveryTimeProperty] = timer
-                                propertyMap[destination][lowProperty] = timer
-                                propertyMap[destination][colorProperty] = .gray
-                                observation?.receive(.vertexDiscovered(destination))
-
-                                frameStack.append(
-                                    Frame(
-                                        vertex: destination,
-                                        parentVertex: currentVertex,
-                                        isRoot: false,
-                                        treeEdgeFromParent: edge,
-                                        edges: incidences(at: destination)
-                                    )
-                                )
-
-                            case .gray:
-                                // Back edge — skip exactly one edge back to parent (handles multigraphs)
-                                let parentVertex = frameStack[frameIndex].parentVertex
-                                if destination == parentVertex && !frameStack[frameIndex].skippedParentEdge {
-                                    frameStack[frameIndex].skippedParentEdge = true
-                                } else {
-                                    observation?.receive(.backEdgeEncountered(edge))
-                                    let vertexLow = propertyMap[currentVertex][lowProperty] ?? 0
-                                    let destinationDiscovery = propertyMap[destination][discoveryTimeProperty] ?? 0
-                                    propertyMap[currentVertex][lowProperty] = min(vertexLow, destinationDiscovery)
-                                }
-
-                            case .black:
-                                // Already fully processed — can happen in undirected graphs
-                                let vertexLow = propertyMap[currentVertex][lowProperty] ?? 0
-                                let destinationDiscovery = propertyMap[destination][discoveryTimeProperty] ?? 0
-                                propertyMap[currentVertex][lowProperty] = min(vertexLow, destinationDiscovery)
-                        }
-                    } else {
-                        // Frame is done — finalize and pop
-                        let frame = frameStack.removeLast()
-                        let vertex = frame.vertex
-
-                        // Root AP check: 2+ DFS tree children
-                        if frame.isRoot && frame.childCount >= 2 {
-                            if cutVertices.insert(vertex).inserted {
-                                observation?.receive(.articulationPointFound(vertex))
+            for root in roots {
+                guard !cancellation.hasRunOut else { return interrupted }
+                guard forest.startTree(at: root) else { continue }
+                while !cancellation.hasRunOut, let step = forest.advance(until: examine, allowing: { _, _, _ in true }) {
+                    switch step {
+                        case .discovered(let key, let via, _):
+                            let treeEdge = via.map { edge($0.edge) }
+                            if let treeEdge {
+                                stack[stack.count - 1].childCount += 1
+                                observation?.receive(.treeEdgeEncountered(treeEdge))
+                                guard !cancellation.hasRunOut else { return interrupted }
                             }
-                        }
+                            time += 1
+                            active[key] = stack.count
+                            let member = vertex(key)
+                            stack.append(Frame(vertex: member, discovery: time, treeEdge: treeEdge))
+                            observation?.receive(.vertexDiscovered(member))
 
-                        propertyMap[vertex][colorProperty] = .black
-                        observation?.receive(.vertexFinished(vertex))
+                        case .finished(let key):
+                            active[key] = nil
+                            let child = stack.removeLast()
+                            if stack.isEmpty, child.childCount >= 2 { recordCut(child.vertex) }
+                            guard !cancellation.hasRunOut else { return interrupted }
+                            observation?.receive(.vertexFinished(child.vertex))
+                            guard !cancellation.hasRunOut else { return interrupted }
+                            guard let parent = stack.indices.last, let treeEdge = child.treeEdge else { continue }
 
-                        // Propagate low-link and perform AP / bridge checks on the parent
-                        if !frameStack.isEmpty {
-                            let parentFrameIndex = frameStack.count - 1
-                            let parentVertex = frameStack[parentFrameIndex].vertex
-                            let childLow = propertyMap[vertex][lowProperty] ?? 0
-
-                            // Update parent's low-link
-                            let parentLow = propertyMap[parentVertex][lowProperty] ?? 0
-                            propertyMap[parentVertex][lowProperty] = min(parentLow, childLow)
-
-                            // Non-root AP check
-                            if !frameStack[parentFrameIndex].isRoot {
-                                let parentDiscovery = propertyMap[parentVertex][discoveryTimeProperty] ?? 0
-                                if childLow >= parentDiscovery {
-                                    if cutVertices.insert(parentVertex).inserted {
-                                        observation?.receive(.articulationPointFound(parentVertex))
-                                    }
-                                }
+                            stack[parent].low = min(stack[parent].low, child.low)
+                            if parent != 0, child.low >= stack[parent].discovery {
+                                recordCut(stack[parent].vertex)
+                                guard !cancellation.hasRunOut else { return interrupted }
                             }
-
-                            // Bridge check
-                            if let treeEdge = frame.treeEdgeFromParent {
-                                let parentDiscovery = propertyMap[parentVertex][discoveryTimeProperty] ?? 0
-                                if childLow > parentDiscovery {
-                                    bridges.append(treeEdge)
-                                    observation?.receive(.bridgeFound(treeEdge))
-                                }
+                            if child.low > stack[parent].discovery {
+                                bridges.append(treeEdge)
+                                if symmetric, let reverse = child.reverse { reverseBridges.append(reverse) }
+                                observation?.receive(.bridgeFound(treeEdge))
                             }
-                        }
                     }
                 }
             }
 
-            return ArticulationPointsResult(cutVertices: cutVertices, bridges: bridges, members: graph.membershipDescriptors(for: bridges))
+            guard !cancellation.hasRunOut else { return interrupted }
+            return .init(cutVertices: cuts, bridges: bridges, members: bridges + reverseBridges)
+        }
+    }
+
+    extension WeakIncidenceIndex {
+        /// Match each outgoing arc with at most one incoming arc from the same
+        /// neighbor. Keep unmatched incoming slots in their original order.
+        @inlinable
+        mutating func pairReciprocalArcs() {
+            let cancellation = GraphCancellation(Graph.self)
+            var available = Array(repeating: 0, count: members.count)
+            var write = 0
+            for source in members.indices {
+                guard !cancellation.hasRunOut else { return }
+                let forward = successorStart[source] ..< successorStart[source + 1]
+                for slot in forward { available[successorPositions[slot]] += 1 }
+                let reverse = incoming.starts[source] ..< incoming.starts[source + 1]
+                incoming.starts[source] = write
+                for slot in reverse {
+                    let neighbor = incoming.sources[slot]
+                    if available[neighbor] > 0 {
+                        available[neighbor] -= 1
+                    } else {
+                        incoming.sources[write] = neighbor
+                        incoming.slots[write] = incoming.slots[slot]
+                        write += 1
+                    }
+                }
+                for slot in forward { available[successorPositions[slot]] = 0 }
+            }
+            incoming.starts[members.count] = write
+            incoming.sources.removeLast(incoming.sources.count - write)
+            incoming.slots.removeLast(incoming.slots.count - write)
         }
     }
 #endif

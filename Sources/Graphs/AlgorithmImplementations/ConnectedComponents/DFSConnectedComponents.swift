@@ -66,7 +66,7 @@
                     observation: observation
                 )
             }
-            guard let index = WeakIncidenceIndex(graph, observing: observation != nil) else { return AnyIterator { nil } }
+            guard let index = WeakIncidenceIndex(graph, retainingEdges: observation != nil) else { return AnyIterator { nil } }
             return componentIterator(
                 in: index,
                 vertices: index.members.indices,
