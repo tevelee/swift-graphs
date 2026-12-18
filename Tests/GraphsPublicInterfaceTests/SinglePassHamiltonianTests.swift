@@ -71,6 +71,53 @@
             #expect(ordered.rows == [0, 1])
         }
 
+        @Test func parallelEdgesDoNotRepeatDeadEnds() {
+            let arcs = [(0, 1), (0, 2), (0, 1), (1, 3), (1, 3), (2, 3)]
+            var edges: [Int] = []
+            var added: [Int] = []
+            func check(_ strategy: some HamiltonianPathAlgorithm<Input>) {
+                edges = []
+                added = []
+                let input = Input([0, 1, 2, 3], arcs)
+                #expect(input.hamiltonianPath(from: 0, using: strategy) == nil)
+                #expect(edges.sorted() == Array(arcs.indices))
+                // Vertex 3 must still be tried under both distinct prefixes.
+                #expect(added.sorted() == [0, 1, 2, 3, 3])
+            }
+            check(
+                BacktrackingHamiltonian<Input>()
+                    .observing(.edgeExamined) { edges.append($0) }
+                    .observing(BacktrackingHamiltonian<Input>.EventCases.vertexAddedToPath) { added.append($0) }
+            )
+            #expect(edges == [0, 2, 3, 4, 1, 5])
+            func heuristic(_ strategy: HeuristicHamiltonian<Input>) {
+                check(
+                    strategy.observing(.edgeExamined) { edges.append($0) }
+                        .observing(HeuristicHamiltonian<Input>.EventCases.vertexAddedToPath) { added.append($0) }
+                )
+            }
+            heuristic(.init())
+            heuristic(.init(heuristic: .random))
+            heuristic(BacktrackingHamiltonian<Input>().orderingCandidates(by: >))
+        }
+
+        @Test func parallelEdgesDoNotRestartAnUnclosableCycle() {
+            let input = Input([0, 1, 2], [(0, 1), (0, 1), (1, 2), (1, 2)])
+            var added: [Int] = []
+            let cycle = input.hamiltonianCycle(
+                using: BacktrackingHamiltonian<Input>().observing(BacktrackingHamiltonian<Input>.EventCases.vertexAddedToPath) { added.append($0) }
+            )
+            #expect(cycle == nil)
+            #expect(added == [0, 1, 2, 1, 2, 2])
+        }
+
+        @Test func degreeOrderingStillCountsParallelEdges() {
+            let input = Input([0, 1, 2], [(0, 1), (0, 2), (1, 2), (1, 2), (2, 1)])
+            let path = input.hamiltonianPath(from: 0, using: .heuristic())
+            #expect(path?.vertices == [0, 2, 1])
+            #expect(path?.edges == [1, 4])
+        }
+
         @Test func keepsTheClosingEdgeOfACycle() {
             func check(_ strategy: some HamiltonianCycleAlgorithm<Input>) {
                 let input = Input([1, 0, 2], [(1, 0), (0, 2), (2, 1), (2, 1)])

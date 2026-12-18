@@ -59,14 +59,19 @@
         }
 
         private func choices(_ vertex: Vertex, visited: Set<Vertex>) -> [Vertex] {
-            let neighbors = input.row(vertex).neighbors
+            let neighbors = input.destinations(from: vertex)
             guard let order, !cancellation.hasRunOut else { return neighbors }
             let candidates = neighbors.filter { !visited.contains($0) }
             switch order {
                 case .custom(let precedes):
                     return cancellation.sorted(candidates) { precedes(vertex, $0, $1) }
                 case .heuristic(.random):
-                    return candidates.shuffled()
+                    // Shuffle incidences before dropping repeats so parallel edges
+                    // retain their weight in the random choice of a first successor.
+                    let incidences = input.row(vertex).neighbors
+                    if incidences.count == neighbors.count { return candidates.shuffled() }
+                    var seen: Set<Vertex> = []
+                    return incidences.shuffled().filter { !visited.contains($0) && seen.insert($0).inserted }
                 case .heuristic(.degreeBased), .heuristic(.nearestNeighbor):
                     return cancellation.sorted(candidates, by: lowerDegree)
             }
