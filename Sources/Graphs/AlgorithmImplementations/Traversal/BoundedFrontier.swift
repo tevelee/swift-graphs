@@ -55,7 +55,12 @@
             predecessor: (Vertex, Vertex, G.EdgeDescriptor) -> Void
         ) -> (vertex: Vertex, distance: Int)? where G.VertexDescriptor == Vertex {
             while !cancellation.hasRunOut, let entry = next(in: distances) {
-                guard !cancellation.hasRunOut else { return nil }
+                guard !cancellation.hasRunOut else {
+                    // A map read cancelled before settlement. The popped entry
+                    // is no longer in the queue for finish to discard.
+                    distances[entry.vertex] = nil
+                    return nil
+                }
                 if let maximumDistance, entry.distance > maximumDistance { return nil }
                 if !expandingGoal {
                     let matched = isGoal(entry.vertex)
