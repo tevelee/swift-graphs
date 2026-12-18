@@ -13,7 +13,7 @@ extension EulerFormulaPlanarPropertyAlgorithm: PlanarPropertyAlgorithm {}
 extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDescriptor: Hashable {
     /// Tests Euler’s necessary edge bound on the underlying simple undirected graph.
     ///
-    /// Counts alone suffice when the stored edge count fits the bound. Otherwise this
+    /// A random-access edge list that fits the bound needs no endpoint lookups. Otherwise this
     /// examines distinct non-loop edges until a violation is proved or the edges run out.
     ///
     /// - Parameter assumingSimpleGraph: Pass `true` when the caller guarantees that each
@@ -22,11 +22,14 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     /// - Returns: `false` if the edge count proves nonplanarity. A result of `true` leaves planarity undecided.
     @inlinable
     public func satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool = false) -> Bool {
-        let vertices = vertexCount
-        guard vertices >= 3 else { return true }
-        let maximum = PlanarityCore.maximumEdges(for: vertices)
-        guard edgeCount > maximum else { return true }
-        if assumingSimpleGraph { return false }
-        return PlanarityCore.indexed(self, stoppingAbove: maximum).edgeCount <= maximum
+        if assumingSimpleGraph {
+            let vertices = vertexCount
+            return vertices < 3 || edgeCount <= PlanarityCore.maximumEdges(for: vertices)
+        }
+        let input = PlanarityCore.Input(self)
+        guard input.count >= 5 else { return true }
+        let maximum = PlanarityCore.maximumEdges(for: input.count)
+        guard let simple = input.projection(minimumEdges: maximum + 1, stoppingAbove: maximum) else { return true }
+        return simple.edgeCount <= maximum
     }
 }
