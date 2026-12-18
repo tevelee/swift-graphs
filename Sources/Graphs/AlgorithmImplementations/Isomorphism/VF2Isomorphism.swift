@@ -103,7 +103,6 @@
         /// - Returns: A mapping from vertices of graph1 to vertices of graph2, or nil if not isomorphic
         @inlinable
         public func findIsomorphism(_ graph1: Graph, _ graph2: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Vertex: Vertex]? {
-            guard IsomorphismSearch<Graph>.sameSize(graph1, graph2) else { return nil }
             return IsomorphismSearch<Graph>.find(graph1, graph2, rules: rules, observation: observation)
         }
     }

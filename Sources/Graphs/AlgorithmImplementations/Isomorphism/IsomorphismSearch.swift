@@ -25,7 +25,11 @@
         // Retain descriptors only for queries with an edge predicate.
         var bundles: [[Int: [G.EdgeDescriptor]]] = []
 
-        init(_ graph: G, vertices: [Vertex], keepingEdges: Bool) {
+        // Refinement reports edges in incidence order, including interleaved parallel edges.
+        var observedRows: [[G.EdgeDescriptor]] = []
+
+        init(_ graph: G, vertices: [Vertex], keepingEdges: Bool, observingRows: Bool) {
+            if observingRows { observedRows = Array(repeating: [], count: vertices.count) }
             if keepingEdges { bundles = Array(repeating: [:], count: vertices.count) }
             self.vertices = vertices
             incoming = Array(repeating: [:], count: vertices.count)
@@ -34,6 +38,7 @@
             let positions = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
             for (source, vertex) in vertices.enumerated() {
                 for edge in graph.outgoingEdges(of: vertex) {
+                    if observingRows { observedRows[source].append(edge) }
                     guard let end = graph.destination(of: edge), let target = positions[end] else { continue }
                     if keepingEdges { bundles[source][target, default: []].append(edge) }
                     outgoing[source][target, default: 0] += 1
@@ -72,11 +77,6 @@
         typealias Vertex = G.VertexDescriptor
 
         @inlinable
-        static func sameSize(_ first: G, _ second: G) -> Bool {
-            first.vertexCount == second.vertexCount && first.edgeCount == second.edgeCount
-        }
-
-        @inlinable
         static func find(
             _ first: G,
             _ second: G,
@@ -86,23 +86,30 @@
             observation: AlgorithmObservation<VF2Isomorphism<G>.Event>? = nil,
             refinementObservation: AlgorithmObservation<WeisfeilerLehmanIsomorphism<G>.Event>? = nil
         ) -> [G.VertexDescriptor: G.VertexDescriptor]? {
+            // The default counts can consume the only listing or incidence row.
+            // Only try a separate witness pass when both are backed by repeatable storage.
+            let stored = G.self is any StoredGraphInput.Type
+            if stored && (first.vertexCount != second.vertexCount || first.edgeCount != second.edgeCount) { return nil }
             let leftVertices = Array(first.vertices())
             let rightVertices = Array(second.vertices())
-            var degreeDifferences: [Int: Int] = [:]
-            for (source, target) in zip(leftVertices, rightVertices) {
-                let leftDegree = first.outDegree(of: source)
-                let rightDegree = second.outDegree(of: target)
-                if leftDegree != rightDegree {
-                    degreeDifferences[leftDegree, default: 0] += 1
-                    degreeDifferences[rightDegree, default: 0] -= 1
+            guard leftVertices.count == rightVertices.count else { return nil }
+            if stored {
+                var degreeDifferences: [Int: Int] = [:]
+                for (source, target) in zip(leftVertices, rightVertices) {
+                    let leftDegree = first.outDegree(of: source)
+                    let rightDegree = second.outDegree(of: target)
+                    if leftDegree != rightDegree {
+                        degreeDifferences[leftDegree, default: 0] += 1
+                        degreeDifferences[rightDegree, default: 0] -= 1
+                    }
                 }
-            }
-            guard degreeDifferences.values.allSatisfy({ $0 == 0 }) else { return nil }
+                guard degreeDifferences.values.allSatisfy({ $0 == 0 }) else { return nil }
 
-            if degreeDifferences.isEmpty, rules.vertex == nil, rules.edge == nil, observation == nil, refinementObservation == nil {
-                // Check the frequent case of a witness in vertex-list order before building either index.
-                let mapping = Dictionary(uniqueKeysWithValues: zip(leftVertices, rightVertices))
-                if preservesEdges(first, second, leftVertices, rightVertices, mapping) { return mapping }
+                if degreeDifferences.isEmpty, rules.vertex == nil, rules.edge == nil, observation == nil, refinementObservation == nil {
+                    // Check the frequent case of a witness in vertex-list order before building either index.
+                    let mapping = Dictionary(uniqueKeysWithValues: zip(leftVertices, rightVertices))
+                    if preservesEdges(first, second, leftVertices, rightVertices, mapping) { return mapping }
+                }
             }
             return search(
                 first,
@@ -128,8 +135,12 @@
             refinementObservation: AlgorithmObservation<WeisfeilerLehmanIsomorphism<G>.Event>?
         ) -> [Vertex: Vertex]? {
             let (leftVertices, rightVertices) = vertices
-            let left = IndexedIncidence(first, vertices: leftVertices, keepingEdges: rules.edge != nil)
-            let right = IndexedIncidence(second, vertices: rightVertices, keepingEdges: rules.edge != nil)
+            let observingRows = refinementObservation != nil && iterations > 0
+            let left = IndexedIncidence(first, vertices: leftVertices, keepingEdges: rules.edge != nil, observingRows: observingRows)
+            let right = IndexedIncidence(second, vertices: rightVertices, keepingEdges: rules.edge != nil, observingRows: observingRows)
+            if rules.vertex == nil, rules.edge == nil, observation == nil, refinementObservation == nil, left.outgoing == right.outgoing {
+                return Dictionary(uniqueKeysWithValues: zip(leftVertices, rightVertices))
+            }
             var degreeClasses: [IndexedIncidence<G>.Degree: Int] = [:]
             var leftColors = left.degrees.map { color(for: $0, in: &degreeClasses) }
             var rightColors = right.degrees.compactMap { degreeClasses[$0] }
@@ -145,7 +156,6 @@
                 // Both graphs must intern the same structural signature to the same color in this round.
                 var classes: [NeighborhoodColors: Int] = [:]
                 leftColors = refine(
-                    first,
                     left,
                     colors: leftColors,
                     classes: &classes,
@@ -155,7 +165,6 @@
                 )
                 let leftClassCount = classes.count
                 rightColors = refine(
-                    second,
                     right,
                     colors: rightColors,
                     classes: &classes,
@@ -186,7 +195,6 @@
         }
 
         private static func refine(
-            _ graph: G,
             _ index: IndexedIncidence<G>,
             colors: [Int],
             classes: inout [NeighborhoodColors: Int],
@@ -199,7 +207,7 @@
             for (i, vertex) in index.vertices.enumerated() {
                 if let observation {
                     observation.receive(.vertexExamined(vertex))
-                    for edge in graph.outgoingEdges(of: vertex) { observation.receive(.edgeExamined(edge)) }
+                    for edge in index.observedRows[i] { observation.receive(.edgeExamined(edge)) }
                 }
                 let signature = NeighborhoodColors(index, vertex: i, colors: colors, includeIncoming: includeIncoming)
                 let label = color(for: signature, in: &classes)
