@@ -8,6 +8,7 @@ struct SinglePassPlanarityTests {
         let storedCounts: Bool
         var vertexReads = 0
         var edgeReads = 0
+        var onSource: (() -> Void)?
         var sources: [Int] = []
         var destinations: [Int] = []
 
@@ -37,6 +38,7 @@ struct SinglePassPlanarityTests {
 
         func source(of edge: Int) -> Int? {
             sources.append(edge)
+            onSource?()
             return arcs[edge].0
         }
 

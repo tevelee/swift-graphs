@@ -58,8 +58,12 @@ where Graph.VertexDescriptor: Hashable {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> PlanarEmbeddingResult<Vertex> {
-        observation?.receive(.started)
-        let result = PlanarityCore.embeddingResult(graph)
+        if !graph.hasRunOut { observation?.receive(.started) }
+        guard let result = PlanarityCore.embeddingResult(graph), !graph.hasRunOut else {
+            // The nonoptional protocol has no cancellation case. The enclosing
+            // withTaskCancellation throws and no result is sent to observers.
+            return .planar(PlanarEmbedding(rotationSystem: [:]))
+        }
         switch result {
             case .planar(let embedding):
                 observation?.receive(.planarFound(embedding))

@@ -42,6 +42,7 @@ public struct EulerFormulaPlanarPropertyAlgorithm<Graph: IncidenceGraph & Vertex
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
         switch PlanarityCore.decision(PlanarityCore.Input(graph), countAllEdgesOnViolation: observation != nil) {
+            case .interrupted: return false
             case .planar:
                 return true
             case .densityViolation(let vertices, let edges, let maximum):

@@ -22,14 +22,17 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     /// - Returns: `false` if the edge count proves nonplanarity. A result of `true` leaves planarity undecided.
     @inlinable
     public func satisfiesPlanarEdgeBound(assumingSimpleGraph: Bool = false) -> Bool {
+        guard !hasRunOut else { return false }
         if assumingSimpleGraph {
             let vertices = vertexCount
-            return vertices < 3 || edgeCount <= PlanarityCore.maximumEdges(for: vertices)
+            guard !hasRunOut else { return false }
+            let fits = vertices < 3 || edgeCount <= PlanarityCore.maximumEdges(for: vertices)
+            return fits && !hasRunOut
         }
         let input = PlanarityCore.Input(self)
-        guard input.count >= 5 else { return true }
+        guard input.count >= 5 else { return !hasRunOut }
         let maximum = PlanarityCore.maximumEdges(for: input.count)
-        guard let simple = input.projection(minimumEdges: maximum + 1, stoppingAbove: maximum) else { return true }
+        guard let simple = input.projection(minimumEdges: maximum + 1, stoppingAbove: maximum) else { return !hasRunOut }
         return simple.edgeCount <= maximum
     }
 }

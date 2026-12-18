@@ -11,24 +11,27 @@ extension PlanarityCore {
 
     /// Computes the planar embedding result for `graph`: a rotation system if planar,
     /// otherwise a Kuratowski subgraph certificate.
-    static func embeddingResult<Graph>(_ graph: Graph) -> PlanarEmbeddingResult<Graph.VertexDescriptor>
+    static func embeddingResult<Graph>(_ graph: Graph) -> PlanarEmbeddingResult<Graph.VertexDescriptor>?
     where
         Graph: IncidenceGraph & VertexListGraph & EdgeListGraph,
         Graph.VertexDescriptor: Hashable
     {
-        let indexed = indexed(graph)
+        guard let indexed = indexed(graph) else { return nil }
         let engine = LeftRightPlanarity(n: indexed.vertices.count, adj: indexed.adjacency)
 
         if let rotation = engine.planarEmbedding() {
             var rotationSystem: [Graph.VertexDescriptor: [Graph.VertexDescriptor]] = [:]
             rotationSystem.reserveCapacity(rotation.count)
             for (index, neighbors) in rotation.enumerated() {
+                guard !graph.hasRunOut else { return nil }
                 rotationSystem[indexed.vertices[index]] = neighbors.map { indexed.vertices[$0] }
             }
             return .planar(PlanarEmbedding(rotationSystem: rotationSystem))
         }
 
-        return .nonPlanar(kuratowski(indexed, while: { !graph.hasRunOut }))
+        guard !graph.hasRunOut else { return nil }
+        let certificate = kuratowski(indexed, while: { !graph.hasRunOut })
+        return graph.hasRunOut ? nil : .nonPlanar(certificate)
     }
 
     /// Whether the subgraph on `n` vertices induced by `edges` is planar.
