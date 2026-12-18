@@ -247,7 +247,7 @@
                 }
                 var result = TopologicalSortResult(sortedVertices: order, hasCycle: incomplete, cycleVertices: remainingCycle())
                 if result.isValid, !cancellation.hasRunOut {
-                    result.generationPlan = .prioritized(vertices: vertices, levels: vertices.map { levels[$0] })
+                    result.generationPlan = .levels(vertices: vertices, levels: vertices.map { levels[$0] })
                 }
                 return result
             }

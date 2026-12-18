@@ -1351,7 +1351,7 @@ You can also write `.hungarian().minimizing(cost)` or `.hungarian().maximizing(v
 
 Uses the **Connectivity** trait (enabled by default).
 
-Order vertices in directed acyclic graph.
+Put each task before every task that depends on it. If a cycle prevents a complete ordering, inspect the cycle witness in the result.
 
 The default `topologicalSort()` uses DFS. Pick Kahn to control which ready vertex comes next. A comparison such as `.kahn().prioritizing { deadline($0) < deadline($1) }` must define a strict weak ordering.
 
@@ -1371,11 +1371,11 @@ let schedule = tasks.topologicalSort(using: .kahn().prioritizing(by: <))
 // A, B, D, E
 ```
 
-A priority queue raises the running time to O(E + V log V). A prioritized order can interleave generations, so reading its earliest generations scans the edges again.
+A priority queue raises the running time to O(E + V log V). In this example B runs before D, even though A and D were both ready at the start. The saved schedule still groups A with D and B with E.
 
 **Characteristics:**
 - **Time Complexity:** O(V + E)
-- **Space Complexity:** O(V)
+- **Space Complexity:** O(V + E) during sorting, including the destinations used to release successors
 - **Strategy:** Remove vertices with no incoming edges
 - **Detects cycles:** Yes
 
@@ -1395,14 +1395,12 @@ let sorted = graph.topologicalSort(using: .dfs())
 
 **Characteristics:**
 - **Time Complexity:** O(V + E)
-- **Space Complexity:** O(V)
+- **Space Complexity:** O(V + C) for C cross edges. Observers also buffer outgoing edges on the active path.
 - **Strategy:** DFS postorder, reversed
-- **Simpler implementation**
 
 **Use when:**
-- Prefer DFS approach
-- Already using DFS elsewhere
-- Memory efficient
+- You want to observe how DFS classifies edges
+- You need the reverse finish order of a depth-first traversal
 
 ### Generations
 
@@ -1434,7 +1432,7 @@ a cycle, in which case you can reduce its `condensation()`.
 
 - **Time Complexity:** O(V × (V + E)) in the worst case
 
-Both operations accept `using: .kahn()` or `using: .dfs()`. When you need the order as well, keep it and reuse it with the original graph. FIFO Kahn records the ready batches during sorting, so reading generations needs no additional edge scan.
+Both operations accept `using: .kahn()` or `using: .dfs()`. When you need the order as well, keep it and reuse it with the original graph. DFS and both Kahn variants keep O(V) scheduling information. Reading the batches takes O(V) time without reopening the vertex list or outgoing edges. Transitive reduction still reads the original edges to identify redundant dependencies.
 
 ```swift
 let order = modules.topologicalSort(using: .kahn())

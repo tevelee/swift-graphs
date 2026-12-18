@@ -45,8 +45,8 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
             return batches
         }
 
-        /// Reuses the cycle witness or generation information saved by Kahn's algorithm.
-        /// FIFO and prioritized Kahn orders preserve the original vertex order without rereading the graph.
+        /// Reuses the cycle witness or generation information saved by the built-in sorts.
+        /// DFS and both Kahn orders preserve the original vertex order without rereading the graph.
         /// Other valid orders determine earliest generations with one pass over the edges.
         @inlinable
         public func generationsResult<G: IncidenceGraph & VertexListGraph>(in graph: G) -> TopologicalGenerationsResult<Vertex>
@@ -55,7 +55,7 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
             var generation = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
             var count = 0
             switch generationPlan {
-                case .prioritized(let vertices, let levels):
+                case .levels(let vertices, let levels):
                     var batches = [[Vertex]](repeating: [], count: (levels.max() ?? -1) + 1)
                     for (vertex, level) in zip(vertices, levels) { batches[level].append(vertex) }
                     return .generations(batches)

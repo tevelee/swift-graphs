@@ -44,7 +44,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
         /// Returns a directed acyclic view with Kahn's order, or nil for a cycle or interruption.
-        /// Takes O(V + E) time and O(V) auxiliary space.
+        /// Takes O(V + E) time and auxiliary space, including the sort.
+        /// Validation reads the vertices and outgoing edges again after sorting.
         public func acyclicView() -> DAGView<Self>? {
             acyclicView(using: .kahn())
         }
