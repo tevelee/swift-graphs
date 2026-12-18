@@ -77,10 +77,7 @@
                 observation: observation,
                 predecessor: { _, _, _ in }
             ) != nil {}
-            if graph.hasRunOut {
-                while let pending = frontier.next(in: distances) { distances[pending.vertex] = nil }
-            }
-            return !graph.hasRunOut
+            return frontier.finish(in: &distances, cancellation: GraphCancellation(Graph.self))
         }
     }
 
