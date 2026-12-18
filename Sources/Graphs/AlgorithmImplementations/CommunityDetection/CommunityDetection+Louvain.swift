@@ -17,12 +17,23 @@
             return copy
         }
 
-        @usableFromInline var order: ((Graph) -> [Graph.VertexDescriptor])?
+        @usableFromInline var order: LouvainCommunityDetection<Graph>.Ordering?
 
         /// Visits vertices in this order on every local-move pass. Result groups retain graph order.
+        ///
+        /// Built-in strategies share the vertex listing and incidence rows with the move pass.
+        /// Custom strategies receive the original graph and must support repeatable reads.
         public func ordered(using strategy: some VertexOrderingAlgorithm<Graph>) -> Self where Graph: BidirectionalGraph {
+            // Open the strategy before casting the bound method for older runtimes.
+            func prepare<Order: IncidenceOrdering>(_ order: Order) -> LouvainCommunityDetection<Graph>.Ordering? {
+                order.communityOrder as? LouvainCommunityDetection<Graph>.Ordering
+            }
             var copy = self
-            copy.order = { graph in graph.orderedVertices(using: strategy) }
+            if let ordering = strategy as? any IncidenceOrdering, let prepareOrder = prepare(ordering) {
+                copy.order = prepareOrder
+            } else {
+                copy.order = { graph, _ in (graph.orderedVertices(using: strategy), nil) }
+            }
             return copy
         }
 
@@ -49,7 +60,7 @@
         ) -> CommunityDetectionResult<Graph.VertexDescriptor> {
             var louvain = LouvainCommunityDetection(on: graph, resolution: resolution)
             louvain.strength = strength
-            louvain.order = order?(graph)
+            louvain.order = order
             return louvain.detectCommunities(observation: observation)
         }
     }

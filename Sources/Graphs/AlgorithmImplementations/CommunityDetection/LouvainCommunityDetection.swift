@@ -66,7 +66,8 @@
         /// Resolution parameter (default: 1.0).
         @usableFromInline
         let resolution: Double
-        @usableFromInline var order: [Vertex]?
+        @usableFromInline typealias Ordering = (Graph, [Vertex]) -> (visits: [Vertex], rows: MemoizedGraph<Graph>?)
+        @usableFromInline var order: Ordering?
         @usableFromInline var strength: CostDefinition<Graph, Double>?
 
         /// Creates a new Louvain community detection algorithm.
@@ -92,7 +93,8 @@
             let vertices = Array(graph.vertices())
             let index = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
             let visits: [Int]
-            if let order {
+            let prepared = order?(graph, vertices)
+            if let order = prepared?.visits {
                 let indices = order.compactMap { index[$0] }
                 visits = indices.count == vertices.count && Set(indices).count == vertices.count ? indices : Array(vertices.indices)
             } else {
@@ -101,15 +103,20 @@
             var outgoing = Array(repeating: [(Int, Double)](), count: vertices.count)
             var incoming = outgoing
             var largest = 0.0
-            for (v, vertex) in vertices.enumerated() {
-                for edge in graph.outgoingEdges(of: vertex) {
-                    guard let end = graph.destination(of: edge), let w = index[end] else { continue }
-                    let value = strength?.strength(of: edge, in: graph) ?? 1
-                    guard value > 0 else { continue }
-                    largest = max(largest, value)
-                    outgoing[v].append((w, value))
+            func collect<Rows: IncidenceGraph<Vertex, Edge>>(_ rows: Rows) {
+                let cancellation = GraphCancellation(Graph.self)
+                for (v, vertex) in vertices.enumerated() {
+                    guard !cancellation.hasRunOut else { return }
+                    rows.forEachDestination(from: vertex, cancellation: cancellation) { edge, end in
+                        guard let w = index[end] else { return }
+                        let value = strength?.strength(of: edge, in: graph) ?? 1
+                        guard value > 0 else { return }
+                        largest = max(largest, value)
+                        outgoing[v].append((w, value))
+                    }
                 }
             }
+            if let rows = prepared?.rows { collect(rows) } else { collect(graph) }
 
             // One scale for all incidences preserves modularity and prevents overflow.
             var outStrength = Array(repeating: 0.0, count: vertices.count)
