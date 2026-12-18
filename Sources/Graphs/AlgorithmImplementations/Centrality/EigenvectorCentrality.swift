@@ -136,7 +136,7 @@
 
         /// One global scale preserves relative strengths across incoming rows.
         /// Keep parallel incidences separate and skip zero-strength links.
-        @usableFromInline
+        @inlinable
         func incomingRows(_ vertices: [Graph.VertexDescriptor]) -> (rows: CentralityRows, weights: [Double])? {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return nil }
