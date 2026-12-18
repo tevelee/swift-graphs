@@ -1,0 +1,31 @@
+#!/bin/bash
+# Run from the package root with Swift 6.2 or newer.
+set -euo pipefail
+
+run_snippets() {
+    local bin snippet name
+    swift build "$@" -Xswiftc -warnings-as-errors
+    bin=$(swift build "$@" --show-bin-path)
+    for snippet in Snippets/*.swift; do
+        name=$(basename "$snippet" .swift)
+        echo "Running $name"
+        "$bin/$name"
+    done
+}
+
+# Optional snippets compile to empty executables under the default traits.
+# Run every body with Full, including examples without a separate README command.
+run_snippets
+run_snippets --traits Full
+swift run --enable-all-traits -Xswiftc -warnings-as-errors ThreeTrees
+
+# A Full build can hide an undeclared dependency in a narrower example.
+swift run --traits GridGraph,Pathfinding -Xswiftc -warnings-as-errors GridRoute
+swift run --traits Routing -Xswiftc -warnings-as-errors RouteStrategies
+swift run --traits Routing -Xswiftc -warnings-as-errors AdvancedRouting
+swift run --traits GridGraph,Routing -Xswiftc -warnings-as-errors WarehouseRoutes
+swift run --traits GraphFamilies -Xswiftc -warnings-as-errors UtilityGraph
+swift run --traits Analysis -Xswiftc -warnings-as-errors StrategyChoices
+swift run --traits Optimization -Xswiftc -warnings-as-errors MatchFriends
+swift run --traits Optimization -Xswiftc -warnings-as-errors SpanningForest
+swift run --traits BipartiteGraph,Optimization -Xswiftc -warnings-as-errors StaffShifts

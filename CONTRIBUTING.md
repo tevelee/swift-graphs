@@ -136,7 +136,7 @@ To run these tools before committing, enable the optional hook with `git config 
 
 Every public declaration must have a `///` doc comment. Doc comments should describe *what* the type/function does and any important complexity or constraints.
 
-Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API.
+Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API. Run `Verification/check-snippets` with Swift 6.2 or newer to exercise all snippets with the default traits and with Full. Add any narrower trait combinations advertised in the README or DocC to that script.
 
 Write runnable examples as SwiftPM snippets in `Snippets/`. Run one with `swift run QuickStart`. Embed it in DocC with `@Snippet(path: "Graphs/Snippets/QuickStart")` and link to the Swift source from the README. Use `precondition` for expected results. SwiftPM also builds snippets with traits disabled, so use the package trait name in a compiler guard and hide the guard from readers with `// snippet.hide` and `// snippet.show` (see [FastestTrip](Snippets/FastestTrip.swift)). The documentation workflow runs every snippet and checks QuickStart against the minimum version in the README. Update the release checkout in that workflow together with the installation instructions.
 

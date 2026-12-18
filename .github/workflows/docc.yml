@@ -9,6 +9,7 @@ on:
       - "Sources/**"
       - "README.md"
       - "Snippets/**"
+      - "Verification/check-snippets"
       - "Examples/**"
       - ".github/workflows/docc.yml"
       - "Package*.swift"
@@ -35,31 +36,8 @@ jobs:
           xcode-version: "26.0"
           configuration: docs
 
-      - name: Build and run the snippets with default traits
-        run: |
-          swift build -Xswiftc -warnings-as-errors
-          bin=$(swift build --show-bin-path)
-          for snippet in Snippets/*.swift; do
-            "$bin/$(basename "$snippet" .swift)"
-          done
-
-      - name: Run optional snippets with only the documented traits
-        run: |
-          swift run --traits GridGraph,Pathfinding -Xswiftc -warnings-as-errors GridRoute
-          swift run --traits Routing -Xswiftc -warnings-as-errors RouteStrategies
-          swift run --traits Routing -Xswiftc -warnings-as-errors AdvancedRouting
-          swift run --traits GridGraph,Routing -Xswiftc -warnings-as-errors WarehouseRoutes
-          swift run --traits GraphFamilies -Xswiftc -warnings-as-errors UtilityGraph
-          swift run --traits Analysis -Xswiftc -warnings-as-errors StrategyChoices
-          swift run --traits Optimization -Xswiftc -warnings-as-errors MatchFriends
-          swift run --traits BipartiteGraph,Optimization -Xswiftc -warnings-as-errors StaffShifts
-
-      - name: Run both README showcases with the Full trait
-        run: |
-          swift build --traits Full -Xswiftc -warnings-as-errors
-          bin=$(swift build --traits Full --show-bin-path)
-          "$bin/CityNetwork"
-          "$bin/GraphModels"
+      - name: Run snippets with default, Full and documented traits
+        run: Verification/check-snippets
 
       - name: Test the standalone example applications
         run: swift test --package-path Examples -Xswiftc -warnings-as-errors
