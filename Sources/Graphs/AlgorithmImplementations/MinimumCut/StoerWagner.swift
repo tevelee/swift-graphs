@@ -165,8 +165,10 @@
             let allVertices = Array(graph.vertices())
             guard allVertices.count >= 2 else { return nil }
 
-            // Build the contracted graph from the input graph's adjacency
-            var contracted = buildContractedGraph(from: graph, vertices: allVertices)
+            // Custom undirected graphs may supply single-pass rows and no way
+            // to derive the opposite incidence from a stored edge descriptor.
+            var incidences: [Edge]? = graph.needsReverseIncidenceScan ? [] : nil
+            var contracted = buildContractedGraph(from: graph, vertices: allVertices, incidences: &incidences)
 
             var bestCutWeight: Weight?
             var bestPartition: Set<Vertex>?
@@ -199,21 +201,32 @@
             let partitionB = partition
             let partitionA = Set(allVertices).subtracting(partitionB)
 
-            // Find the cut edges and compute the actual cut weight from all directed edges crossing the partition
-            let (cutEdges, actualCutWeight) = findCutEdgesAndWeight(in: graph, partitionA: partitionA, partitionB: partitionB)
+            func crossesCut(_ edge: Edge) -> Bool {
+                guard let source = graph.source(of: edge), let destination = graph.destination(of: edge) else { return false }
+                return (partitionA.contains(source) && partitionB.contains(destination))
+                    || (partitionB.contains(source) && partitionA.contains(destination))
+            }
 
+            // Preserve edge-list order and count each stored link once. Membership
+            // additionally recognizes the reverse orientation of every crossing link.
+            var cutEdges: [Edge] = []
+            var actualCutWeight = Weight.zero
+            for edge in graph.edges() where crossesCut(edge) {
+                cutEdges.append(edge)
+                actualCutWeight += edgeWeight.costToExplore(edge, graph)
+            }
             return MinimumCutResult(
                 cutWeight: actualCutWeight,
                 partitionA: partitionA,
                 partitionB: partitionB,
                 cutEdges: cutEdges,
-                members: graph.membershipDescriptors(for: cutEdges)
+                members: incidences?.filter(crossesCut) ?? graph.membershipDescriptors(for: cutEdges)
             )
         }
 
         /// Builds the initial contracted graph from the input graph.
         @inlinable
-        func buildContractedGraph(from graph: Graph, vertices: [Vertex]) -> ContractedGraph {
+        func buildContractedGraph(from graph: Graph, vertices: [Vertex], incidences: inout [Edge]?) -> ContractedGraph {
             var adjacency: [Vertex: [Vertex: Weight]] = [:]
             var members: [Vertex: Set<Vertex>] = [:]
             let activeVertices = Set(vertices)
@@ -229,6 +242,7 @@
                     guard let destination = graph.destination(of: edge) else { continue }
                     guard activeVertices.contains(destination) else { continue }
                     guard vertex != destination else { continue }
+                    incidences?.append(edge)
                     let weight = edgeWeight.costToExplore(edge, graph)
                     let current = adjacency[vertex]?[destination] ?? Weight.zero
                     adjacency[vertex, default: [:]][destination] = current + weight
@@ -331,25 +345,6 @@
 
             // Remove t from active vertices
             contracted.activeVertices.remove(t)
-        }
-
-        /// Finds edges in the original graph that cross between the two partitions and computes their total weight.
-        @inlinable
-        func findCutEdgesAndWeight(in graph: Graph, partitionA: Set<Vertex>, partitionB: Set<Vertex>) -> (edges: [Edge], weight: Weight) {
-            var cutEdges: [Edge] = []
-            var totalWeight = Weight.zero
-            for edge in graph.edges() {
-                guard let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                else { continue }
-                if (partitionA.contains(source) && partitionB.contains(destination))
-                    || (partitionB.contains(source) && partitionA.contains(destination))
-                {
-                    cutEdges.append(edge)
-                    totalWeight += edgeWeight.costToExplore(edge, graph)
-                }
-            }
-            return (cutEdges, totalWeight)
         }
     }
 
