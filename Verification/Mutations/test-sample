@@ -8,7 +8,8 @@ import tempfile
 import unittest
 
 HERE = Path(__file__).resolve().parent
-outcome = runpy.run_path(str(HERE / "replay-sample"))["outcome"]
+replay = runpy.run_path(str(HERE / "replay-sample"))
+outcome = replay["outcome"]
 prepare = runpy.run_path(str(HERE / "prepare-sample"))
 
 
@@ -17,7 +18,7 @@ class SamplingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             log = Path(directory) / "run.log"
             log.write_text("Test run started.\n" + message)
-            return outcome(status, log)
+            return outcome(status, log, "130")
 
     def test_report_partitions_each_switch_once(self):
         with (HERE / "sample.tsv").open() as report:
@@ -33,6 +34,110 @@ class SamplingTests(unittest.TestCase):
             final = next(row[key] for key in ("new_tests", "properties", "ordinary") if row[key] != "-")
             totals[final] += 1
         self.assertEqual(totals, {"detected": 197, "crash": 43, "timeout": 13, "survived": 7})
+
+    def test_holdout_excludes_the_original_and_ranks_unique_switches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            keys = sorted(["one", "two", "three"], key=prepare["rank"])
+            (root / "Example.swift").write_text("\n".join(
+                f'__SwiftMutator_123.environment["{key}"]' for key in reversed(keys + keys)))
+            row = dict(source="Example.swift", switch=keys[0], properties="survived")
+            skipped = dict(source="Unrelated.swift", properties="detected")
+            self.assertEqual(list(replay["holdout"](root, [row, skipped])),
+                             [("Example.swift", 2, keys[1]), ("Example.swift", 3, keys[2])])
+            with self.assertRaises(SystemExit):
+                list(replay["holdout"](root, [dict(row, switch=keys[2])]))
+
+    def test_compare_every_detection_and_one_switch_per_file(self):
+        compare = replay["compare"]
+        for result in ("detected", "timeout", "crash", "survived"):
+            self.assertTrue(compare(2, result))
+            self.assertEqual(compare(3, result), result == "detected")
+
+    def test_incomplete_passing_run_is_invalid(self):
+        with self.assertRaises(SystemExit):
+            self.result(0, "Test run with 19 tests passed")
+
+    def test_follow_up_only_runs_in_the_five_targeted_files(self):
+        cases = [("AlgorithmDefinitions/RandomGraph.swift", 2, "one"),
+                 ("Other/Prim.swift", 2, "two"),
+                 ("Coloring/WelshPowellColoring.swift", 3, "three")]
+        self.assertEqual(replay["follow_up"](cases), [cases[0], cases[2]])
+
+    def test_holdout_partitions_outcomes_and_does_not_reuse_the_original_sample(self):
+        with (HERE / "sample.tsv").open() as report:
+            sample = list(csv.DictReader(report, delimiter="\t"))
+        with (HERE / "holdout.tsv").open() as report:
+            rows = list(csv.DictReader(report, delimiter="\t"))
+        self.assertEqual(len(rows), 230)
+        self.assertEqual(len({row["switch"] for row in rows}), 230)
+        self.assertTrue({row["switch"] for row in sample}.isdisjoint(row["switch"] for row in rows))
+        targets = {row["source"] for row in sample if row["properties"] == "survived"}
+        files = {row["source"] for row in rows}
+        self.assertTrue(files <= targets)
+        self.assertEqual(len(files), 23)
+        for source in files:
+            ranks = [int(row["rank"]) for row in rows if row["source"] == source]
+            self.assertEqual(ranks, list(range(2, 2 + len(ranks))))
+        self.assertEqual(Counter(row["new_tests"] for row in rows),
+                         {"detected": 84, "crash": 8, "timeout": 3, "survived": 135})
+        for row in rows:
+            required = row["rank"] == "2" or row["new_tests"] == "detected"
+            self.assertEqual(row["ordinary"] != "-", required)
+            self.assertEqual(row["properties"] != "-", row["ordinary"] == "survived")
+
+    def test_follow_up_reports_every_selected_switch_separately(self):
+        with (HERE / "holdout.tsv").open() as report:
+            cases = [(r["source"], int(r["rank"]), r["switch"]) for r in csv.DictReader(report, delimiter="\t")]
+        with (HERE / "follow-up.tsv").open() as report:
+            rows = list(csv.DictReader(report, delimiter="\t"))
+        self.assertEqual([r["switch"] for r in rows], [key for _, _, key in replay["follow_up"](cases)])
+        self.assertEqual(Counter(row["follow_up"] for row in rows), {"detected": 17, "survived": 8})
+
+    def test_recheck_only_includes_completed_follow_up_survivors(self):
+        cases = [("a.swift", 2, "one"), ("b.swift", 3, "two"), ("c.swift", 4, "three")]
+        results = [{"switch": key, "follow_up": status}
+                   for key, status in [("three", "timeout"), ("one", "detected"), ("two", "survived")]]
+        self.assertEqual(replay["survivors"](cases, results), [cases[1]])
+        with self.assertRaises(SystemExit):
+            replay["survivors"](cases, results[:-1])
+        with self.assertRaises(SystemExit):
+            replay["survivors"](cases, results + [results[0]])
+
+    def test_survivor_report_distinguishes_existing_and_additional_detections(self):
+        with (HERE / "follow-up.tsv").open() as report:
+            pending = [row["switch"] for row in csv.DictReader(report, delimiter="\t") if row["follow_up"] == "survived"]
+        with (HERE / "survivors.tsv").open() as report:
+            rows = list(csv.DictReader(report, delimiter="\t"))
+        self.assertEqual([row["switch"] for row in rows], pending)
+        for row in rows:
+            self.assertIn(row["ordinary"], ("detected", "survived"))
+            self.assertEqual(row["properties"], "survived" if row["ordinary"] == "survived" else "-")
+        self.assertEqual(Counter((r["ordinary"], r["new_tests"]) for r in rows),
+                         {("detected", "survived"): 2, ("detected", "detected"): 1,
+                          ("survived", "detected"): 1, ("survived", "survived"): 4})
+        gains = [r["switch"] for r in rows if r["new_tests"] == "detected" and r["properties"] == "survived"]
+        self.assertEqual(gains, ["HeuristicHamiltonian_RelationalOperatorReplacement_115_41_5219"])
+
+    def test_controls_ignore_inherited_mutations_and_property_overrides(self):
+        env = replay["environment"]({"A_RemoveSideEffects_1_2_3": "1", "PROPERTY_SEED": "42",
+                                     "EXHAUSTIVE": "full", "PROPERTY_ITERATIONS": "1", "PATH": "/bin"}, HERE)
+        self.assertNotIn("A_RemoveSideEffects_1_2_3", env)
+        self.assertNotIn("PROPERTY_SEED", env)
+        self.assertNotIn("EXHAUSTIVE", env)
+        self.assertEqual(env["PROPERTY_ITERATIONS"], "100")
+        self.assertEqual(env["PATH"], "/bin")
+
+    def test_only_completed_survivors_count_as_additional_detections(self):
+        with (HERE / "holdout.tsv").open() as report:
+            rows = list(csv.DictReader(report, delimiter="\t"))
+        gains = [r for r in rows if r["new_tests"] == "detected" and r["properties"] == "survived"]
+        self.assertEqual(len(gains), 12)
+        with (HERE / "holdout-seeds.tsv").open() as report:
+            witnesses = list(csv.DictReader(report, delimiter="\t"))
+        self.assertEqual(len(witnesses), 3)
+        self.assertEqual({r["switch"]: r["property"] + "()" for r in witnesses},
+                         {r["switch"]: r["evidence"] for r in rows if r["properties"] == "detected"})
 
     def test_completed_run(self):
         self.assertEqual(self.result(0, "Test run with 130 tests in 38 suites passed"), ("survived", "130"))
