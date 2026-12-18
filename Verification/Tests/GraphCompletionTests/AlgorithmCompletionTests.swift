@@ -9,7 +9,7 @@ struct AlgorithmCompletionTests {
 
     @Test func shortestPath() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("shortestPath(from: 0, to: 1, using: .#^HERE^#)")
+            client("shortestPath(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             """
             aStar
@@ -33,7 +33,7 @@ struct AlgorithmCompletionTests {
 
     @Test func shortestDistance() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("shortestDistance(from: 0, to: 1, using: .#^HERE^#)")
+            client("shortestDistance(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             """
             aStar
@@ -50,7 +50,7 @@ struct AlgorithmCompletionTests {
 
     @Test func shortestDistances() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("shortestDistances(from: 0, using: .#^HERE^#)")
+            client("shortestDistances(from: 0, using: .1️⃣)")
         } matches: {
             """
             bellmanFord
@@ -67,7 +67,7 @@ struct AlgorithmCompletionTests {
 
     @Test func shortestPaths() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("shortestPaths(from: 0, using: .#^HERE^#)")
+            client("shortestPaths(from: 0, using: .1️⃣)")
         } matches: {
             """
             backtrackingDijkstra
@@ -84,7 +84,7 @@ struct AlgorithmCompletionTests {
 
     @Test func shortestPathsForAllPairs() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("shortestPathsForAllPairs(using: .#^HERE^#)")
+            client("shortestPathsForAllPairs(using: .1️⃣)")
         } matches: {
             """
             bellmanFord
@@ -102,7 +102,7 @@ struct AlgorithmCompletionTests {
 
     @Test func allShortestPaths() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("allShortestPaths(from: 0, to: 1, using: .#^HERE^#)")
+            client("allShortestPaths(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             """
             backtrackingDijkstra
@@ -117,7 +117,7 @@ struct AlgorithmCompletionTests {
 
     @Test func shortestPathCount() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("shortestPathCount(from: 0, to: 1, using: .#^HERE^#)")
+            client("shortestPathCount(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             "bfs"
         }
@@ -125,7 +125,7 @@ struct AlgorithmCompletionTests {
 
     @Test func longestPath() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("longestPath(from: 0, to: 1, using: .#^HERE^#)")
+            client("longestPath(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             "dag"
         }
@@ -133,7 +133,7 @@ struct AlgorithmCompletionTests {
 
     @Test func search() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("search(from: 0, using: .#^HERE^#)")
+            client("search(from: 0, using: .1️⃣)")
         } matches: {
             """
             aStar
@@ -150,7 +150,7 @@ struct AlgorithmCompletionTests {
 
     @Test func traverse() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("traverse(from: 0, using: .#^HERE^#)")
+            client("traverse(from: 0, using: .1️⃣)")
         } matches: {
             """
             aStar
@@ -166,7 +166,7 @@ struct AlgorithmCompletionTests {
 
     @Test func minimumSpanningTree() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("minimumSpanningTree(using: .#^HERE^#)")
+            client("minimumSpanningTree(using: .1️⃣)")
         } matches: {
             """
             boruvka
@@ -178,7 +178,7 @@ struct AlgorithmCompletionTests {
 
     @Test func minimumSpanningForest() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("minimumSpanningForest(using: .#^HERE^#)")
+            client("minimumSpanningForest(using: .1️⃣)")
         } matches: {
             """
             boruvka
@@ -190,7 +190,7 @@ struct AlgorithmCompletionTests {
 
     @Test func eulerianPath() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("eulerianPath(using: .#^HERE^#)")
+            client("eulerianPath(using: .1️⃣)")
         } matches: {
             "hierholzer"
         }
@@ -198,7 +198,7 @@ struct AlgorithmCompletionTests {
 
     @Test func eulerianCycle() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("eulerianCycle(using: .#^HERE^#)")
+            client("eulerianCycle(using: .1️⃣)")
         } matches: {
             "hierholzer"
         }
@@ -206,7 +206,7 @@ struct AlgorithmCompletionTests {
 
     @Test func hamiltonianPath() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("hamiltonianPath(using: .#^HERE^#)")
+            client("hamiltonianPath(using: .1️⃣)")
         } matches: {
             """
             backtracking
@@ -217,7 +217,7 @@ struct AlgorithmCompletionTests {
 
     @Test func hamiltonianCycle() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("hamiltonianCycle(using: .#^HERE^#)")
+            client("hamiltonianCycle(using: .1️⃣)")
         } matches: {
             """
             backtracking
@@ -228,7 +228,7 @@ struct AlgorithmCompletionTests {
 
     @Test func topologicalSort() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("topologicalSort(using: .#^HERE^#)")
+            client("topologicalSort(using: .1️⃣)")
         } matches: {
             """
             dfs
@@ -239,7 +239,7 @@ struct AlgorithmCompletionTests {
 
     @Test func centrality() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("centrality(using: .#^HERE^#)")
+            client("centrality(using: .1️⃣)")
         } matches: {
             """
             betweenness
@@ -254,7 +254,7 @@ struct AlgorithmCompletionTests {
 
     @Test func connectedComponents() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("connectedComponents(using: .#^HERE^#)")
+            client("connectedComponents(using: .1️⃣)")
         } matches: {
             """
             dfs
@@ -265,7 +265,7 @@ struct AlgorithmCompletionTests {
 
     @Test func minimumCut() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("minimumCut(using: .#^HERE^#)")
+            client("minimumCut(using: .1️⃣)")
         } matches: {
             "stoerWagner"
         }
@@ -273,7 +273,7 @@ struct AlgorithmCompletionTests {
 
     @Test func maximumFlow() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("maximumFlow(from: 0, to: 1, using: .#^HERE^#)")
+            client("maximumFlow(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             """
             dinic
@@ -285,7 +285,7 @@ struct AlgorithmCompletionTests {
 
     @Test func isTree() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("isTree(using: .#^HERE^#)")
+            client("isTree(using: .1️⃣)")
         } matches: {
             """
             bfs
@@ -298,7 +298,7 @@ struct AlgorithmCompletionTests {
 
     @Test func isBipartite() {
         assertCompletions(matching: \.isStaticMethod) {
-            client("isBipartite(using: .#^HERE^#)")
+            client("isBipartite(using: .1️⃣)")
         } matches: {
             """
             bfs
