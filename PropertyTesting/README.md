@@ -124,12 +124,16 @@ The laws run against the adjacency list and matrix, and against the reversed, un
 | Loopless weighted graphs up to 3 vertices, weights 0 and 2, or in full 0, 1 and 3 | 740 | 4,114 |
 | Multigraphs with loops and two parallel edges per pair, up to 2 vertices, or in full 3 | 85 | 19,768 |
 
-The checks cover the representation laws for the adjacency list, its reversed and undirected views and the adjacency matrix; strong and weak components; cycles and topological orders; cut vertices, bipartiteness and trees; Hamiltonian searches; maximal cliques; isomorphism under two relabelings; colorings; betweenness; distances from every source by six strategies; routes between every pair by four strategies; spanning forests; maximum flows between every pair; and Stoer–Wagner. The default sizes take under a second, the full sizes about half a minute.
+The checks cover the representation laws for the adjacency list, its reversed and undirected views and the adjacency matrix; strong and weak components; cycles and topological orders; cut vertices, bipartiteness and trees; Hamiltonian searches; maximal cliques; isomorphism under two relabelings; colorings; betweenness; distances from every source by six strategies; routes between every pair by four strategies; spanning forests; maximum flows between every pair; and Stoer–Wagner.
+
+[Single-pass tree checks](../Tests/GraphsPropertyTests/ExhaustiveSinglePassTreeChecks.swift) cover labeled graphs with loops and parallel edges. They try forward and reverse vertex order with stored counts and with counts computed by consuming the listings. The default query, DFS, BFS and single-pass DFS must agree without reopening any listing. This covers 597 graphs by default and 23,864 in full.
+
+A nonempty tree must have exactly one fewer edge than vertices. Given that edge count, the directed graph is a tree if some vertex reaches every vertex. The undirected view is a tree if it is connected. The checks compute reachability and weak components directly from the input arcs.
 
 Two results:
 
 - The smallest counterexamples for the Hamiltonian defect below: `hasHamiltonianCycle()` on the path 1–0–2, and `hasHamiltonianPath()` on the two disjoint edges 0–3 and 1–2, both stored in both directions. Random testing had shrunk the second to a triangle with an isolated vertex. While fixing the defect, the check was widened from undirected graphs to every directed graph, and it found a smaller one: a single arc 0→2 beside a loop at vertex 1, which met Ore's condition because the loop counted twice toward the degree.
-- For a graph with no vertices, `isConnected()` and all three `isTree` strategies return `true`. The code does this on purpose, but the documentation does not say so. The reference follows the library.
+- For a graph with no vertices, `isConnected()` and all three `isTree` strategies return `true`. This agrees with the empty graph convention documented by `isTree()`.
 
 ## Certificate checks
 
