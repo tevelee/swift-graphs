@@ -52,3 +52,27 @@ private func matchingGraph(_ count: Int, _ edges: [(Int, Int, Int)]) -> Input {
         #expect(throws: Usage.self) { try input.validate(for: operation) }
     }
 }
+
+@Test(arguments: [3, 4, 8])
+func bipartiteReductionPreservesPartitionOrderAndOriginalPair(_ count: Int) throws {
+    let source = count == 3 ? 2 : 0
+    let target = count == 3 ? 1 : count - 1
+    let graph = matchingGraph(count, [(source, target, -1), (source, target, 4)])
+    let operation = try #require(GraphOperation.named("matching/hungarianMinimizing"))
+    func run(_ input: Input) throws -> Observation {
+        try input.validate(for: operation)
+        guard input.edges.count == 2, let edge = input.edges.first else { return Observation(output: .null, issue: nil) }
+        let issue = VerificationEngine.Issue(
+            rule: "accepted unselected parallel edge",
+            expected: json([] as [Int]),
+            actual: json([1]),
+            context: ["pair": json([edge.source, edge.target])]
+        )
+        return Observation(output: json(input), issue: issue)
+    }
+    let reduced = try reduce(operation, graph, run(graph), evaluate: run)
+    #expect(reduced.input.count == 2)
+    #expect(reduced.input.edges.map(\.weight) == [-1, 4])
+    #expect(reduced.observation.issue?.pair == [0, 1])
+    #expect(reduced.input.order == (source < target ? [0, 1] : [1, 0]))
+}
