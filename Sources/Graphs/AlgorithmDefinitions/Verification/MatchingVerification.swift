@@ -20,9 +20,12 @@
             var missing = Set(matchingEdges)
             guard missing.count == matchingSize else { throw VerificationError.invalidMatching }
             var neighbors: [Vertex: [Vertex]] = [:]
+            let cancellation = GraphCancellation(G.self)
             for vertex in vertices {
+                if cancellation.hasRunOut { throw CancellationError() }
                 let onLeft = left.contains(vertex)
                 for edge in graph.outgoingEdges(of: vertex) {
+                    if cancellation.hasRunOut { throw CancellationError() }
                     guard let next = graph.destination(of: edge), (onLeft ? right : left).contains(next) else {
                         throw VerificationError.invalidPartition
                     }

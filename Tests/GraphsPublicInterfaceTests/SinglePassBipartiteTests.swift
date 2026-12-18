@@ -2,10 +2,11 @@ import Graphs
 import Testing
 
 struct SinglePassBipartiteTests {
-    /// Each verification gets a fresh graph. Reopening its vertex list yields no more vertices.
+    /// Each operation gets a fresh graph. Reopening its vertex list yields no more vertices.
     private struct Jobs: BipartiteGraph, VertexListGraph, IncidenceGraph {
         let listing = AnyIterator([0, 2, 1, 3].makeIterator())
         let links = [SimpleEdge(source: 0, destination: 2), SimpleEdge(source: 3, destination: 1)]
+        var onRow: () -> Void = {}
         var vertexCount: Int { 4 }
         func vertices() -> AnyIterator<Int> { listing }
         func leftPartition() -> Range<Int> { 0 ..< 2 }
@@ -15,12 +16,57 @@ struct SinglePassBipartiteTests {
             return rightPartition().contains(vertex) ? .right : nil
         }
 
-        func outgoingEdges(of vertex: Int) -> [SimpleEdge<Int>] { links.filter { $0.source == vertex } }
+        func outgoingEdges(of vertex: Int) -> [SimpleEdge<Int>] {
+            onRow()
+            return links.filter { $0.source == vertex }
+        }
+
         func source(of edge: SimpleEdge<Int>) -> Int? { edge.source }
         func destination(of edge: SimpleEdge<Int>) -> Int? { edge.destination }
     }
 
+    @Test func assignedSidesCheckBothEdgeDirections() throws {
+        // The edge from 3 to 1 lies entirely on the left, then entirely on the right.
+        #expect(Jobs().bipartiteView { $0 == 2 ? .right : .left } == nil)
+        #expect(Jobs().bipartiteView { $0 == 0 ? .left : .right } == nil)
+        let view = try #require(Jobs().bipartiteView { $0 < 2 ? .left : .right })
+        #expect(Array(view.leftPartition()) == [0, 1])
+        #expect(Array(view.rightPartition()) == [2, 3])
+    }
+
+    @Test func cancelledAssignmentDoesNotReturnAPartialView() async {
+        await Task {
+            var assigned: [Int] = []
+            let completed = try? Jobs().withTaskCancellation { graph in
+                let view = graph.bipartiteView { vertex in
+                    assigned.append(vertex)
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return .left
+                }
+                #expect(view == nil)
+                return true
+            }
+            #expect(completed == nil)
+            #expect(assigned == [0])
+        }.value
+    }
+
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        @Test func cancelledVerificationStopsOpeningRows() async {
+            await Task {
+                var rows = 0
+                let jobs = Jobs(onRow: {
+                    rows += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                })
+                let result = Jobs().maximumMatching(using: .hungarian(minimizing: .edge { $0.source }))
+                #expect(throws: CancellationError.self) {
+                    try jobs.withTaskCancellation { graph in try result.verify(in: graph) }
+                }
+                #expect(rows == 1)
+            }.value
+        }
+
         @Test func emptyMatchingCannotHideAnAugmentingPath() throws {
             let empty = try #require(MatchingResult(matchingEdges: [], in: Jobs()))
             #expect(throws: VerificationError.augmentingPath) { _ = try empty.verify(in: Jobs()) }
