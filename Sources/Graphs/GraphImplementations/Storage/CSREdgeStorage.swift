@@ -22,7 +22,8 @@
         public init() {}
 
         @usableFromInline
-        var vertexIndex: OrderedDictionary<Vertex, Int> = [:]
+        var vertexIndex: [Vertex: Int] = [:]
+        @usableFromInline var freeRows: [Int] = []
         // A row never straddles blocks. An edit shifts only the suffix of one
         // block, even when the source is the first vertex of a large graph.
         @usableFromInline
@@ -50,16 +51,9 @@
         }
 
         @usableFromInline var blocks: [RowBlock] = []
-        @usableFromInline
-        var edgeSources: [Vertex] = []
-        @usableFromInline
-        var edgeDestinations: [Vertex] = []
-        @usableFromInline
-        var alive: OrderedSet<Int> = []
-        @usableFromInline
-        var freeList: [Int] = []
-        @usableFromInline
-        var incomingBuckets: OrderedDictionary<Vertex, OrderedSet<Int>> = [:]
+        @usableFromInline var slots = EdgeSlots<Vertex>()
+        @usableFromInline var alive: OrderedSet<Int> = []
+        @usableFromInline var incomingBuckets: [Vertex: OrderedSet<Int>] = [:]
 
         @inlinable
         public var edgeCount: Int { alive.count }
@@ -74,10 +68,7 @@
 
         @inlinable
         public func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)? {
-            let id = edge.id
-            guard id >= 0 && id < edgeSources.count else { return nil }
-            if !alive.contains(id) { return nil }
-            return (edgeSources[id], edgeDestinations[id])
+            slots[edge.id]
         }
 
         @inlinable
@@ -115,6 +106,11 @@
         @usableFromInline
         mutating func ensureIndex(for vertex: Vertex) -> Int {
             if let existingIndex = vertexIndex[vertex] { return existingIndex }
+            // Reuse a vacant row without moving other rows or changing their edge order.
+            if let row = freeRows.popLast() {
+                vertexIndex[vertex] = row
+                return row
+            }
             let newIndex = vertexIndex.count
             vertexIndex[vertex] = newIndex
             if newIndex % RowBlock.capacity == 0 { blocks.append(RowBlock()) }
@@ -123,16 +119,7 @@
 
         @inlinable
         public mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge {
-            let edgeId: Int
-            if let reusedId = freeList.popLast() {
-                edgeId = reusedId
-                edgeSources[edgeId] = source
-                edgeDestinations[edgeId] = destination
-            } else {
-                edgeId = edgeSources.count
-                edgeSources.append(source)
-                edgeDestinations.append(destination)
-            }
+            let edgeId = slots.insert(from: source, to: destination)
             alive.updateOrAppend(edgeId)
 
             let sourceIndex = ensureIndex(for: source)
@@ -156,20 +143,23 @@
         /// Removes a live edge and returns its former endpoints.
         @inlinable
         public mutating func removeEdgeWithEndpoints(_ edge: Edge) -> (source: Vertex, destination: Vertex)? {
-            let edgeId = edge.id
-            guard edgeId >= 0 && edgeId < edgeSources.count else { return nil }
-            guard alive.contains(edgeId) else { return nil }
-            let source = edgeSources[edgeId]
-            let destination = edgeDestinations[edgeId]
-
-            if let sourceIndex = vertexIndex[source] {
-                blocks[sourceIndex / RowBlock.capacity].remove(edgeId, from: sourceIndex % RowBlock.capacity)
+            guard let previous = slots.remove(edge.id) else { return nil }
+            if let index = vertexIndex[previous.source] {
+                let block = index / RowBlock.capacity
+                let row = index % RowBlock.capacity
+                blocks[block].remove(edge.id, from: row)
+                if blocks[block].edges(in: row).isEmpty {
+                    vertexIndex.removeValue(forKey: previous.source)
+                    freeRows.append(index)
+                }
             }
 
-            incomingBuckets[destination]?.remove(edgeId)
-            alive.remove(edgeId)
-            freeList.append(edgeId)
-            return (source, destination)
+            incomingBuckets[previous.destination, default: []].remove(edge.id)
+            if incomingBuckets[previous.destination]?.isEmpty == true {
+                incomingBuckets.removeValue(forKey: previous.destination)
+            }
+            alive.remove(edge.id)
+            return previous
         }
     }
 
