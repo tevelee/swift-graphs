@@ -99,17 +99,33 @@
             closed: Bool,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            guard let endpoints = graph.eulerianEndpoints(closed: closed) else { return nil }
+            guard let pass = EulerianPass(graph, closed: closed, recordingVertices: observation != nil) else { return nil }
+            if Graph.self is any StoredIncidences.Type {
+                return follow(pass, rows: graph, observation: observation)
+            }
+            return follow(pass, rows: pass, observation: observation)
+        }
+
+        @inlinable
+        func follow<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>>(
+            _ pass: EulerianPass<Graph>,
+            rows: Rows,
+            observation: AlgorithmObservation<Event>?
+        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
+            let graph = pass.base
+            let cancellation = GraphCancellation(Graph.self)
+            let endpoints = pass.endpoints
             let start = endpoints.start
             guard endpoints.edgeCount > 0 else {
                 return Path(source: start, destination: start, vertices: [start], edges: [])
             }
 
             // Advance each incidence iterator in place to preserve the graph's edge order.
-            var cursors: [Graph.VertexDescriptor: Graph.OutgoingEdges.Iterator] = [:]
+            var cursors: [Graph.VertexDescriptor: Rows.OutgoingEdges.Iterator] = [:]
             cursors.reserveCapacity(endpoints.incidentVertexCount)
             if let observation {
-                for vertex in graph.vertices() { observation.receive(.vertexExamined(vertex)) }
+                cancellation.forEach(pass.listing) { observation.receive(.vertexExamined($0)) }
+                guard !cancellation.hasRunOut else { return nil }
             }
 
             let accept = graph.unusedUndirectedEdgeFilter()
@@ -122,10 +138,12 @@
             observation?.receive(.vertexExamined(start))
 
             while let current = stack.last {
-                if let edge = cursors[current.vertex, default: graph.outgoingEdges(of: current.vertex).makeIterator()].next() {
+                guard !cancellation.hasRunOut else { return nil }
+                if let edge = cursors[current.vertex, default: rows.outgoingEdges(of: current.vertex).makeIterator()].next() {
                     guard accept?(edge) != false else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
                     observation?.receive(.edgeExamined(edge))
-                    guard let next = graph.destination(of: edge) else { return nil }
+                    guard !cancellation.hasRunOut, let next = graph.destination(of: edge), !cancellation.hasRunOut else { return nil }
                     stack.append((next, edge))
                     observation?.receive(.vertexExamined(next))
                 } else {
@@ -133,16 +151,18 @@
                     vertices.append(current.vertex)
                     if let edge = current.incoming { edges.append(edge) }
                     observation?.receive(.vertexAddedToPath(current.vertex))
+                    guard !cancellation.hasRunOut else { return nil }
                     observation?.receive(.vertexBacktracked(current.vertex))
                 }
             }
 
             // Complete coverage proves connectivity without a separate traversal.
-            guard edges.count == endpoints.edgeCount, vertices.first == endpoints.end else { return nil }
+            guard !cancellation.hasRunOut, edges.count == endpoints.edgeCount, vertices.first == endpoints.end else { return nil }
             vertices.reverse()
             edges.reverse()
             if let observation {
-                for edge in edges { observation.receive(.edgeAddedToPath(edge)) }
+                cancellation.forEach(edges) { observation.receive(.edgeAddedToPath($0)) }
+                guard !cancellation.hasRunOut else { return nil }
             }
             return Path(source: start, destination: endpoints.end, vertices: vertices, edges: edges)
         }
