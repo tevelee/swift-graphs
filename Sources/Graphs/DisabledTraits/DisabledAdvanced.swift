@@ -54,11 +54,35 @@
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? { disabledTrait() }
     }
 
+    /// The candidate choices accepted by the Advanced Hamiltonian strategy.
+    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+    public enum HeuristicHamiltonian<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+        /// How to order unvisited successors.
+        public enum Heuristic {
+            /// Visit lower-degree vertices first.
+            case degreeBased
+            /// Try candidates in random order.
+            case random
+            /// Use the nearest-neighbor heuristic.
+            case nearestNeighbor
+        }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
+    extension DisabledAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value == Never {
+        public func orderingCandidates(by heuristic: HeuristicHamiltonian<Graph>.Heuristic) -> Self { disabledTrait() }
+        public func orderingCandidates(by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Self { disabledTrait() }
+        public func orderingCandidates(
+            by precedes: @escaping (Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool
+        ) -> Self { disabledTrait() }
+    }
+
     @available(*, unavailable, message: "Enable the \"Advanced\" trait of swift-graphs in Package.swift.")
     extension AlgorithmObserving {
         public static func hierholzer<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         public static func backtracking<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
-        public static func heuristic<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func heuristic<Graph>(_ heuristic: HeuristicHamiltonian<Graph>.Heuristic = .degreeBased) -> Self
+        where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }
 
     // MARK: - Isomorphism

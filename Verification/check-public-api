@@ -142,6 +142,30 @@ _ = graph.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessor
         '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs())'
 fi
 
+tourSetup='
+import Graphs
+typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+func both<A: HamiltonianPathAlgorithm<Network> & HamiltonianCycleAlgorithm>(_ strategy: A) {}
+let graph = Network(edges: [(0, 1), (1, 0)])
+'
+tourCalls=(
+    'both(.heuristic())'
+    'both(.heuristic(.degreeBased))'
+    'both(.heuristic(.nearestNeighbor))'
+    'both(.heuristic(.random))'
+    'both(.backtracking().orderingCandidates(by: .degreeBased))'
+    'both(.backtracking().orderingCandidates(by: <))'
+    'both(.backtracking().orderingCandidates { origin, lhs, rhs in lhs - origin < rhs - origin })'
+    '_ = graph.hamiltonianPath(using: .heuristic(.random))'
+    '_ = graph.hamiltonianCycle(using: .backtracking().orderingCandidates(by: >))'
+)
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Advanced" trait' \
+        check_client "$tourSetup" '_ = graph.vertexCount' "${tourCalls[@]}"
+else
+    check_client "$tourSetup" "$(printf '%s\n' "${tourCalls[@]}")"
+fi
+
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
 import Graphs

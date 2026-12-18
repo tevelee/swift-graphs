@@ -36,5 +36,10 @@ struct SharedTourFactoryTests {
         eulerian(.hierholzer())
         hamiltonian(.backtracking())
         hamiltonian(.heuristic())
+        hamiltonian(.heuristic(.nearestNeighbor))
+        hamiltonian(.heuristic(.random))
+        hamiltonian(.backtracking().orderingCandidates(by: .degreeBased))
+        hamiltonian(.backtracking().orderingCandidates { _, _ in false })
+        hamiltonian(.backtracking().orderingCandidates { _, _, _ in false })
     }
 }
