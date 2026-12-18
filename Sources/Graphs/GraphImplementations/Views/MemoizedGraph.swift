@@ -7,6 +7,10 @@
 /// This is most useful when wrapping a `LazyIncidenceGraph` whose edge closure is expensive
 /// and the same vertices are visited repeatedly during an algorithm run.
 ///
+/// If incoming and outgoing rows have the same edges in the same order with
+/// opposite orientations, an undirected view can supply both from one read.
+/// Views that filter or reorder a direction retain separate rows.
+///
 /// The cache uses reference storage so copies of the wrapper share the same warm cache.
 /// The cache is **not** thread-safe; use a single instance per execution context.
 public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: Hashable {
@@ -22,11 +26,24 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline var adjacent: [Base.VertexDescriptor: [Base.VertexDescriptor]] = [:]
         @usableFromInline var binary: [Base.VertexDescriptor: (left: Base.EdgeDescriptor?, right: Base.EdgeDescriptor?)] = [:]
         @usableFromInline let capacity: Int?
+        @usableFromInline let sharesRows = Base.self is any ReversibleIncidenceRows.Type
         @usableFromInline var recency: BoundedCache<Base.VertexDescriptor, Void>?
 
         @inlinable init(capacity: Int? = nil) {
             if let capacity { recency = BoundedCache(capacity: capacity) }
             self.capacity = capacity
+        }
+
+        // Check the opt-in before probing the other dictionary. Open the type
+        // only for a hit so the compiler can specialize the whole row conversion.
+        @inlinable
+        func oppositeRow(_ row: @autoclosure () -> [Base.EdgeDescriptor]?) -> [Base.EdgeDescriptor]? {
+            func reverse<G: ReversibleIncidenceRows>(_ type: G.Type, _ edges: [Base.EdgeDescriptor]) -> [Base.EdgeDescriptor]? {
+                guard let typed = edges as? [G.EdgeDescriptor] else { return nil }
+                return typed.map(\.opposite) as? [Base.EdgeDescriptor]
+            }
+            guard sharesRows, let edges = row(), let type = Base.self as? any ReversibleIncidenceRows.Type else { return nil }
+            return reverse(type, edges)
         }
 
         // All representations of one vertex age together. Unbounded caches skip bookkeeping.
@@ -89,7 +106,7 @@ extension MemoizedGraph: IncidenceGraph {
             return hit
         }
         let revision = cache.revision
-        let edges = Array(base.outgoingEdges(of: vertex))
+        let edges = cache.oppositeRow(cache.incoming[vertex]) ?? Array(base.outgoingEdges(of: vertex))
         guard !base.hasRunOut else { return [] }
         if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
@@ -127,7 +144,7 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
             return hit
         }
         let revision = cache.revision
-        let edges = Array(base.incomingEdges(of: vertex))
+        let edges = cache.oppositeRow(cache.outgoing[vertex]) ?? Array(base.incomingEdges(of: vertex))
         guard !base.hasRunOut else { return [] }
         if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)

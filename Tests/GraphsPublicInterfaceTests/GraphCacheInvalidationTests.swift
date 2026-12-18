@@ -55,3 +55,26 @@ struct GraphCacheInvalidationTests {
         #expect(base.reads == [1, 2, 1])
     }
 }
+
+extension GraphCacheInvalidationTests {
+    @MainActor
+    @Test func memoizedOppositeRetriesAfterAnInterruptedRead() async throws {
+        let input = Chain()
+        let cached = try input.undirected().withTaskCancellation { $0.memoized(capacity: 1) }
+        input.onRead = { withUnsafeCurrentTask { $0?.cancel() } }
+        await Task { @MainActor in
+            #expect(cached.outgoingEdges(of: 1).isEmpty)
+            #expect(cached.incomingEdges(of: 1).isEmpty)
+        }.value
+        #expect(input.reads == [1])
+        input.onRead = nil
+        let incoming = cached.incomingEdges(of: 1)
+        #expect(incoming.map(\.base) == [1, 0])
+        #expect(incoming.map(\.flipped) == [true, false])
+        #expect(cached.outgoingEdges(of: 1).map(\.flipped) == [false, true])
+        #expect(input.reads == [1, 1, 1])
+        cached.invalidate()
+        #expect(cached.outgoingEdges(of: 1).map(\.base) == [1, 0])
+        #expect(input.reads == [1, 1, 1, 1, 1])
+    }
+}
