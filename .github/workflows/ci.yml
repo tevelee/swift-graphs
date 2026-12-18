@@ -43,13 +43,13 @@ jobs:
       - id: paths
         shell: bash
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          test "$BASE" = "$(git rev-parse HEAD^1)"
+          BASE=$(bash .github/api-diff/merge-parent)
           git diff --name-only -z --no-renames "$BASE" HEAD > "$RUNNER_TEMP/paths"
           changed() {
             if grep -zEq "$2" "$RUNNER_TEMP/paths"; then

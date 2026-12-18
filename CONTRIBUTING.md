@@ -93,6 +93,8 @@ The [Public API changes workflow](.github/workflows/api-diff.yml) compares the P
 
 The advisory report appears in the workflow summary. On same-repository PRs, the bot updates one comment and removes it when a comparison finds no changes.
 
+CI verifies the checked-out merge commit and its second parent against the workflow SHA and PR head. The [first parent](.github/api-diff/merge-parent) determines which paths changed, which cached baseline to read and which commit to rebuild if the cache misses. This keeps all three decisions consistent when the event records an older base.
+
 The two Swift 6.3 macOS test jobs extract symbol graphs and Swift API digester snapshots from their compiled modules. On `main`, Actions caches each baseline by commit, toolchain, SDK, platform and traits. A missing or damaged baseline is rebuilt from the exact base SHA. Each PR job compares the snapshots locally and uploads only the changes. The Linux reporting job requires both results. PRs that leave library sources and manifests untouched skip comparison and clear stale comments.
 
 For changes to the reporter or its workflows, run `python3 -B -m unittest discover -s .github/api-diff` on macOS. This includes a real Swift package with a non-default trait. Bump the cache schema in [.github/api-diff/action.yml](.github/api-diff/action.yml) if the snapshot format changes.
