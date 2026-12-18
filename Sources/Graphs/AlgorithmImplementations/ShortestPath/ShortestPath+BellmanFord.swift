@@ -75,6 +75,7 @@
 
         /// The cost definition for edge weights.
         public let weight: CostDefinition<Graph, Weight>
+        @usableFromInline var listing: [Graph.VertexDescriptor]?
 
         /// Creates a new Bellman-Ford shortest path algorithm.
         ///
@@ -111,7 +112,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
             let bellmanFord = BellmanFord(on: graph, edgeWeight: weight)
-            let result = bellmanFord.shortestPathsFromSource(source, observation: observation)
+            let result = bellmanFord.shortestPathsFromSource(source, listing: listing, observation: observation)
             // Signed-cost relaxations are tentative until the whole search finishes.
             guard !graph.hasRunOut else {
                 return .init(source: source, distances: [:], predecessors: [:], hasNegativeCycle: false, isComplete: false)
@@ -126,4 +127,12 @@
     }
 
     extension BellmanFordShortestPath: AlgorithmObserving {}
+
+    extension BellmanFordShortestPath: RowListingStrategy {
+        func sharingListing(_ vertices: [Graph.VertexDescriptor]) -> Self {
+            var copy = self
+            copy.listing = vertices
+            return copy
+        }
+    }
 #endif
