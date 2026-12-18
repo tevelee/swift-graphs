@@ -47,6 +47,7 @@ extension ShortestPathResult {
 extension IncidenceGraph {
     /// Projects a predecessor chain directly into the requested representation.
     /// Vertex queries include the source even when the chain is empty.
+    /// On cancellation, discard the suffix collected so far in every representation.
     @inlinable
     func predecessorPath<Element>(
         to destination: VertexDescriptor,
@@ -54,13 +55,16 @@ extension IncidenceGraph {
         predecessor: (VertexDescriptor) -> EdgeDescriptor?,
         transform: (VertexDescriptor, EdgeDescriptor) -> Element
     ) -> [Element] {
+        let cancellation = GraphCancellation(Self.self)
         var result: [Element] = []
         var current = destination
-        while let edge = predecessor(current) {
+        while !cancellation.hasRunOut, let edge = predecessor(current) {
+            guard !cancellation.hasRunOut else { return [] }
             result.append(transform(current, edge))
             guard let previous = self.source(of: edge) else { break }
             current = previous
         }
+        guard !cancellation.hasRunOut else { return [] }
         if let source { result.append(source) }
         result.reverse()
         return result
