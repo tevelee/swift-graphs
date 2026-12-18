@@ -118,10 +118,16 @@
                 self.graph = graph
                 self.observation = observation
                 edgeWeight = strategy.edgeWeight
-                tieBreak = strategy.tieBreak
-                vertexCount = graph.vertexCount
+                // A heap operation may compare several pairs before returning.
+                if cancellation.enabled, let precedes = strategy.tieBreak {
+                    tieBreak = { !Task.isCancelled && precedes($0, $1) }
+                } else {
+                    tieBreak = strategy.tieBreak
+                }
+                vertexCount = cancellation.hasRunOut ? 0 : graph.vertexCount
+                guard !cancellation.hasRunOut else { return }
                 if let start {
-                    guard !cancellation.hasRunOut, graph.vertices().contains(start) else { return }
+                    guard graph.vertices().contains(start) else { return }
                     vertices.append(start)
                     pending = start
                 } else {
@@ -134,7 +140,7 @@
                 var edges: [Edge] = []
                 var total = Weight.zero
                 let graph = self.graph
-                let matches = MinimumSpanningForest<Graph, Weight>.reverseMatcher(for: graph)
+                let matches = cancellation.hasRunOut ? nil : MinimumSpanningForest<Graph, Weight>.reverseMatcher(for: graph)
                 var reverse: [Edge] = []
 
                 // Each accepted edge leads to the very next row. Only its opposite
@@ -164,26 +170,33 @@
                     if let vertex = pending {
                         pending = nil
                         observation?.receive(.vertexExamined(vertex))
+                        guard !cancellation.hasRunOut else { return nil }
                         for edge in graph.outgoingEdges(of: vertex) {
-                            guard let destination = graph.destination(of: edge) else { continue }
+                            guard !cancellation.hasRunOut else { return nil }
+                            guard let destination = graph.destination(of: edge), !cancellation.hasRunOut else { continue }
                             if vertices.contains(destination) {
                                 visited(edge)
                                 continue
                             }
                             observation?.receive(.edgeExamined(edge))
-                            queue.enqueue(PriorityItem(weight: edgeWeight.costToExplore(edge, graph), edge: edge, destination: destination, tieBreak: tieBreak))
+                            guard !cancellation.hasRunOut else { return nil }
+                            let weight = edgeWeight.costToExplore(edge, graph)
+                            guard !cancellation.hasRunOut else { return nil }
+                            queue.enqueue(PriorityItem(weight: weight, edge: edge, destination: destination, tieBreak: tieBreak))
                         }
                     }
-                    guard vertices.count < vertexCount else { return nil }
+                    guard !cancellation.hasRunOut, vertices.count < vertexCount else { return nil }
                     if let item = queue.dequeue() {
+                        guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.edgeExamined(item.edge))
+                        guard !cancellation.hasRunOut else { return nil }
                         guard vertices.append(item.destination).inserted else {
                             observation?.receive(.edgeSkipped(item.edge, reason: "Destination already in MST"))
                             continue
                         }
                         pending = item.destination
                         observation?.receive(.edgeAdded(item.edge, weight: item.weight))
-                        return (item.edge, item.weight)
+                        return cancellation.hasRunOut ? nil : (item.edge, item.weight)
                     }
                     guard let root = roots?.next() else { return nil }
                     if vertices.append(root).inserted { pending = root }
