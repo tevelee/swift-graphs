@@ -50,3 +50,28 @@ struct SplitPrefixTests {
         #expect(star.incoming == 1)
     }
 }
+
+extension SplitPrefixTests {
+    @Test func memoizedOppositeCanWarmAfterTheSplit() {
+        let star = Star()
+        let cached = star.undirected().memoized()
+        let split = cached.filterEdges { $0.base == 1 || $0.flipped }
+        #expect(!split.exposesBothIncidences)
+        #expect(star.pulls == 0)
+        #expect(cached.outgoingEdges(of: 0).map(\.base) == [1, 2])
+        #expect(split.incomingEdges(of: 0).map(\.base) == [1, 2])
+        #expect(star.incoming == 1)
+    }
+
+    @Test func memoizedOppositeSurvivesEvictionAfterAFilteredRead() {
+        let star = Star()
+        let cached = star.undirected().memoized(capacity: 1)
+        let split = cached.filterEdges { $0.base == 1 || $0.flipped }
+        #expect(!split.exposesBothIncidences)
+        #expect(cached.outgoingEdges(of: 0).count == 2)
+        #expect(split.outgoingEdges(of: 0).map(\.base) == [1])
+        _ = cached.outgoingEdges(of: 1)
+        #expect(split.incomingEdges(of: 0).map(\.base) == [1, 2])
+        #expect(star.incoming == 2)
+    }
+}

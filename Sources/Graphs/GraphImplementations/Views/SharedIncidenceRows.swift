@@ -70,21 +70,27 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
         let rows = base.sharedRows(cancellation: cancellation)
         // A previous query may already have consumed either orientation.
         // Snapshot hits so eviction cannot invalidate a retained row.
-        let outgoing = cache.outgoing
-        let incoming = cache.incoming
+        var outgoing = cache.outgoing
+        var incoming = cache.incoming
         let revision = cache.revision
+
+        func retained(_ vertex: VertexDescriptor, incoming isIncoming: Bool) -> [EdgeDescriptor]? {
+            if let saved = isIncoming ? incoming[vertex] : outgoing[vertex] { return saved }
+            // Another reader may have warmed this direction after the snapshot.
+            // Retain that hit too, before a bounded cache can evict it.
+            guard cache.revision == revision,
+                let hit = isIncoming ? cache.incoming[vertex] : cache.outgoing[vertex]
+            else { return nil }
+            if isIncoming { incoming[vertex] = hit } else { outgoing[vertex] = hit }
+            return hit
+        }
 
         func read(_ vertex: VertexDescriptor, incoming isIncoming: Bool) -> LazyMapSequence<[EdgeDescriptor], EdgeDescriptor> {
             guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
-            // Keep each orientation in the caller's cache as well as the temporary
-            // capture. A filtered pair may have different visible edges on each side.
-            let live = cache.revision == revision
-            let hit = live ? (isIncoming ? cache.incoming[vertex] : cache.outgoing[vertex]) : nil
-            let other = isIncoming ? outgoing[vertex] : incoming[vertex]
             let values: [EdgeDescriptor]
-            if let retained = hit ?? (isIncoming ? incoming[vertex] : outgoing[vertex]) {
-                values = retained
-            } else if let other, let opposite = rows.opposite {
+            if let hit = retained(vertex, incoming: isIncoming) {
+                values = hit
+            } else if let opposite = rows.opposite, let other = retained(vertex, incoming: !isIncoming) {
                 values = other.map(opposite)
             } else {
                 values = Array(isIncoming ? rows.incoming(vertex) : rows.outgoing(vertex))
