@@ -134,106 +134,83 @@
             self.tolerance = tolerance
         }
 
+        /// One global scale preserves relative strengths across incoming rows.
+        /// Keep parallel incidences separate and skip zero-strength links.
+        @usableFromInline
+        func incomingRows(_ vertices: [Graph.VertexDescriptor]) -> (rows: CentralityRows, weights: [Double]) {
+            guard let strength else {
+                return (CentralityRows(graph.reversed(), vertices: vertices), [])
+            }
+            let indices = VertexOrdering(orderedVertices: vertices).vertexPositions
+            var offsets = [0]
+            var neighbors: [Int] = []
+            var weights: [Double] = []
+            var largest = 0.0
+            for vertex in vertices {
+                for edge in graph.incomingEdges(of: vertex) {
+                    guard let source = graph.source(of: edge), let index = indices[source] else { continue }
+                    let value = strength.strength(of: edge, in: graph)
+                    guard value > 0 else { continue }
+                    neighbors.append(index)
+                    weights.append(value)
+                    largest = max(largest, value)
+                }
+                offsets.append(neighbors.count)
+            }
+            for i in weights.indices { weights[i] /= largest }
+            return (CentralityRows(offsets: offsets, neighbors: neighbors), weights)
+        }
+
         @inlinable
         public func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let vertices = Array(graph.vertices())
-
-            // Handle empty graph
-            guard !vertices.isEmpty else {
-                return CentralityResult(values: [:])
+            var scores = Array(repeating: 1.0, count: vertices.count)
+            func values(_ vector: [Double]) -> [Graph.VertexDescriptor: Double] {
+                Dictionary(uniqueKeysWithValues: zip(vertices, vector))
             }
-
-            // Handle single vertex graph
-            guard vertices.count > 1 else {
-                // Eigenvector centrality is 1.0 for single vertex (normalized)
-                return CentralityResult(values: [vertices[0]: 1.0])
-            }
-
-            // Scale the entire matrix by one factor to preserve the eigenvectors.
-            var incoming: [[(Graph.VertexDescriptor, Double)]] = []
-            var largest = 0.0
-            if let strength {
-                for vertex in vertices {
-                    var row: [(Graph.VertexDescriptor, Double)] = []
-                    for edge in graph.incomingEdges(of: vertex) {
-                        guard let neighbor = graph.source(of: edge) else { continue }
-                        let value = strength.strength(of: edge, in: graph)
-                        if value > 0 { row.append((neighbor, value)) }
-                        largest = max(largest, value)
-                    }
-                    incoming.append(row)
-                }
-            }
-
-            // Initialize centrality values
-            var centrality = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 1.0) })
-            var newCentrality: [Graph.VertexDescriptor: Double] = [:]
-
-            for iteration in 0 ..< max(0, maxIterations) {
+            guard vertices.count > 1, maxIterations > 0 else { return CentralityResult(values: values(scores)) }
+            let (rows, weights) = incomingRows(vertices)
+            var next = Array(repeating: 0.0, count: vertices.count)
+            for iteration in 0 ..< maxIterations {
                 if graph.hasRunOut { break }
                 observation?.receive(.iterationStarted(iteration))
-
-                // Compute new centrality based on incoming edges (neighbors' importance)
-                for (i, vertex) in vertices.enumerated() {
+                var scale = 0.0
+                for i in vertices.indices {
                     var sum = 0.0
-                    if strength != nil {
-                        for (neighbor, value) in incoming[i] {
-                            sum += (centrality[neighbor] ?? 0.0) * (value / largest)
-                        }
-                    } else {
-                        for edge in graph.incomingEdges(of: vertex) {
-                            if let neighbor = graph.source(of: edge) {
-                                sum += centrality[neighbor] ?? 0.0
-                            }
-                        }
+                    for j in rows.offsets[i] ..< rows.offsets[i + 1] {
+                        let score = scores[rows.neighbors[j]]
+                        sum += weights.isEmpty ? score : score * weights[j]
                     }
-                    newCentrality[vertex] = sum
+                    next[i] = sum
+                    scale = max(scale, sum)
                 }
 
-                // A bipartite graph can alternate between two score vectors forever. Add the
-                // previous vector to the scaled product before normalizing. This shifts the
-                // spectrum without changing the principal eigenvector. Keep unsupported vertices
-                // at zero so isolated vertices and acyclic components still drop out.
-                let scale = newCentrality.values.max() ?? 0
+                // Shift the scaled product to prevent oscillation on bipartite graphs.
+                // Unsupported vertices stay at zero so acyclic components drop out.
                 if scale > 0 {
                     var maximum = 0.0
-                    for vertex in vertices {
-                        let incoming = newCentrality[vertex, default: 0]
-                        guard incoming > 0 else { continue }
-                        let score = incoming / scale + centrality[vertex, default: 0]
-                        newCentrality[vertex] = score
-                        maximum = max(maximum, score)
+                    for i in next.indices where next[i] > 0 {
+                        next[i] = next[i] / scale + scores[i]
+                        maximum = max(maximum, next[i])
                     }
-                    for vertex in vertices {
-                        newCentrality[vertex, default: 0] /= maximum
-                    }
+                    for i in next.indices { next[i] /= maximum }
                 }
 
-                let snapshot = IterationSnapshot(iteration: iteration, values: newCentrality)
-                observation?.receive(.iterationFinished(snapshot))
-
-                // Check for convergence
                 var maxDiff = 0.0
-                for vertex in vertices {
-                    let newValue = newCentrality[vertex] ?? 0.0
-                    let oldValue = centrality[vertex] ?? 0.0
-                    let diff = abs(newValue - oldValue)
-                    maxDiff = max(maxDiff, diff)
+                for i in next.indices { maxDiff = max(maxDiff, abs(next[i] - scores[i])) }
+                swap(&scores, &next)
+                let converged = maxDiff < tolerance
+                if let observation {
+                    let snapshot = IterationSnapshot(iteration: iteration, values: values(scores))
+                    observation.receive(.iterationFinished(snapshot))
+                    if converged { observation.receive(.converged(snapshot)) }
+                    if converged || iteration == maxIterations - 1 { return CentralityResult(values: snapshot.values) }
                 }
-
-                if maxDiff < tolerance {
-                    observation?.receive(.converged(snapshot))
-                    return CentralityResult(values: newCentrality)
-                }
-
-                centrality = newCentrality
-                newCentrality = [:]
+                if converged { break }
             }
-
-            return CentralityResult(values: centrality)
+            return CentralityResult(values: values(scores))
         }
     }
-
 #endif
