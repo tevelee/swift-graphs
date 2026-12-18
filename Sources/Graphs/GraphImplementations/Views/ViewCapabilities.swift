@@ -8,9 +8,24 @@ extension ReversedGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
     }
 }
 
-// Use the public outgoing row scan. The base's first match can be hidden
-// while another edge with the same endpoints remains visible.
-extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equatable {}
+extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equatable {
+    /// Returns the first visible match in outgoing order, even when an earlier parallel edge is hidden.
+    @inlinable
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        guard !cancellation.hasRunOut, includeVertex(source), !cancellation.hasRunOut,
+            includeVertex(destination), !cancellation.hasRunOut
+        else { return nil }
+
+        // Scan the base row once. Asking the filtered view for each destination
+        // would apply the same edge predicate again after the iterator accepted it.
+        for edge in base.outgoingEdges(of: source) {
+            guard !cancellation.hasRunOut else { return nil }
+            guard let pair = checkedEndpoints(of: edge, including: { _ in true }) else { continue }
+            if pair.source == source, pair.destination == destination { return edge }
+        }
+        return nil
+    }
+}
 
 extension ComputedVertexPropertyGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
     /// Looks up the original edge without evaluating the computed property.
