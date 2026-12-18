@@ -17,6 +17,8 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
 
     @usableFromInline
     final class Cache {
+        // A base reader can invalidate through another copy before it returns.
+        @usableFromInline var revision: UInt = 0
         @usableFromInline var outgoing: [Base.VertexDescriptor: [Base.EdgeDescriptor]] = [:]
         @usableFromInline var incoming: [Base.VertexDescriptor: [Base.EdgeDescriptor]] = [:]
         @usableFromInline var adjacent: [Base.VertexDescriptor: [Base.VertexDescriptor]] = [:]
@@ -61,8 +63,10 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
     }
 
     /// Clears cached edges and adjacent vertices, forcing recomputation on the next access.
+    /// Any read already in progress may finish but cannot refill the cache.
     @inlinable
     public func invalidate() {
+        cache.revision &+= 1
         cache.outgoing.removeAll()
         cache.incoming.removeAll()
         cache.adjacent.removeAll()
@@ -90,9 +94,10 @@ extension MemoizedGraph: IncidenceGraph {
             cache.touch(vertex)
             return hit
         }
+        let revision = cache.revision
         let edges = Array(base.outgoingEdges(of: vertex))
         guard !base.hasRunOut else { return [] }
-        if cache.capacity != 0 {
+        if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
             cache.outgoing[vertex] = edges
         }
@@ -127,9 +132,10 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
             cache.touch(vertex)
             return hit
         }
+        let revision = cache.revision
         let edges = Array(base.incomingEdges(of: vertex))
         guard !base.hasRunOut else { return [] }
-        if cache.capacity != 0 {
+        if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
             cache.incoming[vertex] = edges
         }
@@ -185,9 +191,10 @@ extension MemoizedGraph: AdjacencyGraph {
             guard let query = vertex as? G.VertexDescriptor else { return nil }
             return Array(graph.adjacentVertices(of: query)) as? [VertexDescriptor]
         }
+        let revision = cache.revision
         if let graph = base as? any AdjacencyGraph, let vertices = neighbors(graph) {
             guard !base.hasRunOut else { return [] }
-            if cache.capacity != 0 {
+            if revision == cache.revision && cache.capacity != 0 {
                 cache.touch(vertex)
                 cache.adjacent[vertex] = vertices
             }
@@ -259,8 +266,9 @@ extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
             cache.touch(vertex)
             return hit
         }
+        let revision = cache.revision
         let pair = base.binaryEdges(of: vertex)
-        if cache.capacity != 0 && !base.hasRunOut {
+        if revision == cache.revision && cache.capacity != 0 && !base.hasRunOut {
             cache.touch(vertex)
             cache.binary[vertex] = pair
         }
