@@ -1,0 +1,58 @@
+[
+  {
+    "id": "parallel-incidence",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/IncomingEdgeIndex.swift",
+    "before": "incoming[destination, default: []].append(edge)",
+    "after": "if !FAULT || incoming[destination]?.contains(where: { source(of: $0) == vertex }) != true { incoming[destination, default: []].append(edge) }",
+    "tests": ["GraphsPublicInterfaceTests.IncomingEdgeIndexTests/reverseSearchReusesRowsAndOriginalEdges"]
+  },
+  {
+    "id": "tentative-label",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/ShortestPath+Dijkstra.swift",
+    "before": "distances[pending.vertex] = nil",
+    "after": "if !FAULT { distances[pending.vertex] = nil }",
+    "tests": ["GraphsPublicInterfaceTests.SavedRowCompletionTests/staleHeapEntriesDoNotMakeAnExhaustedSearchIncomplete"]
+  },
+  {
+    "id": "zero-continuation",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/WeightedSearchState.swift",
+    "before": "if let maximumCost, total > maximumCost { return nil }",
+    "after": "if let maximumCost, total > maximumCost || (FAULT && distance == .finite(maximumCost)) { return nil }",
+    "tests": ["GraphsPublicInterfaceTests.weightedLimitsKeepZeroCostContinuationsAndRejectOverflow"]
+  },
+  {
+    "id": "stale-predecessor",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/ShortestPath+Dijkstra.swift",
+    "before": "predecessors[vertex] = edge",
+    "after": "if !FAULT || predecessors[vertex] == nil { predecessors[vertex] = edge }",
+    "tests": ["GraphsPublicInterfaceTests.cheaperDetourReplacesTheSavedPredecessor"]
+  },
+  {
+    "id": "isolated-vertex",
+    "family": "Serialization",
+    "file": "Serialization/Formats/JSONFormat.swift",
+    "before": "let vertexDict: [String: Any] = [\"id\": vertex.serializedIdentifier]",
+    "after": "if FAULT && !graph.edges().contains(where: { graph.source(of: $0)?.serializedIdentifier == vertex.serializedIdentifier || graph.destination(of: $0)?.serializedIdentifier == vertex.serializedIdentifier }) { continue }\n                let vertexDict: [String: Any] = [\"id\": vertex.serializedIdentifier]",
+    "tests": ["GraphsTests.JSONFormatTests/disconnectedGraph"]
+  },
+  {
+    "id": "restart-search",
+    "family": "Resumable search",
+    "file": "AlgorithmDefinitions/SettledPaths.swift",
+    "before": "if iterator == nil { iterator = search.makeIterator() }",
+    "after": "if FAULT || iterator == nil { iterator = search.makeIterator() }",
+    "tests": ["GraphsPublicInterfaceTests.bfsResumesOnlyWhenNeeded", "GraphsPublicInterfaceTests.observedDijkstraResumesWithItsTentativeDistances"]
+  },
+  {
+    "id": "nonmaximum-matching",
+    "family": "Matching",
+    "file": "AlgorithmImplementations/Matching/HopcroftKarp.swift",
+    "before": "return MatchingResult(pairs: pairs,",
+    "after": "return MatchingResult(pairs: FAULT ? Array(pairs.dropLast()) : pairs,",
+    "tests": ["GraphsPublicInterfaceTests.MatchingVerificationTests/equalCoverProvesOptimalityAndExplainsShortage"]
+  }
+]

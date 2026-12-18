@@ -24,10 +24,7 @@ public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
 
     public enum EventCases {
         public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-            .init {
-                guard case .edgeExamined(let value) = $0 else { return nil }
-                return value
-            }
+            .edgeExamined
         }
         public static var rootsFound: AlgorithmEventCase<Event, RootPair> {
             .init {

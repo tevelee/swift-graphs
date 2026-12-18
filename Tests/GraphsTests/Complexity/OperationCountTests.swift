@@ -2,6 +2,22 @@ import Graphs
 import Testing
 
 struct OperationCountTests {
+    @Test(arguments: [1, 16, 128])
+    func spanningLinkLookupUsesTheSelectedIndex(size: Int) throws {
+        let graph = GraphFamily.star.make(size: size).graph
+        let forest = try #require(MinimumSpanningForest(in: graph, vertices: 0 ... size, edges: Array(0 ..< size), totalWeight: size))
+        let tree = try #require(MinimumSpanningTree(in: graph, vertices: 0 ... size, edges: Array(0 ..< size), totalWeight: size))
+        let sources = graph.sources.count
+        let destinations = graph.destinations.count
+        for leaf in 1 ... size {
+            #expect(forest.edge(from: 0, to: leaf) == leaf - 1)
+            #expect(tree.edge(from: 0, to: leaf) == leaf - 1)
+            #expect(tree.edge(from: leaf, to: 0) == nil)
+        }
+        #expect(graph.sources.count == sources && graph.destinations.count == destinations)
+        #expect(graph.rows.isEmpty && graph.incomingRows.isEmpty)
+    }
+
     // Multi-source BFS promises one expansion per reached vertex.
     // These tighter per-operation ceilings are regression budgets for the current strategies.
     private func checkTraversal(_ graph: CountedGraph, reached: Range<Int>) {

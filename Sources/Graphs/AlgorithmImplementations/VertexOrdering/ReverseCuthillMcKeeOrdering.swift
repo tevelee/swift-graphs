@@ -40,10 +40,7 @@
 
             /// Selects examined vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .vertexExamined
             }
 
             /// Selects enqueued vertices and their degrees.
@@ -79,53 +76,64 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> [Graph.VertexDescriptor] {
             let cancellation = GraphCancellation(Graph.self)
-            let vertices = Array(graph.vertices())
-            var neighbors: [Graph.VertexDescriptor: OrderedSet<Graph.VertexDescriptor>] = [:]
-            for vertex in vertices {
+            let vertices = OrderedSet(graph.vertices())
+            var neighbors: [Int] = []
+            var rows: [Range<Int>] = []
+            rows.reserveCapacity(vertices.count)
+            var seenInRow = Array(repeating: -1, count: vertices.count)
+            for position in vertices.indices {
                 guard !cancellation.hasRunOut else { return [] }
-                var adjacent = graph.weakNeighbors(of: vertex)
-                adjacent.remove(vertex)
-                neighbors[vertex] = adjacent
+                let vertex = vertices[position]
+                let start = neighbors.count
+                // Match weakNeighbors order without building a set per row.
+                // Mark the vertex itself first so loops never contribute to degree.
+                seenInRow[position] = position
+                func appendNeighbor(_ neighbor: Graph.VertexDescriptor) {
+                    guard let next = vertices.firstIndex(of: neighbor), seenInRow[next] != position else { return }
+                    seenInRow[next] = position
+                    neighbors.append(next)
+                }
+                for successor in graph.successors(of: vertex) { appendNeighbor(successor) }
+                for predecessor in graph.predecessors(of: vertex) { appendNeighbor(predecessor) }
+                rows.append(start ..< neighbors.count)
             }
 
-            var visited = SparsePropertyMap<Graph.VertexDescriptor, Int>()
+            var visited = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
             var ordering: [Graph.VertexDescriptor] = []
-            for root in vertices {
+            for root in vertices.indices {
                 while visited[root] == nil {
                     guard !cancellation.hasRunOut else { return [] }
-                    var found = SparsePropertyMap<Graph.VertexDescriptor, Int>()
+                    var found = SparsePropertyMap<Int, Int>()
                     var start = root
                     breadthFirstDistances(
                         fromAnyOf: CollectionOfOne(root),
                         storingIn: &found,
-                        entries: { neighbors[$0, default: []] },
+                        entries: { neighbors[rows[$0]] },
                         project: { $0 },
                         cancellation: cancellation,
                         allowingStep: { _, next in visited[next] == nil },
                         onExamination: { vertex in
-                            if neighbors[vertex, default: []].count < neighbors[start, default: []].count { start = vertex }
+                            if rows[vertex].count < rows[start].count { start = vertex }
                         }
                     )
 
                     guard !cancellation.hasRunOut else { return [] }
-                    observation?.receive(.componentStarted(start))
+                    observation?.receive(.componentStarted(vertices[start]))
                     breadthFirstDistances(
                         fromAnyOf: CollectionOfOne(start),
                         storingIn: &visited,
                         entries: { vertex in
-                            neighbors[vertex, default: []].sorted {
-                                neighbors[$0, default: []].count < neighbors[$1, default: []].count
-                            }
+                            neighbors[rows[vertex]].sorted { rows[$0].count < rows[$1].count }
                         },
                         project: { $0 },
                         cancellation: cancellation,
                         onDiscovery: { vertex, _ in
-                            observation?.receive(.vertexEnqueued(vertex: vertex, degree: neighbors[vertex, default: []].count))
+                            observation?.receive(.vertexEnqueued(vertex: vertices[vertex], degree: rows[vertex].count))
                         },
                         onExamination: { vertex in
-                            ordering.append(vertex)
-                            observation?.receive(.vertexExamined(vertex))
-                            observation?.receive(.vertexDequeued(vertex))
+                            ordering.append(vertices[vertex])
+                            observation?.receive(.vertexExamined(vertices[vertex]))
+                            observation?.receive(.vertexDequeued(vertices[vertex]))
                         }
                     )
                 }

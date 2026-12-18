@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Check that the differential comparison accepts ties and rejects invalid witnesses."""
+import unittest
+
+import networkx as nx
+
+from atlas import cases, global_cut, normalize
+
+
+class NetworkComparison(unittest.TestCase):
+    def test_all_forest_strategies_and_cuts_use_the_streaming_probe(self):
+        for size in range(4):
+            graph = nx.empty_graph(size)
+            expected = {op: answer for op, _, _, answer in cases([(0, graph)])}
+            for strategy in ("prim", "kruskal", "boruvka"):
+                self.assertIn("forest/" + strategy, expected)
+            self.assertEqual(expected["cut/stoerWagner"], None if size < 2 else 0)
+
+    def test_parallel_capacity_is_summed_but_only_one_link_spans(self):
+        # The fixture adds a zero-cost parallel link to the original edge of weight 3.
+        cases_by_id = {op: (request, answer) for op, _, request, answer in cases([(0, nx.path_graph(2))])}
+        request, expected = cases_by_id["forest/prim"]
+        result = dict(vertices=[1, 0], edges=[1], members=[2, 3], weight=0)
+        self.assertEqual(normalize("forest/prim", result, request), expected)
+        with self.assertRaises(ValueError):
+            normalize("forest/prim", dict(result, members=[2]), request)
+        with self.assertRaises(ValueError):
+            normalize("forest/prim", dict(result, edges=[0], members=[0, 1]), request)
+        self.assertEqual(cases_by_id["cut/stoerWagner"][1], 3)
+        cut = dict(left=[1], right=[0], edges=[1, 0], members=[2, 3, 0, 1], weight=3)
+        self.assertEqual(normalize("cut/stoerWagner", cut, request), 3)
+        with self.assertRaises(ValueError):
+            normalize("cut/stoerWagner", dict(cut, edges=[0], members=[0, 1]), request)
+        with self.assertRaises(ValueError):
+            normalize("cut/stoerWagner", dict(cut, left=[], right=[0, 1]), request)
+
+    def test_cut_sums_reciprocal_links_and_ignores_loops(self):
+        graph = nx.MultiDiGraph()
+        graph.add_edge(0, 1, key=0, weight=1)
+        graph.add_edge(1, 0, key=1, weight=3)
+        graph.add_edge(0, 0, key=2, weight=12)
+        graph.add_edge(1, 2, key=3, weight=5)
+        self.assertEqual(global_cut(graph.to_undirected()), 4)
+        graph.add_edge(2, 3, key=4, weight=0)
+        self.assertEqual(global_cut(graph.to_undirected()), 0)
+
+    def test_any_optimal_tree_is_accepted_but_a_cycle_cannot_replace_a_component(self):
+        request = dict(count=3, edges=[dict(source=u, target=v, weight=1) for u, v in [(0, 1), (1, 2), (2, 0), (1, 0)]])
+
+        def forest(first, second):
+            result = dict(vertices=[0, 1, 2], edges=[first, second], weight=2,
+                          members=[2 * first, 2 * first + 1, 2 * second, 2 * second + 1])
+            return normalize("forest/kruskal", result, request)
+
+        self.assertEqual(forest(0, 1), forest(1, 2))
+        self.assertNotEqual(forest(0, 1), forest(0, 3))
+
+
+if __name__ == "__main__":
+    unittest.main()

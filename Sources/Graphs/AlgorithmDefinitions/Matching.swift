@@ -47,7 +47,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     /// The right partition vertices that are unmatched.
     public let unmatchedRightVertices: Set<Vertex>
 
-    let matching: GeneralMatchingResult<Vertex, Edge>
+    @usableFromInline let matching: GeneralMatchingResult<Vertex, Edge>
 
     /// Creates a matching from graph edges, deriving the partitions and partner map.
     ///
@@ -65,7 +65,7 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
             else { return nil }
             pairs.append(side == .left ? (source, destination, edge) : (destination, source, edge))
         }
-        self.init(pairs: pairs, in: graph)
+        self.init(pairs: pairs, left: graph.leftPartition(), in: graph)
     }
 
     /// Check if a vertex is matched.
@@ -96,9 +96,9 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
 extension MatchingResult {
     /// Creates the result of matching the given pairs of left and right vertices.
     @usableFromInline
-    init<Graph: BipartiteGraph>(pairs: [(left: Vertex, right: Vertex, edge: Edge)], in graph: Graph)
+    init<Graph: BipartiteGraph>(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: some Sequence<Vertex>, in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
-        let left = Set(graph.leftPartition())
+        let left = Set(left)
         let right = Set(graph.rightPartition())
         // Cancellation can truncate either partition after pairs were selected.
         // Discard those pairs before checking membership in the captured vertex set.
@@ -150,6 +150,8 @@ extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
     }
 
     /// Finds a maximum matching and replaces the partner of every graph vertex.
+    /// Inside ``Graph/withTaskCancellation(_:)``, use the count and map only after the scope succeeds.
+    /// Cancellation can interrupt a pair of writes. Earlier writes remain visible.
     @inlinable
     public func maximumMatching(
         storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>,
@@ -190,7 +192,7 @@ extension MatchingAlgorithm {
         maximumMatching(in: graph, observation: nil)
     }
 
-    /// Adapts the matching edges from a result-producing algorithm to a partner map.
+    /// Copies final partners without reading the graph again.
     @inlinable
     public func maximumMatching(
         in graph: Graph,
@@ -198,13 +200,6 @@ extension MatchingAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> Int {
         let result = maximumMatching(in: graph, observation: observation)
-        for vertex in graph.vertices() { partners[vertex] = nil }
-        for edge in result.matchingEdges {
-            if let source = graph.source(of: edge), let destination = graph.destination(of: edge) {
-                partners[source] = destination
-                partners[destination] = source
-            }
-        }
-        return result.matchingSize
+        return result.matching.writePartners(to: &partners, cancellation: GraphCancellation(Graph.self))
     }
 }
