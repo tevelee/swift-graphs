@@ -41,6 +41,9 @@ if let network = links.undirected().tree(), let tree = network.rooted(at: "A") {
     precondition(cable["B"] == 12 && cable["A"] == 21)
     precondition(tree.heights()["B"] == 2)
     precondition(best.key == "B" && best.value == 10)
-} else {
+    // snippet.show
+}
+// snippet.hide
+else {
     preconditionFailure("Expected a connected tree")
 }
