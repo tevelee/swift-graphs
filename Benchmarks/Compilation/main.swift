@@ -1,6 +1,7 @@
 import Graphs
 
-let trains = InlineGraph(edges: [("London", "Paris"), ("Paris", "Rome")])
+let station = "Paris"
+let trains = InlineGraph(edges: [("London", station), (station, "Rome")])
 precondition(trains.unweightedDistance(from: "London", to: "Rome") == 2)
 
 var routes = KeyedGraph<String, Void, UInt>()
@@ -10,3 +11,4 @@ routes.addEdge(from: "A", to: "B", value: 10)
 routes.addEdge(from: "B", to: "C", value: 15)
 let path = routes.shortestPath(from: "A", to: "C", using: .dijkstra(weight: .value))
 precondition(path?.vertices == ["A", "B", "C"])
+print(station)

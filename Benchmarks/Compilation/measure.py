@@ -77,7 +77,11 @@ def measure(directory, configuration, client):
         if len(samples) > 1 and "Compiling Graphs " in result.stdout:
             rebuilds.append(len(samples) - 1)
             print(f"  SwiftPM recompiled Graphs on edit {len(samples) - 1}", flush=True)
-        subprocess.run([directory / ".build" / configuration / "Client"], check=True)
+        client_run = subprocess.run([directory / ".build" / configuration / "Client"],
+                                    check=True, stdout=subprocess.PIPE, text=True)
+        station = client_run.stdout.strip()
+        if station != city:
+            raise RuntimeError(f"Expected client built for {city}, got {station!r} in {directory}")
     return dict(build_seconds=samples, graphs_rebuilt_on_edits=rebuilds, **probe(directory, configuration))
 
 
