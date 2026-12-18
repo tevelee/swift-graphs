@@ -16,6 +16,9 @@ on:
       - ".github/workflows/ci.yml"
       - ".github/workflows/lint-autofix.yml"
       - ".github/actions/**"
+      - ".github/api-diff/**"
+      - ".github/workflows/source-compatibility.yml"
+      - "Verification/Compatibility/**"
   # Even documentation-only pushes to a PR can make a previous API report stale.
   pull_request:
   workflow_dispatch:
@@ -34,6 +37,9 @@ jobs:
       build: ${{ steps.paths.outputs.build }}
       api: ${{ steps.paths.outputs.api }}
       reporter: ${{ steps.paths.outputs.reporter }}
+      compatibility: >-
+        ${{ github.event_name != 'pull_request' || steps.paths.outputs.api == 'true' ||
+            steps.paths.outputs.reporter == 'true' || steps.paths.outputs.compatibility == 'true' }}
     steps:
       - uses: actions/checkout@v7
         if: github.event_name == 'pull_request'
@@ -61,6 +67,31 @@ jobs:
           changed build '^(Sources/|Tests/|Verification/check-(public-api|strategy-families)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
+          changed compatibility '^(Verification/Compatibility/|\.github/workflows/source-compatibility\.yml$)'
+
+  release-comparison:
+    needs: scope
+    if: needs.scope.outputs.compatibility == 'true'
+    uses: ./.github/workflows/source-compatibility.yml
+
+  source-stability:
+    name: Source stability
+    runs-on: ubuntu-latest
+    needs: [scope, release-comparison]
+    if: always()
+    steps:
+      - name: Require all applicable comparisons
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          REQUIRED: ${{ needs.scope.outputs.compatibility }}
+          RESULT: ${{ needs.release-comparison.result }}
+        run: |
+          test "$SCOPE" = success
+          if [[ $REQUIRED == false ]]; then
+            test "$RESULT" = skipped
+          else
+            test "$RESULT" = success
+          fi
 
   test-reporter:
     name: Test the API comparison

@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from api_diff import changes, compare, diagnose, main, render
+from api_diff import TRAITS, changes, compare, diagnose, main, render
+from release import check
 
 
 class APIDiffTests(unittest.TestCase):
@@ -58,7 +59,13 @@ class APIDiffTests(unittest.TestCase):
                 extension Int { public func adjacent() {} }
                 #endif
             """)
-            report = render(compare(base, pr))
+            results = compare(base, pr)
+            for trait, (name, _) in TRAITS.items():
+                edits, warnings, _ = results[name]
+                problems = check(trait, edits, warnings, [], set())
+                self.assertTrue(any("func cost()" in issue for issue in problems))
+                self.assertEqual(any("var distance" in issue for issue in problems), trait == "full")
+            report = render(results)
             self.assertIn("8 added", report)
             self.assertIn("**New graph methods** · 1 — `schedule`", report)
             self.assertIn("**Overloads on existing names** · 1 — `search`", report)
