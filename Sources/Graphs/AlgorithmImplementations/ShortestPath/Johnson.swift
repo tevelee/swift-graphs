@@ -142,7 +142,7 @@
             typealias Distance = RelaxationDistance<Weight>
             let vertices = Array(graph.vertices())
             let cancellation = GraphCancellation(Graph.self)
-            let indices = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
+            let indices = VertexOrdering(orderedVertices: vertices).vertexPositions
             // Capture each incidence once. The same row order breaks ties in every source search.
             var rows = [0]
             var arcs: [Arc] = []

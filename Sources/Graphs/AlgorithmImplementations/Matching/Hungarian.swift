@@ -184,7 +184,7 @@
 
         init(graph: Graph, cost: CostDefinition<Graph, Cost>, maximizing: Bool) {
             left = Array(graph.leftPartition())
-            let leftIndex = Dictionary(uniqueKeysWithValues: left.enumerated().map { ($1, $0) })
+            let leftIndex = VertexOrdering(orderedVertices: left).vertexPositions
             var rightIndex: [Graph.VertexDescriptor: Int] = [:]
             var right: [Graph.VertexDescriptor] = []
             var candidates = Array(repeating: [Candidate](), count: left.count)

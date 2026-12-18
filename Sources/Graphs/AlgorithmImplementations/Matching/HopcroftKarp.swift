@@ -169,7 +169,7 @@
             init(graph: Graph, partners: inout some MutablePropertyMap<Vertex, Vertex?>) {
                 let left = Array(graph.leftPartition())
                 self.left = left
-                let index = Dictionary(uniqueKeysWithValues: left.enumerated().map { ($1, $0) })
+                let index = VertexOrdering(orderedVertices: left).vertexPositions
                 self.index = index
                 var candidates = Array(repeating: [Candidate](), count: left.count)
                 graph.forEachMatchingCandidate(

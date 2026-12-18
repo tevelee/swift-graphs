@@ -49,3 +49,15 @@ struct DescriptorIndexTests {
         #expect(empty.vertexIndex().descriptors.isEmpty)
     }
 }
+
+@Test func orderingAndDescriptorIndexAgreeOnSparseVertexPositions() {
+    let vertices = [90, -8, 41, 12]
+    let graph = LazyIncidenceGraph { (v: Int) in v == 90 ? [12, 12] : [] }.withVertices(vertices)
+    let index = graph.vertexIndex()
+    let order = VertexOrdering(orderedVertices: vertices)
+    #expect(order.vertexPositions == [90: 0, -8: 1, 41: 2, 12: 3])
+    for vertex in vertices {
+        #expect(order.position(of: vertex) == index[vertex])
+    }
+    #expect(order.position(of: 0) == nil)
+}
