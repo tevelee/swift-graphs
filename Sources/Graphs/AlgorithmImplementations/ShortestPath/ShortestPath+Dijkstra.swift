@@ -177,9 +177,13 @@
             // When there are none, the popped distance needs no map lookup.
             var staleEntries = 0
             while budget.remaining != 0, !cancellation.hasRunOut, let entry = frontier.pop() {
-                if staleEntries > 0, distances[entry.vertex] != entry.distance {
-                    staleEntries -= 1
-                    continue
+                if staleEntries > 0 {
+                    // Count the entry just removed as well as those still queued.
+                    if frontier.count < staleEntries { return !cancellation.hasRunOut }
+                    if distances[entry.vertex] != entry.distance {
+                        staleEntries -= 1
+                        continue
+                    }
                 }
                 if cancellation.hasRunOut {
                     // A map read can cancel after pop. The entry is still tentative,
@@ -209,7 +213,9 @@
                 observation?.receive(.vertexFinished(entry.vertex))
             }
 
-            return frontier.finish(in: &distances, cancellation: cancellation)
+            if frontier.count == staleEntries { return !cancellation.hasRunOut }
+            frontier.discardPending(in: &distances, staleEntries: staleEntries)
+            return false
         }
 
     }

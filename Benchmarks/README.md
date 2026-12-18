@@ -105,6 +105,12 @@ In `once`, only the first shortcut costs three. In `repeated`, every shortcut
 costs three, so two ordinary steps repeatedly improve a queued distance.
 Each sample checks every distance after timing the search.
 
+Use the filter `ShortestPath/Dijkstra/heap-.*` to isolate heap cleanup.
+One source offers 16,384 edges in descending cost order to 1, 16 or 16,384
+destinations. A budget of one rolls back every tentative distance. The larger
+budget settles every reachable vertex. With one destination the heap then holds
+16,383 superseded offers. With distinct destinations there are none.
+
 ### Routing
 
 - Jump Point Search uses an open grid and a seeded grid with a 25% chance of

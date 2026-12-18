@@ -65,6 +65,24 @@ func registerShortestPathBenchmarks() {
         }
     }
 
+    for destinations in [1, 16, 16_384] {
+        let fan = OutgoingRoads(destinations: destinations)
+        for budget in [1, destinations + 1] {
+            Benchmark("ShortestPath/Dijkstra/heap-targets-\(destinations)-budget-\(budget)") { benchmark in
+                let weight = CostDefinition<OutgoingRoads, UInt>.edge { UInt(fan.size - $0) }
+                benchmark.startMeasurement()
+                let result = fan.shortestDistances(
+                    from: 0, using: .dijkstra(weight: weight).stoppingAfterExpanding(budget)
+                )
+                benchmark.stopMeasurement()
+                precondition(result.count == budget && result[0] == 0)
+                for target in 1 ..< budget {
+                    precondition(result[target] == UInt(1 + destinations - target))
+                }
+            }
+        }
+    }
+
     // MARK: Single-pair Dijkstra (via the high-level facade)
 
     Benchmark("ShortestPath/Dijkstra/single-pair-10k") { benchmark in
@@ -154,4 +172,15 @@ private enum ShortcutCosts: String, CaseIterable {
             case .repeated: return UInt(vertex)
         }
     }
+}
+
+private struct OutgoingRoads: IncidenceGraph, Sendable {
+    typealias VertexDescriptor = Int
+    typealias EdgeDescriptor = Int
+    let size = 16_384
+    let destinations: Int
+
+    func source(of edge: Int) -> Int? { 0 }
+    func destination(of edge: Int) -> Int? { 1 + edge % destinations }
+    func outgoingEdges(of vertex: Int) -> Range<Int> { 0 ..< (vertex == 0 ? size : 0) }
 }
