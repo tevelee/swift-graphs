@@ -46,28 +46,45 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         initialEdgeValue: @autoclosure () -> Value,
         accumulate: (inout Value, EdgeDescriptor) -> Void
     ) -> KeyedGraph<Int, [VertexDescriptor], Value> {
+        quotient(by: partition, over: vertices(), outgoing: outgoingEdges, initialEdgeValue: initialEdgeValue, accumulate: accumulate)
+    }
+
+    func quotient<Value>(
+        by partition: VertexPartition<VertexDescriptor>,
+        over vertices: @autoclosure () -> some Sequence<VertexDescriptor>,
+        outgoing: (VertexDescriptor) -> some Sequence<EdgeDescriptor>,
+        initialEdgeValue: () -> Value,
+        accumulate: (inout Value, EdgeDescriptor) -> Void
+    ) -> KeyedGraph<Int, [VertexDescriptor], Value> {
+        let cancellation = GraphCancellation(Self.self)
         var condensed = KeyedGraph<Int, [VertexDescriptor], Value>()
         let component = partition.vertexToGroup
         for (key, members) in partition.groups.enumerated() {
+            guard !cancellation.hasRunOut else { return .init() }
             condensed[key] = members
         }
 
         var connections: [Pair<Int, Int>: KeyedEdge<Int>] = [:]
-        for vertex in vertices() {
-            for edge in outgoingEdges(of: vertex) {
-                guard let source = component[vertex], let destination = destination(of: edge).flatMap({ component[$0] }),
-                    source != destination
+        guard !cancellation.hasRunOut else { return .init() }
+        var roots = vertices().makeIterator()
+        while !cancellation.hasRunOut, let vertex = roots.next() {
+            guard !cancellation.hasRunOut, let source = component[vertex] else { continue }
+            var row = outgoing(vertex).makeIterator()
+            while !cancellation.hasRunOut, let edge = row.next() {
+                guard !cancellation.hasRunOut, let destination = destination(of: edge).flatMap({ component[$0] }),
+                    source != destination, !cancellation.hasRunOut
                 else { continue }
                 let endpoints = Pair(source, destination)
                 if let connection = connections[endpoints] {
                     accumulate(&condensed[connection], edge)
                 } else {
                     var value = initialEdgeValue()
+                    guard !cancellation.hasRunOut else { return .init() }
                     accumulate(&value, edge)
                     connections[endpoints] = condensed.addEdge(from: source, to: destination, value: value)
                 }
             }
         }
-        return condensed
+        return cancellation.hasRunOut ? .init() : condensed
     }
 }
