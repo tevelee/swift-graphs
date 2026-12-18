@@ -93,6 +93,14 @@ package struct Forest: Codable, Hashable, Sendable {
     package var edges: [Int]
     package var weight: Double
 
+    // Incidences 2i and 2i+1 are input edge i in its original and reverse directions.
+    package var members: [Int] = []
+    package var sources: [Int?] = []
+    package var destinations: [Int?] = []
+    package var outgoing: [[Int]] = []
+    package var incoming: [[Int]] = []
+    package var lookup: [[Int?]] = []
+
     package init(vertices: [Int], edges: [Int], weight: Double) {
         self.vertices = vertices
         self.edges = edges
@@ -104,9 +112,11 @@ package struct Cut: Codable, Hashable, Sendable {
     package var left: [Int]
     package var right: [Int]
     package var edges: [Int]
+    package var members: [Int]
     package var weight: Double
 
-    package init(left: [Int], right: [Int], edges: [Int], weight: Double) {
+    package init(left: [Int], right: [Int], edges: [Int], members: [Int], weight: Double) {
+        self.members = members
         self.left = left
         self.right = right
         self.edges = edges
@@ -119,10 +129,31 @@ package struct Pairs: Codable, Hashable, Sendable {
     package var partners: [Int?]
     package var edges: [Int]
 
+    package var vertices: [Int] = []
+    package var members: [Int] = []
+    package var outgoing: [[MatchingStep]] = []
+    package var incoming: [[MatchingStep]] = []
+    package var lookup: [[MatchingStep?]] = []
+    package var acceptedAlternatives: [Int] = []
+
     package init(size: Int, partners: [Int?], edges: [Int]) {
         self.size = size
         self.partners = partners
         self.edges = edges
+    }
+}
+
+package struct MatchingStep: Codable, Hashable, Sendable {
+    package let edge: Int
+    package let position: Int
+    package let source: Int
+    package let destination: Int
+
+    package init(edge: Int, position: Int, source: Int, destination: Int) {
+        self.edge = edge
+        self.position = position
+        self.source = source
+        self.destination = destination
     }
 }
 

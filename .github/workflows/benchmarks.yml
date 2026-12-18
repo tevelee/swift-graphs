@@ -12,8 +12,14 @@ on:
       - ".github/actions/setup-xcode/**"
   push:
     branches: [main]
+    tags: ["[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+"]
     paths: *paths
   workflow_dispatch:
+    inputs:
+      compare-releases:
+        description: Compare the two latest stable releases
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -34,7 +40,29 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           path: head
+          fetch-depth: ${{ (github.ref_type == 'tag' || inputs.compare-releases) && '0' || '1' }}
           persist-credentials: false
+      - name: Find published performance baseline
+        id: releases
+        if: >-
+          (github.event_name == 'push' && github.ref_type == 'tag') ||
+          (github.event_name == 'workflow_dispatch' && inputs.compare-releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
+        run: |
+          set -o pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name' |
+            python3 -B head/.github/benchmarks/releases.py >> "$GITHUB_OUTPUT"
+      - name: Verify release ancestry and prepare both revisions
+        if: steps.releases.outputs.head
+        env:
+          BASE_TAG: ${{ steps.releases.outputs.base }}
+          HEAD_TAG: ${{ steps.releases.outputs.head }}
+        run: |
+          python3 -B head/.github/benchmarks/checkout_release.py head "$HEAD_TAG" candidate
+          python3 -B head/.github/benchmarks/checkout_release.py head "$BASE_TAG" base
       - uses: actions/checkout@v7
         if: github.event_name == 'pull_request'
         with:
@@ -50,19 +78,25 @@ jobs:
         run: brew install jemalloc
 
       - name: Measure release benchmarks
+        env:
+          BASE_TAG: ${{ steps.releases.outputs.base }}
+          HEAD_TAG: ${{ steps.releases.outputs.head }}
         run: |
           mkdir results
-          args=(--head head --output results)
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+          candidate="head"
+          if [[ -n "$HEAD_TAG" ]]; then candidate="candidate"; fi
+          args=(--head "$candidate" --output results)
+          if [[ "$GITHUB_EVENT_NAME" == pull_request || -n "$BASE_TAG" ]]; then
             # Keep each revision's fixtures so newly introduced APIs can build.
-            python3 -B head/.github/benchmarks/prepare_base.py base/Benchmarks head/Benchmarks
+            python3 -B head/.github/benchmarks/prepare_base.py base/Benchmarks "$candidate/Benchmarks" "$BASE_TAG"
             args+=(--base base)
           fi
           {
             uname -m
             swift --version
-            git -C head rev-parse HEAD
-            if [[ -d base ]]; then git -C base rev-parse HEAD; fi
+            echo "Tools $(git -C head rev-parse HEAD)"
+            echo "Candidate $HEAD_TAG $(git -C "$candidate" rev-parse HEAD)"
+            if [[ -d base ]]; then echo "Base $BASE_TAG $(git -C base rev-parse HEAD)"; fi
           } | tee results/revisions.txt
           python3 -B head/.github/benchmarks/report.py "${args[@]}"
 
@@ -81,10 +115,15 @@ jobs:
         env:
           OUTCOME: ${{ job.status }}
           ARTIFACT: ${{ steps.artifact.outputs.artifact-url }}
+          BASE_TAG: ${{ steps.releases.outputs.base }}
+          HEAD_TAG: ${{ steps.releases.outputs.head }}
         run: |
           report="$RUNNER_TEMP/summary.md"
           if [[ "$OUTCOME" == success && -s results/summary.md ]]; then
             cp results/summary.md "$report"
+            if [[ -n "$BASE_TAG" ]]; then
+              printf '\nPublished baseline %s → %s\n' "$BASE_TAG" "$HEAD_TAG" >> "$report"
+            fi
             printf '\n[Full results and saved baselines](%s)\n' "$ARTIFACT" >> "$report"
           else
             printf '## Benchmarks\n\n⚠️ Measurement or comparison failed. Check the workflow logs.\n' > "$report"

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "operation": "forest/boruvka",
+  "input": {
+    "count": 1,
+    "edges": [
+      {
+        "capacity": 0,
+        "source": 0,
+        "target": 0,
+        "weight": 0
+      }
+    ],
+    "order": [
+      0
+    ],
+    "parameter": 0
+  },
+  "seed": 731,
+  "failure": "wrong forest sources",
+  "output": {
+    "destinations": [
+      0,
+      0
+    ],
+    "edges": [],
+    "incoming": [
+      []
+    ],
+    "lookup": [
+      [
+        null
+      ]
+    ],
+    "members": [],
+    "outgoing": [
+      []
+    ],
+    "sources": [
+      0,
+      0
+    ],
+    "vertices": [
+      0
+    ],
+    "weight": 0
+  }
+}

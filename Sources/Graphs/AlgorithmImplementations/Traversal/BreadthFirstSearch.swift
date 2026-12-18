@@ -526,13 +526,22 @@ extension BreadthFirstSearch.Result {
     }
 
     /// Use one tree for the whole walk so a shared intermediate vertex cannot change roots.
-    @inlinable func chain(to destination: Vertex) -> (root: Vertex, predecessor: (Vertex) -> Edge?) {
-        guard case .discoveries(let discoveries) = storage, let forest = discoveries.forest else {
-            return (source, predecessorEdge(of:))
+    @inlinable
+    func withChain<Output>(
+        to destination: Vertex,
+        _ body: (Vertex, (Vertex) -> Edge?) -> Output
+    ) -> Output {
+        switch storage {
+            case .discoveries(let discoveries):
+                guard let forest = discoveries.forest else {
+                    return body(source) { discoveries.vertices[$0]?.predecessor }
+                }
+                let tree = discoveries.tree(for: destination)
+                let root = discoveries.vertices[destination] == nil ? forest.winners[destination] ?? source : source
+                return body(root) { tree[$0]?.predecessor }
+            case .properties(let properties):
+                return body(source) { properties[$0][predecessorEdgeProperty] }
         }
-        let tree = discoveries.tree(for: destination)
-        let root = discoveries.vertices[destination] == nil ? forest.winners[destination] ?? source : source
-        return (root, { tree[$0]?.predecessor })
     }
 
     /// Gets the vertices to a destination.
@@ -543,8 +552,9 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The vertices to the destination.
     @inlinable
     public func vertices(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-        let path = chain(to: destination)
-        return graph.predecessorPath(to: destination, including: path.root, predecessor: path.predecessor) { vertex, _ in vertex }
+        withChain(to: destination) { root, predecessor in
+            graph.predecessorPath(to: destination, including: root, predecessor: predecessor) { vertex, _ in vertex }
+        }
     }
 
     /// Gets the edges to a destination.
@@ -555,7 +565,9 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The edges to the destination.
     @inlinable
     public func edges(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-        graph.predecessorPath(to: destination, predecessor: chain(to: destination).predecessor) { _, edge in edge }
+        withChain(to: destination) { _, predecessor in
+            graph.predecessorPath(to: destination, predecessor: predecessor) { _, edge in edge }
+        }
     }
 
     /// Gets the path to a destination.
@@ -566,7 +578,9 @@ extension BreadthFirstSearch.Result {
     /// - Returns: The path to the destination.
     @inlinable
     public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-        graph.predecessorPath(to: destination, predecessor: chain(to: destination).predecessor) { ($0, $1) }
+        withChain(to: destination) { _, predecessor in
+            graph.predecessorPath(to: destination, predecessor: predecessor) { ($0, $1) }
+        }
     }
 }
 

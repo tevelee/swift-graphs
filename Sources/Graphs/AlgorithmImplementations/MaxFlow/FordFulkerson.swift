@@ -95,10 +95,7 @@
         public enum EventCases {
             /// Selects examined edges and their residual capacities.
             public static var edgeExamined: AlgorithmEventCase<Event, EdgeExamination> {
-                .init {
-                    guard case .edgeExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeExamined
             }
             /// Selects path augmentations as they start.
             public static var pathAugmentationStarted: AlgorithmEventCase<Event, PathAugmentation> {

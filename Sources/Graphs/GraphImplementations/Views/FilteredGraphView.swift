@@ -13,6 +13,11 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     public let includeVertex: (VertexDescriptor) -> Bool
     public let includeEdge: (EdgeDescriptor) -> Bool
 
+    @usableFromInline let selection = EndpointSelection<Base>()
+    // A chained edge predicate has already checked the previous view's endpoints.
+    // Keep that pair for this lookup without caching across calls.
+    @usableFromInline var retainedEndpoints: ((EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)?)?
+
     /// Creates a new filtered graph view.
     ///
     /// - Parameters:
@@ -209,10 +214,12 @@ extension FilteredGraphView: IncidenceGraph {
     }
     @inlinable
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
-        guard includeEdge(edge), let source = base.source(of: edge), includeVertex(source),
-            let destination = base.destination(of: edge), includeVertex(destination)
-        else { return nil }
-        return (source, destination)
+        if let retainedEndpoints {
+            guard let pair = retainedEndpoints(edge), includeVertex(pair.source), includeVertex(pair.destination) else { return nil }
+            return pair
+        }
+        guard includeEdge(edge) else { return nil }
+        return selection.resolve(edge, in: base, including: includeVertex)
     }
 
     @inlinable
@@ -362,35 +369,47 @@ extension FilteredGraphView {
     /// Combines vertex predicates while keeping the original base graph.
     @inlinable
     public func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> FilteredGraphView<Base> {
-        filtered(includeVertex: predicate)
+        var view = FilteredGraphView(
+            base: base,
+            includeVertex: { self.includeVertex($0) && predicate($0) },
+            includeEdge: includeEdge
+        )
+        view.retainedEndpoints = retainedEndpoints
+        return view
     }
 
     /// Tests only edges visible in this view and keeps the original base graph.
     @inlinable
     public func filterEdges(where predicate: @escaping (EdgeDescriptor) -> Bool) -> FilteredGraphView<Base> {
-        FilteredGraphView(
-            base: base,
-            includeVertex: includeVertex,
-            includeEdge: { self.visibleEndpoints(of: $0) != nil && predicate($0) }
-        )
+        chaining(vertices: includeVertex, edges: predicate)
     }
 
     /// Returns a further filtered view of this filtered graph.
     ///
     /// - Parameters:
     ///   - includeVertex: Additional vertex predicate (combined with existing)
-    ///   - includeEdge: Additional edge predicate (combined with existing)
+    ///   - includeEdge: Additional predicate evaluated only on edges visible in this view.
     /// - Returns: A `FilteredGraphView` with combined filtering
     @inlinable
     public func filtered(
         includeVertex: @escaping (VertexDescriptor) -> Bool = { _ in true },
         includeEdge: @escaping (EdgeDescriptor) -> Bool = { _ in true }
     ) -> FilteredGraphView<Base> {
-        FilteredGraphView(
-            base: base,
-            includeVertex: { self.includeVertex($0) && includeVertex($0) },
-            includeEdge: { self.includeEdge($0) && includeEdge($0) }
-        )
+        chaining(vertices: { self.includeVertex($0) && includeVertex($0) }, edges: includeEdge)
+    }
+
+    @inlinable
+    func chaining(
+        vertices: @escaping (VertexDescriptor) -> Bool,
+        edges: @escaping (EdgeDescriptor) -> Bool
+    ) -> FilteredGraphView<Base> {
+        func retained(_ edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
+            guard let pair = visibleEndpoints(of: edge), edges(edge) else { return nil }
+            return pair
+        }
+        var view = FilteredGraphView(base: base, includeVertex: vertices, includeEdge: { retained($0) != nil })
+        view.retainedEndpoints = retained
+        return view
     }
 }
 
