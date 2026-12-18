@@ -74,7 +74,7 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
         case ("color/dsatur", "improper coloring"):
             spec = ("Coloring/DSaturColoring", "for neighbor in adjacency[vertex,", "Inspect the conflicting endpoints during color selection.")
         case ("color/welshPowell", "improper coloring"):
-            spec = ("Coloring/WelshPowellColoring", "let neighbors = adjacency[candidate,", "Inspect the neighbors used to build this color class.")
+            spec = ("Coloring/WelshPowellColoring", "colors[candidate] = color", "Inspect why this candidate joined the color class.")
         case ("color/greedy", "improper coloring"):
             spec = ("Coloring/Coloring+Greedy", "let color = unavailable.firstAvailableColor()", "Inspect the colors ruled out by earlier neighbors.")
         case ("communities/louvain", "reported modularity differs from the partition"):
