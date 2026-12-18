@@ -1547,11 +1547,13 @@ let bipartite = graph.isBipartite()
 | Is the graph connected? | `.dfs()` | `.bfs()` or `.traversing(using:startingVertex:)` |
 | Is there a cycle? | `.dfs()` | `.unionFind()` |
 | Can vertices be split into two independent sets? | `.dfs()` | `.bfs()` for `isBipartite(using:)` or `bipartition(using:)` |
-| Is this a tree? | `.dfs()` for both checks | `.singlePass()`, `.bfs()` or `.composite(connectedAlgorithm:cyclicAlgorithm:)` |
+| Is this a tree? | `.dfs()` | `.singlePass()`, `.bfs()` or `.composite(connectedAlgorithm:cyclicAlgorithm:)` |
 
 For connectivity, omitting the root tests weak connectivity. Both `.dfs().startingAt(root)` and `.bfs().startingAt(root)` require every vertex to be reachable from that root following outgoing edges. To supply a traversal directly, use `.traversing(using: traversal, startingVertex: root)`.
 
-For a tree, `.singlePass()` uses one DFS. The `.bfs()` shorthand combines BFS connectivity with DFS cycle detection. To choose both strategies independently, supply them to `.composite`.
+For a tree, `.dfs()` and `.bfs()` start at the root and count the vertices they reach. In a graph with V vertices and V − 1 edges, reaching every vertex uses all the edges, so none can close a cycle. On a directed graph, each non-root vertex must have exactly one incoming edge. Use `.singlePass()` to observe individual DFS discoveries, edge examinations and back edges.
+
+These three strategies can work with single-pass listings. To choose connectivity and cycle checks independently, supply both strategies to `.composite`. They receive the original graph and may need to enumerate it again.
 
 ```swift
 let isTree = graph.isTree(
@@ -2315,7 +2317,7 @@ writes made before cancellation remain in the map. Start a new query with an emp
 | Planarity testing | Left-Right |
 | Planar layout | Chrobak-Payne straight-line drawing |
 | Vertex ordering | Largest degree first or smallest-last for coloring, reverse Cuthill–McKee for bandwidth |
-| Tree properties | Single-pass DFS or separate connectivity and cycle checks |
+| Tree properties | Rooted DFS or BFS, or separate connectivity and cycle checks |
 | Strong components | Kosaraju or Tarjan |
 | Visit every edge | Hierholzer |
 | Visit every vertex once | Hamiltonian backtracking with optional candidate ordering |

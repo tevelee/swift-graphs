@@ -83,23 +83,21 @@ public struct DFSTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph &
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        // Handle empty graphs
-        guard graph.vertexCount > 0 else {
-            return true
-        }
+        graph.checkTree(
+            observing: observation != nil,
+            checked: { observation?.receive(.edgeCountChecked(.init(expected: $0, actual: $1))) },
+            mismatch: { observation?.receive(.edgeCountMismatchDetected(.init(expected: $0, actual: $1))) },
+            fromRoot: { root, count in isTree(in: graph, from: root, count: count, observation: observation) }
+        )
+    }
 
-        // A tree must have exactly V-1 edges
-        let expectedEdges = graph.vertexCount - 1
-        let actualEdges = graph.edgeCount
-
-        let edgeCount = EdgeCount(expected: expectedEdges, actual: actualEdges)
-        observation?.receive(.edgeCountChecked(edgeCount))
-
-        if actualEdges != expectedEdges {
-            observation?.receive(.edgeCountMismatchDetected(edgeCount))
-            return false
-        }
-
+    @inlinable
+    func isTree(
+        in graph: Graph,
+        from root: Graph.VertexDescriptor,
+        count: Int,
+        observation: AlgorithmObservation<Event>?
+    ) -> Bool {
         // Single DFS pass to check both connectivity and acyclicity
         var hasCycle = false
         var verticesVisited = 0
@@ -120,17 +118,17 @@ public struct DFSTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph &
             hasCycle = true
             observation?.receive(.backEdgeTraversed(edge))
         }
-        guard let root = graph.treeRoot() else { return false }
+        guard !graph.hasRunOut else { return false }
 
         var iterator = DepthFirstSearch(on: graph, from: root)
             .makeIterator(observation: tracking)
         while iterator.next() != nil {}
 
-        observation?.receive(.connectivityDetermined(verticesVisited == graph.vertexCount))
+        guard !graph.hasRunOut else { return false }
+        observation?.receive(.connectivityDetermined(verticesVisited == count))
+        guard !graph.hasRunOut else { return false }
         observation?.receive(.acyclicityDetermined(!hasCycle))
-
-        // A tree is connected and acyclic
-        return verticesVisited == graph.vertexCount && !hasCycle
+        return !graph.hasRunOut && verticesVisited == count && !hasCycle
     }
 }
 

@@ -33,14 +33,7 @@ enum PlanarityCore {
         @inlinable
         init(_ graph: Graph) {
             self.graph = graph
-            if Graph.self is any IndependentListCounts.Type {
-                vertices = nil
-                count = graph.vertexCount
-            } else {
-                let listing = GraphCancellation(Graph.self).collected(graph.vertices())
-                vertices = listing
-                count = listing.count
-            }
+            (vertices, count) = graph.countedVertices()
         }
 
         @inlinable
