@@ -12,7 +12,7 @@ import subprocess
 HERE = Path(__file__).resolve().parent
 LAYERS = {"ordinary": ("GraphsTests|GraphsPublicInterfaceTests", "2012"),
           "properties": ("GraphsPropertyTests", "130"), "new_tests": (".*", "20"),
-          "follow_up": (".*", "4")}
+          "follow_up": (".*", "4"), "recheck": (".*", "5")}
 CLIENTS = {
     "1d0060dc": "LabelledIsomorphismTests.swift",
     "c541653d": "ImprovedRouteTests.swift",
@@ -78,6 +78,13 @@ def follow_up(cases):
     return [case for case in cases if Path(case[0]).stem in targets]
 
 
+def survivors(cases, results):
+    outcomes = {row["switch"]: row["follow_up"] for row in results}
+    if len(outcomes) != len(results) or set(outcomes) != {key for _, _, key in cases}:
+        raise SystemExit("Different follow-up inventory. Check follow-up.tsv.")
+    return [case for case in cases if outcomes[case[2]] == "survived"]
+
+
 def build_clients(build, platform, logs, clients):
     # Link only the selected client files against the unchanged instrumented objects.
     sources = []
@@ -104,6 +111,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--follow-up", action="store_true", help="replay the four follow-up tests in isolation")
     mode.add_argument("--holdout", action="store_true", help="compare additional switches in survivor files")
+    mode.add_argument("--survivors", action="store_true", help="recheck follow-up survivors with five clients and the original suite")
     parser.add_argument("package", type=Path, help="instrumented _mutated package")
     parser.add_argument("logs", type=Path, help="new directory for test logs")
     parser.add_argument("switches", nargs="*", help="default to all switches in the selected sample")
@@ -117,14 +125,17 @@ def main():
         if f'environment["{row["switch"]}"]' not in source:
             parser.error(f'Missing switch in {row["source"]}. Run prepare-sample first.')
     cases = [(row["source"], 1, row["switch"]) for row in rows]
-    if args.holdout or args.follow_up:
+    if args.holdout or args.follow_up or args.survivors:
         cases = list(holdout(root, rows))
         with (HERE / "holdout.tsv").open() as report:
             expected = [(r["source"], int(r["rank"]), r["switch"]) for r in csv.DictReader(report, delimiter="\t")]
         if cases != expected:
             parser.error("Different holdout inventory. Run prepare-sample on a fresh copy.")
-    if args.follow_up:
+    if args.follow_up or args.survivors:
         cases = follow_up(cases)
+    if args.survivors:
+        with (HERE / "follow-up.tsv").open() as report:
+            cases = survivors(cases, list(csv.DictReader(report, delimiter="\t")))
     if set(args.switches) - {key for _, _, key in cases}:
         parser.error("Use exact switch names from the selected sample")
     build = package / ".build/debug"
@@ -136,9 +147,17 @@ def main():
     logs.mkdir(parents=True)
     layers = ["ordinary", "properties"]
     clients = None
+    comparison = None
     if args.holdout:
-        layers.append("new_tests")
+        comparison = "new_tests"
         clients = build_clients(build, platform, logs, CLIENTS)
+    if args.survivors:
+        comparison = "recheck"
+        updated = dict(FOLLOW_UP)
+        updated["b1ba7987"] = updated.pop("b7f96594")
+        clients = build_clients(build, platform, logs, updated)
+    if comparison:
+        layers.append(comparison)
     if args.follow_up:
         layers = ["follow_up"]
         clients = build_clients(build, platform, logs, FOLLOW_UP)
@@ -146,7 +165,7 @@ def main():
     def test(key, layer):
         log = logs / f"{layer}-{key}.txt"
         pattern, count = LAYERS[layer]
-        standalone = layer in ("new_tests", "follow_up")
+        standalone = layer in (comparison, "follow_up")
         executable, target = (clients, clients) if standalone else (helper, bundle)
         command = [executable, "--test-bundle-path", target, target,
                    "--testing-library", "swift-testing", "--filter", pattern]
@@ -169,14 +188,14 @@ def main():
         for _, _, key in cases:
             print(key, *test(key, "follow_up"), sep="\t", flush=True)
         return
-    prefix = "source\trank\tswitch\tnew_tests\tnew_evidence" if args.holdout else "switch"
+    prefix = "source\trank\tswitch\tnew_tests\tnew_evidence" if comparison else "switch"
     print(prefix, "ordinary", "properties", "evidence", sep="\t", flush=True)
     for source, position, key in cases:
         fields = [key]
-        if args.holdout:
-            added, witness = test(key, "new_tests")
+        if comparison:
+            added, witness = test(key, comparison)
             fields = [source, position, key, added, witness]
-            if not compare(position, added):
+            if args.holdout and not compare(position, added):
                 print(*fields, "-", "-", "-", sep="\t", flush=True)
                 continue
         ordinary, evidence = test(key, "ordinary")

@@ -68,9 +68,30 @@ They do not count toward the 84 detections above.
 | Observe the edges of leaves competing for the first color in Welsh–Powell | 22563de5 | 6 |
 | Observe vertex creation and check which random generator is used for construction and appending | 27113278 | 4 |
 
-The eight remaining switches passed those four tests. Two remove calls inside unused
-generation helpers, two omit hash inputs, two drop coloring events and two change heuristic
-comparisons. Passing this small group of tests says nothing about the rest of the suite.
+## What escaped the four follow-up tests?
+
+We [rechecked the eight survivors](survivors.tsv) against the original suite and
+the same client files with one more test in `HamiltonianStartTests.swift` at
+`b1ba7987`. The original 2,012 ordinary tests ran on all eight switches. The 130
+properties ran on the five ordinary survivors.
+
+| Change | Original suite | Five follow-up tests |
+| --- | --- | --- |
+| Drop a Welsh–Powell skip or assignment event (2) | Detected both | Passed both |
+| Prefer the higher out-degree successor | Detected | Detected |
+| Prefer the higher out-degree start | Passed | Detected |
+| Skip calls in unused generation helpers (2) | Passed both | Passed both |
+| Omit the cycle flag or cycle vertices from the hash (2) | Passed both | Passed both |
+
+**One additional detection.** Every vertex on the original ring has the same
+out-degree. In the new example, 0 and 1 each have two outgoing edges and 2 has
+only one, to 1. Every start admits a Hamiltonian path. Reversing the start
+comparison returns `[0, 2, 1]` instead of `[2, 1, 0]`. Both paths are valid, so
+checking the path alone for validity misses the change.
+
+[PR #131](https://github.com/tevelee/swift-graphs/pull/131) removes the two unused
+helpers. The hash changes can increase collisions, which Swift permits for unequal
+values. These rechecks reuse known switches and stay separate from the holdout totals.
 
 ## Replay
 
@@ -86,6 +107,7 @@ done
 
 "$tools/replay-sample" --holdout "$work/base_mutated" "$work/holdout-logs" > "$work/holdout.tsv"
 "$tools/replay-sample" --follow-up "$work/base_mutated" "$work/follow-up-logs" > "$work/follow-up.tsv"
+"$tools/replay-sample" --survivors "$work/base_mutated" "$work/survivor-logs" > "$work/survivors.tsv"
 python3 -B "$tools/test-sample"
 ```
 
@@ -100,6 +122,10 @@ In `holdout.tsv`, `rank` starts at 2 because rank 1 belongs to the original samp
 show the original layers, with `evidence` for the last one run. A dash in an outcome
 column means the layer did not run. Evidence is a failing test, a signal number, a count
 of passing tests or a dash for a timeout or skipped comparison.
+
+In `survivors.tsv`, the same columns describe the five follow-up tests and the
+original layers. This mode selects only switches marked `survived` in the pinned
+`follow-up.tsv` and runs the original suite regardless of the new test result.
 
 To reproduce one property failure, use a row from `holdout-seeds.tsv` after the build.
 Run inside the instrumented package with the switch set to 1 and the property name as

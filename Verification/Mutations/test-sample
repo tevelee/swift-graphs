@@ -94,6 +94,31 @@ class SamplingTests(unittest.TestCase):
         self.assertEqual([r["switch"] for r in rows], [key for _, _, key in replay["follow_up"](cases)])
         self.assertEqual(Counter(row["follow_up"] for row in rows), {"detected": 17, "survived": 8})
 
+    def test_recheck_only_includes_completed_follow_up_survivors(self):
+        cases = [("a.swift", 2, "one"), ("b.swift", 3, "two"), ("c.swift", 4, "three")]
+        results = [{"switch": key, "follow_up": status}
+                   for key, status in [("three", "timeout"), ("one", "detected"), ("two", "survived")]]
+        self.assertEqual(replay["survivors"](cases, results), [cases[1]])
+        with self.assertRaises(SystemExit):
+            replay["survivors"](cases, results[:-1])
+        with self.assertRaises(SystemExit):
+            replay["survivors"](cases, results + [results[0]])
+
+    def test_survivor_report_distinguishes_existing_and_additional_detections(self):
+        with (HERE / "follow-up.tsv").open() as report:
+            pending = [row["switch"] for row in csv.DictReader(report, delimiter="\t") if row["follow_up"] == "survived"]
+        with (HERE / "survivors.tsv").open() as report:
+            rows = list(csv.DictReader(report, delimiter="\t"))
+        self.assertEqual([row["switch"] for row in rows], pending)
+        for row in rows:
+            self.assertIn(row["ordinary"], ("detected", "survived"))
+            self.assertEqual(row["properties"], "survived" if row["ordinary"] == "survived" else "-")
+        self.assertEqual(Counter((r["ordinary"], r["new_tests"]) for r in rows),
+                         {("detected", "survived"): 2, ("detected", "detected"): 1,
+                          ("survived", "detected"): 1, ("survived", "survived"): 4})
+        gains = [r["switch"] for r in rows if r["new_tests"] == "detected" and r["properties"] == "survived"]
+        self.assertEqual(gains, ["HeuristicHamiltonian_RelationalOperatorReplacement_115_41_5219"])
+
     def test_controls_ignore_inherited_mutations_and_property_overrides(self):
         env = replay["environment"]({"A_RemoveSideEffects_1_2_3": "1", "PROPERTY_SEED": "42",
                                      "EXHAUSTIVE": "full", "PROPERTY_ITERATIONS": "1", "PATH": "/bin"}, HERE)
