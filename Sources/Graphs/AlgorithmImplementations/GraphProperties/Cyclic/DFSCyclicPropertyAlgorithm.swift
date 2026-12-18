@@ -18,16 +18,11 @@ public struct DFSCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
         guard !graph.hasRunOut else { return false }
-        return isCyclic(in: graph, roots: graph.vertices(), observation: observation)
-    }
-
-    @inlinable
-    func isCyclic(
-        in graph: Graph,
-        roots: some Sequence<Graph.VertexDescriptor>,
-        observation: AlgorithmObservation<Event>?
-    ) -> Bool {
+        let roots = graph.vertices()
         guard !graph.hasRunOut else { return false }
+        guard let observation else { return graph.firstCycleEdge(roots: roots) != nil }
+
+        // Explicit observers receive every classification and finish in the current tree.
         var hasCycle = false
         let tracking = graph.observingCycleEdges(observation) { _ in hasCycle = true }
         var forest = DepthFirstSearch<Graph>.Forest(graph: graph, observation: tracking)
@@ -45,6 +40,41 @@ public struct DFSCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Stream rows until the first back edge that closes a cycle. The path query
+    /// keeps the current ancestry, while decision queries need only the closing edge.
+    @inlinable
+    func firstCycleEdge(
+        roots: some Sequence<VertexDescriptor>,
+        onStep: (DepthFirstSearch<Self>.Forest.Step) -> Void = { _ in }
+    ) -> (target: VertexDescriptor, edge: EdgeDescriptor)? {
+        var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: nil)
+        guard !forest.cancellation.hasRunOut else { return nil }
+        let firstIncidence = unusedUndirectedEdgeFilter()
+        var closing: (VertexDescriptor, EdgeDescriptor)?
+        var iterator = roots.makeIterator()
+        while !forest.cancellation.hasRunOut, let root = iterator.next() {
+            guard !forest.cancellation.hasRunOut else { return nil }
+            guard forest.startTree(at: root) else { continue }
+            while let step = forest.advance(
+                untilBackEdge: { target, edge in
+                    guard firstIncidence?(edge) != false else { return false }
+                    closing = (target, edge)
+                    return true
+                },
+                allowing: { _, _, edge in
+                    // Ignore the return along this occurrence of an undirected tree edge.
+                    _ = firstIncidence?(edge)
+                    return true
+                }
+            ) {
+                onStep(step)
+            }
+            guard !forest.cancellation.hasRunOut else { return nil }
+            if let closing { return closing }
+        }
+        return nil
+    }
+
     /// Pass each tree edge through the identity filter before classifying a later
     /// back edge. Returning along a tree edge does not close an undirected cycle.
     @inlinable

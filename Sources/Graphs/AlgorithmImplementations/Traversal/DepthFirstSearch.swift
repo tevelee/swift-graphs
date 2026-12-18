@@ -371,6 +371,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             // A cross edge leads to a completed subtree. Pass the target discovery time.
             onCrossEdge: (UInt) -> Void = { _ in },
             until stop: (Edge) -> Bool = { _ in false },
+            untilBackEdge: (Vertex, Edge) -> Bool = { _, _ in false },
             allowing: (Vertex, Vertex, Edge) -> Bool
         ) -> Step? {
             if let root = pendingRoot {
@@ -405,6 +406,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                         observation?.receive(.treeEdgeTraversed(edge))
                         return discover(destination, via: edge)
                     case .active:
+                        if untilBackEdge(destination, edge) { return nil }
                         onBackEdge(destination, stack)
                         guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.backEdgeTraversed(edge))
