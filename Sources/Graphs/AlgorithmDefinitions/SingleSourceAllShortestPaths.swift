@@ -62,7 +62,7 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     public func distance(to vertex: Vertex) -> Cost<Weight>? { distances[vertex] }
 
     /// Follows the first optimal predecessor at each step in the original, unchanged graph.
-    public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+    @inlinable public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
         guard case .finite = distances[destination] else { return nil }
         return Path(from: source, to: destination, in: graph, limit: predecessors.count) { predecessors[$0]?.first }
     }
