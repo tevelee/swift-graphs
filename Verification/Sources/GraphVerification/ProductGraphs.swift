@@ -11,7 +11,12 @@ extension GraphProduct {
                     let n = rng.draw(0 ... 4)
                     return (0 ..< n).map { _ in (0 ..< rng.draw(0 ... 4)).map { _ in rng.draw(0 ... n - 1) } }
                 }
-                return ProductFactors(left: factor(&rng), right: factor(&rng), rightAccess: rng.draw(0 ... 1) == 0 ? .stored : .singlePass)
+                return ProductFactors(
+                    left: factor(&rng),
+                    right: factor(&rng),
+                    leftAccess: rng.draw(0 ... 1) == 0 ? .stored : .singlePass,
+                    rightAccess: rng.draw(0 ... 1) == 0 ? .stored : .singlePass
+                )
             },
             discovery: Discovery(classify: { $0.features }),
             validate: { guard $0.isValid else { throw Usage("each product factor takes up to four vertices and four declared destinations per row") } },
@@ -20,7 +25,7 @@ extension GraphProduct {
             metrics: { ["left vertices": $0.left.count, "right vertices": $0.right.count] },
             present: { factors, _, _ in
                 Presentation(
-                    summary: "Left adjacency list `\(factors.left)`. Right adjacency list `\(factors.right)`.",
+                    summary: "Left adjacency list (\(factors.leftAccess.rawValue)) `\(factors.left)`. Right adjacency list `\(factors.right)`.",
                     details: [
                         "Right factor access: \(factors.rightAccess.rawValue). Product vertex IDs follow (left vertex, right vertex) pairs in row-major order."
                     ]
@@ -62,6 +67,9 @@ extension GraphProduct {
         for (u, (a, b)) in pairs.enumerated() {
             let witness = ["factor vertices": json([a, b]), "product vertex": json(u)]
             let row = actual.rows[u]
+            if let rereads = row.rereads {
+                try require(rereads.isEmpty, "factor row reopened", [String](), rereads, witness)
+            }
             try require(row.outgoing == outgoing[u], "product outgoing incidence", outgoing[u], row.outgoing, witness)
             try require(row.incoming == incoming[u], "product incoming incidence", incoming[u], row.incoming, witness)
             try require(row.outDegree == outgoing[u].count, "product out-degree", outgoing[u].count, row.outDegree, witness)
@@ -88,11 +96,11 @@ extension GraphProduct {
 
 extension ProductFactors {
     fileprivate var features: Set<String> {
-        var labels: Set<String> = ["right factor: \(rightAccess.rawValue)"]
+        var labels: Set<String> = ["left factor: \(leftAccess.rawValue)", "right factor: \(rightAccess.rawValue)"]
         for (name, rows) in [("left", left), ("right", right)] {
             if rows.isEmpty { labels.insert("empty " + name + " factor") }
             if rows.count == 1 { labels.insert("singleton " + name + " factor") }
-            if rows.contains(where: { $0.isEmpty }) { labels.insert(name + " sink") }
+            if rows.contains(where: \.isEmpty) { labels.insert(name + " sink") }
             if rows.enumerated().contains(where: { $0.element.contains($0.offset) }) { labels.insert(name + " loop") }
             if rows.contains(where: { Set($0).count < $0.count }) { labels.insert(name + " parallel edges") }
         }
@@ -116,7 +124,7 @@ extension ProductFactors {
             }
             return candidates
         }
-        return reductions(left).map { Self(left: $0, right: right, rightAccess: rightAccess) }
-            + reductions(right).map { Self(left: left, right: $0, rightAccess: rightAccess) }
+        return reductions(left).map { Self(left: $0, right: right, leftAccess: leftAccess, rightAccess: rightAccess) }
+            + reductions(right).map { Self(left: left, right: $0, leftAccess: leftAccess, rightAccess: rightAccess) }
     }
 }
