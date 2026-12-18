@@ -4,17 +4,6 @@
         case invalidPersonalization
     }
 
-    /// A PageRank strategy that validates its personalization before writing scores.
-    public protocol PersonalizedPageRankAlgorithm<Graph>: AlgorithmObserving {
-        associatedtype Graph: IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable
-
-        func centrality(
-            in graph: Graph,
-            storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
-            observation: AlgorithmObservation<Event>?
-        ) throws -> PageRankConvergence
-    }
-
     /// PageRank with caller-supplied weights for random jumps and redistribution at dead ends.
     public struct PersonalizedPageRank<Graph: IncidenceGraph & VertexListGraph, Weights: PropertyMap<Graph.VertexDescriptor, Double>>:
         PersonalizedPageRankAlgorithm
@@ -94,36 +83,6 @@
             tolerance: Double = 1e-6
         ) -> Self where Self == PersonalizedPageRank<G, Weights> {
             PageRankCentralityAlgorithm<G>(dampingFactor: dampingFactor, maxIterations: maxIterations, tolerance: tolerance).personalized(by: weights)
-        }
-    }
-
-    extension ObservedAlgorithm: PersonalizedPageRankAlgorithm where Base: PersonalizedPageRankAlgorithm {
-        public typealias Graph = Base.Graph
-
-        public func centrality(
-            in graph: Base.Graph,
-            storingIn scores: inout some MutablePropertyMap<Base.Graph.VertexDescriptor, Double>,
-            observation: AlgorithmObservation<Base.Event>?
-        ) throws -> PageRankConvergence {
-            try base.centrality(in: graph, storingIn: &scores, observation: combinedObservation(observation))
-        }
-    }
-
-    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Computes personalized PageRank and returns raw and normalized scores.
-        public func centrality(using algorithm: some PersonalizedPageRankAlgorithm<Self>) throws -> CentralityResult<VertexDescriptor> {
-            var scores = DictionaryPropertyMap<VertexDescriptor, Double>(defaultValue: 0)
-            _ = try centrality(storingIn: &scores, using: algorithm)
-            return CentralityResult(values: scores.values)
-        }
-
-        /// Writes raw personalized probabilities once per graph vertex. Invalid weights throw
-        /// before any writes. Entries outside this graph retain their values.
-        public func centrality(
-            storingIn scores: inout some MutablePropertyMap<VertexDescriptor, Double>,
-            using algorithm: some PersonalizedPageRankAlgorithm<Self>
-        ) throws -> PageRankConvergence {
-            try algorithm.centrality(in: self, storingIn: &scores, observation: nil)
         }
     }
 #endif

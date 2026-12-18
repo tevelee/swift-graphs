@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run after building Graphs. All arguments go to swiftc, including -I module search paths.
-set -eu
+set -euo pipefail
 
 flags=("$@")
 failed=0
@@ -28,6 +28,26 @@ $expression"); then
         fi
     done
 }
+
+# GridGraph alone makes the grid usable while Pathfinding factories are unavailable.
+if [[ ${CHECK_GRID_TRAITS:-0} == 1 ]]; then
+    swiftc -typecheck -warnings-as-errors "${flags[@]}" -DGRAPHS_USES_TRAITS -DGRAPHS_GRID_GRAPH \
+        Tests/GraphsPublicInterfaceTests/TraitMessagesTests.swift
+    expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
+import Graphs
+let grid = GridGraph(width: 3, height: 2)
+let start = GridGraph.Vertex(x: 0, y: 0)
+let end = GridGraph.Vertex(x: 2, y: 1)
+func blocked(_ cell: GridGraph.Vertex) -> Bool { cell.x == 1 && cell.y == 0 }
+' '
+_ = grid.shortestPath(from: start, to: end, using: .bfs())
+' \
+        '_ = grid.shortestPath(from: start, to: end, using: .jumpPointSearch(blocked: blocked))' \
+        '_ = grid.waypoints(from: start, to: end, using: .thetaStar(blocked: blocked))' \
+        '_ = grid.shortestPath(from: start, to: end, using: .jumpPointSearch { blocked($0) }.observing(.vertexExamined) { _ in })' \
+        '_ = grid.waypoints(from: start, to: end, using: .thetaStar { blocked($0) }.observing(.vertexExamined) { _ in })'
+    exit "$failed"
+fi
 
 check_client '
 import Graphs
@@ -144,13 +164,85 @@ _ = graph.allShortestPaths(from: 0, using: .bfs().recordingAllPredecessors().unt
     '_ = graph.shortestDistance(from: 0, using: .bfs())' \
     '_ = graph.allShortestPaths(from: 0, using: .bfs().recordingAllPredecessors())'
 
+# A strategy used for two operations must have a single contextual factory.
+# Type-check each pair separately. Adding a third constraint can mask ambiguity.
+if [[ ${CHECK_CORE_TRAITS:-0} != 1 ]]; then
+    python3 - <<'PY' | swiftc -typecheck "${flags[@]}" -
+from itertools import combinations
+
+print("import Graphs", "typealias G = WeightedGraph<Int, UInt>", sep="\n")
+operations = ["SearchAlgorithm<G>", "ShortestPathAlgorithm<G>", "ShortestDistanceAlgorithm<G, UInt>",
+              "ShortestDistancesAlgorithm<G, UInt>", "SingleSourceShortestPathAlgorithm<G, UInt>"]
+
+def check(prefix, protocols, factories):
+    for index, (first, second) in enumerate(combinations(protocols, 2)):
+        name = f"{prefix}{index}"
+        print(f"func {name}<A: {first} & {second}>(_ strategy: A) {{}}")
+        for factory in factories:
+            print(f"{name}(.{factory})")
+
+check("weighted", operations, ["dijkstra(weight: .value)", "uniformCostSearch(weight: .value)"])
+check("integer", [p.replace("UInt", "Int") for p in operations],
+      ["bfs()", "dial(maximumEdgeWeight: 1, weight: .uniform(1))", "zeroOneBFS(weight: .uniform(1))"])
+check("informed", operations[:3], ["aStar(weight: .value, heuristic: .uniform(0))",
+                                  "aStar(weight: .value, heuristic: .uniform(UInt.zero), calculateTotalCost: +)"])
+check("signed", operations[1:], ["bellmanFord(weight: .value)", "spfa(weight: .value)"])
+PY
+
+    # Sharing a constructor does not make the strategy its own adapter.
+    check_client '
+import Graphs
+let graph = InlineGraph(edges: [(0, 1)])
+' '
+_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit).allPairs())
+_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit).traversal(edges: .examined))
+_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs().recordingAllPredecessors())
+' \
+        '_ = graph.shortestPathsForAllPairs(using: .dijkstra(weight: .unit))' \
+        '_ = graph.traverse(from: 0, using: .dijkstra(weight: .unit))' \
+        '_ = graph.allShortestPaths(from: 0, to: 1, using: .bfs())'
+fi
+
+tourSetup='
+import Graphs
+typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+func both<A: HamiltonianPathAlgorithm<Network> & HamiltonianCycleAlgorithm>(_ strategy: A) {}
+let graph = Network(edges: [(0, 1), (1, 0)])
+'
+tourCalls=(
+    'both(.heuristic())'
+    'both(.heuristic(.degreeBased))'
+    'both(.heuristic(.nearestNeighbor))'
+    'both(.heuristic(.random))'
+    'both(.backtracking().orderingCandidates(by: .degreeBased))'
+    'both(.backtracking().orderingCandidates(by: <))'
+    'both(.backtracking().orderingCandidates { origin, lhs, rhs in lhs - origin < rhs - origin })'
+    '_ = graph.hamiltonianPath(using: .heuristic(.random))'
+    '_ = graph.hamiltonianCycle(using: .backtracking().orderingCandidates(by: >))'
+)
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 || ${CHECK_DEFAULT_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Advanced" trait' \
+        check_client "$tourSetup" '_ = graph.vertexCount' "${tourCalls[@]}"
+else
+    check_client "$tourSetup" "$(printf '%s\n' "${tourCalls[@]}")"
+fi
+
 if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
     expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
 import Graphs
 let graph = InlineGraph(edges: [(0, 1), (2, 1)])
+typealias G = InlineGraph<Int, SimpleEdge<Int>>
+func both<A: ShortestPathAlgorithm<G> & ShortestDistanceAlgorithm<G, UInt>>(_ strategy: A) {}
 ' '
 _ = graph.search(fromAnyOf: [0, 2], using: .bfs())
+func search<G: IncidenceGraph, Cost>(
+    _ algorithm: DisabledAlgorithm<G, Cost>, from source: G.VertexDescriptor, in graph: G
+) -> EmptyCollection<G.VertexDescriptor> where G.VertexDescriptor: Hashable {
+    let visits: DisabledAlgorithm<G, Cost>.SearchSequence = algorithm.search(from: source, in: graph, observation: nil)
+    return visits
+}
 ' \
+        'both(.dijkstra(weight: .unit))' \
         '_ = graph.shortestPath(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
         '_ = graph.shortestDistance(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
         '_ = graph.allShortestPaths(from: 0, using: .dijkstra(weight: .unit).recordingAllPredecessors().until { $0 == 1 })' \
@@ -180,6 +272,25 @@ func run(_ graph: Network, using algorithm: some $strategy<Network>)"
     check_trait Analysis CentralityAlgorithm centrality
     check_trait Advanced CliqueDetectionAlgorithm findCliques
     check_trait Optimization GeneralMatchingAlgorithm maximumMatching
+
+    expected_diagnostic='is unavailable: Enable the "Analysis" trait' check_client '
+import Graphs
+var graph = AdjacencyList()
+let source = graph.addVertex()
+let weights = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Double>(defaultValue: 1)
+var scores = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Double>(defaultValue: 0)
+' '
+_ = graph.vertexCount
+_ = graph.shortestPaths(from: source, using: .bfs().recordingAllPredecessors())
+' \
+        '_ = graph.centrality(using: .degree().unnormalized())' \
+        '_ = graph.centrality(using: .betweenness(using: .bfs().recordingAllPredecessors()).unnormalized())' \
+        '_ = graph.centrality(using: .eigenvector().weighted(by: .uniform(1)).converging(to: 0))' \
+        '_ = graph.centrality(storingIn: &scores, using: .pageRank().converging(to: 0))' \
+        '_ = try graph.centrality(using: .pageRank(personalization: weights))' \
+        '_ = try graph.centrality(storingIn: &scores, using: .pageRank().weighted(by: .uniform(1)).personalized(by: weights).observing { _ in })' \
+        '_ = graph.detectCommunities(using: .louvain().withResolution(0.5).ordered(using: .largestDegreeFirst()))' \
+        '_ = graph.orderVertices(using: .sorted { _, _ in false })'
 fi
 
 exit "$failed"

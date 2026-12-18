@@ -4,7 +4,9 @@
         public static func idaStar<G, W: NonnegativeWeight>(weight: CostDefinition<G, W>, heuristic: Heuristic<G, W.Distance>) -> Self
         where Self == DisabledAlgorithm<G, W> { disabledTrait() }
         #if GRAPHS_GRID_GRAPH
-            public static func jumpPointSearch(blocked: Set<GridGraph.Vertex> = []) -> Self where Self == DisabledAlgorithm<GridGraph, UInt> { disabledTrait() }
+            public static func jumpPointSearch(blocked: Set<GridGraph.Vertex> = []) -> Self where Self == DisabledGridRoute { disabledTrait() }
+            public static func jumpPointSearch(blocked: @escaping (GridGraph.Vertex) -> Bool) -> Self
+            where Self == DisabledGridRoute { disabledTrait() }
         #endif
         public static func bidirectionalBFS<G>() -> Self where Self == DisabledAlgorithm<G, UInt> { disabledTrait() }
         public static func widest<G, W>(weight: CostDefinition<G, W>) -> Self where Self == DisabledAlgorithm<G, W> { disabledTrait() }
@@ -13,17 +15,31 @@
 
     #if GRAPHS_GRID_GRAPH
         @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-        extension DisabledAlgorithm where Graph: IncidenceGraph {
-            public static func thetaStar(blocked: Set<GridGraph.Vertex> = []) -> Self where Graph == GridGraph, Value == Double { disabledTrait() }
+        extension WaypointAlgorithm where Self == DisabledGridRoute {
+            public static func thetaStar(blocked: Set<GridGraph.Vertex> = []) -> Self { disabledTrait() }
+            public static func thetaStar(blocked: @escaping (GridGraph.Vertex) -> Bool) -> Self { disabledTrait() }
         }
 
         @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-        extension IncidenceGraph {
+        public struct DisabledGridRoute: ShortestPathAlgorithm, WaypointAlgorithm {
+            public typealias Graph = GridGraph
+            public typealias Event = RouteSearchEvent<GridGraph.Vertex>
+
+            private init() {}
+
+            public func shortestPath(
+                from source: GridGraph.Vertex,
+                to destination: GridGraph.Vertex,
+                in graph: GridGraph,
+                observation: AlgorithmObservation<Event>?
+            ) -> Path<GridGraph.Vertex, GridGraph.Edge>? { disabledTrait() }
+
             public func waypoints(
-                from source: VertexDescriptor,
-                to destination: VertexDescriptor,
-                using strategy: DisabledAlgorithm<Self, Double>
-            ) -> [VertexDescriptor]? where Self == GridGraph { disabledTrait() }
+                from source: GridGraph.Vertex,
+                to destination: GridGraph.Vertex,
+                in graph: GridGraph,
+                observation: AlgorithmObservation<Event>?
+            ) -> [GridGraph.Vertex]? { disabledTrait() }
         }
     #endif
 #endif

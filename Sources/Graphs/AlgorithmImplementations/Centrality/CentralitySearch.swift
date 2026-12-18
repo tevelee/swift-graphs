@@ -1,10 +1,16 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     /// One row per listed vertex. Parallel edges and self-loops retain
-    /// their positions for both PageRank and repeated breadth-first search.
+    /// their positions for repeated searches and power iterations.
     @usableFromInline
     struct CentralityRows {
         @usableFromInline let offsets: [Int]
         @usableFromInline let neighbors: [Int]
+
+        @inlinable
+        init(offsets: [Int], neighbors: [Int]) {
+            self.offsets = offsets
+            self.neighbors = neighbors
+        }
 
         @inlinable
         init<G: IncidenceGraph>(_ graph: G, vertices: [G.VertexDescriptor]) where G.VertexDescriptor: Hashable {
@@ -16,6 +22,7 @@
             for vertex in vertices {
                 if cancellation.hasRunOut { break }
                 for edge in graph.outgoingEdges(of: vertex) {
+                    if cancellation.hasRunOut { break }
                     if let target = graph.destination(of: edge), let index = indices[target] {
                         targets.append(index)
                     }

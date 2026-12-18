@@ -1,5 +1,16 @@
 import OrderedCollections
 
+// Copies, narrower filters and reversed rows share raw inputs, never visibility decisions.
+// A row created before the symmetry check consults the same storage at iteration time.
+@usableFromInline
+final class FilteredGraphInputs<Vertex, Edge> {
+    @usableFromInline var vertices: [Vertex]?
+    var edges: [Edge]?
+    @usableFromInline var row: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
+    @usableFromInline var incoming: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
+    @usableFromInline init() {}
+}
+
 /// A view of a graph that filters vertices and edges based on predicates.
 ///
 /// This view provides a filtered perspective of the underlying graph by
@@ -8,7 +19,9 @@ import OrderedCollections
 ///
 /// Checking the symmetry of an undirected graph can consume a single-pass
 /// vertex or edge list. The view retains those inputs and, for hashable
-/// vertices, outgoing rows read by the check. This can take O(V + E) space.
+/// vertices, rows read by the check. When both directions use the same
+/// underlying rows, incoming queries replay them in their original order.
+/// This can take O(V + E) space.
 /// Collections can be read again directly. Copies and chained filters share
 /// the retained inputs and evaluate their own predicates. Create a fresh view
 /// if the underlying sequences change.
@@ -16,16 +29,7 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     public typealias VertexDescriptor = Base.VertexDescriptor
     public typealias EdgeDescriptor = Base.EdgeDescriptor
 
-    // Symmetry reads the underlying graph before the caller can traverse it.
-    // Copies and narrower filters share raw inputs, never visibility decisions.
-    @usableFromInline
-    final class Inputs {
-        @usableFromInline var vertices: [VertexDescriptor]?
-        var edges: [EdgeDescriptor]?
-        @usableFromInline var row: ((VertexDescriptor) -> [EdgeDescriptor])?
-        @usableFromInline init() {}
-    }
-
+    @usableFromInline typealias Inputs = FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>
     @usableFromInline var inputs: Inputs?
 
     // A replay still belongs to the task reading it.
@@ -221,6 +225,7 @@ extension FilteredGraphView: IncidenceGraph {
         let vertex: Base.VertexDescriptor
         @usableFromInline
         var includesSource = true
+        @usableFromInline var incoming = false
         @usableFromInline
         var inputs: Inputs?
         @usableFromInline
@@ -248,7 +253,8 @@ extension FilteredGraphView: IncidenceGraph {
             @usableFromInline
             var baseIterator: Base.OutgoingEdges.Iterator?
             @usableFromInline
-            var retained: Replay<EdgeDescriptor>?
+            var retained: LazyMapSequence<[EdgeDescriptor], EdgeDescriptor>.Iterator?
+            @usableFromInline let cancellation = GraphCancellation(Base.self)
             @usableFromInline
             let base: Base
             @usableFromInline
@@ -259,8 +265,8 @@ extension FilteredGraphView: IncidenceGraph {
             @inlinable
             internal init(_ edges: OutgoingEdges) {
                 if edges.includesSource {
-                    if let row = edges.inputs?.row {
-                        retained = Replay(row(edges.vertex))
+                    if let row = edges.incoming ? edges.inputs?.incoming : edges.inputs?.row {
+                        retained = row(edges.vertex).makeIterator()
                     } else {
                         baseIterator = edges.base.outgoingEdges(of: edges.vertex).makeIterator()
                     }
@@ -272,8 +278,10 @@ extension FilteredGraphView: IncidenceGraph {
 
             @inlinable
             public mutating func next() -> Base.EdgeDescriptor? {
-                while let e = retained?.next() ?? baseIterator?.next() {
-                    guard edgeOk(e), let d = base.destination(of: e), vertexOk(d) else { continue }
+                while !cancellation.hasRunOut, let e = retained?.next() ?? baseIterator?.next() {
+                    guard !cancellation.hasRunOut, edgeOk(e), !cancellation.hasRunOut,
+                        let d = base.destination(of: e), !cancellation.hasRunOut, vertexOk(d), !cancellation.hasRunOut
+                    else { continue }
                     return e
                 }
                 return nil
@@ -312,7 +320,16 @@ extension FilteredGraphView: IncidenceGraph {
 extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
     @inlinable
     public func incomingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor> {
-        base.reversed().filtered(includeVertex: includeVertex, includeEdge: includeEdge).outgoingEdges(of: vertex)
+        var row = FilteredGraphView<ReversedGraphView<Base>>.OutgoingEdges(
+            base: base.reversed(),
+            vertex: vertex,
+            vertexOk: includeVertex,
+            edgeOk: includeEdge
+        )
+        row.includesSource = includeVertex(vertex)
+        row.inputs = inputs
+        row.incoming = true
+        return row
     }
 
     @inlinable
@@ -328,8 +345,17 @@ private protocol IndexedOppositeIncidences: UndirectedIncidenceGraph {
 
 extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedIncidenceGraph, VertexDescriptor: Hashable {
     fileprivate func retainRows() {
-        guard inputs?.row == nil, !(Base.OutgoingEdges.self is any Collection.Type) else { return }
-        inputs?.row = base.memoized().outgoingEdges
+        guard inputs?.row == nil else { return }
+        func capture<G: PairedIncidenceSource>(_ graph: G) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>? {
+            graph.sharedRows(cancellation: GraphCancellation(Base.self)) as? SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
+        }
+        if let shared = base as? any PairedIncidenceSource, let rows = capture(shared) {
+            inputs?.row = rows.outgoing
+            inputs?.incoming = rows.incoming
+        } else if !(Base.OutgoingEdges.self is any Collection.Type) {
+            let graph = base.memoized()
+            inputs?.row = { graph.outgoingEdges(of: $0).lazy.map(\.self) }
+        }
     }
 
     fileprivate func oppositeLookup() -> (VertexDescriptor, EdgeIdentity) -> [EdgeDescriptor] {
@@ -557,5 +583,21 @@ extension FilteredGraphView {
     @inlinable
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
         cost.lifted { $0.base }
+    }
+}
+
+extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSource {
+    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        if inputs?.row == nil {
+            let rows = base.sharedRows(cancellation: cancellation)
+            inputs?.row = rows.outgoing
+            inputs?.incoming = rows.incoming
+        }
+        // An inner filter can split a pair. Evaluate it separately in each direction.
+        let graph = memoized()
+        return .init(
+            outgoing: { graph.outgoingEdges(of: $0).lazy.map(\.self) },
+            incoming: { graph.incomingEdges(of: $0).lazy.map(\.self) }
+        )
     }
 }

@@ -1,6 +1,10 @@
 #!/bin/bash
 # Compile observer clients against the public protocols in the current SwiftPM build.
 set -euo pipefail
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --emit-client ) ]]; then
+    echo "Usage: $0 [--emit-client]" >&2
+    exit 2
+fi
 work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
 target=$(swiftc -print-target-info | awk -F '"' '/"triple":/ { print $4 }')
@@ -29,7 +33,8 @@ struct SymbolGraph: Decodable {
 let data = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
 let graph = try JSONDecoder().decode(SymbolGraph.self, from: data)
 print("import Graphs")
-for symbol in graph.symbols where symbol.kind.identifier == "swift.protocol" {
+let protocols = graph.symbols.filter { $0.kind.identifier == "swift.protocol" }
+for symbol in protocols.sorted(by: { $0.pathComponents.lexicographicallyPrecedes($1.pathComponents) }) {
     let name = symbol.pathComponents.joined(separator: ".")
     guard name.hasSuffix("Algorithm") else { continue }
     guard let fragments = symbol.declarationFragments else { fatalError("Missing declaration for \(name)") }
@@ -43,20 +48,33 @@ for symbol in graph.symbols where symbol.kind.identifier == "swift.protocol" {
 
     var base = name
     var condition = ""
-    if name == "AllPathsAlgorithm" {
+    var requirements = ["B.Event == A.Event"]
+    switch name {
+    case "SearchAlgorithm", "MultiSourceSearchAlgorithm":
+        requirements.append("B.SearchSequence == A.SearchSequence")
+    case "IncrementalPathAlgorithm":
+        requirements.append("B.Planner == A.Planner")
+    case "AllPathsAlgorithm":
         // Ordinary sequences are valid. Only an event-producing sequence can
         // receive a handler through the enclosing strategy.
         base += " & AlgorithmObserving"
         condition = " where A.PathSequence: AlgorithmObservationSequence, A.PathSequence.Event == A.Event"
+        requirements.append("B.PathSequence == ObservedAlgorithm<A.PathSequence>")
+    default:
+        break
     }
     print("""
     func preserve\(name)<A: \(base)>(_ algorithm: A)\(condition) {
-        func use<B: \(target) & AlgorithmObserving>(_ observed: B) where B.Event == A.Event {}
+        func use<B: \(target) & AlgorithmObserving>(_ observed: B) where \(requirements.joined(separator: ", ")) {}
         use(algorithm.observing { _ in })
     }
     """)
 }
 SWIFT
 count=$(grep -c '^func preserve' "$work/Client.swift") || { echo "No public strategy protocols found" >&2; exit 1; }
-swiftc -typecheck -warnings-as-errors -I .build/debug/Modules "$work/Client.swift"
-echo "Verified observer substitution for $count public strategy protocols."
+swiftc -c -g -warnings-as-errors -I .build/debug/Modules "$work/Client.swift" -o "$work/Client.o"
+if [[ $# -eq 1 ]]; then
+    cat "$work/Client.swift"
+else
+    echo "Verified observer substitution for $count public strategy protocols."
+fi

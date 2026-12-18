@@ -66,6 +66,37 @@ let metrics = AlgorithmObservation<BFSSearch<AdjacencyList>.Event> { event in
 let visits = graph.search(from: source, using: .bfs().observing(metrics))
 ```
 
+### Name the distance type in a helper
+
+Observation preserves the strategy’s distance type. If you need to spell it
+out, use the base strategy’s `Distance`. Several operations on
+`ObservedAlgorithm` declare a distance, so `ObservedAlgorithm<A>.Distance`
+can be ambiguous when you enable more algorithm families.
+
+The direct edge below takes one hop and costs nine. The cheapest route
+goes through vertex 1 and costs five. The same helper returns a row of
+`Int` hop counts for BFS and a row of `UInt` costs for Dijkstra.
+
+```swift
+typealias Network = WeightedGraph<Int, UInt>
+let graph = Network {
+    (0, 1, 2)
+    (1, 2, 3)
+    (0, 2, 9)
+}
+
+func costs<A: ShortestDistancesAlgorithm>(using strategy: ObservedAlgorithm<A>) -> [Int: A.Distance]
+where A.Graph == Network {
+    graph.shortestDistances(from: 0, using: strategy)
+}
+
+let bfs = BFSSearch<Network>()
+let dijkstra = DijkstraSearch<Network, UInt>(weight: .value)
+let hops = costs(using: bfs.observing { print($0) })
+let weights = costs(using: dijkstra.observing { print($0) })
+precondition(hops[2] == 1 && weights[2] == 5)
+```
+
 ### Observe a configured strategy
 
 Choose the strategy’s options before calling `observing`. An observer receives the events of the resulting strategy. For example, after selecting a vertex ordering, the coloring events describe the order in which the greedy rule actually runs.

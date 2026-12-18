@@ -145,6 +145,22 @@ private func graph(_ count: Int, _ arcs: [(Int, Int, Int)], source: Int? = nil, 
     #expect(violation("cut/stoerWagner", g, json(Cut(left: [2], right: [0, 1], edges: [2, 3], members: [4, 5, 6, 7], weight: 3))) == nil)
 }
 
+@Test func eigenvectorChecksEverySnapshotAndTheReturnedScores() {
+    // Two arcs from 0 to 1, plus a zero-strength loop on 0 and an isolate.
+    let input = graph(3, [(0, 1, 1), (0, 1, 2), (0, 0, 0)])
+    let zero = [0.0, 0.0, 0.0]
+    let weighted = [[0.0, 1.0, 0.0], zero, zero, zero, zero]
+    let id = "eigenvector/weighted"
+    #expect(violation(id, input, json(weighted)) == nil)
+    #expect(violation(id, input, json([zero, zero, zero, zero, zero]))?.rule == "incorrect eigenvector score")
+    #expect(violation(id, input, json(weighted.dropLast()))?.rule == "incorrect eigenvector trace length")
+    #expect(violation(id, input, json(weighted.dropLast() + [weighted[0]]))?.rule == "incorrect eigenvector score")
+    #expect(violation("eigenvector/incoming", input, json(weighted))?.rule == "incorrect eigenvector score")
+    #expect(violation("eigenvector/reversed", input, json(weighted))?.rule == "incorrect eigenvector score")
+    #expect(violation(id, graph(1, []), json([[1.0]])) == nil)
+    #expect(violation(id, graph(0, []), json([[]] as [[Double]])) == nil)
+}
+
 @Test func reverseCuthillMcKeeRanksSiblingsByDistinctNeighbors() {
     let id = "ordering/reverseCuthillMcKee"
     let triangle = [(0, 2, 0), (1, 2, 0), (0, 1, 0)]

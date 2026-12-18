@@ -262,6 +262,8 @@ For a spanning forest, first check whether the selected links form a minimum for
 | Isomorphism, planarity and drawing | Bijection preserving directed multiplicities, independent planarity decision, rotation-system validation, Kuratowski subdivision, vertex/edge intersection tests |
 | Random graph generation | Seeded model-specific checks on vertex counts, legal endpoints, density extremes, attachment counts and ring rewiring |
 
+The `eigenvector/incoming`, `eigenvector/weighted` and `eigenvector/reversed` cases supply single-pass incidence rows. The checker adds parallel strengths in a dense matrix and compares all four iteration snapshots and the returned scores. Empty and single-vertex graphs skip iteration.
+
 Informed search cases store the heuristic table in the replay record. The generator uses distances to the goal to bound the estimates and also generates competing routes that can require reopening an expanded vertex. The verifier checks the returned route against an independent source-to-destination calculation. Multiple-goal queries accept any goal tied for the cheapest reachable cost. Grid queries store the grid width, cell IDs and permitted directed passages, so failures replay with the same geometry.
 
 These are bounded checks of the listed operations. Exact algorithms must attain the optimum. Heuristics are checked against the guarantees they actually make. Each family can extend its generators and reference checks independently.
@@ -285,5 +287,14 @@ Verification/check-public-api -I .build/debug/Modules
 ```
 
 Each `check_client` call supplies a shared setup, a client that must compile and one or more expressions that must each fail to compile in isolation. Keep the successful client close to the rejected expressions so it exercises the same imports, declarations and graph types.
+
+To check grid routes without Pathfinding, build with only the GridGraph trait.
+The grid must support breadth-first search. Jump Point Search and Theta* must
+name the missing trait even when a caller supplies a predicate or observes cells.
+
+```sh
+swift build --target Graphs --traits GridGraph -Xswiftc -warnings-as-errors
+CHECK_GRID_TRAITS=1 Verification/check-public-api -I .build/debug/Modules
+```
 
 For a default build, prefix the command with `CHECK_DEFAULT_TRAITS=1` to check that custom strategies can still use their protocols directly and that unavailable graph operations name their required traits.

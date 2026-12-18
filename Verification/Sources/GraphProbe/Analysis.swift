@@ -26,6 +26,8 @@ extension Fixture {
             case ("communities", "louvain"):
                 let result = undirected.detectCommunities()
                 return Communities(groups: result.communities.map { $0.map(vertex) }, modularity: result.modularity)
+            case ("eigenvector", "incoming"), ("eigenvector", "reversed"), ("eigenvector", "weighted"):
+                return eigenvectorTrace(strategy)
             case ("centrality", "closeness"):
                 let result = graph.centrality(using: .closeness())
                 return vertices.map { result.values[$0] }

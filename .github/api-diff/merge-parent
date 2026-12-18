@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# The event's base SHA can lag the merge checkout after a PR is retargeted.
+# Identify the tested merge and the PR tip before using its first parent.
+set -euo pipefail
+
+read -r merge base head extra <<< "$(git rev-list --parents -1 HEAD)"
+if [[ "$merge" != "${GITHUB_SHA:?}" || "$head" != "${PR_HEAD:?}" || -n "$extra" ]]; then
+  echo "Expected the workflow merge with PR head $PR_HEAD as its second parent. Check the checkout and fetch-depth." >&2
+  exit 1
+fi
+echo "$base"

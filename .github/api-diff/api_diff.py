@@ -62,9 +62,9 @@ def compare_snapshots(base, pr, locations=None):
     return edits, breaks, additions(previous, current)
 
 
-def compare(base, pr):
+def compare(base, pr, *, configurations=TRAITS):
     results = {}
-    for name, traits in TRAITS.values():
+    for name, traits in configurations.values():
         print(f"Comparing {name.lower()} traits", file=sys.stderr, flush=True)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

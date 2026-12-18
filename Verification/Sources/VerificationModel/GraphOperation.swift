@@ -94,6 +94,7 @@ package struct GraphOperation: Sendable {
     package static let all: [Self] = [
         group("articulation", .networks, ["tarjan"]),
         group("centrality", .analysis, ["degree", "closeness", "betweenness", "pageRank"]),
+        group("eigenvector", .analysis, ["incoming", "weighted", "reversed"]),
         group("cliques", .analysis, ["bronKerbosch"], layout: .mixedDensity),
         group("color", .analysis, ["greedy", "dsatur", "welshPowell"]),
         group("communities", .analysis, ["louvain"]),
