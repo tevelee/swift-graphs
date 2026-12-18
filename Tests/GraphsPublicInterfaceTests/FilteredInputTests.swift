@@ -102,3 +102,104 @@ struct FilteredInputTests {
         }
     #endif
 }
+
+extension FilteredInputTests {
+    private final class Arcs: BidirectionalGraph, EdgeListGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        var listings = 0
+        let listing = AnyIterator([0, 1].makeIterator())
+        func edges() -> AnyIterator<Int> {
+            listings += 1
+            return listing
+        }
+        var edgeCount: Int { 2 }
+        func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [0, 1] : [] }
+        func incomingEdges(of vertex: Int) -> [Int] { vertex == 1 ? [0, 1] : [] }
+        func source(of edge: Int) -> Int? { 0 }
+        func destination(of edge: Int) -> Int? { 1 }
+    }
+
+    @Test func pairedEdgeListKeepsRepresentativesAcrossEverySplit() {
+        for mask in 0 ..< 16 {
+            let arcs = Arcs()
+            typealias Edge = UndirectedGraphView<Arcs>.EdgeDescriptor
+            func index(_ edge: Edge) -> Int { 2 * edge.base + (edge.flipped ? 1 : 0) }
+            let view = arcs.undirected().filterEdges { mask & (1 << index($0)) != 0 }
+            let kept = (0 ..< 4).filter { mask & (1 << $0) != 0 }
+            let paired = kept.allSatisfy { kept.contains($0 ^ 1) }
+            let listed = paired ? kept.filter { $0.isMultiple(of: 2) } : kept
+            #expect(view.exposesBothIncidences == paired)
+            #expect(view.edges().map(index).sorted() == listed)
+            #expect(view.edgeCount == listed.count)
+            #expect(arcs.listings == 1)
+        }
+    }
+
+    private struct Links: UndirectedIncidenceGraph, EdgeListGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        let roads = Roads()
+        let listing = AnyIterator([0, 2].makeIterator())
+        func edges() -> AnyIterator<Int> { listing }
+        var edgeCount: Int { 2 }
+        func outgoingEdges(of vertex: Int) -> AnyIterator<Int> { roads.outgoingEdges(of: vertex) }
+        func outDegree(of vertex: Int) -> Int { roads.outDegree(of: vertex) }
+        func source(of edge: Int) -> Int? { roads.source(of: edge) }
+        func destination(of edge: Int) -> Int? { roads.destination(of: edge) }
+        func edgeIdentity(of edge: Int) -> Int { roads.edgeIdentity(of: edge) }
+    }
+
+    @Test func edgeOnlyGraphKeepsTheOppositeRowsForTraversal() {
+        let links = Links()
+        let reverse = links.filterEdges { !$0.isMultiple(of: 2) }
+        #expect(!reverse.exposesBothIncidences)
+        #expect(Array(reverse.edges()).sorted() == [1, 3])
+        #expect(Array(reverse.outgoingEdges(of: 1)) == [1])
+        #expect(Array(reverse.outgoingEdges(of: 2)) == [3])
+        #expect(links.roads.opened == [1, 2])
+    }
+}
+
+extension FilteredInputTests {
+    private struct ListedArcs: VertexListGraph, BidirectionalGraph, EdgeListGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        let arcs = Arcs()
+        func vertices() -> Range<Int> { 0 ..< 2 }
+        func edges() -> AnyIterator<Int> { arcs.edges() }
+        var edgeCount: Int { 2 }
+        func outgoingEdges(of vertex: Int) -> [Int] { arcs.outgoingEdges(of: vertex) }
+        func incomingEdges(of vertex: Int) -> [Int] { arcs.incomingEdges(of: vertex) }
+        func source(of edge: Int) -> Int? { arcs.source(of: edge) }
+        func destination(of edge: Int) -> Int? { arcs.destination(of: edge) }
+    }
+
+    @Test func countingPairedEdgesLeavesTheirRepresentativesAvailable() {
+        let graph = ListedArcs()
+        let view = graph.undirected().filterEdges { _ in true }
+        #expect(view.edgeCount == 2)
+        #expect(view.edges().map(\.base) == [0, 1])
+        #expect(graph.arcs.listings == 1)
+    }
+}
+
+extension FilteredInputTests {
+    @Test func cancellationStopsRetainedVerticesAndRows() async {
+        await Task<Void, Never> {
+            #expect(throws: CancellationError.self) {
+                try Roads().withTaskCancellation { graph in
+                    let view = graph.filterEdges { _ in true }
+                    #expect(view.exposesBothIncidences)
+                    var roots = view.vertices().makeIterator()
+                    var row = view.outgoingEdges(of: 1).makeIterator()
+                    #expect(roots.next() == 0)
+                    #expect(row.next() == 1)
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    #expect(roots.next() == nil)
+                    #expect(row.next() == nil)
+                }
+            }
+        }.value
+    }
+}

@@ -7,10 +7,11 @@ import OrderedCollections
 /// This is useful for creating subgraphs or focusing on specific parts of a graph.
 ///
 /// Checking the symmetry of an undirected graph can consume a single-pass
-/// vertex list and outgoing rows. The view retains the scanned sequences for
-/// reuse when vertices are hashable. Copies and chained filters share those
-/// inputs and evaluate their own predicates. Collections can be read again
-/// directly. Create a fresh view if the underlying sequences change.
+/// vertex or edge list. The view retains those inputs and, for hashable
+/// vertices, outgoing rows read by the check. This can take O(V + E) space.
+/// Collections can be read again directly. Copies and chained filters share
+/// the retained inputs and evaluate their own predicates. Create a fresh view
+/// if the underlying sequences change.
 public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     public typealias VertexDescriptor = Base.VertexDescriptor
     public typealias EdgeDescriptor = Base.EdgeDescriptor
@@ -20,6 +21,7 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     @usableFromInline
     final class Inputs {
         @usableFromInline var vertices: [VertexDescriptor]?
+        var edges: [EdgeDescriptor]?
         @usableFromInline var row: ((VertexDescriptor) -> [EdgeDescriptor])?
         @usableFromInline init() {}
     }
@@ -128,24 +130,23 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
             projected = nil
         }
 
-        fileprivate init(projected: [EdgeDescriptor]) {
+        fileprivate init(projected: [EdgeDescriptor], predicate: @escaping (EdgeDescriptor) -> Bool = { _ in true }) {
             baseEdges = nil
-            predicate = { _ in true }
+            self.predicate = predicate
             self.projected = projected
         }
 
         public func makeIterator() -> Iterator {
-            Iterator(baseIterator: baseEdges?.makeIterator(), predicate: predicate, projected: projected?.makeIterator())
+            Iterator(baseIterator: baseEdges?.makeIterator(), predicate: predicate, projected: projected.map { Replay($0) })
         }
 
         public struct Iterator: IteratorProtocol {
             var baseIterator: Base.Edges.Iterator?
             let predicate: (EdgeDescriptor) -> Bool
-            var projected: IndexingIterator<[EdgeDescriptor]>?
+            var projected: Replay<EdgeDescriptor>?
 
             public mutating func next() -> EdgeDescriptor? {
-                if projected != nil { return projected?.next() }
-                while let edge = baseIterator?.next() {
+                while let edge = projected?.next() ?? baseIterator?.next() {
                     if predicate(edge) { return edge }
                 }
                 return nil
@@ -159,6 +160,9 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
         if let paired = self as? any FilteredIncidences, let edges = paired.projectedEdges() as? [EdgeDescriptor] {
             return Edges(projected: edges)
         }
+        if let retained = inputs?.edges {
+            return Edges(projected: retained, predicate: { visibleEndpoints(of: $0) != nil })
+        }
         return Edges(baseEdges: base.edges(), predicate: { visibleEndpoints(of: $0) != nil })
     }
 
@@ -168,13 +172,24 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
     }
 }
 
+// Mapping a stored edge to its forward incidence preserves repeatability.
+private protocol RepeatableEdges {}
+extension UndirectedGraphView.Edges: RepeatableEdges where Base.Edges: Collection {}
+
+extension PairedEdgeList {
+    fileprivate var canRepeatEdges: Bool {
+        Edges.self is any Collection.Type || Edges.self is any RepeatableEdges.Type
+    }
+}
+
 // A plain undirected view can check a pair directly, without hashing identities,
 // indexing vertices or building an array of the retained incidences.
 extension FilteredGraphView {
     private func pairCounts() -> (symmetric: Bool, edgeCount: Int)? {
         func count<G: PairedEdgeList>(_ graph: G) -> (Bool, Int)? {
             guard let keepVertex = includeVertex as? (G.VertexDescriptor) -> Bool,
-                let keepEdge = includeEdge as? (G.EdgeDescriptor) -> Bool
+                let keepEdge = includeEdge as? (G.EdgeDescriptor) -> Bool,
+                graph.canRepeatEdges
             else { return nil }
 
             var pairs = 0
@@ -318,8 +333,10 @@ extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedInc
     }
 
     fileprivate func oppositeLookup() -> (VertexDescriptor, EdgeIdentity) -> [EdgeDescriptor] {
+        retainRows()
         let rows = base.vertexMap { vertex in
-            Dictionary(grouping: base.outgoingEdges(of: vertex), by: base.edgeIdentity)
+            if let row = inputs?.row { return Dictionary(grouping: row(vertex), by: base.edgeIdentity) }
+            return Dictionary(grouping: base.outgoingEdges(of: vertex), by: base.edgeIdentity)
         }.memoized()
         return { vertex, identity in rows[vertex][identity] ?? [] }
     }
@@ -346,6 +363,30 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
 
     /// Visit both ends even if the edge list only gives us one representative.
     private func visitIncidences(_ visit: (EdgeDescriptor) -> Void) -> Bool {
+        func edges<G: EdgeListGraph>(_ graph: G) -> [EdgeDescriptor]? {
+            if let retained = inputs?.edges { return retained }
+            let values = Array(graph.edges()) as? [EdgeDescriptor]
+            if !(G.Edges.self is any Collection.Type), !base.hasRunOut { inputs?.edges = values }
+            return values
+        }
+
+        // Count and traversal must use the same representatives. The opposite
+        // is known even on a graph that also offers a vertex listing.
+        func opposite<G: PairedEdgeList>(_ graph: G) -> ((EdgeDescriptor) -> EdgeDescriptor)? {
+            graph.opposite(of:) as? (EdgeDescriptor) -> EdgeDescriptor
+        }
+        if let paired = base as? any PairedEdgeList, !paired.canRepeatEdges,
+            let reverse = opposite(paired), let listed = edges(paired)
+        {
+            for edge in listed {
+                guard !base.hasRunOut else { return false }
+                if visibleEndpoints(of: edge) != nil { visit(edge) }
+                let other = reverse(edge)
+                if visibleEndpoints(of: other) != nil { visit(other) }
+            }
+            return true
+        }
+
         func vertices<G: VertexListGraph>(_ graph: G) -> [VertexDescriptor]? {
             if let retained = inputs?.vertices { return retained }
             let values = Array(graph.vertices()) as? [VertexDescriptor]
@@ -361,7 +402,6 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
             return true
         }
 
-        func edges<G: EdgeListGraph>(_ graph: G) -> [EdgeDescriptor]? { Array(graph.edges()) as? [EdgeDescriptor] }
         guard let list = base as? any EdgeListGraph, let edges = edges(list) else { return false }
         let paired = base.exposesBothIncidences
         typealias Lookup = (VertexDescriptor, EdgeIdentity) -> [EdgeDescriptor]
