@@ -35,10 +35,28 @@ def fixture(index, simple):
     return graph, request
 
 
+def partition(groups):
+    return sorted(sorted(group) for group in groups)
+
+
+def streamed_components(trace):
+    if trace["rereads"]:
+        raise ValueError(f"reopened a single-pass sequence: {trace['rereads']}")
+    groups = trace["stream"]["groups"]
+    if trace["eventCounts"] != list(range(len(groups) + 1)):
+        raise ValueError("expected one completion per request")
+    expected = partition(groups)
+    for name in ("tarjan", "kosaraju", "stream"):
+        run = trace[name]
+        if run["events"] != run["groups"] or partition(run["groups"]) != expected:
+            raise ValueError(f"{name} components or completion events disagree with stream")
+    return expected
+
+
 def forest_summary(graph):
     # A spanning forest has the original components and exactly V - C edges.
     # Compare weight, not the particular minimum chosen among tied edges.
-    return dict(components=sorted(sorted(c) for c in nx.connected_components(graph)),
+    return dict(components=partition(nx.connected_components(graph)),
                 edges=graph.number_of_edges(), weight=graph.size(weight="weight"))
 
 
@@ -96,6 +114,12 @@ def cases(atlas):
         directed, request = fixture(index, simple)
         # Each stored arc is one undirected edge, even when it has a reciprocal.
         undirected = directed.to_undirected()
+        weak = partition(nx.weakly_connected_components(directed))
+        strong = partition(nx.strongly_connected_components(directed))
+        for strategy in ("dfs", "unionFind", "weakLabels"):
+            yield "components/" + strategy, index, request, weak
+        for strategy in ("tarjan", "kosaraju", "strongSinglePass"):
+            yield "components/" + strategy, index, request, strong
         yield "euler/singlePass", index, request, eulerian(directed)
         trails = eulerian(undirected)
         yield "euler/undirected", index, request, trails
@@ -132,6 +156,10 @@ def selected_links(result, request):
 
 
 def normalize(operation, result, request):
+    if operation == "components/strongSinglePass":
+        return streamed_components(result)
+    if operation.startswith("components/"):
+        return partition(result)
     if operation.startswith("flow/"):
         return check_flow(result, request)
     if operation in ("distance/bellmanFord", "distance/spfa"):

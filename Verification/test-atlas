@@ -153,6 +153,21 @@ class NetworkComparison(unittest.TestCase):
             with self.assertRaises(ValueError):
                 normalize("planarity/embedding", dict(witness, **bad), request)
 
+    def test_components_distinguish_mutual_and_weak_reachability(self):
+        queries = {op: answer for op, _, _, answer in cases([(0, nx.path_graph(2))])}
+        self.assertEqual(queries["components/weakLabels"], [[0, 1]])
+        self.assertEqual(queries["components/tarjan"], [[0], [1]])
+        self.assertEqual(normalize("components/kosaraju", [[1], [0]], {}), [[0], [1]])
+
+    def test_streamed_components_have_one_event_per_request_and_no_rereads(self):
+        run = dict(events=[[1], [0]], groups=[[1], [0]])
+        result = dict(tarjan=run, kosaraju=run, stream=run, rereads=[], eventCounts=[0, 1, 2])
+        operation = "components/strongSinglePass"
+        self.assertEqual(normalize(operation, result, {}), [[0], [1]])
+        for bad in (dict(rereads=["vertices"]), dict(eventCounts=[1, 2, 2]),
+                    dict(kosaraju=dict(run, events=[])), dict(stream=dict(events=[[0, 1]], groups=[[0, 1]]))):
+            with self.assertRaises(ValueError):
+                normalize(operation, dict(result, **bad), {})
 
 
 if __name__ == "__main__":
