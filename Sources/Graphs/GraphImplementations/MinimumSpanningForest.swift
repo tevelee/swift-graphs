@@ -112,7 +112,9 @@ where Base.VertexDescriptor: Hashable {
             guard let source = graph.source(of: edge), !cancellation.hasRunOut,
                 let destination = graph.destination(of: edge)
             else { continue }
-            incidences[Pair(source, destination)] = edge
+            // A forest selects at most one link between two vertices. A reverse
+            // row scan can find several indistinguishable copies of that link.
+            guard incidences.updateValue(edge, forKey: Pair(source, destination)) == nil else { continue }
             rows[source]?.outgoing.append(edge)
             rows[destination]?.incoming.append(edge)
         }
