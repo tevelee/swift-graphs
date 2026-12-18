@@ -2,6 +2,12 @@
     // Louvain needs the original vertex order for the partition even when the
     // move order is different. MemoizedGraph caches rows but forwards vertices().
     private struct ListedRows<Base: BidirectionalGraph>: BidirectionalGraph, VertexListGraph {
+        typealias VertexDescriptor = Base.VertexDescriptor
+        typealias EdgeDescriptor = Base.EdgeDescriptor
+        typealias IncomingEdges = Base.IncomingEdges
+        typealias OutgoingEdges = Base.OutgoingEdges
+        typealias Vertices = [VertexDescriptor]
+
         let base: Base
         let listing: [Base.VertexDescriptor]
 

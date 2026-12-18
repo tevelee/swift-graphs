@@ -26,7 +26,9 @@
         public func ordered(using strategy: some VertexOrderingAlgorithm<Graph>) -> Self where Graph: BidirectionalGraph {
             // Open the strategy before casting the bound method for older runtimes.
             func prepare<Order: IncidenceOrdering>(_ order: Order) -> LouvainCommunityDetection<Graph>.Ordering? {
-                order.communityOrder as? LouvainCommunityDetection<Graph>.Ordering
+                // Swift 6.0 and 6.1 diagnose the direct tuple-returning cast as unrelated.
+                let method: Any = order.communityOrder
+                return method as? LouvainCommunityDetection<Graph>.Ordering
             }
             var copy = self
             if let ordering = strategy as? any IncidenceOrdering, let prepareOrder = prepare(ordering) {
