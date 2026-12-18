@@ -249,6 +249,8 @@ For operations with compatible strategies, the reporter runs alternatives on the
 | Isomorphism, planarity and drawing | Bijection preserving directed multiplicities, independent planarity decision, rotation-system validation, Kuratowski subdivision, vertex/edge intersection tests |
 | Random graph generation | Seeded model-specific checks on vertex counts, legal endpoints, density extremes, attachment counts and ring rewiring |
 
+The `eigenvector/incoming`, `eigenvector/weighted` and `eigenvector/reversed` cases supply single-pass incidence rows. The checker adds parallel strengths in a dense matrix and compares all four iteration snapshots and the returned scores. Empty and single-vertex graphs skip iteration.
+
 Informed search cases store the heuristic table in the replay record. The generator uses distances to the goal to bound the estimates and also generates competing routes that can require reopening an expanded vertex. The verifier checks the returned route against an independent source-to-destination calculation. Multiple-goal queries accept any goal tied for the cheapest reachable cost. Grid queries store the grid width, cell IDs and permitted directed passages, so failures replay with the same geometry.
 
 These are bounded checks of the listed operations. Exact algorithms must attain the optimum. Heuristics are checked against the guarantees they actually make. Each family can extend its generators and reference checks independently.

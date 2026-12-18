@@ -41,6 +41,7 @@ func checkAnalysis(_ g: Input, _ family: String, _ strategy: String, _ output: J
             }
             try require(approximately(r.modularity, q), "reported modularity differs from the partition", q, r.modularity, ["partition": json(r.groups)])
         case "ordering": try checkOrdering(g, strategy, output.decode([Int].self))
+        case "eigenvector": try checkEigenvector(g, strategy, output.decode([[Double]].self))
         case "centrality": try checkCentrality(g, strategy, output.decode([Double].self))
         case "euler", "hamilton":
             let closed = strategy == "cycle"
