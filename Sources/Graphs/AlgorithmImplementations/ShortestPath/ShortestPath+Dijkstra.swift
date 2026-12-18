@@ -135,6 +135,7 @@
                     from: entry.vertex,
                     in: graph,
                     distances: &distances,
+                    cancellation: cancellation,
                     examining: { observation?.receive(.edgeExamined($0)) },
                     candidate: { edge, next in
                         configuration.candidate(from: entry.vertex, at: .finite(entry.distance), via: edge, to: next, in: graph)
@@ -145,6 +146,7 @@
                     },
                     unchanged: { edge, _, _ in observation?.receive(.edgeNotRelaxed(edge)) }
                 )
+                if cancellation.hasRunOut { break }
                 observation?.receive(.vertexFinished(entry.vertex))
             }
 

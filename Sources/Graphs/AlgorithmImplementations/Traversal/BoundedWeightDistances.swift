@@ -67,7 +67,7 @@
             storingIn distances: inout Map,
             observation: AlgorithmObservation<Event>?
         ) -> Bool {
-            var frontier = BoundedFrontier<Graph.VertexDescriptor>(maximum: maximumEdgeWeight, useDeque: useDeque)
+            var frontier = BoundedFrontier<Graph.VertexDescriptor>(maximum: maximumEdgeWeight, useDeque: useDeque, cancellation: GraphCancellation(Graph.self))
             distances[source] = 0
             frontier.insert(source, at: 0)
             while frontier.advance(
@@ -77,7 +77,7 @@
                 observation: observation,
                 predecessor: { _, _, _ in }
             ) != nil {}
-            return frontier.finish(in: &distances, cancellation: GraphCancellation(Graph.self))
+            return frontier.finish(in: &distances, cancellation: frontier.cancellation)
         }
     }
 
