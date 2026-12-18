@@ -18,6 +18,64 @@
             }
         }
 
+        private struct Fan: IncidenceGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            let targets: Int
+            func source(of edge: Int) -> Int? { 0 }
+            func destination(of edge: Int) -> Int? { 1 + edge % targets }
+            func outgoingEdges(of vertex: Int) -> Range<Int> {
+                0 ..< (vertex == 0 ? 256 : 0)
+            }
+        }
+
+        @Test(arguments: [2, 3])
+        func noReadsAfterSettlingTheLastLiveLabel(budget: Int) {
+            var distances = Distances()
+            var visits: [Int] = []
+            let complete = Fan(targets: 1).shortestDistances(
+                from: 0,
+                storingIn: &distances,
+                using: .dijkstra(weight: .edge { UInt(256 - $0) })
+                    .stoppingAfterExpanding(budget)
+                    .observing(.vertexExamined) { visits.append($0) }
+            )
+            #expect(complete)
+            #expect(visits == [0, 1])
+            #expect(distances.values == [0: 0, 1: 1])
+            // One comparison per offer and at most one to validate the final label.
+            #expect(distances.reads.count <= 257)
+        }
+
+        @Test func rollbackOfDistinctDestinationsNeedsNoValidationReads() {
+            var distances = Distances()
+            let complete = Fan(targets: 256).shortestDistances(
+                from: 0,
+                storingIn: &distances,
+                using: .dijkstra(weight: .edge { UInt(256 - $0) }).stoppingAfterExpanding(1)
+            )
+            #expect(!complete)
+            #expect(distances.values == [0: 0])
+            #expect(distances.reads.count <= 256)
+        }
+
+        @Test func rollbackSkipsSupersededOffersForSettledVertices() {
+            for budget in 1 ... 17 {
+                var distances = Distances()
+                let complete = Fan(targets: 16).shortestDistances(
+                    from: 0,
+                    storingIn: &distances,
+                    using: .dijkstra(weight: .edge { UInt(256 - $0) }).stoppingAfterExpanding(budget)
+                )
+                var settled: [Int: UInt] = [0: 0]
+                for distance in 1 ..< budget {
+                    settled[17 - distance] = UInt(distance)
+                }
+                #expect(complete == (budget == 17))
+                #expect(distances.values == settled)
+            }
+        }
+
         @Test func cancellationWhileCheckingAPoppedLabelClearsIt() async {
             struct ParallelRoads: IncidenceGraph {
                 typealias VertexDescriptor = Int

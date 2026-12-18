@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import HeapModule
+
     /// Entries are extracted in nondecreasing distance order. A cheaper offer leaves a stale entry.
     @usableFromInline
     protocol DistanceFrontier {
@@ -87,6 +89,24 @@
             @inlinable static func == (lhs: Self, rhs: Self) -> Bool { lhs.distance == rhs.distance }
         }
         @usableFromInline var queue = PriorityQueue<Entry>()
+        @inlinable var count: Int { queue.heap.count }
+
+        /// A stopped search needs to discard current offers only. Scanning the
+        /// heap in storage order avoids sorting labels that will never settle.
+        @inlinable
+        func discardPending<Map: MutablePropertyMap<Vertex, Distance?>>(
+            in distances: inout Map,
+            staleEntries: Int
+        ) {
+            var pending = count - staleEntries
+            for entry in queue.heap.unordered {
+                if staleEntries > 0, distances[entry.vertex] != entry.distance { continue }
+                distances[entry.vertex] = nil
+                pending -= 1
+                if pending == 0 { break }
+            }
+        }
+
         @inlinable init() {}
         @inlinable mutating func insert(_ vertex: Vertex, at distance: Distance) { queue.enqueue(Entry(vertex, distance)) }
         @inlinable mutating func pop() -> (vertex: Vertex, distance: Distance)? {
