@@ -27,6 +27,12 @@ BFS and Johnson strategies through generic client functions. It checks when
 multi-source visits start, which root owns each route, and whether an
 all-pairs table preserves distances and paths alongside per-source events.
 
+[Observed distances](Client/Sources/Client/ObservedDistances.swift) checks a
+client-defined conditional conformance for point queries and a generic helper
+that returns the base strategy’s distance type. The default build also names
+the observed BFS and Dijkstra distance types directly. Full compares the
+last anytime A* solution with the Dijkstra row.
+
 Each reviewed function ends with `print("Verified \(#function)")` after its assertions. A review counts only when that function finishes on **both** packages for every configuration named in the review. A Full-only call cannot cover the default build. CI reuses the Swift 6.3 client logs from the same workflow run. The report lists the functions that completed on both sides for each configuration.
 
 The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for default and all traits. Download the `release-api-comparison` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
