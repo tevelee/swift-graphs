@@ -66,7 +66,7 @@
         /// Resolution parameter (default: 1.0).
         @usableFromInline
         let resolution: Double
-        @usableFromInline typealias Ordering = (Graph, [Vertex]) -> (visits: [Vertex], rows: MemoizedGraph<Graph>?)
+        @usableFromInline typealias Ordering = (Graph, [Vertex]) -> (visits: [Vertex], rows: OrderingRows<Graph>?)
         @usableFromInline var order: Ordering?
         @usableFromInline var strength: CostDefinition<Graph, Double>?
 

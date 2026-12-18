@@ -34,6 +34,45 @@
             check(.reverseCuthillMcKee())
         }
 
+        @Test func splitOrientationsSurviveOrderingAndWeightedMoves() {
+            typealias View = FilteredGraphView<UndirectedGraphView<Input>>
+            func check(_ order: some VertexOrderingAlgorithm<View>) {
+                for mask in [1, 5, 21, 31, 63, 85, 255] {
+                    func run(_ input: Input) -> (communities: [[Int]], modularity: Double, weights: [Int]) {
+                        let graph = input.undirected().filterEdges { edge in
+                            mask & (1 << (2 * edge.base + (edge.flipped ? 1 : 0))) != 0
+                        }
+                        var weights: [Int] = []
+                        let result = graph.detectCommunities(
+                            using: .louvain().ordered(using: order).weighted(
+                                by: .init { edge, _ in
+                                    weights.append(2 * edge.base + (edge.flipped ? 1 : 0))
+                                    return 1
+                                }
+                            )
+                        )
+                        return (result.communities, result.modularity, weights)
+                    }
+                    let arcs = [(0, 1), (1, 2), (2, 0), (1, 1)]
+                    let reference = Input(arcs)
+                    reference.repeatable = true
+                    let expected = run(reference)
+                    let input = Input(arcs)
+                    let result = run(input)
+                    #expect(result.weights.sorted() == (0 ..< 8).filter { mask & (1 << $0) != 0 })
+                    #expect(result.weights == expected.weights)
+                    #expect(result.communities == expected.communities)
+                    #expect(result.modularity == expected.modularity)
+                    #expect(input.listings == 1)
+                    #expect(input.rows.sorted() == [0, 1, 2, 3])
+                    #expect(input.incomingRows.sorted() == [0, 1, 2, 3])
+                }
+            }
+            check(.largestDegreeFirst())
+            check(.smallestLastVertex())
+            check(.reverseCuthillMcKee())
+        }
+
         private struct Custom: VertexOrderingAlgorithm {
             let input: Input
 

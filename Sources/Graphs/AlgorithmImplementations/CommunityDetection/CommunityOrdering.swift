@@ -1,6 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     // Louvain needs the original vertex order for the partition even when the
-    // move order is different. MemoizedGraph caches rows but forwards vertices().
+    // move order is different. OrderingRows shares incidences but forwards vertices().
     private struct ListedRows<Base: BidirectionalGraph>: BidirectionalGraph, VertexListGraph {
         typealias VertexDescriptor = Base.VertexDescriptor
         typealias EdgeDescriptor = Base.EdgeDescriptor
@@ -28,11 +28,11 @@
     }
 
     extension IncidenceOrdering {
-        func communityOrder(_ graph: Graph, _ vertices: [Graph.VertexDescriptor]) -> (visits: [Graph.VertexDescriptor], rows: MemoizedGraph<Graph>?) {
+        func communityOrder(_ graph: Graph, _ vertices: [Graph.VertexDescriptor]) -> (visits: [Graph.VertexDescriptor], rows: OrderingRows<Graph>?) {
             if !readsIncidences || Graph.self is any StoredIncidences.Type {
                 return (orderRows(in: ListedRows(base: graph, listing: vertices), observation: nil), nil)
             }
-            let rows = graph.memoized()
+            let rows = OrderingRows(graph)
             return (orderRows(in: ListedRows(base: rows, listing: vertices), observation: nil), rows)
         }
     }

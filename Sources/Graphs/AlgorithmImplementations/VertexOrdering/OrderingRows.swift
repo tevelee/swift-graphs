@@ -2,14 +2,14 @@
     /// Retain the inputs shared by both orientations before an ordering reads
     /// either direction. A split filter may need a different subset of each.
     @usableFromInline
-    struct OrderingRows<Base: BidirectionalGraph & VertexListGraph>: BidirectionalGraph, VertexListGraph where Base.VertexDescriptor: Hashable {
+    struct OrderingRows<Base: IncidenceGraph & VertexListGraph>: BidirectionalGraph, VertexListGraph where Base.VertexDescriptor: Hashable {
         @usableFromInline typealias VertexDescriptor = Base.VertexDescriptor
         @usableFromInline typealias EdgeDescriptor = Base.EdgeDescriptor
         @usableFromInline let base: Base
         private let rows: SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
 
         @usableFromInline
-        init(_ base: Base) {
+        init(_ base: Base) where Base: BidirectionalGraph {
             self.base = base
             func capture<G: PairedIncidenceSource>(_ graph: G) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>? {
                 graph.sharedRows(cancellation: GraphCancellation(Base.self)) as? SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
