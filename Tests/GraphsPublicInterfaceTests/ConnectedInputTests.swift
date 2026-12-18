@@ -55,14 +55,21 @@ struct ConnectedInputTests {
         #expect(!Input(edges).isConnected(using: .traversing(using: RootOnly(), startingVertex: 0)))
     }
 
-    @Test func weakConnectivityMatchesAllThreeVertexCuts() {
+    @Test(arguments: [true, false])
+    func weakConnectivityMatchesAllThreeVertexCuts(filtered: Bool) {
         for mask in 0 ..< 512 {
             let edges = (0 ..< 9).compactMap { mask & (1 << $0) == 0 ? nil : ($0 / 3, $0 % 3) }
             // On three vertices every nontrivial cut isolates a singleton.
             let connected = (0 ..< 3).allSatisfy { v in edges.contains { ($0.0 == v) != ($0.1 == v) } }
             for dfs in [true, false] {
                 let graph = Input(edges)
-                let actual = dfs ? graph.isConnected(using: .dfs()) : graph.isConnected(using: .bfs())
+                let actual: Bool
+                if filtered {
+                    let view = graph.filterVertices { _ in true }
+                    actual = dfs ? view.isConnected(using: .dfs()) : view.isConnected(using: .bfs())
+                } else {
+                    actual = dfs ? graph.isConnected(using: .dfs()) : graph.isConnected(using: .bfs())
+                }
                 guard actual == connected, graph.listings == 1, graph.opened.sorted() == [0, 1, 2] else {
                     Issue.record("Edges \\(edges), DFS \\(dfs), expected \\(connected), got \\(actual), rows \\(graph.opened)")
                     return

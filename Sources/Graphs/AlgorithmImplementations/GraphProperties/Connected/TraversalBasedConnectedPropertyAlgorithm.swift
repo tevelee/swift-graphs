@@ -51,24 +51,29 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        let count = graph.vertexCount
-        guard count > 1 else { return true }
+        guard !graph.hasRunOut else { return false }
         if let root = startingVertex(graph) {
-            return reachedVertices(in: graph, from: root, observation: observation).count == count
+            let count = graph.vertexCount
+            guard !graph.hasRunOut else { return false }
+            return areIncidentVerticesConnected(in: graph, from: root, count: count, observation: observation)
         }
 
-        var roots = graph.vertices().makeIterator()
-        guard let start = roots.next() else { return !graph.hasRunOut }
+        // A filtered view can count by consuming its only vertex listing.
+        // Keep the first two vertices to recognize trivial graphs without opening any rows.
+        let listing = graph.vertices()
+        var roots = listing.makeIterator()
+        guard let start = roots.next(), let second = roots.next() else { return !graph.hasRunOut }
         let reached = reachedVertices(in: graph, from: start, observation: observation)
         guard !graph.hasRunOut else { return false }
-        if reached.count == count { return true }
-        guard !graph.isUndirected else { return false }
+        if let randomAccess = listing as? any RandomAccessCollection, reached.count == randomAccess.count { return true }
 
         // Every edge out of a fully explored region stays inside it. Only the
         // other rows can join it to a new vertex. A custom traversal can leave
         // even its first row unexpanded, so include all rows in that case.
-        let vertices = OrderedSet(JoinedSequences(CollectionOfOne(start), IteratorSequence(roots)))
-        guard !graph.hasRunOut, let first = reached.first, let anchor = vertices.firstIndex(of: first) else { return false }
+        let vertices = OrderedSet(JoinedSequences([start, second], IteratorSequence(roots)))
+        guard !graph.hasRunOut else { return false }
+        if reached.count == vertices.count { return true }
+        guard !graph.isUndirected, let first = reached.first, let anchor = vertices.firstIndex(of: first) else { return false }
         let cancellation = GraphCancellation(Graph.self)
         var forest = DisjointSetForest(count: vertices.count)
         for (index, vertex) in vertices.enumerated() {
