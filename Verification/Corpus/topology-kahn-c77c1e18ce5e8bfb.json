@@ -1,0 +1,66 @@
+{
+  "failure" : "repeated vertex listing",
+  "input" : {
+    "count" : 0,
+    "edges" : [
+
+    ],
+    "order" : [
+
+    ],
+    "parameter" : 0
+  },
+  "operation" : "topology/kahn",
+  "output" : {
+    "cyclic" : false,
+    "order" : [
+
+    ],
+    "reads" : {
+      "edges" : [
+
+      ],
+      "listings" : 3,
+      "rows" : [
+
+      ]
+    },
+    "schedule" : {
+      "batches" : [
+
+      ],
+      "cyclic" : false,
+      "order" : [
+
+      ],
+      "saved" : [
+
+      ],
+      "witness" : [
+
+      ]
+    },
+    "stream" : {
+      "batches" : [
+
+      ],
+      "cycles" : [
+
+      ],
+      "reads" : {
+        "edges" : [
+
+        ],
+        "listings" : 1,
+        "rows" : [
+
+        ]
+      }
+    },
+    "witness" : [
+
+    ]
+  },
+  "seed" : 731,
+  "version" : 1
+}
