@@ -121,6 +121,11 @@ extension ForestIndex: Sendable where Base: Sendable, Component: Sendable, Verte
 extension ForestIndex: TaskCancellableGraph where Base: TaskCancellableGraph {}
 
 extension ForestIndex: BinaryIncidenceGraph where Component: BinaryIncidenceGraph {
+    /// Reads both positions from the vertex's component in one query.
+    public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        tree(containing: vertex)?.binaryEdges(of: vertex) ?? (nil, nil)
+    }
+
     /// The left edge within the vertex's component.
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { tree(containing: vertex)?.leftEdge(of: vertex) }
 

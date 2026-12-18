@@ -147,6 +147,11 @@ extension CancellableGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
 }
 
 extension CancellableGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both original positions together.
+    @inlinable public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        base.binaryEdges(of: vertex)
+    }
+
     @inlinable
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
 
