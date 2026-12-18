@@ -17,6 +17,8 @@
                 return [0, 1, 2]
             }
 
+            // The default degree accessors count these rows. A cancellation
+            // while reading one direction must stop before opening the other.
             func outgoingEdges(of vertex: Int) -> [Int] {
                 record("outgoing")
                 return vertex == 0 ? [1, 2] : []
@@ -25,16 +27,6 @@
             func incomingEdges(of vertex: Int) -> [Int] {
                 record("incoming")
                 return vertex == 0 ? [] : [vertex]
-            }
-
-            func inDegree(of vertex: Int) -> Int {
-                record("inDegree")
-                return vertex == 0 ? 0 : 1
-            }
-
-            func outDegree(of vertex: Int) -> Int {
-                record("outDegree")
-                return vertex == 0 ? 2 : 0
             }
 
             func source(of edge: Int) -> Int? { 0 }
@@ -95,7 +87,7 @@
             }.value
         }
 
-        @Test(arguments: ["vertices", "inDegree", "outDegree", "examine", "remove", "update"])
+        @Test(arguments: ["vertices", "incoming", "outgoing", "examine", "remove", "update"])
         func smallestLastStopsWithoutPublishingAPrefix(stop: String) async {
             await Task {
                 let input = Input()
