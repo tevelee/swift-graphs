@@ -65,8 +65,10 @@ def witnesses(path, ids, tests):
             matches = [test for test in tests if re.fullmatch(pattern, test)]
             if len(matches) != 1:
                 raise ValueError(f"{path}: expected one test for {prop}, found {matches}")
-            if seed != "-" and len(base64.b64decode(seed, validate=True)) != 32:
-                raise ValueError(f"{path}: invalid Xoshiro seed for {fault}")
+            if seed != "-":
+                state = base64.b64decode(seed, validate=True)
+                if len(state) != 32 or not any(state):
+                    raise ValueError(f"{path}: invalid Xoshiro seed for {fault}")
             found[fault] = matches[0], None if seed == "-" else seed
     if missing := ids - found.keys():
         raise ValueError(f"{path}: missing witnesses for {sorted(missing)}")

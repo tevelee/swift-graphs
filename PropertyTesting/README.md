@@ -53,7 +53,7 @@ bidirectional Dijkstra returned a wrong route from 3 to 7
       }
 ```
 
-The replay command reruns the failing input and its shrinking without editing a test. `PROPERTY_SEED` also accepts PropertyBased's own `.fixedSeed("…")` hint pasted whole, so properties that still use plain `#expect` replay the same way. A replay that no longer fails records one extra issue, “A fixed seed was used, but no expectation failure occured”, which confirms a fix. The regression test compiles in `Tests/GraphsTests`, where the `weight` edge property is defined. It failed with the mutant in place and passed once the mutant was reverted.
+The replay command reruns the failing input and its shrinking without editing a test. `PROPERTY_SEED` also accepts PropertyBased's own `.fixedSeed("…")` hint pasted whole, so properties that still use plain `#expect` replay the same way. An empty or unset `PROPERTY_SEED` uses random inputs. A malformed seed or an all-zero state stops the property with an error. A replay that no longer fails records one extra issue, “A fixed seed was used, but no expectation failure occured”, which confirms a fix. The regression test compiles in `Tests/GraphsTests`, where the `weight` edge property is defined. It failed with the mutant in place and passed once the mutant was reverted.
 
 The seed comes from `Replay.probe`, which every `GraphGen` generator draws first. It reads the random state without consuming it, so the seeds of earlier runs still reproduce their inputs. A property whose second input is also a graph passes `recordsSeed: false` to that generator.
 

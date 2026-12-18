@@ -146,7 +146,8 @@ class PropertyWitnessTests(unittest.TestCase):
         for table, names in [(rows, []), (rows, tests + ["GraphsPropertyTests.check()"]),
                              (rows.splitlines()[0], tests), (rows + rows, tests),
                              (rows.replace("second", "unknown"), tests),
-                             (rows.replace(self.seed, "bad"), tests)]:
+                             (rows.replace(self.seed, "bad"), tests),
+                             (rows.replace(self.seed, "A" * 43 + "="), tests)]:
             with self.subTest(table=table, names=names), self.assertRaises(ValueError):
                 self.witnesses(table, names)
 
