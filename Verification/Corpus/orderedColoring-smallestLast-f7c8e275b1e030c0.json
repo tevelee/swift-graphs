@@ -1,0 +1,42 @@
+{
+  "failure" : "incorrect ordering reads",
+  "input" : {
+    "count" : 1,
+    "edges" : [
+
+    ],
+    "order" : [
+      0
+    ],
+    "parameter" : 0
+  },
+  "operation" : "orderedColoring/smallestLast",
+  "output" : {
+    "assigned" : [
+      0
+    ],
+    "colorReads" : [
+      1,
+      1,
+      1
+    ],
+    "colors" : [
+      0
+    ],
+    "count" : 1,
+    "examined" : [
+
+    ],
+    "order" : [
+      0
+    ],
+    "orderReads" : [
+      1,
+      2,
+      2
+    ],
+    "proper" : true
+  },
+  "seed" : 731,
+  "version" : 1
+}
