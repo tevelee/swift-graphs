@@ -118,15 +118,14 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 }
 
 extension ShortestPathUntilAlgorithm where Self: SingleSourceShortestPathAlgorithm {
-    /// Signed costs require comparing final labels before choosing a destination.
+    /// Compares final labels after a complete search. An unfinished row can omit a closer goal.
     public func shortestPath(
         from source: Graph.VertexDescriptor,
         until condition: @escaping (Graph.VertexDescriptor) -> Bool,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-        let row = shortestPaths(from: source, in: graph, observation: observation)
-        guard !graph.hasRunOut, let destination = row.closestVertex(where: condition) else { return nil }
-        return row.path(from: source, to: destination, in: graph)
+        guard let goal = closestGoal(from: source, until: condition, in: graph, observation: observation) else { return nil }
+        return goal.row.path(from: source, to: goal.vertex, in: graph)
     }
 }

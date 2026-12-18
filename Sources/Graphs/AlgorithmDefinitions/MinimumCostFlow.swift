@@ -49,8 +49,10 @@ public struct MinimumCostFlowResult<Vertex: Hashable, Edge: Hashable, Value: Add
 
     /// Whether the requested demand was fully satisfied.
     ///
-    /// Always `true` when no demand was specified (minimum cost maximum flow mode).
-    /// `false` when the demanded flow exceeds the maximum flow the network can carry.
+    /// A completed search with no demand returns `true`. When the network cannot carry
+    /// the requested amount, the result retains the achieved flow and returns `false`.
+    /// Inside `withTaskCancellation`, an interrupted successive shortest paths search
+    /// returns `false` with no edge assignments. The enclosing scope throws `CancellationError`.
     public let isFeasible: Bool
 
     /// Creates a new minimum cost flow result.

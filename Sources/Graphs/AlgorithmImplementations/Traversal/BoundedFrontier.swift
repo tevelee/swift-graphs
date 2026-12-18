@@ -4,13 +4,15 @@
     /// A circular buffer of distance buckets. Binary costs need only the two ends of a deque.
     @usableFromInline
     struct BoundedFrontier<Vertex>: DistanceFrontier {
+        @usableFromInline let cancellation: GraphCancellation
         @usableFromInline let maximum: Int
         @usableFromInline var buckets: [[Vertex]]
         @usableFromInline var binary = Deque<(Vertex, Int)>()
         @usableFromInline var pending = 0
         @usableFromInline var current = 0
 
-        @inlinable init(maximum: Int, useDeque: Bool) {
+        @inlinable init(maximum: Int, useDeque: Bool, cancellation: GraphCancellation) {
+            self.cancellation = cancellation
             precondition(maximum >= 0 && maximum < Int.max)
             self.maximum = maximum
             buckets = useDeque ? [] : Array(repeating: [], count: maximum + 1)
@@ -52,15 +54,26 @@
             tied: (Vertex, Vertex, G.EdgeDescriptor) -> Void = { _, _, _ in },
             predecessor: (Vertex, Vertex, G.EdgeDescriptor) -> Void
         ) -> (vertex: Vertex, distance: Int)? where G.VertexDescriptor == Vertex {
-            while !graph.hasRunOut, let entry = next(in: distances) {
+            while !cancellation.hasRunOut, let entry = next(in: distances) {
+                guard !cancellation.hasRunOut else {
+                    // A map read cancelled before settlement. The popped entry
+                    // is no longer in the queue for finish to discard.
+                    distances[entry.vertex] = nil
+                    return nil
+                }
                 if let maximumDistance, entry.distance > maximumDistance { return nil }
-                if !expandingGoal && isGoal(entry.vertex) { return entry }
+                if !expandingGoal {
+                    let matched = isGoal(entry.vertex)
+                    guard !cancellation.hasRunOut else { return nil }
+                    if matched { return entry }
+                }
                 observation?.receive(.vertexExamined(entry.vertex))
                 let limit = maximum
                 relax(
                     from: entry.vertex,
                     in: graph,
                     distances: &distances,
+                    cancellation: cancellation,
                     candidate: { edge, _ in
                         let cost = weight(edge)
                         precondition((0 ... limit).contains(cost))
@@ -72,7 +85,8 @@
                     },
                     unchanged: { edge, next, equal in if equal { tied(entry.vertex, next, edge) } }
                 )
-                if expandingGoal && isGoal(entry.vertex) { return entry }
+                guard !cancellation.hasRunOut else { return nil }
+                if expandingGoal && isGoal(entry.vertex) { return cancellation.hasRunOut ? nil : entry }
             }
             return nil
         }

@@ -54,29 +54,40 @@
     /// small multigraphs can have more shortest paths than a finite Double can represent.
     @usableFromInline
     struct ShortestPathCount {
-        private var significand: Double
+        private var coefficient: Double
         private var exponent = 0
 
         @usableFromInline
         init(_ value: Double) {
-            significand = value
+            coefficient = value
         }
 
         @usableFromInline
         mutating func add(_ other: Self) {
             let scale = max(exponent, other.exponent)
             let sum = scaled(to: scale) + other.scaled(to: scale)
-            significand = sum.significand
+            // At or below this limit even a single path's share is normal and
+            // the next sum of two unscaled counts cannot overflow.
+            if scale == 0 && sum <= 1 / Double.leastNormalMagnitude {
+                coefficient = sum
+                return
+            }
+            coefficient = sum.significand
             exponent = scale + sum.exponent
         }
 
         @usableFromInline
         func fraction(of total: Self) -> Double {
-            Double(sign: .plus, exponent: exponent - total.exponent, significand: significand / total.significand)
+            if exponent == total.exponent { return coefficient / total.coefficient }
+            guard coefficient != 0 else { return 0 }
+            // Normalize an unscaled numerator before division so that
+            // subnormal fractions round consistently across common factors.
+            let shift = exponent + coefficient.exponent - total.exponent
+            return Double(sign: .plus, exponent: shift, significand: coefficient.significand / total.coefficient)
         }
 
         private func scaled(to scale: Int) -> Double {
-            exponent == scale ? significand : Double(sign: .plus, exponent: exponent - scale, significand: significand)
+            exponent == scale ? coefficient : Double(sign: .plus, exponent: exponent - scale, significand: coefficient)
         }
     }
 
@@ -94,10 +105,7 @@
         public enum EventCases {
             /// Selects examined source vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexExamined(let vertex) = $0 else { return nil }
-                    return vertex
-                }
+                .vertexExamined
             }
 
             /// Selects newly found shortest paths.
@@ -128,7 +136,10 @@
         public func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             let vertices = Array(graph.vertices())
+            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             let count = vertices.count
             var scores = Array(repeating: 0.0, count: count)
             guard count > 2 else { return CentralityResult(values: Dictionary(uniqueKeysWithValues: zip(vertices, scores))) }
@@ -138,7 +149,7 @@
             var predecessors = Array(repeating: [Int](), count: count)
             var dependencies = IndexedPropertyMap<Int, Double>(count: count, repeating: 0)
             for (i, source) in vertices.enumerated() {
-                if graph.hasRunOut { break }
+                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 observation?.receive(.vertexExamined(source))
                 pathCounts[i] = ShortestPathCount(1)
                 search.run(
@@ -152,13 +163,16 @@
                         predecessors[to].append(from)
                     }
                 )
+                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 accumulateDependencies(
+                    cancellation: cancellation,
                     order: search.order,
                     predecessors: { predecessors[$0] },
                     pathCounts: { pathCounts[$0] },
                     dependencies: &dependencies,
                     addScore: { scores[$0] += $1 }
                 )
+                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 // Only clear reached vertices. The source receives dependencies but never contributes a score.
                 dependencies[i] = 0
                 pathCounts[i] = ShortestPathCount(0)
@@ -174,6 +188,7 @@
 
     @inlinable
     func accumulateDependencies<Vertex>(
+        cancellation: GraphCancellation,
         order: [Vertex],
         predecessors: (Vertex) -> [Vertex],
         pathCounts: (Vertex) -> ShortestPathCount,
@@ -181,9 +196,11 @@
         addScore: (Vertex, Double) -> Void
     ) {
         for v in order.reversed() {
+            if cancellation.hasRunOut { return }
             let pathCount = pathCounts(v)
             let delta = 1.0 + dependencies[v]
             for pred in predecessors(v) {
+                if cancellation.hasRunOut { return }
                 dependencies[pred] += pathCounts(pred).fraction(of: pathCount) * delta
             }
             addScore(v, dependencies[v])

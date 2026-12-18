@@ -1,0 +1,43 @@
+{
+  "failure" : "incorrect Dirac condition",
+  "input" : {
+    "count" : 3,
+    "edges" : [
+
+    ],
+    "order" : [
+      0,
+      1,
+      2
+    ],
+    "parameter" : 0
+  },
+  "operation" : "hamilton/singlePass",
+  "output" : {
+    "backtracking" : {
+
+    },
+    "dirac" : true,
+    "hasCycle" : true,
+    "hasPath" : true,
+    "heuristic" : {
+
+    },
+    "heuristicCycle" : true,
+    "heuristicPath" : true,
+    "ordered" : {
+
+    },
+    "ore" : true,
+    "rereads" : [
+      "Dirac vertices",
+      "Ore vertices",
+      "path vertices",
+      "cycle vertices",
+      "heuristic path decision vertices",
+      "heuristic cycle decision vertices"
+    ]
+  },
+  "seed" : 72601,
+  "version" : 1
+}

@@ -123,7 +123,7 @@
             while paths.result.count < k {
                 guard nextPath(from: source, to: destination, in: graph, ranking: &paths, observation: observation) != nil else { break }
             }
-            return paths.result
+            return paths.cancellation.hasRunOut ? [] : paths.result
         }
     }
 
@@ -170,10 +170,9 @@
         ) -> Path<Vertex, Edge>? {
             guard !ranking.cancellation.hasRunOut, source != destination else { return nil }
             guard let previous = ranking.result.last else {
-                guard let first = graph.shortestPath(from: source, to: destination, using: .dijkstra(weight: weight)) else { return nil }
+                guard let first = shortestPath(from: source, to: destination, in: graph, observation: observation) else { return nil }
                 ranking.result.append(first)
                 ranking.seen.insert(first.edges)
-                observation?.receive(.pathFound(first))
                 return first
             }
             var matchingPrefix = ranking.result
@@ -199,7 +198,9 @@
                     initialDistance: rootCost
                 )
                 if let match = IteratorSequence(iterator).first(where: { $0.currentVertex == destination }) {
+                    guard !ranking.cancellation.hasRunOut else { return nil }
                     let steps = graph.predecessorPath(to: destination, predecessor: match.predecessorEdge(of:)) { (vertex: $0, edge: $1) }
+                    guard !ranking.cancellation.hasRunOut else { return nil }
                     let path = Path(from: source, following: steps, after: (previous, index))
                     if ranking.seen.insert(path.edges).inserted {
                         let cost = match.distance(to: destination)
@@ -208,6 +209,9 @@
                     }
                 }
 
+                // Only the next spur needs a longer prefix.
+                guard !ranking.cancellation.hasRunOut else { return nil }
+                if index + 1 == previous.edges.count { break }
                 let rootEdge = previous.edges[index]
                 rootVertices.insert(spur)
                 rootCost += weight.costToExplore(rootEdge, graph).distance
@@ -215,13 +219,28 @@
             }
 
             guard !ranking.cancellation.hasRunOut, let next = ranking.candidates.dequeue() else { return nil }
-            ranking.result.append(next.path)
             observation?.receive(.pathSelected(.init(path: next.path, cost: next.cost)))
+            guard !ranking.cancellation.hasRunOut else { return nil }
+            ranking.result.append(next.path)
             return next.path
         }
     }
 
-    extension Yen: KShortestPathsAlgorithm, ShortestPathAlgorithm, AlgorithmObserving {}
+    extension Yen: KShortestPathsAlgorithm, ShortestPathAlgorithm, AlgorithmObserving {
+        /// Finds the initial route without ranking alternatives. From a vertex to
+        /// itself this returns the single vertex and no edges.
+        @inlinable
+        public func shortestPath(
+            from source: Vertex,
+            to destination: Vertex,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> Path<Vertex, Edge>? {
+            guard let first = graph.shortestPath(from: source, to: destination, using: .dijkstra(weight: weight)), !graph.hasRunOut else { return nil }
+            observation?.receive(.pathFound(first))
+            return graph.hasRunOut ? nil : first
+        }
+    }
 
     extension Yen.PriorityItem: Equatable {
         @inlinable

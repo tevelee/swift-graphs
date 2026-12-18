@@ -287,6 +287,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             init(_ limit: UInt) { self.limit = limit }
         }
 
+        @usableFromInline let cancellation = GraphCancellation(Graph.self)
         @usableFromInline var nextInorderEdge: ((inout DFSFrame, Bool) -> Edge?)?
         @usableFromInline var depthBound: DepthBound?
         @usableFromInline let graph: Graph
@@ -312,7 +313,8 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         }
 
         @inlinable
-        mutating func discover(_ vertex: Vertex, via edge: Edge?) -> Step {
+        mutating func discover(_ vertex: Vertex, via edge: Edge?) -> Step? {
+            guard !cancellation.hasRunOut else { return nil }
             // A shorter route spends another visit even though the vertex is already in visits.
             _ = budget.take()
             time += 1
@@ -323,7 +325,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             visits[vertex] = .active
             depthBound?.depths[vertex] = depth
             observation?.receive(.vertexDiscovered(vertex))
+            guard !cancellation.hasRunOut else { return nil }
             observation?.receive(.vertexExamined(vertex))
+            guard !cancellation.hasRunOut else { return nil }
             return .discovered(vertex, via: edge, depth: depth)
         }
 
@@ -333,10 +337,41 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             stack[stack.count - 1].isFirstVisit = false
         }
 
+        /// Observed rows are examined in a batch. Classification waits until
+        /// the parent resumes, when the child's true color is known.
+        @inlinable
+        mutating func nextEdge(at index: Int) -> Edge? {
+            let exhausted = budget.remaining == 0
+            if let nextInorderEdge { return nextInorderEdge(&stack[index], exhausted) }
+            guard !exhausted else { return nil }
+            if stack[index].isFirstVisit {
+                stack[index].isFirstVisit = false
+                let outgoing = graph.outgoingEdges(of: stack[index].vertex)
+                guard !cancellation.hasRunOut else { return nil }
+                if let observation {
+                    var examined: [Edge] = []
+                    examined.reserveCapacity(outgoing.underestimatedCount)
+                    for edge in outgoing {
+                        guard !cancellation.hasRunOut else { return nil }
+                        observation.receive(.edgeExamined(edge))
+                        guard !cancellation.hasRunOut else { return nil }
+                        examined.append(edge)
+                    }
+                    stack[index].examinedEdges = examined.makeIterator()
+                } else {
+                    stack[index].edges = outgoing.makeIterator()
+                }
+            }
+            return observation == nil ? stack[index].edges?.next() : stack[index].examinedEdges?.next()
+        }
+
         @inlinable
         mutating func advance(
             onBackEdge: (Vertex, [DFSFrame]) -> Void = { _, _ in },
+            // A cross edge leads to a completed subtree. Pass the target discovery time.
+            onCrossEdge: (UInt) -> Void = { _ in },
             until stop: (Edge) -> Bool = { _ in false },
+            untilBackEdge: (Vertex, Edge) -> Bool = { _, _ in false },
             allowing: (Vertex, Vertex, Edge) -> Bool
         ) -> Step? {
             if let root = pendingRoot {
@@ -345,63 +380,47 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                 return discover(root, via: nil)
             }
 
-            while let index = stack.indices.last {
+            while !cancellation.hasRunOut, let index = stack.indices.last {
                 let vertex = stack[index].vertex
-                let exhausted = budget.remaining == 0
-                let nextEdge: Edge?
-                if let nextInorderEdge {
-                    nextEdge = nextInorderEdge(&stack[index], exhausted)
-                } else {
-                    if !exhausted && stack[index].isFirstVisit {
-                        stack[index].isFirstVisit = false
-                        let outgoing = graph.outgoingEdges(of: vertex)
-                        if let observation {
-                            // Edge examination is published in adjacency batches. Classification
-                            // waits until a parent resumes, when the child's true color is known.
-                            var examined: [Edge] = []
-                            examined.reserveCapacity(outgoing.underestimatedCount)
-                            for edge in outgoing {
-                                observation.receive(.edgeExamined(edge))
-                                examined.append(edge)
-                            }
-                            stack[index].examinedEdges = examined.makeIterator()
-                        } else {
-                            stack[index].edges = outgoing.makeIterator()
-                        }
-                    }
-
-                    nextEdge = exhausted ? nil : (observation == nil ? stack[index].edges?.next() : stack[index].examinedEdges?.next())
-                }
+                let nextEdge = nextEdge(at: index)
+                // Cancellation can also make an unfinished iterator return nil.
+                guard !cancellation.hasRunOut else { return nil }
                 guard let edge = nextEdge else {
                     time += 1
                     visits[vertex] = .finished(discoveryTime: stack.removeLast().discoveryTime)
                     observation?.receive(.vertexFinished(vertex))
-                    return .finished(vertex)
+                    return cancellation.hasRunOut ? nil : .finished(vertex)
                 }
                 // Internal consumers may stop at an incidence before descending or
                 // resuming the parent. Event observers still see adjacency batches.
-                if stop(edge) { return nil }
+                if stop(edge) || cancellation.hasRunOut { return nil }
                 guard let destination = graph.destination(of: edge) else { continue }
+                guard !cancellation.hasRunOut else { return nil }
                 switch visits[destination] {
                     case nil:
                         if let limit = depthBound?.limit, UInt(stack.count) > limit {
                             depthBound?.encounteredCutoff = true
                             continue
                         }
-                        guard allowing(vertex, destination, edge) else { continue }
+                        guard allowing(vertex, destination, edge), !cancellation.hasRunOut else { continue }
                         observation?.receive(.treeEdgeTraversed(edge))
                         return discover(destination, via: edge)
                     case .active:
+                        if untilBackEdge(destination, edge) { return nil }
                         onBackEdge(destination, stack)
+                        guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.backEdgeTraversed(edge))
                     case .finished(let discoveryTime):
                         if let previousDepth = depthBound?.depths[destination], UInt(stack.count) < previousDepth {
-                            guard allowing(vertex, destination, edge) else { continue }
+                            guard allowing(vertex, destination, edge), !cancellation.hasRunOut else { continue }
                             observation?.receive(.treeEdgeTraversed(edge))
                             return discover(destination, via: edge)
                         }
-                        if let observation {
-                            observation.receive(stack[index].discoveryTime < discoveryTime ? .forwardEdgeTraversed(edge) : .crossEdgeTraversed(edge))
+                        if stack[index].discoveryTime < discoveryTime {
+                            observation?.receive(.forwardEdgeTraversed(edge))
+                        } else {
+                            onCrossEdge(discoveryTime)
+                            observation?.receive(.crossEdgeTraversed(edge))
                         }
                 }
             }
@@ -493,16 +512,19 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         observation: AlgorithmObservation<DepthFirstSearch<Self>.Event>?,
         onBackEdge: (VertexDescriptor, [DepthFirstSearch<Self>.DFSFrame]) -> Void = { _, _ in }
     ) -> [VertexDescriptor] {
+        var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: observation)
+        guard !forest.cancellation.hasRunOut else { return [] }
         let roots = vertices()
         var order: [VertexDescriptor] = []
         order.reserveCapacity(roots.underestimatedCount)
-        var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: observation)
-        for root in roots where forest.startTree(at: root) {
+        for root in roots {
+            guard !forest.cancellation.hasRunOut else { return [] }
+            guard forest.startTree(at: root) else { continue }
             while let step = forest.advance(onBackEdge: onBackEdge, allowing: { _, _, _ in true }) {
                 if case .finished(let vertex) = step { order.append(vertex) }
             }
         }
-        return order
+        return forest.cancellation.hasRunOut ? [] : order
     }
 }
 

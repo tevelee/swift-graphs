@@ -1,28 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension ShortestDistanceAlgorithm {
-        /// Searches for the closest goal using nonnegative edge costs.
-        @_disfavoredOverload
-        @inlinable
-        public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
-        where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
-            .init(weight: weight)
-        }
-    }
-
-    extension ShortestPathAlgorithm {
-        /// Creates a Dijkstra shortest path algorithm.
-        ///
-        /// - Parameter weight: The cost definition for edge weights.
-        /// - Returns: A Dijkstra shortest path algorithm instance.
-        @_disfavoredOverload
-        @inlinable
-        public static func dijkstra<Graph: IncidenceGraph, EdgeWeight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
-            .init(weight: weight)
-        }
-    }
-
     extension DijkstraSearch: ShortestPathAlgorithm, ShortestPathUntilAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Finds the shortest path from source until a condition is met using Dijkstra's algorithm.
         ///
@@ -79,17 +55,6 @@
         }
     }
 
-    extension SingleSourceShortestPathAlgorithm {
-        /// Saves Dijkstra's distances and predecessor edges for repeated path queries from one source.
-        @_disfavoredOverload
-        @inlinable
-        public static func dijkstra<Graph: IncidenceGraph & VertexListGraph, EdgeWeight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, EdgeWeight>
-        ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
-            .init(weight: weight)
-        }
-    }
-
     extension DijkstraSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
         /// Saves a distance for every listed vertex and the incoming edge of each reachable vertex except the source.
         /// Unreachable vertices have infinite distance. For a sparse distance map use `shortestDistances(from:using:)`.
@@ -118,16 +83,6 @@
                 hasNegativeCycle: false,
                 isComplete: complete
             )
-        }
-    }
-
-    extension ShortestDistancesAlgorithm {
-        /// Computes distances for nonnegative edge weights using Dijkstra's algorithm.
-        @_disfavoredOverload
-        @inlinable
-        public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
-        where Self == DijkstraSearch<Graph, EdgeWeight> {
-            .init(weight: weight)
         }
     }
 
@@ -173,36 +128,49 @@
             var frontier = HeapFrontier<Graph.VertexDescriptor, Weight>()
             distances[source] = .zero
             frontier.insert(source, at: .zero)
-            while budget.remaining != 0, !cancellation.hasRunOut, let entry = frontier.next(in: distances) {
+            // Each strict improvement leaves one superseded entry in the heap.
+            // When there are none, the popped distance needs no map lookup.
+            var staleEntries = 0
+            while budget.remaining != 0, !cancellation.hasRunOut, let entry = frontier.pop() {
+                if staleEntries > 0 {
+                    // Count the entry just removed as well as those still queued.
+                    if frontier.count < staleEntries { return !cancellation.hasRunOut }
+                    if distances[entry.vertex] != entry.distance {
+                        staleEntries -= 1
+                        continue
+                    }
+                }
+                if cancellation.hasRunOut {
+                    // A map read can cancel after pop. The entry is still tentative,
+                    // but finish can only clear entries that remain in the heap.
+                    distances[entry.vertex] = nil
+                    break
+                }
                 _ = budget.take()
                 observation?.receive(.vertexExamined(entry.vertex))
                 frontier.relax(
                     from: entry.vertex,
                     in: graph,
                     distances: &distances,
+                    cancellation: cancellation,
                     examining: { observation?.receive(.edgeExamined($0)) },
                     candidate: { edge, next in
                         configuration.candidate(from: entry.vertex, at: .finite(entry.distance), via: edge, to: next, in: graph)
                     },
+                    replacing: { staleEntries += 1 },
                     improved: { edge, next, cost in
                         onRelaxation(next, edge)
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
                     },
                     unchanged: { edge, _, _ in observation?.receive(.edgeNotRelaxed(edge)) }
                 )
+                if cancellation.hasRunOut { break }
                 observation?.receive(.vertexFinished(entry.vertex))
             }
 
-            // A budget can leave tentative distances in the caller's map. Stale queue
-            // entries for a vertex already settled at a lower cost must not erase it.
-            var exhausted = true
-            while let pending = frontier.pop() {
-                if distances[pending.vertex] == pending.distance {
-                    distances[pending.vertex] = nil
-                    exhausted = false
-                }
-            }
-            return exhausted && !cancellation.hasRunOut
+            if frontier.count == staleEntries { return !cancellation.hasRunOut }
+            frontier.discardPending(in: &distances, staleEntries: staleEntries)
+            return false
         }
 
     }

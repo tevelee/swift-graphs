@@ -39,24 +39,15 @@
         public enum EventCases {
             /// Selects examined vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexExamined(let vertex) = $0 else { return nil }
-                    return vertex
-                }
+                .vertexExamined
             }
             /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeExamined(let edge) = $0 else { return nil }
-                    return edge
-                }
+                .edgeExamined
             }
             /// Selects successful edge relaxations.
             public static var edgeRelaxed: AlgorithmEventCase<Event, Relaxation> {
-                .init {
-                    guard case .edgeRelaxed(let relaxation) = $0 else { return nil }
-                    return relaxation
-                }
+                .edgeRelaxed
             }
             /// Selects edges that were not relaxed.
             public static var edgeNotRelaxed: AlgorithmEventCase<Event, Edge> {
@@ -232,7 +223,11 @@
 
             @inlinable
             mutating func enqueue(_ vertex: Vertex, at cost: GScore) {
-                let priority = calculateTotalCost(cost, heuristic.estimatedCost(vertex, graph))
+                guard !configuration.cancellation.hasRunOut else { return }
+                let estimate = heuristic.estimatedCost(vertex, graph)
+                guard !configuration.cancellation.hasRunOut else { return }
+                let priority = calculateTotalCost(cost, estimate)
+                guard !configuration.cancellation.hasRunOut else { return }
                 openPriorities[vertex] = priority
                 queue.enqueue(.init(vertex: vertex, totalCost: priority))
             }
@@ -244,12 +239,17 @@
 
             @inlinable
             mutating func advance(expandingGoal: Bool, until isGoal: (Vertex) -> Bool) -> Result? {
-                while let current = extract() {
-                    if !expandingGoal && isGoal(current) {
-                        return Result(source: source, currentVertex: current, labels: labels)
+                let cancellation = configuration.cancellation
+                while !cancellation.hasRunOut, let current = extract() {
+                    if !expandingGoal {
+                        let matched = isGoal(current)
+                        guard !cancellation.hasRunOut else { return nil }
+                        if matched { return Result(source: source, currentVertex: current, labels: labels) }
                     }
                     expand(current)
+                    guard !cancellation.hasRunOut else { return nil }
                     if expandingGoal && isGoal(current) {
+                        guard !cancellation.hasRunOut else { return nil }
                         return Result(source: source, currentVertex: current, labels: labels)
                     }
                 }
@@ -270,27 +270,31 @@
 
             @inlinable
             mutating func expand(_ current: Vertex) {
+                let cancellation = configuration.cancellation
                 observation?.receive(.vertexExamined(current))
+                guard !cancellation.hasRunOut else { return }
 
                 let currentG = labels.distance(to: current)
                 for edge in graph.outgoingEdges(of: current) {
+                    guard !cancellation.hasRunOut else { return }
                     observation?.receive(.edgeExamined(edge))
+                    guard !cancellation.hasRunOut else { return }
 
                     guard let neighbor = graph.destination(of: edge) else { continue }
 
-                    if let newCost = configuration.candidate(from: current, at: currentG, via: edge, to: neighbor, in: graph),
-                        Cost.finite(newCost) < labels.distance(to: neighbor)
-                    {
-                        labels.record(newCost, at: neighbor, via: edge)
+                    if let newCost = configuration.relax(from: current, at: currentG, via: edge, to: neighbor, in: graph, updating: &labels) {
                         // An admissible but inconsistent heuristic can expand a vertex before its best g-score is known.
                         // Reopen it so this improvement can reach its successors.
                         enqueue(neighbor, at: .finite(newCost))
+                        guard !cancellation.hasRunOut else { return }
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: newCost)))
                     } else {
+                        guard !cancellation.hasRunOut else { return }
                         observation?.receive(.edgeNotRelaxed(edge))
                     }
                 }
 
+                guard !cancellation.hasRunOut else { return }
                 observation?.receive(.vertexFinished(current))
             }
         }

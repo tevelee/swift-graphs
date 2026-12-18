@@ -20,6 +20,8 @@ public protocol ShortestPathsForAllPairsAlgorithm<Graph, Weight>: AlgorithmObser
 }
 
 /// A result containing shortest paths between all pairs of vertices.
+/// When a built-in all-pairs search is cancelled, both tables are empty.
+/// A missing entry is different from a completed search reporting an unreachable pair.
 public struct AllPairsShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArithmetic & Comparable> {
     /// The distances between all pairs of vertices.
     public let distances: [Vertex: [Vertex: Cost<Weight>]]
@@ -82,6 +84,9 @@ public struct AllPairsShortestPaths<Vertex: Hashable, Edge, Weight: AdditiveArit
 extension AllPairsShortestPaths: Sendable where Vertex: Sendable, Edge: Sendable, Weight: Sendable {}
 
 extension AllPairsShortestPaths {
+    @inlinable
+    static var empty: Self { .init(distances: [:], predecessors: [:]) }
+
     /// One source's distances and the edges that realize them.
     @usableFromInline
     internal typealias Row = (distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?])
@@ -91,7 +96,11 @@ extension AllPairsShortestPaths {
         var distances = [Vertex: [Vertex: Cost<Weight>]](minimumCapacity: vertices.count)
         var predecessors = [Vertex: [Vertex: Edge?]](minimumCapacity: vertices.count)
         for (index, source) in vertices.enumerated() {
-            guard let row = rowAt(index, source) else { break }
+            // The public result has no partial-table state. A missing row invalidates earlier rows too.
+            guard let row = rowAt(index, source) else {
+                self = .empty
+                return
+            }
             distances[source] = row.distances
             predecessors[source] = row.predecessors
         }
@@ -140,6 +149,13 @@ extension IncidenceGraph where Self: VertexListGraph {
 
 extension ObservedAlgorithm: ShortestPathsForAllPairsAlgorithm
 where Base: ShortestPathsForAllPairsAlgorithm {
+    // swift-format-ignore
+    #if compiler(>=6.2) && compiler(<6.3)
+        // Swift 6.2 needs a distinct witness name to reconstruct observed results in debug builds.
+        @_spi(Swift62)
+        @_implements(ShortestPathsForAllPairsAlgorithm, Weight)
+        public typealias AllPairsWeight = Base.Weight
+    #endif
     public typealias Graph = Base.Graph
     public typealias Weight = Base.Weight
 

@@ -62,16 +62,17 @@ public struct LeftRightPlanarPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
     ) -> Bool {
         // Graphs on four or fewer vertices are always planar; embedding
         // events only fire once the real test runs (matching prior observable behavior).
-        guard graph.vertexCount > 4 else {
-            return PlanarityCore.isPlanar(graph)
-        }
+        let input = PlanarityCore.Input(graph)
+        guard !graph.hasRunOut else { return false }
+        guard input.count > 4 else { return true }
         observation?.receive(.embeddingStarted)
-        let planar = PlanarityCore.isPlanar(graph)
+        let planar = PlanarityCore.decision(input).isPlanar
+        guard !graph.hasRunOut else { return false }
         if planar {
             observation?.receive(.embeddingSucceeded)
         } else {
             observation?.receive(.embeddingFailed)
         }
-        return planar
+        return planar && !graph.hasRunOut
     }
 }

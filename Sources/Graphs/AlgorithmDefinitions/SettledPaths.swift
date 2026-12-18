@@ -80,25 +80,32 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
         if let label = labels[key] { return label.distance }
         guard !finished, !interrupted else { return nil }
         if iterator == nil { iterator = search.makeIterator() }
-        while true {
+        while !interrupted {
             let visit = iterator?.next()
-            if interrupted {
-                iterator = nil
-                labels.removeAll()
-                trees.removeAll()
-                return nil
-            }
+            guard !interrupted else { break }
             guard let visit else {
                 finished = true
                 iterator = nil
                 return nil
             }
-            if let predecessors = visit.originPredecessors {
-                trees[visit.origin] = predecessors
-            }
-            labels[visit.currentVertex] = (visit.settledDistance, visit.settledPredecessor, visit.origin)
-            if visit.currentVertex == key { return visit.settledDistance }
+
+            // A client can compute these properties on demand. Publish one consistent
+            // label only after the whole visit has been read.
+            let vertex = visit.currentVertex
+            let origin = visit.origin
+            let predecessors = visit.originPredecessors
+            let edge = visit.settledPredecessor
+            let distance = visit.settledDistance
+            guard !interrupted else { break }
+            if let predecessors { trees[origin] = predecessors }
+            labels[vertex] = (distance, edge, origin)
+            if vertex == key { return distance }
         }
+
+        iterator = nil
+        labels.removeAll()
+        trees.removeAll()
+        return nil
     }
 
     /// Settles the destination if necessary, then reads its winning root without building a path.

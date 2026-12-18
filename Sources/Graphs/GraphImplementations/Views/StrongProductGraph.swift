@@ -90,7 +90,7 @@ extension StrongProductGraph: IncidenceGraph {
     /// - Phase 2 (Tensor): both components move simultaneously.
     public struct OutgoingEdges: Sequence {
         @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
-        @usableFromInline let leftOutgoing1: G.OutgoingEdges  // Cartesian-G phase
+        @usableFromInline let leftOutgoing1: G.OutgoingEdges?  // Cartesian-G phase
         // A caller can supply different rows for the single and simultaneous moves.
         @usableFromInline let supplied: (right: H.OutgoingEdges, tensorLeft: G.OutgoingEdges, tensorRight: H.OutgoingEdges)?
         @usableFromInline let product: StrongProductGraph<G, H>
@@ -111,47 +111,29 @@ extension StrongProductGraph: IncidenceGraph {
             self.product = .init(left: left, right: right)
         }
 
-        @inlinable init(vertex: VertexDescriptor, product: StrongProductGraph<G, H>) {
+        @inlinable @inline(__always) init(vertex: VertexDescriptor, product: StrongProductGraph<G, H>) {
             self.vertex = vertex
             self.product = product
-            leftOutgoing1 = product.left.outgoingEdges(of: vertex.first)
+            leftOutgoing1 = product.cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
             supplied = nil
         }
 
         /// Creates an iterator over outgoing edges from this product vertex.
-        @inlinable public func makeIterator() -> Iterator {
+        @inlinable @inline(__always) public func makeIterator() -> Iterator {
             Iterator(self)
         }
 
         /// An iterator that yields strong product edges in three phases: Cartesian-G, Cartesian-H, then Tensor.
         public struct Iterator: IteratorProtocol {
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
-            @usableFromInline var leftIter1: G.OutgoingEdges.Iterator
-            @usableFromInline var rightIter1: H.OutgoingEdges.Iterator?
-            @usableFromInline var leftIter2: G.OutgoingEdges.Iterator?
-            // Explicit tensor rows and repeatable collections need no neighbor buffer.
-            @usableFromInline let replay: Bool
-            @usableFromInline var neighbors = ProductNeighbors<G.VertexDescriptor, H.VertexDescriptor>()
-            @usableFromInline var currentLeftDest: G.VertexDescriptor?
-            @usableFromInline var rightRow: ProductEdgeRow<H.OutgoingEdges>?
             @usableFromInline let product: StrongProductGraph<G, H>
-            @usableFromInline var phase: Int  // 0 = Cartesian-G, 1 = Cartesian-H, 2 = Tensor
+            @usableFromInline var cursor: StrongProductCursor<G.OutgoingEdges, H.OutgoingEdges, G.VertexDescriptor, H.VertexDescriptor>
 
             @inline(__always)
             @inlinable init(_ sequence: OutgoingEdges) {
                 vertex = sequence.vertex
-                leftIter1 = sequence.leftOutgoing1.makeIterator()
-                phase = 0
-                if let supplied = sequence.supplied {
-                    replay = false
-                    rightIter1 = supplied.right.makeIterator()
-                    leftIter2 = supplied.tensorLeft.makeIterator()
-                    rightRow = ProductEdgeRow(supplied.tensorRight)
-                } else {
-                    replay = !(G.OutgoingEdges.self is any Collection.Type && H.OutgoingEdges.self is any Collection.Type)
-                    leftIter2 = replay ? nil : sequence.leftOutgoing1.makeIterator()
-                }
                 product = sequence.product
+                cursor = .init(leftRow: sequence.leftOutgoing1, supplied: sequence.supplied, cancellation: product.cancellation)
             }
 
             @inlinable
@@ -168,66 +150,39 @@ extension StrongProductGraph: IncidenceGraph {
                 phase: Int
             ) {
                 self.vertex = vertex
-                self.leftIter1 = leftIter1
-                self.rightIter1 = rightIter1
-                self.leftIter2 = leftIter2
-                self.currentLeftDest = currentLeftDest
-                self.rightRow = ProductEdgeRow(rightOutgoing2, continuing: rightIter2)
                 self.product = .init(left: left, right: right)
-                self.phase = phase
-                self.replay = false
+                self.cursor = .init(
+                    left: leftIter1,
+                    right: rightIter1,
+                    tensor: .init(
+                        left: leftIter2,
+                        right: ProductEdgeRow(rightOutgoing2, continuing: rightIter2),
+                        current: currentLeftDest
+                    ),
+                    phase: phase
+                )
             }
 
             @inlinable
             @inline(__always)
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                guard !product.cancellation.hasRunOut else { return nil }
-                if phase == 0 {
-                    while let e = leftIter1.next() {
-                        if let d = product.left.destination(of: e) {
-                            if replay { neighbors.appendLeft(d) }
-                            return SimpleEdge(source: vertex, destination: Pair(d, vertex.second))
-                        }
-                    }
-                    if rightIter1 == nil {
-                        let row = product.right.outgoingEdges(of: vertex.second)
-                        rightIter1 = row.makeIterator()
-                        if !replay { rightRow = ProductEdgeRow(row) }
-                    }
-                    phase = 1
-                }
-                if phase == 1 {
-                    while let e = rightIter1?.next() {
-                        if let d = product.right.destination(of: e) {
-                            if replay && neighbors.first != nil { neighbors.right.append(d) }
-                            return SimpleEdge(source: vertex, destination: Pair(vertex.first, d))
-                        }
-                    }
-                    phase = 2
-                }
-                // Phase 2: Tensor — both components move
-                if replay {
-                    guard let pair = neighbors.next() else { return nil }
-                    return SimpleEdge(source: vertex, destination: pair)
-                }
-                while rightRow?.knownEmpty == false {
-                    if currentLeftDest == nil {
-                        guard let e = leftIter2?.next(), let gd = product.left.destination(of: e) else { return nil }
-                        currentLeftDest = gd
-                        rightRow?.restart()
-                    }
-                    if let gd = currentLeftDest, let e = rightRow?.nextInStrongProduct(), let hd = product.right.destination(of: e) {
-                        return SimpleEdge(source: vertex, destination: Pair(gd, hd))
-                    }
-                    currentLeftDest = nil
-                }
-                return nil
+                guard
+                    let pair = cursor.next(
+                        at: vertex,
+                        cancellation: product.cancellation,
+                        leftGraph: product.left,
+                        rightGraph: product.right,
+                        direction: .outgoing,
+                        rightRow: { $0.outgoingEdges(of: $1) }
+                    )
+                else { return nil }
+                return SimpleEdge(source: vertex, destination: pair)
             }
         }
     }
 
     /// Returns all outgoing edges from the given product vertex.
-    @inlinable
+    @inlinable @inline(__always)
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
         OutgoingEdges(vertex: vertex, product: self)
     }
@@ -254,7 +209,7 @@ extension StrongProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
     /// Cartesian-H (left fixed, right source varies), then Tensor (both sources vary).
     public struct IncomingEdges: Sequence {
         @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
-        @usableFromInline let leftIncoming1: G.IncomingEdges  // Cartesian-G phase
+        @usableFromInline let leftIncoming1: G.IncomingEdges?  // Cartesian-G phase
         // A caller can supply different rows for the single and simultaneous moves.
         @usableFromInline let supplied: (right: H.IncomingEdges, tensorLeft: G.IncomingEdges, tensorRight: H.IncomingEdges)?
         @usableFromInline let product: StrongProductGraph<G, H>
@@ -274,47 +229,29 @@ extension StrongProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
             self.product = .init(left: left, right: right)
         }
 
-        @inlinable init(vertex: VertexDescriptor, product: StrongProductGraph<G, H>) {
+        @inlinable @inline(__always) init(vertex: VertexDescriptor, product: StrongProductGraph<G, H>) {
             self.vertex = vertex
             self.product = product
-            leftIncoming1 = product.left.incomingEdges(of: vertex.first)
+            leftIncoming1 = product.cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
             supplied = nil
         }
 
         /// Creates an iterator over this sequence.
-        @inlinable public func makeIterator() -> Iterator {
+        @inlinable @inline(__always) public func makeIterator() -> Iterator {
             Iterator(self)
         }
 
         /// An iterator over incoming edges of a strong product vertex.
         public struct Iterator: IteratorProtocol {
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
-            @usableFromInline var leftIter1: G.IncomingEdges.Iterator
-            @usableFromInline var rightIter1: H.IncomingEdges.Iterator?
-            @usableFromInline var leftIter2: G.IncomingEdges.Iterator?
-            // Explicit tensor rows and repeatable collections need no neighbor buffer.
-            @usableFromInline let replay: Bool
-            @usableFromInline var neighbors = ProductNeighbors<G.VertexDescriptor, H.VertexDescriptor>()
-            @usableFromInline var currentLeftSrc: G.VertexDescriptor?
-            @usableFromInline var rightRow: ProductEdgeRow<H.IncomingEdges>?
             @usableFromInline let product: StrongProductGraph<G, H>
-            @usableFromInline var phase: Int
+            @usableFromInline var cursor: StrongProductCursor<G.IncomingEdges, H.IncomingEdges, G.VertexDescriptor, H.VertexDescriptor>
 
             @inline(__always)
             @inlinable init(_ sequence: IncomingEdges) {
                 vertex = sequence.vertex
-                leftIter1 = sequence.leftIncoming1.makeIterator()
-                phase = 0
-                if let supplied = sequence.supplied {
-                    replay = false
-                    rightIter1 = supplied.right.makeIterator()
-                    leftIter2 = supplied.tensorLeft.makeIterator()
-                    rightRow = ProductEdgeRow(supplied.tensorRight)
-                } else {
-                    replay = !(G.IncomingEdges.self is any Collection.Type && H.IncomingEdges.self is any Collection.Type)
-                    leftIter2 = replay ? nil : sequence.leftIncoming1.makeIterator()
-                }
                 product = sequence.product
+                cursor = .init(leftRow: sequence.leftIncoming1, supplied: sequence.supplied, cancellation: product.cancellation)
             }
 
             @inlinable public init(
@@ -330,59 +267,33 @@ extension StrongProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
                 phase: Int
             ) {
                 self.vertex = vertex
-                self.leftIter1 = leftIter1
-                self.rightIter1 = rightIter1
-                self.leftIter2 = leftIter2
-                self.currentLeftSrc = currentLeftSrc
-                self.rightRow = ProductEdgeRow(rightIncoming2, continuing: rightIter2)
                 self.product = .init(left: left, right: right)
-                self.phase = phase
-                self.replay = false
+                self.cursor = .init(
+                    left: leftIter1,
+                    right: rightIter1,
+                    tensor: .init(
+                        left: leftIter2,
+                        right: ProductEdgeRow(rightIncoming2, continuing: rightIter2),
+                        current: currentLeftSrc
+                    ),
+                    phase: phase
+                )
             }
 
             @inlinable
             @inline(__always)
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                guard !product.cancellation.hasRunOut else { return nil }
-                if phase == 0 {
-                    while let e = leftIter1.next() {
-                        if let s = product.left.source(of: e) {
-                            if replay { neighbors.appendLeft(s) }
-                            return SimpleEdge(source: Pair(s, vertex.second), destination: vertex)
-                        }
-                    }
-                    if rightIter1 == nil {
-                        let row = product.right.incomingEdges(of: vertex.second)
-                        rightIter1 = row.makeIterator()
-                        if !replay { rightRow = ProductEdgeRow(row) }
-                    }
-                    phase = 1
-                }
-                if phase == 1 {
-                    while let e = rightIter1?.next() {
-                        if let s = product.right.source(of: e) {
-                            if replay && neighbors.first != nil { neighbors.right.append(s) }
-                            return SimpleEdge(source: Pair(vertex.first, s), destination: vertex)
-                        }
-                    }
-                    phase = 2
-                }
-                if replay {
-                    guard let pair = neighbors.next() else { return nil }
-                    return SimpleEdge(source: pair, destination: vertex)
-                }
-                while rightRow?.knownEmpty == false {
-                    if currentLeftSrc == nil {
-                        guard let e = leftIter2?.next(), let gs = product.left.source(of: e) else { return nil }
-                        currentLeftSrc = gs
-                        rightRow?.restart()
-                    }
-                    if let gs = currentLeftSrc, let e = rightRow?.nextInStrongProduct(), let hs = product.right.source(of: e) {
-                        return SimpleEdge(source: Pair(gs, hs), destination: vertex)
-                    }
-                    currentLeftSrc = nil
-                }
-                return nil
+                guard
+                    let pair = cursor.next(
+                        at: vertex,
+                        cancellation: product.cancellation,
+                        leftGraph: product.left,
+                        rightGraph: product.right,
+                        direction: .incoming,
+                        rightRow: { $0.incomingEdges(of: $1) }
+                    )
+                else { return nil }
+                return SimpleEdge(source: pair, destination: vertex)
             }
         }
     }
@@ -390,7 +301,7 @@ extension StrongProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
     /// Returns all incoming edges to a product vertex.
     ///
     /// - Complexity: O(1) to create; O(G.inDegree(u) + H.inDegree(v) + G.inDegree(u) × H.inDegree(v)) to iterate.
-    @inlinable
+    @inlinable @inline(__always)
     public func incomingEdges(of vertex: VertexDescriptor) -> IncomingEdges {
         IncomingEdges(vertex: vertex, product: self)
     }

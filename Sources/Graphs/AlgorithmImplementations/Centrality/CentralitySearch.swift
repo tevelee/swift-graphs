@@ -1,21 +1,28 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    /// Index outgoing incidences once for repeated BFS. Keep parallel edges and discovery order.
+    /// One row per listed vertex. Parallel edges and self-loops retain
+    /// their positions for repeated searches and power iterations.
     @usableFromInline
-    struct CentralitySearch {
+    struct CentralityRows {
         @usableFromInline let offsets: [Int]
         @usableFromInline let neighbors: [Int]
-        @usableFromInline let cancellation: GraphCancellation
-        @usableFromInline var distances: IndexedPropertyMap<Int, Int?>
-        @usableFromInline var order: [Int] = []
+
+        @inlinable
+        init(offsets: [Int], neighbors: [Int]) {
+            self.offsets = offsets
+            self.neighbors = neighbors
+        }
 
         @inlinable
         init<G: IncidenceGraph>(_ graph: G, vertices: [G.VertexDescriptor]) where G.VertexDescriptor: Hashable {
-            let indices = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
+            let indices = VertexOrdering(orderedVertices: vertices).vertexPositions
             var starts = [0]
+            starts.reserveCapacity(vertices.count + 1)
+            let cancellation = GraphCancellation(G.self)
             var targets: [Int] = []
             for vertex in vertices {
-                if graph.hasRunOut { break }
+                if cancellation.hasRunOut { break }
                 for edge in graph.outgoingEdges(of: vertex) {
+                    if cancellation.hasRunOut { break }
                     if let target = graph.destination(of: edge), let index = indices[target] {
                         targets.append(index)
                     }
@@ -24,6 +31,19 @@
             }
             offsets = starts
             neighbors = targets
+        }
+    }
+
+    @usableFromInline
+    struct CentralitySearch {
+        @usableFromInline let rows: CentralityRows
+        @usableFromInline let cancellation: GraphCancellation
+        @usableFromInline var distances: IndexedPropertyMap<Int, Int?>
+        @usableFromInline var order: [Int] = []
+
+        @inlinable
+        init<G: IncidenceGraph>(_ graph: G, vertices: [G.VertexDescriptor]) where G.VertexDescriptor: Hashable {
+            rows = CentralityRows(graph, vertices: vertices)
             cancellation = GraphCancellation(G.self)
             distances = .indexed(count: vertices.count, repeating: nil)
         }
@@ -38,7 +58,7 @@
             breadthFirstDistances(
                 fromAnyOf: CollectionOfOne(source),
                 storingIn: &distances,
-                entries: { neighbors[offsets[$0] ..< offsets[$0 + 1]] },
+                entries: { rows.neighbors[rows.offsets[$0] ..< rows.offsets[$0 + 1]] },
                 project: { $0 },
                 cancellation: cancellation,
                 onDiscovery: { vertex, distance in

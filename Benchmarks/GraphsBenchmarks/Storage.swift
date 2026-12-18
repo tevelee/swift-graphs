@@ -20,6 +20,20 @@ extension VertexProperties {
 }
 
 func registerStorageBenchmarks() {
+    // Hold the edge count fixed to isolate the cost of indexing distinct labels.
+    for labels in [64, 65_536] {
+        Benchmark("Storage/BulkLabels/COO/labels=\(labels),edges=65536") { benchmark, input in
+            var graph = StorageGraph(edgeStorage: COOEdgeStorage())
+            benchmark.startMeasurement()
+            graph.addEdges(providing: \.storageLabel, edges: input)
+            benchmark.stopMeasurement()
+            precondition(graph.vertexCount == labels && graph.edgeCount == input.count)
+            blackHole(graph)
+        } setup: {
+            (0 ..< 65_536).map { (source: $0 % labels, destination: ($0 + 1) % labels) }
+        }
+    }
+
     // Uncached Ordered scans all edges per incidence query. Keep a matched
     // small cohort for that control and the larger indexed workloads.
     for n in [1_000, 10_000] {
@@ -29,6 +43,21 @@ func registerStorageBenchmarks() {
         registerStorage("Ordered+CacheInOut", n: n) { OrderedEdgeStorage().cacheInOutEdges() }
         registerStorage("CSR-native", n: n) { CSREdgeStorage() }
         registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
+    }
+
+    // Group predecessor vertices by destination.
+    for destinations in [1, 256] {
+        Benchmark("PropertyMap/Predecessors/rows-\(destinations)") { benchmark in
+            var rows = DictionaryPropertyMap<Int, [Int]>(defaultValue: [])
+            benchmark.startMeasurement()
+            for source in 0 ..< 8_192 {
+                rows[source % destinations].append(source)
+            }
+            benchmark.stopMeasurement()
+            for destination in 0 ..< destinations {
+                precondition(rows[destination].elementsEqual(stride(from: destination, to: 8_192, by: destinations)))
+            }
+        }
     }
 }
 

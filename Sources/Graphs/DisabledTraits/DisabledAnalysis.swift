@@ -8,6 +8,11 @@
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension CentralityAlgorithm {
         public static func betweenness<Graph>(normalized: Bool = true) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func betweenness<Search: SingleSourceAllShortestPathsAlgorithm>(
+            using search: Search,
+            normalized: Bool = true,
+            isDirected: Bool = true
+        ) -> Self where Self == DisabledAlgorithm<Search.Graph, Never> { disabledTrait() }
         public static func closeness<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         public static func harmonic<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         public static func harmonic<A: ShortestDistancesAlgorithm>(using strategy: A) -> Self where Self == DisabledAlgorithm<A.Graph, Never> {
@@ -26,6 +31,64 @@
             maxIterations: Int = 100,
             tolerance: Double = 1e-6
         ) -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+    extension DisabledAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value == Never {
+        public func unnormalized() -> Self { disabledTrait() }
+        public func weighted(by strength: CostDefinition<Graph, Double>) -> Self { disabledTrait() }
+        public func converging(to tolerance: Double) -> Self { disabledTrait() }
+        public func personalized<Weights: PropertyMap<Graph.VertexDescriptor, Double>>(by weights: Weights) -> PersonalizedPageRank<Graph, Weights> {
+            disabledTrait()
+        }
+        public func withResolution(_ resolution: Double) -> Self where Graph: EdgeListGraph { disabledTrait() }
+        public func ordered(using strategy: some VertexOrderingAlgorithm<Graph>) -> Self where Graph: EdgeListGraph & BidirectionalGraph {
+            disabledTrait()
+        }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+    extension DisabledAlgorithm: PageRankAlgorithm where Graph: IncidenceGraph & VertexListGraph, Graph.VertexDescriptor: Hashable, Value == Never {
+        public func centrality(
+            in graph: Graph,
+            storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
+            observation: AlgorithmObservation<Never>?
+        ) -> PageRankConvergence { disabledTrait() }
+    }
+
+    // Personalized queries throw. Keep them distinct from ordinary PageRank during implicit member lookup.
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+    public struct PersonalizedPageRank<Graph: IncidenceGraph & VertexListGraph, Weights: PropertyMap<Graph.VertexDescriptor, Double>>:
+        PersonalizedPageRankAlgorithm
+    where Graph.VertexDescriptor: Hashable {
+        public typealias Event = Never
+
+        private init() {}
+
+        public func weighted(by strength: CostDefinition<Graph, Double>) -> Self { disabledTrait() }
+        public func converging(to tolerance: Double) -> Self { disabledTrait() }
+
+        public func centrality(
+            in graph: Graph,
+            storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
+            observation: AlgorithmObservation<Never>?
+        ) throws -> PageRankConvergence { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
+    extension PersonalizedPageRankAlgorithm {
+        public static func pageRank<G>(
+            dampingFactor: Double = 0.85,
+            maxIterations: Int = 100,
+            tolerance: Double = 1e-6
+        ) -> DisabledAlgorithm<G, Never> where Self == PersonalizedPageRank<G, DictionaryPropertyMap<G.VertexDescriptor, Double>> { disabledTrait() }
+
+        public static func pageRank<G, Weights>(
+            personalization weights: Weights,
+            dampingFactor: Double = 0.85,
+            maxIterations: Int = 100,
+            tolerance: Double = 1e-6
+        ) -> Self where Self == PersonalizedPageRank<G, Weights> { disabledTrait() }
     }
 
     // MARK: - Coloring
@@ -66,6 +129,10 @@
 
     @available(*, unavailable, message: "Enable the \"Analysis\" trait of swift-graphs in Package.swift.")
     extension VertexOrderingAlgorithm {
+        public static func largestDegreeFirst<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
+        public static func sorted<G: BidirectionalGraph & VertexListGraph>(
+            by precedes: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool
+        ) -> Self where Self == DisabledAlgorithm<G, Never> { disabledTrait() }
         public static func reverseCuthillMcKee<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
         public static func smallestLastVertex<Graph>() -> Self where Self == DisabledAlgorithm<Graph, Never> { disabledTrait() }
     }

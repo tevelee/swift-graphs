@@ -3,6 +3,9 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
     /// 1. First tries quick theorem checks (Dirac/Ore)
     /// 2. Falls back to more expensive algorithms if theorems don't apply
     ///
+    /// The standard checks and built-in searches share one listing and reuse the incidence rows.
+    /// Custom strategies run on the original graph and must support repeatable reads.
+    ///
     /// - Parameters:
     ///   - diracAlgorithm: The Dirac property algorithm to use
     ///   - oreAlgorithm: The Ore property algorithm to use
@@ -14,13 +17,14 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
         oreAlgorithm: some OrePropertyAlgorithm<Self>,
         cycleAlgorithm: some HamiltonianCycleAlgorithm<Self>
     ) -> Bool {
-        // First try quick theorem checks
-        if satisfiesDirac(using: diracAlgorithm) || satisfiesOre(using: oreAlgorithm) {
-            return true
+        checkHamiltonianConditions(
+            closed: true,
+            dirac: diracAlgorithm,
+            ore: oreAlgorithm,
+            fallback: cycleAlgorithm
+        ) {
+            cycleAlgorithm.hamiltonianCycle(in: self, observation: nil) != nil
         }
-
-        // Fall back to more expensive algorithms
-        return cycleAlgorithm.hamiltonianCycle(in: self, observation: nil) != nil
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
@@ -29,11 +33,7 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
         /// - Returns: `true` if the graph has a Hamiltonian cycle, `false` otherwise
         @inlinable
         public func hasHamiltonianCycle() -> Bool {
-            hasHamiltonianCycle(
-                using: StandardDiracPropertyAlgorithm<Self>(),
-                oreAlgorithm: StandardOrePropertyAlgorithm<Self>(),
-                cycleAlgorithm: .backtracking()
-            )
+            checkStandardHamiltonianConditions(closed: true)
         }
     #endif
 }
@@ -42,6 +42,9 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
     /// Checks if the graph has a Hamiltonian path using a hybrid approach:
     /// 1. First tries quick theorem checks (Dirac/Ore) - if satisfied, cycle exists, so path exists
     /// 2. Falls back to more expensive algorithms if theorems don't apply
+    ///
+    /// The standard checks and built-in searches share one listing and reuse the incidence rows.
+    /// Custom strategies run on the original graph and must support repeatable reads.
     ///
     /// - Parameters:
     ///   - diracAlgorithm: The Dirac property algorithm to use
@@ -54,13 +57,14 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
         oreAlgorithm: some OrePropertyAlgorithm<Self>,
         pathAlgorithm: some HamiltonianPathAlgorithm<Self>
     ) -> Bool {
-        // First try quick theorem checks - if theorems are satisfied, we have a cycle, so we have a path
-        if satisfiesDirac(using: diracAlgorithm) || satisfiesOre(using: oreAlgorithm) {
-            return true
+        checkHamiltonianConditions(
+            closed: false,
+            dirac: diracAlgorithm,
+            ore: oreAlgorithm,
+            fallback: pathAlgorithm
+        ) {
+            pathAlgorithm.hamiltonianPath(in: self, observation: nil) != nil
         }
-
-        // Fall back to more expensive algorithms
-        return pathAlgorithm.hamiltonianPath(in: self, observation: nil) != nil
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
@@ -69,11 +73,7 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
         /// - Returns: `true` if the graph has a Hamiltonian path, `false` otherwise
         @inlinable
         public func hasHamiltonianPath() -> Bool {
-            hasHamiltonianPath(
-                using: StandardDiracPropertyAlgorithm<Self>(),
-                oreAlgorithm: StandardOrePropertyAlgorithm<Self>(),
-                pathAlgorithm: .backtracking()
-            )
+            checkStandardHamiltonianConditions(closed: false)
         }
     #endif
 }

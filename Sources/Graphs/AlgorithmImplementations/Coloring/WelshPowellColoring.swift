@@ -9,7 +9,8 @@
     /// The vertex list and each outgoing row are consumed once, even with observation.
     /// Degree counts distinct neighbors in either direction. Parallel edges add a single coloring constraint.
     ///
-    /// - Complexity: O(V log V + C(V + E)) expected time for C colors.
+    /// - Complexity: O(V log V + E) expected time and O(V + E) space.
+    ///   With observation, add the cost of emitting events for each candidate visit.
     public struct WelshPowellColoringAlgorithm<
         Graph: IncidenceGraph & VertexListGraph,
         Color: IntegerBasedColor
@@ -31,18 +32,12 @@
         public enum EventCases {
             /// Selects examined vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .vertexExamined
             }
 
             /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
-                .init {
-                    guard case .edgeExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeExamined
             }
 
             /// Selects assigned colors.
@@ -91,43 +86,55 @@
             let cancellation = GraphCancellation(Graph.self)
             let listing = cancellation.collected(graph.vertices())
             let (adjacency, edges) = graph.coloringIndex(over: listing, observed: observation != nil)
-            let order = cancellation.sorted(listing) { first, second in
-                observation?.receive(.vertexExamined(first))
-                if !cancellation.hasRunOut { observation?.receive(.vertexExamined(second)) }
-                return adjacency[first, default: []].count > adjacency[second, default: []].count
+            let ranked = listing.lazy.map { (vertex: $0, degree: adjacency[$0, default: []].count) }
+            let order = cancellation.sorted(ranked) { first, second in
+                observation?.receive(.vertexExamined(first.vertex))
+                if !cancellation.hasRunOut { observation?.receive(.vertexExamined(second.vertex)) }
+                return first.degree > second.degree
             }
-            cancellation.forEach(order) { colors[$0] = nil }
+            cancellation.forEach(order) { colors[$0.vertex] = nil }
 
+            var pending = Array(order.indices)
+            var blocked: [Graph.VertexDescriptor: Int] = [:]
             var count = 0
             var proper = true
-            for (index, vertex) in order.enumerated() {
+            for index in order.indices {
                 guard !cancellation.hasRunOut else { break }
-                let colored = colors[vertex] != nil
-                guard !cancellation.hasRunOut else { break }
-                if colored {
-                    observation?.receive(.vertexSkipped(vertex: vertex, reason: "Already colored"))
+                guard pending.first == index else {
+                    observation?.receive(.vertexSkipped(vertex: order[index].vertex, reason: "Already colored"))
                     continue
                 }
 
                 // Open a color class only when needed. A finite palette can end here.
                 let color = Color(integerValue: count)
                 count += 1
-                for candidate in order[index...] {
+                var deferred = 0
+                for position in pending.indices {
                     guard !cancellation.hasRunOut else { break }
-                    guard colors[candidate] == nil, !cancellation.hasRunOut else { continue }
+                    let candidateIndex = pending[position]
+                    let candidate = order[candidateIndex].vertex
                     observation?.receive(.vertexExamined(candidate))
-                    if candidate != vertex, let observation {
+                    if candidateIndex != index, let observation {
                         cancellation.forEach(edges[candidate, default: []]) { observation.receive(.edgeExamined($0)) }
                     }
                     guard !cancellation.hasRunOut else { break }
-                    let neighbors = adjacency[candidate, default: []]
-                    if neighbors.contains(where: { cancellation.hasRunOut || colors[$0] == color }) { continue }
-                    guard !cancellation.hasRunOut else { break }
-                    if neighbors.contains(candidate) { proper = false }
+
+                    // Compact the remaining candidates in place. Each deferral
+                    // needs a distinct neighbor assigned in this color class.
+                    if blocked[candidate] == count {
+                        pending[deferred] = candidateIndex
+                        deferred += 1
+                        continue
+                    }
                     colors[candidate] = color
                     guard !cancellation.hasRunOut else { break }
                     observation?.receive(.colorAssigned(vertex: candidate, color: color))
+                    cancellation.forEach(adjacency[candidate, default: []]) { neighbor in
+                        if neighbor == candidate { proper = false }
+                        blocked[neighbor] = count
+                    }
                 }
+                pending.removeLast(pending.count - deferred)
             }
             return ColoringSummary(colorCount: count, isProper: proper && !cancellation.hasRunOut)
         }

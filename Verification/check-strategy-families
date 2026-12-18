@@ -1,0 +1,80 @@
+#!/bin/bash
+# Compile observer clients against the public protocols in the current SwiftPM build.
+set -euo pipefail
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --emit-client ) ]]; then
+    echo "Usage: $0 [--emit-client]" >&2
+    exit 2
+fi
+work=$(mktemp -d)
+trap 'rm -r "$work"' EXIT
+target=$(swiftc -print-target-info | awk -F '"' '/"triple":/ { print $4 }')
+extract=(swift-symbolgraph-extract)
+if [[ $(uname -s) == Darwin ]]; then
+    # A standalone extractor in PATH can belong to another Xcode.
+    extract=(xcrun swift-symbolgraph-extract -sdk "$(xcrun --show-sdk-path)")
+fi
+"${extract[@]}" -module-name Graphs -target "$target" -I .build/debug/Modules \
+    -minimum-access-level public -skip-synthesized-members -output-dir "$work"
+
+swift - "$work/Graphs.symbols.json" > "$work/Client.swift" <<'SWIFT'
+import Foundation
+
+struct SymbolGraph: Decodable {
+    struct Symbol: Decodable {
+        struct Kind: Decodable { let identifier: String }
+        struct Fragment: Decodable { let spelling: String }
+        let kind: Kind
+        let pathComponents: [String]
+        let declarationFragments: [Fragment]?
+    }
+    let symbols: [Symbol]
+}
+
+let data = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
+let graph = try JSONDecoder().decode(SymbolGraph.self, from: data)
+print("import Graphs")
+let protocols = graph.symbols.filter { $0.kind.identifier == "swift.protocol" }
+for symbol in protocols.sorted(by: { $0.pathComponents.lexicographicallyPrecedes($1.pathComponents) }) {
+    let name = symbol.pathComponents.joined(separator: ".")
+    guard name.hasSuffix("Algorithm") else { continue }
+    guard let fragments = symbol.declarationFragments else { fatalError("Missing declaration for \(name)") }
+    let declaration = fragments.map(\.spelling).joined()
+    var target = name
+    if let start = declaration.firstIndex(of: "<"), let end = declaration.firstIndex(of: ">") {
+        let parameters = declaration[declaration.index(after: start)..<end].split(separator: ",")
+        let arguments = parameters.map { "A." + $0.trimmingCharacters(in: .whitespaces) }
+        target += "<" + arguments.joined(separator: ", ") + ">"
+    }
+
+    var base = name
+    var condition = ""
+    var requirements = ["B.Event == A.Event"]
+    switch name {
+    case "SearchAlgorithm", "MultiSourceSearchAlgorithm":
+        requirements.append("B.SearchSequence == A.SearchSequence")
+    case "IncrementalPathAlgorithm":
+        requirements.append("B.Planner == A.Planner")
+    case "AllPathsAlgorithm":
+        // Ordinary sequences are valid. Only an event-producing sequence can
+        // receive a handler through the enclosing strategy.
+        base += " & AlgorithmObserving"
+        condition = " where A.PathSequence: AlgorithmObservationSequence, A.PathSequence.Event == A.Event"
+        requirements.append("B.PathSequence == ObservedAlgorithm<A.PathSequence>")
+    default:
+        break
+    }
+    print("""
+    func preserve\(name)<A: \(base)>(_ algorithm: A)\(condition) {
+        func use<B: \(target) & AlgorithmObserving>(_ observed: B) where \(requirements.joined(separator: ", ")) {}
+        use(algorithm.observing { _ in })
+    }
+    """)
+}
+SWIFT
+count=$(grep -c '^func preserve' "$work/Client.swift") || { echo "No public strategy protocols found" >&2; exit 1; }
+swiftc -c -g -warnings-as-errors -I .build/debug/Modules "$work/Client.swift" -o "$work/Client.o"
+if [[ $# -eq 1 ]]; then
+    cat "$work/Client.swift"
+else
+    echo "Verified observer substitution for $count public strategy protocols."
+fi

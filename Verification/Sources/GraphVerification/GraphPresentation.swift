@@ -34,10 +34,12 @@ private func query(_ operation: GraphOperation, _ input: Input, _ pair: [Int]?) 
 private func peerOperations(_ operation: GraphOperation, _ pair: [Int]?) -> [String] {
     let op = operation.id
     if operation.profile.query == .multiGoal { return op == "path/astarUntilAny" ? ["path/dijkstraUntilAny"] : [] }
+    if op == "topology/priority" { return ["topology/kahn", "topology/dfs"] }
     if op == "search/astar" { return ["search/dijkstra", "search/uniformCost"] }
     let groups = [
         ["color/greedy", "color/dsatur", "color/welshPowell"], ["components/dfs", "components/unionFind", "components/weakLabels", "components/dfsDirected"],
         ["properties/bipartite", "properties/bipartiteBFSDirected", "properties/bipartiteDFSDirected"],
+        ["condensation/default", "condensation/tarjan", "condensation/kosaraju"],
         ["components/kosaraju", "components/tarjan"], ["topology/dfs", "topology/kahn"], ["forest/prim", "forest/kruskal", "forest/boruvka"],
         ["flow/dinic", "flow/edmondsKarp", "flow/fordFulkerson"], ["orbit/firstVisit", "orbit/floyd"],
         ["isomorphism/vf2", "isomorphism/weisfeilerLehman", "isomorphism/enhanced"],
@@ -57,6 +59,14 @@ func locate(_ path: String, _ anchor: String, _ note: String, root: URL) -> Loca
     return Location(file: path, line: line + 1, note: note)
 }
 
+private func probeCall(_ file: String, _ anchor: String, root: URL) -> Location? {
+    locate("Verification/Sources/GraphProbe/\(file).swift", anchor, "Swift probe call", root: root)
+}
+
+func probeCase(_ file: String, _ name: String, root: URL) -> Location? {
+    probeCall(file, "case .\(name):", root: root)
+}
+
 private func implementation(_ operation: GraphOperation, _ issue: Issue, root: URL) -> Location? {
     if issue.rule == "saved path accepted a different source" {
         return locate(
@@ -70,19 +80,29 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
     let spec: (String, String, String)
     switch (op, issue.rule) {
         case ("path/astarAdmissible", "path costs differ"), ("path/astarUntilAny", "path costs differ"):
-            spec = ("ShortestPath/AStar", "labels.record(newCost, at: neighbor", "Inspect whether the improved estimate reopens a previously expanded vertex.")
+            spec = (
+                "ShortestPath/AStar", "enqueue(neighbor, at: .finite(newCost))", "Inspect whether the improved estimate reopens a previously expanded vertex."
+            )
+        case ("topology/dfs", _):
+            spec = ("TopologicalSort/DFSTopologicalSort", "var forest =", "Check the finish order, tree parents and cross edges.")
+        case ("topology/priority", "wrong ready order"):
+            spec = ("TopologicalSort/Kahn", "mutating func prioritized", "Check release order when multiple ready vertices have equal priority.")
+        case ("topology/kahn", _), ("topology/priority", _):
+            spec = ("TopologicalSort/Kahn", "var state = Generations", "Follow the initial scan and the release of each ready vertex.")
         case ("color/dsatur", "improper coloring"):
-            spec = ("Coloring/DSaturColoring", "let neighbors = adjacency[nextVertex]", "Inspect the conflicting endpoints during color selection.")
+            spec = ("Coloring/DSaturColoring", "for neighbor in adjacency[vertex,", "Inspect the conflicting endpoints during color selection.")
         case ("color/welshPowell", "improper coloring"):
-            spec = ("Coloring/WelshPowellColoring", "let neighbors = adjacency[otherVertex]", "Inspect the neighbors used to build this color class.")
+            spec = ("Coloring/WelshPowellColoring", "colors[candidate] = color", "Inspect why this candidate joined the color class.")
+        case ("color/greedy", "improper coloring"):
+            spec = ("Coloring/Coloring+Greedy", "let color = unavailable.firstAvailableColor()", "Inspect the colors ruled out by earlier neighbors.")
         case ("communities/louvain", "reported modularity differs from the partition"):
             spec = (
-                "CommunityDetection/LouvainCommunityDetection", "modularity = (Double(internalArcs)", "Compare the internal edge count and community volumes."
+                "CommunityDetection/LouvainCommunityDetection", "modularity = internalArcs / m", "Compare the internal edge count and community volumes."
             )
         case ("ordering/smallestLast", "did not remove a minimum-degree vertex"):
             spec = ("VertexOrdering/SmallestLastVertexOrdering", "func removeIncidence", "Inspect degree updates preceding the observed removal.")
         case ("path/bidirectional", "wrong vertex endpoints"):
-            spec = ("ShortestPath/BidirectionalDijkstra", "while let optionalEdge = forwardPredecessors", "Inspect endpoint reconstruction on both halves.")
+            spec = ("ShortestPath/BidirectionalDijkstra", "while let step = forward[current]?.via", "Inspect endpoint reconstruction on both halves.")
         case ("path/hierarchy", "incorrect distance"):
             spec = ("ShortestPath/ContractionHierarchyQuery", "public func shortestDistance(", "Trace the upward search on this ordered pair.")
         case ("path/hierarchy", "path costs differ"):
@@ -92,16 +112,16 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
             )
         case ("components/dfsDirected", "incorrect component partition"):
             spec = (
-                "ConnectedComponents/DFSConnectedComponents", "in graph.weakIncidences", "Check that the traversal reaches both endpoints of a directed edge."
+                "ConnectedComponents/DFSConnectedComponents", "weak.outgoingEdges(of:", "Check that the traversal reaches both endpoints of a directed edge."
             )
-        case ("properties/bipartiteBFSDirected", _), ("properties/bipartiteDFSDirected", _):
-            let traversal = op == "properties/bipartiteBFSDirected" ? "BFS" : "DFS"
+        case ("properties/bipartiteBFSDirected", _):
             spec = (
-                "GraphProperties/Bipartite/\(traversal)BipartitePropertyAlgorithm", "in graph.weakIncidences", "Check color assignments across incoming edges."
+                "GraphProperties/Bipartite/BFSBipartitePropertyAlgorithm", "for slot in incoming.starts[current]",
+                "Check color assignments across incoming edges."
             )
-        case ("properties/bipartite", "incorrect bipartite decision"):
+        case ("properties/bipartiteDFSDirected", _), ("properties/bipartite", "incorrect bipartite decision"):
             spec = (
-                "GraphProperties/Bipartite/DFSBipartitePropertyAlgorithm", "else if color[neighbor] == currentColor",
+                "GraphProperties/Bipartite/DFSBipartitePropertyAlgorithm", "func conflicts(",
                 "Inspect the coloring conflict in the bipartite traversal."
             )
         default: return nil
@@ -118,26 +138,71 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
         details.append("Compared the adjacency list with the " + relation.representation + ".")
         if relation == .relabel { details.append("New vertex IDs in original vertex order · `\(input.order)`") }
     }
+    if operation.family == "topology" {
+        let listing = input.vertices.sorted { input.order[$0] < input.order[$1] }
+        details.append("Single-pass vertex listing · `\(listing)`")
+        if operation.strategy == "priority" { details.append("Even IDs before odd IDs, with ties in readiness order.") }
+    }
     if op == "path/hierarchy" { details.append("Contraction ranks by vertex · `\(input.order)`") }
     if let h = input.heuristic { details.append("Heuristic estimates by vertex · `\(h)`") }
     if let grid = input.grid { details.append("Grid width \(grid.width), row-major cell IDs by vertex · `\(grid.cells)`") }
     if op == "traversal/bestFirst" || op == "distance/bfsFiltered" { details.append("Ranks by vertex · `\(input.order)`") }
 
+    if operation.family == "orderedColoring" {
+        let listing = input.vertices.sorted { input.order[$0] < input.order[$1] }
+        details.append("Single-pass vertex listing · `\(listing)`")
+        details.append("Read counts begin with the vertex listing, then incoming rows and outgoing rows in vertex ID order.")
+    }
     var comparisonInput = input
     if operation.family == "path", operation.profile.query != .multiGoal, let pair = issue.pair, pair.count == 2 {
         comparisonInput.source = pair[0]
         comparisonInput.target = pair[1]
     }
-    let anchor = "(\"\(operation.family)\", \"\(operation.strategy)\")"
-    let probe = ["Paths", "Search", "Networks", "Analysis"].lazy.compactMap {
-        locate("Verification/Sources/GraphProbe/\($0).swift", anchor, "Swift probe call", root: root)
-    }.first
+    func call(_ file: String, _ anchor: String) -> Location? {
+        probeCall(file, anchor, root: root)
+    }
+
+    let probe: Location?
+    let dispatch = "(\"\(operation.family)\", \"\(operation.strategy)\")"
+    switch operation.lane {
+        case .paths: probe = call("Paths", dispatch)
+        case .analysis: probe = call("Analysis", dispatch)
+        case .relations: probe = probeCase("PathRelations", operation.strategy, root: root)
+        case .search:
+            switch op {
+                case "distance/multiSourceHops": probe = call("Search", "unweightedDistances(fromAnyOf:")
+                case "traversal/multiSourceDepthLimited": probe = call("Search", "reachableVertices(fromAnyOf:")
+                default: probe = call("Search", dispatch)
+            }
+        case .networks:
+            if operation.family == "matching" {
+                probe = call("Networks", dispatch) ?? call("Matching", "\"\(operation.strategy)\"")
+            } else {
+                probe = call("Networks", dispatch)
+            }
+        case .quotients:
+            let vertices = input.vertices.sorted { input.order[$0] < input.order[$1] }
+            details.append("Vertex listing order · `\(vertices)`")
+            if operation.family == "quotient" { details.append("Caller groups · `\(callerGroups(input))`") }
+            let anchor: String
+            switch (operation.strategy, issue.context["projection"] == .string("reduced")) {
+                case ("partition", true): anchor = "reduced.quotient("
+                case (_, true): anchor = "components.condensation(in: reduced"
+                case ("partition", false): anchor = "direct.quotient("
+                case ("kosaraju", false): anchor = "direct.condensation(using: .kosaraju())"
+                case ("tarjan", false): anchor = "direct.condensation(using: .tarjan())"
+                default: anchor = "direct.condensation()"
+            }
+            probe = call("Quotients", anchor)
+    }
     return Presentation(
         summary: summary,
         query: query(operation, input, issue.pair),
         details: details,
         comparisons: peerOperations(operation, issue.pair).map { ($0, comparisonInput) },
         inspect: implementation(operation, issue, root: root),
-        probe: probe
+        probe: operation.family == "orderedColoring"
+            ? locate("Verification/Sources/GraphProbe/OrderedColoring.swift", "case \"\(operation.strategy)\"", "Swift probe call", root: root)
+            : probe
     )
 }

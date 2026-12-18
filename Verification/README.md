@@ -102,16 +102,27 @@ Verification/run --replay results/history/report/findings.json --case 'finding �
 
 The [client configuration sweep](Tests/GraphProbeTests/ClientConfigurationTests.swift) runs with `swift test --package-path Verification`. It checks all five sources in 84 configurations of the same graph. The choices are adjacency list, matrix, CSR or COO storage, base, reversed or undirected incidence, complete or defaulted cost maps, edge insertion order and parallel edges. Only the matrix excludes parallel edges. A bounded walk calculation over the transformed arcs supplies the expected distances.
 
-The [NetworkX comparison](atlas.py) exercises the real streaming worker on every [Graph Atlas](https://networkx.org/documentation/stable/reference/generated/networkx.generators.atlas.graph_atlas_g.html) topology through seven vertices. It assigns directions and weights deterministically and adds loops, parallel and reciprocal edges. It compares bridge IDs, cut vertices, maximal cliques, planarity decisions and distances from every source. This covers one directed multigraph per topology. The reference graph uses a distinct key for each stored edge so reciprocal arcs stay distinct in an undirected view.
+The [NetworkX comparison](atlas.py) exercises the real streaming worker on every [Graph Atlas](https://networkx.org/documentation/stable/reference/generated/networkx.generators.atlas.graph_atlas_g.html) topology through seven vertices. It assigns directions and weights deterministically and adds loops, parallel and reciprocal edges. It compares bridge IDs, cut vertices, minimum spanning forests, global minimum cuts, maximal cliques, planarity decisions and distances from every source. This covers one directed multigraph per topology. The reference graph uses a distinct key for each stored edge so reciprocal arcs stay distinct in an undirected view.
+
+For Prim, Kruskal and Borůvka, NetworkX checks the components, edge count and total weight of the returned forest. Several forests can tie. For Stoer–Wagner, the reference sums the capacities of parallel links and takes the smallest flow-based cut value from vertex 0 to every other vertex. Every partition separates 0 from at least one of them. The comparison also checks the returned partition, its crossing edges and both orientations of every selected link.
 
 ```sh
 python3 -m venv Verification/.venv
 Verification/.venv/bin/python -m pip install 'networkx==3.6.1'
+Verification/.venv/bin/python -B Verification/test-atlas
 PYTHON=Verification/.venv/bin/python Verification/run --runner atlas
 PYTHON=Verification/.venv/bin/python Verification/run --runner atlas --index 42
 ```
 
 This optional local comparison requires Python 3.11 or newer. CI runs it alongside the Swift verifier, skipping manual runs with a scenario or case filter. A mismatch prints the atlas index, operation, expected and actual output and the exact JSON request. Pass that JSON on standard input to `Verification/.build/debug/GraphProbe OPERATION` or rerun the index with `--probe PATH` to check a different worker. The Swift reducer and its corpus apply to native scenarios only.
+
+### Condensations and quotients
+
+Run `Verification/verify --only condensation --only quotient --examples 1500 --seed 731 --candidates 8` to check the default condensation, explicit Tarjan and Kosaraju strategies, and a caller-supplied partition. The probe lists vertices by their input rank. It supplies each vertex list and each incidence row only once. The direct operation and a reduction using the saved groups get separate copies of that input.
+
+Mutual reachability determines the strong components. The verifier then uses the chosen strategy’s group indices to check the keys and members. The partition scenario instead assigns ranks modulo two to four groups, leaving the last group empty and the corresponding vertices unassigned. Quotients can have cycles.
+
+The verifier sorts input edges by source rank and original position. It checks which edges cross groups, their order within each group pair, and the incoming and outgoing rows. The reduction must initialize one value per ordered pair and visit each crossing edge once in incidence order. Repeated links keep distinct input IDs.
 
 ### Stateful and bounded checks
 
@@ -122,6 +133,14 @@ This optional local comparison requires Python 3.11 or newer. CI runs it alongsi
 The design draws on rule-based state machines, exhaustive enumeration of small domains and combinatorial testing. The verifier implements these techniques in Swift to reuse the existing isolated worker, deterministic streams and replay records. [Hypothesis stateful tests](https://hypothesis.readthedocs.io/en/latest/stateful.html) · [SmallCheck](https://doi.org/10.1145/1543134.1411292) · [NIST combinatorial testing](https://csrc.nist.gov/projects/automated-combinatorial-testing-for-software)
 
 Two other tools address related needs. SwiftCheck supplies generators and shrinking for Swift properties. Muter changes Swift source and runs tests to see which changes survive. The verifier’s input mutations exercise the library as built. Historical worker binaries can be checked with `--probe` to measure whether a generator exposes a known defect. [SwiftCheck](https://github.com/typelift/SwiftCheck) · [Muter](https://github.com/muter-mutation-testing/muter)
+
+### Checking matchings
+
+Run `Verification/verify --only matching --examples 1500 --seed 731 --candidates 8` to exercise all four matching scenarios. Hopcroft–Karp is checked against the minimum vertex cover. For blossom and both Hungarian objectives the verifier tracks reachable sets of paired vertices, at most 256 sets for eight vertices. A loop cannot pair a vertex with itself. For each set, every remaining edge is eligible exactly when both endpoints are free.
+
+Hungarian assignments maximize the number of pairs first. Among those assignments the verifier compares the minimum or maximum total cost, using the original edge IDs to distinguish parallel edges. Signed weights from −65,535 through 65,535 keep these sums exact. Different pairings with the same optimal size and cost are valid.
+
+The verifier also traverses the matching as a graph. It checks that isolates remain visible, both orientations retain the selected input edge, and looking up the pair returns the correct incidence. For every parallel alternative it builds a second matching with that edge in the same position. The original matching must reject both orientations of the substitute.
 
 ## Writing graph suites
 
@@ -189,12 +208,20 @@ A generator can inherit all the algorithm's defaults with `"generate": {}`, or o
 
 | Field | Choices |
 |---|---|
-| `topology` | `chain` connects each vertex to the next. `cycle` also connects the last to the first. `diamondWithBypass` builds two two-edge routes and a direct edge between the queried endpoints, leaving additional vertices isolated. `disconnected` builds two separate chains. `parallelEdges` adds two arcs from the same start to the same target. `edgeless` leaves every vertex isolated. Omit the field for the algorithm’s usual graph layout, including grids and bipartite graphs. |
+| `topology` | `chain` connects each vertex to the next. `cycle` also connects the last to the first. `dag` draws edges that point forward in a hidden ordering and shuffles both the edge list and vertex ranks. `diamondWithBypass` builds two two-edge routes and a direct edge between the queried endpoints, leaving additional vertices isolated. `disconnected` builds two separate chains. `parallelEdges` adds two arcs from the same start to the same target. `edgeless` leaves every vertex isolated. Omit the field for the algorithm’s usual graph layout, including grids and bipartite graphs. |
 | `vertices` | Vertex count. The accepted minimum depends on the query and topology. The maximum is 8. |
-| `weights`, `capacities` | Per-edge integer values. The suite format accepts weights from −65,535 through 65,535 and flow capacities from 0 through 65,535. Grid weights start at 1. For a finite-distance algorithm, negative weights can be generated with a chain, a diamond with a bypass, separate chains or parallel edges. |
+| `weights`, `capacities` | Per-edge integer values. The suite format accepts weights from −65,535 through 65,535 and flow capacities from 0 through 65,535. Grid weights start at 1. For a finite-distance algorithm, negative weights can be generated with a chain, a DAG, a diamond with a bypass, separate chains or parallel edges. |
 | Query limits | The same names as in a concrete graph. For example, `"k": [1, 4]` varies the number of paths requested from Yen. |
 
+The [topological scheduling suite](Suites/topology.json) runs DFS, FIFO Kahn and priority Kahn on the same examples. Run `Verification/verify --only topology --examples 1500 --seed 731 --candidates 8` to include both unrestricted graphs and the shuffled DAGs. A DAG can have up to two arcs per pair when the storage supports parallel edges.
+
+Each case uses an adjacency list and a second graph that yields its vertices in `rankOrder` and supplies each outgoing row once. The verifier derives ready batches by removing all unblocked vertices together. For a serial schedule it recalculates the ready set after each completion. Priority Kahn favors even vertex IDs, with earlier readiness breaking ties. A blocked graph can still yield a runnable prefix. The verifier checks the closing edge of each cycle and both queries on the saved result.
+
 A product scenario accepts a pair of adjacency lists. For example, `{"left":[[1],[0]],"right":[[1],[0]]}` describes two directed two-cycles. In their tensor product, starting at `(0,0)` reaches `(1,1)`, while `(0,1)` is unreachable because both coordinates change at every step. An empty row is a sink, an empty factor has no vertices, and repeated destinations are parallel edges. Set `rightAccess` to `"stored"` to use an adjacency list or `"singlePass"` (the default) to return a fresh, consumable cursor from each graph query. Randomized runs and the bounded enumeration exercise both. A failure shrinks by deleting vertices or individual edges from either factor. [Replayable parity case](Suites/product-parity.json)
+
+The left factor defaults to stored rows. Set `leftAccess` independently to `"stored"` or `"singlePass"`. For example, `{"left":[[0]],"right":[[0]],"leftAccess":"singlePass","rightAccess":"stored"}` reverses the defaults.
+
+While reading one incoming or outgoing product row, the probe reports a second request for the same single-pass factor row, even when it is empty. A new product row or a separate search can request fresh cursors. Shrinking keeps both access choices.
 
 The grid suite shows how a fixed case can also supply the fixture for a Swift test of the checker itself. [One-way weighted grid](Suites/weighted-grid.json)
 
@@ -224,11 +251,13 @@ Open `Verification/results/summary.md` after a discovery run. Each finding inclu
 
 Each finding has a shell command that embeds the entire reduced input. Paste it at the repository root to reproduce that case with `Verification/run --replay -`. The command runs without the search seed or the original corpus file. Replay-only runs write a fresh `results/replay/summary.md`. Both modes also write `report/findings.json` beneath their report directory, with full Swift output, structured comparisons, input, tool versions, library revision and source locations. Use `--report-dir PATH` to choose another destination. Both reports use the current probe and checker on every replay.
 
-After a semantic failure the runner tests order-preserving deletions against Swift. It keeps the failing contract and, for pair-specific checks, the same original vertex pair. Remaining vertices and edges are renumbered. Query sources, goals, per-vertex heuristic estimates and grid locations follow their vertices. Grid cells keep their coordinates, and relative vertex ranks are preserved. For inputs with at most nine vertices and edges combined it checks candidates in increasing vertex count, then edge count, until it finds the smallest valid reproducer within those deletions. Larger inputs use single deletions up to a budget of 128 additional probes. The report states the reduction actually established. Edge weights, capacities and other parameters are held fixed during this pass. Process failures retain the original input.
+After a semantic failure the runner tests order-preserving deletions against Swift. For bipartite inputs it preserves the order within each partition and reassigns even and odd IDs independently. It keeps the failing contract and, for pair-specific checks, the same original vertex pair. Remaining vertices and edges are renumbered. Query sources, goals, per-vertex heuristic estimates and grid locations follow their vertices. Grid cells keep their coordinates, and relative vertex ranks are preserved. For inputs with at most nine vertices and edges combined it checks candidates in increasing vertex count, then edge count, until it finds the smallest valid reproducer within those deletions. Larger inputs use single deletions up to a budget of 128 additional probes. The report states the reduction actually established. Edge weights, capacities and other parameters are held fixed during this pass. Process failures retain the original input.
 
 For operations with compatible strategies, the reporter runs alternatives on the reduced input and checks each against its own contract. A hierarchy discrepancy uses the specific failing pair for the point-to-point comparison. The JSON includes each alternative’s observed output on success or the discrepancy on failure. A Swift source pointer identifies code to inspect for a recognized symptom.
 
 ## Contracts
+
+For a spanning forest, first check whether the selected links form a minimum forest. Then reconstruct both directions of each selected link from the input. This permits any optimal choice among tied edges. The probe records incidence `2i` for input edge `i` and `2i + 1` for its reverse. Bridge and cut membership use the same numbering and must recognize both directions. Forest rows can appear in any edge order. Each incidence must occur once in its source’s outgoing row and once in its destination’s incoming row. Endpoint and membership queries must reject both directions of every unselected edge, even if a parallel link was selected.
 
 | Operations | Reference or witness check |
 |---|---|
@@ -238,16 +267,19 @@ For operations with compatible strategies, the reporter runs alternatives on the
 | Point-to-point, predicate goals and weighted grids | Cheapest original-edge route to the destination or any matching goal. A* runs with zero, consistent and admissible but inconsistent heuristics. Filtered orthogonal `GridGraph` cases exercise walls, one-way passages and weighted movement with Dijkstra and Manhattan A*. |
 | Distances, all pairs, contraction hierarchies and orbits | Hop, weighted and filtered endpoint distances, matrix, CSR and COO storage, reversed and undirected views, reachable negative cycles, saved Bellman–Ford and SPFA paths queried from every possible source, all-pairs distance and path reconstruction, successor iteration and cycle bounds |
 | All paths, all shortest paths and k shortest paths | Independent enumeration of vertex-simple routes by original edge ID. Valid ties are interchangeable at the k-th cost boundary. Same-endpoint behavior follows the public operation. |
-| Graph products | Generate two independent directed multigraphs of up to four vertices each. For Cartesian, tensor, strong and lexicographic products, compute each ordered pair’s multiplicity from the two factor adjacency matrices. Check vertex and edge enumeration, incoming and outgoing incidence, degrees and BFS distances from every product vertex. The verifier tests also enumerate all 361 pairs of directed factors with zero through two labeled vertices and optional loops for each product. |
+| Graph products | Generate two independent directed multigraphs of up to four vertices each. For Cartesian, tensor, strong and lexicographic products, compute each ordered pair’s multiplicity from the two factor adjacency matrices. Check vertex and edge enumeration, incoming and outgoing incidence, degrees and BFS distances from every product vertex. The verifier tests also enumerate all 361 pairs of directed factors with zero through two labeled vertices and optional loops for each product and all four combinations of stored and single-pass factors. |
 | Path relations across representations | Measure BFS hops, DFS reachability, Dijkstra distance and the cost and continuity of an A* path on both the original adjacency list and a transformed graph. Reversing all edges and exchanging endpoints, relabeling into CSR, and coalescing parallel edges by minimum weight into a matrix preserve all four results. Subdividing each edge in COO preserves cost and doubles minimum hops. Independent reference distances check both sides, so a shared implementation error can also be detected. |
 | Components, graph properties and topological order | Weak and strong partitions, caller-owned component labels, weak components and bipartiteness on both directed graphs and undirected views, cycles, tree and connectivity decisions, topological order as a permutation satisfying every arc |
-| Articulation points, bridges, spanning forests and global cut | Cut vertices and original bridge IDs, component-spanning acyclic forest of minimum weight, enumeration of all nontrivial cuts and their crossing edges |
+| Articulation points, bridges, spanning forests and global cut | Cut vertices and original bridge IDs, component-spanning acyclic forest of minimum weight with exact incidence rows and edge lookup, enumeration of all nontrivial cuts and their crossing edges |
 | Maximum flow, minimum-cost flow and matching | Per-edge capacity, net flow conservation, max-flow/min-cut equality, minimum cost at the deliverable demand or maximum flow, feasibility and a legal maximum-cardinality matching |
 | Eulerian and Hamiltonian paths and cycles | Existence including disconnected cases, edge or vertex coverage, closure and exact witness incidence |
 | Coloring, cliques, vertex ordering and community detection | Proper coloring, maximal clique enumeration, ordering permutations, minimum-degree removal order, reverse Cuthill–McKee breadth levels and neighbor ordering, community partition and its reported modularity |
+| Ordered greedy coloring on single-pass graphs | Check the standalone order and the actual assignment sequence for sorted, largest-degree-first, smallest-last and reverse Cuthill–McKee orderings. Recompute the first available color at each vertex, compare original edge IDs in order and count reads of each listing and incidence row. |
 | Centrality | Out-degree, outward closeness, shortest-path fractions for betweenness, PageRank normalization and its fixed-point equation |
-| Isomorphism, planarity and drawing | Bijection preserving directed multiplicities, independent planarity decision, rotation-system validation, Kuratowski subdivision, vertex/edge intersection tests |
+| Isomorphism, planarity and drawing | Bijection preserving directed multiplicities, exact decisions and Euler density on single-pass inputs, rotation-system validation, Kuratowski subdivision, intersection tests on default and observed drawings |
 | Random graph generation | Seeded model-specific checks on vertex counts, legal endpoints, density extremes, attachment counts and ring rewiring |
+
+The `eigenvector/incoming`, `eigenvector/weighted` and `eigenvector/reversed` cases supply single-pass incidence rows. The checker adds parallel strengths in a dense matrix and compares all four iteration snapshots and the returned scores. Empty and single-vertex graphs skip iteration.
 
 Informed search cases store the heuristic table in the replay record. The generator uses distances to the goal to bound the estimates and also generates competing routes that can require reopening an expanded vertex. The verifier checks the returned route against an independent source-to-destination calculation. Multiple-goal queries accept any goal tied for the cheapest reachable cost. Grid queries store the grid width, cell IDs and permitted directed passages, so failures replay with the same geometry.
 
@@ -272,5 +304,14 @@ Verification/check-public-api -I .build/debug/Modules
 ```
 
 Each `check_client` call supplies a shared setup, a client that must compile and one or more expressions that must each fail to compile in isolation. Keep the successful client close to the rejected expressions so it exercises the same imports, declarations and graph types.
+
+To check grid routes without Pathfinding, build with only the GridGraph trait.
+The grid must support breadth-first search. Jump Point Search and Theta* must
+name the missing trait even when a caller supplies a predicate or observes cells.
+
+```sh
+swift build --target Graphs --traits GridGraph -Xswiftc -warnings-as-errors
+CHECK_GRID_TRAITS=1 Verification/check-public-api -I .build/debug/Modules
+```
 
 For a default build, prefix the command with `CHECK_DEFAULT_TRAITS=1` to check that custom strategies can still use their protocols directly and that unavailable graph operations name their required traits.

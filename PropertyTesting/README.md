@@ -53,7 +53,7 @@ bidirectional Dijkstra returned a wrong route from 3 to 7
       }
 ```
 
-The replay command reruns the failing input and its shrinking without editing a test. `PROPERTY_SEED` also accepts PropertyBased's own `.fixedSeed("…")` hint pasted whole, so properties that still use plain `#expect` replay the same way. A replay that no longer fails records one extra issue, “A fixed seed was used, but no expectation failure occured”, which confirms a fix. The regression test compiles in `Tests/GraphsTests`, where the `weight` edge property is defined. It failed with the mutant in place and passed once the mutant was reverted.
+The replay command reruns the failing input and its shrinking without editing a test. `PROPERTY_SEED` also accepts PropertyBased's own `.fixedSeed("…")` hint pasted whole, so properties that still use plain `#expect` replay the same way. An empty or unset `PROPERTY_SEED` uses random inputs. A malformed seed or an all-zero state stops the property with an error. A replay that no longer fails records one extra issue, “A fixed seed was used, but no expectation failure occured”, which confirms a fix. The regression test compiles in `Tests/GraphsTests`, where the `weight` edge property is defined. It failed with the mutant in place and passed once the mutant was reverted.
 
 The seed comes from `Replay.probe`, which every `GraphGen` generator draws first. It reads the random state without consuming it, so the seeds of earlier runs still reproduce their inputs. A property whose second input is also a graph passes `recordsSeed: false` to that generator.
 
@@ -80,6 +80,7 @@ The suite includes generated properties, [checker tests](../Tests/GraphsProperty
 | Area | Properties |
 |---|---|
 | Shortest paths | Dijkstra matches reference distances. Bellman–Ford and SPFA, and the point-to-point strategies (Dijkstra, uniform A*, bidirectional, Bellman–Ford), return valid shortest routes. Floyd–Warshall and Johnson match all pairs. A contraction hierarchy with a random vertex rank matches the reference, and so does one restored from its JSON snapshot, with or without the snapshot's version. Unweighted distances count edges. Backtracking Dijkstra lists every cheapest loopless route once, to a vertex or to every vertex that meets a condition. Dijkstra and uniform A* searching until a condition end at a nearest match. Uniform-cost search visits each reachable vertex once by distance. Dial's bucket distances match the reference and settle each vertex once. Yen returns distinct loopless routes in cost order, and they cost as much as the cheapest k loopless routes. `allPaths` lists every loopless route once, within `maxLength` edges when given. Distances ignore insertion order. A reversed view swaps direction. Adding an edge never lengthens a distance. |
+| Expansion limits | At every budget, BFS, Dijkstra and uniform-cost search expose only settled routes and distances. The reference checks costs without breaking ties, validates each route against the original edges and counts expansions up to the nearest goal. Fixed examples cover a tentative zero-cost label and a stale queue entry after a better parallel edge. |
 | Informed and signed paths | A* with random admissible, often inconsistent, heuristics returns shortest routes. Bellman–Ford, SPFA, Johnson and Floyd–Warshall handle negative edges with potential-shifted weights and no negative cycle. |
 | Connectivity | Tarjan and Kosaraju components are mutual reachability classes. DFS, union–find and `isConnected` match weak reachability. Cycle detection, Kahn and DFS agree with reachability. Topological orders respect every arc. Articulation points match vertex deletion. Bridge membership matches deletion of one original edge from either orientation. The bipartite check matches an exhaustive two-coloring. `bipartition()` separates the ends of every edge in either direction, with the first vertex of each weak component on the left. |
 | Optimization | Kruskal, Prim and Borůvka forests have minimum weight. Ford–Fulkerson, Edmonds–Karp and Dinic flows respect capacity and conservation and equal the minimum cut. Stoer–Wagner finds a global minimum cut and recognizes every crossing incidence. Successive Shortest Paths flows carry a residual-network certificate, and shifting costs by vertex potentials changes the optimum by exactly the flow times p(t) − p(s). |
@@ -92,10 +93,12 @@ The suite includes generated properties, [checker tests](../Tests/GraphsProperty
 | Representations | Every graph type follows the laws of the protocols it adopts, described below. |
 | Wrappers | A filter that accepts everything, `memoized()`, `reversed()` and computed vertex and edge properties each wrap `graph.undirected()` and give its answers: cycles, trees, connectivity, bipartiteness, Eulerian walks, topological order, weak and strong components, cut vertices and bridges, cliques, smallest-last ordering and colorings. The same holds for those wrappers, with `reversed().reversed()`, around a directed adjacency list. |
 | Determinism | 34 algorithms with ordered results give the same result on repeated calls on the same graph, with storage allocated between calls: colorings, orderings, cliques, components, communities, centralities, walks, spanning trees, the minimum cut, paths, flows, isomorphism mappings and planar embeddings. |
+| Forest queries | Cut edges in a BFS tree with parallel alternatives and signed costs. Compare the filtered view and its rebuilt forest with parent walks for every pair. Check roots, subtrees, heights, ancestors, hop totals, path positions, path sums and one cost lookup per retained edge. |
 | Trees and Hamiltonian walks | The DFS, BFS and single-pass tree checks match connectivity and edge count. Backtracking Hamiltonian cycles and paths match exhaustive search, and so do `hasHamiltonianCycle()` and `hasHamiltonianPath()` on dense directed graphs with loops and parallel arcs. The degree-based, random and nearest-neighbor heuristics find a path, a path from a source, a path between two vertices and a cycle exactly when enumeration finds one. |
 | Centrality | Betweenness, raw and normalized, matches an enumeration of shortest routes. With `isDirected: false` on a graph stored in both directions, it counts each unordered pair once. Eigenvector centrality is non-negative and scaled to a largest value of one. |
 | Result laws | Related component, clique, topological order and community results obey equality and hashing laws. |
 | Events | Successive Shortest Paths updates reconstruct the original edge flows, conservation and cost after every augmentation. Dijkstra examines each reachable vertex once, in distance order, finishes it, and reports one outcome for each outgoing edge. DFS events are replayed against an independent state: discoveries and finishes nest, and each examined edge is classified once as tree, back, forward or cross, as its target's state requires. |
+| Reusing routes | Generated reads and invalidations exercise a cache of searches and a cache of paths per origin. A timestamp model predicts search starts and path reads at both capacity limits. Hop counts and original edge IDs check each returned path, and examination events check that searches resume. |
 | Traversals | BFS lists the reachable vertices by distance and examines every edge in adjacency order. Preorder and postorder match the DFS events. Depth-limited DFS and iterative deepening reach exactly the vertices within the bound, and iterative deepening lists them by distance. Traversal policies confine BFS, DFS and both bounded searches to the allowed edges. Materializing a lazy graph with any traversal keeps each edge between discovered vertices once. |
 | Orbits | First-visit and Floyd orbit detection on random successor tables record the walk to its first repeat, the step where the cycle starts and one event per vertex, and the subscript repeats the walk for any number of steps. |
 
@@ -121,12 +124,16 @@ The laws run against the adjacency list and matrix, and against the reversed, un
 | Loopless weighted graphs up to 3 vertices, weights 0 and 2, or in full 0, 1 and 3 | 740 | 4,114 |
 | Multigraphs with loops and two parallel edges per pair, up to 2 vertices, or in full 3 | 85 | 19,768 |
 
-The checks cover the representation laws for the adjacency list, its reversed and undirected views and the adjacency matrix; strong and weak components; cycles and topological orders; cut vertices, bipartiteness and trees; Hamiltonian searches; maximal cliques; isomorphism under two relabelings; colorings; betweenness; distances from every source by six strategies; routes between every pair by four strategies; spanning forests; maximum flows between every pair; and Stoer–Wagner. The default sizes take under a second, the full sizes about half a minute.
+The checks cover the representation laws for the adjacency list, its reversed and undirected views and the adjacency matrix; strong and weak components; cycles and topological orders; cut vertices, bipartiteness and trees; Hamiltonian searches; maximal cliques; isomorphism under two relabelings; colorings; betweenness; distances from every source by six strategies; routes between every pair by four strategies; spanning forests; maximum flows between every pair; and Stoer–Wagner.
+
+[Single-pass tree checks](../Tests/GraphsPropertyTests/ExhaustiveSinglePassTreeChecks.swift) cover labeled graphs with loops and parallel edges. They try forward and reverse vertex order with stored counts and with counts computed by consuming the listings. The default query, DFS, BFS and single-pass DFS must agree without reopening any listing. This covers 597 graphs by default and 23,864 in full.
+
+A nonempty tree must have exactly one fewer edge than vertices. Given that edge count, the directed graph is a tree if some vertex reaches every vertex. The undirected view is a tree if it is connected. The checks compute reachability and weak components directly from the input arcs.
 
 Two results:
 
 - The smallest counterexamples for the Hamiltonian defect below: `hasHamiltonianCycle()` on the path 1–0–2, and `hasHamiltonianPath()` on the two disjoint edges 0–3 and 1–2, both stored in both directions. Random testing had shrunk the second to a triangle with an isolated vertex. While fixing the defect, the check was widened from undirected graphs to every directed graph, and it found a smaller one: a single arc 0→2 beside a loop at vertex 1, which met Ore's condition because the loop counted twice toward the degree.
-- For a graph with no vertices, `isConnected()` and all three `isTree` strategies return `true`. The code does this on purpose, but the documentation does not say so. The reference follows the library.
+- For a graph with no vertices, `isConnected()` and all three `isTree` strategies return `true`. This agrees with the empty graph convention documented by `isTree()`.
 
 ## Certificate checks
 
@@ -258,6 +265,12 @@ Five behaviors need a decision, so the properties follow the library:
 
 ## Mutation survivors
 
+The [file-by-file sample at 072227ba](../Verification/Mutations/Sampling.md) separates
+assertions, crashes and timeouts. Its [case list](../Verification/Mutations/sample.tsv)
+records the first detecting layer and the outcome of replaying new tests.
+
+### Earlier full campaign
+
 Muter made 1,561 mutants of the library on `feature/mutation-testing`. 406 survived the hand-written tests. Run against each of them, this suite kills:
 
 | Suite | Survivors killed |
@@ -282,3 +295,8 @@ Most of the 100 fell to the laws for graph families. `Verification/` kills 15 mo
 ## When to use which
 
 Use `Verification/run --runner properties --profile quick` for fast feedback. Use `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` for a longer local campaign. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.
+
+## Repeatable fault checks
+
+The [known fault checks](../Verification/Mutations/README.md) exercise a fixed set of implementation
+defects on each relevant PR. Use their per-fault results to track regressions between larger mutation campaigns.

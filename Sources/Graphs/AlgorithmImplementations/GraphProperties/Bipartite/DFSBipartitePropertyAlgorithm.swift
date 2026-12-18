@@ -40,16 +40,10 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
             }
         }
         public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
-            .init {
-                guard case .vertexExamined(let value) = $0 else { return nil }
-                return value
-            }
+            .vertexExamined
         }
         public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-            .init {
-                guard case .edgeExamined(let value) = $0 else { return nil }
-                return value
-            }
+            .edgeExamined
         }
         public static var colorConflictDetected: AlgorithmEventCase<Event, ColorConflict> {
             .init {
@@ -70,33 +64,73 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         observation: AlgorithmObservation<Event>?,
         assign: (Vertex, BipartitePartition) -> Void
     ) -> Bool {
-        typealias WeakGraph = WeakIncidenceGraph<Graph>
-        var forest = DepthFirstSearch<WeakGraph>.Forest(graph: WeakGraph(graph), observation: nil)
-        var colors = SparsePropertyMap<Vertex, Int>()
+        guard !graph.hasRunOut else { return false }
+        if graph.isUndirected {
+            return color(
+                WeakIncidenceGraph(graph),
+                roots: graph.vertices(),
+                vertex: { $0 },
+                edge: { $0 },
+                observation: observation,
+                assign: assign
+            )
+        }
+        guard let index = WeakIncidenceIndex(graph, retainingEdges: observation != nil) else { return false }
+        return color(
+            index,
+            roots: index.members.indices,
+            vertex: { index.members[$0] },
+            edge: index.originalEdge,
+            observation: observation,
+            assign: assign
+        )
+    }
+
+    @inlinable
+    func color<Weak: IncidenceGraph, Key: Hashable, Label>(
+        _ weak: Weak,
+        roots: some Sequence<Key>,
+        vertex: (Key) -> Vertex,
+        edge: (Label) -> Edge,
+        observation: AlgorithmObservation<Event>?,
+        assign: (Vertex, BipartitePartition) -> Void
+    ) -> Bool where Weak.VertexDescriptor == Key, Weak.EdgeDescriptor == (source: Key, destination: Key, edge: Label) {
+        let cancellation = GraphCancellation(Graph.self)
+        var forest = DepthFirstSearch<Weak>.Forest(graph: weak, observation: nil)
+        var colors = SparsePropertyMap<Key, Int>()
         var conflict: ColorConflict?
 
-        func conflicts(_ incidence: WeakGraph.EdgeDescriptor) -> Bool {
-            observation?.receive(.edgeExamined(incidence.edge))
+        func conflicts(_ incidence: Weak.EdgeDescriptor) -> Bool {
+            guard !cancellation.hasRunOut else { return true }
+            observation?.receive(.edgeExamined(edge(incidence.edge)))
+            guard !cancellation.hasRunOut else { return true }
             guard let color = colors[incidence.destination], colors[incidence.source] == color else { return false }
-            conflict = .init(first: incidence.source, second: incidence.destination, color: color)
+            conflict = .init(first: vertex(incidence.source), second: vertex(incidence.destination), color: color)
             return true
         }
 
-        for root in graph.vertices() where forest.startTree(at: root) {
+        for root in roots {
+            guard !cancellation.hasRunOut else { return false }
+            guard forest.startTree(at: root) else { continue }
             while let step = forest.advance(until: conflicts, allowing: { _, _, _ in true }) {
-                guard case .discovered(let vertex, _, let depth) = step else { continue }
+                guard !cancellation.hasRunOut else { return false }
+                guard case .discovered(let key, _, let depth) = step else { continue }
                 let color = depth.isMultiple(of: 2) ? 1 : 2
-                colors[vertex] = color
+                colors[key] = color
+                let vertex = vertex(key)
                 assign(vertex, color == 1 ? .left : .right)
+                guard !cancellation.hasRunOut else { return false }
                 observation?.receive(.colorAssigned(.init(vertex: vertex, color: color)))
+                guard !cancellation.hasRunOut else { return false }
                 observation?.receive(.vertexExamined(vertex))
+                guard !cancellation.hasRunOut else { return false }
             }
             if let conflict {
                 observation?.receive(.colorConflictDetected(conflict))
                 return false
             }
         }
-        return true
+        return !cancellation.hasRunOut
     }
 }
 

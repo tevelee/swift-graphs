@@ -30,6 +30,23 @@ CI treats Swift compiler warnings as errors and requires all [code style checks]
 
 > **Why two commands?** swift-graphs uses Swift Package Manager traits (in `Package@swift-6.2.swift`) to let users opt out of algorithm families they don't need. The default build compiles only the most common ones; `--enable-all-traits` compiles every algorithm family. CI checks both.
 
+### Swift 6.2 debug builds
+
+On macOS, the Swift 6.2 release toolchain from swift.org can abort while
+emitting debug information for an observed strategy. Check for both
+`Failed to reconstruct type` and the compiler's suggestion to pass
+`-disable-round-trip-debug-types`. If both appear, retry locally with
+the same traits and test selection, adding the flag through SwiftPM.
+
+```bash
+GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits -Xswiftc -warnings-as-errors \
+  -Xswiftc -Xfrontend -Xswiftc -disable-round-trip-debug-types
+```
+
+This disables the compiler's debug type reconstruction assertion for that
+build. Debug symbols, test assertions and warnings as errors stay enabled.
+Keep the standard commands above for other toolchains and CI.
+
 ---
 
 ## Development workflow
@@ -61,7 +78,9 @@ Keep the graph-facing operation and its strategy protocol in `Sources/Graphs/Alg
 
 A derived query can expose a direct graph operation when it reuses existing algorithms and has no independent strategy choice or event contract. For example, `condensation(using:)` accepts the strongly connected components strategy and reuses its result. Keep the public query in `AlgorithmDefinitions` and place internal search state and reusable helpers under `AlgorithmImplementations`. Introduce a new strategy protocol when callers need to vary the algorithm or observe its own events.
 
-When adding a factory, check whether the operation's protocol already inherits it. Compile the [generic clients](Tests/GraphsPublicInterfaceTests/WeightedFactoryTests.swift) with the trait enabled and disabled. Keep modifier chains usable with the same argument types in both builds so the diagnostic can identify the required trait.
+When adding a factory, check whether the operation's protocol already inherits it. If several operations use the same strategy, declare the factory once on their common protocol with `Self` constrained to the concrete strategy. For example, `.bfs()` on `AlgorithmObserving` constructs `BFSSearch`. Each operation still checks the strategy's conformance. Separate factories are useful when the same spelling starts a different adapter, as in `.bfs().allPairs()`.
+
+Compile the [generic clients](Tests/GraphsPublicInterfaceTests/WeightedFactoryTests.swift) with the trait enabled and disabled. Keep modifier chains usable with the same argument types in both builds so the diagnostic can identify the required trait.
 
 For a trait-gated feature, choose a trait in [Package@swift-6.2.swift](Package@swift-6.2.swift) and use the same `#if !GRAPHS_USES_TRAITS || GRAPHS_<CATEGORY>` condition on its implementation, factories, convenience overloads, and tests. The first clause keeps the feature available on toolchains that use the earlier manifests. Verify the default and all-traits builds when changing guards.
 
@@ -75,6 +94,11 @@ Tests live in `Tests/GraphsTests/`, organised by category (`Core/`, `Algorithms/
 
 In [GraphsPublicInterfaceTests](Tests/GraphsPublicInterfaceTests), exercise new or changed public APIs through plain `import Graphs`. Use the same call syntax as a library client to check API visibility and type inference.
 
+After a Swift 6.3 debug build, run `Verification/check-strategy-families` from the repository root.
+It compiles a generic client for each public strategy protocol in the built module.
+An observed strategy must still satisfy the same operation with the same primary associated types and event type.
+See the [family review](Verification/AlgorithmFamilies.md) for the corresponding call sites and defaults.
+
 To check unavailable factories on Swift 6.3, build the core module first.
 The client check compiles a BFS control and verifies each weighted search's
 Pathfinding diagnostic separately.
@@ -84,9 +108,13 @@ GRAPHS_PROPERTY_TESTS=1 swift test --disable-default-traits -Xswiftc -warnings-a
 CHECK_CORE_TRAITS=1 Verification/check-public-api -I .build/debug/Modules
 ```
 
+The [source compatibility check](Verification/Compatibility/README.md) compares the candidate with the latest published release. CI fails on unreviewed declaration changes and on external client failures. See the guide for running the check and documenting intentional migrations.
+
 The [Public API changes workflow](.github/workflows/api-diff.yml) compares the PR's prospective merge with its exact base commit, with default traits and with all traits enabled. It reports declaration and conformance changes and flags potential source breaks from Swift's API digester. Links next to each declaration open the corresponding line in the PR diff. Additions and edits use the new side, removals the old side. When the source location falls outside the diff or the prospective merge changes the file's line numbers, the link opens the pinned source instead. Symbols without a source location still appear in the report.
 
 The advisory report appears in the workflow summary. On same-repository PRs, the bot updates one comment and removes it when a comparison finds no changes.
+
+CI verifies the checked-out merge commit and its second parent against the workflow SHA and PR head. The [first parent](.github/api-diff/merge-parent) determines which paths changed, which cached baseline to read and which commit to rebuild if the cache misses. This keeps all three decisions consistent when the event records an older base.
 
 The two Swift 6.3 macOS test jobs extract symbol graphs and Swift API digester snapshots from their compiled modules. On `main`, Actions caches each baseline by commit, toolchain, SDK, platform and traits. A missing or damaged baseline is rebuilt from the exact base SHA. Each PR job compares the snapshots locally and uploads only the changes. The Linux reporting job requires both results. PRs that leave library sources and manifests untouched skip comparison and clear stale comments.
 
@@ -136,9 +164,11 @@ To run these tools before committing, enable the optional hook with `git config 
 
 Every public declaration must have a `///` doc comment. Doc comments should describe *what* the type/function does and any important complexity or constraints.
 
-Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API.
+Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API. Run `Verification/check-snippets` with Swift 6.2 or newer to exercise all snippets with the default traits and with Full. Add any narrower trait combinations advertised in the README or DocC to that script.
 
-Write runnable examples as SwiftPM snippets in `Snippets/`. Run one with `swift run QuickStart`. Embed it in DocC with `@Snippet(path: "Graphs/Snippets/QuickStart")` and link to the Swift source from the README. Use `precondition` for expected results. SwiftPM also builds snippets with traits disabled, so use the package trait name in a compiler guard and hide the guard from readers with `// snippet.hide` and `// snippet.show` (see [FastestTrip](Snippets/FastestTrip.swift)). The documentation workflow runs every snippet and checks QuickStart against the minimum version in the README. Update the release checkout in that workflow together with the installation instructions.
+Write runnable examples as SwiftPM snippets in `Snippets/`. Run one with `swift run QuickStart`. Embed it in DocC with `@Snippet(path: "Graphs/Snippets/QuickStart")` and link to the Swift source from the README. Use `precondition` for expected results. SwiftPM also builds snippets with traits disabled, so use the package trait name in a compiler guard and hide the guard from readers with `// snippet.hide` and `// snippet.show` (see [FastestTrip](Snippets/FastestTrip.swift)).
+
+The documentation workflow runs both Getting Started programs as clients of the checkout and the minimum release. Run `Verification/check-getting-started 0.9.0 .` to check the current tree or replace `.` with a checkout of the release. Update `MINIMUM_VERSION` in the workflow together with the installation instructions in the README and Getting Started.
 
 Define new domain terms in the [glossary](GLOSSARY.md) when they clarify how callers talk about the library.
 

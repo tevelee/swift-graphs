@@ -53,16 +53,14 @@ extension ObservedAlgorithm: ShortestDistanceAlgorithm where Base: ShortestDista
 
 extension ShortestDistanceAlgorithm where Self: SingleSourceShortestPathAlgorithm, Distance == Weight {
     /// Returns the least finite distance among matching vertices after all relaxations.
-    /// A reachable negative cycle or an interrupted search invalidates the entire row.
+    /// An incomplete row or reachable negative cycle cannot establish the closest goal.
     public func shortestDistance(
         from source: Graph.VertexDescriptor,
         until isGoal: (Graph.VertexDescriptor) -> Bool,
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Distance? {
-        let row = shortestPaths(from: source, in: graph, observation: observation)
-        guard !graph.hasRunOut else { return nil }
-        return row.shortestDistance(where: isGoal)
+        closestGoal(from: source, until: isGoal, in: graph, observation: observation)?.distance
     }
 }
 

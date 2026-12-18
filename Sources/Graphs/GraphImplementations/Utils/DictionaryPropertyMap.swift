@@ -48,10 +48,10 @@ extension DictionaryPropertyMap: MutablePropertyMap {
         public subscript(key: Key) -> Value {
             set { values[key] = newValue }
             _read { yield values[key] ?? defaultValue }
+            // Yield the stored value directly so appends can reuse its buffer.
             _modify {
-                var value = values[key] ?? defaultValue
-                defer { values[key] = value }
-                yield &value
+                let fallback = defaultValue
+                yield &values[key, default: fallback]
             }
         }
     #else

@@ -1,0 +1,77 @@
+{
+  "failure" : "incorrect standalone order",
+  "input" : {
+    "count" : 3,
+    "edges" : [
+      {
+        "capacity" : 0,
+        "source" : 0,
+        "target" : 0,
+        "weight" : 0
+      },
+      {
+        "capacity" : 0,
+        "source" : 0,
+        "target" : 1,
+        "weight" : 0
+      },
+      {
+        "capacity" : 0,
+        "source" : 2,
+        "target" : 2,
+        "weight" : 0
+      }
+    ],
+    "order" : [
+      0,
+      1,
+      2
+    ],
+    "parameter" : 0
+  },
+  "operation" : "orderedColoring/smallestLast",
+  "output" : {
+    "assigned" : [
+      2,
+      0,
+      1
+    ],
+    "colorReads" : [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "colors" : [
+      0,
+      1,
+      0
+    ],
+    "count" : 2,
+    "examined" : [
+      2,
+      0,
+      1
+    ],
+    "order" : [
+      0,
+      2,
+      1
+    ],
+    "orderReads" : [
+      1,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "proper" : false
+  },
+  "seed" : 731,
+  "version" : 1
+}

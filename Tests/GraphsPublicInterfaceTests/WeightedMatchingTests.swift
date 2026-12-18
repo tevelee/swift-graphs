@@ -79,6 +79,10 @@
             #expect(cheapest.matchingEdges.map { graph[$0] } == [2])
             let dearest = view.maximumMatching(using: .hungarian(maximizing: view.costFromBase(.value { $0 })))
             #expect(dearest.matchingEdges.map { graph[$0] } == [7])
+            let selected = try #require(cheapest.edge(from: "b", to: "a"))
+            #expect(cheapest.destination(of: selected) == "a")
+            #expect(dearest.source(of: selected) == nil)
+            #expect(dearest.destination(of: selected) == nil)
         }
 
         @Test func partnersCanBeStoredInAMap() throws {

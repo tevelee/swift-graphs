@@ -8,8 +8,11 @@ on:
     paths:
       - "Sources/**"
       - "README.md"
+      - "Verification/check-rendered-examples"
       - "Snippets/**"
+      - "Verification/check-snippets"
       - "Examples/**"
+      - "Verification/check-getting-started"
       - ".github/workflows/docc.yml"
       - "Package*.swift"
 
@@ -26,6 +29,8 @@ jobs:
   build:
     name: Build DocC
     runs-on: macos-26-intel
+    env:
+      MINIMUM_VERSION: "0.9.0"
     outputs:
       artifact_name: github-pages-${{ github.run_attempt }}
     steps:
@@ -35,47 +40,22 @@ jobs:
           xcode-version: "26.0"
           configuration: docs
 
-      - name: Build and run the snippets with default traits
-        run: |
-          swift build -Xswiftc -warnings-as-errors
-          bin=$(swift build --show-bin-path)
-          for snippet in Snippets/*.swift; do
-            "$bin/$(basename "$snippet" .swift)"
-          done
-
-      - name: Run optional snippets with only the documented traits
-        run: |
-          swift run --traits GridGraph,Pathfinding -Xswiftc -warnings-as-errors GridRoute
-          swift run --traits Routing -Xswiftc -warnings-as-errors RouteStrategies
-          swift run --traits Routing -Xswiftc -warnings-as-errors AdvancedRouting
-          swift run --traits GridGraph,Routing -Xswiftc -warnings-as-errors WarehouseRoutes
-          swift run --traits GraphFamilies -Xswiftc -warnings-as-errors UtilityGraph
-          swift run --traits Analysis -Xswiftc -warnings-as-errors StrategyChoices
-          swift run --traits Optimization -Xswiftc -warnings-as-errors MatchFriends
-          swift run --traits BipartiteGraph,Optimization -Xswiftc -warnings-as-errors StaffShifts
-
-      - name: Run both README showcases with the Full trait
-        run: |
-          swift build --traits Full -Xswiftc -warnings-as-errors
-          bin=$(swift build --traits Full --show-bin-path)
-          "$bin/CityNetwork"
-          "$bin/GraphModels"
+      - name: Run snippets with default, Full and documented traits
+        run: Verification/check-snippets
 
       - name: Test the standalone example applications
         run: swift test --package-path Examples -Xswiftc -warnings-as-errors
 
-      - name: Check out the release used by the quick start
+      - name: Check out the minimum release in Getting Started
         uses: actions/checkout@v7
         with:
-          ref: "0.9.0"
+          ref: ${{ env.MINIMUM_VERSION }}
           path: .build/quick-start-release
 
-      - name: Run the same quick start against the release
+      - name: Run Getting Started as a client of the minimum release and the checkout
         run: |
-          release=.build/quick-start-release
-          mkdir -p "$release/Snippets"
-          cp Snippets/QuickStart.swift "$release/Snippets/"
-          swift run --package-path "$release" -Xswiftc -warnings-as-errors QuickStart
+          Verification/check-getting-started "$MINIMUM_VERSION" .build/quick-start-release
+          Verification/check-getting-started "$MINIMUM_VERSION" .
 
       - name: Resolve swift-docc-plugin
         run: GENERATING_DOCS=1 swift package resolve
@@ -93,6 +73,11 @@ jobs:
             --transform-for-static-hosting \
             --hosting-base-path swift-graphs \
             --warnings-as-errors
+
+      - name: Check standalone Swift listings as rendered in DocC and the README
+        run: |
+          bin=$(GENERATING_DOCS=1 swift build --show-bin-path)
+          Verification/check-rendered-examples docs "$bin/Modules"
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'push'

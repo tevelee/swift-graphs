@@ -331,6 +331,23 @@
             #expect(result.centrality(for: middleVertex) > result.centrality(for: vertices[2]))
         }
 
+        @Test func betweennessRatiosAreInvariantToCommonPowersOfTwo() {
+            var part = ShortestPathCount(1)
+            var total = ShortestPathCount(0)
+            for _ in 0 ..< 3 { total.add(part) }
+            for _ in 0 ..< 1021 { total.add(total) }
+
+            // 1 / (3 × 2^1021) is subnormal. Doubling both counts takes
+            // the total and later the numerator past the finite range.
+            let fraction = part.fraction(of: total)
+            #expect(fraction.isSubnormal)
+            for _ in 0 ..< 1025 {
+                part.add(part)
+                total.add(total)
+            }
+            #expect(part.fraction(of: total) == fraction)
+        }
+
         @Test func betweennessWeightsParallelRoutesAcrossLevels() {
             var graph = AdjacencyList()
             let v = (0 ..< 6).map { _ in graph.addVertex() }

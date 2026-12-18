@@ -22,14 +22,10 @@ For one trip, call `shortestPath(from:to:)` for the fewest edges or add `weight:
 A shuttle timetable lists departures from each stop. To find the fewest rides
 to the airport from every stop, index arrivals once and run one reverse search.
 
-```swift
-let shuttles = InlineGraph(edges: [
-    ("Center", "Junction"), ("Junction", "Airport"), ("Airport", "Hotel")
-])
-let arrivals = shuttles.indexingIncomingEdges()
-let rides = arrivals.reversed().unweightedDistances(from: "Airport")
-// Center needs two rides. Hotel has no route to the airport.
-```
+Center needs two rides. Hotel has no route to the airport because the
+only shuttle serving Hotel travels there from the airport.
+
+@Snippet(path: "Graphs/Snippets/AirportShuttles")
 
 The ``IncomingEdgeIndex`` adds ``BidirectionalGraph`` conformance. You can also
 use it for predecessor queries or bidirectional Dijkstra. It scans outgoing rows
@@ -39,19 +35,10 @@ all vertices with `withVertices(_:)` first. Use `memoized()` before indexing
 if you also want to reuse expensive outgoing rows. Keep the topology stable
 and rebuild the index whenever the set of visible edges changes.
 
-To cancel both indexing and the reverse search, build the index inside
-`withTaskCancellation` and return the finished distances.
-
-```swift
-let distances = try shuttles.withTaskCancellation { network in
-    let arrivals = network.memoized().indexingIncomingEdges()
-    return arrivals.reversed().unweightedDistances(from: "Airport")
-}
-```
-
-Cancellation stops the scan even when a row is already in memory.
-The call throws `CancellationError`. Consume lazy predecessor and
-successor sequences inside the closure so cancellation also covers
+Building the index inside `withTaskCancellation` lets cancellation stop
+both the scan and the reverse search, even when a row is already in memory.
+On cancellation, the call throws `CancellationError`. Consume lazy predecessor
+and successor sequences inside the closure so cancellation also covers
 their endpoint lookups.
 
 ## Continue a search as requests arrive
@@ -182,6 +169,8 @@ let planned = order.longestPath(in: tasks, weight: estimates)
 let actual = order.longestPath(in: tasks, weight: recordedTimes)
 ```
 
+DFS and Kahn save the earliest generation of each task, including the original vertex order within a batch. You can ask for the batches repeatedly even if the graph supplies its vertices and outgoing edges only once. Each critical path query still needs to read the edges and their costs.
+
 A saved `PlanarEmbedding` already describes the cyclic order of neighbors. Use `embedding.straightLineDrawing()` to draw that rotation system directly. An inconsistent or nonplanar rotation produces `nil`. If you have only a graph, `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))` performs both steps.
 
 To compare traffic and link counts between the same strongly connected components, reuse their labels with `components.condensation(in:initialEdgeValue:accumulate:)`. Each reduction visits the crossing edges of the original graph without finding the components again.
@@ -196,6 +185,25 @@ To compare traffic and link counts between the same strongly connected component
 Graph and property map caches evict the least recently used vertex or key at capacity. Omitting capacity allows unbounded growth. Zero disables caching. A property map can cache `nil`. A graph groups the incoming, outgoing and adjacent rows for one vertex together. Limits count entries, so even one retained search can hold a large frontier and many settled vertices. Retaining full paths can take much more space than retaining predecessors alone.
 
 Copies of a memoized graph share storage. Memoized maps and settled searches also share state. Keep them in one execution context and keep the graph, costs and policies stable while querying them. A cache hit skips the underlying reader and its observers.
+
+### What survives a timetable change?
+
+If a train takes longer but still runs, an arrival index can still describe the
+same edges. A saved fastest route may already be wrong. If your filter hides
+trains above a duration limit, that same edit can also change the visible graph.
+
+| State you keep | When to refresh it |
+| --- | --- |
+| Memoized neighbors and costs | Invalidate affected rows and keys before starting a new search. An edge edit can affect rows at both endpoints. |
+| Incoming edge index or incidence snapshot | Rebuild for a different visible graph. Recreate a view over a new graph value even if only its properties changed. |
+| Saved distances, predecessors and paths | Recompute when a route's inputs change. A cheaper edge outside the old path can change the answer too. |
+| Tree index | Rebuild when the rooted structure changes. Refresh any saved aggregates when their input values change. |
+| Landmark distances or contraction hierarchy | Rebuild after topology or cost changes. Keep the same vertex and edge identities when reusing saved data. |
+| D* Lite or LPA* planner | Apply cost edits through the planner and keep its heuristic consistent. Rebuild for topology changes. |
+
+For example, after a fare change, invalidate the memoized fare first. Then drop
+the searches that read it and any paths saved separately. Otherwise a fresh
+search can immediately read the old fare.
 
 ## See Also
 

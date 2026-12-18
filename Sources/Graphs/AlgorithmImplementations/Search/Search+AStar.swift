@@ -1,12 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension SearchAlgorithm {
-        /// Creates an A* search algorithm with custom cost calculation.
-        ///
-        /// - Parameters:
-        ///   - weight: The cost definition for edge weights
-        ///   - heuristic: The heuristic function for estimating remaining cost
-        ///   - calculateTotalCost: A function to combine g-score and h-score
-        /// - Returns: An A* search algorithm
+    extension AlgorithmObserving {
+        /// Orders the A* frontier with a caller-provided total score. Goal queries return the travel cost or path.
         @inlinable
         public static func aStar<Graph, EdgeWeight: NonnegativeWeight, HScore, FScore>(
             weight: CostDefinition<Graph, EdgeWeight>,
@@ -16,12 +10,7 @@
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
-        /// Creates an A* search algorithm with simple addition for cost calculation.
-        ///
-        /// - Parameters:
-        ///   - weight: The cost definition for edge weights
-        ///   - heuristic: The heuristic function for estimating remaining cost
-        /// - Returns: An A* search algorithm
+        /// Adds the heuristic to the travel cost. Use a consistent heuristic that is zero at every goal.
         @inlinable
         public static func aStar<Graph, EdgeWeight: NonnegativeWeight>(
             weight: CostDefinition<Graph, EdgeWeight>,
@@ -29,7 +18,6 @@
         ) -> Self where Self == AStarSearch<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
-
     }
 
     /// An A* search algorithm implementation for the SearchAlgorithm protocol.

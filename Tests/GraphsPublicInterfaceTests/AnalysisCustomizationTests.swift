@@ -63,7 +63,27 @@ struct AnalysisCustomizationTests {
             #expect(partial.values.isEmpty)
         }
 
+        @Test(arguments: [1, 2])
+        func smallGraphsStillRequireCompletePredecessorSearches(_ count: Int) {
+            let graph = LazyIncidenceGraph { (_: Int) -> [Int] in [] }.withVertices(0 ..< count)
+            var discoveries: [Int] = []
+            let scores = graph.centrality(
+                using: .betweenness(using: .bfs().recordingAllPredecessors().observing(.vertexDiscovered) { discoveries.append($0) })
+            )
+            #expect(discoveries == Array(0 ..< count))
+            #expect(scores.values == Dictionary(uniqueKeysWithValues: (0 ..< count).map { ($0, 0.0) }))
+
+            let partial = graph.centrality(using: .betweenness(using: .bfs().stoppingAfterExpanding(0).recordingAllPredecessors()))
+            #expect(partial.values.isEmpty)
+        }
+
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            @Test func aZeroCostEdgeInvalidatesBetweennessEvenWithoutAnIntermediateVertex() {
+                let graph = WeightedGraph<Int, UInt> { (0, 1, 0) }
+                let scores = graph.centrality(using: .betweenness(using: .dijkstra(weight: .value).recordingAllPredecessors()).unnormalized())
+                #expect(scores.values.isEmpty)
+            }
+
             @Test func weightedBetweennessRequiresIncreasingDistances() {
                 let graph = WeightedGraph<Int, UInt> {
                     (0, 1, 1)

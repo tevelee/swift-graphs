@@ -1,0 +1,61 @@
+# Does a test notice the wrong answer?
+
+Run `Verification/Mutations/run --output detection.json` from the repository root with Swift 6.3 and Python 3.
+The [workflow](../../.github/workflows/mutations.yml) keeps a report per revision for 30 days.
+Compare the same fault IDs across runs. Adding a new ID changes the denominator.
+
+The [catalog](faults.json) describes seven deliberate changes to the library.
+The runner copies the Swift package to temporary storage and builds all the switches once.
+A control run requires every selected test to pass. Each subsequent process enables exactly one switch.
+A named Swift Testing failure in the test report detects a fault. A passing run means it survived.
+Missing tests, build errors, crashes and timeouts fail the check without scoring a detection.
+The working tree and the distributed library never contain the switches.
+
+| Fault | Evidence to require |
+| --- | --- |
+| Drop a parallel incidence while indexing incoming edges | Reverse traversal retains each distinct edge. |
+| Publish tentative costs on interruption | Only settled distances and predecessors remain. |
+| Stop at a cost limit before a zero-cost continuation | A free edge can still reach another vertex. |
+| Keep a stale predecessor after a cheaper relaxation | The saved route and its cost agree. |
+| Omit an isolated vertex when writing JSON | The decoded vertex list includes the isolate. |
+| Restart an incremental search | Observers see each expansion once across requests. |
+| Return a valid but smaller matching | The verifier rejects a matching with an augmenting path. |
+
+A passing run covers these fault and witness pairs only. The broader
+[property tests](../../PropertyTesting/README.md) and [independent verification](../Overview.md)
+look for previously unknown failures.
+
+When a source anchor drifts, update it to reproduce the same defect and confirm the failing assertion.
+Use a new ID if the behavior changes. For a new case, add a small deterministic regression, select
+its full name from `swift test list --enable-all-traits`, and put exactly one `FAULT` condition in
+the replacement.
+
+A catalog name such as `Module.Suite/check` selects `check()` only. Keep the labels
+for parameterized tests, for example `Module.Suite/check(_:size:)`. Each selected
+signature must appear once in the test report. Duplicate or skipped cases make
+the run inconclusive, even if another case failed. Check the classifier with `python3 -B Verification/Mutations/test-run`.
+
+## Replaying property witnesses
+
+When `Verification/Mutations/property-witnesses.tsv` is present, CI also checks
+each fault against its recorded property. Run the same check locally with
+
+```sh
+Verification/Mutations/run --output detection.json \
+  --property-witnesses Verification/Mutations/property-witnesses.tsv
+```
+
+The tab-separated columns are `fault`, `property` and `seed`. Give each fault
+exactly one row. The property name must identify one parameterless test in
+`GraphsPropertyTests`. Use a dash for deterministic enumeration or the saved
+base64 seed for a generated example. Each row runs in isolation with the switch
+off and then on, so two faults can exercise the same property with different inputs.
+
+PropertyBased records an issue even when a fixed input passes. That issue alone
+confirms the control or identifies a surviving fault. Detection requires a
+failing check and the counterexample from the replay. An ignored seed, a new
+random seed suggestion or a failing control makes the run inconclusive.
+
+The report keeps the ordinary test count in `detected` and the property count in
+`property_detected`. Both must equal `total` for the combined check to pass.
+Each fault lists its property signature, seed (`null` for enumeration) and outcome.

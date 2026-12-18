@@ -5,10 +5,12 @@ extension GraphOperation {
     var worker: WorkerOperation {
         WorkerOperation(id, setup: Fixture.init) { fixture in
             switch lane {
+                case .analysis where family == "orderedColoring": try fixture.orderedColoring(strategy)
                 case .relations: try fixture.relationResult(strategy)
                 case .paths: try fixture.pathResult(family, strategy)
                 case .search: try fixture.searchResult(family, strategy)
                 case .networks: try fixture.networkResult(family, strategy)
+                case .quotients: try fixture.quotientResult(strategy)
                 case .analysis: try fixture.analysisResult(family, strategy)
             }
         }

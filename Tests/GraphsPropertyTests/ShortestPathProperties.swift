@@ -332,22 +332,43 @@
             let source = built.vertices[s]
             let target = built.vertices[t]
             let expected = spec.distances(from: s)[t]
-            let paths = [
-                ("Dijkstra", built.graph.shortestPath(from: source, to: target, using: .dijkstra(weight: .nonnegative(built.weight)))),
-                ("A*", built.graph.shortestPath(from: source, to: target, using: .aStar(weight: .nonnegative(built.weight), heuristic: .uniform(0)))),
-                (
-                    "bidirectional Dijkstra",
-                    built.graph.shortestPath(from: source, to: target, using: .bidirectionalDijkstra(weight: .nonnegative(built.weight)))
-                ),
-                ("Bellman–Ford", built.graph.shortestPath(from: source, to: target, using: .bellmanFord(weight: built.weight))),
-            ]
-            for (name, path) in paths {
-                do {
-                    try spec.validateShortestPath(path.map(built.route), from: s, to: t, optimum: expected.map(Double.init))
-                } catch {
-                    Issue.record("\(name) from \(s) to \(t) on \(spec.debugDescription): \(error)")
+            let weight = built.weight
+            func check<A: ShortestPathAlgorithm<AdjacencyList>>(_ name: String, _ strategy: A) {
+                let plain = built.graph.shortestPath(from: source, to: target, using: strategy)
+                let observed = built.graph.shortestPath(from: source, to: target, using: strategy.observing { _ in })
+                for (mode, path) in [("plain", plain), ("observed", observed)] {
+                    do {
+                        try spec.validateShortestPath(path.map(built.route), from: s, to: t, optimum: expected.map(Double.init))
+                        if s == t {
+                            #expect(path?.vertices == [source] && path?.edges.isEmpty == true, "\(name) (\(mode))")
+                        }
+                    } catch {
+                        Issue.record("\(name) (\(mode)) from \(s) to \(t) on \(spec.debugDescription): \(error)")
+                    }
                 }
             }
+
+            check("Dijkstra", .dijkstra(weight: .nonnegative(weight)))
+            check("A*", .aStar(weight: .nonnegative(weight), heuristic: .uniform(0)))
+            check("IDA*", .idaStar(weight: .nonnegative(weight), heuristic: .uniform(0)))
+            check("uniform-cost search", .uniformCostSearch(weight: .nonnegative(weight)))
+            check("bidirectional Dijkstra", .bidirectionalDijkstra(weight: .nonnegative(weight)))
+            check("Bellman–Ford", .bellmanFord(weight: weight))
+            check("SPFA", .spfa(weight: weight))
+            let bound = spec.arcs.map(\.weight).max() ?? 0
+            check("Dial", .dial(maximumEdgeWeight: bound, weight: built.capacity))
+            check("Floyd–Warshall", FloydWarshallAllPairs(weight: weight))
+            check("Johnson", Johnson(weight: weight))
+            check("contraction hierarchy", ContractionHierarchyAlgorithm(weight: .nonnegative(weight)))
+            check("Yen", Yen(weight: .nonnegative(weight)))
+            #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
+                check(
+                    "time-dependent Dijkstra",
+                    .timeDependentDijkstra(departingAt: 0) { edge, time in
+                        time + spec.arcs[built.id(edge)].weight
+                    }
+                )
+            #endif
         }
 
         @Test func allPairsStrategiesMatchReference() async {

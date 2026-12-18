@@ -140,6 +140,41 @@ struct EdgeSelectionTests {
         #expect(sub.outDegree(of: false) == 1)
     }
 
+    @Test func vertexFiltersKeepBothIncidencesWithoutEnumeration() {
+        let road = Road().filterVertices { _ in true }.filterVertices { _ in true }
+        let reverse = Road.EdgeDescriptor(from: true)
+        let retained = road.retainingEdges([reverse])
+        #expect(road.exposesBothIncidences)
+        #expect(retained.outDegree(of: false) == 1)
+        #expect(retained.outDegree(of: true) == 1)
+        let induced = road.induced(byEdges: [reverse])
+        #expect(induced.exposesBothIncidences)
+        #expect(induced.edgeCount == 1)
+        #expect(induced.outDegree(of: false) == 1)
+
+        let oneWay = road.filterEdges { $0.from }.filterVertices { _ in true }
+        #expect(!oneWay.exposesBothIncidences)
+        #expect(oneWay.retainingEdges([reverse]).outDegree(of: false) == 0)
+    }
+
+    @Test func vertexFiltersDoNotScanAnUndirectedGraphToProveSymmetry() {
+        let graph = WeightedGraph<Int, Int> {
+            (0, 1, 2)
+            (1, 2, 3)
+            (1, 1, 4)
+        }.undirected()
+        var reads: [Int] = []
+        let view = graph.filterVertices { vertex in
+            reads.append(vertex)
+            return vertex != 2
+        }
+        #expect(view.exposesBothIncidences)
+        #expect(view.memoized().reversed().filterVertices { _ in true }.exposesBothIncidences)
+        #expect(reads.isEmpty)
+        #expect(view.edgeCount == 2)
+        #expect(view.degree(of: 1) == 3)
+    }
+
     @Test func selectionHonorsCancellationOfTheSuppliedSequence() async {
         let reads = await Task {
             let graph = WeightedGraph<Int, Int> { (0, 1, 2) }

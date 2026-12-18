@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Replay recorded switches in a prepared macOS SwiftPM test bundle."""
+
+import argparse
+import csv
+import os
+from pathlib import Path
+import re
+import runpy
+import subprocess
+
+HERE = Path(__file__).resolve().parent
+LAYERS = {"ordinary": ("GraphsTests|GraphsPublicInterfaceTests", "2012"),
+          "properties": ("GraphsPropertyTests", "130"), "new_tests": (".*", "20"),
+          "follow_up": (".*", "4"), "recheck": (".*", "5")}
+CLIENTS = {
+    "1d0060dc": "LabelledIsomorphismTests.swift",
+    "c541653d": "ImprovedRouteTests.swift",
+    "81116229": "PropertyViewEditTests.swift",
+    "d13a838a": "GraphResultContractTests.swift",
+    "744eac3e": "StrategyEventContractTests.swift",
+    "1d5f9bd5": "GraphPositionTests.swift",
+}
+FOLLOW_UP = {
+    "6a514384": "TopologicalResultTests.swift",
+    "b7f96594": "HamiltonianStartTests.swift",
+    "22563de5": "ColoringCandidateTests.swift",
+    "27113278": "GenerationCompositionTests.swift",
+}
+
+
+def xcrun(*args):
+    return Path(subprocess.check_output(["xcrun", *args], text=True).strip())
+
+
+def environment(inherited, platform):
+    env = {name: value for name, value in inherited.items()
+           if name not in ("PROPERTY_SEED", "EXHAUSTIVE") and not re.search(r"_\d+_\d+_\d+$", name)}
+    return dict(env, DYLD_FRAMEWORK_PATH=str(platform / "Library/Frameworks"),
+                DYLD_LIBRARY_PATH=str(platform / "usr/lib"),
+                SWIFT_DETERMINISTIC_HASHING="1", PROPERTY_ITERATIONS="100")
+
+
+def outcome(status, log, count):
+    text = log.read_text(errors="replace")
+    issue = re.search(r"Test (.+?) recorded an issue", text)
+    passed = re.search(r"Test run with ([1-9]\d*) tests? .*passed", text)
+    if status == 0 and passed and passed[1] == count and not issue:
+        return "survived", passed[1]
+    if status == 1 and issue:
+        return "detected", issue[1]
+    if status < 0 and "Test run started" in text:
+        return "crash", str(status)
+    raise SystemExit(f"Unrecognized test result in {log}")
+
+
+def holdout(root, rows):
+    rank = runpy.run_path(str(HERE / "prepare-sample"))["rank"]
+    for row in rows:
+        if row["properties"] != "survived":
+            continue
+        source = (root / row["source"]).read_text()
+        keys = set(re.findall(r'__SwiftMutator_\w+\.environment\["([^"]+)"\]', source))
+        ordered = sorted(keys, key=rank)
+        if not ordered or ordered[0] != row["switch"]:
+            raise SystemExit(f'Unexpected original switch in {row["source"]}')
+        for position, key in enumerate(ordered[1:], 2):
+            yield row["source"], position, key
+
+
+def compare(position, result):
+    return position == 2 or result == "detected"
+
+
+def follow_up(cases):
+    targets = {"TopologicalSort", "WelshPowellColoring", "BacktrackingHamiltonian",
+               "HeuristicHamiltonian", "RandomGraph"}
+    return [case for case in cases if Path(case[0]).stem in targets]
+
+
+def survivors(cases, results):
+    outcomes = {row["switch"]: row["follow_up"] for row in results}
+    if len(outcomes) != len(results) or set(outcomes) != {key for _, _, key in cases}:
+        raise SystemExit("Different follow-up inventory. Check follow-up.tsv.")
+    return [case for case in cases if outcomes[case[2]] == "survived"]
+
+
+def build_clients(build, platform, logs, clients):
+    # Link only the selected client files against the unchanged instrumented objects.
+    sources = []
+    for revision, name in clients.items():
+        path = logs / name
+        path.write_bytes(subprocess.check_output(
+            ["git", "show", f"{revision}:Tests/GraphsPublicInterfaceTests/{name}"], cwd=HERE))
+        sources.append(path)
+    modules = ("Graphs", "InternalCollectionsUtilities", "OrderedCollections",
+               "HashTreeCollections", "DequeModule", "HeapModule")
+    objects = [obj for module in modules for obj in sorted((build / f"{module}.build").glob("*.o"))]
+    binary = logs / "client-tests"
+    plugins = xcrun("-f", "swiftc").parent.parent / "lib/swift/host/plugins/testing"
+    subprocess.run(["xcrun", "swiftc", "-parse-as-library", "-emit-executable", "-swift-version", "6",
+                    "-module-name", "Regressions", "-warnings-as-errors", "-target", "arm64-apple-macosx14.0",
+                    "-F", platform / "Library/Frameworks", "-I", platform / "usr/lib", "-plugin-path", plugins,
+                    "-I", build / "Modules", *sources, *objects, build / "GraphsPackageTests.derived/runner.swift",
+                    "-o", binary], check=True)
+    return binary
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--follow-up", action="store_true", help="replay the four follow-up tests in isolation")
+    mode.add_argument("--holdout", action="store_true", help="compare additional switches in survivor files")
+    mode.add_argument("--survivors", action="store_true", help="recheck follow-up survivors with five clients and the original suite")
+    parser.add_argument("package", type=Path, help="instrumented _mutated package")
+    parser.add_argument("logs", type=Path, help="new directory for test logs")
+    parser.add_argument("switches", nargs="*", help="default to all switches in the selected sample")
+    args = parser.parse_args()
+    with (HERE / "sample.tsv").open() as report:
+        rows = list(csv.DictReader(report, delimiter="\t"))
+    package = args.package.resolve()
+    root = package / "Sources/Graphs"
+    for row in rows:
+        source = (root / row["source"]).read_text()
+        if f'environment["{row["switch"]}"]' not in source:
+            parser.error(f'Missing switch in {row["source"]}. Run prepare-sample first.')
+    cases = [(row["source"], 1, row["switch"]) for row in rows]
+    if args.holdout or args.follow_up or args.survivors:
+        cases = list(holdout(root, rows))
+        with (HERE / "holdout.tsv").open() as report:
+            expected = [(r["source"], int(r["rank"]), r["switch"]) for r in csv.DictReader(report, delimiter="\t")]
+        if cases != expected:
+            parser.error("Different holdout inventory. Run prepare-sample on a fresh copy.")
+    if args.follow_up or args.survivors:
+        cases = follow_up(cases)
+    if args.survivors:
+        with (HERE / "follow-up.tsv").open() as report:
+            cases = survivors(cases, list(csv.DictReader(report, delimiter="\t")))
+    if set(args.switches) - {key for _, _, key in cases}:
+        parser.error("Use exact switch names from the selected sample")
+    build = package / ".build/debug"
+    bundle = build / "GraphsPackageTests.xctest/Contents/MacOS/GraphsPackageTests"
+    helper = xcrun("-f", "swift").parent.parent / "libexec/swift/pm/swiftpm-testing-helper"
+    platform = xcrun("--show-sdk-platform-path") / "Developer"
+    env = environment(os.environ, platform)
+    logs = args.logs.resolve()
+    logs.mkdir(parents=True)
+    layers = ["ordinary", "properties"]
+    clients = None
+    comparison = None
+    if args.holdout:
+        comparison = "new_tests"
+        clients = build_clients(build, platform, logs, CLIENTS)
+    if args.survivors:
+        comparison = "recheck"
+        updated = dict(FOLLOW_UP)
+        updated["b1ba7987"] = updated.pop("b7f96594")
+        clients = build_clients(build, platform, logs, updated)
+    if comparison:
+        layers.append(comparison)
+    if args.follow_up:
+        layers = ["follow_up"]
+        clients = build_clients(build, platform, logs, FOLLOW_UP)
+
+    def test(key, layer):
+        log = logs / f"{layer}-{key}.txt"
+        pattern, count = LAYERS[layer]
+        standalone = layer in (comparison, "follow_up")
+        executable, target = (clients, clients) if standalone else (helper, bundle)
+        command = [executable, "--test-bundle-path", target, target,
+                   "--testing-library", "swift-testing", "--filter", pattern]
+        with log.open("w") as output:
+            try:
+                result = subprocess.run(command, cwd=package, stdout=output, stderr=subprocess.STDOUT,
+                                        timeout=60 if standalone else 120,
+                                        env=env if key == "control" else {**env, key: "1"})
+            except subprocess.TimeoutExpired:
+                return "timeout", "-"
+        return outcome(result.returncode, log, count)
+
+    for layer in layers:
+        if test("control", layer) != ("survived", LAYERS[layer][1]):
+            raise SystemExit(f"Failed {layer} control. Check {logs}")
+    if args.switches:
+        cases = [case for case in cases if case[2] in args.switches]
+    if args.follow_up:
+        print("switch\tfollow_up\tevidence", flush=True)
+        for _, _, key in cases:
+            print(key, *test(key, "follow_up"), sep="\t", flush=True)
+        return
+    prefix = "source\trank\tswitch\tnew_tests\tnew_evidence" if comparison else "switch"
+    print(prefix, "ordinary", "properties", "evidence", sep="\t", flush=True)
+    for source, position, key in cases:
+        fields = [key]
+        if comparison:
+            added, witness = test(key, comparison)
+            fields = [source, position, key, added, witness]
+            if args.holdout and not compare(position, added):
+                print(*fields, "-", "-", "-", sep="\t", flush=True)
+                continue
+        ordinary, evidence = test(key, "ordinary")
+        properties = "-"
+        if ordinary == "survived":
+            properties, evidence = test(key, "properties")
+        print(*fields, ordinary, properties, evidence, sep="\t", flush=True)
+
+
+if __name__ == "__main__":
+    main()

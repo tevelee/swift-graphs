@@ -9,26 +9,36 @@ extension PlanarityCore {
         }
     }
 
-    /// Computes the planar embedding result for `graph`: a rotation system if planar,
-    /// otherwise a Kuratowski subgraph certificate.
-    static func embeddingResult<Graph>(_ graph: Graph) -> PlanarEmbeddingResult<Graph.VertexDescriptor>
+    /// Keep the indexed rotation for drawing. Only translate it into vertex
+    /// descriptors or minimize a certificate if the caller needs the public result.
+    static func rotation<Graph>(
+        _ graph: Graph,
+        reportingTo report: ((PlanarEmbeddingResult<Graph.VertexDescriptor>) -> Void)?
+    ) -> (vertices: [Graph.VertexDescriptor], neighbors: [[Int]])?
     where
         Graph: IncidenceGraph & VertexListGraph & EdgeListGraph,
         Graph.VertexDescriptor: Hashable
     {
-        let indexed = indexed(graph)
+        guard !graph.hasRunOut, let indexed = indexed(graph) else { return nil }
         let engine = LeftRightPlanarity(n: indexed.vertices.count, adj: indexed.adjacency)
-
-        if let rotation = engine.planarEmbedding() {
+        guard let rotation = engine.planarEmbedding() else {
+            if let report, !graph.hasRunOut {
+                let certificate = kuratowski(indexed, while: { !graph.hasRunOut })
+                if !graph.hasRunOut { report(.nonPlanar(certificate)) }
+            }
+            return nil
+        }
+        if let report {
             var rotationSystem: [Graph.VertexDescriptor: [Graph.VertexDescriptor]] = [:]
             rotationSystem.reserveCapacity(rotation.count)
             for (index, neighbors) in rotation.enumerated() {
+                guard !graph.hasRunOut else { return nil }
                 rotationSystem[indexed.vertices[index]] = neighbors.map { indexed.vertices[$0] }
             }
-            return .planar(PlanarEmbedding(rotationSystem: rotationSystem))
+            guard !graph.hasRunOut else { return nil }
+            report(.planar(PlanarEmbedding(rotationSystem: rotationSystem)))
         }
-
-        return .nonPlanar(kuratowski(indexed, while: { !graph.hasRunOut }))
+        return graph.hasRunOut ? nil : (indexed.vertices, rotation)
     }
 
     /// Whether the subgraph on `n` vertices induced by `edges` is planar.

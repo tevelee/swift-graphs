@@ -15,11 +15,13 @@ public struct RepeatedSingleSource<Base: SingleSourceShortestPathAlgorithm>: Sho
         var distances: [Graph.VertexDescriptor: [Graph.VertexDescriptor: Cost<Weight>]] = [:]
         var predecessors: [Graph.VertexDescriptor: [Graph.VertexDescriptor: Graph.EdgeDescriptor?]] = [:]
         for source in graph.vertices() {
+            guard !graph.hasRunOut else { return .empty }
             let row = base.shortestPaths(from: source, in: graph, observation: observation)
-            guard row.isComplete, !row.hasNegativeCycle, !graph.hasRunOut else { return .init(distances: [:], predecessors: [:]) }
+            guard row.isComplete, !row.hasNegativeCycle, !graph.hasRunOut else { return .empty }
             distances[source] = row.distances
             predecessors[source] = row.predecessors
         }
+        guard !graph.hasRunOut else { return .empty }
         return .init(distances: distances, predecessors: predecessors)
     }
 }

@@ -58,15 +58,28 @@ where Graph.VertexDescriptor: Hashable {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> PlanarEmbeddingResult<Vertex> {
-        observation?.receive(.started)
-        let result = PlanarityCore.embeddingResult(graph)
-        switch result {
-            case .planar(let embedding):
-                observation?.receive(.planarFound(embedding))
-            case .nonPlanar(let certificate):
-                observation?.receive(.nonPlanarFound(certificate))
+        var result: PlanarEmbeddingResult<Vertex>?
+        _ = Self.rotation(in: graph, observation: observation) { result = $0 }
+        // The nonoptional protocol has no cancellation case. The enclosing
+        // withTaskCancellation throws and no result is sent to observers.
+        return result ?? .planar(PlanarEmbedding(rotationSystem: [:]))
+    }
+
+    static func rotation(
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?,
+        result: ((PlanarEmbeddingResult<Vertex>) -> Void)? = nil
+    ) -> (vertices: [Vertex], neighbors: [[Int]])? {
+        guard !graph.hasRunOut else { return nil }
+        guard let observation else { return PlanarityCore.rotation(graph, reportingTo: result) }
+        observation.receive(.started)
+        return PlanarityCore.rotation(graph) { value in
+            result?(value)
+            switch value {
+                case .planar(let embedding): observation.receive(.planarFound(embedding))
+                case .nonPlanar(let certificate): observation.receive(.nonPlanarFound(certificate))
+            }
         }
-        return result
     }
 }
 

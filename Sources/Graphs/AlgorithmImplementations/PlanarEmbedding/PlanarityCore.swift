@@ -22,30 +22,63 @@ enum PlanarityCore {
         }
     }
 
+    /// Counts may themselves enumerate client sequences. Reuse the vertex
+    /// listing and check the size of the actual edge collection when possible.
+    @usableFromInline
+    struct Input<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
+        @usableFromInline let graph: Graph
+        @usableFromInline let vertices: [Graph.VertexDescriptor]?
+        @usableFromInline let count: Int
+
+        @inlinable
+        init(_ graph: Graph) {
+            self.graph = graph
+            (vertices, count) = graph.countedVertices()
+        }
+
+        @inlinable
+        func projection(minimumEdges: Int, stoppingAbove limit: Int) -> IndexedGraph<Graph.VertexDescriptor>? {
+            guard !graph.hasRunOut else { return nil }
+            if let vertices {
+                let edges = graph.edges()
+                if let collection = edges as? any RandomAccessCollection, collection.count < minimumEdges { return nil }
+                return indexed(graph, vertices: vertices, edges: edges, stoppingAbove: limit)
+            }
+            guard graph.edgeCount >= minimumEdges else { return nil }
+            return indexed(graph, vertices: Array(graph.vertices()), edges: graph.edges(), stoppingAbove: limit)
+        }
+    }
+
     /// Builds simple adjacency, optionally stopping when enough distinct edges prove a density violation.
     @inlinable
     static func indexed<Graph>(
         _ graph: Graph,
+        vertices: [Graph.VertexDescriptor],
+        edges: Graph.Edges,
         stoppingAbove edgeLimit: Int = .max
-    ) -> IndexedGraph<Graph.VertexDescriptor>
+    ) -> IndexedGraph<Graph.VertexDescriptor>?
     where
         Graph: IncidenceGraph & VertexListGraph & EdgeListGraph,
         Graph.VertexDescriptor: Hashable
     {
-        let vertices = Array(graph.vertices())
+        let cancellation = GraphCancellation(Graph.self)
+        guard !cancellation.hasRunOut else { return nil }
         var indexOf: [Graph.VertexDescriptor: Int] = [:]
         indexOf.reserveCapacity(vertices.count)
         for (index, vertex) in vertices.enumerated() {
+            guard !cancellation.hasRunOut else { return nil }
             indexOf[vertex] = index
         }
 
         let n = vertices.count
         var adjacency = Array(repeating: [Int](), count: n)
         var seen = Set<Int>()
-        for edge in graph.edges() {
+        for edge in cancellation.elements(edges) {
             guard
                 let source = graph.source(of: edge),
+                !cancellation.hasRunOut,
                 let destination = graph.destination(of: edge),
+                !cancellation.hasRunOut,
                 let a = indexOf[source],
                 let b = indexOf[destination],
                 a != b
@@ -57,12 +90,22 @@ enum PlanarityCore {
             if seen.count > edgeLimit { break }
         }
 
+        guard !cancellation.hasRunOut else { return nil }
         return IndexedGraph(vertices: vertices, indexOf: indexOf, adjacency: adjacency, edgeCount: seen.count)
+    }
+
+    static func indexed<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph>(
+        _ graph: Graph
+    ) -> IndexedGraph<Graph.VertexDescriptor>? where Graph.VertexDescriptor: Hashable {
+        let vertices = GraphCancellation(Graph.self).collected(graph.vertices())
+        guard !graph.hasRunOut else { return nil }
+        return indexed(graph, vertices: vertices, edges: graph.edges())
     }
 
     /// The edge count refers to the underlying simple graph.
     @usableFromInline
     enum Decision {
+        case interrupted
         case planar
         case densityViolation(vertices: Int, edges: Int, maximum: Int)
         case nonplanar
@@ -81,34 +124,30 @@ enum PlanarityCore {
     }
 
     @inlinable
-    static func decision<Graph>(_ graph: Graph, countAllEdgesOnViolation: Bool = false) -> Decision
+    static func decision<Graph>(_ input: Input<Graph>, countAllEdgesOnViolation: Bool = false) -> Decision
     where
         Graph: IncidenceGraph & VertexListGraph & EdgeListGraph,
         Graph.VertexDescriptor: Hashable
     {
-        let vertices = graph.vertexCount
+        guard !input.graph.hasRunOut else { return .interrupted }
+        let vertices = input.count
         // Every nonplanar simple graph has at least five vertices and nine edges.
-        guard vertices >= 5, graph.edgeCount >= 9 else { return .planar }
+        guard vertices >= 5 else { return .planar }
         let maximum = maximumEdges(for: vertices)
-        let simple = indexed(graph, stoppingAbove: countAllEdgesOnViolation ? .max : maximum)
+        guard let simple = input.projection(minimumEdges: 9, stoppingAbove: countAllEdgesOnViolation ? .max : maximum) else {
+            return input.graph.hasRunOut ? .interrupted : .planar
+        }
         if simple.edgeCount > maximum {
             return .densityViolation(vertices: vertices, edges: simple.edgeCount, maximum: maximum)
         }
         guard simple.edgeCount >= 9, !simple.adjacency.allSatisfy({ $0.count <= 2 }) else { return .planar }
-        return decideEmbeddingExistence(simple.adjacency) ? .planar : .nonplanar
+        let planar = decideEmbeddingExistence(simple.adjacency)
+        guard !input.graph.hasRunOut else { return .interrupted }
+        return planar ? .planar : .nonplanar
     }
 
     @usableFromInline
     static func decideEmbeddingExistence(_ adjacency: [[Int]]) -> Bool {
         LeftRightPlanarity(n: adjacency.count, adj: adjacency).isPlanar()
-    }
-
-    @inlinable
-    static func isPlanar<Graph>(_ graph: Graph) -> Bool
-    where
-        Graph: IncidenceGraph & VertexListGraph & EdgeListGraph,
-        Graph.VertexDescriptor: Hashable
-    {
-        decision(graph).isPlanar
     }
 }

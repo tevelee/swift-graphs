@@ -47,6 +47,7 @@ extension ShortestPathResult {
 extension IncidenceGraph {
     /// Projects a predecessor chain directly into the requested representation.
     /// Vertex queries include the source even when the chain is empty.
+    /// On cancellation, discard the suffix collected so far in every representation.
     @inlinable
     func predecessorPath<Element>(
         to destination: VertexDescriptor,
@@ -54,13 +55,16 @@ extension IncidenceGraph {
         predecessor: (VertexDescriptor) -> EdgeDescriptor?,
         transform: (VertexDescriptor, EdgeDescriptor) -> Element
     ) -> [Element] {
+        let cancellation = GraphCancellation(Self.self)
         var result: [Element] = []
         var current = destination
-        while let edge = predecessor(current) {
+        while !cancellation.hasRunOut, let edge = predecessor(current) {
+            guard !cancellation.hasRunOut else { return [] }
             result.append(transform(current, edge))
             guard let previous = self.source(of: edge) else { break }
             current = previous
         }
+        guard !cancellation.hasRunOut else { return [] }
         if let source { result.append(source) }
         result.reverse()
         return result
@@ -79,7 +83,7 @@ extension ShortestPathResult where Vertex: Hashable {
 
 extension Path where Vertex: Hashable {
     /// A finite row bounds the number of steps. For a visit supplied by a client, detect repeated vertices directly.
-    @inlinable
+    @inline(__always) @inlinable
     init?(
         from source: Vertex,
         to destination: Vertex,
@@ -87,6 +91,7 @@ extension Path where Vertex: Hashable {
         limit: Int? = nil,
         predecessor: (Vertex) -> Edge?
     ) {
+        // Inlining this adapter keeps the predecessor lookup specialized inside the chain walk.
         var count = 0
         var visited = Set<Vertex>()
         self.init(
@@ -106,6 +111,18 @@ extension Path where Vertex: Hashable {
     }
 }
 
+extension IncidenceGraph where VertexDescriptor: Equatable {
+    /// An incoming edge can extend a route only at its recorded destination.
+    @inlinable
+    func predecessorSource(of edge: EdgeDescriptor, endingAt vertex: VertexDescriptor, cancellation: GraphCancellation) -> VertexDescriptor? {
+        // Either endpoint can invoke client code, including on the last edge.
+        guard !cancellation.hasRunOut, destination(of: edge) == vertex,
+            !cancellation.hasRunOut, let parent = source(of: edge), !cancellation.hasRunOut
+        else { return nil }
+        return parent
+    }
+}
+
 extension Path where Vertex: Equatable {
     /// Follows a finite predecessor chain. The caller guarantees termination.
     @inlinable
@@ -115,11 +132,15 @@ extension Path where Vertex: Equatable {
         in graph: some IncidenceGraph<Vertex, Edge>,
         following predecessor: (Vertex) -> Edge?
     ) {
+        let cancellation = GraphCancellation(type(of: graph))
+        guard !cancellation.hasRunOut else { return nil }
         var current = destination
         var vertices = [destination]
         var edges: [Edge] = []
         while current != source {
-            guard let edge = predecessor(current), graph.destination(of: edge) == current, let previous = graph.source(of: edge) else { return nil }
+            guard let edge = predecessor(current),
+                let previous = graph.predecessorSource(of: edge, endingAt: current, cancellation: cancellation)
+            else { return nil }
             edges.append(edge)
             vertices.append(previous)
             current = previous

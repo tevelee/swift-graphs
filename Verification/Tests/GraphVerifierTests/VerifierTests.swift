@@ -22,25 +22,34 @@ private let corpus = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 
 @Test func historicalIncorrectOutputsStillFailIndependentChecks() throws {
     let registry = try ScenarioRegistry(graphScenarios())
-    var rejected: Set<String> = []
+    var rejected: [String: Set<String>] = [:]
     for path in try FileManager.default.contentsOfDirectory(at: corpus, includingPropertiesForKeys: nil) {
         let record = try JSONDecoder().decode(Record.self, from: Data(contentsOf: path))
         guard let output = record.output else { continue }
         let scenario = try #require(registry[record.operation])
         let issue = try #require(try scenario.violation(record.input, output))
-        rejected.insert(record.operation)
+        rejected[record.operation, default: []].insert(issue.rule)
+        if record.operation.hasPrefix("condensation/") {
+            #expect(issue.rule == record.failure)
+        }
         if record.operation == "path/hierarchy" {
             #expect(issue.pair != nil)
             #expect(issue.expected != issue.actual)
         }
     }
     let historicalStrategies: Set<String> = [
+        "matching/blossom", "matching/hopcroftKarp", "matching/hungarianMinimizing", "matching/hungarianMaximizing",
         "path/hierarchy", "path/bidirectional", "color/dsatur", "color/welshPowell",
         "ordering/smallestLast", "properties/bipartite", "communities/louvain",
         "path/savedBellmanFord", "path/savedSPFA",
         "components/dfsDirected", "properties/bipartiteBFSDirected", "properties/bipartiteDFSDirected",
+        "forest/prim", "forest/kruskal", "forest/boruvka",
     ]
-    #expect(historicalStrategies.isSubset(of: rejected))
+    #expect(historicalStrategies.isSubset(of: rejected.keys))
+    for id in ["condensation/default", "condensation/tarjan", "condensation/kosaraju"] {
+        let required: Set<String> = ["repeated quotient vertex scan", "wrong quotient crossing edges"]
+        #expect(required.isSubset(of: rejected[id] ?? []))
+    }
 }
 
 private func graph(_ count: Int, _ arcs: [(Int, Int, Int)], source: Int? = nil, target: Int? = nil) -> Input {
@@ -140,7 +149,23 @@ private func graph(_ count: Int, _ arcs: [(Int, Int, Int)], source: Int? = nil, 
     #expect(violation("flow/minCost", g, json(costlyFlow))?.rule == "nonoptimal flow cost")
     #expect(violation("flow/minCost", g, json(Flow(value: 1, flows: [0, 0, 0, 1], cost: 2, feasible: true))) == nil)
     #expect(violation("forest/prim", g, json(Forest(vertices: [0, 1, 2], edges: [1, 2], weight: 6)))?.rule == "nonminimum forest")
-    #expect(violation("cut/stoerWagner", g, json(Cut(left: [2], right: [0, 1], edges: [2, 3], weight: 3))) == nil)
+    #expect(violation("cut/stoerWagner", g, json(Cut(left: [2], right: [0, 1], edges: [2, 3], members: [4, 5, 6, 7], weight: 3))) == nil)
+}
+
+@Test func eigenvectorChecksEverySnapshotAndTheReturnedScores() {
+    // Two arcs from 0 to 1, plus a zero-strength loop on 0 and an isolate.
+    let input = graph(3, [(0, 1, 1), (0, 1, 2), (0, 0, 0)])
+    let zero = [0.0, 0.0, 0.0]
+    let weighted = [[0.0, 1.0, 0.0], zero, zero, zero, zero]
+    let id = "eigenvector/weighted"
+    #expect(violation(id, input, json(weighted)) == nil)
+    #expect(violation(id, input, json([zero, zero, zero, zero, zero]))?.rule == "incorrect eigenvector score")
+    #expect(violation(id, input, json(weighted.dropLast()))?.rule == "incorrect eigenvector trace length")
+    #expect(violation(id, input, json(weighted.dropLast() + [weighted[0]]))?.rule == "incorrect eigenvector score")
+    #expect(violation("eigenvector/incoming", input, json(weighted))?.rule == "incorrect eigenvector score")
+    #expect(violation("eigenvector/reversed", input, json(weighted))?.rule == "incorrect eigenvector score")
+    #expect(violation(id, graph(1, []), json([[1.0]])) == nil)
+    #expect(violation(id, graph(0, []), json([[]] as [[Double]])) == nil)
 }
 
 @Test func reverseCuthillMcKeeRanksSiblingsByDistinctNeighbors() {
@@ -156,6 +181,23 @@ private func graph(_ count: Int, _ arcs: [(Int, Int, Int)], source: Int? = nil, 
     let cycle = graph(5, [(0, 1, 0), (1, 2, 0), (2, 3, 0), (3, 4, 0), (4, 0, 0), (1, 3, 0)])
     #expect(violation(id, cycle, json([2, 3, 1, 4, 0])) == nil)
     #expect(violation(id, cycle, json([3, 2, 4, 1, 0]))?.rule == "RCM violates parent or sibling degree order")
+}
+
+@Test func planarityDecisionsDistinguishDensityFromExactTests() {
+    let k33 = graph(6, (0 ..< 3).flatMap { a in (3 ..< 6).map { (a, $0, 1) } })
+    for name in ["leftRight", "eulerFormula"] {
+        #expect(violation("planarity/" + name, k33, json(false)) == nil)
+        #expect(violation("planarity/" + name, k33, json(true))?.rule == "incorrect planarity decision")
+    }
+    #expect(violation("planarity/edgeBound", k33, json(true)) == nil)
+    #expect(violation("planarity/edgeBound", k33, json(false))?.rule == "incorrect planar edge bound")
+    let k5 = graph(5, (0 ..< 5).flatMap { a in ((a + 1) ..< 5).map { (a, $0, 1) } })
+    #expect(violation("planarity/edgeBound", k5, json(true))?.rule == "incorrect planar edge bound")
+    let parallel = graph(5, Array(repeating: [(0, 1, 1), (1, 0, 1), (2, 2, 1)], count: 5).flatMap { $0 })
+    #expect(violation("planarity/edgeBound", parallel, json(true)) == nil)
+    #expect(violation("planarity/edgeBound", graph(0, []), json(true)) == nil)
+    #expect(violation("drawing/observedLeftRight", parallel, .null)?.rule == "incorrect drawing existence")
+    #expect(violation("drawing/observedLeftRight", k33, .null) == nil)
 }
 
 @Test func planarityChecksExistenceAndTheWitnessIndependently() {
@@ -198,4 +240,19 @@ private func graph(_ count: Int, _ arcs: [(Int, Int, Int)], source: Int? = nil, 
     }
     #expect(interrupted.input == input)
     #expect(interrupted.status.contains("incomplete"))
+}
+
+@Test func forestIncidencesFollowTheChosenOptimumInAnyRowOrder() {
+    // All three spanning trees are optimal. Select the last two links.
+    let g = graph(3, [(2, 0, 1), (1, 0, 1), (1, 2, 1)])
+    var result = Forest(vertices: [2, 0, 1], edges: [2, 1], weight: 2)
+    result.members = [4, 5, 2, 3]
+    result.sources = [nil, nil, 1, 0, 1, 2]
+    result.destinations = [nil, nil, 0, 1, 2, 1]
+    result.outgoing = [[3], [4, 2], [5]]
+    result.incoming = [[2], [5, 3], [4]]
+    result.lookup = [[nil, 3, nil], [2, nil, 4], [nil, 5, nil]]
+    for id in ["forest/boruvka", "forest/kruskal", "forest/prim"] {
+        #expect(violation(id, g, json(result)) == nil)
+    }
 }

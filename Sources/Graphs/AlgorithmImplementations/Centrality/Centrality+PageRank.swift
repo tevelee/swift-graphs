@@ -20,15 +20,6 @@
         }
     }
 
-    /// A centrality strategy that can write PageRank scores and report convergence.
-    public protocol PageRankAlgorithm<Graph>: CentralityAlgorithm {
-        func centrality(
-            in graph: Graph,
-            storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
-            observation: AlgorithmObservation<Event>?
-        ) -> PageRankConvergence
-    }
-
     extension PageRankCentralityAlgorithm: PageRankAlgorithm {
         @inlinable
         public func centrality(
@@ -37,28 +28,6 @@
             observation: AlgorithmObservation<Event>?
         ) -> PageRankConvergence {
             computation(on: graph).compute(storingIn: &scores, observation: observation)
-        }
-    }
-
-    extension ObservedAlgorithm: PageRankAlgorithm where Base: PageRankAlgorithm {
-        @inlinable
-        public func centrality(
-            in graph: Base.Graph,
-            storingIn scores: inout some MutablePropertyMap<Base.Graph.VertexDescriptor, Double>,
-            observation: AlgorithmObservation<Base.Event>?
-        ) -> PageRankConvergence {
-            base.centrality(in: graph, storingIn: &scores, observation: combinedObservation(observation))
-        }
-    }
-
-    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Writes raw PageRank probabilities into the supplied map and returns convergence information.
-        @inlinable
-        public func centrality(
-            storingIn scores: inout some MutablePropertyMap<VertexDescriptor, Double>,
-            using algorithm: some PageRankAlgorithm<Self>
-        ) -> PageRankConvergence {
-            algorithm.centrality(in: self, storingIn: &scores, observation: nil)
         }
     }
 #endif

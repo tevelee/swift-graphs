@@ -1,0 +1,92 @@
+import Graphs
+import Testing
+
+struct ProductRowTests {
+    private typealias Factor = KeyedGraph<Int, Void, Void>
+    private typealias Tensor = TensorProductGraph<Factor, Factor>
+    private typealias Strong = StrongProductGraph<Factor, Factor>
+
+    private func star() -> Factor {
+        var graph = Factor()
+        graph[0] = ()
+        for vertex in 1 ... 3 {
+            graph[vertex] = ()
+            graph.addEdge(from: 0, to: vertex, value: ())
+            graph.addEdge(from: vertex, to: 0, value: ())
+        }
+        return graph
+    }
+
+    @Test func savedRowsSkipRemovedEdgesInBothFactors() {
+        var graph = star()
+        let outgoing = graph.outgoingEdges(of: 0)
+        let incoming = graph.incomingEdges(of: 0)
+        graph[2] = nil
+
+        let origin = Pair(0, 0)
+        let simultaneous = [Pair(1, 1), Pair(1, 3), Pair(3, 1), Pair(3, 3)]
+        let outgoingPairs = Tensor.OutgoingEdges(vertex: origin, leftOutgoing: outgoing, rightOutgoing: outgoing, left: graph, right: graph)
+        let incomingPairs = Tensor.IncomingEdges(vertex: origin, leftIncoming: incoming, rightIncoming: incoming, left: graph, right: graph)
+        #expect(outgoingPairs.map(\.destination) == simultaneous)
+        #expect(incomingPairs.map(\.source) == simultaneous)
+
+        let singles = [Pair(1, 0), Pair(3, 0), Pair(0, 1), Pair(0, 3)]
+        let outgoingMoves = Strong.OutgoingEdges(
+            vertex: origin,
+            leftOutgoing1: outgoing,
+            rightOutgoing1: outgoing,
+            leftOutgoing2: outgoing,
+            rightOutgoing2: outgoing,
+            left: graph,
+            right: graph
+        )
+        let incomingMoves = Strong.IncomingEdges(
+            vertex: origin,
+            leftIncoming1: incoming,
+            rightIncoming1: incoming,
+            leftIncoming2: incoming,
+            rightIncoming2: incoming,
+            left: graph,
+            right: graph
+        )
+        #expect(outgoingMoves.map(\.destination) == singles + simultaneous)
+        #expect(incomingMoves.map(\.source) == singles + simultaneous)
+    }
+
+    @Test(arguments: [0, 1, 2])
+    func resumeStrongProductAtEachPhase(_ phase: Int) {
+        let graph = star()
+        let outgoing = graph.outgoingEdges(of: 0)
+        let incoming = graph.incomingEdges(of: 0)
+        let origin = Pair(0, 0)
+        // The current simultaneous move has already visited the first right neighbor.
+        let outIterator = Strong.OutgoingEdges.Iterator(
+            vertex: origin,
+            leftIter1: [outgoing[0]].makeIterator(),
+            rightIter1: [outgoing[1]].makeIterator(),
+            leftIter2: [outgoing[2]].makeIterator(),
+            currentLeftDest: 1,
+            rightOutgoing2: [outgoing[0], outgoing[2]],
+            rightIter2: [outgoing[2]].makeIterator(),
+            left: graph,
+            right: graph,
+            phase: phase
+        )
+        let inIterator = Strong.IncomingEdges.Iterator(
+            vertex: origin,
+            leftIter1: [incoming[0]].makeIterator(),
+            rightIter1: [incoming[1]].makeIterator(),
+            leftIter2: [incoming[2]].makeIterator(),
+            currentLeftSrc: 1,
+            rightIncoming2: [incoming[0], incoming[2]],
+            rightIter2: [incoming[2]].makeIterator(),
+            left: graph,
+            right: graph,
+            phase: phase
+        )
+        let moves = [Pair(1, 0), Pair(0, 2), Pair(1, 3), Pair(3, 1), Pair(3, 3)]
+        let expected = Array(moves.dropFirst(phase))
+        #expect(IteratorSequence(outIterator).map(\.destination) == expected)
+        #expect(IteratorSequence(inIterator).map(\.source) == expected)
+    }
+}

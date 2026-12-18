@@ -228,22 +228,14 @@ extension StorageBackedAdjacencyList: PropertyGraph {
         public subscript(vertex: VertexDescriptor) -> VertexProperties {
             set { vertexPropertyStorage[vertex] = newValue }
             _read { yield vertexPropertyStorage[vertex] }
-            _modify {
-                var properties = vertexPropertyStorage[vertex]
-                defer { vertexPropertyStorage[vertex] = properties }
-                yield &properties
-            }
+            _modify { yield &vertexPropertyStorage[vertex] }
         }
 
         @inlinable
         public subscript(edge: EdgeDescriptor) -> EdgeProperties {
             set { edgePropertyStorage[edge] = newValue }
             _read { yield edgePropertyStorage[edge] }
-            _modify {
-                var properties = edgePropertyStorage[edge]
-                defer { edgePropertyStorage[edge] = properties }
-                yield &properties
-            }
+            _modify { yield &edgePropertyStorage[edge] }
         }
     #else
         @inlinable

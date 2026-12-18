@@ -83,7 +83,7 @@
         public func findCliques(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CliqueDetectionResult<Vertex> {
-            CliqueDetectionResult(cliques: Array(cliqueIterator(observation: observation)))
+            findCliques(in: graph, observation: observation)
         }
 
         @usableFromInline struct Frame {
@@ -98,21 +98,25 @@
         }
 
         @usableFromInline
-        func neighborSets(_ vertices: OrderedSet<Vertex>, reciprocal: Bool) -> [Set<Int>] {
-            if reciprocal {
-                let outgoing = vertices.map { vertex in
-                    Set(graph.successors(of: vertex).compactMap { $0 == vertex ? nil : vertices.firstIndex(of: $0) })
+        func neighborSets(_ vertices: OrderedSet<Vertex>, reciprocal: Bool, cancellation: GraphCancellation) -> [Set<Int>]? {
+            // Build both relations from the same single pass over outgoing incidences.
+            var neighbors = Array(repeating: Set<Int>(), count: vertices.count)
+            for index in vertices.indices {
+                graph.forEachDestination(from: vertices[index], cancellation: cancellation) { _, vertex in
+                    guard let next = vertices.firstIndex(of: vertex), next != index else { return }
+                    neighbors[index].insert(next)
+                    if !reciprocal { neighbors[next].insert(index) }
                 }
-                return outgoing.indices.map { index in outgoing[index].filter { outgoing[$0].contains(index) } }
+                guard !cancellation.hasRunOut else { return nil }
             }
-            let adjacency = graph.weakNeighborIndex(over: vertices)
-            return vertices.map { vertex in
-                Set(
-                    (adjacency[vertex] ?? []).compactMap { next in
-                        next == vertex ? nil : vertices.firstIndex(of: next)
-                    }
-                )
+            if reciprocal {
+                // Removing a one-way arc cannot remove the reverse of a mutual pair.
+                for index in vertices.indices {
+                    guard !cancellation.hasRunOut else { return nil }
+                    neighbors[index] = neighbors[index].filter { neighbors[$0].contains(index) }
+                }
             }
+            return neighbors
         }
 
         @inlinable
@@ -122,21 +126,33 @@
             reciprocal: Bool = false,
             observation: AlgorithmObservation<Event>?
         ) -> AnyIterator<[Vertex]> {
-            let vertices = OrderedSet(graph.vertices())
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return AnyIterator { nil } }
+            var vertices: OrderedSet<Vertex> = []
+            cancellation.forEach(graph.vertices()) { vertices.append($0) }
+            guard !cancellation.hasRunOut else { return AnyIterator { nil } }
             let seeds = required.compactMap { vertices.firstIndex(of: $0) }.sorted()
             guard !vertices.isEmpty, vertices.count >= minimumSize, seeds.count == required.count else { return AnyIterator { nil } }
-            // An edge joins its ends in either direction, as in the colorings, so the relation is symmetric.
-            let neighbors = neighborSets(vertices, reciprocal: reciprocal)
+            guard let neighbors = neighborSets(vertices, reciprocal: reciprocal, cancellation: cancellation) else { return AnyIterator { nil } }
             var clique: [Vertex] = []
             var stack: [Frame] = []
-            let cancellation = GraphCancellation(Graph.self)
 
             func push(_ candidates: Set<Int>, _ excluded: Set<Int>) {
+                guard !cancellation.hasRunOut else { return }
                 observation?.receive(.cliqueExplorationStarted(clique))
-                let pivot = Self.choosePivot(from: candidates.union(excluded), in: candidates, neighbors: neighbors)
+                guard !cancellation.hasRunOut,
+                    let pivot = Self.choosePivot(from: candidates.union(excluded), in: candidates, neighbors: neighbors, cancellation: cancellation)
+                else { return }
                 observation?.receive(.pivotChosen(vertices[pivot]))
+                guard !cancellation.hasRunOut else { return }
                 let choices = candidates.subtracting(neighbors[pivot]).sorted()
                 stack.append(Frame(remaining: candidates, explored: excluded, choices: choices.makeIterator()))
+            }
+
+            func found() -> [Vertex]? {
+                guard !cancellation.hasRunOut else { return nil }
+                observation?.receive(.cliqueFound(clique))
+                return cancellation.hasRunOut ? nil : clique
             }
 
             func backtrack() {
@@ -147,7 +163,7 @@
             // Start at the required clique. Its common neighbors are exactly its possible extensions.
             var initial = Set(vertices.indices)
             for index in seeds {
-                guard initial.contains(index) else { return AnyIterator { nil } }
+                guard !cancellation.hasRunOut, initial.contains(index) else { return AnyIterator { nil } }
                 initial.formIntersection(neighbors[index])
                 clique.append(vertices[index])
             }
@@ -157,12 +173,12 @@
                 return AnyIterator {
                     guard !emitted, !cancellation.hasRunOut else { return nil }
                     emitted = true
-                    observation?.receive(.cliqueFound(clique))
-                    return clique
+                    return found()
                 }
             }
             push(initial, [])
             return AnyIterator {
+                guard !cancellation.hasRunOut else { return nil }
                 // A leaf stays on the current path until the next request.
                 if clique.count > required.count { backtrack() }
                 while !stack.isEmpty, !cancellation.hasRunOut {
@@ -180,8 +196,7 @@
                     guard clique.count + 1 + candidates.count >= minimumSize else { continue }
                     clique.append(vertices[index])
                     if candidates.isEmpty && excluded.isEmpty {
-                        observation?.receive(.cliqueFound(clique))
-                        return clique
+                        return found()
                     }
                     push(candidates, excluded)
                 }
@@ -190,16 +205,18 @@
         }
 
         @usableFromInline
-        static func choosePivot(from choices: Set<Int>, in candidates: Set<Int>, neighbors: [Set<Int>]) -> Int {
-            // Ties go to the earliest vertex in list order, so the search does not depend on set order.
-            let scored = choices.sorted().lazy.map { vertex in
+        static func choosePivot(from choices: Set<Int>, in candidates: Set<Int>, neighbors: [Set<Int>], cancellation: GraphCancellation) -> Int? {
+            // Ties go to the earliest vertex in list order, independently of set iteration order.
+            var best: (vertex: Int, degree: Int)?
+            for vertex in choices {
+                guard !cancellation.hasRunOut else { return nil }
                 let adjacent = neighbors[vertex]
                 let (smaller, larger) = adjacent.count < candidates.count ? (adjacent, candidates) : (candidates, adjacent)
                 let degree = smaller.reduce(0) { count, neighbor in count + (larger.contains(neighbor) ? 1 : 0) }
-                return (vertex: vertex, degree: degree)
+                if let best, degree < best.degree || (degree == best.degree && vertex > best.vertex) { continue }
+                best = (vertex, degree)
             }
-            // The caller handles the empty union before choosing a pivot.
-            return scored.max { $0.degree < $1.degree }!.vertex
+            return cancellation.hasRunOut ? nil : best?.vertex
         }
     }
 

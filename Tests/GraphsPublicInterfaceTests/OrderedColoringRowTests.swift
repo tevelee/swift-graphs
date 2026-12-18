@@ -37,6 +37,95 @@
             check(.sorted(by: <))
         }
 
+        @Test func sortedOrderExaminesBothOrientationsOfEachSinglePassEdge() {
+            let input = Input([(0, 1), (1, 2), (2, 0), (0, 1), (1, 1)])
+            var steps: [Int] = []
+            let result = input.undirected().colorGraph(
+                using: .greedy().ordered(using: .sorted(by: <)).observing(.edgeExamined) { edge in
+                    steps.append(2 * edge.base + (edge.flipped ? 1 : 0))
+                }
+            )
+            #expect(steps == [0, 6, 5, 2, 8, 1, 7, 9, 4, 3])
+            #expect(result.colorCount == 3 && !result.isProper)
+            #expect(input.listings == 1)
+            #expect(input.rows == [0, 1, 2, 3])
+            #expect(input.incomingRows == [0, 1, 2, 3])
+        }
+
+        @Test func sortedOrderKeepsConflictsWhenOnlyOneOrientationSurvives() {
+            let input = Input([(0, 1), (1, 2), (2, 0)])
+            let graph = input.undirected().filterEdges { !$0.flipped }
+            var edges: [Int] = []
+            let result = graph.colorGraph(
+                using: .greedy().ordered(using: .sorted(by: <)).observing(.edgeExamined) { edges.append($0.base) }
+            )
+            #expect(edges == [0, 1, 2])
+            #expect(result.isProper && result.colorCount == 3)
+            #expect(input.listings == 1)
+            #expect(input.rows == [0, 1, 2, 3])
+            #expect(input.incomingRows == [0, 1, 2, 3])
+        }
+
+        @Test func degreeOrderingChecksSymmetryBeforeConsumingTheVertexList() {
+            let input = Input([(0, 1)])
+            let view = input.undirected().filterEdges { !$0.flipped }
+            let order = view.orderVertices(using: .largestDegreeFirst())
+            // The one surviving incidence contributes to both endpoints.
+            #expect(order.orderedVertices == [0, 1, 2, 3])
+            #expect(input.listings == 1)
+        }
+
+        private struct Listed: BidirectionalGraph, VertexListGraph, EdgeListGraph {
+            let input: Input
+            let indices: Range<Int>
+            var vertexCount: Int { input.vertexCount }
+            func vertices() -> AnyIterator<Int> { input.vertices() }
+            func edges() -> Range<Int> { indices }
+            func source(of edge: Int) -> Int? { input.source(of: edge) }
+            func destination(of edge: Int) -> Int? { input.destination(of: edge) }
+            func outgoingEdges(of vertex: Int) -> [Int] { input.outgoingEdges(of: vertex) }
+            func incomingEdges(of vertex: Int) -> [Int] { input.incomingEdges(of: vertex) }
+        }
+
+        @Test func orderingUsesBothRowsAfterAnEdgeFilterSplitsAPair() {
+            typealias View = FilteredGraphView<UndirectedGraphView<Listed>>
+            let arcs = [(0, 1), (1, 2), (2, 0), (1, 1)]
+            func check(_ order: some VertexOrderingAlgorithm<View>) {
+                for mask in [1, 2, 21, 31, 63, 85, 255] {
+                    func view(_ input: Input) -> View {
+                        Listed(input: input, indices: arcs.indices).undirected().filterEdges { edge in
+                            mask & (1 << (2 * edge.base + (edge.flipped ? 1 : 0))) != 0
+                        }
+                    }
+                    let reference = Input(arcs)
+                    reference.repeatable = true
+                    let vertices = view(reference).orderVertices(using: order).orderedVertices
+                    let expected = vertices.flatMap { vertex in
+                        view(reference).outgoingEdges(of: vertex).map { 2 * $0.base + ($0.flipped ? 1 : 0) }
+                    }
+                    #expect(view(Input(arcs)).orderVertices(using: order).orderedVertices == vertices)
+                    let input = Input(arcs)
+                    var examined: [Int] = []
+                    let result = view(input).colorGraph(
+                        using: .greedy().ordered(using: order).observing(.edgeExamined) { edge in
+                            examined.append(2 * edge.base + (edge.flipped ? 1 : 0))
+                        }
+                    )
+                    #expect(examined == expected)
+                    #expect(result.isProper == (mask & 192 == 0))
+                    for (i, arc) in arcs.prefix(3).enumerated() where mask & (3 << (2 * i)) != 0 {
+                        #expect(result.color(for: arc.0) != result.color(for: arc.1))
+                    }
+                    #expect(input.listings == 1)
+                    #expect(input.rows.sorted() == [0, 1, 2, 3])
+                    #expect(input.incomingRows.sorted() == [0, 1, 2, 3])
+                }
+            }
+            check(.largestDegreeFirst())
+            check(.smallestLastVertex())
+            check(.reverseCuthillMcKee())
+        }
+
         @Test func nestedObserversKeepOrderingAndAssignmentEvents() {
             let graph = Input([(0, 1), (1, 2), (2, 0)])
             var removed: [Int] = []

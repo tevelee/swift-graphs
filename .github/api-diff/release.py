@@ -1,0 +1,110 @@
+"""Check Core, default and Full against a published release from a separate checkout."""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+import api_diff
+
+
+CONFIGURATIONS = {**api_diff.TRAITS, "core": ("Core", ["--disable-default-traits"])}
+COMPATIBILITY = Path(__file__).resolve().parents[2] / "Verification/Compatibility"
+
+
+def reviews_for(directory, tag):
+    if not re.fullmatch(r"v?[0-9]+\.[0-9]+\.[0-9]+", tag):
+        raise ValueError(f"Expected a stable release tag, got {tag!r}")
+    path = directory / f"{tag}.json"
+    return json.loads(path.read_text()) if path.exists() else []
+
+
+def completed_clients(directory, trait):
+    """Count only checks that finished against both packages in this configuration."""
+    def completed(side):
+        path = directory / f"{trait}-{side}.log"
+        lines = path.read_text().splitlines()
+        if not lines or lines[-1] != f"{trait.title()} client passed":
+            raise ValueError(f"Missing successful {trait} client completion in {path.name}")
+        return {match[1] for line in lines if (match := re.fullmatch(r"Verified (\w+)\(\)", line))}
+
+    return completed("release") & completed("candidate")
+
+
+def run_clients(published, directory):
+    for trait in CONFIGURATIONS:
+        subprocess.run([COMPATIBILITY / "check-clients", published, Path.cwd(), trait],
+                       env=dict(os.environ, CLIENT_RESULTS=str(directory)), stdout=sys.stderr, check=True)
+
+
+def check(trait, edits, warnings, reviews, clients):
+    """Match exact changes, including overload multiplicity and replacement declarations."""
+    declarations = Counter(map(tuple, edits))
+    diagnostics = Counter(warnings)
+    problems = []
+    for review in reviews:
+        client = review["client"]
+        if not (review["reason"].strip() and review["migration"].strip() and client.strip()):
+            raise ValueError(f"Missing reason, migration or client test in review for {client!r}")
+        traits = review["traits"]
+        if not isinstance(traits, list) or not traits or any(name not in CONFIGURATIONS for name in traits):
+            raise ValueError(f"Unknown or missing traits for {client!r}: {traits!r}")
+        if trait not in traits:
+            continue
+        if client not in clients:
+            raise ValueError(f"{trait} review requires {client!r} to finish on both release and candidate")
+
+        expected = Counter(map(tuple, review["edits"]))
+        messages = Counter(review["warnings"])
+        # A series of PRs can land in either order. Only activate a group when
+        # a removal, change or warning occurs. Then require the entire move.
+        if not (messages & diagnostics) and not any(old for _, old, _ in expected & declarations):
+            continue
+        if expected - declarations or messages - diagnostics:
+            problems.append(f"Incomplete change for {client}. Missing {list((expected - declarations).elements())} "
+                            f"{list((messages - diagnostics).elements())}")
+        declarations -= expected
+        diagnostics -= messages
+
+    problems.extend(f"Unreviewed change on {owner}: {old} -> {new or '(removed)'}"
+                    for owner, old, new in declarations.elements() if old)
+    problems.extend(f"Unreviewed diagnostic: {warning}" for warning in diagnostics.elements())
+    return problems
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("tag")
+    parser.add_argument("published", type=Path)
+    parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--client-results", type=Path,
+                        help="Reuse the Swift 6.3 client logs from this workflow run instead of rebuilding")
+    args = parser.parse_args()
+    reviews = reviews_for(COMPATIBILITY, args.tag)
+    if args.published.samefile(Path.cwd()):
+        parser.error("Use a separate checkout of the published version")
+    with tempfile.TemporaryDirectory() as work:
+        directory = args.client_results or Path(work)
+        if args.client_results is None:
+            run_clients(args.published.resolve(), directory)
+        completed = {trait: completed_clients(directory, trait) for trait in CONFIGURATIONS}
+    results = api_diff.compare(args.published.resolve(), Path.cwd(), configurations=CONFIGURATIONS)
+    report = {}
+    for trait, (name, _) in CONFIGURATIONS.items():
+        edits, warnings, _ = results[name]
+        problems = check(trait, edits, warnings, reviews, completed[trait])
+        report[trait] = dict(edits=edits, warnings=warnings, problems=problems, clients=sorted(completed[trait]))
+        print(f"{args.tag} {trait}: {len(edits)} edits, {len(warnings)} diagnostics, {len(problems)} problems")
+        for problem in problems:
+            print(f"{trait}: {problem}", file=sys.stderr)
+    args.report.write_text(json.dumps(dict(release=args.tag, traits=report), indent=2) + "\n")
+    return int(any(result["problems"] for result in report.values()))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

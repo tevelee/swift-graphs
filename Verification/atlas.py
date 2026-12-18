@@ -32,6 +32,28 @@ def fixture(index, simple):
     return graph, request
 
 
+def forest_summary(graph):
+    # A spanning forest has the original components and exactly V - C edges.
+    # Compare weight, not the particular minimum chosen among tied edges.
+    return dict(components=sorted(sorted(c) for c in nx.connected_components(graph)),
+                edges=graph.number_of_edges(), weight=graph.size(weight="weight"))
+
+
+def global_cut(graph):
+    if len(graph) < 2:
+        return None
+    if not nx.is_connected(graph):
+        return 0
+    # Every bipartition separates vertex 0 from at least one other vertex.
+    # A flow network needs one capacity per pair, including all parallel links.
+    network = nx.Graph()
+    for u, v, data in graph.edges(data=True):
+        if u != v:
+            capacity = network.get_edge_data(u, v, {}).get("capacity", 0)
+            network.add_edge(u, v, capacity=capacity + data["weight"])
+    return min(nx.minimum_cut_value(network, 0, v) for v in graph if v != 0)
+
+
 def cases(atlas):
     for index, simple in atlas:
         directed, request = fixture(index, simple)
@@ -41,18 +63,70 @@ def cases(atlas):
         bridges = [next(iter(undirected[u][v])) for u, v in nx.bridges(undirected)]
         expected = dict(vertices=sorted(nx.articulation_points(simple)), edges=sorted(bridges))
         yield "articulation/tarjan", index, request, expected
+        optimum = forest_summary(nx.minimum_spanning_tree(undirected))
+        for strategy in ("prim", "kruskal", "boruvka"):
+            yield "forest/" + strategy, index, request, optimum
+        yield "cut/stoerWagner", index, request, global_cut(undirected)
         yield "cliques/bronKerbosch", index, request, sorted(sorted(c) for c in nx.find_cliques(simple))
-        yield "planarity/embedding", index, request, nx.check_planarity(simple)[0]
+        planar = nx.check_planarity(simple)[0]
+        for strategy in ("embedding", "leftRight", "eulerFormula"):
+            yield "planarity/" + strategy, index, request, planar
+        bound = len(simple) < 3 or simple.number_of_edges() <= 3 * len(simple) - 6
+        yield "planarity/edgeBound", index, request, bound
+        yield "drawing/observedLeftRight", index, request, len(simple) if planar else None
         for source in directed:
             distances = nx.single_source_dijkstra_path_length(directed, source)
             yield "distance/weighted", index, dict(request, source=source, target=source), [distances.get(v) for v in directed]
 
 
-def normalize(operation, result):
+def selected_links(result, request):
+    ids = result["edges"]
+    if len(set(ids)) != len(ids) or any(i not in range(len(request["edges"])) for i in ids):
+        raise ValueError(f"unknown or repeated link in {ids}")
+    expected = sorted(i for edge in ids for i in (2 * edge, 2 * edge + 1))
+    if sorted(result["members"]) != expected:
+        raise ValueError(f"expected incidences {expected}, got {result['members']}")
+    return [request["edges"][i] for i in ids]
+
+
+def normalize(operation, result, request):
+    if operation.startswith("forest/"):
+        if sorted(result["vertices"]) != list(range(request["count"])):
+            raise ValueError("incorrect forest vertices")
+        graph = nx.MultiGraph()
+        graph.add_nodes_from(result["vertices"])
+        for edge in selected_links(result, request):
+            graph.add_edge(edge["source"], edge["target"], weight=edge["weight"])
+        summary = forest_summary(graph)
+        if result["weight"] != summary["weight"]:
+            raise ValueError("forest weight disagrees with selected links")
+        return summary
+    if operation == "cut/stoerWagner":
+        if result is None:
+            return None
+        left, right = result["left"], result["right"]
+        if not left or not right or sorted(left + right) != list(range(request["count"])):
+            raise ValueError("invalid cut partition")
+        crossing = [i for i, edge in enumerate(request["edges"])
+                    if (edge["source"] in left) != (edge["target"] in left)]
+        if sorted(result["edges"]) != crossing:
+            raise ValueError(f"incorrect crossing links, expected {crossing}")
+        if result["weight"] != sum(e["weight"] for e in selected_links(result, request)):
+            raise ValueError("cut weight disagrees with crossing links")
+        return result["weight"]
     if operation == "articulation/tarjan":
+        selected_links(result, request)
         return {key: sorted(result[key]) for key in ("vertices", "edges")}
     if operation == "cliques/bronKerbosch":
         return sorted(sorted(clique) for clique in result)
+    if operation == "drawing/observedLeftRight":
+        if result is None:
+            return None
+        if not isinstance(result, list) or not all(isinstance(p, list) and len(p) == 2 for p in result):
+            raise ValueError("invalid drawing")
+        if len(set(map(tuple, result))) != len(result):
+            raise ValueError("coincident vertices")
+        return len(result)
     if operation == "planarity/embedding":
         if result.get("rotation") is not None:
             return True
@@ -74,7 +148,7 @@ def compare(probe, operation, batch):
         status = "timeout"
     for i, (index, request, expected) in enumerate(batch):
         try:
-            actual = normalize(operation, json.loads(lines[i]))
+            actual = normalize(operation, json.loads(lines[i]), request)
         except (IndexError, ValueError, TypeError, KeyError, AttributeError) as error:
             actual = f"invalid or missing response ({error}), worker status {status}"
         if actual != expected:

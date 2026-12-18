@@ -17,3 +17,162 @@ import Testing
     _ = uncached.outDegree(of: 1)
     #expect(reads.count == 7)
 }
+
+struct CacheRecencyTests {
+    private final class Counter {
+        var hashes = 0
+    }
+
+    private struct Key: Hashable {
+        let id: Int
+        let counter: Counter
+
+        static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+        func hash(into hasher: inout Hasher) {
+            counter.hashes += 1
+            hasher.combine(id)
+        }
+    }
+
+    @Test func hitsInsideTheRecencyOrderDoNotRehashThePrefix() {
+        let counter = Counter()
+        let keys = (0 ..< 1_024).map { Key(id: $0, counter: counter) }
+        let map = ComputedPropertyMap { (key: Key) in key.id }.memoized(capacity: keys.count)
+        let graph = LazyIncidenceGraph { (key: Key) in [key] }.memoized(capacity: keys.count)
+        for key in keys {
+            _ = map[key]
+            _ = graph.outDegree(of: key)
+        }
+        // Keep hitting the same interior position as each key moves to the newest end.
+        let requests = keys[128 ..< 160]
+        counter.hashes = 0
+        for key in requests { _ = map[key] }
+        #expect(counter.hashes <= 16 * requests.count)
+        counter.hashes = 0
+        for key in requests { _ = graph.outDegree(of: key) }
+        #expect(counter.hashes <= 16 * requests.count)
+    }
+
+    @Test func evictionsMatchLastReadTimesAcrossInvalidations() {
+        for capacity in [0, 1, 2, 3, 8, 17] {
+            var reads: [Int] = []
+            let map = ComputedPropertyMap { (key: Int) -> Int? in
+                reads.append(key)
+                return key.isMultiple(of: 3) ? nil : key
+            }.memoized(capacity: capacity)
+
+            var lastRead: [Int: Int] = [:]
+            var expected: [Int] = []
+            for step in 0 ..< 1_024 {
+                let key = (step * step + step / 7) % 23
+                if step.isMultiple(of: 211) {
+                    map.invalidate()
+                    lastRead.removeAll()
+                } else if step.isMultiple(of: 5) {
+                    map.invalidate(key)
+                    lastRead.removeValue(forKey: key)
+                } else {
+                    if lastRead[key] == nil { expected.append(key) }
+                    lastRead[key] = step
+                    if lastRead.count > capacity, let oldest = lastRead.min(by: { $0.value < $1.value }) {
+                        lastRead.removeValue(forKey: oldest.key)
+                    }
+                    #expect(map[key] == (key.isMultiple(of: 3) ? nil : key))
+                }
+            }
+            #expect(reads == expected, "capacity \(capacity)")
+        }
+    }
+
+    @Test func everyRowForAVertexSharesOneEviction() {
+        final class Chain: BinaryIncidenceGraph, BidirectionalGraph, AdjacencyGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            var reads: [Int] = []
+
+            func outgoingEdges(of vertex: Int) -> [Int] {
+                reads.append(vertex)
+                return [vertex]
+            }
+
+            func incomingEdges(of vertex: Int) -> [Int] {
+                reads.append(vertex)
+                return [vertex - 1]
+            }
+
+            func adjacentVertices(of vertex: Int) -> [Int] {
+                reads.append(vertex)
+                return [vertex + 1]
+            }
+
+            func leftEdge(of vertex: Int) -> Int? { nil }
+            func rightEdge(of vertex: Int) -> Int? {
+                reads.append(vertex)
+                return vertex
+            }
+
+            func source(of edge: Int) -> Int? { edge }
+            func destination(of edge: Int) -> Int? { edge + 1 }
+        }
+
+        let chain = Chain()
+        let graph = chain.memoized(capacity: 2)
+        func read(_ vertex: Int) {
+            #expect(graph.outgoingEdges(of: vertex) == [vertex])
+            #expect(graph.incomingEdges(of: vertex) == [vertex - 1])
+            #expect(graph.adjacentVertices(of: vertex) == [vertex + 1])
+            #expect(graph.rightNeighbor(of: vertex) == vertex + 1)
+        }
+
+        read(1)
+        read(2)
+        #expect(graph.rightEdge(of: 1) == 1)
+        _ = graph.outDegree(of: 3)
+        read(1)
+        read(2)
+        #expect(chain.reads == [1, 1, 1, 1, 2, 2, 2, 2, 3, 2, 2, 2, 2])
+    }
+
+    @Test func evictionAndInvalidationReleaseKeysAndValues() {
+        final class Token: Hashable {
+            static func == (lhs: Token, rhs: Token) -> Bool { lhs === rhs }
+            func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+        }
+
+        for capacity in [1, 3] {
+            let map = ComputedPropertyMap { (_: Token) in Token() }.memoized(capacity: capacity)
+            weak var oldKey: Token?
+            weak var oldValue: Token?
+            func prime() {
+                let key = Token()
+                oldKey = key
+                oldValue = map[key]
+            }
+            prime()
+            #expect(oldKey != nil && oldValue != nil)
+            for _ in 0 ..< capacity { _ = map[Token()] }
+            #expect(oldKey == nil && oldValue == nil)
+            prime()
+            if let key = oldKey { map.invalidate(key) }
+            #expect(oldKey == nil && oldValue == nil)
+            prime()
+            map.invalidate()
+            #expect(oldKey == nil && oldValue == nil)
+        }
+    }
+
+    @Test func nilCanBeAnEvictedVertex() {
+        for capacity in [1, 2] {
+            var reads: [Int?] = []
+            let graph = LazyIncidenceGraph { (vertex: Int?) -> [Int?] in
+                reads.append(vertex)
+                return [vertex]
+            }.memoized(capacity: capacity)
+            _ = graph.outDegree(of: nil)
+            _ = graph.outDegree(of: nil)
+            for vertex in 1 ... capacity { _ = graph.outDegree(of: vertex) }
+            _ = graph.outDegree(of: nil)
+            #expect(reads == [nil] + (1 ... capacity).map { Optional($0) } + [nil])
+        }
+    }
+}

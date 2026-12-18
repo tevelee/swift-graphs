@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     /// Sequential Vertex Coloring algorithm that uses vertex ordering.
     ///
     /// This algorithm assigns colors to vertices in a specific order, ensuring that no two
@@ -33,18 +35,12 @@
         public enum EventCases {
             /// Selects examined vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .vertexExamined
             }
 
             /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
-                .init {
-                    guard case .edgeExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeExamined
             }
 
             /// Selects assigned colors.
@@ -112,14 +108,14 @@
 
             // Open the strategy separately so this also works on older runtimes
             // that cannot cast directly to a constrained protocol existential.
-            func prepare<Order: IncidenceOrdering>(_ order: Order) -> ((MemoizedGraph<Graph>) -> [Graph.VertexDescriptor])? {
-                order.orderForColoring(in:) as? (MemoizedGraph<Graph>) -> [Graph.VertexDescriptor]
+            func prepare<Order: IncidenceOrdering>(_ order: Order) -> ((OrderingRows<Graph>) -> [Graph.VertexDescriptor])? {
+                order.orderForColoring(in:) as? (OrderingRows<Graph>) -> [Graph.VertexDescriptor]
             }
             if !(Graph.self is any StoredIncidences.Type),
                 let ordering = orderingAlgorithm as? any IncidenceOrdering, ordering.readsIncidences,
                 let order = prepare(ordering)
             {
-                let rows = graph.memoized()
+                let rows = OrderingRows(graph)
                 return assign(in: rows, order: order(rows), storingIn: &colors, observation: observation)
             }
             return assign(in: graph, order: graph.orderedVertices(using: orderingAlgorithm), storingIn: &colors, observation: observation)
@@ -132,11 +128,25 @@
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
             observation: AlgorithmObservation<Event>?
         ) -> ColoringSummary where Rows.VertexDescriptor == Graph.VertexDescriptor, Rows.EdgeDescriptor == Graph.EdgeDescriptor {
-            graph.greedyColor(
+            // Incoming and outgoing rows of an undirected view can consume
+            // the same inputs. Index outgoing incidences once, including when
+            // a filter leaves only one direction of a conflict visible.
+            let index =
+                Rows.self is any UndirectedIncidenceGraph.Type
+                ? graph.coloringIndex(over: order, observed: observation != nil)
+                : nil
+            let cancellation = GraphCancellation(Rows.self)
+            return graph.greedyColor(
                 in: order,
                 storingIn: &colors,
                 neighbors: { vertex in
                     observation?.receive(.vertexExamined(vertex))
+                    if let index {
+                        if let observation {
+                            cancellation.forEach(index.edges[vertex, default: []]) { observation.receive(.edgeExamined($0)) }
+                        }
+                        return index.neighbors[vertex]?.elements ?? []
+                    }
                     return graph.coloringNeighbors(of: vertex) { observation?.receive(.edgeExamined($0)) }
                 },
                 assigned: { observation?.receive(.colorAssigned(vertex: $0, color: $1)) }

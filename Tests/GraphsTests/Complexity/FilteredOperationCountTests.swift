@@ -35,6 +35,70 @@ struct FilteredOperationCountTests {
         #expect(Array(reverse.edges()) == (0 ..< size).map { $0 * 2 + 1 })
     }
 
+    @Test(arguments: [1, 2, 128])
+    func vertexFilterReadsOnlyTheFirstRetainedEdge(size: Int) {
+        let roads = Roads((1 ... size).map { ($0, 0) })
+        let view = roads.filterVertices { $0 <= 1 }
+        #expect(view.exposesBothIncidences)
+        #expect(Array(view.edges().prefix(1)) == [0])
+        #expect(roads.graph.sources == [0])
+        #expect(roads.graph.destinations == [0])
+        #expect(roads.graph.rows.isEmpty)
+    }
+
+    @Test(arguments: [2, 128])
+    func oneSplitPairProvesAsymmetryButCountingStillVisitsEveryPair(size: Int) throws {
+        var roads = WeightedGraph<Int, Int>()
+        for vertex in 0 ... size { roads[vertex] = () }
+        for vertex in 1 ... size { roads.addEdge(from: 0, to: vertex, value: vertex) }
+        let first = try #require(roads.edges().first)
+        var reads = 0
+        let view = roads.undirected().filterEdges { edge in
+            reads += 1
+            return edge.base != first || !edge.flipped
+        }
+        #expect(!view.exposesBothIncidences)
+        #expect(reads == 2)
+
+        reads = 0
+        #expect(view.edgeCount == 2 * size - 1)
+        #expect(reads == 2 * size)
+        #expect(Array(view.edges()).count == 2 * size - 1)
+    }
+
+    @Test func onlyVisibleSplitsChangeHowParallelEdgesAndLoopsAreCounted() {
+        let roads = WeightedGraph<Int, Int> {
+            (0, 1, 0)
+            (0, 1, 1)
+            (1, 1, 2)
+            (1, 2, 3)
+        }
+        let edges = Array(roads.edges())
+        #expect(edges.count == 4)
+        let visible = edges.filter { roads[$0] != 3 }
+
+        // Two bits per road select neither direction, one direction, or both.
+        for mask in 0 ..< 256 {
+            func directions(_ id: Int) -> Int { (mask >> (2 * id)) & 3 }
+            let split = edges.firstIndex { roads[$0] != 3 && directions(roads[$0]).nonzeroBitCount == 1 }
+            let count = visible.reduce(0) { total, edge in
+                let kept = directions(roads[edge]).nonzeroBitCount
+                return total + (split == nil ? min(1, kept) : kept)
+            }
+            var reads = 0
+            let local = roads.undirected().filterEdges { edge in
+                reads += 1
+                return directions(roads[edge.base]) & (edge.flipped ? 2 : 1) != 0
+            }.filterVertices { $0 != 2 }
+            #expect(local.exposesBothIncidences == (split == nil), "mask \(mask)")
+            #expect(reads == 2 * (split.map { $0 + 1 } ?? edges.count), "mask \(mask)")
+            reads = 0
+            #expect(local.edgeCount == count, "mask \(mask)")
+            #expect(reads == 2 * edges.count, "mask \(mask)")
+            #expect(Array(local.edges()).count == count, "mask \(mask)")
+        }
+    }
+
     @Test func preservesLoopsAndPairsWhenBothEndpointsHaveRows() {
         let roads = Roads([(0, 1), (1, 0), (1, 1)])
         #expect(roads.filterEdges { _ in true }.exposesBothIncidences)

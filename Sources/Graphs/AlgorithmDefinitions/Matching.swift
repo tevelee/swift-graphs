@@ -47,25 +47,40 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     /// The right partition vertices that are unmatched.
     public let unmatchedRightVertices: Set<Vertex>
 
-    let matching: GeneralMatchingResult<Vertex, Edge>
+    @usableFromInline let matching: GeneralMatchingResult<Vertex, Edge>
 
     /// Creates a matching from graph edges, deriving the partitions and partner map.
     ///
     /// The edges may point in either direction. Returns nil if an endpoint cannot be resolved,
-    /// two endpoints belong to the same partition or a vertex appears in more than one pair.
+    /// the partitions overlap, an edge stays within one partition, a vertex appears in more
+    /// than one pair, or the operation is cancelled through a cancellable graph view.
     /// This checks the matching's structure. It does not check maximality or optimality.
     public init?<Graph: BipartiteGraph & IncidenceGraph>(matchingEdges: [Edge], in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
+        let cancellation = GraphCancellation(Graph.self)
+        guard !cancellation.hasRunOut else { return nil }
+        // Validate against the same partition snapshots used to compute unmatched vertices.
+        let left = Set(graph.leftPartition())
+        guard !cancellation.hasRunOut else { return nil }
+        let right = Set(graph.rightPartition())
+        guard !cancellation.hasRunOut, left.isDisjoint(with: right) else { return nil }
+
         var pairs: [(left: Vertex, right: Vertex, edge: Edge)] = []
         var used = Set<Vertex>()
         for edge in matchingEdges {
-            guard let source = graph.source(of: edge), let destination = graph.destination(of: edge),
-                let side = graph.partition(of: source), graph.partition(of: destination) == side.opposite,
-                used.insert(source).inserted, used.insert(destination).inserted
+            guard !cancellation.hasRunOut, let source = graph.source(of: edge),
+                !cancellation.hasRunOut, let destination = graph.destination(of: edge),
+                !cancellation.hasRunOut, used.insert(source).inserted, used.insert(destination).inserted
             else { return nil }
-            pairs.append(side == .left ? (source, destination, edge) : (destination, source, edge))
+            if left.contains(source), right.contains(destination) {
+                pairs.append((source, destination, edge))
+            } else if left.contains(destination), right.contains(source) {
+                pairs.append((destination, source, edge))
+            } else {
+                return nil
+            }
         }
-        self.init(pairs: pairs, in: graph)
+        self.init(pairs: pairs, left: left, right: right)
     }
 
     /// Check if a vertex is matched.
@@ -96,13 +111,17 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
 extension MatchingResult {
     /// Creates the result of matching the given pairs of left and right vertices.
     @usableFromInline
-    init<Graph: BipartiteGraph>(pairs: [(left: Vertex, right: Vertex, edge: Edge)], in graph: Graph)
+    init<Graph: BipartiteGraph>(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: some Sequence<Vertex>, in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
-        let left = Set(graph.leftPartition())
+        let left = Set(left)
         let right = Set(graph.rightPartition())
         // Cancellation can truncate either partition after pairs were selected.
         // Discard those pairs before checking membership in the captured vertex set.
-        let matching = GeneralMatchingResult(vertices: left.union(right), pairs: graph.hasRunOut ? [] : pairs.map { ($0.left, $0.right, $0.edge) })
+        self.init(pairs: graph.hasRunOut ? [] : pairs, left: left, right: right)
+    }
+
+    private init(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: Set<Vertex>, right: Set<Vertex>) {
+        let matching = GeneralMatchingResult(vertices: left.union(right), pairs: pairs.map { ($0.left, $0.right, $0.edge) })
         let matched = matching.matchedVertices
         self.matching = matching
         matchedVertices = matched
@@ -150,6 +169,8 @@ extension BipartiteGraph where Self: IncidenceGraph & VertexListGraph {
     }
 
     /// Finds a maximum matching and replaces the partner of every graph vertex.
+    /// Inside ``Graph/withTaskCancellation(_:)``, use the count and map only after the scope succeeds.
+    /// Cancellation can interrupt a pair of writes. Earlier writes remain visible.
     @inlinable
     public func maximumMatching(
         storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>,
@@ -190,7 +211,7 @@ extension MatchingAlgorithm {
         maximumMatching(in: graph, observation: nil)
     }
 
-    /// Adapts the matching edges from a result-producing algorithm to a partner map.
+    /// Copies final partners without reading the graph again.
     @inlinable
     public func maximumMatching(
         in graph: Graph,
@@ -198,13 +219,6 @@ extension MatchingAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> Int {
         let result = maximumMatching(in: graph, observation: observation)
-        for vertex in graph.vertices() { partners[vertex] = nil }
-        for edge in result.matchingEdges {
-            if let source = graph.source(of: edge), let destination = graph.destination(of: edge) {
-                partners[source] = destination
-                partners[destination] = source
-            }
-        }
-        return result.matchingSize
+        return result.matching.writePartners(to: &partners, cancellation: GraphCancellation(Graph.self))
     }
 }

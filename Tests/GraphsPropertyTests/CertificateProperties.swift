@@ -386,6 +386,21 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
                     #expect(problem == nil, "\(name): \(problem ?? "")")
                     let weight = chosen.reduce(0) { $0 + spec.arcs[$1].weight }
                     #expect(forest.totalWeight == Double(weight), "\(name) reported weight")
+
+                    // A certificate checks the selected links. Also probe every original
+                    // incidence through the result, including the rejected alternatives.
+                    let accepted = Set(chosen)
+                    for vertex in built.vertices {
+                        let valid = undirected.outgoingEdges(of: vertex).allSatisfy { edge in
+                            let kept = accepted.contains(built.id(edge.base))
+                            let destination = undirected.destination(of: edge)
+                            return forest.contains(edge: edge) == kept
+                                && forest.source(of: edge) == (kept ? vertex : nil)
+                                && forest.destination(of: edge) == (kept ? destination : nil)
+                                && (!kept || destination.flatMap { forest.edge(from: vertex, to: $0) } == edge)
+                        }
+                        #expect(valid, "\(name), vertex \(built.id(vertex)), \(spec.listing), seed \(Replay.currentSeed ?? "unknown")")
+                    }
                 }
             }
         }
@@ -422,7 +437,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    @Test func strongComponentsCarryACertificate() async {
+    @Test(.replaySeed) func strongComponentsCarryACertificate() async {
         await propertyCheck(count: largeIterations, input: GraphGen.large()) { spec in
             let built = Built(spec)
             let results = [
@@ -438,7 +453,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
 #endif
 
 #if !GRAPHS_USES_TRAITS || (GRAPHS_OPTIMIZATION && GRAPHS_BIPARTITE_GRAPH)
-    @Test func hopcroftKarpMatchingsCarryAKonigCover() async {
+    @Test(.replaySeed) func hopcroftKarpMatchingsCarryAKonigCover() async {
         let sides = zip(Replay.probe, Gen.int(in: 0 ... 30), Gen.int(in: 0 ... 30)).map { _, left, right in (left, right) }
         let pairs = zip(Gen.int(in: 0 ... 29), Gen.int(in: 0 ... 29)).array(of: 0 ... 200)
         await propertyCheck(count: iterations, input: sides, pairs) { sides, pairs in

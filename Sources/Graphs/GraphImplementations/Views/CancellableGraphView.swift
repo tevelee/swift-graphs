@@ -16,28 +16,35 @@ public struct CancellableGraphView<Base: Graph>: Graph {
 
     /// A sequence that ends early once the current task is cancelled.
     public struct Elements<Source: Sequence>: Sequence {
-        @usableFromInline let source: Source
+        @usableFromInline let source: Source?
 
+        // Each stage may run user code that cancels the task, even before the first element.
         @inlinable
-        init(_ source: Source) {
-            self.source = source
+        init(_ source: @autoclosure () -> Source) {
+            self.source = Task.isCancelled ? nil : source()
         }
 
         @inlinable
-        public func makeIterator() -> Iterator { Iterator(source.makeIterator()) }
+        public func makeIterator() -> Iterator {
+            Iterator(Task.isCancelled ? nil : source?.makeIterator())
+        }
 
-        /// Checks for cancellation before every element.
+        /// Stops before a cancelled read and discards an element if producing it cancelled the task.
         public struct Iterator: IteratorProtocol {
-            @usableFromInline var source: Source.Iterator
+            @usableFromInline var source: Source.Iterator?
 
             @inlinable
-            init(_ source: Source.Iterator) {
+            init(_ source: Source.Iterator?) {
                 self.source = source
             }
 
             @inlinable
             public mutating func next() -> Source.Element? {
-                Task.isCancelled ? nil : source.next()
+                guard !Task.isCancelled, let element = source?.next(), !Task.isCancelled else {
+                    source = nil
+                    return nil
+                }
+                return element
             }
         }
     }
@@ -124,7 +131,13 @@ extension CancellableGraphView: BidirectionalGraph where Base: BidirectionalGrap
     public func inDegree(of vertex: VertexDescriptor) -> Int { base.inDegree(of: vertex) }
 
     @inlinable
-    public func degree(of vertex: VertexDescriptor) -> Int { base.degree(of: vertex) }
+    public func degree(of vertex: VertexDescriptor) -> Int {
+        // Forwarding the entire degree query hides the boundary between the two reads.
+        guard !Task.isCancelled else { return 0 }
+        let paired = base.isUndirected
+        guard !Task.isCancelled else { return 0 }
+        return base.degree(of: vertex, isUndirected: paired, cancellation: GraphCancellation(Self.self))
+    }
 }
 
 extension CancellableGraphView: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
@@ -148,11 +161,29 @@ extension CancellableGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
 }
 
 extension CancellableGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both positions together, discarding the pair if generation is cancelled.
     @inlinable
-    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
+    public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        guard !Task.isCancelled else { return (nil, nil) }
+        let pair = base.binaryEdges(of: vertex)
+        return Task.isCancelled ? (nil, nil) : pair
+    }
 
+    /// The left edge while the task is active.
     @inlinable
-    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.rightEdge(of: vertex) }
+    public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
+        guard !Task.isCancelled else { return nil }
+        let edge = base.leftEdge(of: vertex)
+        return Task.isCancelled ? nil : edge
+    }
+
+    /// The right edge while the task is active.
+    @inlinable
+    public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
+        guard !Task.isCancelled else { return nil }
+        let edge = base.rightEdge(of: vertex)
+        return Task.isCancelled ? nil : edge
+    }
 }
 
 extension CancellableGraphView: BipartiteGraph where Base: BipartiteGraph {

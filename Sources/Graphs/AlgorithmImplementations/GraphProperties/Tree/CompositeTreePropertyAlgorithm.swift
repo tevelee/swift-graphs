@@ -1,4 +1,4 @@
-/// Composite algorithm for checking if a graph is a tree using separate connected and cyclic algorithms.
+/// Checks for a tree using a rooted search or separate connectivity and cycle algorithms.
 public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph & EdgeListGraph> where Graph.VertexDescriptor: Hashable {
     public struct EdgeCount {
         public let expected: Int
@@ -59,9 +59,20 @@ public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListG
     }
 
     @usableFromInline
-    let connectedAlgorithm: any ConnectedPropertyAlgorithm<Graph>
-    @usableFromInline
-    let cyclicAlgorithm: any CyclicPropertyAlgorithm<Graph>
+    enum Checks {
+        case rooted((Graph, Graph.VertexDescriptor) -> Int)
+        case separate(any ConnectedPropertyAlgorithm<Graph>, any CyclicPropertyAlgorithm<Graph>)
+    }
+
+    @usableFromInline let checks: Checks
+
+    @inlinable
+    init(rooted search: some SearchAlgorithm<Graph>) {
+        // Unrestricted DFS and BFS yield each reachable vertex once.
+        checks = .rooted { graph, root in
+            graph.search(from: root, using: search).reduce(0) { count, _ in count + 1 }
+        }
+    }
 
     /// Creates a new composite tree property algorithm.
     ///
@@ -73,8 +84,7 @@ public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListG
         connectedAlgorithm: any ConnectedPropertyAlgorithm<Graph>,
         cyclicAlgorithm: any CyclicPropertyAlgorithm<Graph>
     ) {
-        self.connectedAlgorithm = connectedAlgorithm
-        self.cyclicAlgorithm = cyclicAlgorithm
+        checks = .separate(connectedAlgorithm, cyclicAlgorithm)
     }
 
     /// Checks if the graph is a tree using composite algorithms.
@@ -88,40 +98,47 @@ public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListG
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        // Handle empty graphs
-        guard graph.vertexCount > 0 else {
-            return true
-        }
+        graph.checkTree(
+            observing: observation != nil,
+            checked: { observation?.receive(.edgeCountChecked(.init(expected: $0, actual: $1))) },
+            mismatch: { observation?.receive(.edgeCountMismatchDetected(.init(expected: $0, actual: $1))) },
+            fromRoot: { root, count in isTree(in: graph, from: root, count: count, observation: observation) }
+        )
+    }
 
-        // A tree must have exactly V-1 edges
-        let expectedEdges = graph.vertexCount - 1
-        let actualEdges = graph.edgeCount
-
-        let edgeCount = EdgeCount(expected: expectedEdges, actual: actualEdges)
-        observation?.receive(.edgeCountChecked(edgeCount))
-
-        if actualEdges != expectedEdges {
-            observation?.receive(.edgeCountMismatchDetected(edgeCount))
-            return false
-        }
-
-        guard graph.treeRoot() != nil else { return false }
-
-        // Check if graph is connected
+    @inlinable
+    func isTree(
+        in graph: Graph,
+        from root: Graph.VertexDescriptor,
+        count: Int,
+        observation: AlgorithmObservation<Event>?
+    ) -> Bool {
         observation?.receive(.connectivityCheckStarted)
-        let isConnected = graph.isConnected(using: connectedAlgorithm)
-        observation?.receive(.connectivityDetermined(isConnected))
-
-        if !isConnected {
-            return false
+        guard !graph.hasRunOut else { return false }
+        let connected: Bool
+        switch checks {
+            case .rooted(let reachedCount):
+                connected = reachedCount(graph, root) == count
+            case .separate(let connectivity, _):
+                connected = graph.isConnected(using: connectivity)
         }
+        guard !graph.hasRunOut else { return false }
+        observation?.receive(.connectivityDetermined(connected))
+        guard connected, !graph.hasRunOut else { return false }
 
-        // Check if graph is acyclic
         observation?.receive(.acyclicityCheckStarted)
-        let isCyclic = graph.isCyclic(using: cyclicAlgorithm)
-        observation?.receive(.acyclicityDetermined(!isCyclic))
-
-        // A tree is connected and acyclic
-        return !isCyclic
+        guard !graph.hasRunOut else { return false }
+        // Reaching V vertices already uses V - 1 distinct tree edges. No edge
+        // remains to close a cycle. Explicit strategies still own their decisions.
+        let acyclic: Bool
+        switch checks {
+            case .rooted:
+                acyclic = true
+            case .separate(_, let cycle):
+                acyclic = !graph.isCyclic(using: cycle)
+        }
+        guard !graph.hasRunOut else { return false }
+        observation?.receive(.acyclicityDetermined(acyclic))
+        return !graph.hasRunOut && acyclic
     }
 }

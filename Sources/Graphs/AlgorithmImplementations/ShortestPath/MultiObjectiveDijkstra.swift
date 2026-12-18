@@ -46,12 +46,14 @@
         )
             -> AlgorithmResults<ParetoPath<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event>
         {
+            let cancellation = GraphCancellation(G.self)
             let initial = Vector(costs: Array(repeating: .zero, count: objectives.count))
             let strategy = TypedMultiObjectiveDijkstra<G, Vector>(
                 initial: initial,
                 extending: { vector, edge in
                     var costs = vector.costs
                     for i in objectives.indices {
+                        guard !cancellation.hasRunOut else { return nil }
                         let weight = objectives[i].costToExplore(edge, graph).distance
                         guard case .finite(let sum) = Cost.finite(costs[i]).addingNonnegative(weight) else { return nil }
                         costs[i] = sum
@@ -73,7 +75,7 @@
         let initial: C
         let extending: (C, G.EdgeDescriptor) -> C?
         let dominates: (C, C) -> Bool
-        private struct Label {
+        private struct Label: RouteLabel {
             let vertex: G.VertexDescriptor
             let arrival: (parent: Int, edge: G.EdgeDescriptor)?
         }
@@ -93,32 +95,33 @@
             project: @escaping (C) -> Output
         ) -> AlgorithmResults<ParetoRoute<G.VertexDescriptor, G.EdgeDescriptor, Output>, Event> {
             AlgorithmResults { observation in
+                let cancellation = GraphCancellation(G.self)
                 var queue = HeapFrontier<Label, C>()
                 var accepted: [G.VertexDescriptor: [C]] = [:]
                 var history: [Label] = []
                 queue.insert(Label(vertex: source, arrival: nil), at: initial)
                 return AnyIterator {
-                    while !graph.hasRunOut, let (label, vector) = queue.pop() {
+                    while !cancellation.hasRunOut, let (label, vector) = queue.pop() {
                         let vertex = label.vertex
                         // All future extractions are at least this large.
                         // An accepted vector therefore never needs to be withdrawn.
-                        if accepted[vertex]?.contains(where: { $0 == vector || dominates($0, vector) }) == true { continue }
+                        if accepted[vertex]?.contains(where: { cancellation.hasRunOut || $0 == vector || dominates($0, vector) }) == true { continue }
+                        guard !cancellation.hasRunOut else { return nil }
                         accepted[vertex, default: []].append(vector)
                         observation?.receive(.vertexExamined(vertex))
+                        guard !cancellation.hasRunOut else { return nil }
                         if vertex == destination {
-                            var steps: [(vertex: G.VertexDescriptor, edge: G.EdgeDescriptor)] = []
-                            var cursor = label
-                            while let step = cursor.arrival {
-                                steps.append((cursor.vertex, step.edge))
-                                cursor = history[step.parent]
-                            }
-                            return ParetoRoute(path: Path(from: source, following: steps.reversed()), costs: project(vector))
+                            let path = label.path(from: source, in: history)
+                            return ParetoRoute(path: path, costs: project(vector))
                         }
                         let parent = history.count
                         history.append(label)
                         for edge in graph.outgoingEdges(of: vertex) {
+                            guard !cancellation.hasRunOut else { return nil }
                             guard let next = graph.destination(of: edge) else { continue }
+                            guard !cancellation.hasRunOut else { return nil }
                             guard let costs = extending(vector, edge) else { continue }
+                            guard !cancellation.hasRunOut else { return nil }
                             queue.insert(Label(vertex: next, arrival: (parent, edge)), at: costs)
                         }
                     }

@@ -1,7 +1,9 @@
 import OrderedCollections
 
 /// A read-only view of a graph whose vertices admit a bipartition.
-/// The partitions are computed once. If the base shares mutable topology, create a new view after it changes.
+/// The partitions are computed once. Vertex and edge queries still read the base, so
+/// supply repeatable sequences to traverse the view after validation.
+/// If the base shares mutable topology, create a new view after it changes.
 public struct BipartiteGraphView<Base: IncidenceGraph & VertexListGraph>: BipartiteGraph, IncidenceGraph, VertexListGraph
 where Base.VertexDescriptor: Hashable {
     /// Vertex descriptors belong to the base graph.
@@ -31,18 +33,22 @@ where Base.VertexDescriptor: Hashable {
     public init?(_ base: Base, partition: (VertexDescriptor) -> BipartitePartition) {
         var left = OrderedSet<VertexDescriptor>()
         var right = OrderedSet<VertexDescriptor>()
+        let cancellation = GraphCancellation(Base.self)
         for vertex in base.vertices() {
+            guard !cancellation.hasRunOut else { return nil }
             switch partition(vertex) {
                 case .left: left.append(vertex)
                 case .right: right.append(vertex)
             }
         }
-        for vertex in base.vertices() {
+        for vertex in JoinedSequences(left, right) {
+            guard !cancellation.hasRunOut else { return nil }
             let other = left.contains(vertex) ? right : left
             for edge in base.outgoingEdges(of: vertex) {
-                guard let end = base.destination(of: edge), other.contains(end) else { return nil }
+                guard !cancellation.hasRunOut, let end = base.destination(of: edge), other.contains(end) else { return nil }
             }
         }
+        guard !cancellation.hasRunOut else { return nil }
         self.base = base
         self.left = left
         self.right = right

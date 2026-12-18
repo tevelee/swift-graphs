@@ -32,18 +32,12 @@
         public enum EventCases {
             /// Selects examined vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexExamined(let vertex) = $0 else { return nil }
-                    return vertex
-                }
+                .vertexExamined
             }
 
             /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Graph.EdgeDescriptor> {
-                .init {
-                    guard case .edgeExamined(let edge) = $0 else { return nil }
-                    return edge
-                }
+                .edgeExamined
             }
 
             /// Selects vertices added to the path.

@@ -64,7 +64,7 @@
         public struct FlowUpdate {
             /// The updated original edge.
             public let edge: Edge
-            /// The edge's new flow.
+            /// The new total flow for this descriptor across all its occurrences.
             public let flow: Value
 
             /// Creates flow-update details.
@@ -171,20 +171,26 @@
             observation: AlgorithmObservation<Event>?
         ) -> MinimumCostFlowResult<Vertex, Edge, Value> {
             guard source != sink else {
-                let feasible = demand.map { $0 <= .zero } ?? true
+                let feasible = !graph.hasRunOut && (demand.map { $0 <= .zero } ?? true)
                 return MinimumCostFlowResult(flowValue: .zero, totalCost: .zero, edgeFlows: [:], isFeasible: feasible)
             }
 
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
-            let costs = network.originals.map { unitCost.costToExplore($0, graph) }
+            let cancellation = network.cancellation
+            var costs: [Value] = []
+            costs.reserveCapacity(network.originals.count)
             var edgeFlows: [Edge: Value] = [:]
-            for edge in network.originals { edgeFlows[edge] = .zero }
+            for edge in network.originals {
+                guard !cancellation.hasRunOut else { break }
+                costs.append(unitCost.costToExplore(edge, graph))
+                edgeFlows[edge] = .zero
+            }
             var totalFlow = Value.zero
             var totalCost = Value.zero
 
-            while !graph.hasRunOut, demand.map({ totalFlow < $0 }) ?? true {
+            while !cancellation.hasRunOut, demand.map({ totalFlow < $0 }) ?? true {
                 observation?.receive(.pathSearchStarted(.init(source: source, sink: sink)))
-                guard let path = network.cheapestAugmentingPath(costs: costs) else { break }
+                guard !cancellation.hasRunOut, let path = network.cheapestAugmentingPath(costs: costs) else { break }
                 let amount = demand.map { min(path.bottleneck, $0 - totalFlow) } ?? path.bottleneck
 
                 observation?.receive(
@@ -195,15 +201,21 @@
                         )
                     )
                 )
-                network.augment(path.arcs, by: amount) { edge, _, isForward in
-                    edgeFlows[edge, default: .zero] += isForward ? amount : -amount
-                    observation?.receive(.flowUpdated(.init(edge: edge, flow: edgeFlows[edge]!)))
+                network.augment(path.arcs, by: amount) { edge, _, forward in
+                    let flow = ResidualNetwork<Vertex, Edge, Value>.record(amount, forward: forward, in: &edgeFlows[edge, default: .zero])
+                    observation?.receive(.flowUpdated(.init(edge: edge, flow: flow)))
                 }
+                guard !cancellation.hasRunOut else { break }
                 totalFlow += amount
                 totalCost += amount * path.unitCost
                 observation?.receive(.iterationCompleted(.init(totalFlow: totalFlow, totalCost: totalCost)))
             }
 
+            // Cancellation can split an augmentation between two edge updates.
+            // Only a finished search can report a flow, even for an unmet demand.
+            guard !cancellation.hasRunOut else {
+                return .init(flowValue: .zero, totalCost: .zero, edgeFlows: [:], isFeasible: false)
+            }
             return MinimumCostFlowResult(
                 flowValue: totalFlow,
                 totalCost: totalCost,
@@ -225,9 +237,12 @@
             queued[source] = true
 
             while let vertex = queue.popFirst() {
+                guard !cancellation.hasRunOut else { return nil }
                 queued[vertex] = false
                 let distance = distances[vertex]!
-                for arc in outgoing[vertex] where capacity[arc] > .zero {
+                for arc in outgoing[vertex] {
+                    guard !cancellation.hasRunOut else { return nil }
+                    guard capacity[arc] > .zero else { continue }
                     let next = destination[arc]
                     // Subtract on the backward arc. The minimum signed cost has no representable negation.
                     let cost = costs[arc / 2]

@@ -65,6 +65,13 @@ extension IncidenceGraph {
 #endif
 
 extension ObservedAlgorithm: KShortestPathsAlgorithm where Base: KShortestPathsAlgorithm {
+    // swift-format-ignore
+    #if compiler(>=6.2) && compiler(<6.3)
+        // Swift 6.2 needs a distinct witness name to reconstruct observed results in debug builds.
+        @_spi(Swift62)
+        @_implements(KShortestPathsAlgorithm, Weight)
+        public typealias KShortestPathsWeight = Base.Weight
+    #endif
     public typealias Graph = Base.Graph
     public typealias Weight = Base.Weight
 

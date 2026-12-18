@@ -5,15 +5,7 @@ extension RootedTree where Self: BidirectionalGraph, VertexDescriptor: Equatable
     /// reaching the root gives nil, including for vertices outside a rooted subtree.
     /// - Complexity: O(d + 1) time and space for depth d with constant-time parent lookups.
     public func path(to destination: VertexDescriptor) -> Path<VertexDescriptor, EdgeDescriptor>? {
-        let cancellation = GraphCancellation(Self.self)
-        return Path(
-            rootedAt: root,
-            to: destination,
-            in: self,
-            following: {
-                cancellation.hasRunOut ? nil : parentEdge(of: $0)
-            }
-        )
+        Path(rootedAt: root, to: destination, in: self, following: parentEdge(of:))
     }
 }
 

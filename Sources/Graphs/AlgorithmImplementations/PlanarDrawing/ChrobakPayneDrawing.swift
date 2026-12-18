@@ -49,11 +49,17 @@ where Graph.VertexDescriptor: Hashable {
 
     /// Obtains the rotation system from this strategy instead of embedding internally.
     /// A rotation that does not describe the graph's simple undirected projection is rejected.
+    /// The built-in Left-Right strategy shares the drawing's single input pass.
+    /// Custom strategies that read graph listings need repeatable listings for validation.
     public func embedding(using strategy: some PlanarEmbeddingAlgorithm<Graph>) -> Self {
         var copy = self
+        if let source = strategy as? any LeftRightDrawingSource, let draw = source.drawing(for: Graph.self) {
+            copy.customDrawing = draw
+            return copy
+        }
         copy.customDrawing = { graph in
             guard let embedding = graph.planarEmbedding(using: strategy).embedding else { return nil }
-            let indexed = PlanarityCore.indexed(graph)
+            guard let indexed = PlanarityCore.indexed(graph) else { return nil }
             return embedding.drawing(vertices: indexed.vertices, adjacency: indexed.adjacency)
         }
         return copy
@@ -73,14 +79,18 @@ where Graph.VertexDescriptor: Hashable {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> PlanarDrawing<Vertex>? {
+        guard !graph.hasRunOut else { return nil }
         observation?.receive(.started)
+        guard !graph.hasRunOut else { return nil }
         let result = customDrawing ?? { PlanarityCore.drawing($0) }
-        guard let drawing = result(graph) else {
+        let drawing = result(graph)
+        guard !graph.hasRunOut else { return nil }
+        guard let drawing else {
             observation?.receive(.nonPlanarFound)
             return nil
         }
         observation?.receive(.drawingFound(drawing))
-        return drawing
+        return graph.hasRunOut ? nil : drawing
     }
 }
 
@@ -99,5 +109,32 @@ extension PlanarDrawingAlgorithm {
     @inlinable
     public static func straightLine<Graph>() -> Self where Self == ChrobakPayneDrawing<Graph> {
         .init()
+    }
+}
+
+/// Only a built-in embedding can vouch for the graph that produced its rotation.
+/// Preserve attached handlers through any number of observation wrappers.
+private protocol LeftRightDrawingSource: AlgorithmObserving {
+    var embeddingObservation: AlgorithmObservation<Event>? { get }
+}
+
+extension LeftRightPlanarEmbedding: LeftRightDrawingSource {
+    fileprivate var embeddingObservation: AlgorithmObservation<Event>? { nil }
+}
+
+extension ObservedAlgorithm: LeftRightDrawingSource where Base: LeftRightDrawingSource {
+    fileprivate var embeddingObservation: AlgorithmObservation<Event>? {
+        base.embeddingObservation?.followed(by: observation) ?? observation
+    }
+}
+
+extension LeftRightDrawingSource {
+    fileprivate func drawing<G: IncidenceGraph & VertexListGraph & EdgeListGraph>(
+        for _: G.Type
+    ) -> ((G) -> PlanarDrawing<G.VertexDescriptor>?)? where G.VertexDescriptor: Hashable {
+        guard let embeddingObservation else { return { PlanarityCore.drawing($0) } }
+        // Open the strategy without a constrained existential cast on older runtimes.
+        guard let handler = embeddingObservation as? AlgorithmObservation<LeftRightPlanarEmbedding<G>.Event> else { return nil }
+        return { PlanarityCore.drawing($0, observation: handler) }
     }
 }

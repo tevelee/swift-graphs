@@ -1,33 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension ShortestPathAlgorithm {
-        /// Creates a Bellman-Ford shortest path algorithm.
-        ///
-        /// - Parameter weight: The cost definition for edge weights.
-        /// - Returns: A Bellman-Ford shortest path algorithm instance.
+    extension AlgorithmObserving {
+        /// Uses Bellman–Ford with signed costs. A reachable negative cycle invalidates the result.
         @inlinable
         public static func bellmanFord<Graph: IncidenceGraph & EdgeListGraph & VertexListGraph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == BellmanFordShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
-    }
-
-    extension ShortestDistanceAlgorithm {
-        /// Selects the closest matching vertex from the completed distance labels.
-        @_disfavoredOverload
-        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph, W: AdditiveArithmetic & Comparable>(
-            weight: CostDefinition<G, W>
-        ) -> Self where Self == BellmanFordShortestPath<G, W>, G.VertexDescriptor: Hashable {
-            .init(weight: weight)
-        }
-    }
-
-    extension ShortestDistancesAlgorithm {
-        /// Copies the final finite labels into a distance map.
-        @_disfavoredOverload
-        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph, W: AdditiveArithmetic & Comparable>(
-            weight: CostDefinition<G, W>
-        ) -> Self where Self == BellmanFordShortestPath<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
     }
 
     extension ShortestPathsForAllPairsAlgorithm {
@@ -42,19 +21,6 @@
     extension BellmanFordShortestPath: ShortestDistanceAlgorithm, ShortestDistancesAlgorithm, ShortestPathUntilAlgorithm {
         /// The cost accumulated along a route.
         public typealias Distance = Weight
-    }
-
-    extension SingleSourceShortestPathAlgorithm {
-        /// Creates a Bellman-Ford single-source shortest path algorithm.
-        ///
-        /// - Parameter weight: The cost definition for edge weights.
-        /// - Returns: A Bellman-Ford shortest path algorithm instance.
-        @inlinable
-        public static func bellmanFord<Graph: IncidenceGraph & EdgeListGraph & VertexListGraph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == BellmanFordShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable {
-            .init(weight: weight)
-        }
     }
 
     /// A Bellman-Ford shortest path algorithm implementation.

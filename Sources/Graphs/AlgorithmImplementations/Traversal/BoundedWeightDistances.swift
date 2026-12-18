@@ -1,14 +1,12 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension ShortestDistancesAlgorithm {
+    extension AlgorithmObserving {
         /// Uses Dial's buckets for integer edge costs in `0...maximumEdgeWeight`.
         @inlinable
         public static func dial<Graph>(maximumEdgeWeight: Int, weight: CostDefinition<Graph, Int>) -> Self
         where Self == DialShortestDistances<Graph> {
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
-    }
 
-    extension ShortestDistancesAlgorithm {
         /// Uses a deque for costs restricted to zero and one.
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G> {
             .init(binaryWeight: weight)
@@ -69,7 +67,7 @@
             storingIn distances: inout Map,
             observation: AlgorithmObservation<Event>?
         ) -> Bool {
-            var frontier = BoundedFrontier<Graph.VertexDescriptor>(maximum: maximumEdgeWeight, useDeque: useDeque)
+            var frontier = BoundedFrontier<Graph.VertexDescriptor>(maximum: maximumEdgeWeight, useDeque: useDeque, cancellation: GraphCancellation(Graph.self))
             distances[source] = 0
             frontier.insert(source, at: 0)
             while frontier.advance(
@@ -79,10 +77,7 @@
                 observation: observation,
                 predecessor: { _, _, _ in }
             ) != nil {}
-            if graph.hasRunOut {
-                while let pending = frontier.next(in: distances) { distances[pending.vertex] = nil }
-            }
-            return !graph.hasRunOut
+            return frontier.finish(in: &distances, cancellation: frontier.cancellation)
         }
     }
 

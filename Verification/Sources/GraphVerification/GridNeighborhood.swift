@@ -125,7 +125,8 @@ extension NeighborhoodQuery {
                         anchor,
                         "Check the bounds of both endpoints and the direction of movement.",
                         root: root
-                    )
+                    ),
+                    probe: probeCase("GridNeighborhood", self.rawValue, root: root)
                 )
             }
         )

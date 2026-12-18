@@ -54,17 +54,25 @@ import Testing
             #expect(graph.rows == [0, 1])
         }
 
-        // Kahn indexes incoming counts first. Only the ready batch needs a second scan.
+        // Count dependencies once. Only the requested batches release their successors.
         @Test(arguments: [1, 8, 32])
         func readyGenerationsResumeAtBatchBoundaries(layers: Int) {
             let graph = GraphFamily.diamonds.make(size: layers).graph
-            let batches = graph.readyGenerations().makeIterator()
+            var examined = 0
+            let batches = graph.readyGenerations().observing { event in
+                if case .edgeExamined = event { examined += 1 }
+            }.makeIterator()
             #expect(batches.next() == [0])
-            #expect(graph.edgePulls == 4 * layers + 2)
+            #expect(graph.edgePulls == 4 * layers)
+            #expect(examined == 4 * layers + 2)
             #expect(batches.next() == [1, 2])
-            #expect(graph.edgePulls == 4 * layers + 4)
+            #expect(graph.edgePulls == 4 * layers)
+            #expect(examined == 4 * layers + 4)
             while batches.next() != nil {}
-            #expect(graph.edgePulls == 8 * layers)
+            #expect(graph.edgePulls == 4 * layers)
+            #expect(examined == 8 * layers)
+            #expect(graph.rows.sorted() == Array(graph.adjacency.indices))
+            #expect(graph.destinations.sorted() == Array(graph.arcs.indices))
             #expect(graph.listings.count == 1)
         }
     }

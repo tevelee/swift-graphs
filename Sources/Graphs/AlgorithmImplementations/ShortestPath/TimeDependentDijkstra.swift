@@ -34,21 +34,24 @@
             in graph: G,
             observation: AlgorithmObservation<Event>?
         ) -> (time: Time, path: Path<G.VertexDescriptor, G.EdgeDescriptor>)? {
+            let cancellation = GraphCancellation(G.self)
             var queue = HeapFrontier<G.VertexDescriptor, Time>()
             var times = SparsePropertyMap<G.VertexDescriptor, Time>()
             var parents = SparsePropertyMap<G.VertexDescriptor, G.EdgeDescriptor>()
             times[source] = departure
             queue.insert(source, at: departure)
-            while !graph.hasRunOut, let (vertex, time) = queue.next(in: times) {
+            while !cancellation.hasRunOut, let (vertex, time) = queue.next(in: times) {
                 observation?.receive(.settled(vertex: vertex, time: time))
+                guard !cancellation.hasRunOut else { return nil }
                 if goal(vertex) {
-                    guard !graph.hasRunOut, let path = Path(from: source, to: vertex, in: graph, predecessor: { parents[$0] }) else { return nil }
-                    return (time, path)
+                    guard !cancellation.hasRunOut, let path = Path(from: source, to: vertex, in: graph, predecessor: { parents[$0] }) else { return nil }
+                    return cancellation.hasRunOut ? nil : (time, path)
                 }
                 queue.relax(
                     from: vertex,
                     in: graph,
                     distances: &times,
+                    cancellation: cancellation,
                     candidate: { edge, _ in
                         guard let next = arrival(edge, time) else { return nil }
                         precondition(next >= time, "Arrival precedes departure")

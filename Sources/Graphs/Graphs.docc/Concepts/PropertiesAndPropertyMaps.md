@@ -132,7 +132,7 @@ index when the descriptors change. For edges, `edgeIndex()` assigns one
 slot per distinct descriptor in `edges()`. Repeated equal edge values
 share a slot. An undirected view can list only one orientation per link,
 so use `edgeIdentity(of:)` as the key in a dictionary when both directions
-need to share a value.
+need to share a value. Equal inline roads also share that key. See <doc:GraphConcepts#Choose-the-edge-identity> for a comparison with keyed edges.
 
 For hashable vertices, omit `storingIn:` to get a dictionary. Passing an initial
 map by value also returns a populated map of its concrete type. Use
@@ -632,6 +632,10 @@ let assignedShift = partners[worker]
 let assignedWorker = partners[shift]
 ```
 
+Hopcroft–Karp uses the map while finding and replacing pairs. Inside
+`withTaskCancellation`, cancellation can interrupt a pair of writes.
+Read the partners only after the cancellation scope succeeds.
+
 ### Ranking articles for a particular audience
 
 A read-only map supplies readership weights for random jumps and dead ends. The
@@ -650,6 +654,8 @@ let personalized = try articles.centrality(using: .pageRank().personalized(by: r
 ```
 
 Both PageRank spellings read the same map. To tighten the tolerance for a particular audience, use `.pageRank().personalized(by: readership).converging(to: 1e-8)`. The map-writing call returns `status.iterations` and `status.converged`. Invalid weights throw `PageRankError.invalidPersonalization` before any scores are written.
+
+Inside `withTaskCancellation`, PageRank leaves the score map untouched if cancellation occurs while reading weights, indexing links or computing ranks. Cancellation during the final writes leaves the entries already written in place. Use the scores after the cancellation scope returns successfully.
 
 ### Weight links separately from vertices
 

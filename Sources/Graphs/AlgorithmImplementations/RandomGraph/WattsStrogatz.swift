@@ -6,9 +6,11 @@
     /// The lattice joins each vertex to its `averageDegree / 2` nearest vertices on each side,
     /// or to every other vertex when the ring is shorter. Rewiring moves an edge to a vertex its
     /// source is not joined to, so the graph never joins a pair twice or has a self-loop. If the graph
-    /// refuses the moved edge, the edge stays where it was.
+    /// refuses the moved edge, the original edge stays in place. The graph must accept the
+    /// replacement while the original edge is still present for a move to succeed.
     ///
-    /// - Complexity: O(V * k) where V is the number of vertices and k is the average degree
+    /// - Complexity: O(V * k) to build the lattice for k neighbors per side. Each rewiring
+    ///   takes O(V) time in the worst case, assuming constant-time graph and set operations.
     public struct WattsStrogatz<
         Graph: MutableGraph
     > where Graph.VertexDescriptor: Hashable {
@@ -150,18 +152,22 @@
                 if Double.random(in: 0 ..< 1, using: &generator) < rewiringProbability {
                     let s = initialEdge.source
                     if degrees[s] < vertexCount - 1 {
-                        var t: Int
-                        repeat {
-                            t = Int.random(in: 0 ..< vertexCount, using: &generator)
-                        } while t == s || joined.contains([min(s, t), max(s, t)])
-                        graph.remove(edge: initialEdge.edgeDescriptor)
+                        let t = Self.unjoinedVertex(
+                            from: s,
+                            vertexCount: vertexCount,
+                            available: vertexCount - 1 - degrees[s],
+                            joined: joined,
+                            using: &generator
+                        )
+                        // A refused replacement cannot be rolled back by assuming the graph
+                        // will accept the old edge a second time.
                         guard graph.addEdge(from: source, to: vertices[t]) != nil else {
-                            graph.addEdge(from: source, to: oldTarget)
                             observation?.receive(
                                 .rewiringSkipped(source: source, destination: oldTarget, reason: "The graph refused the new edge")
                             )
                             continue
                         }
+                        graph.remove(edge: initialEdge.edgeDescriptor)
                         joined.remove([min(s, initialEdge.target), max(s, initialEdge.target)])
                         joined.insert([min(s, t), max(s, t)])
                         degrees[initialEdge.target] -= 1
@@ -176,6 +182,32 @@
                     observation?.receive(.rewiringSkipped(source: source, destination: oldTarget, reason: "Probability check failed"))
                 }
             }
+        }
+
+        @usableFromInline
+        static func unjoinedVertex<RNG: RandomNumberGenerator>(
+            from source: Int,
+            vertexCount: Int,
+            available: Int,
+            joined: Set<[Int]>,
+            using generator: inout RNG
+        ) -> Int {
+            func eligible(_ target: Int) -> Bool {
+                target != source && !joined.contains([min(source, target), max(source, target)])
+            }
+
+            // Preserve the usual random stream on sparse rings. After repeated misses,
+            // draw a uniform rank among eligible vertices instead of retrying indefinitely.
+            for _ in 0 ..< max(16, vertexCount) {
+                let target = Int.random(in: 0 ..< vertexCount, using: &generator)
+                if eligible(target) { return target }
+            }
+            var rank = Int.random(in: 0 ..< available, using: &generator)
+            for target in 0 ..< vertexCount where eligible(target) {
+                if rank == 0 { return target }
+                rank -= 1
+            }
+            preconditionFailure("The ring degree disagrees with its joined pairs")
         }
     }
 

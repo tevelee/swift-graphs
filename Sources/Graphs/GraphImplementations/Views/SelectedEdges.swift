@@ -32,6 +32,12 @@ public struct SelectedEdges<Base: IncidenceGraph>: IncidenceGraph {
     }
 }
 
+extension SelectedEdges: SelectedEndpoints {
+    func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
+        view.visibleEndpoints(of: edge)
+    }
+}
+
 extension SelectedEdges: VertexListGraph where Base: VertexListGraph {
     /// All original vertices in base order.
     public func vertices() -> Base.Vertices { base.vertices() }
@@ -101,9 +107,20 @@ extension SelectedEdges: BipartiteGraph where Base: BipartiteGraph {
 #endif
 
 extension SelectedEdges: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both positions together, leaving excluded positions empty.
+    public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        view.binaryEdges(of: vertex)
+    }
+
     /// The retained left edge, if present.
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.leftEdge(of: vertex) }
 
     /// The retained right edge, if present.
     public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.rightEdge(of: vertex) }
+}
+
+extension SelectedEdges: PairedIncidenceSource where Base: PairedIncidenceSource {
+    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        view.sharedRows(cancellation: cancellation)
+    }
 }

@@ -96,6 +96,7 @@ jobs:
           apt-get install -y --no-install-recommends python3-venv
           python3 -m venv "$RUNNER_TEMP/atlas"
           "$RUNNER_TEMP/atlas/bin/python" -m pip install --disable-pip-version-check 'networkx==3.6.1'
+          "$RUNNER_TEMP/atlas/bin/python" -B Verification/test-atlas
           "$RUNNER_TEMP/atlas/bin/python" Verification/atlas.py > Verification/results/atlas.txt 2>&1 || {
             cat Verification/results/atlas.txt
             exit 1

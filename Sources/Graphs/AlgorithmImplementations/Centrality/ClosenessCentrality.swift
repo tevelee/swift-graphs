@@ -40,10 +40,7 @@
         public enum EventCases {
             /// Selects examined source vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexExamined(let vertex) = $0 else { return nil }
-                    return vertex
-                }
+                .vertexExamined
             }
 
             /// Selects computed distances.
@@ -68,7 +65,10 @@
         public func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             let vertices = Array(graph.vertices())
+            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             let count = vertices.count
             var closeness: [Graph.VertexDescriptor: Double] = [:]
             guard count > 1 else {
@@ -77,13 +77,14 @@
             }
             var search = CentralitySearch(graph, vertices: vertices)
             for (i, source) in vertices.enumerated() {
-                if graph.hasRunOut { break }
+                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 observation?.receive(.vertexExamined(source))
                 var total = 0.0
                 search.run(from: i) { vertex, distance in
                     total += Double(distance)
                     observation?.receive(.distanceComputed(source: source, destination: vertices[vertex], distance: distance))
                 }
+                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 closeness[source] = search.order.count == count - 1 ? closenessScore(count: count, total: total) : 0
             }
             return CentralityResult(values: closeness)

@@ -15,7 +15,7 @@ private func emptyGraph(_ count: Int) -> Input {
     defer { try? FileManager.default.removeItem(at: dir) }
     let script = dir.appendingPathComponent("worker")
     try """
-    #!/bin/sh
+    [ "$1" = "--stream" ] || exit 1
     while IFS= read -r line; do
       case "$line" in
         *'"count":3'*) exec /bin/sleep 10 ;;
@@ -25,13 +25,14 @@ private func emptyGraph(_ count: Int) -> Input {
       esac
     done
     """.write(to: script, atomically: true, encoding: .utf8)
-    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
-    let probe = Probe(binary: script, timeout: .milliseconds(500))
+    // Probe passes the operation as argv[1]. Let sh read the fixture as data so Linux
+    // never has to exec a freshly written file while other tests are spawning workers.
+    let probe = Probe(binary: URL(fileURLWithPath: "/bin/sh"), timeout: .milliseconds(500))
     for (count, symptom) in [(3, "timed out"), (4, "closed"), (5, "invalid JSON")] {
-        let failure = try #require(try probe.evaluate("properties/cyclic", json(emptyGraph(count))).issue)
+        let failure = try #require(try probe.evaluate(script.path, json(emptyGraph(count))).issue)
         #expect(failure.process && failure.actual.text.contains(symptom))
         if count == 4 { #expect(failure.witness["probe stderr (last 4 KiB)"]?.text.contains("intentional probe exit") == true) }
-        let recovered = try probe.evaluate("properties/cyclic", json(emptyGraph(2)))
+        let recovered = try probe.evaluate(script.path, json(emptyGraph(2)))
         #expect(recovered.issue == nil && recovered.output == .bool(false))
     }
 }
@@ -47,7 +48,7 @@ private func emptyGraph(_ count: Int) -> Input {
     )
     func observed(_ op: String, _ sample: JSON) throws -> Observation {
         let input = try sample.decode(Input.self)
-        let result = json(Coloring(colors: Array(repeating: 0, count: input.count), count: input.count == 0 ? 0 : 1, proper: input.edges.isEmpty))
+        let result = json(Coloring(colors: Array(repeating: 0, count: input.count), count: input.vertices.isEmpty ? 0 : 1, proper: input.edges.isEmpty))
         return Observation(output: result, issue: violation(op, input, result))
     }
     // The launcher can see a symlink to the checkout while #filePath uses its physical path.
@@ -103,4 +104,33 @@ private func emptyGraph(_ count: Int) -> Input {
     ]
     let output = json(Flow(value: 1, flows: [1, 0, 1], cost: nil, feasible: nil))
     #expect(violation("flow/dinic", g, output) == nil)
+}
+
+@Test(arguments: ["condensation/default", "condensation/tarjan", "condensation/kosaraju", "quotient/partition"])
+func quotientReportsShowVertexOrderAndSource(_ id: String) throws {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+    var input = emptyGraph(4)
+    input.order = [1, 3, 0, 2]
+    input.parameter = 2
+    let operation = try #require(GraphOperation.named(id))
+    let issue = VerificationEngine.Issue(rule: "wrong quotient crossing edges", expected: .array([]), actual: .array([]))
+    let report = graphPresentation(operation, input, issue, root: root)
+    #expect(report.details.contains { $0.contains("[2, 0, 3, 1]") })
+    #expect(report.probe?.file == "Verification/Sources/GraphProbe/Quotients.swift")
+    let saved = VerificationEngine.Issue(
+        rule: issue.rule,
+        expected: issue.expected,
+        actual: issue.actual,
+        context: ["projection": json("reduced")]
+    )
+    let reduced = graphPresentation(operation, input, saved, root: root)
+    #expect(reduced.probe?.line != nil)
+    #expect(report.probe?.line != reduced.probe?.line)
+    if id == "quotient/partition" {
+        #expect(report.details.contains { $0.contains("[[2], [0], [3], []]") })
+    } else {
+        #expect(report.comparisons.count == 2)
+        #expect(report.comparisons.allSatisfy { $0.operation != id && $0.input == input })
+    }
 }
