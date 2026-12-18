@@ -76,7 +76,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
                 else { continue }
                 let endpoints = Pair(source, destination)
                 if let connection = connections[endpoints] {
-                    accumulate(&condensed[connection], edge)
+                    condensed.modifyValue(of: connection) { accumulate(&$0, edge) }
                 } else {
                     var value = initialEdgeValue()
                     guard !cancellation.hasRunOut else { return .init() }

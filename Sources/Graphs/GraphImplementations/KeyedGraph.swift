@@ -120,6 +120,13 @@ extension KeyedGraph {
         }
     }
 
+    // Repeated reductions need exclusive access to the stored value. A get/set
+    // round trip would keep a second reference to a growing array on every append.
+    mutating func modifyValue(of edge: KeyedEdge<Key>, _ update: (inout EdgeValue) -> Void) {
+        guard let index = edgeValues.index(forKey: edge) else { preconditionFailure("The edge is not in the graph") }
+        update(&edgeValues.values[index])
+    }
+
     /// Returns whether the graph has a vertex with the given key.
     @inlinable
     public func contains(vertex key: Key) -> Bool {
