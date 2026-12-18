@@ -292,9 +292,10 @@ enum PlanarDrawingCore {
         let n = embedding.n
         let v1 = outerFace[0]
         let v2 = outerFace[1]
-        var chords: [Int: Int] = [:]
-        var marked = Set<Int>()
-        var ready = Set(outerFace)
+        var chords = Array(repeating: 0, count: n)
+        var marked = Array(repeating: false, count: n)
+        // Break ties in reverse face traversal order, independent of hash seeds.
+        var candidates = outerFace
 
         var ccwNbr: [Int: Int] = [:]
         var cwNbr: [Int: Int] = [:]
@@ -318,30 +319,32 @@ enum PlanarDrawingCore {
             return ccwNbr[x] == y || cwNbr[x] == y
         }
         func isOnOuterFace(_ x: Int) -> Bool {
-            !marked.contains(x) && (ccwNbr[x] != nil || x == v1)
+            !marked[x] && (ccwNbr[x] != nil || x == v1)
         }
 
         for v in outerFace {
             for nbr in embedding.neighborsCW(v) where isOnOuterFace(nbr) && !isOuterFaceNbr(v, nbr) {
-                chords[v, default: 0] += 1
-                ready.remove(v)
+                chords[v] += 1
             }
         }
 
         var ordering = [OrderingEntry](repeating: OrderingEntry(vertex: -1, outerFace: []), count: n)
         ordering[0] = OrderingEntry(vertex: v1, outerFace: [])
         ordering[1] = OrderingEntry(vertex: v2, outerFace: [])
-        ready.remove(v1)
-        ready.remove(v2)
 
         for k in stride(from: n - 1, through: 2, by: -1) {
-            let v = ready.removeFirst()
-            marked.insert(v)
+            // A new chord can invalidate a candidate. Skip stale entries on
+            // removal so each insertion still costs amortized constant time.
+            var v = candidates.removeLast()
+            while v == v1 || v == v2 || marked[v] || chords[v] != 0 {
+                v = candidates.removeLast()
+            }
+            marked[v] = true
 
             var wp = -1
             var wq = -1
             for nbr in embedding.neighborsCW(v) {
-                if marked.contains(nbr) { continue }
+                if marked[nbr] { continue }
                 if isOnOuterFace(nbr) {
                     if nbr == v1 {
                         wp = v1
@@ -367,25 +370,23 @@ enum PlanarDrawingCore {
             }
             // DO NOT add cwNbr[wp]=wq here — the walk loop already set the chain correctly.
 
-            let newFaceNodes = Set(wpWq.dropFirst().dropLast())
-
             if wpWq.count == 2 {
                 // wp and wq were connected by a chord through v; removing v resolves it.
                 for w in [wp, wq] {
-                    chords[w, default: 0] -= 1
-                    if chords[w, default: 0] == 0 { ready.insert(w) }
+                    chords[w] -= 1
+                    candidates.append(w)
                 }
             } else {
                 // Interior nodes are freshly added to the outer face; compute chord counts.
-                for w in newFaceNodes {
-                    ready.insert(w)
+                let interior = wpWq.dropFirst().dropLast()
+                let newFaceNodes = Set(interior)
+                for w in interior {
+                    candidates.append(w)
                     for candidate in embedding.neighborsCW(w) {
                         guard isOnOuterFace(candidate) && !isOuterFaceNbr(w, candidate) else { continue }
-                        chords[w, default: 0] += 1
-                        ready.remove(w)
+                        chords[w] += 1
                         if !newFaceNodes.contains(candidate) {
-                            chords[candidate, default: 0] += 1
-                            ready.remove(candidate)
+                            chords[candidate] += 1
                         }
                     }
                 }

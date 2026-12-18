@@ -1,15 +1,15 @@
 extension PlanarityCore {
     /// Computes a straight-line planar drawing of `graph`, or `nil` if the graph is non-planar.
-    static func drawing<Graph>(_ graph: Graph) -> PlanarDrawing<Graph.VertexDescriptor>?
+    static func drawing<Graph>(
+        _ graph: Graph,
+        observation: AlgorithmObservation<LeftRightPlanarEmbedding<Graph>.Event>? = nil
+    ) -> PlanarDrawing<Graph.VertexDescriptor>?
     where
         Graph: IncidenceGraph & VertexListGraph & EdgeListGraph,
         Graph.VertexDescriptor: Hashable
     {
-        guard let indexed = indexed(graph) else { return nil }
-        let engine = LeftRightPlanarity(n: indexed.vertices.count, adj: indexed.adjacency)
-        guard let rotation = engine.planarEmbedding(), !graph.hasRunOut else { return nil }
-
-        return drawing(vertices: indexed.vertices, rotation: rotation)
+        guard let rotation = LeftRightPlanarEmbedding<Graph>.rotation(in: graph, observation: observation) else { return nil }
+        return drawing(vertices: rotation.vertices, rotation: rotation.neighbors)
     }
 
     static func drawing<Vertex: Hashable>(vertices: [Vertex], rotation: [[Int]]) -> PlanarDrawing<Vertex> {
