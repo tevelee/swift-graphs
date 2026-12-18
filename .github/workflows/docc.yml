@@ -8,6 +8,7 @@ on:
     paths:
       - "Sources/**"
       - "README.md"
+      - "Verification/check-rendered-examples"
       - "Snippets/**"
       - "Examples/**"
       - ".github/workflows/docc.yml"
@@ -93,6 +94,11 @@ jobs:
             --transform-for-static-hosting \
             --hosting-base-path swift-graphs \
             --warnings-as-errors
+
+      - name: Check standalone Swift listings as rendered in DocC and the README
+        run: |
+          bin=$(GENERATING_DOCS=1 swift build --show-bin-path)
+          Verification/check-rendered-examples docs "$bin/Modules"
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name == 'push'

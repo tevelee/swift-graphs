@@ -6,7 +6,7 @@
     // Count edges on the longest chain ending at each vertex.
     func depths<G: TopologicallyOrderedGraph>(_ graph: G) -> [G.VertexDescriptor: Int]
     where G.VertexDescriptor: Hashable {
-        var result = [G.VertexDescriptor: Int]()
+        var result: [G.VertexDescriptor: Int] = [:]
         for u in graph.topologicalOrder {
             let depth = result[u] ?? 0
             result[u] = depth
@@ -31,7 +31,10 @@
         precondition(depths(dag) == ["Core": 0, "UI": 1, "App": 2])
         precondition(depths(direct) == ["Core": 0, "App": 1])
         precondition(depths(dag.reversed()) == ["App": 0, "UI": 1, "Core": 2])
-    } else {
+        // snippet.show
+    }
+    // snippet.hide
+    else {
         preconditionFailure("Expected an acyclic build graph")
     }
 #endif

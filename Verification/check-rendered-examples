@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Check self-contained Swift examples after DocC applies snippet visibility directives."""
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+
+def docc_listings(archive):
+    for article in sorted((archive / "data/documentation/graphs").glob("*.json")):
+        page = json.loads(article.read_text())
+        if page["kind"] != "article":
+            continue
+        for section in page.get("primaryContentSections", []):
+            for item in section.get("content", []):
+                if item["type"] == "codeListing" and item.get("syntax") == "swift":
+                    yield article.stem, "\n".join(item["code"])
+
+
+def readme_listings():
+    readme = Path("README.md").read_text()
+    for match in re.finditer(r"^```swift\n(.*?)\n```$", readme, re.MULTILINE | re.DOTALL):
+        line = readme.count("\n", 0, match.start()) + 1
+        yield f"README.md line {line}", match[1]
+
+
+def check(examples, modules):
+    checked = 0
+    failed = False
+    for location, source in examples:
+        # Other listings are fragments that continue an earlier example.
+        if not source.startswith("import Graphs\n"):
+            continue
+        # The optional macro package is built separately.
+        mode = "-parse" if "import GraphFields" in source.splitlines() else "-typecheck"
+        result = subprocess.run(
+            ["swiftc", mode, "-warnings-as-errors", "-I", modules, "-"],
+            input=source, text=True, stderr=subprocess.PIPE,
+        )
+        checked += 1
+        if result.returncode:
+            print(f"{location} — {mode}\n{result.stderr}", file=sys.stderr)
+            failed = True
+    if not checked:
+        sys.exit("No standalone Swift listings found")
+    print(f"Checked {checked} standalone Swift listings")
+    return not failed
+
+
+archive, modules = map(Path, sys.argv[1:])
+docs_ok = check(docc_listings(archive), modules)
+readme_ok = check(readme_listings(), modules)
+if not (docs_ok and readme_ok):
+    sys.exit(1)
