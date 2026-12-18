@@ -33,11 +33,7 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
         /// - Returns: `true` if the graph has a Hamiltonian cycle, `false` otherwise
         @inlinable
         public func hasHamiltonianCycle() -> Bool {
-            hasHamiltonianCycle(
-                using: StandardDiracPropertyAlgorithm<Self>(),
-                oreAlgorithm: StandardOrePropertyAlgorithm<Self>(),
-                cycleAlgorithm: .backtracking()
-            )
+            checkStandardHamiltonianConditions(closed: true)
         }
     #endif
 }
@@ -77,11 +73,7 @@ extension IncidenceGraph where Self: VertexListGraph & BidirectionalGraph, Verte
         /// - Returns: `true` if the graph has a Hamiltonian path, `false` otherwise
         @inlinable
         public func hasHamiltonianPath() -> Bool {
-            hasHamiltonianPath(
-                using: StandardDiracPropertyAlgorithm<Self>(),
-                oreAlgorithm: StandardOrePropertyAlgorithm<Self>(),
-                pathAlgorithm: .backtracking()
-            )
+            checkStandardHamiltonianConditions(closed: false)
         }
     #endif
 }

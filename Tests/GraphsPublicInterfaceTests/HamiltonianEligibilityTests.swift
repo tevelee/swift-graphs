@@ -99,6 +99,21 @@ struct HamiltonianEligibilityTests {
             }.value
         }
 
+        @Test func exactFallbackExaminesOriginalParallelEdgesInOrder() {
+            let input = Input(Self.ring + [(1, 2)])
+            var examined: [Int] = []
+            let exists = input.hasHamiltonianCycle(
+                using: .standard(),
+                oreAlgorithm: .standard(),
+                cycleAlgorithm: BacktrackingHamiltonian<Input>().observing { event in
+                    if case .edgeExamined(let edge) = event { examined.append(edge) }
+                }
+            )
+            #expect(exists)
+            #expect(examined == [1, 3, 2])
+            #expect(input.outgoing.sorted() == [0, 1, 2])
+        }
+
         @Test func observedChecksAndFallbackUseTheSameInput() {
             let input = Input(Self.ring)
             var stages: [String] = []

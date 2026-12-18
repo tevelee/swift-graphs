@@ -1,23 +1,26 @@
 /// A hybrid query keeps the rows used to test the sufficient conditions for its exact fallback.
 @usableFromInline
 final class HamiltonianInput<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
-    typealias Vertex = Graph.VertexDescriptor
-    typealias Edge = Graph.EdgeDescriptor
+    @usableFromInline typealias Vertex = Graph.VertexDescriptor
+    @usableFromInline typealias Edge = Graph.EdgeDescriptor
 
+    @usableFromInline
     struct Row {
         // Keep incidence order (including repeats) and the original parallel edges for observations.
-        var neighbors: [Vertex] = []
-        var edges: [Vertex: [Edge]] = [:]
+        @usableFromInline var neighbors: [Vertex] = []
+        @usableFromInline var edges: [Edge] = []
+        @usableFromInline var predecessors: Int?
+
+        @usableFromInline init() {}
     }
 
-    private let graph: Graph
-    let cancellation = GraphCancellation(Graph.self)
-    let listing: [Vertex]
-    let vertices: Set<Vertex>
-    private var rows: [Vertex: Row] = [:]
-
-    private let retainingRows: Bool
-    private var predecessorCounts: [Vertex: Int] = [:]
+    @usableFromInline let graph: Graph
+    @usableFromInline let cancellation = GraphCancellation(Graph.self)
+    @usableFromInline let listing: [Vertex]
+    @usableFromInline let vertices: Set<Vertex>
+    @usableFromInline let retainingRows: Bool
+    @usableFromInline var rows: [Vertex: Row] = [:]
+    private var grouped: [Vertex: [Vertex: [Edge]]] = [:]
 
     @usableFromInline
     init(_ graph: Graph, retainingRows: Bool = true) {
@@ -27,38 +30,62 @@ final class HamiltonianInput<Graph: IncidenceGraph & VertexListGraph> where Grap
         vertices = Set(listing)
     }
 
+    @inlinable
     func row(_ vertex: Vertex) -> Row {
         if let row = rows[vertex] { return row }
         var row = Row()
         graph.forEachDestination(from: vertex, cancellation: cancellation) { edge, next in
             guard vertices.contains(next) else { return }
             row.neighbors.append(next)
-            row.edges[next, default: []].append(edge)
+            row.edges.append(edge)
         }
         if !cancellation.hasRunOut { rows[vertex] = row }
         return row
+    }
+
+    /// The sufficient conditions never need a parallel-edge index.
+    func edges(from vertex: Vertex, to next: Vertex) -> [Edge] {
+        if let index = grouped[vertex] { return index[next] ?? [] }
+        let row = row(vertex)
+        if row.neighbors.count <= 1 { return row.neighbors.first == next ? row.edges : [] }
+        var index: [Vertex: [Edge]] = [:]
+        cancellation.forEach(row.neighbors.indices) { i in
+            index[row.neighbors[i], default: []].append(row.edges[i])
+        }
+        grouped[vertex] = index
+        return index[next] ?? []
     }
 }
 
 extension HamiltonianInput where Graph: BidirectionalGraph {
     /// Count distinct neighbors without loops. On undirected inputs both directions share the same incidences.
+    @inlinable
     func neighborhood(of vertex: Vertex) -> (successors: Set<Vertex>, predecessors: Int) {
         var successors: Set<Vertex> = []
         if retainingRows {
-            successors = Set(row(vertex).edges.keys)
-            successors.remove(vertex)
+            let saved = row(vertex)
+            successors.reserveCapacity(min(saved.neighbors.count, listing.count))
+            cancellation.forEach(saved.neighbors) { if $0 != vertex { successors.insert($0) } }
+            if let count = saved.predecessors { return (successors, count) }
         } else {
             graph.forEachDestination(from: vertex, cancellation: cancellation) { _, next in
                 if next != vertex && vertices.contains(next) { successors.insert(next) }
             }
         }
-        if graph.isUndirected { return (successors, successors.count) }
-        if let count = predecessorCounts[vertex] { return (successors, count) }
-        var predecessors: Set<Vertex> = []
-        cancellation.forEach(graph.incomingEdges(of: vertex)) { edge in
-            if let previous = graph.source(of: edge), previous != vertex, vertices.contains(previous) { predecessors.insert(previous) }
+        var count = successors.count
+        if !graph.isUndirected {
+            var predecessors: Set<Vertex> = []
+            guard !cancellation.hasRunOut else { return ([], 0) }
+            let incoming = graph.incomingEdges(of: vertex)
+            if !cancellation.hasRunOut { predecessors.reserveCapacity(min(incoming.underestimatedCount, listing.count)) }
+            cancellation.forEach(incoming) { edge in
+                if let previous = graph.source(of: edge), previous != vertex, vertices.contains(previous) { predecessors.insert(previous) }
+            }
+            count = predecessors.count
         }
-        if retainingRows { predecessorCounts[vertex] = predecessors.count }
-        return (successors, predecessors.count)
+        if retainingRows && !cancellation.hasRunOut {
+            rows[vertex]?.predecessors = count
+        }
+        return (successors, count)
     }
 }

@@ -93,7 +93,7 @@
                     if visited.count == input.vertices.count {
                         switch goal {
                             case .cycle:
-                                if let closing = input.row(current).edges[source]?.first, !cancellation.hasRunOut {
+                                if let closing = input.edges(from: current, to: source).first, !cancellation.hasRunOut {
                                     edges.append(closing)
                                     path.append(source)
                                     receive?(.vertexAddedToPath(source))
@@ -110,7 +110,9 @@
                 guard !cancellation.hasRunOut else { return nil }
                 if remaining.count == path.count, let neighbor = remaining[remaining.count - 1].next() {
                     receive?(.vertexExamined(neighbor))
-                    guard !cancellation.hasRunOut, let parallel = input.row(current).edges[neighbor], let first = parallel.first else { return nil }
+                    guard !cancellation.hasRunOut else { return nil }
+                    let parallel = input.edges(from: current, to: neighbor)
+                    guard !cancellation.hasRunOut, let first = parallel.first else { return nil }
                     if let receive {
                         cancellation.forEach(parallel) { receive(.edgeExamined($0)) }
                     }

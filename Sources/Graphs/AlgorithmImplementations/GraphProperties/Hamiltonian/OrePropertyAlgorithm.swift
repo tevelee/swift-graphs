@@ -18,6 +18,7 @@ public struct StandardOrePropertyAlgorithm<Graph: IncidenceGraph & VertexListGra
     ///   - graph: The graph to check
     ///   - observation: An optional observation of algorithm progress.
     /// - Returns: `true` if the graph satisfies Ore's theorem, `false` otherwise
+    @inlinable
     public func satisfiesOre(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
@@ -25,6 +26,7 @@ public struct StandardOrePropertyAlgorithm<Graph: IncidenceGraph & VertexListGra
         check(HamiltonianInput(graph, retainingRows: false), closed: true, observation: observation)
     }
 
+    @inlinable
     func check(_ input: HamiltonianInput<Graph>, closed: Bool, observation: AlgorithmObservation<Event>?) -> Bool {
         let cancellation = input.cancellation
         guard !cancellation.hasRunOut else { return false }

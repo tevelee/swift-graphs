@@ -15,6 +15,18 @@ extension ObservedAlgorithm: HamiltonianCheck where Base: HamiltonianCheck {
 }
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+    extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        @inlinable
+        func checkStandardHamiltonianConditions(closed: Bool) -> Bool {
+            let input = HamiltonianInput(self)
+            return decideHamiltonian(
+                dirac: StandardDiracPropertyAlgorithm<Self>().check(input, closed: closed, observation: nil),
+                ore: StandardOrePropertyAlgorithm<Self>().check(input, closed: closed, observation: nil),
+                search: BacktrackingHamiltonian<Self>().search(for: closed ? .cycle : .path, from: nil, in: input, observation: nil) != nil
+            )
+        }
+    }
+
     extension BacktrackingHamiltonian: HamiltonianCheck {
         func check(_ input: HamiltonianInput<Graph>, closed: Bool, observation: AlgorithmObservation<Event>?) -> Bool {
             search(for: closed ? .cycle : .path, from: nil, in: input, observation: observation) != nil
@@ -48,15 +60,18 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
             let checkDirac = specialize(first), let checkOre = specialize(second), let exact = specialize(last)
         {
             let input = HamiltonianInput(self)
-            if checkDirac(input) { return !hasRunOut }
-            guard !hasRunOut else { return false }
-            if checkOre(input) { return !hasRunOut }
-            return !hasRunOut && exact(input) && !hasRunOut
+            return decideHamiltonian(dirac: checkDirac(input), ore: checkOre(input), search: exact(input))
         }
 
-        if satisfiesDirac(using: dirac) { return !hasRunOut }
+        return decideHamiltonian(dirac: satisfiesDirac(using: dirac), ore: satisfiesOre(using: ore), search: search())
+    }
+
+    @inlinable
+    func decideHamiltonian(dirac: @autoclosure () -> Bool, ore: @autoclosure () -> Bool, search: @autoclosure () -> Bool) -> Bool {
         guard !hasRunOut else { return false }
-        if satisfiesOre(using: ore) { return !hasRunOut }
+        if dirac() { return !hasRunOut }
+        guard !hasRunOut else { return false }
+        if ore() { return !hasRunOut }
         return !hasRunOut && search() && !hasRunOut
     }
 }

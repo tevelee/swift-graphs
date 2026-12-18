@@ -17,6 +17,7 @@ public struct StandardDiracPropertyAlgorithm<Graph: IncidenceGraph & VertexListG
     ///   - graph: The graph to check
     ///   - observation: An optional observation of algorithm progress.
     /// - Returns: `true` if the graph satisfies Dirac's theorem, `false` otherwise
+    @inlinable
     public func satisfiesDirac(
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
@@ -24,6 +25,7 @@ public struct StandardDiracPropertyAlgorithm<Graph: IncidenceGraph & VertexListG
         check(HamiltonianInput(graph, retainingRows: false), closed: true, observation: observation)
     }
 
+    @inlinable
     func check(_ input: HamiltonianInput<Graph>, closed: Bool, observation: AlgorithmObservation<Event>?) -> Bool {
         let cancellation = input.cancellation
         guard !cancellation.hasRunOut else { return false }
