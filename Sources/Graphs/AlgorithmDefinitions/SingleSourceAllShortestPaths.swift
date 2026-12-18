@@ -33,6 +33,11 @@ extension ObservedAlgorithm: SingleSourceAllShortestPathsAlgorithm where Base: S
 
 /// A saved source row with every equally cheap incoming edge. Storage is O(V + E)
 /// even when the number of minimum-cost routes is exponential.
+///
+/// Use the original, unchanged graph to reconstruct routes. Enumeration skips
+/// branches whose edges no longer resolve as incoming to the recorded vertex.
+/// This check cannot detect changes to costs or establish that a path is still
+/// optimal. Repeat the search after editing the graph or its weights.
 public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: AdditiveArithmetic & Comparable> {
     /// The starting vertex shared by all routes.
     public let source: Vertex

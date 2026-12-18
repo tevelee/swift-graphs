@@ -70,7 +70,7 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
             let index = stack.count - 1
             let vertex = stack[index].vertex
             if vertex != source, let edge = stack[index].incoming.next() {
-                if let parent = graph.source(of: edge), active.insert(parent).inserted {
+                if let parent = graph.predecessorSource(of: edge, endingAt: vertex), active.insert(parent).inserted {
                     arrivals.append((vertex, edge))
                     stack.append((parent, (predecessors[parent] ?? []).makeIterator()))
                 }

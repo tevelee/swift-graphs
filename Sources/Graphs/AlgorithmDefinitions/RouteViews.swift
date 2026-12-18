@@ -33,8 +33,9 @@ extension BidirectionalGraph {
 
 extension ShortestPathsWithAllPredecessors where Edge: Hashable {
     /// Restricts the unchanged graph to saved optimal predecessors leading to this destination.
-    /// Returns nil for incomplete results or an unreachable target. Runs in linear time in
-    /// the visited predecessor region without enumerating paths. Zero-cost cycles remain
+    /// Returns nil for incomplete results, an unreachable target, or a predecessor edge
+    /// that cannot be resolved as incoming to its recorded vertex. Runs in linear time
+    /// in the visited region without enumerating paths. Zero-cost cycles remain
     /// visible except at the source, which has no saved incoming edges. The view
     /// may include edges that occur only on walks with repeated vertices.
     public func predecessorSubgraph<G: IncidenceGraph<Vertex, Edge>>(to destination: Vertex, in graph: G) -> FilteredGraphView<G>? {
@@ -45,7 +46,7 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
         while let vertex = pending.popLast() {
             if graph.hasRunOut { return nil }
             for edge in predecessors[vertex] ?? [] {
-                guard let parent = graph.source(of: edge) else { return nil }
+                guard let parent = graph.predecessorSource(of: edge, endingAt: vertex) else { return nil }
                 edges.insert(edge)
                 if vertices.insert(parent).inserted { pending.append(parent) }
             }

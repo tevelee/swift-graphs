@@ -106,6 +106,15 @@ extension Path where Vertex: Hashable {
     }
 }
 
+extension IncidenceGraph where VertexDescriptor: Equatable {
+    /// An incoming edge can extend a route only at its recorded destination.
+    @inlinable
+    func predecessorSource(of edge: EdgeDescriptor, endingAt vertex: VertexDescriptor) -> VertexDescriptor? {
+        guard destination(of: edge) == vertex else { return nil }
+        return source(of: edge)
+    }
+}
+
 extension Path where Vertex: Equatable {
     /// Follows a finite predecessor chain. The caller guarantees termination.
     @inlinable
@@ -119,7 +128,7 @@ extension Path where Vertex: Equatable {
         var vertices = [destination]
         var edges: [Edge] = []
         while current != source {
-            guard let edge = predecessor(current), graph.destination(of: edge) == current, let previous = graph.source(of: edge) else { return nil }
+            guard let edge = predecessor(current), let previous = graph.predecessorSource(of: edge, endingAt: current) else { return nil }
             edges.append(edge)
             vertices.append(previous)
             current = previous
