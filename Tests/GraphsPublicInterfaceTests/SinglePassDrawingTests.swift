@@ -65,6 +65,17 @@ struct SinglePassDrawingTests {
         }.value
     }
 
+    @Test func tiedOuterFaceVerticesUseTheSameOrderAcrossDrawings() throws {
+        // K₂,₃ and an isolate. Several outer vertices can be removed next.
+        let arcs = [(0, 2), (0, 3), (0, 4), (1, 2), (1, 3), (1, 4)]
+        let expected = try #require(Input(6, arcs).planarDrawing())
+        for _ in 0 ..< 32 {
+            let strategy = Embedding().observing { _ in }
+            let drawing = Input(6, arcs).planarDrawing(using: .chrobakPayne().embedding(using: strategy))
+            try #require(drawing?.positions == expected.positions)
+        }
+    }
+
     struct Saved: PlanarEmbeddingAlgorithm {
         typealias Graph = Input
         typealias Event = Embedding.Event
