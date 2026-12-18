@@ -4,6 +4,16 @@
         @usableFromInline var vertex: ((G.VertexDescriptor, G.VertexDescriptor) -> Bool)?
         @usableFromInline var edge: ((G.EdgeDescriptor, G.EdgeDescriptor) -> Bool)?
         @usableFromInline init() {}
+
+        /// A predicate can cancel even when it accepts the proposed pair.
+        func combining<Value>(
+            _ previous: ((Value, Value) -> Bool)?,
+            with match: @escaping (Value, Value) -> Bool
+        ) -> (Value, Value) -> Bool {
+            guard let previous else { return match }
+            let cancellation = GraphCancellation(G.self)
+            return { a, b in previous(a, b) && !cancellation.hasRunOut && match(a, b) }
+        }
     }
 
     /// Directed incidence multiplicities, indexed by positions in the vertex list.
@@ -17,6 +27,7 @@
             var loops = 0
         }
 
+        let cancellation = GraphCancellation(G.self)
         let vertices: [Vertex]
         var incoming: [[Int: Int]]
         var outgoing: [[Int: Int]]
@@ -37,9 +48,10 @@
             degrees = Array(repeating: Degree(), count: vertices.count)
             let positions = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
             for (source, vertex) in vertices.enumerated() {
-                for edge in graph.outgoingEdges(of: vertex) {
+                guard !cancellation.hasRunOut else { return }
+                cancellation.forEach(graph.outgoingEdges(of: vertex)) { edge in
                     if observingRows { observedRows[source].append(edge) }
-                    guard let end = graph.destination(of: edge), let target = positions[end] else { continue }
+                    guard let end = graph.destination(of: edge), !cancellation.hasRunOut, let target = positions[end] else { return }
                     if keepingEdges { bundles[source][target, default: []].append(edge) }
                     outgoing[source][target, default: 0] += 1
                     incoming[target][source, default: 0] += 1
@@ -90,9 +102,11 @@
             // Only try a separate witness pass when both are backed by repeatable storage.
             let stored = G.self is any StoredGraphInput.Type
             if stored && (first.vertexCount != second.vertexCount || first.edgeCount != second.edgeCount) { return nil }
+            guard !first.hasRunOut else { return nil }
             let leftVertices = Array(first.vertices())
+            guard !first.hasRunOut else { return nil }
             let rightVertices = Array(second.vertices())
-            guard leftVertices.count == rightVertices.count else { return nil }
+            guard !first.hasRunOut, leftVertices.count == rightVertices.count else { return nil }
             if stored {
                 var degreeDifferences: [Int: Int] = [:]
                 for (source, target) in zip(leftVertices, rightVertices) {
@@ -137,7 +151,10 @@
             let (leftVertices, rightVertices) = vertices
             let observingRows = refinementObservation != nil && iterations > 0
             let left = IndexedIncidence(first, vertices: leftVertices, keepingEdges: rules.edge != nil, observingRows: observingRows)
+            let cancellation = left.cancellation
+            guard !cancellation.hasRunOut else { return nil }
             let right = IndexedIncidence(second, vertices: rightVertices, keepingEdges: rules.edge != nil, observingRows: observingRows)
+            guard !cancellation.hasRunOut else { return nil }
             if rules.vertex == nil, rules.edge == nil, observation == nil, refinementObservation == nil, left.outgoing == right.outgoing {
                 return Dictionary(uniqueKeysWithValues: zip(leftVertices, rightVertices))
             }
@@ -147,12 +164,16 @@
             guard leftColors.count == rightColors.count else { return nil }
 
             if let observer = refinementObservation {
-                for (vertex, color) in zip(leftVertices, leftColors) { observer.receive(.vertexLabeled(.init(vertex: vertex, label: color))) }
-                for (vertex, color) in zip(rightVertices, rightColors) { observer.receive(.vertexLabeled(.init(vertex: vertex, label: color))) }
+                for (vertices, colors) in [(leftVertices, leftColors), (rightVertices, rightColors)] {
+                    for (vertex, color) in zip(vertices, colors) {
+                        guard !cancellation.hasRunOut else { return nil }
+                        observer.receive(.vertexLabeled(.init(vertex: vertex, label: color)))
+                    }
+                }
             }
             var classCount = degreeClasses.count
             for round in 0 ..< max(0, iterations) {
-                if first.hasRunOut { return nil }
+                if cancellation.hasRunOut { return nil }
                 // Both graphs must intern the same structural signature to the same color in this round.
                 var classes: [NeighborhoodColors: Int] = [:]
                 leftColors = refine(
@@ -163,6 +184,7 @@
                     round: round,
                     observation: refinementObservation
                 )
+                guard !cancellation.hasRunOut else { return nil }
                 let leftClassCount = classes.count
                 rightColors = refine(
                     right,
@@ -172,20 +194,21 @@
                     round: round,
                     observation: refinementObservation
                 )
-                guard leftClassCount == classes.count else { return nil }
+                guard !cancellation.hasRunOut, leftClassCount == classes.count else { return nil }
                 // Signatures contain the old color; an unchanged number of classes means no class split.
                 if classes.count == classCount {
                     refinementObservation?.receive(.labelsStabilized(Dictionary(uniqueKeysWithValues: zip(leftVertices, leftColors))))
+                    guard !cancellation.hasRunOut else { return nil }
                     refinementObservation?.receive(.labelsStabilized(Dictionary(uniqueKeysWithValues: zip(rightVertices, rightColors))))
                     break
                 }
                 classCount = classes.count
             }
 
+            guard !cancellation.hasRunOut else { return nil }
             return findMapping(
                 left,
                 right,
-                in: first,
                 rules: rules,
                 leftColors: leftColors,
                 rightColors: rightColors,
@@ -202,18 +225,22 @@
             round: Int,
             observation: AlgorithmObservation<WeisfeilerLehmanIsomorphism<G>.Event>?
         ) -> [Int] {
+            let cancellation = index.cancellation
             var next: [Int] = []
             next.reserveCapacity(colors.count)
             for (i, vertex) in index.vertices.enumerated() {
+                guard !cancellation.hasRunOut else { return [] }
                 if let observation {
                     observation.receive(.vertexExamined(vertex))
-                    for edge in index.observedRows[i] { observation.receive(.edgeExamined(edge)) }
+                    cancellation.forEach(index.observedRows[i]) { observation.receive(.edgeExamined($0)) }
+                    guard !cancellation.hasRunOut else { return [] }
                 }
                 let signature = NeighborhoodColors(index, vertex: i, colors: colors, includeIncoming: includeIncoming)
                 let label = color(for: signature, in: &classes)
                 next.append(label)
                 observation?.receive(.vertexLabeled(.init(vertex: vertex, label: label)))
             }
+            guard !cancellation.hasRunOut else { return [] }
             observation?.receive(.iterationCompleted(.init(number: round + 1, labels: Dictionary(uniqueKeysWithValues: zip(index.vertices, next)))))
             return next
         }
@@ -221,13 +248,13 @@
         private static func findMapping(
             _ left: IndexedIncidence<G>,
             _ right: IndexedIncidence<G>,
-            in graph: G,
             rules: IsomorphismRules<G>,
             leftColors: [Int],
             rightColors: [Int],
             classCount: Int,
             observation: AlgorithmObservation<VF2Isomorphism<G>.Event>?
         ) -> [Vertex: Vertex]? {
+            let cancellation = left.cancellation
             var candidates = Array(repeating: [Int](), count: classCount)
             var sizes = Array(repeating: 0, count: classCount)
             for i in rightColors.indices {
@@ -244,7 +271,7 @@
             var source = 0
             if let vertex = left.vertices.first { observation?.receive(.vertexExamined(vertex)) }
             while source < forward.count {
-                if graph.hasRunOut { return nil }
+                guard !cancellation.hasRunOut else { return nil }
                 let vertex = left.vertices[source]
                 let choices = candidates[leftColors[source]]
                 guard nextCandidate[source] < choices.count else {
@@ -262,7 +289,7 @@
                 nextCandidate[source] += 1
                 guard reverse[target] < 0 else { continue }
                 observation?.receive(.mappingTried(.init(first: vertex, second: right.vertices[target])))
-                guard rules.vertex?(vertex, right.vertices[target]) != false,
+                guard !cancellation.hasRunOut, rules.vertex?(vertex, right.vertices[target]) != false, !cancellation.hasRunOut,
                     preservesMappedNeighbors(left.outgoing[source], right.outgoing[target], forward, reverse),
                     preservesMappedNeighbors(left.incoming[source], right.incoming[target], forward, reverse)
                 else { continue }
@@ -270,6 +297,7 @@
                 if let matches = rules.edge {
                     guard compatibleEdges(left, right, source, target, forward, matches) else { continue }
                 }
+                guard !cancellation.hasRunOut else { return nil }
                 forward[source] = target
                 reverse[target] = source
                 source += 1
@@ -277,7 +305,7 @@
             }
             let mapping = Dictionary(uniqueKeysWithValues: zip(left.vertices, forward.map { right.vertices[$0] }))
             observation?.receive(.mappingFound(mapping))
-            return mapping
+            return cancellation.hasRunOut ? nil : mapping
         }
 
         // Check a bundle exactly when its second endpoint is assigned. Loops close immediately.
@@ -291,11 +319,11 @@
         ) -> Bool {
             for (end, edges) in left.bundles[source] where end <= source {
                 let other = end == source ? target : forward[end]
-                guard let candidates = right.bundles[target][other], pair(edges, candidates, matches) else { return false }
+                guard let candidates = right.bundles[target][other], pair(edges, candidates, left.cancellation, matches) else { return false }
             }
             for start in left.incoming[source].keys where start < source {
                 guard let edges = left.bundles[start][source], let candidates = right.bundles[forward[start]][target],
-                    pair(edges, candidates, matches)
+                    pair(edges, candidates, left.cancellation, matches)
                 else { return false }
             }
             return true
@@ -305,9 +333,11 @@
         private static func pair(
             _ left: [G.EdgeDescriptor],
             _ right: [G.EdgeDescriptor],
+            _ cancellation: GraphCancellation,
             _ matches: (G.EdgeDescriptor, G.EdgeDescriptor) -> Bool
         ) -> Bool {
             guard left.count == right.count else { return false }
+            guard !cancellation.hasRunOut else { return false }
             if left.count == 1 { return matches(left[0], right[0]) }
             var owner = Array(repeating: -1, count: left.count)
             var assigned = owner
@@ -316,7 +346,9 @@
                 var pending = [root]
                 var free = -1
                 while free < 0, let index = pending.popLast() {
-                    for j in right.indices where parent[j] < 0 && matches(left[index], right[j]) {
+                    for j in right.indices where parent[j] < 0 {
+                        guard !cancellation.hasRunOut else { return false }
+                        guard matches(left[index], right[j]) else { continue }
                         parent[j] = index
                         if owner[j] < 0 {
                             free = j

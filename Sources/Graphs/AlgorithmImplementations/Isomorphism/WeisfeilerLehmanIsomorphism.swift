@@ -75,14 +75,14 @@
         /// Requires every mapped pair of vertices to satisfy this predicate.
         public func matchingVertices(_ match: @escaping (Vertex, Vertex) -> Bool) -> Self {
             var copy = self
-            copy.rules.vertex = { [previous = rules.vertex] a, b in (previous?(a, b) ?? true) && match(a, b) }
+            copy.rules.vertex = rules.combining(rules.vertex, with: match)
             return copy
         }
 
         /// Requires a one-to-one pairing of compatible edges, including parallel edges and loops.
         public func matchingEdges(_ match: @escaping (Edge, Edge) -> Bool) -> Self {
             var copy = self
-            copy.rules.edge = { [previous = rules.edge] a, b in (previous?(a, b) ?? true) && match(a, b) }
+            copy.rules.edge = rules.combining(rules.edge, with: match)
             return copy
         }
 
@@ -187,14 +187,14 @@
         /// Requires every mapped pair of vertices to satisfy this predicate.
         public func matchingVertices(_ match: @escaping (Vertex, Vertex) -> Bool) -> Self {
             var copy = self
-            copy.rules.vertex = { [previous = rules.vertex] a, b in (previous?(a, b) ?? true) && match(a, b) }
+            copy.rules.vertex = rules.combining(rules.vertex, with: match)
             return copy
         }
 
         /// Requires a one-to-one pairing of compatible edges, including parallel edges and loops.
         public func matchingEdges(_ match: @escaping (Edge, Edge) -> Bool) -> Self {
             var copy = self
-            copy.rules.edge = { [previous = rules.edge] a, b in (previous?(a, b) ?? true) && match(a, b) }
+            copy.rules.edge = rules.combining(rules.edge, with: match)
             return copy
         }
 
