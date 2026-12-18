@@ -28,4 +28,9 @@ look for previously unknown failures.
 When a source anchor drifts, update it to reproduce the same defect and confirm the failing assertion.
 Use a new ID if the behavior changes. For a new case, add a small deterministic regression, select
 its full name from `swift test list --enable-all-traits`, and put exactly one `FAULT` condition in
-the replacement. Check the classifier with `python3 -B Verification/Mutations/test-run`.
+the replacement.
+
+A catalog name such as `Module.Suite/check` selects `check()` only. Keep the labels
+for parameterized tests, for example `Module.Suite/check(_:size:)`. Each selected
+signature must appear once in the test report. Duplicate or skipped cases make
+the run inconclusive, even if another case failed. Check the classifier with `python3 -B Verification/Mutations/test-run`.
