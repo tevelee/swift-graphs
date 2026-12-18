@@ -22,9 +22,15 @@ func reduce(_ operation: GraphOperation, _ original: Input, _ failure: Observati
             required.insert(t)
         }
     }
-    func valid(_ vs: [Int]) -> Bool {
-        required.isSubset(of: vs) && (profile.query != .allPairs || !vs.isEmpty) && (profile.layout != .ring || vs.count >= 3)
-            && (profile.layout != .bipartite || vs.enumerated().allSatisfy { $0.offset % 2 == $0.element % 2 })
+    func retainedVertices(_ vs: [Int]) -> [Int]? {
+        guard required.isSubset(of: vs), profile.query != .allPairs || !vs.isEmpty, profile.layout != .ring || vs.count >= 3 else { return nil }
+        guard profile.layout == .bipartite else { return vs }
+
+        // Reassign even and odd IDs independently, preserving order within each side.
+        let left = vs.filter { $0.isMultiple(of: 2) }
+        let right = vs.filter { !$0.isMultiple(of: 2) }
+        guard left.count == right.count || left.count == right.count + 1 else { return nil }
+        return vs.indices.map { $0.isMultiple(of: 2) ? left[$0 / 2] : right[$0 / 2] }
     }
     func induced(_ vs: [Int], _ ids: [Int]) -> [Int] {
         ids.filter { vs.contains(original.edges[$0].source) && vs.contains(original.edges[$0].target) }
@@ -68,7 +74,7 @@ func reduce(_ operation: GraphOperation, _ original: Input, _ failure: Observati
         if vertices.count + edges.count <= 9 {
             result.status = "smallest by vertex count, then edge count, among valid deletions of this input"
             for n in 0 ... vertices.count {
-                let subsets = vertices.combinations(ofCount: n).filter(valid)
+                let subsets = vertices.combinations(ofCount: n).compactMap(retainedVertices)
                 for m in 0 ... edges.count {
                     if n == vertices.count && m == edges.count { return result }
                     for vs in subsets {
@@ -83,8 +89,8 @@ func reduce(_ operation: GraphOperation, _ original: Input, _ failure: Observati
             while changed {
                 changed = false
                 var candidates = vertices.compactMap { v -> ([Int], [Int])? in
-                    let vs = vertices.filter { $0 != v }
-                    return valid(vs) ? (vs, induced(vs, edges)) : nil
+                    guard let vs = retainedVertices(vertices.filter { $0 != v }) else { return nil }
+                    return (vs, induced(vs, edges))
                 }
                 candidates += edges.map { id in (vertices, edges.filter { $0 != id }) }
                 for (vs, ids) in candidates {

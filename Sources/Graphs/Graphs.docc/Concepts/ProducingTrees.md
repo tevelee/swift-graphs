@@ -208,6 +208,13 @@ types retain the original graph and expose `totalWeight`, `vertices()`
 and `edges()`. Each link appears once in `edges()` and in both directions
 in the undirected incidence rows.
 
+Use `forest.edge(from:to:)` to look up the selected link between two stations.
+If two roads connect the same stations, the forest keeps just the chosen road.
+For equatable edge descriptors, `forest.contains(edge:)` checks that choice and
+`source(of:)` and `destination(of:)` return nil for the rejected road. Undirected
+graphs can also distinguish parallel roads by their link identities. For directed
+graphs without descriptor equality, only the ordered endpoints can be checked.
+
 When the graph already has the desired undirected edges, call
 `graph.tree()` for a single connected tree or `graph.forest()`
 for all components. Both require symmetric incidences. A loop, parallel pair

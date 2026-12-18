@@ -122,6 +122,8 @@ import Testing
     #expect(graph.search(fromAnyOf: [0, 2], using: strategy).map(\.currentVertex) == [0, 2, 1, 3, 4])
     #expect(retained?.vertices(to: 0, in: graph) == [0])
     #expect(retained?.vertices(to: 1, in: graph) == [0, 1])
+    #expect(retained?.edges(to: 1, in: graph).map(\.source) == [0])
+    #expect(retained?.path(to: 1, in: graph).map(\.vertex) == [1])
     #expect(retained?.vertices(in: graph) == [2])
     #expect(retained?.hasPath(to: 3) == false)
 }
@@ -161,4 +163,30 @@ import Testing
         let weighted: UInt? = graph.search(from: 0, using: .dijkstra(weight: .edge { _ in UInt(3) })).settledPaths().distance(to: 2)
         #expect(weighted == 6)
     #endif
+}
+
+@Test func breadthFirstPathProjectionsReadOnlyTheSuppliedPredecessorChain() throws {
+    typealias G = InlineGraph<Int, SimpleEdge<Int>>
+    let graph = G(edges: [(0, 1), (1, 2), (0, 3)])
+    let visit = try #require(graph.search(from: 0, using: .bfs()).first { $0.currentVertex == 2 })
+    var reads: [Int] = []
+    let snapshot = BreadthFirstSearch<G>.Result(
+        source: 0,
+        currentVertex: 2,
+        distanceProperty: visit.distanceProperty,
+        predecessorEdgeProperty: visit.predecessorEdgeProperty,
+        propertyMap: graph.vertexMap { vertex in
+            reads.append(vertex)
+            return visit.propertyMap[vertex]
+        }
+    )
+    #expect(reads.isEmpty)
+    #expect(snapshot.vertices(to: 2, in: graph) == [0, 1, 2])
+    #expect(reads == [2, 1, 0])
+    reads.removeAll()
+    #expect(snapshot.edges(to: 2, in: graph).map(\.source) == [0, 1])
+    #expect(reads == [2, 1, 0])
+    reads.removeAll()
+    #expect(snapshot.path(to: 2, in: graph).map(\.vertex) == [1, 2])
+    #expect(reads == [2, 1, 0])
 }

@@ -19,6 +19,7 @@ where Base.VertexDescriptor: Hashable {
     /// The graph on which the selection was made. Resolve crossing edges here.
     public let base: Base
     private let selected: OrderedSet<VertexDescriptor>
+    private let selection = EndpointSelection<Base>()
 
     internal init(base: Base, selected: OrderedSet<VertexDescriptor>) {
         self.base = base
@@ -46,11 +47,15 @@ where Base.VertexDescriptor: Hashable {
     /// Counts retained outgoing incidences by scanning the base row.
     public func outDegree(of vertex: VertexDescriptor) -> Int { view.outDegree(of: vertex) }
 
+    func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
+        selection.resolve(edge, in: base, including: selected.contains)
+    }
+
     /// The source of a retained edge, or nil if either endpoint is outside.
-    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { view.source(of: edge) }
+    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { visibleEndpoints(of: edge)?.source }
 
     /// The destination of a retained edge, or nil if either endpoint is outside.
-    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { view.destination(of: edge) }
+    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { visibleEndpoints(of: edge)?.destination }
 
     /// Lifts a cost that needs the original graph, including its excluded edges.
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {

@@ -483,9 +483,9 @@ let allPaths = graph.shortestPathsForAllPairs(
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(V² log V + VE)
-- **Space Complexity:** O(V²)
-- **Requirements:** None
+- **Time Complexity:** O(V² + VE log(E + 1))
+- **Space Complexity:** O(V² + E)
+- **Requirements:** No negative cycle
 - **Uses:** Bellman-Ford + Dijkstra internally
 - **Optimal:** Yes
 
@@ -493,6 +493,13 @@ let allPaths = graph.shortestPathsForAllPairs(
 - Need all-pairs shortest paths
 - Graph is sparse (E << V²)
 - Faster than Floyd-Warshall for sparse graphs
+
+Johnson reads each outgoing row and each incidence weight once. It emits
+`vertexExamined` and `edgeExamined` as it reads them. A negative cycle
+produces `negativeCycleDetected` and an empty table. Otherwise, each
+reduced cost that fits in the weight type produces `edgeReweighted`.
+Wider integer costs remain available to the search. Each source row then
+has a `dijkstraStarted` and a `dijkstraCompleted` event.
 
 ### Yen's K-Shortest Paths
 
@@ -1248,6 +1255,10 @@ both, or `matching.partner(of:)` to look up one partner. Each incidence in
 `matching.edges()` has a `base` descriptor from the input graph. Walking
 the pair in reverse preserves that descriptor, even for a directed input.
 `matching.matchingEdges` lists the original descriptors directly.
+
+Two matchings can pair the same vertices through different parallel edges.
+Endpoint queries check the selected input edge when its descriptor is equatable.
+For descriptors without equality, use incidences from that matching or a copy of it.
 
 On general graphs `maximumMatching()` selects Edmonds’ blossom algorithm, also available as `.blossom()`. It contracts odd cycles during a search and expands the matching along an augmenting path. The worst-case running time is O(V³ + E) with expected constant-time hashing. Use `maximumMatching(storingPartnersIn:using:)` to write the partners to a vertex map.
 

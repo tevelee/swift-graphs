@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Exercise the failure classifier independently of SwiftPM."""
+
+from pathlib import Path
+import runpy
+import subprocess
+import tempfile
+import unittest
+
+runner = runpy.run_path(str(Path(__file__).with_name("run")))
+classify = runner["classify"]
+
+
+class DetectionTests(unittest.TestCase):
+    def result(self, status, body, name="example", extra=None):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            bodies = [body] if extra is None else [body, extra]
+            cases = "".join(f'<testcase classname="Module.Suite" name="check()">{value}</testcase>'
+                            for value in bodies)
+            (directory / "tests-swift-testing.xml").write_text(
+                f"<testsuites><testsuite>{cases}</testsuite></testsuites>")
+            return classify(directory, name, ["Module.Suite/check"], subprocess.CompletedProcess([], status, stdout=""))
+
+    def test_passing_mutant_survives(self):
+        self.assertEqual(self.result(0, ""), [])
+
+    def test_assertion_identifies_witness(self):
+        self.assertEqual(self.result(1, "<failure/>"), ["Module.Suite/check"])
+
+    def test_invalid_runs_never_count_as_detection(self):
+        for status, body in [(1, ""), (0, "<skipped/>"), (1, "<error/>"), (-6, "<failure/>"), (0, "<failure/>")]:
+            with self.subTest(status=status, body=body), self.assertRaises(RuntimeError):
+                self.result(status, body)
+        with self.assertRaises(RuntimeError):
+            self.result(1, "<failure/>", "control")
+
+    def test_different_signatures_cannot_share_detection_credit(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            (directory / "report.xml").write_text(
+                '<testsuites><testsuite><testcase classname="Module.Suite" name="check()"/>'
+                '<testcase classname="Module.Suite" name="check(_:)"><failure/></testcase>'
+                '</testsuite></testsuites>')
+            failed = subprocess.CompletedProcess([], 1, stdout="")
+            with self.assertRaises(RuntimeError):
+                classify(directory, "example", ["Module.Suite/check"], failed)
+            names = ["Module.Suite/check", "Module.Suite/check(_:)"]
+            self.assertEqual(classify(directory, "example", names, failed), ["Module.Suite/check(_:)"])
+
+    def test_filters_match_signatures_before_swift_testing_location_suffixes(self):
+        pattern = runner["test_pattern"](["Module.Suite/check", "Module.other(value:)"])
+        self.assertRegex("Module.Suite/check()/File.swift:4:5", pattern)
+        self.assertRegex("Module.other(value:)", pattern)
+        for actual in ["Module.Suite/check(_:)", "OtherModule.Suite/check()", "Module.other()"]:
+            self.assertNotRegex(actual, pattern)
+
+    def test_duplicate_cases_cannot_hide_a_skip_or_an_ambiguous_failure(self):
+        for status, extra in [(0, "<skipped/>"), (1, "<failure/>"), (0, "")]:
+            with self.subTest(extra=extra), self.assertRaises(RuntimeError):
+                self.result(status, "", extra=extra)
+
+    def test_missing_report_is_an_error(self):
+        with tempfile.TemporaryDirectory() as directory, self.assertRaises(RuntimeError):
+            classify(Path(directory), "control", ["missing"], subprocess.CompletedProcess([], 0, stdout=""))
+
+
+if __name__ == "__main__":
+    unittest.main()

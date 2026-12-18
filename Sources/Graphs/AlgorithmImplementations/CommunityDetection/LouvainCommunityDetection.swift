@@ -90,7 +90,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> CommunityDetectionResult<Vertex> {
             let vertices = Array(graph.vertices())
-            let index = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
+            let index = VertexOrdering(orderedVertices: vertices).vertexPositions
             let visits: [Int]
             if let order {
                 let indices = order.compactMap { index[$0] }

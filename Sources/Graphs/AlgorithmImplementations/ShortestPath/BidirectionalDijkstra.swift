@@ -82,22 +82,13 @@
 
         public enum EventCases {
             public static var vertexExamined: AlgorithmEventCase<Event, DirectedVertex> {
-                .init {
-                    guard case .vertexExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .vertexExamined
             }
             public static var edgeExamined: AlgorithmEventCase<Event, DirectedEdge> {
-                .init {
-                    guard case .edgeExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeExamined
             }
             public static var edgeRelaxed: AlgorithmEventCase<Event, Relaxation> {
-                .init {
-                    guard case .edgeRelaxed(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeRelaxed
             }
             public static var edgeNotRelaxed: AlgorithmEventCase<Event, DirectedEdge> {
                 .init {
