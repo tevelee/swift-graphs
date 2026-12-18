@@ -278,10 +278,7 @@
 
                     guard let neighbor = graph.destination(of: edge) else { continue }
 
-                    if let newCost = configuration.candidate(from: current, at: currentG, via: edge, to: neighbor, in: graph),
-                        Cost.finite(newCost) < labels.distance(to: neighbor)
-                    {
-                        labels.record(newCost, at: neighbor, via: edge)
+                    if let newCost = configuration.relax(from: current, at: currentG, via: edge, to: neighbor, in: graph, updating: &labels) {
                         // An admissible but inconsistent heuristic can expand a vertex before its best g-score is known.
                         // Reopen it so this improvement can reach its successors.
                         enqueue(neighbor, at: .finite(newCost))
