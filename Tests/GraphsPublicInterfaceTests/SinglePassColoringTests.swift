@@ -3,33 +3,36 @@
     import Testing
 
     struct SinglePassColoringTests {
-        final class Input: BidirectionalGraph, VertexListGraph {
-            let edges: [(Int, Int)]
+        final class Input: BidirectionalGraph, VertexListGraph, EdgeListGraph {
+            let arcs: [(Int, Int)]
             let vertexCount = 4
             var listings = 0
             var rows: [Int] = []
             var incomingRows: [Int] = []
             var repeatable = false
+            var repeatListing = false
 
-            init(_ edges: [(Int, Int)]) { self.edges = edges }
+            init(_ arcs: [(Int, Int)]) { self.arcs = arcs }
 
             func vertices() -> AnyIterator<Int> {
                 listings += 1
-                return AnyIterator((repeatable || listings == 1 ? [2, 0, 3, 1] : []).makeIterator())
+                return AnyIterator((repeatable || repeatListing || listings == 1 ? [2, 0, 3, 1] : []).makeIterator())
             }
+
+            func edges() -> Range<Int> { arcs.indices }
 
             func outgoingEdges(of vertex: Int) -> [Int] {
                 defer { rows.append(vertex) }
-                return !repeatable && rows.contains(vertex) ? [] : edges.indices.filter { edges[$0].0 == vertex }
+                return !repeatable && rows.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].0 == vertex }
             }
 
             func incomingEdges(of vertex: Int) -> [Int] {
                 defer { incomingRows.append(vertex) }
-                return !repeatable && incomingRows.contains(vertex) ? [] : edges.indices.filter { edges[$0].1 == vertex }
+                return !repeatable && incomingRows.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].1 == vertex }
             }
 
-            func source(of edge: Int) -> Int? { edges[edge].0 }
-            func destination(of edge: Int) -> Int? { edges[edge].1 }
+            func source(of edge: Int) -> Int? { arcs[edge].0 }
+            func destination(of edge: Int) -> Int? { arcs[edge].1 }
         }
 
         @Test func directedTriangleWithLoopAndIsolate() {
