@@ -153,3 +153,31 @@ struct SinglePassEulerianTests {
         }
     #endif
 }
+
+extension SinglePassEulerianTests {
+    private final class Listed: BidirectionalGraph, VertexListGraph, EdgeListGraph {
+        let input = Input([(0, 1), (1, 2), (2, 0), (1, 1)])
+        func vertices() -> [Int] { [0, 1, 2] }
+        func edges() -> Range<Int> { input.arcs.indices }
+        func outgoingEdges(of vertex: Int) -> [Int] { input.outgoingEdges(of: vertex) }
+        func incomingEdges(of vertex: Int) -> [Int] { input.incomingEdges(of: vertex) }
+        func source(of edge: Int) -> Int? { input.source(of: edge) }
+        func destination(of edge: Int) -> Int? { input.destination(of: edge) }
+    }
+
+    @Test func splitDirectionsKeepEveryEulerianIncidence() {
+        func graph(_ mask: Int) -> UndirectedGraphView<FilteredGraphView<UndirectedGraphView<Listed>>> {
+            Listed().undirected().filterEdges { mask & (1 << (2 * $0.base + ($0.flipped ? 1 : 0))) != 0 }.undirected()
+        }
+        // Two roads and both orientations of a loop give degrees 1, 5 and 2.
+        #expect(graph(216).hasEulerianPath())
+        #expect(!graph(30).hasEulerianCycle())
+        #expect(!graph(96).hasEulerianPath())
+        #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+            #expect(graph(216).eulerianCycle(using: .hierholzer()) == nil)
+            let path = graph(216).eulerianPath(using: .hierholzer())
+            let ids = path?.edges.map { 2 * $0.base.base + ($0.base.flipped ? 1 : 0) }
+            #expect(ids?.sorted() == [3, 4, 6, 7])
+        #endif
+    }
+}
