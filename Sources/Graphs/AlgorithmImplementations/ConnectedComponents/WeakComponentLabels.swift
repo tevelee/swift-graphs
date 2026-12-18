@@ -48,13 +48,13 @@
         }
 
         @inlinable
-        func visitWeakComponent<Neighbors: Sequence<VertexDescriptor>>(
-            from root: VertexDescriptor,
+        func visitWeakComponent<Key, Neighbors: Sequence<Key>>(
+            from root: Key,
             index: Int,
-            storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>,
-            pending: inout [VertexDescriptor],
-            neighbors: (VertexDescriptor) -> Neighbors,
-            visit: (VertexDescriptor) -> Void
+            storingIn labels: inout some MutablePropertyMap<Key, Int?>,
+            pending: inout [Key],
+            neighbors: (Key) -> Neighbors,
+            visit: (Key) -> Void
         ) {
             labels[root] = index
             pending.append(root)
