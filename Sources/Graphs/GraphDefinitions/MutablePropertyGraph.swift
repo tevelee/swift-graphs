@@ -49,9 +49,31 @@ extension MutableEdgePropertyGraph {
 public protocol MutablePropertyGraph: MutableGraph, PropertyGraph, MutableVertexPropertyGraph, MutableEdgePropertyGraph {}
 
 extension MutablePropertyGraph {
+    // Register each label once, before inserting any edges. A batch needs
+    // storage proportional to its distinct labels, even for many parallel edges.
+    @inlinable
+    mutating func addLabeledVertices<Label: Hashable, Input>(
+        providing property: WritableKeyPath<VertexProperties, Label>,
+        edges: [Input],
+        endpoints: (Input) -> (Label, Label)
+    ) -> [Label: VertexDescriptor] {
+        var vertices: [Label: VertexDescriptor] = [:]
+        func register(_ label: Label) {
+            guard vertices[label] == nil else { return }
+            vertices[label] = addVertex { $0[keyPath: property] = label }
+        }
+        for edge in edges {
+            let (source, destination) = endpoints(edge)
+            register(source)
+            register(destination)
+        }
+        return vertices
+    }
+
     /// Adds multiple edges to the graph by creating vertices from labels.
     ///
-    /// Vertices with the same label are automatically deduplicated.
+    /// Each call creates one vertex per distinct label in the batch, in order of
+    /// first appearance (source before destination). Edges are added in input order.
     ///
     /// - Parameters:
     ///   - property: A key path to the vertex property used for labeling
@@ -61,15 +83,7 @@ extension MutablePropertyGraph {
         providing property: WritableKeyPath<VertexProperties, V>,
         edges: [(source: V, destination: V)]
     ) {
-        let labelToVertex: [V: VertexDescriptor] = Dictionary(
-            grouping: edges.flatMap { [$0.source, $0.destination] },
-            by: { $0 }
-        )
-        .compactMapValues(\.first)
-        .mapValues { label in
-            addVertex { $0[keyPath: property] = label }
-        }
-
+        let labelToVertex = addLabeledVertices(providing: property, edges: edges) { $0 }
         for (sourceLabel, destinationLabel) in edges {
             let source = labelToVertex[sourceLabel]!
             let destination = labelToVertex[destinationLabel]!
@@ -79,7 +93,8 @@ extension MutablePropertyGraph {
 
     /// Adds multiple edges to the graph by creating vertices from labels using a result builder.
     ///
-    /// Vertices with the same label are automatically deduplicated.
+    /// Each call creates one vertex per distinct label in the batch, in order of
+    /// first appearance (source before destination). Edges are added in input order.
     ///
     /// - Parameters:
     ///   - property: A key path to the vertex property used for labeling
@@ -89,15 +104,15 @@ extension MutablePropertyGraph {
         providing property: WritableKeyPath<VertexProperties, V>,
         @ArrayBuilder<(source: V, destination: V)> edges: () -> [(source: V, destination: V)]
     ) {
-        let builtEdges = edges().map { ($0.source, $0.destination) }
-        addEdges(providing: property, edges: builtEdges)
+        addEdges(providing: property, edges: edges())
     }
 }
 
 extension MutablePropertyGraph {
     /// Adds multiple edges to the graph by creating vertices from labels, with edge property configuration.
     ///
-    /// Vertices with the same label are automatically deduplicated.
+    /// Each call creates one vertex per distinct label in the batch, in order of
+    /// first appearance (source before destination). Edges are added in input order.
     ///
     /// - Parameters:
     ///   - property: A key path to the vertex property used for labeling
@@ -107,15 +122,7 @@ extension MutablePropertyGraph {
         providing property: WritableKeyPath<VertexProperties, V>,
         edges: [(source: V, destination: V, configure: (inout EdgeProperties) -> Void)]
     ) {
-        let labelToVertex: [V: VertexDescriptor] = Dictionary(
-            grouping: edges.flatMap { [$0.source, $0.destination] },
-            by: { $0 }
-        )
-        .compactMapValues(\.first)
-        .mapValues { label in
-            addVertex { $0[keyPath: property] = label }
-        }
-
+        let labelToVertex = addLabeledVertices(providing: property, edges: edges) { ($0.source, $0.destination) }
         for (sourceLabel, destinationLabel, configure) in edges {
             let source = labelToVertex[sourceLabel]!
             let destination = labelToVertex[destinationLabel]!
@@ -125,7 +132,8 @@ extension MutablePropertyGraph {
 
     /// Adds multiple edges to the graph by creating vertices from labels, with edge property configuration using a result builder.
     ///
-    /// Vertices with the same label are automatically deduplicated.
+    /// Each call creates one vertex per distinct label in the batch, in order of
+    /// first appearance (source before destination). Edges are added in input order.
     ///
     /// - Parameters:
     ///   - property: A key path to the vertex property used for labeling
@@ -137,7 +145,6 @@ extension MutablePropertyGraph {
             source: V, destination: V, configure: (inout EdgeProperties) -> Void
         )]
     ) {
-        let builtEdges = edges().map { ($0.source, $0.destination, $0.configure) }
-        addEdges(providing: property, edges: builtEdges)
+        addEdges(providing: property, edges: edges())
     }
 }
