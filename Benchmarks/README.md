@@ -49,7 +49,10 @@ dependencies. Library clients resolve their own dependencies.
 
 Measure how long a small application takes to build with the default traits.
 The [client](Compilation/main.swift) checks an unweighted distance and a weighted
-shortest path after every build. Run from the repository root with Swift 6.2 or newer.
+shortest path after every build. Each edit changes the intermediate station.
+After timing the build, the script runs the executable and checks the station
+it reports. A stale executable fails the run even when the distance is correct.
+Run from the repository root with Swift 6.2 or newer.
 
 ```sh
 python3 Benchmarks/Compilation/measure.py
