@@ -47,3 +47,52 @@ struct SettledVisitCancellationTests {
         }.value
     }
 }
+
+extension SettledVisitCancellationTests {
+    private typealias Network = InlineGraph<Int, SimpleEdge<Int>>
+
+    @Test(arguments: [true, false])
+    func cancelledMultiSourceVisitsSkipSetupOrDiscardTheProjectedDistance(cancelBeforeStart: Bool) async {
+        await Task {
+            let graph = Network(edges: [(0, 1)])
+            var starts = 0
+            var projections = 0
+            let result = try? graph.withTaskCancellation { view in
+                let search = view.search(from: 0, using: .bfs())
+                let visits = MultiSourceVisits<BreadthFirstSearch<CancellableGraphView<Network>>, Int>(
+                    searchedGraph: view,
+                    start: { observation in
+                        starts += 1
+                        return search.makeIterator(observation: observation)
+                    },
+                    distance: { visit in
+                        projections += 1
+                        withUnsafeCurrentTask { $0?.cancel() }
+                        return visit.settledDistance
+                    }
+                )
+                if cancelBeforeStart { withUnsafeCurrentTask { $0?.cancel() } }
+                let vertices = visits.map(\.currentVertex)
+                #expect(vertices.isEmpty)
+                return vertices
+            }
+            #expect(result == nil)
+            #expect(starts == (cancelBeforeStart ? 0 : 1))
+            #expect(projections == (cancelBeforeStart ? 0 : 1))
+        }.value
+    }
+
+    @Test func ordinaryMultiSourceVisitsStillProjectAfterTaskCancellation() async {
+        await Task {
+            let graph = Network(edges: [(0, 1)])
+            let search = graph.search(from: 0, using: .bfs())
+            let visits = MultiSourceVisits<BreadthFirstSearch<Network>, Int>(
+                searchedGraph: graph,
+                start: { search.makeIterator(observation: $0) },
+                distance: { $0.settledDistance * 2 }
+            )
+            withUnsafeCurrentTask { $0?.cancel() }
+            #expect(visits.map(\.settledDistance) == [0, 2])
+        }.value
+    }
+}

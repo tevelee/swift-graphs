@@ -128,18 +128,20 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
             guard !visits.searchedGraph.hasRunOut, let visit = base?.next(), !visits.searchedGraph.hasRunOut else { return nil }
             let vertex = visit.currentVertex
             let edge = visit.settledPredecessor
-            return Visit(
+            let result = Visit(
                 originPredecessors: visit.originPredecessors,
                 origin: visit.origin,
                 currentVertex: vertex,
                 settledDistance: visits.distance(visit),
                 settledPredecessor: edge
             )
+            // Projecting the distance can itself cancel the search.
+            return visits.searchedGraph.hasRunOut ? nil : result
         }
     }
 
     public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
-        Iterator(visits: self, base: start(observation))
+        Iterator(visits: self, base: searchedGraph.hasRunOut ? nil : start(observation))
     }
 
     public func makeIterator() -> Iterator { makeIterator(observation: nil) }
