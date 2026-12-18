@@ -632,6 +632,10 @@ let assignedShift = partners[worker]
 let assignedWorker = partners[shift]
 ```
 
+Hopcroft–Karp uses the map while finding and replacing pairs. Inside
+`withTaskCancellation`, cancellation can interrupt a pair of writes.
+Read the partners only after the cancellation scope succeeds.
+
 ### Ranking articles for a particular audience
 
 A read-only map supplies readership weights for random jumps and dead ends. The

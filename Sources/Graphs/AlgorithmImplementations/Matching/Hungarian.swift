@@ -88,8 +88,11 @@
         /// - Returns: The matching, whose edges identify the chosen one of several parallel edges.
         public func maximumMatching(in graph: Graph, observation: AlgorithmObservation<Event>?) -> MatchingResult<Vertex, Edge> {
             var search = AssignmentSearch(graph: graph, cost: cost, maximizing: maximizing)
-            for person in search.left.indices where !graph.hasRunOut { search.match(person, observation: observation) }
-            return MatchingResult(pairs: search.pairs, in: graph)
+            for person in search.left.indices {
+                guard !search.cancellation.hasRunOut else { break }
+                search.match(person, observation: observation)
+            }
+            return MatchingResult(pairs: search.pairs, left: search.left, in: graph)
         }
     }
 
@@ -163,10 +166,11 @@
             case dropped(left: Int)
         }
 
+        let cancellation = GraphCancellation(Graph.self)
         let left: [Graph.VertexDescriptor]
-        private(set) var right: [Graph.VertexDescriptor] = []
+        private let right: [Graph.VertexDescriptor]
         /// The edges of each left vertex, oriented from left to right.
-        private var candidates: [[Candidate]]
+        private let candidates: [[Candidate]]
         /// The chosen edge of each left vertex.
         private var chosen: [Candidate?]
         /// The partner of each right vertex.
@@ -182,22 +186,21 @@
             left = Array(graph.leftPartition())
             let leftIndex = Dictionary(uniqueKeysWithValues: left.enumerated().map { ($1, $0) })
             var rightIndex: [Graph.VertexDescriptor: Int] = [:]
-            candidates = Array(repeating: [], count: left.count)
-            for vertex in graph.vertices() {
-                for edge in graph.outgoingEdges(of: vertex) {
-                    guard let other = graph.destination(of: edge) else { continue }
-                    let ends = leftIndex[vertex].map { ($0, other) } ?? leftIndex[other].map { ($0, vertex) }
-                    guard let (person, target) = ends, leftIndex[target] == nil else { continue }
-                    let position = rightIndex[target] ?? right.count
-                    if position == right.count {
-                        rightIndex[target] = position
-                        right.append(target)
-                    }
-                    let value = cost.costToExplore(edge, graph)
-                    let amount = Amount(value.magnitude, negative: (value < .zero) != maximizing)
-                    candidates[person].append(Candidate(edge: edge, right: position, cost: amount))
+            var right: [Graph.VertexDescriptor] = []
+            var candidates = Array(repeating: [Candidate](), count: left.count)
+            graph.forEachMatchingCandidate(leftIndex: leftIndex) { person, target, edge, _ in
+                guard leftIndex[target] == nil else { return }
+                let position = rightIndex[target] ?? right.count
+                if position == right.count {
+                    rightIndex[target] = position
+                    right.append(target)
                 }
+                let value = cost.costToExplore(edge, graph)
+                let amount = Amount(value.magnitude, negative: (value < .zero) != maximizing)
+                candidates[person].append(Candidate(edge: edge, right: position, cost: amount))
             }
+            self.right = right
+            self.candidates = candidates
             chosen = Array(repeating: nil, count: left.count)
             partner = Array(repeating: nil, count: right.count)
             potential = Array(repeating: .zero, count: right.count)
@@ -221,7 +224,9 @@
 
             func expand(_ person: Int, offset: Price) {
                 observation?.receive(.vertexExamined(left[person]))
-                for candidate in candidates[person] where !isFinal[candidate.right] {
+                for candidate in candidates[person] {
+                    guard !cancellation.hasRunOut else { return }
+                    guard !isFinal[candidate.right] else { continue }
                     observation?.receive(.edgeExamined(candidate.edge))
                     let distance = Price(cost: candidate.cost) - potential[candidate.right] + offset
                     guard distance < goal.distance else { continue }
@@ -240,7 +245,7 @@
             }
 
             expand(root, offset: .zero)
-            while let item = queue.dequeue(), item.distance < goal.distance {
+            while !cancellation.hasRunOut, let item = queue.dequeue(), item.distance < goal.distance {
                 guard !isFinal[item.right], let person = partner[item.right], let current = chosen[person] else { continue }
                 isFinal[item.right] = true
                 finished.append(item.right)
@@ -251,6 +256,7 @@
                 expand(person, offset: offset)
             }
 
+            guard !cancellation.hasRunOut else { return }
             for job in finished {
                 if let distance = reached[job]?.distance { potential[job] += distance - goal.distance }
                 isFinal[job] = false
@@ -280,6 +286,7 @@
                 partner[job] = person
                 next = previous?.right
             }
+            guard !cancellation.hasRunOut else { return }
             observation?.receive(.alternatingPathFound(path.reversed()))
         }
     }

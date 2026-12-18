@@ -62,6 +62,20 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
         let edge = links[i]
         return edge.source == vertex ? edge.destination : edge.source
     }
+
+    /// Copy the result without rereading the graph or building a second set of matched vertices.
+    @usableFromInline
+    func writePartners(to partners: inout some MutablePropertyMap<Vertex, Vertex?>, cancellation: GraphCancellation) -> Int {
+        for vertex in unmatchedVertices {
+            guard !cancellation.hasRunOut else { return 0 }
+            partners[vertex] = nil
+        }
+        for vertex in positions.keys {
+            guard !cancellation.hasRunOut else { return 0 }
+            partners[vertex] = partner(of: vertex)
+        }
+        return cancellation.hasRunOut ? 0 : matchingSize
+    }
 }
 
 extension GeneralMatchingResult: Sendable where Vertex: Sendable, Edge: Sendable {}
@@ -94,14 +108,14 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 
     /// Writes each pairing in both directions and clears unmatched vertices. Returns the number of pairs.
+    /// Inside ``Graph/withTaskCancellation(_:)``, use the count and map only after the scope succeeds.
+    /// Cancellation can interrupt a pair of writes. Earlier writes remain visible.
     public func maximumMatching(
         storingPartnersIn partners: inout some MutablePropertyMap<VertexDescriptor, VertexDescriptor?>,
         using algorithm: some GeneralMatchingAlgorithm<Self>
     ) -> Int {
         let result = maximumMatching(using: algorithm)
-        for vertex in result.unmatchedVertices { partners[vertex] = nil }
-        for vertex in result.matchedVertices { partners[vertex] = result.partner(of: vertex) }
-        return result.matchingSize
+        return result.writePartners(to: &partners, cancellation: GraphCancellation(Self.self))
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
