@@ -41,7 +41,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> CliqueDetectionResult<Graph.VertexDescriptor> {
-            CliqueDetectionResult(cliques: Array(cliques(in: graph, observation: observation)))
+            let results = Array(cliques(in: graph, observation: observation))
+            return CliqueDetectionResult(cliques: graph.hasRunOut ? [] : results)
         }
 
         /// Resumes the configured search after each maximal clique.
