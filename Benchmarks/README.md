@@ -112,6 +112,10 @@ Uncached ordered storage scans the edge list per incidence query, so the
 10,000-vertex group includes only the indexed variants. Discard historical
 `Ordered-bare/10k-d8` readings. That fixture used the cache.
 
+`BulkLabels` loads 65,536 unweighted edges into COO storage. One input repeats
+64 labels and the other uses 65,536 distinct labels. Compare the same input
+across revisions to measure the cost of indexing labels during construction.
+
 BFS and Dijkstra exclude graph setup and teardown. New names such as
 `Storage/BFS/Ordered+CacheInOut/n=10000,d=8` keep those timings separate
 from older samples that included teardown. The degree parameter counts both
