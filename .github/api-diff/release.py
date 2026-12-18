@@ -1,4 +1,4 @@
-"""Check both trait surfaces against a published release from a separate checkout."""
+"""Check Core, default and Full against a published release from a separate checkout."""
 
 import argparse
 import json
@@ -13,6 +13,7 @@ from pathlib import Path
 import api_diff
 
 
+CONFIGURATIONS = {**api_diff.TRAITS, "core": ("Core", ["--disable-default-traits"])}
 COMPATIBILITY = Path(__file__).resolve().parents[2] / "Verification/Compatibility"
 
 
@@ -36,7 +37,7 @@ def completed_clients(directory, trait):
 
 
 def run_clients(published, directory):
-    for trait in api_diff.TRAITS:
+    for trait in CONFIGURATIONS:
         subprocess.run([COMPATIBILITY / "check-clients", published, Path.cwd(), trait],
                        env=dict(os.environ, CLIENT_RESULTS=str(directory)), stdout=sys.stderr, check=True)
 
@@ -51,7 +52,7 @@ def check(trait, edits, warnings, reviews, clients):
         if not (review["reason"].strip() and review["migration"].strip() and client.strip()):
             raise ValueError(f"Missing reason, migration or client test in review for {client!r}")
         traits = review["traits"]
-        if not isinstance(traits, list) or not traits or any(name not in api_diff.TRAITS for name in traits):
+        if not isinstance(traits, list) or not traits or any(name not in CONFIGURATIONS for name in traits):
             raise ValueError(f"Unknown or missing traits for {client!r}: {traits!r}")
         if trait not in traits:
             continue
@@ -91,10 +92,10 @@ def main():
         directory = args.client_results or Path(work)
         if args.client_results is None:
             run_clients(args.published.resolve(), directory)
-        completed = {trait: completed_clients(directory, trait) for trait in api_diff.TRAITS}
-    results = api_diff.compare(args.published.resolve(), Path.cwd())
+        completed = {trait: completed_clients(directory, trait) for trait in CONFIGURATIONS}
+    results = api_diff.compare(args.published.resolve(), Path.cwd(), configurations=CONFIGURATIONS)
     report = {}
-    for trait, (name, _) in api_diff.TRAITS.items():
+    for trait, (name, _) in CONFIGURATIONS.items():
         edits, warnings, _ = results[name]
         problems = check(trait, edits, warnings, reviews, completed[trait])
         report[trait] = dict(edits=edits, warnings=warnings, problems=problems, clients=sorted(completed[trait]))

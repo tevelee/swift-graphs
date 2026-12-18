@@ -14,36 +14,43 @@ python3 -B .github/api-diff/release.py "$tag" "$work/published" --report "$work/
 git worktree remove "$work/published"
 ```
 
-The comparison runs the default and Full clients before comparing declarations. To run just one configuration on macOS or Linux, use `Verification/Compatibility/check-clients "$work/published" . default` or replace `default` with `full` while the release checkout exists.
+The comparison runs the Core, default and Full clients before comparing declarations. To run just one configuration on macOS or Linux, use `Verification/Compatibility/check-clients "$work/published" . default` or replace `default` with `core` or `full` while the release checkout exists.
 
-The [client package](Client/Sources/Client) runs twice in isolated directories. Both runs use the same source, including a generic incidence graph, a search strategy, a mutable property map, contextual factory calls and checks on the returned values. It imports the public Graphs product. Swift 5.9, 5.10, 6.0 and 6.1 use the original unpartitioned API. Swift 6.2 and 6.3 each run default and Full configurations.
+The [client package](Client/Sources/Client) runs twice in isolated directories. Both runs use the same source, including a generic incidence graph, a search strategy, a mutable property map, contextual factory calls and checks on the returned values. It imports the public Graphs product. Swift 5.9, 5.10, 6.0 and 6.1 use the original unpartitioned API. Swift 6.2 and 6.3 each run Core, default and Full configurations.
+
+The Core client requests an empty set of dependency traits. It exercises BFS,
+iterative deepening, graph properties and custom conformances without Pathfinding
+or Connectivity. It also checks the single-source search result type on
+`DisabledAlgorithm`. That conformance exists only when Pathfinding is disabled,
+so a build that accidentally enables the defaults fails this check.
 
 The [custom binary graph](Client/Sources/Client/CustomGraph.swift) supplies
 left and right edges separately. An in-order traversal through a cancellable
 view checks that a right-only root still comes before its descendants.
 
 [Observed routes](Client/Sources/Client/ObservedRoutes.swift) passes observed
-BFS and Johnson strategies through generic client functions. It checks when
-multi-source visits start, which root owns each route, and whether an
-all-pairs table preserves distances and paths alongside per-source events.
+BFS through a generic function in every configuration. It checks when
+multi-source visits start and which root owns each route. With Pathfinding
+enabled, the client also checks Johnson’s distances, paths and per-source events.
 
 [Observed distances](Client/Sources/Client/ObservedDistances.swift) checks a
 client-defined conditional conformance for point queries and a generic helper
-that returns the base strategy’s distance type. The default build also names
+that returns the base strategy’s distance type. Core checks hop counts from
+an observed BFS. The default build also names
 the observed BFS and Dijkstra distance types directly. Full compares the
 last anytime A* solution with the Dijkstra row.
 
 Each reviewed function ends with `print("Verified \(#function)")` after its assertions. A review counts only when that function finishes on **both** packages for every configuration named in the review. A Full-only call cannot cover the default build. CI reuses the Swift 6.3 client logs from the same workflow run. The report lists the functions that completed on both sides for each configuration.
 
-The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for default and all traits. Download the `release-api-comparison` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
+The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
 
 ## Review a change
 
 1. Reproduce the old spelling with a call in the external client. Run it against both packages. Preserve the client test when fixing an accidental break. The register cannot override a failed client.
 2. Check each affected declaration and overload. For an intentional incompatibility, document the old expression, its replacement and any behavior change in the [migration guide](../../Sources/Graphs/Graphs.docc/Migration.md).
 3. Add a narrowly scoped group to `<published-tag>.json` in this directory. Include a reason, migration instructions, the exercised client function and the applicable traits. Copy the exact `[owner, old declaration, new declaration]` entries and digester messages from the report. Include the replacement declaration when a factory moves. An empty old or new string means an addition or removal respectively.
-4. Run both comparisons again and run `python3 -B -m unittest discover -s .github/api-diff`. A group activates on a matching removal, modification or diagnostic. An active group must match in full. A partially moved family, an extra overload removal or a new diagnostic fails the check. Reviews only apply to the named release.
+4. Run the comparison again and run `python3 -B -m unittest discover -s .github/api-diff`. A group activates on a matching removal, modification or diagnostic. An active group must match in full. A partially moved family, an extra overload removal or a new diagnostic fails the check. Reviews only apply to the named release.
 
-The [0.11.0 register](0.11.0.json) records relaxed graph constraints, derived property conformances, the read-only DFS getter and inherited goal factories. The search and tour groups cover the shared factory moves in [PR #87](https://github.com/tevelee/swift-graphs/pull/87). The DAG and iterative deepening moves in [PR #99](https://github.com/tevelee/swift-graphs/pull/99) have a separate client and review. Either change can land first. Each active review still requires every removal, replacement and diagnostic in its group.
+The [0.11.0 register](0.11.0.json) records relaxed graph constraints, derived property conformances, the read-only DFS getter and inherited goal factories. The search and tour groups cover the shared factory moves in [PR #87](https://github.com/tevelee/swift-graphs/pull/87). The DAG and iterative deepening moves in [PR #99](https://github.com/tevelee/swift-graphs/pull/99) have a separate client and review. Core reviews cover just the BFS and iterative deepening moves available without the optional traits. Either change can land first. Each active review still requires every removal, replacement and diagnostic in its group.
 
 This is a source check. It cannot cover every downstream extension or guarantee binary compatibility.

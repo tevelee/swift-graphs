@@ -18,18 +18,20 @@ func observedRoutes() {
     }
     checkNearestRoots(using: .bfs().observing(.vertexDiscovered) { discoveries.append($0) })
 
-    var starts: [Int] = []
-    func checkTable(using strategy: some ShortestPathsForAllPairsAlgorithm<Network, Int>) {
-        let table = graph.shortestPathsForAllPairs(using: strategy)
-        precondition(table.distance(from: 0, to: 2) == .finite(3))
-        precondition(table.distance(from: 2, to: 0) == .infinite)
-        precondition(table.path(from: 0, to: 2, in: graph)?.vertices == [0, 1, 2])
-    }
-    checkTable(
-        using: .johnson(weight: .value).observing { event in
-            if case .dijkstraStarted(let source) = event { starts.append(source) }
+    #if !CORE
+        var starts: [Int] = []
+        func checkTable(using strategy: some ShortestPathsForAllPairsAlgorithm<Network, Int>) {
+            let table = graph.shortestPathsForAllPairs(using: strategy)
+            precondition(table.distance(from: 0, to: 2) == .finite(3))
+            precondition(table.distance(from: 2, to: 0) == .infinite)
+            precondition(table.path(from: 0, to: 2, in: graph)?.vertices == [0, 1, 2])
         }
-    )
-    precondition(starts.sorted() == [0, 1, 2, 3])
+        checkTable(
+            using: .johnson(weight: .value).observing { event in
+                if case .dijkstraStarted(let source) = event { starts.append(source) }
+            }
+        )
+        precondition(starts.sorted() == [0, 1, 2, 3])
+    #endif
     print("Verified \(#function)")
 }

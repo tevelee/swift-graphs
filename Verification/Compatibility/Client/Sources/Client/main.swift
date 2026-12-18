@@ -1,35 +1,51 @@
 import Graphs
 
+#if CORE
+    // This conformance only exists with Pathfinding disabled. Binding its
+    // result also verifies that SwiftPM really built the Core dependency.
+    func search<G: IncidenceGraph, Cost>(
+        _ algorithm: DisabledAlgorithm<G, Cost>,
+        from source: G.VertexDescriptor,
+        in graph: G
+    ) -> EmptyCollection<G.VertexDescriptor> where G.VertexDescriptor: Hashable {
+        let visits: DisabledAlgorithm<G, Cost>.SearchSequence = algorithm.search(from: source, in: graph, observation: nil)
+        return visits
+    }
+#endif
+
 func searchFactories() {
     let graph = WeightedGraph<Int, UInt> {
         (0, 2, 8)
         (0, 1, 2)
         (1, 2, 3)
     }
-    let cheapest = graph.shortestPath(from: 0, to: 2, using: .dijkstra(weight: .value))
-    precondition(cheapest?.vertices == [0, 1, 2])
-    let row = graph.shortestDistances(from: 0, using: .dijkstra(weight: .value))
-    precondition(row[2] == 5)
     let visited = graph.search(from: 0, using: .bfs()).map(\.currentVertex)
     precondition(visited == [0, 2, 1])
-    precondition(graph.shortestDistance(from: 0, to: 2, using: .aStar(weight: .value, heuristic: .uniform(0))) == 5)
+    #if !CORE
+        let cheapest = graph.shortestPath(from: 0, to: 2, using: .dijkstra(weight: .value))
+        precondition(cheapest?.vertices == [0, 1, 2])
+        let row = graph.shortestDistances(from: 0, using: .dijkstra(weight: .value))
+        precondition(row[2] == 5)
+        precondition(graph.shortestDistance(from: 0, to: 2, using: .aStar(weight: .value, heuristic: .uniform(0))) == 5)
+    #endif
     print("Verified \(#function)")
 }
 
 func dagAndDeepeningFactories() {
-    let graph = WeightedGraph<Int, Int> {
-        (0, 1, -2)
-        (1, 2, 1)
-        (0, 2, 3)
-    }
-    let dag = graph.acyclicView()!
-    let shortest = dag.shortestPath(from: 0, to: 2, using: .dag(weight: .value))
-    let longest = dag.longestPath(from: 0, to: 2, using: .dag(weight: .value))
-    let distances = dag.shortestDistances(from: 0, using: .dag(weight: .value))
-    precondition(shortest?.vertices == [0, 1, 2])
-    precondition(longest?.vertices == [0, 2])
-    precondition(distances == [0: 0, 1: -2, 2: -1])
-
+    #if !CORE
+        let graph = WeightedGraph<Int, Int> {
+            (0, 1, -2)
+            (1, 2, 1)
+            (0, 2, 3)
+        }
+        let dag = graph.acyclicView()!
+        let shortest = dag.shortestPath(from: 0, to: 2, using: .dag(weight: .value))
+        let longest = dag.longestPath(from: 0, to: 2, using: .dag(weight: .value))
+        let distances = dag.shortestDistances(from: 0, using: .dag(weight: .value))
+        precondition(shortest?.vertices == [0, 1, 2])
+        precondition(longest?.vertices == [0, 2])
+        precondition(distances == [0: 0, 1: -2, 2: -1])
+    #endif
     let chain = InlineGraph(edges: [(0, 1), (1, 2)])
     let visits = chain.search(from: 0, using: .iterativelyDeepeningDFS(maxDepth: 1))
     let traversal = chain.traverse(from: 0, using: .iterativelyDeepeningDFS())
@@ -45,24 +61,27 @@ func goalFactories() {
         (1, 2, 1)
     }
     let hops = graph.shortestPath(from: 0, until: { $0 == 2 }, using: .bfs())
-    let cheapest = graph.shortestPath(from: 0, until: { $0 == 2 }, using: .dijkstra(weight: .value))
     let ties = graph.allShortestPaths(from: 0, until: { $0 == 2 }, using: .bfs().recordingAllPredecessors())
-    precondition(hops?.vertices == [0, 2] && cheapest?.vertices == [0, 1, 2])
+    precondition(hops?.vertices == [0, 2])
     precondition(ties.map(\.vertices) == [[0, 2]])
-    let informed = graph.shortestPath(
-        from: 0,
-        until: { $0 == 2 },
-        using: .aStar(weight: .value, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
-    )
-    let uniform = graph.shortestPath(from: 0, until: { $0 == 2 }, using: .uniformCostSearch(weight: .value))
-    let alternatives = graph.allShortestPaths(from: 0, until: { $0 == 2 }, using: .backtrackingDijkstra(weight: .value))
-    precondition(informed?.vertices == cheapest?.vertices && uniform?.vertices == cheapest?.vertices)
-    precondition(alternatives.map(\.vertices) == [[0, 1, 2]])
+    #if !CORE
+        let cheapest = graph.shortestPath(from: 0, until: { $0 == 2 }, using: .dijkstra(weight: .value))
+        precondition(cheapest?.vertices == [0, 1, 2])
+        let informed = graph.shortestPath(
+            from: 0,
+            until: { $0 == 2 },
+            using: .aStar(weight: .value, heuristic: .uniform(UInt(0)), calculateTotalCost: +)
+        )
+        let uniform = graph.shortestPath(from: 0, until: { $0 == 2 }, using: .uniformCostSearch(weight: .value))
+        let alternatives = graph.allShortestPaths(from: 0, until: { $0 == 2 }, using: .backtrackingDijkstra(weight: .value))
+        precondition(informed?.vertices == cheapest?.vertices && uniform?.vertices == cheapest?.vertices)
+        precondition(alternatives.map(\.vertices) == [[0, 1, 2]])
 
-    let binary = WeightedGraph<Int, Int> { (0, 1, 1) }
-    let dial = binary.shortestPath(from: 0, until: { $0 == 1 }, using: .dial(maximumEdgeWeight: 1, weight: .value))
-    let deque = binary.allShortestPaths(from: 0, until: { $0 == 1 }, using: .zeroOneBFS(weight: .value).recordingAllPredecessors())
-    precondition(dial?.vertices == [0, 1] && deque.map(\.vertices) == [[0, 1]])
+        let binary = WeightedGraph<Int, Int> { (0, 1, 1) }
+        let dial = binary.shortestPath(from: 0, until: { $0 == 1 }, using: .dial(maximumEdgeWeight: 1, weight: .value))
+        let deque = binary.allShortestPaths(from: 0, until: { $0 == 1 }, using: .zeroOneBFS(weight: .value).recordingAllPredecessors())
+        precondition(dial?.vertices == [0, 1] && deque.map(\.vertices) == [[0, 1]])
+    #endif
     print("Verified \(#function)")
 }
 
@@ -125,7 +144,9 @@ func derivedProperties() {
     graph.addEdge(from: a, to: b)
     read(graph.rootedForest()!)
     read(graph.rooted(at: a)!)
-    read(graph.acyclicView()!)
+    #if !CORE
+        read(graph.acyclicView()!)
+    #endif
     read(graph.undirected().tree()!)
     #if FULL
         read(graph.minimumSpanningForest(weight: .uniform(1)))
@@ -164,6 +185,8 @@ derivedProperties()
 
     tourFactories()
     print("Full client passed")
+#elseif CORE
+    print("Core client passed")
 #else
     print("Default client passed")
 #endif

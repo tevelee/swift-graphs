@@ -150,6 +150,12 @@ import Graphs
 let graph = InlineGraph(edges: [(0, 1), (2, 1)])
 ' '
 _ = graph.search(fromAnyOf: [0, 2], using: .bfs())
+func search<G: IncidenceGraph, Cost>(
+    _ algorithm: DisabledAlgorithm<G, Cost>, from source: G.VertexDescriptor, in graph: G
+) -> EmptyCollection<G.VertexDescriptor> where G.VertexDescriptor: Hashable {
+    let visits: DisabledAlgorithm<G, Cost>.SearchSequence = algorithm.search(from: source, in: graph, observation: nil)
+    return visits
+}
 ' \
         '_ = graph.shortestPath(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \
         '_ = graph.shortestDistance(from: 0, using: .dijkstra(weight: .unit).until { $0 == 1 })' \

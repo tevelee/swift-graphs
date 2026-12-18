@@ -41,7 +41,7 @@ jobs:
       fail-fast: false
       matrix:
         swift: ["6.2", "6.3"]
-        traits: [default, full]
+        traits: [core, default, full]
         # The older manifests expose all algorithms without SwiftPM traits.
         include:
           - { swift: "5.9", traits: full }
@@ -92,7 +92,7 @@ jobs:
           pattern: compatibility-clients-${{ needs.published.outputs.revision }}-*
           merge-multiple: true
           path: ${{ runner.temp }}/client-results
-      - name: Compare default and full APIs
+      - name: Compare Core, default and Full APIs
         env:
           RELEASE: ${{ needs.published.outputs.tag }}
         run: |
