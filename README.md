@@ -319,6 +319,8 @@ print(twoWay.isConnected())  // true
 
 Every city can reach Denver, including Denver itself. A route follows the arrows, while `isConnected()` ignores direction. Use `reversed()` to trace incoming roads or `undirected()` to travel either way along one stored link. See [the one-way street example](Snippets/OneWayStreet.swift).
 
+[Compare parallel roads](Snippets/ParallelRoads.swift) with `swift run ParallelRoads` to see when two roads share a property key and when each can have its own toll.
+
 A shortest path can answer three more questions. [Select its stops, its exact edges, or a spanning subgraph](Snippets/RouteSubgraphs.swift) with `swift run RouteSubgraphs`. [Bound an implicit graph and inspect the cut](Snippets/FiniteSelection.swift) with `swift run FiniteSelection`. The [subgraph guide](Sources/Graphs/Graphs.docc/Concepts/Subgraphs.md) explains edge identity, ordering and costs.
 
 ### Revisit a room after collecting a key

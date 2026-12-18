@@ -379,12 +379,11 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     /// Without a vertex list or edge list there is no way to verify symmetry.
     public var exposesBothIncidences: Bool {
         if let pairs = pairCounts() { return pairs.symmetric }
-        var unpaired: Set<EdgeIdentity> = []
+        var pairs = IncidencePairs<EdgeDescriptor, EdgeIdentity>()
         let listed = visitIncidences { edge in
-            let identity = edgeIdentity(of: edge)
-            if unpaired.remove(identity) == nil { unpaired.insert(identity) }
+            pairs.insert(edge, identity: edgeIdentity(of: edge))
         }
-        return listed && unpaired.isEmpty
+        return listed && pairs.complete
     }
 
     /// Visit both ends even if the edge list only gives us one representative.
@@ -435,7 +434,11 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
         var indexed: Lookup?
         if paired, let view = self as? any IndexedOppositeIncidences { indexed = lookup(view) }
         for edge in edges {
-            if paired, let destination = base.destination(of: edge) {
+            // Each representative stands for one occurrence. Looking up an
+            // entire row by identity would replay equal parallel links.
+            if paired, let oriented = edge as? any OrientedIncidence, let opposite = oriented.opposite as? EdgeDescriptor {
+                if visibleEndpoints(of: opposite) != nil { visit(opposite) }
+            } else if paired, let destination = base.destination(of: edge) {
                 let identity = edgeIdentity(of: edge)
                 let others = indexed?(destination, identity) ?? base.outgoingEdges(of: destination).filter { edgeIdentity(of: $0) == identity }
                 for other in others where visibleEndpoints(of: other) != nil { visit(other) }
@@ -458,9 +461,9 @@ extension FilteredGraphView: FilteredIncidences where Base: UndirectedIncidenceG
         let symmetric = exposesBothIncidences
         if symmetric == base.exposesBothIncidences { return nil }
         var edges: [EdgeDescriptor] = []
-        var seen: Set<EdgeIdentity> = []
+        var pairs = IncidencePairs<EdgeDescriptor, EdgeIdentity>()
         _ = visitIncidences { edge in
-            if !symmetric || seen.insert(edgeIdentity(of: edge)).inserted { edges.append(edge) }
+            if !symmetric || pairs.insert(edge, identity: edgeIdentity(of: edge)) { edges.append(edge) }
         }
         return edges
     }
