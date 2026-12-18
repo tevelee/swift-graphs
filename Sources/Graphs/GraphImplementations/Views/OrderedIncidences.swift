@@ -92,6 +92,6 @@ extension OrderedIncidences: PairedIncidenceSource where Base: PairedIncidenceSo
             sorted[vertex] = values
             return values
         }
-        return .init(outgoing: { row($0).lazy.map(\.self) }, incoming: rows.incoming)
+        return .init(outgoing: { row($0).lazy.map(unchangedIncidence) }, incoming: rows.incoming)
     }
 }

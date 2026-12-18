@@ -19,8 +19,8 @@
             } else {
                 let graph = base.memoized()
                 rows = .init(
-                    outgoing: { graph.outgoingEdges(of: $0).lazy.map(\.self) },
-                    incoming: { graph.incomingEdges(of: $0).lazy.map(\.self) }
+                    outgoing: { graph.outgoingEdges(of: $0).lazy.map(unchangedIncidence) },
+                    incoming: { graph.incomingEdges(of: $0).lazy.map(unchangedIncidence) }
                 )
             }
         }
