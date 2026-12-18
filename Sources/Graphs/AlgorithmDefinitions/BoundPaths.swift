@@ -14,21 +14,35 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
         paths.path(to: vertex, in: graph)
     }
 
+    private var predecessorRoot: Base.VertexDescriptor? {
+        guard isComplete, !paths.hasNegativeCycle, let root = paths.source,
+            paths.predecessors[root, default: nil] == nil
+        else { return nil }
+        return root
+    }
+
+    private func predecessor(of vertex: Base.VertexDescriptor) -> (parent: Base.VertexDescriptor, edge: Base.EdgeDescriptor)? {
+        guard let edge = paths.predecessors[vertex, default: nil], graph.destination(of: edge) == vertex,
+            let parent = graph.source(of: edge)
+        else { return nil }
+        return (parent, edge)
+    }
+
     /// Builds the reachable predecessor tree. Each vertex stores its distance and each edge stores its original descriptor.
     /// Returns nil for an incomplete or unrooted result, a negative cycle or an invalid predecessor chain.
     public func makePredecessorGraph() -> KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>? where Base: VertexListGraph {
-        guard isComplete, let source = paths.source, !paths.hasNegativeCycle else { return nil }
+        guard let source = predecessorRoot else { return nil }
         var result = KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>()
         for vertex in graph.vertices() {
             if case .finite(let weight) = paths.distances[vertex] { result[vertex] = weight }
         }
-        guard result.contains(vertex: source) else { return nil }
+        guard !graph.hasRunOut, result.contains(vertex: source) else { return nil }
         for vertex in result.vertices() where vertex != source {
-            guard let edge = paths.predecessors[vertex, default: nil], graph.destination(of: edge) == vertex,
-                let parent = graph.source(of: edge), result.addEdge(from: parent, to: vertex, value: edge) != nil
+            guard !graph.hasRunOut, let (parent, edge) = predecessor(of: vertex),
+                result.addEdge(from: parent, to: vertex, value: edge) != nil
             else { return nil }
         }
-        guard result.reachableVertices(from: source).count == result.vertexCount else { return nil }
+        guard !graph.hasRunOut, result.reachableVertices(from: source).count == result.vertexCount, !graph.hasRunOut else { return nil }
         return result
     }
 }
@@ -58,9 +72,7 @@ extension BoundPaths where Base: VertexListGraph, Base.EdgeDescriptor: Equatable
     /// - Complexity: O(V) expected time and O(R) space for R reachable vertices,
     ///   assuming constant-time endpoint and distance lookups.
     public func tree() -> IndexedRootedTree<Base>? {
-        guard isComplete, !paths.hasNegativeCycle, let root = paths.source,
-            paths.predecessors[root, default: nil] == nil
-        else { return nil }
+        guard let root = predecessorRoot else { return nil }
         var rows = TreeRows<Base.VertexDescriptor, Base.EdgeDescriptor>()
         var found = false
         for vertex in graph.vertices() {
@@ -70,9 +82,7 @@ extension BoundPaths where Base: VertexListGraph, Base.EdgeDescriptor: Equatable
                 found = true
                 continue
             }
-            guard let edge = paths.predecessors[vertex, default: nil], graph.destination(of: edge) == vertex,
-                let parent = graph.source(of: edge)
-            else { return nil }
+            guard let (parent, edge) = predecessor(of: vertex) else { return nil }
             rows.append(from: parent, to: vertex, via: edge)
         }
         guard found else { return nil }
