@@ -139,15 +139,22 @@
             }
         }
 
-        private struct Ready: Comparable {
-            let vertex: Vertex
-            let position: Int
-            let cancellation: GraphCancellation
-            let precedes: (Vertex, Vertex) -> Bool
+        @usableFromInline struct Ready: Comparable {
+            @usableFromInline let vertex: Vertex
+            @usableFromInline let position: Int
+            @usableFromInline let cancellation: GraphCancellation
+            @usableFromInline let precedes: (Vertex, Vertex) -> Bool
 
-            static func == (lhs: Self, rhs: Self) -> Bool { lhs.position == rhs.position }
+            @inlinable init(vertex: Vertex, position: Int, cancellation: GraphCancellation, precedes: @escaping (Vertex, Vertex) -> Bool) {
+                self.vertex = vertex
+                self.position = position
+                self.cancellation = cancellation
+                self.precedes = precedes
+            }
 
-            static func < (lhs: Self, rhs: Self) -> Bool {
+            @inlinable static func == (lhs: Self, rhs: Self) -> Bool { lhs.position == rhs.position }
+
+            @inlinable static func < (lhs: Self, rhs: Self) -> Bool {
                 if !lhs.cancellation.hasRunOut, lhs.precedes(lhs.vertex, rhs.vertex) { return true }
                 if !lhs.cancellation.hasRunOut, lhs.precedes(rhs.vertex, lhs.vertex) { return false }
                 return lhs.position < rhs.position
@@ -219,7 +226,7 @@
                 }
             }
 
-            @usableFromInline
+            @inlinable
             mutating func prioritized(by precedes: @escaping (Vertex, Vertex) -> Bool) -> TopologicalSortResult<Vertex> {
                 var levels = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
                 let cancellation = self.cancellation
