@@ -293,3 +293,52 @@ extension IncidenceCancellationTests {
         }.value
     }
 }
+
+extension IncidenceCancellationTests {
+    enum ExpansionInput: CaseIterable, Sendable {
+        case filtered, expanded
+    }
+
+    @Test(arguments: ExpansionInput.allCases, [false, true])
+    func composedExpansionStopsAtEitherLayer(_ input: ExpansionInput, cancelInside: Bool) async {
+        await Task {
+            let graph = Probe()
+            graph.cancelAt = .max
+            var outerCalls: [Int] = []
+            var steps: [Int] = []
+            func interrupt(_ vertex: Int, inside: Bool) {
+                if vertex == 3 && inside == cancelInside { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+            func consume<G: IncidenceGraph>(_ base: G, from vertex: G.VertexDescriptor, target: @escaping (G.EdgeDescriptor) -> Int) {
+                let expanded = base.expanded(initialState: 0) { _, edge in
+                    let next = target(edge)
+                    outerCalls.append(next)
+                    interrupt(next, inside: false)
+                    return next
+                }
+                steps = expanded.outgoingEdges(of: expanded.start(at: vertex)).map(\.destination.state)
+            }
+
+            let result: Void? = try? graph.withTaskCancellation { view in
+                switch input {
+                    case .filtered:
+                        let filtered = view.filterVertices { vertex in
+                            interrupt(vertex, inside: true)
+                            return true
+                        }
+                        consume(filtered, from: 0) { $0.destination }
+                    case .expanded:
+                        let inner = view.expanded(initialState: 0) { state, edge in
+                            interrupt(edge.destination, inside: true)
+                            return state + 1
+                        }
+                        consume(inner, from: inner.start(at: 0)) { $0.edge.destination }
+                }
+            }
+            #expect(result == nil)
+            #expect(outerCalls == (cancelInside ? [1, 2] : [1, 2, 3]))
+            #expect(steps == [1, 2])
+            #expect(graph.rows == [0])
+        }.value
+    }
+}
