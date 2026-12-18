@@ -111,3 +111,45 @@
         }
     }
 #endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    extension OrderedCommunityTests {
+        @Test(arguments: [0, 4])
+        func orderedQueriesRespectCacheCapacityAndInvalidation(capacity: Int) {
+            let input = Input([(0, 1)])
+            input.repeatable = true
+            let graph = input.undirected().memoized(capacity: capacity)
+            _ = graph.orderVertices(using: .largestDegreeFirst())
+            let reads = input.rows.count
+            #expect(graph.outgoingEdges(of: 0).count == 1)
+            #expect(input.rows.count == reads + (capacity == 0 ? 1 : 0))
+            graph.invalidate()
+            #expect(graph.outgoingEdges(of: 0).count == 1)
+            #expect(input.rows.count == reads + (capacity == 0 ? 2 : 1))
+        }
+
+        @Test func orderedQueriesWarmTheOriginalMemoizedGraph() {
+            let input = Input([(0, 1), (1, 2), (2, 0), (1, 1)])
+            input.repeatListing = true
+            let graph = input.undirected().memoized()
+            let copy = graph
+            for _ in 0 ..< 2 {
+                let coloring = graph.colorGraph(using: .greedy().ordered(using: .largestDegreeFirst()))
+                #expect(!coloring.isProper)
+                #expect(coloring.colorCount == 3)
+                var weights: [Int] = []
+                _ = copy.detectCommunities(
+                    using: .louvain().ordered(using: .smallestLastVertex()).weighted(
+                        by: .init { edge, _ in
+                            weights.append(edge.base)
+                            return 1
+                        }
+                    )
+                )
+                #expect(weights.sorted() == [0, 0, 1, 1, 2, 2, 3, 3])
+            }
+            #expect(input.rows.sorted() == [0, 1, 2, 3])
+            #expect(input.incomingRows.sorted() == [0, 1, 2, 3])
+        }
+    }
+#endif

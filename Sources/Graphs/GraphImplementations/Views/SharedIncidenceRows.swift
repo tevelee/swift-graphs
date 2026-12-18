@@ -58,18 +58,41 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
         // Snapshot hits so eviction cannot invalidate a retained row.
         let outgoing = cache.outgoing
         let incoming = cache.incoming
+        let revision = cache.revision
+
+        func read(_ vertex: VertexDescriptor, incoming isIncoming: Bool) -> LazyMapSequence<[EdgeDescriptor], EdgeDescriptor> {
+            guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
+            if cache.revision == revision, let hit = isIncoming ? cache.incoming[vertex] : cache.outgoing[vertex] {
+                cache.touch(vertex)
+                return hit.lazy.map(unchangedIncidence)
+            }
+
+            // Keep each orientation in the caller's cache as well as the temporary
+            // capture. A filtered pair may have different visible edges on each side.
+            let other = isIncoming ? outgoing[vertex] : incoming[vertex]
+            let values: [EdgeDescriptor]
+            if let retained = isIncoming ? incoming[vertex] : outgoing[vertex] {
+                values = retained
+            } else if let other, let opposite = rows.opposite {
+                values = other.map(opposite)
+            } else {
+                values = Array(isIncoming ? rows.incoming(vertex) : rows.outgoing(vertex))
+            }
+            guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
+            if cache.revision == revision && cache.capacity != 0 {
+                cache.touch(vertex)
+                if isIncoming {
+                    cache.incoming[vertex] = values
+                } else {
+                    cache.outgoing[vertex] = values
+                }
+            }
+            return values.lazy.map(unchangedIncidence)
+        }
         return .init(
             opposite: rows.opposite,
-            outgoing: { vertex in
-                if let hit = outgoing[vertex] { return hit.lazy.map(unchangedIncidence) }
-                if let hit = incoming[vertex], let opposite = rows.opposite { return hit.lazy.map(opposite) }
-                return rows.outgoing(vertex)
-            },
-            incoming: { vertex in
-                if let hit = incoming[vertex] { return hit.lazy.map(unchangedIncidence) }
-                if let hit = outgoing[vertex], let opposite = rows.opposite { return hit.lazy.map(opposite) }
-                return rows.incoming(vertex)
-            }
+            outgoing: { read($0, incoming: false) },
+            incoming: { read($0, incoming: true) }
         )
     }
 }
