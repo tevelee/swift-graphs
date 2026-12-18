@@ -117,7 +117,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP, Eulerian cycle eligibility |
-| `MST.swift`             | Minimum spanning tree               | Kruskal, Prim, Borůvka                  |
+| `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
 | `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
@@ -138,6 +138,25 @@ single-digit minutes.
   planner. Dijkstra computes both distances from scratch.
 - Pareto paths use 32 or 128 branches with opposing costs. Compare requesting
   the first route with collecting all nondominated routes at each width.
+
+### Spanning trees and forests
+
+Kruskal, Prim and Borůvka each run three queries. The seed-42 fixture has
+5,000 vertices in 87 components, including 82 isolates. Its 9,999 undirected
+links are stored in both directions. Keep the query and graph shape together
+when comparing numbers across versions.
+
+| Case | Expected result |
+| --- | --- |
+| `MST/<strategy>/undirected-5k-d8` | A whole-graph tree query returns `nil` on this disconnected input. |
+| `MSF/<strategy>/undirected-5k-d8` | A forest retains all 5,000 vertices and selects 4,913 links. |
+| `MST/<strategy>/bridged-5k` | A connected input produces a tree with 4,999 links. |
+
+Sorting the original links by weight and joining previously separate components
+gives a forest weight of 141,186.34276481258. The connected fixture adds a
+chain through every vertex. Its links cost 101 each, above every original
+weight. A minimum spanning tree therefore adds exactly 86 such links to a
+minimum forest. Fixture construction and result checks run outside the timer.
 
 ### Storage controls
 
