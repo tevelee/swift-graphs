@@ -3,6 +3,28 @@
     import Testing
 
     struct WeightedMoveTests {
+        @Test(arguments: [Double(1).nextDown, 1, Double(1).nextUp], [false, true])
+        func proportionalRowsRespectTheResolutionBoundary(resolution: Double, transposed: Bool) {
+            var graph = KeyedGraph<Int, Int, Double>(vertices: 0 ..< 2, key: { $0 })
+            for i in 0 ..< 2 {
+                for j in 0 ..< 2 {
+                    let weight = i == 0 ? 134_217_729.0 : 1.0
+                    graph.addEdge(from: transposed ? j : i, to: transposed ? i : j, value: weight)
+                }
+            }
+
+            var moved: [Int] = []
+            let result = graph.detectCommunities(
+                using: .louvain(resolution: resolution).weighted(by: .value).observing { event in
+                    if case .vertexMoved(let vertex, _) = event { moved.append(vertex) }
+                }
+            )
+            // Each edge equals its expected weight. Joining gains exactly (1 - resolution) / 2.
+            #expect(moved == (resolution < 1 ? [0] : []))
+            #expect(result.communities == (resolution < 1 ? [[0, 1]] : [[0], [1]]))
+            if resolution == 1 { #expect(result.modularity == 0) }
+        }
+
         @Test(arguments: [Double.leastNonzeroMagnitude, 1, Double.greatestFiniteMagnitude.binade / 2])
         func equalModularityDoesNotMoveAVertexBackAndForth(unit: Double) {
             var graph = AdjacencyList()
