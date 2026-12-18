@@ -1,0 +1,37 @@
+{
+  "failure": "repeated quotient vertex scan",
+  "input": {
+    "count": 0,
+    "edges": [],
+    "order": [],
+    "parameter": 0
+  },
+  "operation": "condensation/kosaraju",
+  "output": {
+    "direct": {
+      "forward": [],
+      "incoming": [],
+      "keys": [],
+      "links": [],
+      "listings": 2,
+      "members": [],
+      "outgoing": [],
+      "reverse": []
+    },
+    "groups": [],
+    "initializations": 0,
+    "reduced": {
+      "forward": [],
+      "incoming": [],
+      "keys": [],
+      "links": [],
+      "listings": 1,
+      "members": [],
+      "outgoing": [],
+      "reverse": []
+    },
+    "visits": []
+  },
+  "seed": 731,
+  "version": 1
+}

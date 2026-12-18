@@ -22,13 +22,16 @@ private let corpus = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 
 @Test func historicalIncorrectOutputsStillFailIndependentChecks() throws {
     let registry = try ScenarioRegistry(graphScenarios())
-    var rejected: Set<String> = []
+    var rejected: [String: Set<String>] = [:]
     for path in try FileManager.default.contentsOfDirectory(at: corpus, includingPropertiesForKeys: nil) {
         let record = try JSONDecoder().decode(Record.self, from: Data(contentsOf: path))
         guard let output = record.output else { continue }
         let scenario = try #require(registry[record.operation])
         let issue = try #require(try scenario.violation(record.input, output))
-        rejected.insert(record.operation)
+        rejected[record.operation, default: []].insert(issue.rule)
+        if record.operation.hasPrefix("condensation/") {
+            #expect(issue.rule == record.failure)
+        }
         if record.operation == "path/hierarchy" {
             #expect(issue.pair != nil)
             #expect(issue.expected != issue.actual)
@@ -40,7 +43,11 @@ private let corpus = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         "path/savedBellmanFord", "path/savedSPFA",
         "components/dfsDirected", "properties/bipartiteBFSDirected", "properties/bipartiteDFSDirected",
     ]
-    #expect(historicalStrategies.isSubset(of: rejected))
+    #expect(historicalStrategies.isSubset(of: rejected.keys))
+    for id in ["condensation/default", "condensation/tarjan", "condensation/kosaraju"] {
+        let required: Set<String> = ["repeated quotient vertex scan", "wrong quotient crossing edges"]
+        #expect(required.isSubset(of: rejected[id] ?? []))
+    }
 }
 
 private func graph(_ count: Int, _ arcs: [(Int, Int, Int)], source: Int? = nil, target: Int? = nil) -> Input {
