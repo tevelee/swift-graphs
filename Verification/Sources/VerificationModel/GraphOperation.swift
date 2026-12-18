@@ -52,7 +52,7 @@ package struct GraphInputProfile: Sendable {
 
 /// Shared registration for a graph algorithm's probe, reference checks and input profile.
 package struct GraphOperation: Sendable {
-    package enum Lane: Sendable { case paths, search, networks, analysis, relations }
+    package enum Lane: Sendable { case paths, search, networks, quotients, analysis, relations }
     package let family: String
     package let strategy: String
     package let lane: Lane
@@ -98,6 +98,7 @@ package struct GraphOperation: Sendable {
         group("color", .analysis, ["greedy", "dsatur", "welshPowell"]),
         group("communities", .analysis, ["louvain"]),
         group("components", .networks, ["dfs", "dfsDirected", "unionFind", "weakLabels", "tarjan", "kosaraju"]),
+        group("condensation", .quotients, ["default", "tarjan", "kosaraju"]),
         group("cut", .networks, ["stoerWagner"], weights: .nonnegative),
         group("distance", .paths, ["hops"], query: .singleSource),
         group("distance", .paths, ["weighted"], query: .singleSource, weights: .nonnegative),
@@ -137,6 +138,7 @@ package struct GraphOperation: Sendable {
         group("planarity", .analysis, ["embedding"], layout: .mixedDensity),
         group("properties", .networks, ["bipartite", "bipartiteBFSDirected", "bipartiteDFSDirected", "connected", "cyclic", "tree"]),
         group("relations", .relations, PathRelation.allCases.map(\.rawValue), query: .endpoints, weights: .nonnegative),
+        group("quotient", .quotients, ["partition"]),
         group("search", .search, ["bfs", "dfs"], query: .singleSource),
         group("search", .search, ["depthLimited"], query: .singleSource, parameter: .maxDepth),
         group("search", .search, ["bfsFiltered", "dfsFiltered"], query: .singleSource, parameter: .maxEdgeWeight),

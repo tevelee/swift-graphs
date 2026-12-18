@@ -113,6 +113,14 @@ PYTHON=Verification/.venv/bin/python Verification/run --runner atlas --index 42
 
 This optional local comparison requires Python 3.11 or newer. CI runs it alongside the Swift verifier, skipping manual runs with a scenario or case filter. A mismatch prints the atlas index, operation, expected and actual output and the exact JSON request. Pass that JSON on standard input to `Verification/.build/debug/GraphProbe OPERATION` or rerun the index with `--probe PATH` to check a different worker. The Swift reducer and its corpus apply to native scenarios only.
 
+### Condensations and quotients
+
+Run `Verification/verify --only condensation --only quotient --examples 1500 --seed 731 --candidates 8` to check the default condensation, explicit Tarjan and Kosaraju strategies, and a caller-supplied partition. The probe lists vertices by their input rank. It supplies each vertex list and each incidence row only once. The direct operation and a reduction using the saved groups get separate copies of that input.
+
+Mutual reachability determines the strong components. The verifier then uses the chosen strategy’s group indices to check the keys and members. The partition scenario instead assigns ranks modulo two to four groups, leaving the last group empty and the corresponding vertices unassigned. Quotients can have cycles.
+
+The verifier sorts input edges by source rank and original position. It checks which edges cross groups, their order within each group pair, and the incoming and outgoing rows. The reduction must initialize one value per ordered pair and visit each crossing edge once in incidence order. Repeated links keep distinct input IDs.
+
 ### Stateful and bounded checks
 
 - `edits` builds histories of 5–24 enabled operations on five reusable vertex labels. The same simple directed graph model applies to the adjacency list, matrix, CSR and COO backends. Each step checks the live edges, vertices, degrees, minimum hops from the lowest live label and the lifetime of graph-owned properties. A failure reports the first affected step and compares the same trace across backends. Reduction drops operations and dependent uses while preserving the failed rule. [State model](Sources/GraphVerification/EditTrace.swift)

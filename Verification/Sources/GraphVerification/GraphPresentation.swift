@@ -38,6 +38,7 @@ private func peerOperations(_ operation: GraphOperation, _ pair: [Int]?) -> [Str
     let groups = [
         ["color/greedy", "color/dsatur", "color/welshPowell"], ["components/dfs", "components/unionFind", "components/weakLabels", "components/dfsDirected"],
         ["properties/bipartite", "properties/bipartiteBFSDirected", "properties/bipartiteDFSDirected"],
+        ["condensation/default", "condensation/tarjan", "condensation/kosaraju"],
         ["components/kosaraju", "components/tarjan"], ["topology/dfs", "topology/kahn"], ["forest/prim", "forest/kruskal", "forest/boruvka"],
         ["flow/dinic", "flow/edmondsKarp", "flow/fordFulkerson"], ["orbit/firstVisit", "orbit/floyd"],
         ["isomorphism/vf2", "isomorphism/weisfeilerLehman", "isomorphism/enhanced"],
