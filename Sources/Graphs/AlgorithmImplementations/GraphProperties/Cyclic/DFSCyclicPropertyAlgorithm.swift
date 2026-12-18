@@ -17,10 +17,19 @@ public struct DFSCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
+        isCyclic(in: graph, roots: graph.vertices(), observation: observation)
+    }
+
+    @inlinable
+    func isCyclic(
+        in graph: Graph,
+        roots: some Sequence<Graph.VertexDescriptor>,
+        observation: AlgorithmObservation<Event>?
+    ) -> Bool {
         var hasCycle = false
         let tracking = graph.observingCycleEdges(observation) { _ in hasCycle = true }
         var forest = DepthFirstSearch<Graph>.Forest(graph: graph, observation: tracking)
-        for root in graph.vertices() {
+        for root in roots {
             if forest.startTree(at: root) {
                 while forest.advance(allowing: { _, _, _ in true }) != nil {}
             }
