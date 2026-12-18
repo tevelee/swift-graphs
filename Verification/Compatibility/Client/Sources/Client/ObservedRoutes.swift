@@ -31,4 +31,5 @@ func observedRoutes() {
         }
     )
     precondition(starts.sorted() == [0, 1, 2, 3])
+    print("Verified \(#function)")
 }

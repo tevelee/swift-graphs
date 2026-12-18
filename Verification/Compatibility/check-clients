@@ -9,6 +9,8 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export CLIENT_TRAITS=$3
+results=${CLIENT_RESULTS:-"$work"}
+mkdir -p "$results"
 run_client() {
     local root="$work/$1"
     echo "Testing $1 ($CLIENT_TRAITS) against $2"
@@ -17,7 +19,7 @@ run_client() {
     mkdir "$root/Client"
     cp "$here"/Client/Package*.swift "$root/Client/"
     cp -R "$here/Client/Sources" "$root/Client/"
-    swift run --package-path "$root/Client" Client
+    swift run --package-path "$root/Client" Client | tee "$results/$CLIENT_TRAITS-$1.log"
 }
 run_client release "$1"
 run_client candidate "$2"

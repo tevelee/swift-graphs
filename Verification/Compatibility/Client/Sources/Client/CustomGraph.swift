@@ -55,6 +55,7 @@ func customGraph() {
     precondition(complete && reached == ["B"])
     precondition([costs["A"], costs["B"], costs["C"]] == [0, 1, nil])
     precondition(graph.shortestPath(from: "A", to: "C", using: .bfs())?.vertices == ["A", "B", "C"])
+    print("Verified \(#function)")
 }
 
 // Supply only the two position queries required by the original protocol.
@@ -86,4 +87,5 @@ func customBinaryGraph() throws {
         view.traverse(from: 0, using: .dfs(order: .inorder)).vertices
     }
     precondition(order == [0, 2, 1])
+    print("Verified \(#function)")
 }

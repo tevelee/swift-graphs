@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from release import COMPATIBILITY, check, reviews_for
+from release import COMPATIBILITY, check, completed_clients, reviews_for
 
 
 class ReleaseTests(unittest.TestCase):
@@ -15,6 +15,11 @@ class ReleaseTests(unittest.TestCase):
 
     def problems(self, edits, warnings, trait="full"):
         return check(trait, edits, warnings, [self.group], {"paths"})
+
+    def test_review_must_name_real_configurations(self):
+        for traits in ([], ["full", "defaultt"], "default"):
+            with self.subTest(traits=traits), self.assertRaisesRegex(ValueError, "traits"):
+                check("default", [], [], [dict(self.group, traits=traits)], {"paths"})
 
     def test_move_requires_exact_replacement_and_trait(self):
         edits = [self.edit, self.replacement]
@@ -55,6 +60,35 @@ class ReleaseTests(unittest.TestCase):
                     self.assertTrue(edits and warnings)
                     self.assertFalse(check(trait, edits, warnings, reviews, clients))
                     self.assertTrue(check(trait, edits, warnings[1:], reviews, clients))
+
+    def test_full_only_client_is_not_required_in_default_build(self):
+        self.assertFalse(check("default", [], [], [self.group], set()))
+
+    def test_client_must_have_finished_in_both_runs_of_the_requested_trait(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for trait in ("default", "full"):
+                for side in ("release", "candidate"):
+                    (root / f"{trait}-{side}.log").write_text(
+                        f"Verified searchFactories()\nVerified {side}Only()\n"
+                        + ("Verified tourFactories()\n" if trait == "full" else "")
+                        + f"{trait.title()} client passed\n"
+                    )
+            self.assertEqual(completed_clients(root, "full"), {"searchFactories", "tourFactories"})
+            default = completed_clients(root, "default")
+            self.assertEqual(default, {"searchFactories"})
+            review = dict(self.group, client="tourFactories", traits=["default"])
+            with self.assertRaisesRegex(ValueError, "tourFactories"):
+                check("default", [self.edit, self.replacement], [self.warning], [review], default)
+
+    def test_client_results_must_be_complete_and_match_the_build(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "default-release.log").write_text("Verified paths()\nDefault client passed\n")
+            for marker in ("", "Full client passed\n"):
+                (root / "default-candidate.log").write_text("Verified paths()\n" + marker)
+                with self.subTest(marker=marker), self.assertRaisesRegex(ValueError, "default-candidate"):
+                    completed_clients(root, "default")
 
     def test_new_release_gets_no_old_exceptions(self):
         with TemporaryDirectory() as directory:

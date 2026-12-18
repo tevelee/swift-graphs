@@ -59,9 +59,18 @@ jobs:
           persist-credentials: false
       - run: swift --version
       - run: Verification/Compatibility/check-clients .published . ${{ matrix.traits }}
+        env:
+          CLIENT_RESULTS: client-results
+      - uses: actions/upload-artifact@v7
+        if: matrix.swift == '6.3'
+        with:
+          name: compatibility-clients-${{ needs.published.outputs.revision }}-${{ matrix.traits }}
+          path: client-results/*.log
+          if-no-files-found: error
+          retention-days: 14
 
   declarations:
-    needs: published
+    needs: [published, clients]
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -78,12 +87,19 @@ jobs:
           xcode-version: "26.4"
       - name: Test release comparison rules
         run: python3 -B -m unittest discover -s .github/api-diff -p 'test_release.py'
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: compatibility-clients-${{ needs.published.outputs.revision }}-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/client-results
       - name: Compare default and full APIs
         env:
           RELEASE: ${{ needs.published.outputs.tag }}
         run: |
           set -o pipefail
-          python3 -B .github/api-diff/release.py "$RELEASE" .published --report "$RUNNER_TEMP/changes.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -B .github/api-diff/release.py "$RELEASE" .published \
+            --client-results "$RUNNER_TEMP/client-results" \
+            --report "$RUNNER_TEMP/changes.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

@@ -2,8 +2,11 @@
 
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -20,6 +23,24 @@ def reviews_for(directory, tag):
     return json.loads(path.read_text()) if path.exists() else []
 
 
+def completed_clients(directory, trait):
+    """Count only checks that finished against both packages in this configuration."""
+    def completed(side):
+        path = directory / f"{trait}-{side}.log"
+        lines = path.read_text().splitlines()
+        if not lines or lines[-1] != f"{trait.title()} client passed":
+            raise ValueError(f"Missing successful {trait} client completion in {path.name}")
+        return {match[1] for line in lines if (match := re.fullmatch(r"Verified (\w+)\(\)", line))}
+
+    return completed("release") & completed("candidate")
+
+
+def run_clients(published, directory):
+    for trait in api_diff.TRAITS:
+        subprocess.run([COMPATIBILITY / "check-clients", published, Path.cwd(), trait],
+                       env=dict(os.environ, CLIENT_RESULTS=str(directory)), stdout=sys.stderr, check=True)
+
+
 def check(trait, edits, warnings, reviews, clients):
     """Match exact changes, including overload multiplicity and replacement declarations."""
     declarations = Counter(map(tuple, edits))
@@ -27,10 +48,15 @@ def check(trait, edits, warnings, reviews, clients):
     problems = []
     for review in reviews:
         client = review["client"]
-        if not (review["reason"].strip() and review["migration"].strip() and client in clients):
+        if not (review["reason"].strip() and review["migration"].strip() and client.strip()):
             raise ValueError(f"Missing reason, migration or client test in review for {client!r}")
-        if trait not in review["traits"]:
+        traits = review["traits"]
+        if not isinstance(traits, list) or not traits or any(name not in api_diff.TRAITS for name in traits):
+            raise ValueError(f"Unknown or missing traits for {client!r}: {traits!r}")
+        if trait not in traits:
             continue
+        if client not in clients:
+            raise ValueError(f"{trait} review requires {client!r} to finish on both release and candidate")
 
         expected = Counter(map(tuple, review["edits"]))
         messages = Counter(review["warnings"])
@@ -55,19 +81,23 @@ def main():
     parser.add_argument("tag")
     parser.add_argument("published", type=Path)
     parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--client-results", type=Path,
+                        help="Reuse the Swift 6.3 client logs from this workflow run instead of rebuilding")
     args = parser.parse_args()
     reviews = reviews_for(COMPATIBILITY, args.tag)
     if args.published.samefile(Path.cwd()):
         parser.error("Use a separate checkout of the published version")
+    with tempfile.TemporaryDirectory() as work:
+        directory = args.client_results or Path(work)
+        if args.client_results is None:
+            run_clients(args.published.resolve(), directory)
+        completed = {trait: completed_clients(directory, trait) for trait in api_diff.TRAITS}
     results = api_diff.compare(args.published.resolve(), Path.cwd())
-    source = (COMPATIBILITY / "Client/Sources/Client/main.swift").read_text()
-    clients = set(re.findall(r"^\s*func (\w+)\(\) \{", source, re.MULTILINE))
-    clients &= set(re.findall(r"^\s*(\w+)\(\)$", source, re.MULTILINE))
     report = {}
     for trait, (name, _) in api_diff.TRAITS.items():
         edits, warnings, _ = results[name]
-        problems = check(trait, edits, warnings, reviews, clients)
-        report[trait] = dict(edits=edits, warnings=warnings, problems=problems)
+        problems = check(trait, edits, warnings, reviews, completed[trait])
+        report[trait] = dict(edits=edits, warnings=warnings, problems=problems, clients=sorted(completed[trait]))
         print(f"{args.tag} {trait}: {len(edits)} edits, {len(warnings)} diagnostics, {len(problems)} problems")
         for problem in problems:
             print(f"{trait}: {problem}", file=sys.stderr)

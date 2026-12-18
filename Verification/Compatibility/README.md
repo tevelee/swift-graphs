@@ -10,11 +10,11 @@ From the repository root, with the published tag fetched, use a separate checkou
 tag=$(gh api repos/tevelee/swift-graphs/releases/latest --jq .tag_name)
 work=$(mktemp -d)
 git worktree add --detach "$work/published" "refs/tags/$tag"
-Verification/Compatibility/check-clients "$work/published" . default
-Verification/Compatibility/check-clients "$work/published" . full
 python3 -B .github/api-diff/release.py "$tag" "$work/published" --report "$work/changes.json"
 git worktree remove "$work/published"
 ```
+
+The comparison runs the default and Full clients before comparing declarations. To run just one configuration on macOS or Linux, use `Verification/Compatibility/check-clients "$work/published" . default` or replace `default` with `full` while the release checkout exists.
 
 The [client package](Client/Sources/Client) runs twice in isolated directories. Both runs use the same source, including a generic incidence graph, a search strategy, a mutable property map, contextual factory calls and checks on the returned values. It imports the public Graphs product. Swift 5.9, 5.10, 6.0 and 6.1 use the original unpartitioned API. Swift 6.2 and 6.3 each run default and Full configurations.
 
@@ -26,6 +26,8 @@ view checks that a right-only root still comes before its descendants.
 BFS and Johnson strategies through generic client functions. It checks when
 multi-source visits start, which root owns each route, and whether an
 all-pairs table preserves distances and paths alongside per-source events.
+
+Each reviewed function ends with `print("Verified \(#function)")` after its assertions. A review counts only when that function finishes on **both** packages for every configuration named in the review. A Full-only call cannot cover the default build. CI reuses the Swift 6.3 client logs from the same workflow run. The report lists the functions that completed on both sides for each configuration.
 
 The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for default and all traits. Download the `release-api-comparison` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
 

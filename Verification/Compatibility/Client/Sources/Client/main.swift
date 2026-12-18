@@ -13,6 +13,7 @@ func searchFactories() {
     let visited = graph.search(from: 0, using: .bfs()).map(\.currentVertex)
     precondition(visited == [0, 2, 1])
     precondition(graph.shortestDistance(from: 0, to: 2, using: .aStar(weight: .value, heuristic: .uniform(0))) == 5)
+    print("Verified \(#function)")
 }
 
 func dagAndDeepeningFactories() {
@@ -34,6 +35,7 @@ func dagAndDeepeningFactories() {
     let traversal = chain.traverse(from: 0, using: .iterativelyDeepeningDFS())
     precondition(visits.map(\.currentVertex) == [0, 1])
     precondition(traversal.vertices == [0, 1, 2])
+    print("Verified \(#function)")
 }
 
 func goalFactories() {
@@ -61,6 +63,7 @@ func goalFactories() {
     let dial = binary.shortestPath(from: 0, until: { $0 == 1 }, using: .dial(maximumEdgeWeight: 1, weight: .value))
     let deque = binary.allShortestPaths(from: 0, until: { $0 == 1 }, using: .zeroOneBFS(weight: .value).recordingAllPredecessors())
     precondition(dial?.vertices == [0, 1] && deque.map(\.vertices) == [[0, 1]])
+    print("Verified \(#function)")
 }
 
 func graphProperties() {
@@ -76,6 +79,7 @@ func graphProperties() {
     pair.addEdge(from: a, to: b)
     precondition(pair.satisfiesDirac(using: .standard()) == pair.satisfiesDirac())
     precondition(pair.satisfiesOre(using: .standard()) == pair.satisfiesOre())
+    print("Verified \(#function)")
 }
 
 func inducedCuts() {
@@ -101,12 +105,14 @@ func inducedCuts() {
     precondition(outgoing.map { roads[$0] } == [5, 7])
     precondition(Array(arrivals(roads.reversed(), at: 1)) == Array(outgoing))
     precondition(Array(departures(roads.reversed(), from: 1)) == Array(incoming))
+    print("Verified \(#function)")
 }
 
 func visitProperties() {
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
     let visit = graph.search(from: 0, using: .dfs()).first { $0.currentVertex == 2 }!
     precondition(visit.propertyMap[2][visit.depthProperty] == visit.depth())
+    print("Verified \(#function)")
 }
 
 func derivedProperties() {
@@ -127,6 +133,7 @@ func derivedProperties() {
         let scores = graph.centrality(using: .pageRank())
         precondition(scores.centrality(for: b) > scores.centrality(for: a))
     #endif
+    print("Verified \(#function)")
 }
 
 customGraph()
@@ -151,6 +158,7 @@ derivedProperties()
         graph.addEdge(from: c, to: a)
         precondition(graph.eulerianCycle(using: .hierholzer()) != nil)
         precondition(graph.hamiltonianPath(from: a, using: .backtracking()) != nil)
+        print("Verified \(#function)")
     }
 
     tourFactories()
