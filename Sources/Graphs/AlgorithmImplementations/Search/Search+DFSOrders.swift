@@ -51,16 +51,19 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
         observation: AlgorithmObservation<Event>?
     ) -> AnySequence<Graph.VertexDescriptor> {
         AnySequence {
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return AnyIterator<Graph.VertexDescriptor> { nil } }
             var pending = Deque<Graph.VertexDescriptor>()
             var iterator = base.orderedIterator(from: source, in: graph, order: order, emit: { pending.append($0) }, observation: observation)
             var emitted: Set<Graph.VertexDescriptor>? = base.reopeningDepth == nil ? nil : []
             return AnyIterator {
-                while true {
+                while !cancellation.hasRunOut {
                     while let vertex = pending.popFirst() {
                         if emitted?.insert(vertex).inserted ?? true { return vertex }
                     }
                     guard iterator.advance() != nil else { return nil }
                 }
+                return nil
             }
         }
     }
@@ -95,8 +98,11 @@ extension DFSSearch {
                             return nil
                         }
                         let (left, right) = positions(graph, frame.vertex)
+                        guard !graph.hasRunOut else { return nil }
                         if let left { observation?.receive(.edgeExamined(left)) }
+                        guard !graph.hasRunOut else { return nil }
                         if let right { observation?.receive(.edgeExamined(right)) }
+                        guard !graph.hasRunOut else { return nil }
                         frame.examinedEdges = (right.map { [$0] } ?? []).makeIterator()
                         if let left { return left }
                     }
