@@ -22,7 +22,15 @@ public struct StandardDiracPropertyAlgorithm<Graph: IncidenceGraph & VertexListG
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        let n = graph.vertexCount
+        check(HamiltonianInput(graph, retainingRows: false), closed: true, observation: observation)
+    }
+
+    @inlinable
+    func check(_ input: HamiltonianInput<Graph>, closed: Bool, observation: AlgorithmObservation<Event>?) -> Bool {
+        let cancellation = input.cancellation
+        guard !cancellation.hasRunOut else { return false }
+        let vertices = input.listing
+        let n = vertices.count
 
         // Dirac's theorem requires at least 3 vertices
         guard n >= 3 else {
@@ -34,18 +42,20 @@ public struct StandardDiracPropertyAlgorithm<Graph: IncidenceGraph & VertexListG
         observation?.receive(.minimumDegreeComputed(minDegree))
 
         // Check if every vertex has at least n/2 distinct successors and n/2 distinct predecessors
-        for vertex in graph.vertices() {
-            let successors = Set(graph.successors(of: vertex)).subtracting([vertex]).count
-            let predecessors = Set(graph.predecessors(of: vertex)).subtracting([vertex]).count
-            let degree = min(successors, predecessors)
+        for vertex in vertices {
+            guard !cancellation.hasRunOut else { return false }
+            let neighbors = input.neighborhood(of: vertex)
+            guard !cancellation.hasRunOut else { return false }
+            let degree = min(neighbors.successors.count, neighbors.predecessors)
             observation?.receive(.vertexDegreeChecked(vertex: vertex, degree: degree, minimum: minDegree))
 
+            guard !cancellation.hasRunOut else { return false }
             if degree < minDegree {
                 observation?.receive(.vertexDegreeTooLow(vertex: vertex, degree: degree, minimum: minDegree))
                 return false
             }
         }
 
-        return true
+        return !cancellation.hasRunOut
     }
 }

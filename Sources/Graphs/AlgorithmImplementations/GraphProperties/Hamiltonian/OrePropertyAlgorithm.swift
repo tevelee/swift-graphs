@@ -23,7 +23,15 @@ public struct StandardOrePropertyAlgorithm<Graph: IncidenceGraph & VertexListGra
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        let n = graph.vertexCount
+        check(HamiltonianInput(graph, retainingRows: false), closed: true, observation: observation)
+    }
+
+    @inlinable
+    func check(_ input: HamiltonianInput<Graph>, closed: Bool, observation: AlgorithmObservation<Event>?) -> Bool {
+        let cancellation = input.cancellation
+        guard !cancellation.hasRunOut else { return false }
+        let vertices = input.listing
+        let n = vertices.count
 
         // Ore's theorem requires at least 3 vertices
         guard n >= 3 else {
@@ -31,25 +39,30 @@ public struct StandardOrePropertyAlgorithm<Graph: IncidenceGraph & VertexListGra
             return false
         }
 
-        let vertices = Array(graph.vertices())
         observation?.receive(.vertexCountChecked(n))
 
-        let successors = vertices.map { Set(graph.successors(of: $0)).subtracting([$0]) }
-        let predecessorCounts = vertices.map { Set(graph.predecessors(of: $0)).subtracting([$0]).count }
+        var neighborhoods: [(successors: Set<Graph.VertexDescriptor>, predecessors: Int)] = []
+        for vertex in vertices {
+            guard !cancellation.hasRunOut else { return false }
+            neighborhoods.append(input.neighborhood(of: vertex))
+        }
 
         // Check both directions of every pair; each missing arc needs enough distinct neighbors
         for i in 0 ..< vertices.count {
             for j in (i + 1) ..< vertices.count {
-                let forward = successors[i].contains(vertices[j])
-                let backward = successors[j].contains(vertices[i])
+                guard !cancellation.hasRunOut else { return false }
+                let forward = neighborhoods[i].successors.contains(vertices[j])
+                let backward = neighborhoods[j].successors.contains(vertices[i])
                 observation?.receive(.vertexPairChecked(vertices[i], vertices[j], adjacent: forward && backward))
 
                 for (from, to, joined) in [(i, j, forward), (j, i, backward)] where !joined {
+                    guard !cancellation.hasRunOut else { return false }
                     let u = vertices[from]
                     let v = vertices[to]
-                    let degreeSum = successors[from].count + predecessorCounts[to]
+                    let degreeSum = neighborhoods[from].successors.count + neighborhoods[to].predecessors
                     observation?.receive(.degreeSumChecked(u, v, sum: degreeSum, required: n))
 
+                    guard !cancellation.hasRunOut else { return false }
                     if degreeSum < n {
                         observation?.receive(.degreeSumTooLow(u, v, sum: degreeSum, required: n))
                         return false
@@ -58,6 +71,6 @@ public struct StandardOrePropertyAlgorithm<Graph: IncidenceGraph & VertexListGra
             }
         }
 
-        return true
+        return !cancellation.hasRunOut
     }
 }
