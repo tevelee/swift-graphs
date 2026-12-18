@@ -92,9 +92,13 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
             // A client can compute these properties on demand. Publish one consistent
             // label only after the whole visit has been read.
             let vertex = visit.currentVertex
+            guard !interrupted else { break }
             let origin = visit.origin
+            guard !interrupted else { break }
             let predecessors = visit.originPredecessors
+            guard !interrupted else { break }
             let edge = visit.settledPredecessor
+            guard !interrupted else { break }
             let distance = visit.settledDistance
             guard !interrupted else { break }
             if let predecessors { trees[origin] = predecessors }
