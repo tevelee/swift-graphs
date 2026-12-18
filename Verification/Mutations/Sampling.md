@@ -15,7 +15,8 @@ that an arbitrary graph result is correct.
 
 The existing tests detected **180/260 (69.2%)** by assertion. After adding tests for the
 observed gaps, that rose to **197/260 (75.8%)** on the same sample. This measures closure of
-known gaps. A fresh sample is needed to measure generalization. Of the original 42 crashes
+known gaps. A [second comparison](Holdout.md) checks the same tests against 230 other
+changes in the affected files. Of the original 42 crashes
 and 13 timeouts, 28 and 12 respectively had already recorded an issue when execution stopped.
 The timeout budget can be sensitive to machine load.
 
