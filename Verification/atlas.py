@@ -7,7 +7,7 @@ import sys
 
 import networkx as nx
 
-from atlas_paths import check_distances, check_eulerian, eulerian, signed_cases
+from atlas_paths import check_distances, check_eulerian, distance_cases, eulerian, signed_cases
 
 
 def fixture(index, simple):
@@ -79,9 +79,7 @@ def cases(atlas):
         yield "planarity/edgeBound", index, request, bound
         yield "drawing/observedLeftRight", index, request, len(simple) if planar else None
         yield from signed_cases(index, request)
-        for source in directed:
-            distances = nx.single_source_dijkstra_path_length(directed, source)
-            yield "distance/weighted", index, dict(request, source=source, target=source), [distances.get(v) for v in directed]
+        yield from distance_cases(index, directed, undirected, request)
 
 
 def selected_links(result, request):

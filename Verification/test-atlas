@@ -99,6 +99,16 @@ class NetworkComparison(unittest.TestCase):
                    if op == "distance/negativeCycleBellmanFord"}
         self.assertEqual(grouped, {0: True, 1: True, 2: False})
 
+    def test_distance_backends_preserve_cheapest_parallel_edge_and_view_direction(self):
+        rows = {op: (request, answer) for op, _, request, answer in cases([(0, nx.path_graph(2))])
+                if request.get("source") == 0}
+        for strategy in ("weighted", "dial", "matrix", "csr", "coo", "undirected"):
+            self.assertEqual(rows["distance/" + strategy][1], [0, 0])
+        self.assertEqual(rows["distance/reversed"][1], [0, None])
+        self.assertEqual(rows["distance/hops"][1], [0, 1])
+        self.assertEqual(len(rows["distance/matrix"][0]["edges"]), 2)
+        self.assertEqual(len(rows["distance/csr"][0]["edges"]), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

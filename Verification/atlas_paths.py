@@ -96,3 +96,30 @@ def check_distances(row, request, source):
         if sum(request["edges"][i]["weight"] for i in route_edges(path, request)) != distance:
             raise ValueError("route cost disagrees with distance")
     return [cell.get("distance") for cell in row]
+
+
+def distance_cases(index, graph, undirected, request):
+    # The matrix supports one edge per ordered pair. The multigraph remains
+    # the reference, so retaining the wrong parallel cost changes the answer.
+    cheapest = {}
+    for edge in request["edges"]:
+        pair = edge["source"], edge["target"]
+        if pair not in cheapest or edge["weight"] < cheapest[pair]["weight"]:
+            cheapest[pair] = edge
+    matrix = dict(request, edges=list(cheapest.values()))
+    reverse = graph.reverse(copy=False)
+    for source in graph:
+        query = dict(request, source=source, target=source)
+
+        def distances(view):
+            costs = nx.single_source_dijkstra_path_length(view, source)
+            return [costs.get(v) for v in graph]
+
+        expected = distances(graph)
+        for strategy in ("weighted", "dial", "csr", "coo"):
+            yield "distance/" + strategy, index, query, expected
+        yield "distance/matrix", index, dict(matrix, source=source, target=source), expected
+        yield "distance/reversed", index, query, distances(reverse)
+        yield "distance/undirected", index, query, distances(undirected)
+        hops = nx.single_source_shortest_path_length(graph, source)
+        yield "distance/hops", index, query, [hops.get(v) for v in graph]
