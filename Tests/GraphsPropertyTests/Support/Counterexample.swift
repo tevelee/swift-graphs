@@ -43,13 +43,24 @@ enum Replay {
         return seeds.lock.withLock { seeds.byTest[test.id] }
     }
 
-    /// `PROPERTY_SEED`: a bare seed, or PropertyBased's `.fixedSeed("…")` hint pasted whole.
-    static var requested: Xoshiro? {
-        guard var text = ProcessInfo.processInfo.environment["PROPERTY_SEED"], !text.isEmpty else { return nil }
+    static var requested: String? {
+        guard let text = ProcessInfo.processInfo.environment["PROPERTY_SEED"], !text.isEmpty else { return nil }
+        return text
+    }
+
+    struct InvalidSeed: Error, CustomStringConvertible {
+        let description = "PROPERTY_SEED must encode a nonzero 256-bit Xoshiro state."
+    }
+
+    /// Accept a bare seed or PropertyBased's `.fixedSeed("…")` hint pasted whole.
+    static func generator(for seed: String) throws -> Xoshiro {
+        var text = seed
         if let open = text.firstIndex(of: "\""), let close = text.lastIndex(of: "\""), open < close {
             text = String(text[text.index(after: open) ..< close])
         }
-        return Xoshiro(seed: text)
+        // Xoshiro cannot advance out of the all-zero state.
+        guard let rng = Xoshiro(seed: text), rng.currentState != (0, 0, 0, 0) else { throw InvalidSeed() }
+        return rng
     }
 
     /// The shell command that reruns the running test from `seed`.
@@ -75,7 +86,8 @@ struct ReplaySeedTrait: SuiteTrait, TestTrait, TestScoping {
         testCase: Test.Case?,
         performing function: @Sendable () async throws -> Void
     ) async throws {
-        guard let state = Replay.requested?.currentState else { return try await function() }
+        guard let seed = Replay.requested else { return try await function() }
+        let state = try Replay.generator(for: seed).currentState
         await FixedSeedTrait.fixedSeed(state.0, state.1, state.2, state.3)
             .provideScope(for: test, testCase: testCase, performing: function)
     }

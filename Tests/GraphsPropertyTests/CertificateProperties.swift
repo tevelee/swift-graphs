@@ -437,7 +437,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    @Test func strongComponentsCarryACertificate() async {
+    @Test(.replaySeed) func strongComponentsCarryACertificate() async {
         await propertyCheck(count: largeIterations, input: GraphGen.large()) { spec in
             let built = Built(spec)
             let results = [
@@ -453,7 +453,7 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
 #endif
 
 #if !GRAPHS_USES_TRAITS || (GRAPHS_OPTIMIZATION && GRAPHS_BIPARTITE_GRAPH)
-    @Test func hopcroftKarpMatchingsCarryAKonigCover() async {
+    @Test(.replaySeed) func hopcroftKarpMatchingsCarryAKonigCover() async {
         let sides = zip(Replay.probe, Gen.int(in: 0 ... 30), Gen.int(in: 0 ... 30)).map { _, left, right in (left, right) }
         let pairs = zip(Gen.int(in: 0 ... 29), Gen.int(in: 0 ... 29)).array(of: 0 ... 200)
         await propertyCheck(count: iterations, input: sides, pairs) { sides, pairs in
