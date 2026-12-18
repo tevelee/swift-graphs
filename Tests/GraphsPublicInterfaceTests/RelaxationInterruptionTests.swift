@@ -91,6 +91,40 @@
             }.value
         }
 
+        @Test(arguments: [false, true], [0, 1])
+        func boundedCancellationDuringLabelValidationClearsThePendingDistance(binary: Bool, target: Int) async {
+            struct CancellingRead: MutablePropertyMap {
+                let target: Int
+                var entries: [Int: Int] = [:]
+                subscript(vertex: Int) -> Int? {
+                    get {
+                        if vertex == target, entries[vertex] != nil { withUnsafeCurrentTask { $0?.cancel() } }
+                        return entries[vertex]
+                    }
+                    set { entries[vertex] = newValue }
+                }
+            }
+
+            await Task {
+                let completed = try? Road().withTaskCancellation { graph in
+                    let strategy: DialShortestDistances<CancellableGraphView<Road>> =
+                        binary ? .zeroOneBFS(weight: .uniform(1)) : .dial(maximumEdgeWeight: 1, weight: .uniform(1))
+                    var distances = CancellingRead(target: target)
+                    var visits: [Int] = []
+                    let complete = graph.shortestDistances(
+                        from: 0,
+                        storingIn: &distances,
+                        using: strategy.observing(.vertexExamined) { visits.append($0) }
+                    )
+                    #expect(!complete)
+                    #expect(visits == (target == 0 ? [] : [0]))
+                    #expect(distances.entries == (target == 0 ? [:] : [0: 0]))
+                    return true
+                }
+                #expect(completed == nil)
+            }.value
+        }
+
         @Test(arguments: [false, true])
         func boundedSearchStopsBeforeOpeningTheRow(binary: Bool) async {
             await Task {
