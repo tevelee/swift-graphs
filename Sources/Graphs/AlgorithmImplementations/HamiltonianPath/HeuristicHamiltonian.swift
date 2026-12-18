@@ -101,22 +101,7 @@
         /// - Returns: A Hamiltonian path if one exists, nil otherwise
         @inlinable
         public func hamiltonianPath(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            let vertices = Array(graph.vertices())
-            guard !vertices.isEmpty else { return nil }
-
-            // Try starting from each vertex, prioritizing those with lower degree
-            let sortedVertices = vertices.sorted {
-                graph.outDegree(of: $0) < graph.outDegree(of: $1)
-            }
-
-            for startVertex in sortedVertices {
-                observation?.receive(.vertexExamined(startVertex))
-                if let path = findHamiltonianPath(from: startVertex, in: graph, observation: observation) {
-                    return path
-                }
-            }
-
-            return nil
+            search(for: .path, from: nil, in: graph, observation: observation)
         }
 
         /// Finds a Hamiltonian path starting from a specific vertex.
@@ -132,7 +117,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            return findHamiltonianPath(from: source, in: graph, observation: observation)
+            search(for: .path, from: source, in: graph, observation: observation)
         }
 
         /// Finds a Hamiltonian path between two specific vertices.
@@ -150,7 +135,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            return findHamiltonianPath(from: source, to: destination, in: graph, observation: observation)
+            search(for: .pathEnding(at: destination), from: source, in: graph, observation: observation)
         }
 
         /// Finds a Hamiltonian cycle in the graph.
@@ -161,59 +146,20 @@
         /// - Returns: A Hamiltonian cycle if one exists, nil otherwise
         @inlinable
         public func hamiltonianCycle(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            let vertices = Array(graph.vertices())
-            guard !vertices.isEmpty else { return nil }
-
-            // Try starting from each vertex
-            for startVertex in vertices {
-                observation?.receive(.vertexExamined(startVertex))
-                if let cycle = findHamiltonianCycle(from: startVertex, in: graph, observation: observation) {
-                    return cycle
-                }
-            }
-
-            return nil
+            search(for: .cycle, from: nil, in: graph, observation: observation)
         }
 
         @usableFromInline
-        func findHamiltonianPath(
-            from source: Graph.VertexDescriptor,
+        func search(
+            for goal: HamiltonianGoal<Graph.VertexDescriptor>,
+            from source: Graph.VertexDescriptor?,
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            search(for: .path, in: graph, observation: observation).run(from: source)
-        }
-
-        @usableFromInline
-        func findHamiltonianPath(
-            from source: Graph.VertexDescriptor,
-            to destination: Graph.VertexDescriptor,
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            search(for: .pathEnding(at: destination), in: graph, observation: observation).run(from: source)
-        }
-
-        @usableFromInline
-        func findHamiltonianCycle(
-            from source: Graph.VertexDescriptor,
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>?
-        ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            search(for: .cycle, in: graph, observation: observation).run(from: source)
-        }
-
-        private func search(
-            for goal: HamiltonianSearch<Graph>.Goal,
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>?
-        ) -> HamiltonianSearch<Graph> {
             HamiltonianSearch(
                 graph: graph,
                 goal: goal,
-                choices: { vertex, visited in
-                    applyHeuristic(from: vertex, to: graph.successors(of: vertex).filter { !visited.contains($0) }, in: graph)
-                },
+                order: order,
                 receive: observation.map { observation in
                     { event in
                         switch event {
@@ -225,23 +171,7 @@
                         }
                     }
                 }
-            )
-        }
-
-        private func applyHeuristic(
-            from current: Graph.VertexDescriptor,
-            to neighbors: [Graph.VertexDescriptor],
-            in graph: Graph
-        ) -> [Graph.VertexDescriptor] {
-            switch order {
-                case .custom(let precedes):
-                    return neighbors.sorted { precedes(current, $0, $1) }
-                case .heuristic(.random):
-                    return neighbors.shuffled()
-                case .heuristic(.degreeBased), .heuristic(.nearestNeighbor):
-                    // Both existing heuristics use out-degree to rank successors.
-                    return neighbors.sorted { graph.outDegree(of: $0) < graph.outDegree(of: $1) }
-            }
+            ).run(from: source)
         }
     }
 
