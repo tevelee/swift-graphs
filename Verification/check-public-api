@@ -29,6 +29,26 @@ $expression"); then
     done
 }
 
+# GridGraph alone makes the grid usable while Pathfinding factories are unavailable.
+if [[ ${CHECK_GRID_TRAITS:-0} == 1 ]]; then
+    swiftc -typecheck -warnings-as-errors "${flags[@]}" -DGRAPHS_USES_TRAITS -DGRAPHS_GRID_GRAPH \
+        Tests/GraphsPublicInterfaceTests/TraitMessagesTests.swift
+    expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client '
+import Graphs
+let grid = GridGraph(width: 3, height: 2)
+let start = GridGraph.Vertex(x: 0, y: 0)
+let end = GridGraph.Vertex(x: 2, y: 1)
+func blocked(_ cell: GridGraph.Vertex) -> Bool { cell.x == 1 && cell.y == 0 }
+' '
+_ = grid.shortestPath(from: start, to: end, using: .bfs())
+' \
+        '_ = grid.shortestPath(from: start, to: end, using: .jumpPointSearch(blocked: blocked))' \
+        '_ = grid.waypoints(from: start, to: end, using: .thetaStar(blocked: blocked))' \
+        '_ = grid.shortestPath(from: start, to: end, using: .jumpPointSearch { blocked($0) }.observing(.vertexExamined) { _ in })' \
+        '_ = grid.waypoints(from: start, to: end, using: .thetaStar { blocked($0) }.observing(.vertexExamined) { _ in })'
+    exit "$failed"
+fi
+
 check_client '
 import Graphs
 let graph = InlineGraph(edges: [(0, 1), (1, 2)])

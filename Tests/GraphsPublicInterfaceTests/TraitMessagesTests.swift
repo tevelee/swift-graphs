@@ -278,5 +278,11 @@ private func routing(graph: WeightedGraph<Int, UInt>) {
     private func gridRoutes(grid: GridGraph, cell: GridGraph.Vertex) {
         _ = grid.shortestPath(from: cell, to: cell, using: .jumpPointSearch())
         _ = grid.waypoints(from: cell, to: cell, using: .thetaStar())
+
+        func blocked(_ vertex: GridGraph.Vertex) -> Bool { vertex != cell }
+        _ = grid.shortestPath(from: cell, to: cell, using: .jumpPointSearch(blocked: blocked))
+        _ = grid.waypoints(from: cell, to: cell, using: .thetaStar(blocked: blocked))
+        _ = grid.shortestPath(from: cell, to: cell, using: .jumpPointSearch { $0 == cell }.observing(.vertexExamined) { _ in })
+        _ = grid.waypoints(from: cell, to: cell, using: .thetaStar { $0 == cell }.observing(.vertexExamined) { _ in })
     }
 #endif

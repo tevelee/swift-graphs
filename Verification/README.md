@@ -286,4 +286,13 @@ Verification/check-public-api -I .build/debug/Modules
 
 Each `check_client` call supplies a shared setup, a client that must compile and one or more expressions that must each fail to compile in isolation. Keep the successful client close to the rejected expressions so it exercises the same imports, declarations and graph types.
 
+To check grid routes without Pathfinding, build with only the GridGraph trait.
+The grid must support breadth-first search. Jump Point Search and Theta* must
+name the missing trait even when a caller supplies a predicate or observes cells.
+
+```sh
+swift build --target Graphs --traits GridGraph -Xswiftc -warnings-as-errors
+CHECK_GRID_TRAITS=1 Verification/check-public-api -I .build/debug/Modules
+```
+
 For a default build, prefix the command with `CHECK_DEFAULT_TRAITS=1` to check that custom strategies can still use their protocols directly and that unavailable graph operations name their required traits.

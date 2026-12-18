@@ -1,5 +1,8 @@
-#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING || GRAPHS_GRID_GRAPH
     /// Progress of a route search or an incremental repair.
+    #if GRAPHS_USES_TRAITS && !GRAPHS_PATHFINDING
+        @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    #endif
     public enum RouteSearchEvent<Vertex>: VertexExaminedEvent {
         /// The search examined this vertex. A vertex may be examined more than once.
         case vertexExamined(Vertex)
@@ -12,6 +15,9 @@
         }
     }
 
+#endif
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     extension RouteSearchEvent: Sendable where Vertex: Sendable {}
 
     extension ShortestPathAlgorithm {
