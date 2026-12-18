@@ -5,7 +5,13 @@ struct TopologicalPropagationTests {
     private struct Diamond: TopologicallyOrderedGraph {
         typealias VertexDescriptor = Int
         typealias EdgeDescriptor = SimpleEdge<Int>
-        var topologicalOrder: [Int] { [0, 2, 1, 3, 4] }
+        var visit: (Int) -> Void = { _ in }
+        var topologicalOrder: LazyMapCollection<[Int], Int> {
+            [0, 2, 1, 3, 4].lazy.map { vertex in
+                visit(vertex)
+                return vertex
+            }
+        }
         var vertexCount: Int { 5 }
         func vertices() -> Range<Int> { 0 ..< 5 }
         func source(of edge: SimpleEdge<Int>) -> Int? { edge.source }
@@ -32,7 +38,7 @@ struct TopologicalPropagationTests {
             },
             combining: +
         )
-        #expect(seeds == graph.topologicalOrder)
+        #expect(seeds == Array(graph.topologicalOrder))
         #expect(edges == [0, 0, 2, 1])
         #expect(result == [0: "0", 1: "10", 2: "20", 3: "32010", 4: "4"])
         let labels: [Int: Int?]? = graph.propagated(initial: { _ in nil }, along: { _, _ in nil }, combining: { _, _ in nil })
@@ -89,5 +95,90 @@ struct TopologicalPropagationTests {
             return false
         }.value
         #expect(result)
+    }
+
+    private final class Labels: MutablePropertyMap {
+        var values = [1, 0, 0, 0, 0]
+        var steps: [String] = []
+        let stop: Int
+
+        init(stop: Int) { self.stop = stop }
+
+        func record(_ step: String) {
+            steps.append(step)
+            if steps.count == stop { withUnsafeCurrentTask { $0?.cancel() } }
+        }
+
+        subscript(key: Int) -> Int {
+            get {
+                record("read \(key)")
+                return values[key]
+            }
+            set {
+                values[key] = newValue
+                record("write \(key)")
+            }
+        }
+    }
+
+    @Test(arguments: 1 ... 10)
+    func cancellationPreservesOnlyCompletedWrites(stop: Int) async {
+        await Task {
+            let trace = Labels(stop: stop)
+            var labels = trace
+            let graph = Diamond { trace.record("vertex \($0)") }
+            let result = try? graph.withTaskCancellation { view in
+                let complete = view.propagate(
+                    storingIn: &labels,
+                    along: { value, edge in
+                        trace.record("extend \(edge.destination)")
+                        return value
+                    },
+                    combining: { a, b in
+                        trace.record("combine")
+                        return a + b
+                    }
+                )
+                #expect(!complete)
+                return complete
+            }
+            #expect(result == nil)
+            let steps = [
+                "vertex 0", "read 0",
+                "extend 1", "read 1", "combine", "write 1",
+                "extend 2", "read 2", "combine", "write 2",
+            ]
+            #expect(trace.steps == Array(steps.prefix(stop)))
+            #expect(labels.values == [1, stop >= 6 ? 1 : 0, stop >= 10 ? 1 : 0, 0, 0])
+        }.value
+    }
+
+    @Test func cancelledSeedDoesNotPullAnotherVertex() async {
+        await Task {
+            var visited: [Int] = []
+            let graph = Diamond { visited.append($0) }
+            try? graph.withTaskCancellation { view in
+                let labels: [Int: Int]? = view.propagated(
+                    initial: { _ in
+                        withUnsafeCurrentTask { $0?.cancel() }
+                        return 1
+                    },
+                    along: { value, _ in value },
+                    combining: +
+                )
+                #expect(labels == nil)
+            }
+            #expect(visited == [0])
+        }.value
+    }
+
+    @Test func ordinaryPropagationIgnoresTaskCancellation() async {
+        await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            var labels = Labels(stop: 1)
+            let complete = Diamond().propagate(storingIn: &labels, along: { value, _ in value }, combining: +)
+            #expect(complete)
+            #expect(labels.values == [1, 1, 1, 2, 0])
+        }.value
     }
 }

@@ -7,7 +7,9 @@ extension TopologicallyOrderedGraph {
     /// the supplied topological order followed by each row's incidence order.
     ///
     /// Each vertex needs a distinct slot. Vertices without predecessors keep their seeds.
-    /// If either closure throws, earlier updates remain visible in the map.
+    /// If either closure throws or the task cancels a cancellable view, completed
+    /// writes remain visible. Cancellation during a read or a closure stops the
+    /// pass before it writes the interrupted contribution.
     ///
     /// - Returns: False if a cancellable view stopped or an edge had no destination.
     ///   In that case the map can contain partial results.
@@ -20,13 +22,18 @@ extension TopologicallyOrderedGraph {
         along extend: (Map.Value, EdgeDescriptor) throws -> Map.Value,
         combining combine: (Map.Value, Map.Value) throws -> Map.Value
     ) rethrows -> Bool where Map.Key == VertexDescriptor {
-        try topologicalPass(
+        let cancellation = GraphCancellation(Self.self)
+        return try topologicalPass(
             in: &labels,
             label: { map, vertex in .some(map[vertex]) },
             send: { map, value, edge, next in
                 let contribution = try extend(value, edge)
-                guard !hasRunOut else { return false }
-                map[next] = try combine(map[next], contribution)
+                guard !cancellation.hasRunOut else { return false }
+                let current = map[next]
+                guard !cancellation.hasRunOut else { return false }
+                let combined = try combine(current, contribution)
+                guard !cancellation.hasRunOut else { return false }
+                map[next] = combined
                 return true
             }
         )
@@ -50,20 +57,24 @@ extension TopologicallyOrderedGraph where VertexDescriptor: Hashable {
         along extend: (Label, EdgeDescriptor) throws -> Label,
         combining combine: (Label, Label) throws -> Label
     ) rethrows -> [VertexDescriptor: Label]? {
-        guard !hasRunOut else { return nil }
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return nil }
         var labels: [VertexDescriptor: Label] = [:]
-        for vertex in topologicalOrder {
-            guard !hasRunOut else { return nil }
-            labels.updateValue(try initial(vertex), forKey: vertex)
+        for vertex in cancellation.elements(topologicalOrder) {
+            let seed = try initial(vertex)
+            guard !cancellation.hasRunOut else { return nil }
+            labels.updateValue(seed, forKey: vertex)
         }
         let complete = try topologicalPass(
             in: &labels,
             label: { $0[$1] },
             send: { map, value, edge, next in
-                guard let current = map[next] else { return false }
+                guard let current = map[next], !cancellation.hasRunOut else { return false }
                 let contribution = try extend(value, edge)
-                guard !hasRunOut else { return false }
-                map.updateValue(try combine(current, contribution), forKey: next)
+                guard !cancellation.hasRunOut else { return false }
+                let combined = try combine(current, contribution)
+                guard !cancellation.hasRunOut else { return false }
+                map.updateValue(combined, forKey: next)
                 return true
             }
         )
