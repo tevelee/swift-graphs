@@ -68,17 +68,6 @@ extension RandomGraphConstructible where VertexDescriptor: Hashable {
         algorithm.appendRandomGraph(into: &graph, vertexCount: vertexCount, using: &rng, observation: nil)
         return graph
     }
-
-    static func randomGraph<Algorithm: RandomGraphAlgorithm<Self>>(
-        vertexCount: Int,
-        using algorithm: Algorithm,
-        observation: AlgorithmObservation<Algorithm.Event>?
-    ) -> Self {
-        var graph = Self()
-        var rng = SystemRandomNumberGenerator()
-        algorithm.appendRandomGraph(into: &graph, vertexCount: vertexCount, using: &rng, observation: observation)
-        return graph
-    }
 }
 
 // MARK: - Default Implementations
@@ -114,21 +103,6 @@ extension RandomGraphConstructible where VertexDescriptor: Hashable {
         }
     }
 #endif
-
-extension MutableGraph where VertexDescriptor: Hashable {
-    mutating func appendRandom<Algorithm: RandomGraphAlgorithm<Self>>(vertexCount: Int, using algorithm: Algorithm) {
-        var rng = SystemRandomNumberGenerator()
-        algorithm.appendRandomGraph(into: &self, vertexCount: vertexCount, using: &rng, observation: nil)
-    }
-
-    mutating func appendRandom<Algorithm: RandomGraphAlgorithm<Self>, RNG: RandomNumberGenerator>(
-        vertexCount: Int,
-        using algorithm: Algorithm,
-        generator: inout RNG
-    ) {
-        algorithm.appendRandomGraph(into: &self, vertexCount: vertexCount, using: &generator, observation: nil)
-    }
-}
 
 // A wrapper that fixes a particular RNG to an algorithm.
 public struct RandomGraphAlgorithmWithGenerator<Algorithm: RandomGraphAlgorithm, RNG: RandomNumberGenerator>: RandomGraphAlgorithm {
