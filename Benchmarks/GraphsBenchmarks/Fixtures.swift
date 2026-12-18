@@ -72,6 +72,14 @@ func makeSparseGraph(n: Int, avgDegree: Int, seed: UInt64 = 42) -> (BenchGraph, 
     return (graph, vertices)
 }
 
+/// A chain of diamonds with two choices and two steps per layer.
+func diamonds(_ count: Int) -> InlineGraph<Int, SimpleEdge<Int>> {
+    InlineGraph(vertices: Array(0 ... 3 * count)) { v -> [Int] in
+        if v == 3 * count { return [] }
+        return v % 3 == 0 ? [v + 1, v + 2] : [v + 3 - v % 3]
+    }
+}
+
 /// A directed acyclic graph: edges only go from lower-indexed to higher-indexed vertices.
 /// Useful for topological-sort, DAG-shortest-path, and DFS benchmarks.
 func makeDAG(n: Int, avgDegree: Int, seed: UInt64 = 42) -> (BenchGraph, [BenchVertex]) {

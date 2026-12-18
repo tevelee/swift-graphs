@@ -59,8 +59,14 @@ extension TopologicallyOrderedGraph where VertexDescriptor: Hashable {
     ) rethrows -> [VertexDescriptor: Label]? {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return nil }
+        let order = topologicalOrder
         var labels: [VertexDescriptor: Label] = [:]
-        for vertex in cancellation.elements(topologicalOrder) {
+        // A filtered order can run a predicate for every vertex just to count it.
+        // Keep cancellable views incremental even when their full size is known.
+        if !cancellation.enabled, let indexed = order as? any RandomAccessCollection {
+            labels.reserveCapacity(indexed.count)
+        }
+        for vertex in cancellation.elements(order) {
             let seed = try initial(vertex)
             guard !cancellation.hasRunOut else { return nil }
             labels.updateValue(seed, forKey: vertex)

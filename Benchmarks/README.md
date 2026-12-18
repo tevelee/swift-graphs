@@ -121,7 +121,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
-| `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths |
+| `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths, label propagation |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
 | `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
 | `Complement.swift` | Complement graph queries | First missing ordered pair and all missing pairs |
@@ -180,6 +180,22 @@ gives a forest weight of 141,186.34276481258. The connected fixture adds a
 chain through every vertex. Its links cost 101 each, above every original
 weight. A minimum spanning tree therefore adds exactly 86 such links to a
 minimum forest. Fixture construction and result checks run outside the timer.
+
+### DAG label propagation
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Propagation/.*'
+```
+
+Each pass computes the maximum number of edges leading to each vertex. The path has
+16,384 vertices and the chain of 4,096 diamonds has two choices per layer. Both fixtures
+supply their topological order before timing begins.
+
+`Indexed` starts with a zeroed caller-owned map. `Dictionary` includes creating and
+seeding the returned dictionary. Compare each workload with itself across revisions.
+The final depths of 16,383 and 8,192 are checked after timing. The
+[operation counts](../Verification/Overview.md#deterministic-work-bounds) cover row
+reads and updates independently of machine speed.
 
 ### Storage controls
 

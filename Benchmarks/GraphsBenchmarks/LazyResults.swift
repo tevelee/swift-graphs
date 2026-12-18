@@ -21,13 +21,6 @@ private enum Consumption: String, CaseIterable {
     }
 }
 
-private func diamonds(_ count: Int) -> InlineGraph<Int, SimpleEdge<Int>> {
-    InlineGraph(vertices: Array(0 ... 3 * count)) { v -> [Int] in
-        if v == 3 * count { return [] }
-        return v % 3 == 0 ? [v + 1, v + 2] : [v + 3 - v % 3]
-    }
-}
-
 func registerLazyResultsBenchmarks() {
     // Limit setup time on CI. Every measured iteration creates its own iterator.
     let config = Benchmark.Configuration(metrics: [.wallClock, .mallocCountTotal], warmupIterations: 2, maxDuration: .seconds(1), maxIterations: 40)
