@@ -46,6 +46,29 @@
             self.graph = graph
         }
 
+        /// Union every outgoing edge once. The result can feed either groups or caller-owned labels.
+        @inlinable
+        func componentSets(observation: AlgorithmObservation<Event>?) -> DisjointSets<Vertex> {
+            let cancellation = GraphCancellation(Graph.self)
+            var sets = DisjointSets(graph.vertices())
+
+            // Registration preserves listing order, even for a computed view.
+            for vertex in sets.vertices {
+                if cancellation.hasRunOut { break }
+                observation?.receive(.vertexDiscovered(vertex))
+
+                if cancellation.hasRunOut { break }
+                for edge in graph.outgoingEdges(of: vertex) {
+                    if cancellation.hasRunOut { break }
+                    observation?.receive(.edgeExamined(edge))
+
+                    guard !cancellation.hasRunOut, let destination = graph.destination(of: edge) else { continue }
+                    sets.union(vertex, destination)
+                }
+            }
+            return sets
+        }
+
         /// Finds connected components using Union-Find.
         ///
         /// - Parameter observation: An optional observation of the algorithm progress
@@ -55,22 +78,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> ConnectedComponentsResult<Vertex> {
             let cancellation = GraphCancellation(Graph.self)
-            var sets = DisjointSets(graph.vertices())
-
-            // Registration preserves listing order, even for a computed view.
-            for vertex in sets.vertices {
-                if cancellation.hasRunOut { break }
-                observation?.receive(.vertexDiscovered(vertex))
-
-                for edge in graph.outgoingEdges(of: vertex) {
-                    if cancellation.hasRunOut { break }
-                    observation?.receive(.edgeExamined(edge))
-
-                    guard let destination = graph.destination(of: edge) else { continue }
-                    sets.union(vertex, destination)
-                }
-            }
-
+            var sets = componentSets(observation: observation)
             // A partial scan can still show connected vertices as separate sets.
             guard !cancellation.hasRunOut else { return ConnectedComponentsResult(components: []) }
             let result = sets.groupedVertices()
