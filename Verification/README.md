@@ -123,6 +123,12 @@ The design draws on rule-based state machines, exhaustive enumeration of small d
 
 Two other tools address related needs. SwiftCheck supplies generators and shrinking for Swift properties. Muter changes Swift source and runs tests to see which changes survive. The verifier’s input mutations exercise the library as built. Historical worker binaries can be checked with `--probe` to measure whether a generator exposes a known defect. [SwiftCheck](https://github.com/typelift/SwiftCheck) · [Muter](https://github.com/muter-mutation-testing/muter)
 
+### Checking matchings
+
+Run `Verification/verify --only matching --examples 1500 --seed 731 --candidates 8` to exercise all four matching scenarios. Hopcroft–Karp is checked against the minimum vertex cover. For blossom and both Hungarian objectives the verifier tracks reachable sets of paired vertices, at most 256 sets for eight vertices. A loop cannot pair a vertex with itself. For each set, every remaining edge is eligible exactly when both endpoints are free.
+
+Hungarian assignments maximize the number of pairs first. Among those assignments the verifier compares the minimum or maximum total cost, using the original edge IDs to distinguish parallel edges. Signed weights from −65,535 through 65,535 keep these sums exact. Different pairings with the same optimal size and cost are valid.
+
 ## Writing graph suites
 
 For shared shortest-path cases, use `"regressions": "shortest-paths"` as in [the shortest-path suite](Suites/shortest-paths.json). The loader expands [the same fixed queries](../Tests/GraphChecks/Sources/GraphChecks/PathExample.swift) for each selected path algorithm. They support case filtering, replay and reduction like inline cases. Keep inputs specific to worker failures in `Corpus/`.

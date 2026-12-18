@@ -77,26 +77,7 @@ func checkNetworks(_ g: Input, _ family: String, _ strategy: String, _ output: J
             try require(result.edges.sorted() == ids, "incorrect cut witness", ids, result.edges)
             try require(result.weight == optimum && g.cost(ids) == optimum, "incorrect cut weight", optimum, [result.weight, g.cost(ids)])
         case "matching":
-            let r = try output.decode(Pairs.self)
-            try require(r.partners.count == g.count, "missing partner entries", g.count, r.partners.count)
-            var matched = Set<Int>()
-            for id in r.edges {
-                try require(g.edges.indices.contains(id), "unknown matching edge", Array(g.edges.indices), id)
-                let e = g.edges[id]
-                try require(
-                    !matched.contains(e.source) && !matched.contains(e.target) && r.partners[e.source] == e.target && r.partners[e.target] == e.source,
-                    "matching edges disagree with partners",
-                    "disjoint edges with reciprocal partners",
-                    r,
-                    ["edge ID": json(id)]
-                )
-                matched.formUnion([e.source, e.target])
-            }
-            try require(matched == Set(g.vertices.filter { r.partners[$0] != nil }), "missing matched edge", matched.sorted(), r.partners)
-            // König's theorem: the maximum bipartite matching has minimum vertex-cover size.
-            let optimum = g.subsets.filter { mask in g.edges.allSatisfy { g.contains(mask, $0.source) || g.contains(mask, $0.target) } }
-                .map(\.nonzeroBitCount).min()!
-            try require(r.size == optimum && r.edges.count == optimum, "nonmaximum matching", optimum, r)
+            try checkMatching(g, strategy, output.decode(Pairs.self))
         case "flow": try checkFlow(g, strategy, output.decode(Flow.self))
         default: throw Usage("unknown network contract")
     }

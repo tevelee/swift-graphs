@@ -64,20 +64,7 @@ extension Fixture {
                     default: result = graph.maximumFlow(from: vertices[s], to: vertices[t], using: .fordFulkerson(capacity: capacity))
                 }
                 return Flow(value: result.flowValue, flows: edges.map(result.flow(through:)), cost: nil, feasible: nil)
-            case ("matching", "hopcroftKarp"):
-                var bipartite = BipartiteAdjacencyList()
-                let labels = (0 ..< input.count).map { bipartite.addVertex(to: $0.isMultiple(of: 2) ? .left : .right) }
-                var ids: [BipartiteAdjacencyList.EdgeDescriptor: Int] = [:]
-                for (id, arc) in input.edges.enumerated() {
-                    guard let e = bipartite.addEdge(from: labels[arc.source], to: labels[arc.target]) else { throw ProbeError.invalidInput }
-                    ids[e] = id
-                }
-                let result = bipartite.maximumMatching()
-                return Pairs(
-                    size: result.matchingSize,
-                    partners: labels.map { result.partner(of: $0).map { labels.firstIndex(of: $0) ?? -1 } },
-                    edges: result.matchingEdges.map { ids[$0] ?? -1 }
-                )
+            case ("matching", _): return try matchingResult(strategy)
             default: throw ProbeError.unknownOperation(strategy)
         }
     }

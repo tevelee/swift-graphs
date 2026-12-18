@@ -2,7 +2,7 @@ import VerificationEngine
 import VerificationModel
 
 extension Input {
-    /// Bounds bucket counts and keeps aggregate flow costs exactly representable for authored inputs.
+    /// Bounds bucket counts and keeps flow and assignment costs exactly representable for authored inputs.
     static let maximumEdgeValue = 65_535
 
     var vertices: Range<Int> { 0 ..< count }
@@ -30,6 +30,11 @@ extension Input {
         if profile.needsEndpoints, target == nil { throw Usage("\(op) requires a target vertex (to)") }
         if operation.lane == .relations, !edges.allSatisfy({ (0 ... Self.maximumEdgeValue).contains($0.weight) }) {
             throw Usage("\(op) requires nonnegative edge weights within 0...\(Self.maximumEdgeValue)")
+        }
+        if profile.layout == .bipartite, profile.weightDomain == .signed,
+            !edges.allSatisfy({ (-Self.maximumEdgeValue ... Self.maximumEdgeValue).contains($0.weight) })
+        {
+            throw Usage("\(op) requires assignment weights within -\(Self.maximumEdgeValue)...\(Self.maximumEdgeValue)")
         }
         if profile.query == .multiSource, sources == nil { throw Usage("\(op) needs a source list") }
         if profile.query == .multiGoal, goals == nil { throw Usage("\(op) needs a goal list") }
