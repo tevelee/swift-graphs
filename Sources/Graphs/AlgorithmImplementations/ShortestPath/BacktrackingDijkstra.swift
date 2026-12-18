@@ -183,9 +183,8 @@
             matching condition: (Vertex) -> Bool,
             observation: AlgorithmObservation<Event>?
         ) -> Result {
-            guard let labels = collect(from: source, matching: condition, observation: observation) else {
-                return Result(source: source, destination: destination ?? source, paths: [], optimalCost: nil)
-            }
+            let incomplete = Result(source: source, destination: destination ?? source, paths: [], optimalCost: nil)
+            guard let labels = collect(from: source, matching: condition, observation: observation) else { return incomplete }
             var paths: [Path<Vertex, Edge>] = []
             for target in labels.goals {
                 if graph.hasRunOut { break }
@@ -194,6 +193,8 @@
                     observation?.receive(.pathFound(.init(vertices: path.vertices, edges: path.edges)))
                 }
             }
+            // The observer can cancel while handling the final path.
+            guard !graph.hasRunOut else { return incomplete }
             return Result(
                 source: source,
                 destination: labels.goals.first ?? destination ?? source,

@@ -164,4 +164,76 @@ struct SavedRouteEndpointTests {
             #expect(reads == 7)
         }.value
     }
+
+    @Test func cancellingTheSecondBFSBranchDiscardsTheFirstTie() async {
+        await Task {
+            let graph = Network()
+            var reads = 0
+            let result: Void? = try? graph.withTaskCancellation { view in
+                let routes = view.allShortestPaths(
+                    from: 0,
+                    until: { vertex in
+                        guard vertex == 4 else { return false }
+                        graph.onEndpoint = {
+                            reads += 1
+                            if reads == 7 { withUnsafeCurrentTask { $0?.cancel() } }
+                        }
+                        return true
+                    },
+                    using: .bfs().recordingAllPredecessors()
+                )
+                #expect(routes.isEmpty)
+            }
+            #expect(result == nil)
+            #expect(reads == 7)
+        }.value
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func aCancelledObserverCannotPublishTheNextLazyRoute() async {
+            await Task {
+                let graph = Network()
+                var found = 0
+                let result: Void? = try? graph.withTaskCancellation { view in
+                    let strategy = DijkstraSearch<CancellableGraphView<Network>, UInt>(weight: .unit).recordingAllPredecessors()
+                    let routes = view.shortestPathSequence(from: 0, to: 4, using: strategy).observing { event in
+                        if case .pathFound = event {
+                            found += 1
+                            if found == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                        }
+                    }
+                    let iterator = routes.makeIterator()
+                    #expect(iterator.next() != nil)
+                    #expect(iterator.next() == nil)
+                }
+                #expect(result == nil)
+                #expect(found == 2)
+            }.value
+        }
+
+        @Test(arguments: [1, 3])
+        func cancellationFromAPathObserverDiscardsTheDijkstraResult(after limit: Int) async {
+            await Task {
+                let graph = Network()
+                var found = 0
+                let result: Void? = try? graph.withTaskCancellation { view in
+                    let search = BacktrackingDijkstra(on: view, edgeWeight: .uniform(UInt(1)))
+                    let routes = search.findAllShortestPaths(
+                        from: 0,
+                        to: 4,
+                        observation: .init { event in
+                            if case .pathFound = event {
+                                found += 1
+                                if found == limit { withUnsafeCurrentTask { $0?.cancel() } }
+                            }
+                        }
+                    )
+                    #expect(routes.paths.isEmpty)
+                    #expect(routes.optimalCost == nil)
+                }
+                #expect(result == nil)
+                #expect(found == limit)
+            }.value
+        }
+    #endif
 }

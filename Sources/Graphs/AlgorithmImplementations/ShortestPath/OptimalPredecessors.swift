@@ -110,7 +110,7 @@ public struct AllPredecessors<Graph: IncidenceGraph, Event>: AllShortestPathsUnt
             if graph.hasRunOut { break }
             paths.append(contentsOf: graph.predecessorPaths(from: source, to: goal, predecessors: labels.predecessors))
         }
-        return paths
+        return graph.hasRunOut ? [] : paths
     }
 }
 
