@@ -100,9 +100,10 @@
             return graph.greedyColor(
                 in: graph.orderedVertices(using: orderingAlgorithm),
                 storingIn: &colors,
-                predecessors: graph.predecessors(of:),
-                examine: { observation?.receive(.vertexExamined($0)) },
-                examineEdge: { observation?.receive(.edgeExamined($0)) },
+                neighbors: { vertex in
+                    observation?.receive(.vertexExamined(vertex))
+                    return graph.coloringNeighbors(of: vertex) { observation?.receive(.edgeExamined($0)) }
+                },
                 assigned: { observation?.receive(.colorAssigned(vertex: $0, color: $1)) }
             )
         }

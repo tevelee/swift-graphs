@@ -6,6 +6,7 @@
     /// This algorithm sorts vertices by degree in descending order and then colors them,
     /// trying to assign the same color to as many non-adjacent vertices as possible.
     ///
+    /// The vertex list and each outgoing row are consumed once, even with observation.
     /// Degree counts distinct neighbors in either direction. Parallel edges add a single coloring constraint.
     ///
     /// - Complexity: O(V log V + C(V + E)) expected time for C colors.
@@ -81,8 +82,10 @@
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {
-            let adjacency = graph.weakNeighborIndex()
-            let order = graph.vertices().sorted { first, second in
+            let listing = Array(graph.vertices())
+            let (adjacency, edges) = graph.coloringIndex(over: listing, observed: observation != nil)
+            let cancellation = GraphCancellation(Graph.self)
+            let order = listing.sorted { first, second in
                 observation?.receive(.vertexExamined(first))
                 observation?.receive(.vertexExamined(second))
                 return adjacency[first, default: []].count > adjacency[second, default: []].count
@@ -103,7 +106,7 @@
                 for candidate in order[index...] where colors[candidate] == nil {
                     observation?.receive(.vertexExamined(candidate))
                     if candidate != vertex, let observation {
-                        for edge in graph.outgoingEdges(of: candidate) { observation.receive(.edgeExamined(edge)) }
+                        cancellation.forEach(edges[candidate, default: []]) { observation.receive(.edgeExamined($0)) }
                     }
                     let neighbors = adjacency[candidate, default: []]
                     if neighbors.contains(where: { colors[$0] == color }) { continue }

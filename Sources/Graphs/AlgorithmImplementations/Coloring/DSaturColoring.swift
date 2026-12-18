@@ -6,6 +6,7 @@
     /// This algorithm colors vertices based on their saturation degree (number of different colors
     /// used by adjacent vertices) and degree. It tends to produce better colorings than greedy algorithms.
     ///
+    /// The vertex list and each outgoing row are consumed once, even with observation.
     /// Degree counts distinct neighbors in either direction. Parallel edges add a single coloring constraint.
     ///
     /// - Complexity: O((V + E) log(V + E)) expected time and O(V + E) space.
@@ -90,8 +91,10 @@
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {
-            let vertices = tieBreak.map { OrderedSet(graph.vertices().sorted(by: $0)) } ?? OrderedSet(graph.vertices())
-            let adjacency = graph.weakNeighborIndex()
+            let listing = Array(graph.vertices())
+            let vertices = OrderedSet(tieBreak.map { listing.sorted(by: $0) } ?? listing)
+            let (adjacency, edges) = graph.coloringIndex(over: listing, observed: observation != nil)
+            let cancellation = GraphCancellation(Graph.self)
             var unavailable = IndexedPropertyMap<Int, Set<Color>>(count: vertices.count, repeating: [])
             var queue = PriorityQueue<VertexPriority>()
             for (index, vertex) in vertices.enumerated() {
@@ -104,12 +107,12 @@
             var assigned = 0
             var count = 0
             var proper = true
-            while assigned < vertices.count, !graph.hasRunOut, let entry = queue.dequeue() {
+            while assigned < vertices.count, !cancellation.hasRunOut, let entry = queue.dequeue() {
                 let vertex = vertices[entry.index]
                 guard colors[vertex] == nil else { continue }
                 if assigned > 0, let observation {
                     observation.receive(.vertexExamined(vertex))
-                    for edge in graph.outgoingEdges(of: vertex) { observation.receive(.edgeExamined(edge)) }
+                    cancellation.forEach(edges[vertex, default: []]) { observation.receive(.edgeExamined($0)) }
                 }
 
                 let color = unavailable[entry.index].firstAvailableColor()

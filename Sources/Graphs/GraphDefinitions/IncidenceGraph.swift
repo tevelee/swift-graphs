@@ -109,9 +109,11 @@ extension IncidenceGraph {
     func forEachDestination(
         from vertex: VertexDescriptor,
         cancellation: GraphCancellation,
+        recordingEdge: (VertexDescriptor, EdgeDescriptor) -> Void = { _, _ in },
         _ visit: (EdgeDescriptor, VertexDescriptor) -> Void
     ) {
         cancellation.forEach(outgoingEdges(of: vertex)) { edge in
+            recordingEdge(vertex, edge)
             guard let other = destination(of: edge), !cancellation.hasRunOut else { return }
             visit(edge, other)
         }
@@ -141,12 +143,15 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 
     @inlinable
-    func weakNeighborIndex(over vertices: some Sequence<VertexDescriptor>) -> [VertexDescriptor: OrderedSet<VertexDescriptor>] {
+    func weakNeighborIndex(
+        over vertices: some Sequence<VertexDescriptor>,
+        recordingEdge: (VertexDescriptor, EdgeDescriptor) -> Void = { _, _ in }
+    ) -> [VertexDescriptor: OrderedSet<VertexDescriptor>] {
         var neighbors: [VertexDescriptor: OrderedSet<VertexDescriptor>] = [:]
         let cancellation = GraphCancellation(Self.self)
         cancellation.forEach(vertices) { vertex in
             if neighbors[vertex] == nil { neighbors[vertex] = [] }
-            forEachDestination(from: vertex, cancellation: cancellation) { _, other in
+            forEachDestination(from: vertex, cancellation: cancellation, recordingEdge: recordingEdge) { _, other in
                 neighbors[vertex, default: []].append(other)
                 neighbors[other, default: []].append(vertex)
             }
