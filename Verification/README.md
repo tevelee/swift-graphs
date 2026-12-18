@@ -114,6 +114,8 @@ For every source, the driver checks hop counts, Dial’s algorithm, Dijkstra wit
 
 For signed paths, a potential difference changes each arc cost while preserving every cycle’s total cost. NetworkX computes the expected rows with Bellman–Ford. The driver checks every reachable distance and follows each returned path for Bellman–Ford, SPFA, Johnson and Floyd–Warshall. Equal-cost routes may use different edge IDs. For negative-cycle detection, odd Atlas indices also get a negative return trip. A cycle affects only sources that can reach it.
 
+The `distance/bellmanFordRows` worker also computes all rows from one vertex iterator supplied in reverse order. It checks that iteration starts lazily, lists vertices exactly once and publishes complete results in source order. The driver compares distances by vertex ID with the same signed reference matrix.
+
 For Eulerian paths and cycles, NetworkX ignores isolated vertices. The Swift worker gets a fresh single-pass input for each directed and undirected query. The comparison checks the default, BFS and DFS decisions, rejects repeated reads, and follows Hierholzer’s returned edges in order. Each original edge must occur once, even when two edges have the same endpoints.
 
 For planar embeddings, the driver checks every neighbor list and asks NetworkX to validate the returned cyclic orders. For a nonplanar graph it checks the certificate edges against the input, suppresses degree-two vertices and verifies the named K₅ or K₃,₃ subdivision. Both drawing queries must place vertices at distinct grid points without edge crossings or vertices inside edges.
