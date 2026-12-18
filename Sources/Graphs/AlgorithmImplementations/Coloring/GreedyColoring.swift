@@ -80,9 +80,9 @@
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {
-            let vertices = Array(graph.vertices())
-            let index = graph.coloringIndex(over: vertices, observed: observation != nil)
             let cancellation = GraphCancellation(Graph.self)
+            let vertices = cancellation.collected(graph.vertices())
+            let index = graph.coloringIndex(over: vertices, observed: observation != nil)
             return graph.greedyColor(
                 in: vertices,
                 storingIn: &colors,
