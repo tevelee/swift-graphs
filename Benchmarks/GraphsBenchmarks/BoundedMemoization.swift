@@ -1,0 +1,47 @@
+import Benchmark
+import Graphs
+
+func registerBoundedMemoizationBenchmarks() {
+    for capacity in [1, 16, 4_096] {
+        for replace in [false, true] {
+            let workload = CacheWorkload(capacity: capacity, replace: replace)
+            let label = "\(replace ? "replace" : "hit")-\(capacity)"
+            Benchmark("Memoization/PropertyMap/\(label)") { benchmark, map in
+                workload.measure(benchmark) { map[$0] }
+            } setup: {
+                let map = ComputedPropertyMap { (key: Int) in key + 1 }.memoized(capacity: capacity)
+                for key in 0 ..< capacity { _ = map[key] }
+                return map
+            }
+            Benchmark("Memoization/Graph/\(label)") { benchmark, graph in
+                workload.measure(benchmark) { graph.outgoingEdges(of: $0)[0].destination }
+            } setup: {
+                let graph = LazyIncidenceGraph { (key: Int) in [key + 1] }.memoized(capacity: capacity)
+                for key in 0 ..< capacity { _ = graph.outDegree(of: key) }
+                return graph
+            }
+        }
+    }
+}
+
+private struct CacheWorkload: Sendable {
+    let keys: [Int]
+    let checksum: Int
+
+    init(capacity: Int, replace: Bool) {
+        // An odd stride permutes every power-of-two fixture. The second pass
+        // restores both the original resident keys and their recency order.
+        let first = (0 ..< capacity).map { replace ? $0 + capacity : ($0 * 139 + capacity / 8) % capacity }
+        let cycle = first + Array(0 ..< capacity)
+        keys = Array(Array(repeating: cycle, count: 8_192 / cycle.count).joined())
+        checksum = keys.reduce(0, +) + keys.count
+    }
+
+    func measure(_ benchmark: Benchmark, read: (Int) -> Int) {
+        var total = 0
+        benchmark.startMeasurement()
+        for key in keys { total += read(key) }
+        benchmark.stopMeasurement()
+        precondition(total == checksum)
+    }
+}

@@ -167,6 +167,19 @@ SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark 
   cannot establish that the entire graph is acyclic.
 
 
+## Bounded memoization
+
+```sh
+swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Memoization/.*'
+```
+
+Each sample makes 8,192 requests to a property map or an outgoing edge cache.
+Both start full, with capacity 1, 16 or 4,096. A hit cycle visits every key
+in a fixed permutation and then in ascending order. A replacement cycle
+visits a disjoint range and then the original range, forcing every request
+to miss. Both cycles restore the starting keys and their order of last use.
+Setup and checksum verification run outside the timed interval.
+
 ## Baselines and regression detection
 
 Save local baselines with the same compiler, build configuration and machine.
