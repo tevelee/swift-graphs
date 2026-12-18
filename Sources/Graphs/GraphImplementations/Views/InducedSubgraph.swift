@@ -182,15 +182,14 @@ extension InducedSubgraph: UndirectedIncidenceGraph where Base: UndirectedIncide
     /// remove all single incidences of an asymmetric base, restoring symmetry.
     public var exposesBothIncidences: Bool {
         if base.exposesBothIncidences { return true }
-        var unpaired = Set<Base.EdgeIdentity>()
+        var pairs = IncidencePairs<EdgeDescriptor, Base.EdgeIdentity>()
         for vertex in selected {
             if hasRunOut { return false }
             for edge in outgoingEdges(of: vertex) {
-                let identity = edgeIdentity(of: edge)
-                if unpaired.remove(identity) == nil { unpaired.insert(identity) }
+                pairs.insert(edge, identity: edgeIdentity(of: edge))
             }
         }
-        return unpaired.isEmpty
+        return pairs.complete
     }
 }
 

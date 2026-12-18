@@ -80,6 +80,37 @@ where Components.Element: Sequence<Built.Vertex> {
 
 @Suite(.replaySeed)
 struct ExhaustiveRepresentationChecks {
+    @Test func undirectedOccurrencesWithEqualDescriptors() {
+        everyGraph(SmallGraphs.multi, "equal undirected descriptors") { spec in
+            // Drop weights so parallel arcs share the same InlineGraph descriptor.
+            let graph = InlineGraph<Int, SimpleEdge<Int>>(vertices: spec.vertices) { vertex in
+                spec.arcs.filter { $0.source == vertex }.map(\.target)
+            }.indexingIncomingEdges().undirected()
+            let components = spec.weakComponents
+            let cyclic = spec.arcs.count > spec.vertexCount - components.count
+            let region = graph.induced(by: spec.vertices.reversed())
+            if region.edgeCount != spec.arcs.count { return "induced edge count" }
+            if graph.isCyclic() != cyclic { return "cycle detection" }
+            let forward = graph.reversed().filterEdges { !$0.flipped }
+            if forward.exposesBothIncidences != spec.arcs.isEmpty { return "single orientation" }
+            #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+                var degree = Array(repeating: 0, count: spec.vertexCount)
+                for arc in spec.arcs {
+                    degree[arc.source] += 1
+                    degree[arc.target] += 1
+                }
+                let incident = components.filter { group in group.contains { degree[$0] > 0 } }
+                let connected = spec.vertexCount > 0 && incident.count <= 1
+                let odd = degree.filter { !$0.isMultiple(of: 2) }.count
+                let path = graph.eulerianPath()
+                if (path != nil) != (connected && odd <= 2) { return "Eulerian path" }
+                if let path, path.edges.count != spec.arcs.count { return "Eulerian coverage" }
+                if (graph.eulerianCycle() != nil) != (connected && odd == 0) { return "Eulerian cycle" }
+            #endif
+            return nil
+        }
+    }
+
     @Test func representationsFollowEveryLaw() {
         everyGraph(SmallGraphs.simple + SmallGraphs.multi, "AdjacencyList and its views") { spec in
             let built = Built(spec)
