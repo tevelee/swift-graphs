@@ -17,6 +17,15 @@ let ties = roads.allShortestPaths(from: "A", to: "C")
 
 The direct road has the fewest hops. The cheapest route goes through B and costs five. The last call returns all minimum-hop paths. Their number can grow exponentially. Use `shortestPathCount` to count them or `shortestPathSequence` to consume them incrementally.
 
+## Give a strategy its operation as context
+
+Calls such as `graph.shortestPath(from: a, to: b, using: .dijkstra(weight: .value))`
+keep their spelling. A helper constrained only to ``AlgorithmObserving`` can
+receive any observable value. Pass it a concrete strategy such as
+`DijkstraSearch<Network, UInt>(weight: .value)` or constrain the helper to
+the operations it uses, such as `ShortestPathAlgorithm<Network> & ShortestDistanceAlgorithm`.
+Rebuild binary clients after updating.
+
 ## Replacing a binary child
 
 If your type relies on the default setters of ``MutableBinaryIncidenceGraph``,

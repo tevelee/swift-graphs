@@ -1,4 +1,4 @@
-extension AlgorithmObserving {
+extension BreadthFirstSearchFactories {
     /// Visits vertices in breadth-first order and measures distance in hops.
     @inlinable
     public static func bfs<Graph>() -> Self where Self == BFSSearch<Graph> {

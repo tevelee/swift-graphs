@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension AlgorithmObserving {
+    extension RelaxationFactories {
         /// Uses Bellman–Ford with signed costs. A reachable negative cycle invalidates the result.
         @inlinable
         public static func bellmanFord<Graph: IncidenceGraph & EdgeListGraph & VertexListGraph, Weight: AdditiveArithmetic>(

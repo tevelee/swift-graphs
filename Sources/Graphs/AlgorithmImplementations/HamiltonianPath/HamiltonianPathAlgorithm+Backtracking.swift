@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension AlgorithmObserving {
+    extension HamiltonianFactories {
         /// Finds a Hamiltonian path or cycle by backtracking.
         @inlinable
         public static func backtracking<Graph>() -> Self where Self == BacktrackingHamiltonian<Graph> {

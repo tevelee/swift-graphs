@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension AlgorithmObserving {
+    extension SettledSearchFactories {
         /// Uses Dijkstra’s algorithm with nonnegative edge costs.
         @inlinable
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(

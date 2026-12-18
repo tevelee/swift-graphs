@@ -78,7 +78,9 @@ Keep the graph-facing operation and its strategy protocol in `Sources/Graphs/Alg
 
 A derived query can expose a direct graph operation when it reuses existing algorithms and has no independent strategy choice or event contract. For example, `condensation(using:)` accepts the strongly connected components strategy and reuses its result. Keep the public query in `AlgorithmDefinitions` and place internal search state and reusable helpers under `AlgorithmImplementations`. Introduce a new strategy protocol when callers need to vary the algorithm or observe its own events.
 
-When adding a factory, check whether the operation's protocol already inherits it. If several operations use the same strategy, declare the factory once on their common protocol with `Self` constrained to the concrete strategy. For example, `.bfs()` on `AlgorithmObserving` constructs `BFSSearch`. Each operation still checks the strategy's conformance. Separate factories are useful when the same spelling starts a different adapter, as in `.bfs().allPairs()`.
+Declare a factory on the operation’s protocol. When several operations accept the same strategy, share one declaration through the narrowest applicable [factory protocol](Sources/Graphs/AlgorithmDefinitions/StrategyFactories.swift). Constrain `Self` to the concrete strategy. Keep `AlgorithmObserving` free of factories because every observable operation inherits its completions. A modifier chain such as `.bfs().allPairs()` needs its own starting factory on the adapter’s protocol.
+
+On macOS, run `Verification/check-algorithm-completions` after building with all traits. Check both the operations that should suggest the factory and those that should omit it.
 
 Compile the [generic clients](Tests/GraphsPublicInterfaceTests/WeightedFactoryTests.swift) with the trait enabled and disabled. Keep modifier chains usable with the same argument types in both builds so the diagnostic can identify the required trait.
 

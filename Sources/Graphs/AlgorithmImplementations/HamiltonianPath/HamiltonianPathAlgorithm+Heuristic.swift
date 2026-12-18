@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension AlgorithmObserving {
+    extension HamiltonianFactories {
         /// Orders candidates for a Hamiltonian path or cycle using the supplied heuristic.
         @inlinable
         public static func heuristic<Graph>(_ heuristic: HeuristicHamiltonian<Graph>.Heuristic = .degreeBased) -> Self

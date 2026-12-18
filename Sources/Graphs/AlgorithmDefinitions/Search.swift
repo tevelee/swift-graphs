@@ -36,7 +36,7 @@ extension Graph where Self: IncidenceGraph, VertexDescriptor: Hashable {
 /// specific vertices or paths. This protocol provides a unified interface for
 /// different search strategies. Strategies that store visited vertices in a set
 /// require hashable descriptors. Other strategies may supply their own storage.
-public protocol SearchAlgorithm<Graph>: AlgorithmObserving {
+public protocol SearchAlgorithm<Graph>: AlgorithmObserving, SettledSearchFactories, HeuristicSearchFactories, IterativeDeepeningFactories {
     /// The type of graph this algorithm operates on.
     associatedtype Graph: IncidenceGraph
 
