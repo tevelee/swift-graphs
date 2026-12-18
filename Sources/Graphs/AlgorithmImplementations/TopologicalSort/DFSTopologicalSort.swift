@@ -4,7 +4,11 @@
     /// This algorithm uses depth-first search and processes vertices in reverse finish time order.
     /// If a back edge is detected during DFS, the graph contains a cycle.
     ///
-    /// - Complexity: O(V + E) where V is the number of vertices and E is the number of edges
+    /// The sort reads each outgoing edge sequence once. The result retains the original
+    /// vertex order and earliest generations for scheduling without another traversal.
+    ///
+    /// - Complexity: O(V + E) time and O(V + C) temporary space for C cross edges.
+    ///   Observers also buffer outgoing edges on the active path.
     public struct DFSTopologicalSort<Graph: IncidenceGraph & VertexListGraph>: TopologicalSortAlgorithm where Graph.VertexDescriptor: Hashable {
         /// The vertex type of the graph.
         public typealias Vertex = Graph.VertexDescriptor
@@ -77,6 +81,19 @@
         @inlinable
         public init() {}
 
+        // A forward edge shortcuts a tree path and cannot delay a vertex.
+        // Only a tree parent or a cross edge can raise the earliest generation.
+        @usableFromInline struct Dependencies {
+            @usableFromInline let discovery: Int
+            @usableFromInline let parent: Int?
+            @usableFromInline var crossTargets: [Int] = []
+
+            @inlinable init(discovery: Int, parent: Int?) {
+                self.discovery = discovery
+                self.parent = parent
+            }
+        }
+
         /// Performs topological sort using DFS.
         ///
         /// - Parameters:
@@ -103,14 +120,82 @@
                 }
             }
 
+            let cancellation = GraphCancellation(Graph.self)
+            var forest = DepthFirstSearch<Graph>.Forest(graph: graph, observation: tracking)
+            var vertices: [Vertex] = []
+            var order: [Vertex] = []
+            var active: [Dependencies] = []
+            var finished: [Dependencies] = []
             var cycle: [Vertex] = []
-            var order = graph.depthFirstFinishOrder(observation: tracking) { destination, path in
-                guard cycle.isEmpty, let start = path.lastIndex(where: { $0.vertex == destination }) else { return }
-                cycle = path[start...].map(\.vertex)
+            guard !cancellation.hasRunOut else { return TopologicalSortResult(sortedVertices: []) }
+            let roots = graph.vertices()
+            let count = roots.underestimatedCount
+            order.reserveCapacity(count)
+            vertices.reserveCapacity(count)
+            finished.reserveCapacity(count)
+            for root in roots {
+                guard !cancellation.hasRunOut else { break }
+                vertices.append(root)
+                guard forest.startTree(at: root) else { continue }
+                while !cancellation.hasRunOut,
+                    let step = forest.advance(
+                        onBackEdge: { destination, path in
+                            guard cycle.isEmpty, let start = path.lastIndex(where: { $0.vertex == destination }) else { return }
+                            cycle = path[start...].map(\.vertex)
+                        },
+                        onCrossEdge: { time in active[active.count - 1].crossTargets.append(Int(time)) },
+                        until: { _ in cancellation.hasRunOut },
+                        allowing: { _, _, _ in true }
+                    )
+                {
+                    switch step {
+                        case .discovered:
+                            active.append(Dependencies(discovery: Int(forest.time), parent: active.last?.discovery))
+                        case .finished(let vertex):
+                            order.append(vertex)
+                            finished.append(active.removeLast())
+                    }
+                }
             }
-            if !cycle.isEmpty { observation?.receive(.cycleDetected(cycle)) }
             order.reverse()
-            return TopologicalSortResult(sortedVertices: order, hasCycle: !cycle.isEmpty, cycleVertices: cycle)
+            var result = TopologicalSortResult(sortedVertices: order, hasCycle: !cycle.isEmpty, cycleVertices: cycle)
+            guard !cancellation.hasRunOut else { return result }
+            guard cycle.isEmpty else {
+                observation?.receive(.cycleDetected(cycle))
+                return result
+            }
+
+            result.generationPlan = generationPlan(for: vertices, finished: finished, forest: forest, cancellation: cancellation)
+            return result
+        }
+
+        @inlinable func generationPlan(
+            for vertices: [Vertex],
+            finished: [Dependencies],
+            forest: DepthFirstSearch<Graph>.Forest,
+            cancellation: GraphCancellation
+        ) -> TopologicalSortResult<Vertex>.GenerationPlan? {
+            // The DFS clock advances twice per vertex. Discovery times index a
+            // dense table and let cross edges refer to an already finished subtree.
+            var levels = [Int](repeating: 0, count: Int(forest.time) + 1)
+            for vertex in finished.reversed() {
+                guard !cancellation.hasRunOut else { return nil }
+                let index = vertex.discovery
+                if let parent = vertex.parent {
+                    levels[index] = max(levels[index], levels[parent] + 1)
+                }
+                for target in vertex.crossTargets {
+                    guard !cancellation.hasRunOut else { return nil }
+                    levels[target] = max(levels[target], levels[index] + 1)
+                }
+            }
+            var generations: [Int] = []
+            generations.reserveCapacity(vertices.count)
+            for vertex in vertices {
+                guard !cancellation.hasRunOut, case .finished(let time) = forest.visits[vertex] else { return nil }
+                generations.append(levels[Int(time)])
+            }
+            return .levels(vertices: vertices, levels: generations)
         }
     }
 

@@ -336,6 +336,8 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
         @inlinable
         mutating func advance(
             onBackEdge: (Vertex, [DFSFrame]) -> Void = { _, _ in },
+            // A cross edge leads to a completed subtree. Pass the target discovery time.
+            onCrossEdge: (UInt) -> Void = { _ in },
             until stop: (Edge) -> Bool = { _ in false },
             allowing: (Vertex, Vertex, Edge) -> Bool
         ) -> Step? {
@@ -400,8 +402,11 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                             observation?.receive(.treeEdgeTraversed(edge))
                             return discover(destination, via: edge)
                         }
-                        if let observation {
-                            observation.receive(stack[index].discoveryTime < discoveryTime ? .forwardEdgeTraversed(edge) : .crossEdgeTraversed(edge))
+                        if stack[index].discoveryTime < discoveryTime {
+                            observation?.receive(.forwardEdgeTraversed(edge))
+                        } else {
+                            onCrossEdge(discoveryTime)
+                            observation?.receive(.crossEdgeTraversed(edge))
                         }
                 }
             }
