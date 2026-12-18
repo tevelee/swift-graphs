@@ -18,6 +18,8 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
     public let unmatchedVertices: Set<Vertex>
     let positions: [Vertex: Int]
     let links: [SimpleEdge<Vertex>]
+    let matches: (@Sendable (Edge, Edge) -> Bool)?
+    let scope: MatchingScope?
 
     /// Creates a result from the vertex list and selected pairs.
     /// - Precondition: Each endpoint belongs to the graph and appears at most once. Each edge connects its two endpoints.
@@ -31,6 +33,18 @@ public struct GeneralMatchingResult<Vertex: Hashable, Edge> {
             precondition(first != nil && second != nil, "Pairs must use distinct vertices of the graph")
             positions[u] = i
             positions[v] = i
+        }
+        // Open the optional conformance once, keeping the lookup path typed.
+        func comparison<E: Equatable>(_: E.Type) -> (@Sendable (Edge, Edge) -> Bool)? {
+            let equal: @Sendable (E, E) -> Bool = sameTreeEdge
+            return equal as? (@Sendable (Edge, Edge) -> Bool)
+        }
+        if let type = Edge.self as? any Equatable.Type, let compare = comparison(type) {
+            matches = compare
+            scope = nil
+        } else {
+            matches = nil
+            scope = MatchingScope()
         }
         self.positions = positions
         self.links = pairs.map { SimpleEdge(source: $0.first, destination: $0.second) }
