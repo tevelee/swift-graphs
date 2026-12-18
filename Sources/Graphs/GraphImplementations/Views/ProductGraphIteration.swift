@@ -88,8 +88,8 @@ struct ProductEdgeRow<Edges: Sequence> {
         self.iterator = iterator
     }
 
-    @inlinable mutating func restart() {
-        if edges is any Collection {
+    @inlinable @inline(__always) mutating func restart() {
+        if Edges.self is any Collection.Type {
             iterator = edges.makeIterator()
         } else if cache == nil {
             cache = []
@@ -99,20 +99,8 @@ struct ProductEdgeRow<Edges: Sequence> {
         position = 0
     }
 
-    /// Native strong product rows only use this cursor for collections.
-    /// Explicit initializers can also supply a single-pass tensor row.
-    @inlinable mutating func nextInStrongProduct() -> Edges.Element? {
-        guard Edges.self is any Collection.Type else { return next() }
-        guard let edge = iterator?.next() else {
-            iterator = nil
-            return nil
-        }
-        position += 1
-        return edge
-    }
-
-    @inlinable mutating func next() -> Edges.Element? {
-        if let cache, position < cache.count {
+    @inlinable @inline(__always) mutating func next() -> Edges.Element? {
+        if !(Edges.self is any Collection.Type), let cache, position < cache.count {
             defer { position += 1 }
             return cache[position]
         }
@@ -120,9 +108,161 @@ struct ProductEdgeRow<Edges: Sequence> {
             iterator = nil
             return nil
         }
-        cache?.append(edge)
+        if !(Edges.self is any Collection.Type) { cache?.append(edge) }
         position += 1
         return edge
+    }
+}
+
+@usableFromInline
+enum ProductDirection {
+    case outgoing, incoming
+
+    @inlinable func neighbor<G: IncidenceGraph>(of edge: G.EdgeDescriptor, in graph: borrowing G) -> G.VertexDescriptor? {
+        switch self {
+            case .outgoing: graph.destination(of: edge)
+            case .incoming: graph.source(of: edge)
+        }
+    }
+}
+
+/// Visits simultaneous moves in left-major order. A removed edge has no
+/// endpoint. Skip that edge without discarding the rest of either row.
+@usableFromInline
+struct TensorProductCursor<Left: Sequence, Right: Sequence, A: Hashable> {
+    @usableFromInline var left: Left.Iterator?
+    @usableFromInline var right: ProductEdgeRow<Right>?
+    @usableFromInline var current: A?
+
+    @inlinable init(left: Left.Iterator?, right: ProductEdgeRow<Right>? = nil, current: A? = nil) {
+        self.left = left
+        self.right = right
+        self.current = current
+    }
+
+    @inlinable @inline(__always)
+    mutating func next<G: IncidenceGraph<A, Left.Element>, H: IncidenceGraph>(
+        cancellation: GraphCancellation,
+        leftGraph: borrowing G,
+        rightGraph: borrowing H,
+        direction: ProductDirection
+    ) -> Pair<A, H.VertexDescriptor>? where H.EdgeDescriptor == Right.Element, H.VertexDescriptor: Hashable {
+        while !cancellation.hasRunOut, right?.knownEmpty == false {
+            if current == nil {
+                guard let edge = left?.next(), !cancellation.hasRunOut else { return nil }
+                guard let vertex = direction.neighbor(of: edge, in: leftGraph) else { continue }
+                guard !cancellation.hasRunOut else { return nil }
+                current = vertex
+                right?.restart()
+            }
+            guard !cancellation.hasRunOut else { return nil }
+            guard let edge = right?.next() else {
+                current = nil
+                continue
+            }
+            guard !cancellation.hasRunOut else { return nil }
+            if let current, let vertex = direction.neighbor(of: edge, in: rightGraph), !cancellation.hasRunOut {
+                return Pair(current, vertex)
+            }
+        }
+        return nil
+    }
+}
+
+/// Walks the two single-coordinate rows, then visits simultaneous moves.
+/// Incoming and outgoing iterators differ only in which row and endpoint they read.
+@usableFromInline
+struct StrongProductCursor<Left: Sequence, Right: Sequence, A: Hashable, B: Hashable> {
+    @usableFromInline enum Phase { case left, right, tensor, replay }
+
+    @usableFromInline var phase: Phase
+    @usableFromInline var left: Left.Iterator?
+    @usableFromInline var right: Right.Iterator?
+    @usableFromInline var tensor: TensorProductCursor<Left, Right, A>
+    @usableFromInline let bufferNeighbors: Bool
+    @usableFromInline var neighbors = ProductNeighbors<A, B>()
+
+    @inlinable @inline(__always)
+    init(
+        leftRow: Left?,
+        supplied: (right: Right, tensorLeft: Left, tensorRight: Right)?,
+        cancellation: GraphCancellation
+    ) {
+        phase = .left
+        left = cancellation.hasRunOut ? nil : leftRow?.makeIterator()
+        if let supplied {
+            bufferNeighbors = false
+            right = cancellation.hasRunOut ? nil : supplied.right.makeIterator()
+            tensor = .init(
+                left: cancellation.hasRunOut ? nil : supplied.tensorLeft.makeIterator(),
+                right: ProductEdgeRow(supplied.tensorRight)
+            )
+        } else {
+            // Collections can be revisited. Single-pass rows need the neighbors
+            // produced by the first two phases for the simultaneous moves.
+            bufferNeighbors = !(Left.self is any Collection.Type && Right.self is any Collection.Type)
+            tensor = .init(left: bufferNeighbors || cancellation.hasRunOut ? nil : leftRow?.makeIterator())
+        }
+    }
+
+    @inlinable init(
+        left: Left.Iterator,
+        right: Right.Iterator,
+        tensor: TensorProductCursor<Left, Right, A>,
+        phase: Int
+    ) {
+        self.left = left
+        self.right = right
+        self.tensor = tensor
+        switch phase {
+            case 0: self.phase = .left
+            case 1: self.phase = .right
+            default: self.phase = .tensor
+        }
+        bufferNeighbors = false
+    }
+
+    @inlinable @inline(__always)
+    mutating func next<G: IncidenceGraph<A, Left.Element>, H: IncidenceGraph<B, Right.Element>>(
+        at vertex: Pair<A, B>,
+        cancellation: GraphCancellation,
+        leftGraph: borrowing G,
+        rightGraph: borrowing H,
+        direction: ProductDirection,
+        rightRow: (borrowing H, B) -> Right
+    ) -> Pair<A, B>? {
+        guard !cancellation.hasRunOut else { return nil }
+        if phase == .replay { return neighbors.next() }
+        if phase == .left {
+            while !cancellation.hasRunOut, let edge = left?.next() {
+                if !cancellation.hasRunOut, let neighbor = direction.neighbor(of: edge, in: leftGraph), !cancellation.hasRunOut {
+                    if bufferNeighbors { neighbors.appendLeft(neighbor) }
+                    return Pair(neighbor, vertex.second)
+                }
+            }
+            if right == nil {
+                guard !cancellation.hasRunOut else { return nil }
+                let row = rightRow(rightGraph, vertex.second)
+                right = cancellation.hasRunOut ? nil : row.makeIterator()
+                if !bufferNeighbors { tensor.right = ProductEdgeRow(row) }
+            }
+            phase = .right
+        }
+        if phase == .right {
+            while !cancellation.hasRunOut, let edge = right?.next() {
+                if !cancellation.hasRunOut, let neighbor = direction.neighbor(of: edge, in: rightGraph), !cancellation.hasRunOut {
+                    if bufferNeighbors && neighbors.first != nil { neighbors.right.append(neighbor) }
+                    return Pair(vertex.first, neighbor)
+                }
+            }
+            guard !cancellation.hasRunOut else { return nil }
+            if bufferNeighbors {
+                phase = .replay
+                return neighbors.next()
+            }
+            phase = .tensor
+        }
+        return tensor.next(cancellation: cancellation, leftGraph: leftGraph, rightGraph: rightGraph, direction: direction)
     }
 }
 

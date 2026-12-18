@@ -114,16 +114,16 @@ extension TensorProductGraph: IncidenceGraph {
         /// An iterator that yields (u,v)→(u',v') for each pair of outgoing edges u→u' ∈ G and v→v' ∈ H.
         public struct Iterator: IteratorProtocol {
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
-            @usableFromInline var leftIter: G.OutgoingEdges.Iterator?
-            @usableFromInline var currentLeftDest: G.VertexDescriptor?
-            @usableFromInline var rightRow: ProductEdgeRow<H.OutgoingEdges>?
+            @usableFromInline var tensor: TensorProductCursor<G.OutgoingEdges, H.OutgoingEdges, G.VertexDescriptor>
             @usableFromInline let cancellation = GraphCancellation(TensorProductGraph.self)
             @usableFromInline let product: TensorProductGraph<G, H>
 
             @inline(__always) @inlinable init(_ sequence: OutgoingEdges) {
                 vertex = sequence.vertex
-                leftIter = cancellation.hasRunOut ? nil : sequence.leftOutgoing?.makeIterator()
-                rightRow = sequence.rightOutgoing.map { ProductEdgeRow($0) }
+                tensor = .init(
+                    left: cancellation.hasRunOut ? nil : sequence.leftOutgoing?.makeIterator(),
+                    right: sequence.rightOutgoing.map { ProductEdgeRow($0) }
+                )
                 product = sequence.product
             }
 
@@ -138,33 +138,25 @@ extension TensorProductGraph: IncidenceGraph {
                 right: H
             ) {
                 self.vertex = vertex
-                self.leftIter = leftIter
-                self.currentLeftDest = currentLeftDest
-                self.rightRow = ProductEdgeRow(rightOutgoing, continuing: rightIter)
+                self.tensor = .init(
+                    left: leftIter,
+                    right: ProductEdgeRow(rightOutgoing, continuing: rightIter),
+                    current: currentLeftDest
+                )
                 self.product = .init(left: left, right: right)
             }
 
             @inline(__always) @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                guard !cancellation.hasRunOut else { return nil }
-                while rightRow?.knownEmpty == false {
-                    if currentLeftDest == nil {
-                        guard !cancellation.hasRunOut, let e = leftIter?.next(), !cancellation.hasRunOut, let gd = product.left.destination(of: e),
-                            !cancellation.hasRunOut
-                        else {
-                            return nil
-                        }
-                        currentLeftDest = gd
-                        rightRow?.restart()
-                    }
-                    if let gd = currentLeftDest, !cancellation.hasRunOut, let e = rightRow?.next(),
-                        !cancellation.hasRunOut, let hd = product.right.destination(of: e), !cancellation.hasRunOut
-                    {
-                        return SimpleEdge(source: vertex, destination: Pair(gd, hd))
-                    }
-                    currentLeftDest = nil
-                }
-                return nil
+                guard
+                    let pair = tensor.next(
+                        cancellation: cancellation,
+                        leftGraph: product.left,
+                        rightGraph: product.right,
+                        direction: .outgoing
+                    )
+                else { return nil }
+                return SimpleEdge(source: vertex, destination: pair)
             }
         }
     }
@@ -228,16 +220,16 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
         /// An iterator that yields (u'',v'')→(u,v) for each pair of incoming edges u''→u ∈ G and v''→v ∈ H.
         public struct Iterator: IteratorProtocol {
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
-            @usableFromInline var leftIter: G.IncomingEdges.Iterator?
-            @usableFromInline var currentLeftSrc: G.VertexDescriptor?
-            @usableFromInline var rightRow: ProductEdgeRow<H.IncomingEdges>?
+            @usableFromInline var tensor: TensorProductCursor<G.IncomingEdges, H.IncomingEdges, G.VertexDescriptor>
             @usableFromInline let cancellation = GraphCancellation(TensorProductGraph.self)
             @usableFromInline let product: TensorProductGraph<G, H>
 
             @inline(__always) @inlinable init(_ sequence: IncomingEdges) {
                 vertex = sequence.vertex
-                leftIter = cancellation.hasRunOut ? nil : sequence.leftIncoming?.makeIterator()
-                rightRow = sequence.rightIncoming.map { ProductEdgeRow($0) }
+                tensor = .init(
+                    left: cancellation.hasRunOut ? nil : sequence.leftIncoming?.makeIterator(),
+                    right: sequence.rightIncoming.map { ProductEdgeRow($0) }
+                )
                 product = sequence.product
             }
 
@@ -252,33 +244,25 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
                 right: H
             ) {
                 self.vertex = vertex
-                self.leftIter = leftIter
-                self.currentLeftSrc = currentLeftSrc
-                self.rightRow = ProductEdgeRow(rightIncoming, continuing: rightIter)
+                self.tensor = .init(
+                    left: leftIter,
+                    right: ProductEdgeRow(rightIncoming, continuing: rightIter),
+                    current: currentLeftSrc
+                )
                 self.product = .init(left: left, right: right)
             }
 
             @inline(__always) @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                guard !cancellation.hasRunOut else { return nil }
-                while rightRow?.knownEmpty == false {
-                    if currentLeftSrc == nil {
-                        guard !cancellation.hasRunOut, let e = leftIter?.next(), !cancellation.hasRunOut, let gs = product.left.source(of: e),
-                            !cancellation.hasRunOut
-                        else {
-                            return nil
-                        }
-                        currentLeftSrc = gs
-                        rightRow?.restart()
-                    }
-                    if let gs = currentLeftSrc, !cancellation.hasRunOut, let e = rightRow?.next(),
-                        !cancellation.hasRunOut, let hs = product.right.source(of: e), !cancellation.hasRunOut
-                    {
-                        return SimpleEdge(source: Pair(gs, hs), destination: vertex)
-                    }
-                    currentLeftSrc = nil
-                }
-                return nil
+                guard
+                    let pair = tensor.next(
+                        cancellation: cancellation,
+                        leftGraph: product.left,
+                        rightGraph: product.right,
+                        direction: .incoming
+                    )
+                else { return nil }
+                return SimpleEdge(source: pair, destination: vertex)
             }
         }
     }
