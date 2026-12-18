@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     /// Sequential Vertex Coloring algorithm that uses vertex ordering.
     ///
     /// This algorithm assigns colors to vertices in a specific order, ensuring that no two
@@ -132,11 +134,25 @@
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
             observation: AlgorithmObservation<Event>?
         ) -> ColoringSummary where Rows.VertexDescriptor == Graph.VertexDescriptor, Rows.EdgeDescriptor == Graph.EdgeDescriptor {
-            graph.greedyColor(
+            // Incoming and outgoing rows of an undirected view can consume
+            // the same inputs. Index outgoing incidences once, including when
+            // a filter leaves only one direction of a conflict visible.
+            let index =
+                Rows.self is any UndirectedIncidenceGraph.Type
+                ? graph.coloringIndex(over: order, observed: observation != nil)
+                : nil
+            let cancellation = GraphCancellation(Rows.self)
+            return graph.greedyColor(
                 in: order,
                 storingIn: &colors,
                 neighbors: { vertex in
                     observation?.receive(.vertexExamined(vertex))
+                    if let index {
+                        if let observation {
+                            cancellation.forEach(index.edges[vertex, default: []]) { observation.receive(.edgeExamined($0)) }
+                        }
+                        return index.neighbors[vertex]?.elements ?? []
+                    }
                     return graph.coloringNeighbors(of: vertex) { observation?.receive(.edgeExamined($0)) }
                 },
                 assigned: { observation?.receive(.colorAssigned(vertex: $0, color: $1)) }
