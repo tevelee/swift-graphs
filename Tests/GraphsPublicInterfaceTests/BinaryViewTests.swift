@@ -70,4 +70,31 @@ struct BinaryViewTests {
         #expect(view.traverse(from: 1, using: .dfs(order: .inorder)).vertices == [1, 6, 3, 7])
         #expect(expanded == [1, 3, 6, 7])
     }
+
+    @Test func cancellationStopsBinaryPositionReads() async {
+        let expanded = await Task {
+            var expanded: [Int] = []
+            let tree = LazyBinaryTree(root: 0) { vertex in
+                expanded.append(vertex)
+                withUnsafeCurrentTask { $0?.cancel() }
+                return (vertex * 2 + 1, vertex * 2 + 2)
+            }
+            do {
+                try tree.withTaskCancellation { view in
+                    let pair = view.binaryEdges(of: 0)
+                    #expect(pair.left == nil && pair.right == nil)
+                    #expect(view.leftEdge(of: 1) == nil)
+                    #expect(view.rightEdge(of: 1) == nil)
+                    #expect(view.binaryEdges(of: 2).right == nil)
+                }
+                Issue.record("Expected CancellationError")
+            } catch is CancellationError {
+                #expect(tree.leftNeighbor(of: 3) == 7)
+            } catch {
+                Issue.record(error)
+            }
+            return expanded
+        }.value
+        #expect(expanded == [0, 3])
+    }
 }
