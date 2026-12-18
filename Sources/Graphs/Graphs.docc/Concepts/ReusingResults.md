@@ -39,6 +39,21 @@ all vertices with `withVertices(_:)` first. Use `memoized()` before indexing
 if you also want to reuse expensive outgoing rows. Keep the topology stable
 and rebuild the index whenever the set of visible edges changes.
 
+To cancel both indexing and the reverse search, build the index inside
+`withTaskCancellation` and return the finished distances.
+
+```swift
+let distances = try shuttles.withTaskCancellation { network in
+    let arrivals = network.memoized().indexingIncomingEdges()
+    return arrivals.reversed().unweightedDistances(from: "Airport")
+}
+```
+
+Cancellation stops the scan even when a row is already in memory.
+The call throws `CancellationError`. Consume lazy predecessor and
+successor sequences inside the closure so cancellation also covers
+their endpoint lookups.
+
 ## Continue a search as requests arrive
 
 A passenger first asks about Junction, then the airport. Dijkstra has already seen a direct 45-minute train to the airport when it reaches Junction. The airport distance is still tentative. Continuing the same search finds the 25-minute connection.
