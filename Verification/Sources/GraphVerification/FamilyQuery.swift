@@ -105,7 +105,15 @@ extension FamilyQuery {
             validate: { try $0.validate() },
             check: { try $0.check($1.decode(FamilyObservation.self)) },
             reduce: shrinking { $0.smaller },
-            metrics: { ["vertices": $0.count] }
+            metrics: { ["vertices": $0.count] },
+            present: { query, _, root in
+                let sizes = [query.size, query.right].compactMap { $0 }.map(String.init).joined(separator: ", ")
+                return Presentation(
+                    summary: "\(query.family.rawValue)(\(sizes)) with \(query.count) vertices",
+                    query: "Incidences at vertex \(query.vertex)",
+                    probe: probeCase("FamilyQuery", query.family.rawValue, root: root)
+                )
+            }
         )
     }
 }

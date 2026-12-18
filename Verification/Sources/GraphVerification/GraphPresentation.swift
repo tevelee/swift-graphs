@@ -59,6 +59,14 @@ func locate(_ path: String, _ anchor: String, _ note: String, root: URL) -> Loca
     return Location(file: path, line: line + 1, note: note)
 }
 
+private func probeCall(_ file: String, _ anchor: String, root: URL) -> Location? {
+    locate("Verification/Sources/GraphProbe/\(file).swift", anchor, "Swift probe call", root: root)
+}
+
+func probeCase(_ file: String, _ name: String, root: URL) -> Location? {
+    probeCall(file, "case .\(name):", root: root)
+}
+
 private func implementation(_ operation: GraphOperation, _ issue: Issue, root: URL) -> Location? {
     if issue.rule == "saved path accepted a different source" {
         return locate(
@@ -145,27 +153,42 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
         comparisonInput.source = pair[0]
         comparisonInput.target = pair[1]
     }
+    func call(_ file: String, _ anchor: String) -> Location? {
+        probeCall(file, anchor, root: root)
+    }
+
     let probe: Location?
-    if operation.lane == .quotients {
-        let vertices = input.vertices.sorted { input.order[$0] < input.order[$1] }
-        details.append("Vertex listing order · `\(vertices)`")
-        if operation.family == "quotient" { details.append("Caller groups · `\(callerGroups(input))`") }
-        let anchor: String
-        switch (operation.strategy, issue.context["projection"] == .string("reduced")) {
-            case ("partition", true): anchor = "reduced.quotient("
-            case (_, true): anchor = "components.condensation(in: reduced"
-            case ("partition", false): anchor = "direct.quotient("
-            case ("kosaraju", false): anchor = "direct.condensation(using: .kosaraju())"
-            case ("tarjan", false): anchor = "direct.condensation(using: .tarjan())"
-            default: anchor = "direct.condensation()"
-        }
-        probe = locate("Verification/Sources/GraphProbe/Quotients.swift", anchor, "Swift probe call", root: root)
-    } else {
-        let anchor = "(\"\(operation.family)\", \"\(operation.strategy)\")"
-        probe =
-            ["Paths", "Search", "Networks", "Analysis"].lazy.compactMap {
-                locate("Verification/Sources/GraphProbe/\($0).swift", anchor, "Swift probe call", root: root)
-            }.first
+    let dispatch = "(\"\(operation.family)\", \"\(operation.strategy)\")"
+    switch operation.lane {
+        case .paths: probe = call("Paths", dispatch)
+        case .analysis: probe = call("Analysis", dispatch)
+        case .relations: probe = probeCase("PathRelations", operation.strategy, root: root)
+        case .search:
+            switch op {
+                case "distance/multiSourceHops": probe = call("Search", "unweightedDistances(fromAnyOf:")
+                case "traversal/multiSourceDepthLimited": probe = call("Search", "reachableVertices(fromAnyOf:")
+                default: probe = call("Search", dispatch)
+            }
+        case .networks:
+            if operation.family == "matching" {
+                probe = call("Networks", dispatch) ?? call("Matching", "\"\(operation.strategy)\"")
+            } else {
+                probe = call("Networks", dispatch)
+            }
+        case .quotients:
+            let vertices = input.vertices.sorted { input.order[$0] < input.order[$1] }
+            details.append("Vertex listing order · `\(vertices)`")
+            if operation.family == "quotient" { details.append("Caller groups · `\(callerGroups(input))`") }
+            let anchor: String
+            switch (operation.strategy, issue.context["projection"] == .string("reduced")) {
+                case ("partition", true): anchor = "reduced.quotient("
+                case (_, true): anchor = "components.condensation(in: reduced"
+                case ("partition", false): anchor = "direct.quotient("
+                case ("kosaraju", false): anchor = "direct.condensation(using: .kosaraju())"
+                case ("tarjan", false): anchor = "direct.condensation(using: .tarjan())"
+                default: anchor = "direct.condensation()"
+            }
+            probe = call("Quotients", anchor)
     }
     return Presentation(
         summary: summary,

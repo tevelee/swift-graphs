@@ -23,12 +23,13 @@ extension GraphProduct {
             check: { try check($0, $1.decode(ProductObservation.self)) },
             reduce: shrinking { $0.smaller },
             metrics: { ["left vertices": $0.left.count, "right vertices": $0.right.count] },
-            present: { factors, _, _ in
+            present: { factors, _, root in
                 Presentation(
                     summary: "Left adjacency list (\(factors.leftAccess.rawValue)) `\(factors.left)`. Right adjacency list `\(factors.right)`.",
                     details: [
                         "Right factor access: \(factors.rightAccess.rawValue). Product vertex IDs follow (left vertex, right vertex) pairs in row-major order."
-                    ]
+                    ],
+                    probe: probeCase("ProductGraphs", self.rawValue, root: root)
                 )
             }
         )
