@@ -24,7 +24,7 @@ import VerificationModel
     func check(_ modify: (inout StrongComponentTrace) -> Void) throws -> VerificationEngine.Issue? {
         var trace = valid
         modify(&trace)
-        return violation("strongComponents/singlePass", input, try JSON(encoding: trace))
+        return violation("components/strongSinglePass", input, try JSON(encoding: trace))
     }
     #expect(try check { _ in } == nil)
     #expect(try check { $0.rereads = ["stream outgoing 3"] } != nil)
