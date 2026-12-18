@@ -28,7 +28,7 @@ func checkNetworks(_ g: Input, _ family: String, _ strategy: String, _ output: J
                     case "bipartite", "bipartiteBFSDirected", "bipartiteDFSDirected": expected = g.bipartite()
                     case "cyclic": expected = cyclic
                     case "connected": expected = g.components().count <= 1
-                    default: expected = g.count == 0 || (g.components().count == 1 && g.edges.count == g.count - 1)
+                    default: expected = g.vertices.isEmpty || (g.components().count == 1 && g.edges.count == g.count - 1)
                 }
                 let actual = try output.decode(Bool.self)
                 try require(

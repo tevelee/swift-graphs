@@ -27,7 +27,7 @@ extension Fixture {
         return forest
     }
 
-    func networkResult(_ family: String, _ strategy: String) throws -> any Encodable {
+    private func connectivityResult(_ family: String, _ strategy: String) throws -> any Encodable {
         let undirected = graph.undirected()
         switch (family, strategy) {
             case ("components", "dfs"), ("components", "unionFind"):
@@ -52,14 +52,23 @@ extension Fixture {
             case ("properties", "cyclic"): return graph.isCyclic()
             case ("properties", "connected"): return undirected.isConnected()
             case ("properties", "tree"): return undirected.isTree()
+            default: throw ProbeError.unknownOperation(strategy)
+        }
+    }
+
+    func networkResult(_ family: String, _ strategy: String) throws -> any Encodable {
+        switch (family, strategy) {
+            case ("components", _), ("topology", _), ("properties", _):
+                return try connectivityResult(family, strategy)
             case ("articulation", "tarjan"):
-                let result = undirected.articulationPoints()
+                let result = graph.undirected().articulationPoints()
                 return [
                     "vertices": result.cutVertices.map(vertex),
                     "edges": result.bridges.map { edge($0.base) },
                     "members": incidences.filter(result.isBridge).map(incidenceID),
                 ]
             case ("forest", "kruskal"), ("forest", "prim"), ("forest", "boruvka"):
+                let undirected = graph.undirected()
                 let costs = undirected.costFromBase(weight)
                 let result: MinimumSpanningForest<UndirectedGraphView<AdjacencyList>, Double>
                 switch strategy {
@@ -69,6 +78,7 @@ extension Fixture {
                 }
                 return observe(result)
             case ("cut", "stoerWagner"):
+                let undirected = graph.undirected()
                 let result = undirected.minimumCut(using: .stoerWagner(weight: undirected.costFromBase(weight)))
                 return result.map { cut in
                     Cut(
