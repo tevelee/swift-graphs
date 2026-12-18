@@ -1,16 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
-    /// The number of completed iterations and whether the scores met the convergence tolerance.
-    public struct PageRankConvergence: Equatable, Sendable {
-        public let iterations: Int
-        public let converged: Bool
-
-        @inlinable
-        public init(iterations: Int, converged: Bool) {
-            self.iterations = iterations
-            self.converged = converged
-        }
-    }
-
     /// PageRank centrality algorithm implementation.
     ///
     /// PageRank measures the importance of vertices based on the structure of incoming links.
