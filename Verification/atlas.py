@@ -56,6 +56,40 @@ def global_cut(graph):
     return min(nx.minimum_cut_value(network, 0, v) for v in graph if v != 0)
 
 
+def flow_cases(index, request):
+    count = request["count"]
+    if count < 2:
+        return
+    arcs = [dict(edge, capacity=(i + 1) % 4) for i, edge in enumerate(request["edges"])]
+    # NetworkX needs a simple network. Aggregate only arcs in the same direction.
+    network = nx.DiGraph()
+    network.add_nodes_from(request["order"])
+    for edge in arcs:
+        u, v = edge["source"], edge["target"]
+        capacity = network.get_edge_data(u, v, {}).get("capacity", 0)
+        network.add_edge(u, v, capacity=capacity + edge["capacity"])
+    source = index % count
+    target = (source + count // 2) % count
+    query = dict(request, source=source, target=target, edges=arcs)
+    expected = nx.maximum_flow_value(network, source, target)
+    for strategy in ("dinic", "edmondsKarp", "fordFulkerson"):
+        yield "flow/" + strategy, index, query, expected
+
+
+def check_flow(result, request):
+    balances = [0] * request["count"]
+    for edge, amount in zip(request["edges"], result["flows"], strict=True):
+        if type(amount) is not int or not 0 <= amount <= edge["capacity"]:
+            raise ValueError(f"invalid flow {amount} on {edge}")
+        balances[edge["source"]] -= amount
+        balances[edge["target"]] += amount
+    balances[request["source"]] += result["value"]
+    balances[request["target"]] -= result["value"]
+    if any(balances):
+        raise ValueError(f"unbalanced flow: {balances}")
+    return result["value"]
+
+
 def cases(atlas):
     for index, simple in atlas:
         directed, request = fixture(index, simple)
@@ -78,6 +112,7 @@ def cases(atlas):
         bound = len(simple) < 3 or simple.number_of_edges() <= 3 * len(simple) - 6
         yield "planarity/edgeBound", index, request, bound
         yield "drawing/observedLeftRight", index, request, len(simple) if planar else None
+        yield from flow_cases(index, request)
         yield from signed_cases(index, request)
         yield from distance_cases(index, directed, undirected, request)
 
@@ -93,6 +128,8 @@ def selected_links(result, request):
 
 
 def normalize(operation, result, request):
+    if operation.startswith("flow/"):
+        return check_flow(result, request)
     if operation in ("distance/bellmanFord", "distance/spfa"):
         return check_distances(result, request, request["source"])
     if operation in ("distance/johnson", "distance/floydWarshall"):

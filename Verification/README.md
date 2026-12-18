@@ -116,6 +116,8 @@ For signed paths, a potential difference changes each arc cost while preserving 
 
 For Eulerian paths and cycles, NetworkX ignores isolated vertices. The Swift worker gets a fresh single-pass input for each directed and undirected query. The comparison checks the default, BFS and DFS decisions, rejects repeated reads, and follows Hierholzer’s returned edges in order. Each original edge must occur once, even when two edges have the same endpoints.
 
+For maximum flow, the driver selects one ordered pair of distinct vertices per topology with at least two vertices. NetworkX sums capacities of parallel arcs in each direction. The driver checks Dinic, Edmonds–Karp and Ford–Fulkerson against this optimum, then verifies each original arc’s capacity and the net flow at every vertex.
+
 For Prim, Kruskal and Borůvka, NetworkX checks the components, edge count and total weight of the returned forest. Several forests can tie. For Stoer–Wagner, the reference sums the capacities of parallel links and takes the smallest flow-based cut value from vertex 0 to every other vertex. Every partition separates 0 from at least one of them. The comparison also checks the returned partition, its crossing edges and both orientations of every selected link.
 
 ```sh

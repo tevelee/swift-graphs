@@ -109,6 +109,23 @@ class NetworkComparison(unittest.TestCase):
         self.assertEqual(len(rows["distance/matrix"][0]["edges"]), 2)
         self.assertEqual(len(rows["distance/csr"][0]["edges"]), 3)
 
+    def test_flow_respects_each_parallel_capacity_and_balances_intermediate_vertices(self):
+        edges = [dict(source=0, target=1, capacity=2), dict(source=0, target=1, capacity=1),
+                 dict(source=1, target=0, capacity=1), dict(source=1, target=2, capacity=3)]
+        request = dict(count=3, edges=edges, source=0, target=2)
+        good = dict(value=3, flows=[2, 1, 0, 3])
+        self.assertEqual(normalize("flow/dinic", good, request), 3)
+        for amounts in ([3, 0, 0, 3], [2, 1, 0, 2], [2, 1, -1, 3], [2, 1, 3]):
+            with self.assertRaises(ValueError):
+                normalize("flow/dinic", dict(good, flows=amounts), request)
+
+    def test_networkx_flow_sums_parallel_capacities(self):
+        queries = {op: (request, answer) for op, _, request, answer in cases([(0, nx.path_graph(2))])}
+        for strategy in ("dinic", "edmondsKarp", "fordFulkerson"):
+            request, value = queries["flow/" + strategy]
+            self.assertEqual(value, sum(e["capacity"] for e in request["edges"] if e["target"] == 1))
+            self.assertGreater(value, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
