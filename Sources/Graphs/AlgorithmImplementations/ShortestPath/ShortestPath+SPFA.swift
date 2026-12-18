@@ -72,6 +72,7 @@
 
         /// The cost definition for edge weights.
         public let weight: CostDefinition<Graph, Weight>
+        @usableFromInline var listing: [Graph.VertexDescriptor]?
 
         /// Creates a new SPFA shortest path algorithm.
         ///
@@ -95,7 +96,7 @@
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
             let spfa = SPFA(on: graph, edgeWeight: weight)
-            let result = spfa.shortestPathsFromSource(source, observation: observation)
+            let result = spfa.shortestPathsFromSource(source, listing: listing, observation: observation)
             // Signed-cost relaxations are tentative until the whole search finishes.
             guard !graph.hasRunOut else {
                 return .init(source: source, distances: [:], predecessors: [:], hasNegativeCycle: false, isComplete: false)
@@ -110,4 +111,12 @@
     }
 
     extension SPFAShortestPath: AlgorithmObserving {}
+
+    extension SPFAShortestPath: RowListingStrategy {
+        func sharingListing(_ vertices: [Graph.VertexDescriptor]) -> Self {
+            var copy = self
+            copy.listing = vertices
+            return copy
+        }
+    }
 #endif
