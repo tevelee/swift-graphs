@@ -77,6 +77,11 @@ Tests live in `Tests/GraphsTests/`, organised by category (`Core/`, `Algorithms/
 
 In [GraphsPublicInterfaceTests](Tests/GraphsPublicInterfaceTests), exercise new or changed public APIs through plain `import Graphs`. Use the same call syntax as a library client to check API visibility and type inference.
 
+After a Swift 6.3 debug build, run `Verification/check-strategy-families` from the repository root.
+It compiles a generic client for each public strategy protocol in the built module.
+An observed strategy must still satisfy the same operation with the same primary associated types and event type.
+See the [family review](Verification/AlgorithmFamilies.md) for the corresponding call sites and defaults.
+
 To check unavailable factories on Swift 6.3, build the core module first.
 The client check compiles a BFS control and verifies each weighted search's
 Pathfinding diagnostic separately.

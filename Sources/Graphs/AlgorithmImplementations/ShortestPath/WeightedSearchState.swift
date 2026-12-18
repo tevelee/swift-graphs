@@ -97,6 +97,26 @@
         }
     }
 
+    extension WeightedSearchConfiguration where G.VertexDescriptor: Hashable {
+        /// Commit distance and predecessor together. Equal offers keep the first
+        /// edge. The caller decides which vertices may be reopened.
+        @inlinable
+        func relax(
+            from source: G.VertexDescriptor,
+            at distance: Cost<EdgeWeight.Distance>,
+            via edge: G.EdgeDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G,
+            updating labels: inout WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, EdgeWeight.Distance>
+        ) -> EdgeWeight.Distance? {
+            guard let value = candidate(from: source, at: distance, via: edge, to: destination, in: graph),
+                Cost.finite(value) < labels.distance(to: destination)
+            else { return nil }
+            labels.record(value, at: destination, via: edge)
+            return value
+        }
+    }
+
     /// The queue and relaxation state for a single lazy, nonnegative-weight search.
     @usableFromInline
     struct WeightedSearchState<G: IncidenceGraph, EdgeWeight: NonnegativeWeight>
@@ -163,12 +183,9 @@
                     guard let next = graph.destination(of: edge) else { continue }
                     if skippingSettledDestinations && settled.contains(next) { continue }
 
-                    if let value = configuration.candidate(from: item.vertex, at: item.cost, via: edge, to: next, in: graph),
-                        Cost.finite(value) < labels.distance(to: next)
-                    {
+                    if let value = configuration.relax(from: item.vertex, at: item.cost, via: edge, to: next, in: graph, updating: &labels) {
                         let origin = origins?[item.vertex] ?? source
                         origins?[next] = origin
-                        labels.record(value, at: next, via: edge)
                         queue.enqueue(.init(vertex: next, cost: .finite(value)))
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value)))
                     } else {

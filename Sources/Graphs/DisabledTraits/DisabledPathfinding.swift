@@ -28,6 +28,7 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension AllPathsAlgorithm {
+        @_disfavoredOverload
         public static func yen<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W.Distance> { disabledTrait() }
     }

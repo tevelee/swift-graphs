@@ -35,24 +35,15 @@
         public enum EventCases {
             /// Selects examined vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .vertexExamined
             }
             /// Selects examined edges.
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeExamined
             }
             /// Selects successful edge relaxations.
             public static var edgeRelaxed: AlgorithmEventCase<Event, Relaxation> {
-                .init {
-                    guard case .edgeRelaxed(let relaxation) = $0 else { return nil }
-                    return relaxation
-                }
+                .edgeRelaxed
             }
             /// Selects edges that were not relaxed.
             public static var edgeNotRelaxed: AlgorithmEventCase<Event, Edge> {
@@ -112,16 +103,20 @@
             var labels = RelaxationLabels<Vertex, Weight>()
             var predecessors: [Vertex: Edge?] = [:]
 
+            let undirected = graph.isUndirected
+            var sources: [Vertex] = []
             for vertex in graph.vertices() {
+                if undirected { sources.append(vertex) }
                 observation?.receive(.vertexExamined(vertex))
                 labels.costs[vertex] = .infinite
             }
+            let vertexCount = labels.costs.count
             labels.costs[source] = .finite(.zero)
 
             let edges: [(Vertex, Edge, Vertex)]
-            if graph.isUndirected {
+            if undirected {
                 // A listed road has one representative. Each orientation can have its own cost.
-                edges = graph.vertices().flatMap { from in
+                edges = sources.flatMap { from in
                     graph.outgoingEdges(of: from).compactMap { edge in
                         graph.destination(of: edge).map { (from, edge, $0) }
                     }
@@ -132,13 +127,12 @@
                     return (from, edge, to)
                 }
             }
-            let cycle = graph.relaxDistances(
-                &labels,
+            let cycle = labels.relax(
+                cancellation: GraphCancellation(Graph.self),
+                vertexCount: vertexCount,
                 along: edges,
-                weight: { edge in
-                    observation?.receive(.edgeExamined(edge))
-                    return edgeWeight.costToExplore(edge, graph)
-                },
+                weight: { edgeWeight.costToExplore($0, graph) },
+                examined: { observation?.receive(.edgeExamined($0)) },
                 relaxed: { edge, destination, cost in
                     predecessors[destination] = edge
                     if case .finite(let value) = cost { observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value))) }

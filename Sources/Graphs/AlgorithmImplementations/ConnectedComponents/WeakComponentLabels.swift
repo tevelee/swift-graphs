@@ -37,7 +37,10 @@
         ) -> Int {
             var count = 0
             var pending: [VertexDescriptor] = []
-            for root in vertices() where labels[root] == nil {
+            let cancellation = GraphCancellation(Self.self)
+            for root in vertices() {
+                guard !cancellation.hasRunOut else { break }
+                guard labels[root] == nil else { continue }
                 visitWeakComponent(from: root, index: count, storingIn: &labels, pending: &pending, neighbors: neighbors, visit: { _ in })
                 count += 1
             }
@@ -55,9 +58,14 @@
         ) {
             labels[root] = index
             pending.append(root)
-            while let vertex = pending.popLast() {
+            let cancellation = GraphCancellation(Self.self)
+            while !cancellation.hasRunOut, let vertex = pending.popLast() {
                 visit(vertex)
-                for neighbor in neighbors(vertex) where labels[neighbor] == nil {
+                // Incoming incidences may already be buffered before a visit cancels.
+                guard !cancellation.hasRunOut else { return }
+                for neighbor in neighbors(vertex) {
+                    guard !cancellation.hasRunOut else { return }
+                    guard labels[neighbor] == nil else { continue }
                     labels[neighbor] = index
                     pending.append(neighbor)
                 }

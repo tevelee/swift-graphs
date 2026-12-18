@@ -1,0 +1,48 @@
+name: Known graph faults
+
+on:
+  pull_request:
+    paths:
+      - "Sources/Graphs/**"
+      - "Tests/**"
+      - "Package*.swift"
+      - "Verification/Mutations/**"
+      - ".github/workflows/mutations.yml"
+  push:
+    branches: [main]
+    paths:
+      - "Sources/Graphs/**"
+      - "Tests/**"
+      - "Package*.swift"
+      - "Verification/Mutations/**"
+      - ".github/workflows/mutations.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutations-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  detection:
+    runs-on: ubuntu-latest
+    container: swift:6.3-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Python
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3
+      - name: Check the result classifier
+        run: python3 -B Verification/Mutations/test-run
+      - name: Check every fault against a passing control
+        run: Verification/Mutations/run --output detection.json
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('detection.json') != ''
+        with:
+          name: detection-${{ github.sha }}
+          path: detection.json
+          retention-days: 30

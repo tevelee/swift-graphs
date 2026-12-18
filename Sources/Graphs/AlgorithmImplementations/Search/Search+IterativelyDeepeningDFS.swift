@@ -1,8 +1,8 @@
-extension SearchAlgorithm {
-    /// Creates an iteratively deepening DFS search algorithm.
+extension AlgorithmObserving {
+    /// Uses iterative deepening for lazy search or a collected traversal.
     ///
     /// - Parameter maxDepth: The maximum depth to search, or nil for unlimited.
-    /// - Returns: An iteratively deepening DFS search algorithm instance.
+    /// - Returns: A strategy for both search and traversal.
     @inlinable
     public static func iterativelyDeepeningDFS<Graph>(maxDepth: UInt? = nil) -> Self where Self == IterativelyDeepeningDFSSearch<Graph> {
         .init(maxDepth: maxDepth)

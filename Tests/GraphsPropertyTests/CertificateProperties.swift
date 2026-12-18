@@ -386,6 +386,21 @@ private func integral(_ values: [Double?]) -> [Int?] { values.map { $0.map { Int
                     #expect(problem == nil, "\(name): \(problem ?? "")")
                     let weight = chosen.reduce(0) { $0 + spec.arcs[$1].weight }
                     #expect(forest.totalWeight == Double(weight), "\(name) reported weight")
+
+                    // A certificate checks the selected links. Also probe every original
+                    // incidence through the result, including the rejected alternatives.
+                    let accepted = Set(chosen)
+                    for vertex in built.vertices {
+                        let valid = undirected.outgoingEdges(of: vertex).allSatisfy { edge in
+                            let kept = accepted.contains(built.id(edge.base))
+                            let destination = undirected.destination(of: edge)
+                            return forest.contains(edge: edge) == kept
+                                && forest.source(of: edge) == (kept ? vertex : nil)
+                                && forest.destination(of: edge) == (kept ? destination : nil)
+                                && (!kept || destination.flatMap { forest.edge(from: vertex, to: $0) } == edge)
+                        }
+                        #expect(valid, "\(name), vertex \(built.id(vertex)), \(spec.listing), seed \(Replay.currentSeed ?? "unknown")")
+                    }
                 }
             }
         }

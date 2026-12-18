@@ -37,7 +37,7 @@ public struct VertexOrdering<Vertex: Hashable> {
     @inlinable
     public init(orderedVertices: [Vertex]) {
         self.orderedVertices = orderedVertices
-        self.vertexPositions = Dictionary(uniqueKeysWithValues: orderedVertices.enumerated().map { ($0.element, $0.offset) })
+        self.vertexPositions = Dictionary(uniqueKeysWithValues: zip(orderedVertices, orderedVertices.indices))
     }
 
     /// Get the position of a vertex in the ordering.

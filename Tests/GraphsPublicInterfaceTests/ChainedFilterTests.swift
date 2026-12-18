@@ -40,3 +40,32 @@ import Testing
     #expect(both.edges().map(\.destination) == [2])
     #expect(checked == [0, 2])
 }
+
+@Test func combinedFiltersOnlyEvaluateEdgesFromThePreviousView() {
+    typealias Roads = WeightedGraph<Int, UInt>
+    let roads = Roads {
+        (0, 1, 2)
+        (0, 1, 3)
+        (0, 2, 5)
+        (2, 1, 7)
+        (1, 0, 11)
+    }
+    let previous = roads.filtered(includeVertex: { $0 != 2 }, includeEdge: { roads[$0] != 11 })
+    var reads: [UInt] = []
+    let visible: FilteredGraphView<Roads> = previous.filtered(
+        includeVertex: { $0 != 3 },
+        includeEdge: { edge in
+            reads.append(roads[edge])
+            return roads[edge] == 3
+        }
+    )
+    #expect(reads.isEmpty)
+    #expect(visible.edges().map { roads[$0] } == [3])
+    #expect(reads == [2, 3])
+    reads.removeAll()
+    #expect(visible.outgoingEdges(of: 0).map { roads[$0] } == [3])
+    #expect(reads == [2, 3])
+    reads.removeAll()
+    #expect(visible.incomingEdges(of: 1).map { roads[$0] } == [3])
+    #expect(reads == [2, 3])
+}
