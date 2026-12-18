@@ -43,6 +43,8 @@ extension Fixture {
             case ("ordering", "smallestLast"), ("ordering", "reverseCuthillMcKee"):
                 let result = strategy == "smallestLast" ? undirected.orderVertices() : undirected.orderVertices(using: .reverseCuthillMcKee())
                 return result.orderedVertices.map(vertex)
+            case ("euler", "singlePass"): return directedWalks.eulerian()
+            case ("euler", "undirected"): return undirectedWalks.eulerian()
             case ("euler", "path"): return graph.eulerianPath().map(route)
             case ("euler", "cycle"): return graph.eulerianCycle().map(route)
             case ("hamilton", "path"): return graph.hamiltonianPath(using: .backtracking()).map(route)

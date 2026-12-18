@@ -114,7 +114,7 @@ package struct GraphOperation: Sendable {
         group("distance", .search, ["bfsFiltered"], query: .endpoints, parameter: .maxDestinationRank),
         group("drawing", .analysis, ["observedLeftRight"], layout: .mixedDensity),
         group("drawing", .analysis, ["chrobakPayne"], layout: .mixedDensity),
-        group("euler", .analysis, ["path", "cycle"]),
+        group("euler", .analysis, ["path", "cycle", "singlePass", "undirected"]),
         group("flow", .networks, ["dinic", "edmondsKarp", "fordFulkerson"], query: .flow),
         group("flow", .networks, ["minCost"], query: .flow, weights: .finiteSigned),
         group("forest", .networks, ["prim", "kruskal", "boruvka"]),
