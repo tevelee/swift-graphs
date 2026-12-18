@@ -49,22 +49,28 @@ struct BipartitionInputTests {
         #expect(edges == graph.edges + graph.edges)
     }
 
-    @Test func cancellationDuringDFSDoesNotPublishBufferedRoots() async {
-        await Task {
-            var events = 0
-            let completed = try? Input(mask: 2).withTaskCancellation { graph in
-                let result = graph.bipartition(
-                    using: .dfs().observing { _ in
+    @Test(arguments: [false, true])
+    func cancellationStopsAtEachColoringEvent(depthFirst: Bool) async {
+        // Three assignments, three examined vertices and both incidences of 0 -> 1.
+        for stop in 1 ... 8 {
+            await Task {
+                var events = 0
+                let completed = try? Input(mask: 2).withTaskCancellation { graph in
+                    func step() {
                         events += 1
-                        withUnsafeCurrentTask { $0?.cancel() }
+                        if events == stop { withUnsafeCurrentTask { $0?.cancel() } }
                     }
-                )
-                #expect(result == nil)
-                return true
-            }
-            #expect(completed == nil)
-            #expect(events == 1)
-        }.value
+                    let result =
+                        depthFirst
+                        ? graph.bipartition(using: .dfs().observing { _ in step() })
+                        : graph.bipartition(using: .bfs().observing { _ in step() })
+                    #expect(result == nil)
+                    return true
+                }
+                #expect(completed == nil)
+                #expect(events == stop)
+            }.value
+        }
     }
 
     @Test func bothStrategiesAgreeWithEveryThreeVertexColoring() {

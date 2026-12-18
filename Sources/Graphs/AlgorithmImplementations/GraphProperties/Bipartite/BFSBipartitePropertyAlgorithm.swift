@@ -70,7 +70,8 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
         observation: AlgorithmObservation<Event>?,
         assign: (Vertex, BipartitePartition) -> Void
     ) -> Bool {
-        guard let index = BipartitionIndex(graph, observing: observation != nil) else { return false }
+        let cancellation = GraphCancellation(Graph.self)
+        guard !cancellation.hasRunOut, let index = BipartitionIndex(graph, observing: observation != nil) else { return false }
         let members = index.members
         let edges = index.edges
         let successorStart = index.successorStart
@@ -85,38 +86,40 @@ public struct BFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
             color[index] = side
             order.append(index)
             assign(members[index], side)
+            guard !cancellation.hasRunOut else { return }
             observation?.receive(.colorAssigned(.init(vertex: members[index], color: side == .left ? 1 : 2)))
         }
 
         for root in members.indices where color[root] == nil {
-            guard !graph.hasRunOut else { return false }
+            guard !cancellation.hasRunOut else { return false }
             discover(root, on: .left)
             while examined < order.count {
-                guard !graph.hasRunOut else { return false }
+                guard !cancellation.hasRunOut else { return false }
                 let current = order[examined]
                 examined += 1
                 observation?.receive(.vertexExamined(members[current]))
                 guard let side = color[current] else { return false }
 
                 func accept(_ neighbor: Int) -> Bool {
+                    guard !cancellation.hasRunOut else { return false }
                     if color[neighbor] == nil { discover(neighbor, on: side.opposite) }
                     guard color[neighbor] == side else { return true }
                     observation?.receive(.colorConflictDetected(.init(first: members[current], second: members[neighbor], color: side == .left ? 1 : 2)))
                     return false
                 }
                 for slot in successorStart[current] ..< successorStart[current + 1] {
-                    guard !graph.hasRunOut else { return false }
+                    guard !cancellation.hasRunOut else { return false }
                     observation?.receive(.edgeExamined(edges[slot]))
                     if !accept(successorPositions[slot]) { return false }
                 }
                 for slot in incoming.starts[current] ..< incoming.starts[current + 1] {
-                    guard !graph.hasRunOut else { return false }
+                    guard !cancellation.hasRunOut else { return false }
                     observation?.receive(.edgeExamined(edges[incoming.slots[slot]]))
                     if !accept(incoming.sources[slot]) { return false }
                 }
             }
         }
-        return true
+        return !cancellation.hasRunOut
     }
 }
 
