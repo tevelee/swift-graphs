@@ -123,6 +123,11 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
     if let grid = input.grid { details.append("Grid width \(grid.width), row-major cell IDs by vertex · `\(grid.cells)`") }
     if op == "traversal/bestFirst" || op == "distance/bfsFiltered" { details.append("Ranks by vertex · `\(input.order)`") }
 
+    if operation.family == "orderedColoring" {
+        let listing = input.vertices.sorted { input.order[$0] < input.order[$1] }
+        details.append("Single-pass vertex listing · `\(listing)`")
+        details.append("Read counts begin with the vertex listing, then incoming rows and outgoing rows in vertex ID order.")
+    }
     var comparisonInput = input
     if operation.family == "path", operation.profile.query != .multiGoal, let pair = issue.pair, pair.count == 2 {
         comparisonInput.source = pair[0]
@@ -138,6 +143,8 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
         details: details,
         comparisons: peerOperations(operation, issue.pair).map { ($0, comparisonInput) },
         inspect: implementation(operation, issue, root: root),
-        probe: probe
+        probe: operation.family == "orderedColoring"
+            ? locate("Verification/Sources/GraphProbe/OrderedColoring.swift", "case \"\(operation.strategy)\"", "Swift probe call", root: root)
+            : probe
     )
 }

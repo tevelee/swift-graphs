@@ -121,6 +121,7 @@ package struct GraphOperation: Sendable {
         group("isomorphism", .analysis, ["vf2", "weisfeilerLehman", "enhanced"], layout: .mixedDensity),
         group("matching", .networks, ["hopcroftKarp"], layout: .bipartite),
         group("orbit", .paths, ["firstVisit", "floyd"], query: .singleSource),
+        group("orderedColoring", .analysis, ["sorted", "largestDegreeFirst", "smallestLast", "reverseCuthillMcKee"]),
         group("ordering", .analysis, ["smallestLast", "reverseCuthillMcKee"]),
         group("path", .paths, ["dijkstra", "bidirectional", "astar"], query: .endpoints, weights: .nonnegative),
         group("path", .paths, ["astarConsistent"], query: .endpoints, weights: .nonnegative, heuristic: .consistent),
