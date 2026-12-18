@@ -106,6 +106,7 @@ func derivedProperties() {
 
 customGraph()
 searchFactories()
+observedRoutes()
 dagAndDeepeningFactories()
 goalFactories()
 graphProperties()

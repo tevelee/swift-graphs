@@ -1,0 +1,34 @@
+import Graphs
+
+func observedRoutes() {
+    typealias Network = WeightedGraph<Int, Int>
+    let graph = Network {
+        (0, 1, 4)
+        (1, 2, -1)
+        (3, 2, 1)
+    }
+    var discoveries: [Int] = []
+    func checkNearestRoots(using strategy: some MultiSourceSearchAlgorithm<Network, Int>) {
+        let visits = graph.search(fromAnyOf: [0, 3], using: strategy)
+        precondition(discoveries.isEmpty)
+        let routes = visits.settledPaths()
+        precondition(routes.path(to: 1)?.vertices == [0, 1])
+        precondition(routes.path(to: 2)?.vertices == [3, 2])
+        precondition(discoveries == [0, 3, 1, 2])
+    }
+    checkNearestRoots(using: .bfs().observing(.vertexDiscovered) { discoveries.append($0) })
+
+    var starts: [Int] = []
+    func checkTable(using strategy: some ShortestPathsForAllPairsAlgorithm<Network, Int>) {
+        let table = graph.shortestPathsForAllPairs(using: strategy)
+        precondition(table.distance(from: 0, to: 2) == .finite(3))
+        precondition(table.distance(from: 2, to: 0) == .infinite)
+        precondition(table.path(from: 0, to: 2, in: graph)?.vertices == [0, 1, 2])
+    }
+    checkTable(
+        using: .johnson(weight: .value).observing { event in
+            if case .dijkstraStarted(let source) = event { starts.append(source) }
+        }
+    )
+    precondition(starts.sorted() == [0, 1, 2, 3])
+}

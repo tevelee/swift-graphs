@@ -18,6 +18,11 @@ git worktree remove "$work/published"
 
 The [client package](Client/Sources/Client) runs twice in isolated directories. Both runs use the same source, including a generic incidence graph, a search strategy, a mutable property map, contextual factory calls and checks on the returned values. It imports the public Graphs product. Swift 5.9, 5.10, 6.0 and 6.1 use the original unpartitioned API. Swift 6.2 and 6.3 each run default and Full configurations.
 
+[Observed routes](Client/Sources/Client/ObservedRoutes.swift) passes observed
+BFS and Johnson strategies through generic client functions. It checks when
+multi-source visits start, which root owns each route, and whether an
+all-pairs table preserves distances and paths alongside per-source events.
+
 The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for default and all traits. Download the `release-api-comparison` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
 
 ## Review a change
