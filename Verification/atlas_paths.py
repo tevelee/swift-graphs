@@ -60,7 +60,8 @@ def signed_cases(index, request):
         matrix.append(row)
         for strategy in ("bellmanFord", "spfa"):
             yield "distance/" + strategy, index, dict(signed, source=source), row
-    yield "distance/bellmanFordRows", index, dict(signed, order=list(reversed(request["order"]))), matrix
+    for strategy in ("bellmanFordRows", "spfaRows"):
+        yield "distance/" + strategy, index, dict(signed, order=list(reversed(request["order"]))), matrix
     for strategy in ("johnson", "floydWarshall"):
         yield "distance/" + strategy, index, signed, matrix
 

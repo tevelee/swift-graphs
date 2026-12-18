@@ -42,8 +42,9 @@ import VerificationModel
     #expect(throws: (any Error).self) { try graphWorkers(custom: [custom, custom]) }
 }
 
-@Test func bellmanFordRowsShareASingleVertexListing() throws {
-    let worker = try graphWorkers().operation("distance/bellmanFordRows")
+@Test(arguments: ["distance/bellmanFordRows", "distance/spfaRows"])
+func signedRowsShareSinglePassListings(id: String) throws {
+    let worker = try graphWorkers().operation(id)
     let arcs = [Arc(source: 0, target: 1, weight: -2, capacity: 1), Arc(source: 1, target: 2, weight: 3, capacity: 1)]
     let input = Input(count: 3, edges: arcs, order: [2, 0, 1], source: nil, target: nil, parameter: 0)
     let data = try JSONEncoder().encode(input)

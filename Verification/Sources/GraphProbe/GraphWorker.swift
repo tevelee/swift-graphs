@@ -24,6 +24,6 @@ func graphWorkers(custom: [WorkerOperation] = []) throws -> WorkerRegistry {
     let customIDs = Set(custom.map(\.id))
     let standard =
         GraphOperation.all.map(\.worker) + NeighborhoodQuery.allCases.map(\.worker) + EditBackend.allCases.map(\.worker) + GraphProduct.allCases.map(\.worker)
-        + [FamilyQuery.worker, BellmanFordRows.worker, ListedRows.worker]
+        + [FamilyQuery.worker, ListedRows.worker] + SinglePassRows.workers
     return try WorkerRegistry(standard.filter { !customIDs.contains($0.id) } + custom)
 }
