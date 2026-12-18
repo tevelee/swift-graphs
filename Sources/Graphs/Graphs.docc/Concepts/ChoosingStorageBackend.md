@@ -55,10 +55,11 @@ It also maintains incoming buckets. Each direction builds its result from the co
 
 ### COOEdgeStorage
 
-Coordinate storage keeps parallel source and destination arrays with tombstones for deletes.
-Both incidence queries scan all allocated records, including tombstones.
+Coordinate storage keeps each source and destination together in a reusable slot.
+Removing an edge releases both endpoints. Both incidence queries scan all allocated
+slots, including vacant ones.
 
-**Use when:** you are bulk-loading from an edge list, exporting to a tabular format, or you want the absolute minimum per-edge overhead and don't need ordered incoming-edge lookups.
+**Use when:** you are bulk-loading from an edge list, exporting to a tabular format, or you want a simple representation with no per-vertex index and don't need ordered incoming-edge lookups.
 
 ### BinaryEdgeStore
 

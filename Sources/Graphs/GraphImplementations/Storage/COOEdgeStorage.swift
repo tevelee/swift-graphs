@@ -3,7 +3,7 @@
 
     /// A coordinate (COO) format edge storage implementation.
     ///
-    /// COOEdgeStorage stores edges as coordinate pairs (source, destination) in parallel arrays.
+    /// COOEdgeStorage stores edges as coordinate pairs (source, destination) in reusable slots.
     /// This format is efficient for sparse graphs and provides good performance for edge insertion
     /// and removal operations.
     public struct COOEdgeStorage<Vertex: Hashable>: EdgeStorage {
@@ -17,13 +17,7 @@
             }
         }
 
-        @usableFromInline
-        var sources: [Vertex] = []
-        @usableFromInline
-        var destinations: [Vertex] = []
-        // Use a Set for O(1) tombstone checks
-        @usableFromInline
-        var tombstones: Set<Int> = []
+        @usableFromInline var slots = EdgeSlots<Vertex>()
 
         /// Creates a new empty COO edge storage.
         @inlinable
@@ -31,14 +25,14 @@
 
         @inlinable
         public var edgeCount: Int {
-            sources.count - tombstones.count
+            slots.count
         }
 
         @inlinable
         public func edges() -> OrderedSet<Edge> {
             var result: OrderedSet<Edge> = []
-            result.reserveCapacity(sources.count)
-            for index in 0 ..< sources.count where !tombstones.contains(index) {
+            result.reserveCapacity(edgeCount)
+            for index in slots.records.indices where slots.records[index] != nil {
                 result.updateOrAppend(Edge(id: index))
             }
             return result
@@ -46,19 +40,14 @@
 
         @inlinable
         public func endpoints(of edge: Edge) -> (source: Vertex, destination: Vertex)? {
-            let index = edge.id
-            guard index >= 0 && index < sources.count else { return nil }
-            if tombstones.contains(index) { return nil }
-            return (sources[index], destinations[index])
+            slots[edge.id]
         }
 
         @inlinable
         public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
             var result: OrderedSet<Edge> = []
-            if sources.isEmpty { return result }
-            for index in 0 ..< sources.count {
-                if tombstones.contains(index) { continue }
-                if sources[index] == vertex { result.updateOrAppend(Edge(id: index)) }
+            for index in slots.records.indices where slots.records[index]?.source == .some(vertex) {
+                result.updateOrAppend(Edge(id: index))
             }
             return result
         }
@@ -71,10 +60,8 @@
         @inlinable
         public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
             var result: OrderedSet<Edge> = []
-            if destinations.isEmpty { return result }
-            for index in 0 ..< destinations.count {
-                if tombstones.contains(index) { continue }
-                if destinations[index] == vertex { result.updateOrAppend(Edge(id: index)) }
+            for index in slots.records.indices where slots.records[index]?.destination == .some(vertex) {
+                result.updateOrAppend(Edge(id: index))
             }
             return result
         }
@@ -86,16 +73,7 @@
 
         @inlinable
         public mutating func addEdge(from source: Vertex, to destination: Vertex) -> Edge {
-            if let reusedIndex = tombstones.first {
-                tombstones.remove(reusedIndex)
-                sources[reusedIndex] = source
-                destinations[reusedIndex] = destination
-                return Edge(id: reusedIndex)
-            }
-            let newIndex = sources.count
-            sources.append(source)
-            destinations.append(destination)
-            return Edge(id: newIndex)
+            Edge(id: slots.insert(from: source, to: destination))
         }
 
         /// Inserts an edge without evicting any live edges.
@@ -112,9 +90,7 @@
         /// Removes a live edge and returns its former endpoints.
         @inlinable
         public mutating func removeEdgeWithEndpoints(_ edge: Edge) -> (source: Vertex, destination: Vertex)? {
-            guard let previous = endpoints(of: edge) else { return nil }
-            tombstones.insert(edge.id)
-            return previous
+            slots.remove(edge.id)
         }
     }
 
