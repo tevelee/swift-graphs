@@ -105,6 +105,22 @@ single-digit minutes.
 - Pareto paths use 32 or 128 branches with opposing costs. Compare requesting
   the first route with collecting all nondominated routes at each width.
 
+### Storage controls
+
+At 1,000 vertices, `Storage/` compares ordered and CSR edge storage with and
+without `CacheInOutEdges`. Each backend gets the same seeded weighted edges.
+Uncached ordered storage scans the edge list per incidence query, so the
+10,000-vertex group includes only the indexed variants. Discard historical
+`Ordered-bare/10k-d8` readings. That fixture used the cache.
+
+BFS and Dijkstra exclude graph setup and teardown. New names such as
+`Storage/BFS/Ordered+CacheInOut/n=10000,d=8` keep those timings separate
+from older samples that included teardown. The degree parameter counts both
+ends of each attempted edge. `Insert` creates all vertices and adds
+weighted edges individually. `Bulk` calls `addEdges(providing:edges:)` on
+prepared input and includes label deduplication. It creates only the vertices
+referenced by edges. Compare backends within the same workload.
+
 ### Complement queries
 
 `Complement/` compares a directed path on 8 or 128 vertices across an array,
@@ -125,22 +141,6 @@ per-query figures.
 ```bash
 SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Complement/.*'
 ```
-
-### Storage controls
-
-At 1,000 vertices, `Storage/` compares ordered and CSR edge storage with and
-without `CacheInOutEdges`. Each backend gets the same seeded weighted edges.
-Uncached ordered storage scans the edge list per incidence query, so the
-10,000-vertex group includes only the indexed variants. Discard historical
-`Ordered-bare/10k-d8` readings. That fixture used the cache.
-
-BFS and Dijkstra exclude graph setup and teardown. New names such as
-`Storage/BFS/Ordered+CacheInOut/n=10000,d=8` keep those timings separate
-from older samples that included teardown. The degree parameter counts both
-ends of each attempted edge. `Insert` creates all vertices and adds
-weighted edges individually. `Bulk` calls `addEdges(providing:edges:)` on
-prepared input and includes label deduplication. It creates only the vertices
-referenced by edges. Compare backends within the same workload.
 
 ### Dijkstra memoization
 
