@@ -116,7 +116,9 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
     }
 
     public var edgeCount: Int {
-        if let pairs = pairCounts() { return pairs.edgeCount }
+        if let counts = pairCounts(stoppingAtFirstSplit: false) {
+            return counts.singles == 0 ? counts.pairs : 2 * counts.pairs + counts.singles
+        }
         return edges().reduce(0) { count, _ in count + 1 }
     }
 }
@@ -124,8 +126,8 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
 // A plain undirected view can check a pair directly, without hashing identities,
 // indexing vertices or building an array of the retained incidences.
 extension FilteredGraphView {
-    private func pairCounts() -> (symmetric: Bool, edgeCount: Int)? {
-        func count<G: PairedEdgeList>(_ graph: G) -> (Bool, Int)? {
+    private func pairCounts(stoppingAtFirstSplit: Bool) -> (pairs: Int, singles: Int)? {
+        func count<G: PairedEdgeList>(_ graph: G) -> (Int, Int)? {
             guard let keepVertex = includeVertex as? (G.VertexDescriptor) -> Bool,
                 let keepEdge = includeEdge as? (G.EdgeDescriptor) -> Bool
             else { return nil }
@@ -142,9 +144,10 @@ extension FilteredGraphView {
                     pairs += 1
                 } else {
                     singles += 1
+                    if stoppingAtFirstSplit { break }
                 }
             }
-            return (singles == 0, singles == 0 ? pairs : 2 * pairs + singles)
+            return (pairs, singles)
         }
         guard let paired = base as? any PairedEdgeList else { return nil }
         return count(paired)
@@ -273,7 +276,7 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     /// An arbitrary edge predicate requires a vertex list or edge list to verify symmetry.
     public var exposesBothIncidences: Bool {
         if !filtersEdges && base.exposesBothIncidences { return true }
-        if let pairs = pairCounts() { return pairs.symmetric }
+        if let counts = pairCounts(stoppingAtFirstSplit: true) { return counts.singles == 0 }
         var unpaired: Set<EdgeIdentity> = []
         let listed = visitIncidences { edge in
             let identity = edgeIdentity(of: edge)

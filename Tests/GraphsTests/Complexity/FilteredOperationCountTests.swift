@@ -46,6 +46,26 @@ struct FilteredOperationCountTests {
         #expect(roads.graph.rows.isEmpty)
     }
 
+    @Test(arguments: [2, 128])
+    func oneSplitPairProvesAsymmetryButCountingStillVisitsEveryPair(size: Int) throws {
+        var roads = WeightedGraph<Int, Int>()
+        for vertex in 0 ... size { roads[vertex] = () }
+        for vertex in 1 ... size { roads.addEdge(from: 0, to: vertex, value: vertex) }
+        let first = try #require(roads.edges().first)
+        var reads = 0
+        let view = roads.undirected().filterEdges { edge in
+            reads += 1
+            return edge.base != first || !edge.flipped
+        }
+        #expect(!view.exposesBothIncidences)
+        #expect(reads == 2)
+
+        reads = 0
+        #expect(view.edgeCount == 2 * size - 1)
+        #expect(reads == 2 * size)
+        #expect(Array(view.edges()).count == 2 * size - 1)
+    }
+
     @Test func preservesLoopsAndPairsWhenBothEndpointsHaveRows() {
         let roads = Roads([(0, 1), (1, 0), (1, 1)])
         #expect(roads.filterEdges { _ in true }.exposesBothIncidences)
