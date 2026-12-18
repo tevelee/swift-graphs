@@ -72,9 +72,19 @@
             }.value
         }
 
-        private func labelOutgoing<G: IncidenceGraph & VertexListGraph>(_ graph: G, into map: inout IndexedPropertyMap<Int, Int?>) -> Int
+        private func labelOutgoing<G: IncidenceGraph & VertexListGraph>(_ graph: G, into map: inout some MutablePropertyMap<Int, Int?>) -> Int
         where G.VertexDescriptor == Int {
             graph.labelWeaklyConnectedComponents(storingIn: &map)
+        }
+
+        @Test func outgoingOnlyLabelsWriteOneFinalValuePerVertex() {
+            let input = Input()
+            var steps = 0
+            var labels = Labels { steps += 1 }
+            let count = labelOutgoing(input, into: &labels)
+            #expect(count == 2)
+            #expect(steps == input.vertexCount)
+            #expect(labels.values == [3: 0, 0: 1, 1: 1, 2: 1])
         }
 
         @Test(arguments: [false, true])

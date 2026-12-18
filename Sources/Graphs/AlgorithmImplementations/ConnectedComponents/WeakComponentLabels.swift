@@ -1,6 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    import OrderedCollections
-
     extension BidirectionalGraph where Self: VertexListGraph {
         /// Labels vertices in the same weakly connected component with the same integer.
         ///
@@ -20,12 +18,18 @@
 
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
         /// Labels weak components in vertex order, including isolated vertices.
-        /// Scans each outgoing row once to index neighbors in both directions.
+        /// Union-find reads each outgoing row once and uses O(V) additional space.
         @inlinable
         public func labelWeaklyConnectedComponents(storingIn labels: inout some MutablePropertyMap<VertexDescriptor, Int?>) -> Int {
-            let roots = Array(vertices())
-            let neighbors = weakNeighborIndex(over: roots)
-            return visitWeakComponents(roots: roots, storingIn: &labels) { neighbors[$0, default: []] }
+            let cancellation = GraphCancellation(Self.self)
+            var sets = UnionFindConnectedComponents(on: self).componentSets(observation: nil)
+            guard !cancellation.hasRunOut else { return 0 }
+            sets.forEachLabel { vertex, label in
+                guard !cancellation.hasRunOut else { return false }
+                labels[vertex] = label
+                return true
+            }
+            return cancellation.hasRunOut ? 0 : sets.componentCount
         }
     }
 

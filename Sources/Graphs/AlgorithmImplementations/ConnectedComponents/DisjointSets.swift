@@ -52,19 +52,25 @@
             return forest.root(of: a) == forest.root(of: b)
         }
 
-        /// The sets, each in vertex order, listed by their first vertex. Dictionary order would follow storage
-        /// addresses and change from call to call.
-        @inlinable mutating func groupedVertices() -> [[Vertex]] {
-            var position = SparsePropertyMap<Int, Int>()
-            var groups: [[Vertex]] = []
+        /// Assign consecutive labels in order of first appearance, independently of union order.
+        @inlinable mutating func forEachLabel(_ visit: (Vertex, Int) -> Bool) {
+            var position = [Int](repeating: -1, count: vertices.count)
+            var count = 0
             for index in vertices.indices {
-                let component = forest.root(of: index)
-                if let existing = position[component] {
-                    groups[existing].append(vertices[index])
-                } else {
-                    position[component] = groups.count
-                    groups.append([vertices[index]])
+                let root = forest.root(of: index)
+                if position[root] == -1 {
+                    position[root] = count
+                    count += 1
                 }
+                if !visit(vertices[index], position[root]) { break }
+            }
+        }
+
+        @inlinable mutating func groupedVertices() -> [[Vertex]] {
+            var groups = Array(repeating: [Vertex](), count: componentCount)
+            forEachLabel { vertex, label in
+                groups[label].append(vertex)
+                return true
             }
             return groups
         }
