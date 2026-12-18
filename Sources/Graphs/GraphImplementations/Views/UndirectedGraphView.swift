@@ -106,6 +106,9 @@ extension UndirectedGraphView: EdgeListGraph where Base: EdgeListGraph {
         let baseEdges: Base.Edges
         @usableFromInline var paired = false
 
+        /// Wraps each supplied descriptor as a forward edge, preserving its base value.
+        /// A sequence alone cannot distinguish a paired reverse incidence from a
+        /// one-way edge. Use `view.edges()` for descriptors that match the view's rows.
         @inlinable
         public init(baseEdges: Base.Edges) {
             self.baseEdges = baseEdges
@@ -122,6 +125,8 @@ extension UndirectedGraphView: EdgeListGraph where Base: EdgeListGraph {
             var baseIterator: Base.Edges.Iterator
             @usableFromInline var paired = false
 
+            /// Wraps the remaining descriptors as forward edges without inferring pairs.
+            /// Use `view.edges().makeIterator()` to apply the view's pairing rules.
             @inlinable
             public init(baseIterator: Base.Edges.Iterator) {
                 self.baseIterator = baseIterator

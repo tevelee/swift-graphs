@@ -25,6 +25,34 @@ struct RepeatedUndirectedTests {
         try check(roads.undirected())
     }
 
+    @Test func reverseFirstEdgeWrappingPreservesTheSuppliedDescriptor() throws {
+        let roads = Roads { (0, 1, 7) }.undirected()
+        let reverse = try #require(roads.outgoingEdges(of: 1).first { _ in true })
+        #expect(reverse.flipped)
+
+        func check<G: BidirectionalGraph & EdgeListGraph>(_ base: G, paired: Bool) throws
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == UndirectedGraphView<Roads>.EdgeDescriptor {
+            typealias View = UndirectedGraphView<G>
+            let graph = View(base: base)
+            let raw = View.EdgeDescriptor(base: reverse, flipped: false)
+            #expect(Array(View.Edges(baseEdges: base.edges())) == [raw])
+            var iterator = View.Edges.Iterator(baseIterator: base.edges().makeIterator())
+            #expect(iterator.next() == raw)
+            #expect(iterator.next() == nil)
+
+            let edge = try #require(graph.edges().first { _ in true })
+            #expect(Array(graph.outgoingEdges(of: 1)) == [edge])
+            #expect(Array(graph.incomingEdges(of: 0)) == [edge])
+            #expect(graph.source(of: edge) == graph.source(of: raw))
+            #expect(graph.destination(of: edge) == graph.destination(of: raw))
+            #expect(edge.flipped == paired)
+            #expect(edge.base.flipped != paired)
+        }
+
+        try check(roads.induced(by: [1, 0]), paired: true)
+        try check(roads.filterEdges { $0.flipped }, paired: false)
+    }
+
     @Test func parallelRoadsLoopsAndReversedRepresentativesStayDistinct() {
         let roads = Roads {
             (0, 1, 5)
