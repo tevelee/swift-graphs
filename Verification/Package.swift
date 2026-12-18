@@ -1,4 +1,5 @@
 // swift-tools-version: 6.2
+import Foundation
 import PackageDescription
 
 let package = Package(
@@ -26,3 +27,18 @@ let package = Package(
         ),
     ]
 )
+
+if ProcessInfo.processInfo.environment["GRAPHS_COMPLETION_TESTS"] == "1" {
+    package.dependencies.append(
+        .package(url: "https://github.com/tevelee/swift-completion-testing.git", from: "0.1.0")
+    )
+    package.targets.append(
+        .testTarget(
+            name: "GraphCompletionTests",
+            dependencies: [
+                .product(name: "Graphs", package: "swift-graphs"),
+                .product(name: "CompletionTesting", package: "swift-completion-testing"),
+            ]
+        )
+    )
+}

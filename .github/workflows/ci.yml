@@ -7,6 +7,8 @@ on:
       - "Sources/**"
       - "Tests/**"
       - "Verification/check-algorithm-completions"
+      - "Verification/Package.swift"
+      - "Verification/Tests/GraphCompletionTests/**"
       - "Verification/check-public-api"
       - "Verification/check-strategy-families"
       - "Package*.swift"
@@ -36,6 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.paths.outputs.build }}
+      completions: ${{ steps.paths.outputs.completions }}
       api: ${{ steps.paths.outputs.api }}
       reporter: ${{ steps.paths.outputs.reporter }}
       compatibility: >-
@@ -65,7 +68,8 @@ jobs:
               echo "$1=false" >> "$GITHUB_OUTPUT"
             fi
           }
-          changed build '^(Sources/|Tests/|Verification/check-(algorithm-completions|public-api|strategy-families)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
+          changed build '^(Sources/|Tests/|Verification/check-(public-api|strategy-families)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
+          changed completions '^(Verification/(check-algorithm-completions$|Package\.swift$|Tests/GraphCompletionTests/))'
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
           changed compatibility '^(Verification/Compatibility/|\.github/workflows/source-compatibility\.yml$)'
@@ -120,6 +124,21 @@ jobs:
     with:
       compare: ${{ needs.scope.outputs.api != 'false' }}
 
+  completions:
+    needs: scope
+    if: needs.scope.outputs.build == 'true' || needs.scope.outputs.completions == 'true'
+    name: Algorithm completions
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-xcode
+        with:
+          xcode-version: "26.4"
+      - run: Verification/check-algorithm-completions
+
   test-macos:
     needs: scope
     if: needs.scope.outputs.build == 'true'
@@ -173,9 +192,6 @@ jobs:
         env:
           CHECK_DEFAULT_TRAITS: ${{ matrix.traits == 'default' && '1' || '0' }}
         run: Verification/check-public-api -I .build/debug/Modules
-      - name: Check algorithm completions in SourceKit
-        if: matrix.traits == 'full'
-        run: Verification/check-algorithm-completions
       - name: Check observed strategy substitution
         if: matrix.swift == '6.3'
         run: Verification/check-strategy-families
