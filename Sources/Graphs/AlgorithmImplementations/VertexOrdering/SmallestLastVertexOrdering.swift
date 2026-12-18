@@ -7,6 +7,9 @@
     /// and placing it last in the sequence. This ordering is particularly effective for graph
     /// coloring algorithms as it tends to reduce the number of colors needed.
     ///
+    /// Initial degrees and subsequent removals use the same incidences. Parallel edges
+    /// count separately and a loop contributes two to its vertex’s degree.
+    ///
     /// - Complexity: O((V + E) log(V + E)) time and O(V + E) space.
     public struct SmallestLastVertexOrderingAlgorithm<
         Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph
@@ -58,7 +61,11 @@
         /// - Returns: An array of vertex descriptors in the computed order
         @inlinable
         public func orderVertices(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Graph.VertexDescriptor] {
-            orderRows(in: graph, observation: observation)
+            if Graph.self is any StoredIncidences.Type {
+                return orderRows(in: graph, observation: observation)
+            }
+            // Counting a degree may consume the very row needed at removal.
+            return orderRows(in: graph.memoized(), observation: observation)
         }
 
         @inlinable
