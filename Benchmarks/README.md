@@ -86,6 +86,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
 | `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
+| `Complement.swift` | Complement graph queries | First missing ordered pair and all missing pairs |
 | `Storage.swift`         | Edge-storage backend comparison     | Dijkstra, BFS, insertion and bulk construction |
 
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
@@ -103,6 +104,27 @@ single-digit minutes.
   planner. Dijkstra computes both distances from scratch.
 - Pareto paths use 32 or 128 branches with opposing costs. Compare requesting
   the first route with collecting all nondominated routes at each width.
+
+### Complement queries
+
+`Complement/` compares a directed path on 8 or 128 vertices across an array,
+a closure returning that array, a provider returning a fresh single-pass
+iterator, and an adjacency matrix. The first three use the same constant-time
+endpoint lookup. The two array cases show how returning a stored array
+directly or through a closure affects the cost of each query.
+
+The first missing edge goes from vertex 0 to vertex 2. A full scan visits
+(n − 1)² edges after excluding self-pairs and the n − 1 path edges.
+
+Each query creates a new edge iterator. To keep short measurements above
+timer resolution, `first` and the 8-vertex `all` cases run 1,000 queries per
+sample. The 128-vertex `all` cases run one. The raw CI exports report totals
+for each sample, so divide the batched times and allocations by 1,000 for
+per-query figures.
+
+```bash
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Complement/.*'
+```
 
 ### Storage controls
 
