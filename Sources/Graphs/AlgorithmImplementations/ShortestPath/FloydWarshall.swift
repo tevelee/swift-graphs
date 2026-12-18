@@ -125,6 +125,7 @@
                 observation?.receive(.vertexExamined(source))
                 guard !cancellation.hasRunOut else { return .empty }
                 for edge in graph.outgoingEdges(of: source) {
+                    guard !cancellation.hasRunOut else { return .empty }
                     guard let destination = graph.destination(of: edge), let j = indices[destination] else { continue }
                     guard !cancellation.hasRunOut else { return .empty }
                     observation?.receive(.edgeExamined(edge))
