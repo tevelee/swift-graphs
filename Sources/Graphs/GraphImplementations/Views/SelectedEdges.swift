@@ -31,6 +31,12 @@ public struct SelectedEdges<Base: IncidenceGraph>: IncidenceGraph {
     }
 }
 
+extension SelectedEdges: SelectedEndpoints {
+    func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
+        view.visibleEndpoints(of: edge)
+    }
+}
+
 extension SelectedEdges: VertexListGraph where Base: VertexListGraph {
     /// All original vertices in base order.
     public func vertices() -> Base.Vertices { base.vertices() }
