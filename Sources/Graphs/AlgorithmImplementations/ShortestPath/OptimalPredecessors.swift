@@ -60,7 +60,9 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
         self.graph = graph
         self.source = source
         self.predecessors = predecessors
-        active = [target]
+        // Every route includes the source. Keep it in the set across branches
+        // instead of inserting and removing it for every completed path.
+        active = [source, target]
         stack = [(target, (predecessors[target] ?? []).makeIterator())]
     }
 
@@ -70,14 +72,16 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
             let index = stack.count - 1
             let vertex = stack[index].vertex
             if vertex != source, let edge = stack[index].incoming.next() {
-                if let parent = graph.predecessorSource(of: edge, endingAt: vertex), active.insert(parent).inserted {
-                    arrivals.append((vertex, edge))
-                    stack.append((parent, (predecessors[parent] ?? []).makeIterator()))
-                }
+                guard let parent = graph.predecessorSource(of: edge, endingAt: vertex) else { continue }
+                let atSource = parent == source
+                guard atSource || active.insert(parent).inserted else { continue }
+                let incoming = atSource ? [] : predecessors[parent] ?? []
+                arrivals.append((vertex, edge))
+                stack.append((parent, incoming.makeIterator()))
                 continue
             }
             let path = vertex == source ? Path(from: source, following: arrivals.reversed()) : nil
-            active.remove(vertex)
+            if vertex != source { active.remove(vertex) }
             stack.removeLast()
             _ = arrivals.popLast()
             if let path { return path }

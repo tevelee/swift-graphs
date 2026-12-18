@@ -82,4 +82,25 @@ struct SavedRouteEndpointTests {
         graph.targets[4] = nil
         #expect(saved.predecessorSubgraph(to: 4, in: graph) == nil)
     }
+
+    @Test func completingParallelRoutesDoesNotRehashTheSourceForEveryTie() {
+        final class Counter { var hashes = 0 }
+        struct Stop: Hashable {
+            let id: Int
+            let counter: Counter
+            static func == (lhs: Stop, rhs: Stop) -> Bool { lhs.id == rhs.id }
+            func hash(into hasher: inout Hasher) {
+                counter.hashes += 1
+                hasher.combine(id)
+            }
+        }
+
+        let source = Stop(id: 0, counter: Counter())
+        let target = Stop(id: 1, counter: Counter())
+        let graph = InlineGraph(edges: Array(repeating: (source, target), count: 128))
+        let saved = graph.shortestPaths(from: source, using: .bfs().recordingAllPredecessors())
+        source.counter.hashes = 0
+        #expect(saved.allPaths(to: target, in: graph).count == 128)
+        #expect(source.counter.hashes < 16)
+    }
 }
