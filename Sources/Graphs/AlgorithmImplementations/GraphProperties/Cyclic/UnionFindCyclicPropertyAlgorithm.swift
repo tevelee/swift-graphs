@@ -100,16 +100,9 @@ public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
                     return !cancellation.hasRunOut
                 }
                 // The original vertex sequence may be exhausted. The index keeps its order.
-                var reported = false
-                return DFSCyclicPropertyAlgorithm<Graph>().isCyclic(
-                    in: graph,
-                    roots: vertices,
-                    observation: .init { event in
-                        guard !reported, case .backEdgeTraversed(let backEdge) = event else { return }
-                        reported = true
-                        observation?.receive(.cycleDetected(backEdge))
-                    }
-                )
+                guard let closing = graph.firstCycleEdge(roots: vertices) else { return false }
+                observation?.receive(.cycleDetected(closing.edge))
+                return !cancellation.hasRunOut
             }
 
             forest.joinRoots(rootSource, rootDestination)

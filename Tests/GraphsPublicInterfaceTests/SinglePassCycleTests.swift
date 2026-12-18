@@ -9,6 +9,8 @@ struct SinglePassCycleTests {
         var listings = 0
         var scans = 0
         var rows: [Int] = []
+        var requested: [Int] = []
+        var resolved: [Int] = []
 
         var step = 0
         var stop: Int?
@@ -42,7 +44,12 @@ struct SinglePassCycleTests {
         func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
             let repeated = rows.contains(vertex)
             rows.append(vertex)
-            return listing(arcs.indices.filter { !repeated && arcs[$0].0 == vertex })
+            let edges = listing(arcs.indices.filter { !repeated && arcs[$0].0 == vertex })
+            return AnyIterator {
+                guard let edge = edges.next() else { return nil }
+                self.requested.append(edge)
+                return edge
+            }
         }
 
         func outDegree(of vertex: Int) -> Int { arcs.filter { $0.0 == vertex }.count }
@@ -53,9 +60,74 @@ struct SinglePassCycleTests {
 
         func destination(of edge: Int) -> Int? {
             checkpoint()
+            resolved.append(edge)
             return arcs[edge].1
         }
     }
+
+    @Test func unobservedDFSStopsAtTheFirstClosingEdge() {
+        let graph = Input([(0, 1), (0, 2), (1, 0), (1, 2), (2, 0)])
+        #expect(graph.isCyclic())
+        #expect(graph.rows == [0, 1])
+        #expect(graph.requested == [0, 2])
+        #expect(graph.resolved == [0, 2])
+    }
+
+    @Test func unionFindOnlyReadsThePrefixNeededToConfirmDirection() {
+        let graph = Input([(0, 1), (1, 0), (0, 2), (1, 2)])
+        var witnesses: [Int] = []
+        #expect(
+            graph.isCyclic(
+                using: .unionFind().observing { event in
+                    if case .cycleDetected(let edge) = event { witnesses.append(edge) }
+                }
+            )
+        )
+        #expect(witnesses == [1])
+        #expect(graph.rows == [0, 1])
+        #expect(graph.requested == [0, 1])
+        #expect(graph.resolved == [0, 1, 0, 1])
+    }
+
+    @Test func explicitlyObservedDFSStillFinishesTheTree() {
+        let graph = Input([(0, 1), (0, 2), (1, 0), (1, 2)])
+        var events: [String] = []
+        let strategy = DFSCyclicPropertyAlgorithm<Input>().observing { event in
+            switch event {
+                case .edgeExamined(let edge): events.append("edge \(edge)")
+                case .backEdgeTraversed(let edge): events.append("back \(edge)")
+                case .vertexFinished(let vertex): events.append("finish \(vertex)")
+                default: break
+            }
+        }
+        #expect(graph.isCyclic(using: strategy))
+        #expect(events == ["edge 0", "edge 1", "edge 2", "edge 3", "back 2", "finish 2", "finish 1", "finish 0"])
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+        @Test func cyclePathStopsBeforeTheRestOfTheRow() throws {
+            let graph = Input([(0, 1), (0, 2), (1, 1), (1, 2)])
+            let path = try #require(graph.findCycle())
+            #expect(path.vertices == [1, 1])
+            #expect(path.edges == [2])
+            #expect(graph.requested == [0, 2])
+            #expect(graph.resolved == [0, 2])
+        }
+
+        @Test func cancelledCycleSearchDoesNotOpenAnyListing() async {
+            await Task {
+                let input = Input([(0, 0)])
+                let result = try? input.withTaskCancellation { graph in
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    #expect(graph.findCycle() == nil)
+                    return true
+                }
+                #expect(result == nil)
+                #expect(input.step == 0)
+                #expect(Input([(0, 0)]).findCycle()?.edges == [0])
+            }.value
+        }
+    #endif
 
     @Test func directedFallbackKeepsTheOriginalRootsAndBackEdge() {
         // The parallel arcs trigger the direction check before the edge list reaches the cycle.
@@ -111,15 +183,26 @@ struct SinglePassCycleTests {
         }
     }
 
-    @Test(arguments: [false, true], [false, true])
-    func cancellationStopsAtEachReadAndEvent(unionFind: Bool, loop: Bool) async {
+    enum Query: CaseIterable {
+        case observedDFS, unionFind, decision
+        #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+            case path
+        #endif
+    }
+
+    @Test(arguments: Query.allCases, [false, true])
+    func cancellationStopsAtEachReadAndEvent(query: Query, loop: Bool) async {
         let arcs = loop ? [(0, 0)] : [(0, 1), (1, 0), (1, 2)]
 
         func check(_ input: Input, _ graph: CancellableGraphView<Input>) -> Bool {
-            if unionFind {
-                return graph.isCyclic(using: .unionFind().observing { _ in input.checkpoint() })
+            switch query {
+                case .observedDFS: return graph.isCyclic(using: .dfs().observing { _ in input.checkpoint() })
+                case .unionFind: return graph.isCyclic(using: .unionFind().observing { _ in input.checkpoint() })
+                case .decision: return graph.isCyclic()
+                #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+                    case .path: return graph.findCycle() != nil
+                #endif
             }
-            return graph.isCyclic(using: .dfs().observing { _ in input.checkpoint() })
         }
 
         let control = Input(arcs)

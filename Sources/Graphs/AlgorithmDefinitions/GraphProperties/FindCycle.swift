@@ -18,33 +18,21 @@
         /// - Complexity: O(V + E).
         @inlinable
         public func findCycle() -> Path<VertexDescriptor, EdgeDescriptor>? {
-            var closingEdge: EdgeDescriptor?
-            let tracking = observingCycleEdges { edge in
-                if closingEdge == nil { closingEdge = edge }
-            }
-
-            var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: tracking)
-            // The vertices being explored, each with the edge that reached it.
+            guard !hasRunOut else { return nil }
             var active: [(vertex: VertexDescriptor, edge: EdgeDescriptor?)] = []
-            for root in vertices() where forest.startTree(at: root) {
-                while let step = forest.advance(allowing: { _, _, _ in true }) {
-                    if let closingEdge, let target = destination(of: closingEdge),
-                        let start = active.lastIndex(where: { $0.vertex == target })
-                    {
-                        return Path(
-                            source: target,
-                            destination: target,
-                            vertices: active[start...].map(\.vertex) + [target],
-                            edges: active[(start + 1)...].compactMap(\.edge) + [closingEdge]
-                        )
-                    }
-                    switch step {
-                        case .discovered(let vertex, let edge, _): active.append((vertex, edge))
-                        case .finished: active.removeLast()
-                    }
+            let closing = firstCycleEdge(roots: vertices()) { step in
+                switch step {
+                    case .discovered(let vertex, let edge, _): active.append((vertex, edge))
+                    case .finished: active.removeLast()
                 }
             }
-            return nil
+            guard let closing, let start = active.lastIndex(where: { $0.vertex == closing.target }) else { return nil }
+            return Path(
+                source: closing.target,
+                destination: closing.target,
+                vertices: active[start...].map(\.vertex) + [closing.target],
+                edges: active[(start + 1)...].compactMap(\.edge) + [closing.edge]
+            )
         }
     }
 #endif
