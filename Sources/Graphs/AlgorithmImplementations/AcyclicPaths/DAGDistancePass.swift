@@ -94,4 +94,11 @@
             writeDistances(from: source, in: graph, storingIn: &distances, observation: observation, preferring: { $0 < $1 })
         }
     }
+
+    extension ShortestDistancesAlgorithm {
+        /// Uses a graph's supplied topological order to minimize costs, including negative weights.
+        @_disfavoredOverload
+        public static func dag<G: TopologicallyOrderedGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
+        where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
+    }
 #endif

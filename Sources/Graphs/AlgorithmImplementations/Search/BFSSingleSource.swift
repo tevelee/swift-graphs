@@ -14,6 +14,14 @@ extension BFSSearch: SingleSourceShortestPathAlgorithm where Graph: VertexListGr
     }
 }
 
+extension SingleSourceShortestPathAlgorithm {
+    /// Saves hop counts and predecessor edges with `graph.shortestPaths(from: start, using: .bfs())`.
+    @_disfavoredOverload
+    public static func bfs<Graph: VertexListGraph>() -> Self where Self == BFSSearch<Graph> {
+        .init()
+    }
+}
+
 extension ShortestPathsForAllPairsAlgorithm {
     /// Seeds repeated breadth-first searches with `bfs().allPairs()`.
     public static func bfs<G: IncidenceGraph & VertexListGraph>() -> BFSSearch<G>

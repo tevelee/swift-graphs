@@ -41,7 +41,7 @@ extension Graph where Self: IncidenceGraph, VertexDescriptor: Hashable {
 /// Traversal algorithms visit vertices and edges in a specific order, such as
 /// depth-first search (DFS) or breadth-first search (BFS). This protocol provides
 /// a unified interface for different traversal strategies.
-public protocol TraversalAlgorithm<Graph>: AlgorithmObserving, BreadthFirstSearchFactories, IterativeDeepeningFactories {
+public protocol TraversalAlgorithm<Graph>: AlgorithmObserving {
     /// The type of graph this algorithm operates on.
     associatedtype Graph: IncidenceGraph
 
