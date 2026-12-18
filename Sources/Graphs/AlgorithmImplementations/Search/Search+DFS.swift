@@ -32,9 +32,10 @@ public struct DFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
         _ predicate: @escaping (DepthFirstSearch<Graph>.TraversalCandidate) -> Bool
     ) -> Self {
         let earlier = shouldTraverse
+        let cancellation = GraphCancellation(Graph.self)
         var copy = self
         copy.shouldTraverse = { candidate in
-            (earlier?(candidate) ?? true) && predicate(candidate)
+            (earlier?(candidate) ?? true) && !cancellation.hasRunOut && predicate(candidate)
         }
         return copy
     }

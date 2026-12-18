@@ -17,6 +17,7 @@ extension DFSOrderedSearch: TraversalAlgorithm {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> TraversalResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
+        guard !graph.hasRunOut else { return .init(vertices: [], edges: []) }
         var edges: [Graph.EdgeDescriptor] = []
         let collector: AlgorithmObservation<Event>
         let reopens = base.reopeningDepth != nil
@@ -38,6 +39,7 @@ extension DFSOrderedSearch: TraversalAlgorithm {
             observation: collector.followed(by: observation)
         )
         while iterator.advance() != nil {}
+        guard !graph.hasRunOut else { return .init(vertices: [], edges: []) }
         let vertices = reopens ? Array(OrderedSet(emitted)) : emitted
         return TraversalResult(vertices: vertices, edges: edges)
     }
