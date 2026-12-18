@@ -135,6 +135,41 @@ import Testing
             }
         }
 
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            @Test func weightedBetweennessMatchesCheapestRoutes() async {
+                await propertyCheck(count: iterations, input: GraphGen.graph(edges: 0 ... 12, weights: 0 ... 5, loops: false)) { spec in
+                    let built = Built(spec)
+                    let scores = built.graph.centrality(
+                        using: .betweenness(using: .dijkstra(weight: .nonnegative(built.weight)).recordingAllPredecessors()).unnormalized()
+                    )
+                    // From the tail of a zero-cost arc its head has the same distance as the source.
+                    if spec.arcs.contains(where: { $0.weight == 0 }) {
+                        #expect(scores.values.isEmpty)
+                        return
+                    }
+
+                    var expected = [Double](repeating: 0, count: spec.vertexCount)
+                    for source in spec.vertices {
+                        for target in spec.vertices where source != target {
+                            let routes = spec.looplessRoutes(from: source, to: target)
+                            let costs = routes.map { route in route.reduce(0) { $0 + spec.arcs[$1].weight } }
+                            guard let best = costs.min() else { continue }
+                            let cheapest = routes.indices.filter { costs[$0] == best }
+                            for index in cheapest {
+                                for edge in routes[index].dropLast() {
+                                    expected[spec.arcs[edge].target] += 1 / Double(cheapest.count)
+                                }
+                            }
+                        }
+                    }
+                    for vertex in spec.vertices {
+                        let score = scores.values[built.vertices[vertex]] ?? .nan
+                        #expect(abs(score - expected[vertex]) < 1e-9)
+                    }
+                }
+            }
+        #endif
+
         @Test func degreeCentralityCountsOutgoingEdges() async {
             await propertyCheck(count: iterations, input: GraphGen.graph()) { spec in
                 let built = Built(spec)

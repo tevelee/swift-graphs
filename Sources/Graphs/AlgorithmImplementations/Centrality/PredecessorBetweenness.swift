@@ -34,7 +34,6 @@
             let vertices = Array(graph.vertices())
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             var scores = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 0.0) })
-            guard vertices.count > 2 else { return CentralityResult(values: scores) }
             for source in vertices {
                 guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 let row = search.shortestPaths(from: source, in: graph, observation: observation)
@@ -43,6 +42,8 @@
                     accumulate(row, in: graph, into: &scores)
                 else { return CentralityResult(values: [:]) }
             }
+            // Small graphs still need valid rows, but have no intermediate vertices to normalize.
+            guard vertices.count > 2 else { return CentralityResult(values: scores) }
             return betweennessScores(scores, normalized: normalized, isDirected: isDirected)
         }
 
