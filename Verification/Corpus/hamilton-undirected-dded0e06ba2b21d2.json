@@ -1,0 +1,130 @@
+{
+  "failure" : "incorrect hybrid path decision",
+  "input" : {
+    "count" : 1,
+    "edges" : [
+
+    ],
+    "order" : [
+      0
+    ],
+    "parameter" : 0
+  },
+  "operation" : "hamilton/undirected",
+  "output" : {
+    "backtracking" : {
+      "between" : {
+        "destination" : 0,
+        "edges" : [
+
+        ],
+        "source" : 0,
+        "vertices" : [
+          0
+        ]
+      },
+      "from" : {
+        "destination" : 0,
+        "edges" : [
+
+        ],
+        "source" : 0,
+        "vertices" : [
+          0
+        ]
+      },
+      "path" : {
+        "destination" : 0,
+        "edges" : [
+
+        ],
+        "source" : 0,
+        "vertices" : [
+          0
+        ]
+      }
+    },
+    "dirac" : false,
+    "hasCycle" : false,
+    "hasPath" : false,
+    "heuristic" : {
+      "between" : {
+        "destination" : 0,
+        "edges" : [
+
+        ],
+        "source" : 0,
+        "vertices" : [
+          0
+        ]
+      },
+      "from" : {
+        "destination" : 0,
+        "edges" : [
+
+        ],
+        "source" : 0,
+        "vertices" : [
+          0
+        ]
+      },
+      "path" : {
+        "destination" : 0,
+        "edges" : [
+
+        ],
+        "source" : 0,
+        "vertices" : [
+          0
+        ]
+      }
+    },
+    "heuristicCycle" : false,
+    "heuristicPath" : false,
+    "ordered" : {
+      "between" : {
+        "destination" : 0,
+        "edges" : [
+
+        ],
+        "source" : 0,
+        "vertices" : [
+          0
+        ]
+      },
+      "from" : {
+        "destination" : 0,
+        "edges" : [
+
+        ],
+        "source" : 0,
+        "vertices" : [
+          0
+        ]
+      },
+      "path" : {
+        "destination" : 0,
+        "edges" : [
+
+        ],
+        "source" : 0,
+        "vertices" : [
+          0
+        ]
+      }
+    },
+    "ore" : false,
+    "rereads" : [
+      "path vertices",
+      "path vertices",
+      "cycle vertices",
+      "cycle vertices",
+      "heuristic path decision vertices",
+      "heuristic path decision vertices",
+      "heuristic cycle decision vertices",
+      "heuristic cycle decision vertices"
+    ]
+  },
+  "seed" : 72601,
+  "version" : 1
+}

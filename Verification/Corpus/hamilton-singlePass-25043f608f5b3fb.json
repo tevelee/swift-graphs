@@ -1,0 +1,43 @@
+{
+  "failure" : "Hamiltonian query reopened a single-pass input",
+  "input" : {
+    "count" : 0,
+    "edges" : [
+
+    ],
+    "order" : [
+
+    ],
+    "parameter" : 0
+  },
+  "operation" : "hamilton/singlePass",
+  "output" : {
+    "backtracking" : {
+
+    },
+    "dirac" : false,
+    "hasCycle" : false,
+    "hasPath" : false,
+    "heuristic" : {
+
+    },
+    "heuristicCycle" : false,
+    "heuristicPath" : false,
+    "ordered" : {
+
+    },
+    "ore" : false,
+    "rereads" : [
+      "path vertices",
+      "path vertices",
+      "cycle vertices",
+      "cycle vertices",
+      "heuristic path decision vertices",
+      "heuristic path decision vertices",
+      "heuristic cycle decision vertices",
+      "heuristic cycle decision vertices"
+    ]
+  },
+  "seed" : 72601,
+  "version" : 1
+}

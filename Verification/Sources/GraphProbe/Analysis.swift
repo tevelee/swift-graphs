@@ -45,6 +45,8 @@ extension Fixture {
             case ("euler", "cycle"): return graph.eulerianCycle().map(route)
             case ("hamilton", "path"): return graph.hamiltonianPath(using: .backtracking()).map(route)
             case ("hamilton", "cycle"): return graph.hamiltonianCycle(using: .backtracking()).map(route)
+            case ("hamilton", "singlePass"): return directedWalks.hamiltonian()
+            case ("hamilton", "undirected"): return undirectedWalks.hamiltonian()
             case ("isomorphism", "vf2"), ("isomorphism", "weisfeilerLehman"), ("isomorphism", "enhanced"):
                 var other = AdjacencyList()
                 let labels = vertices.map { _ in other.addVertex() }

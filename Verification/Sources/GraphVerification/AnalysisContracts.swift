@@ -42,22 +42,13 @@ func checkAnalysis(_ g: Input, _ family: String, _ strategy: String, _ output: J
             try require(approximately(r.modularity, q), "reported modularity differs from the partition", q, r.modularity, ["partition": json(r.groups)])
         case "ordering": try checkOrdering(g, strategy, output.decode([Int].self))
         case "centrality": try checkCentrality(g, strategy, output.decode([Double].self))
-        case "euler", "hamilton":
+        case "hamilton": try checkHamiltonian(g, strategy, output)
+        case "euler":
             let closed = strategy == "cycle"
-            let exists: Bool
-            if family == "euler" {
-                let active = vertices.filter { !g.neighbors($0, undirected: true).isEmpty }
-                let delta = active.map { v in g.neighbors(v).count - g.edges.filter { $0.target == v }.count }
-                let connected = active.first.map { Set(active).isSubset(of: g.levels(from: $0, undirected: true).keys) } ?? !vertices.isEmpty
-                exists = connected && (delta.allSatisfy { $0 == 0 } || (!closed && delta.filter { $0 != 0 }.sorted() == [-1, 1]))
-            } else {
-                exists =
-                    !vertices.isEmpty
-                    && vertices.permutations().contains { p in
-                        let next = Array(p.dropFirst()) + (closed ? [p[0]] : [])
-                        return zip(p, next).allSatisfy { g.neighbors($0).contains($1) }
-                    }
-            }
+            let active = vertices.filter { !g.neighbors($0, undirected: true).isEmpty }
+            let delta = active.map { v in g.neighbors(v).count - g.edges.filter { $0.target == v }.count }
+            let connected = active.first.map { Set(active).isSubset(of: g.levels(from: $0, undirected: true).keys) } ?? !vertices.isEmpty
+            let exists = connected && (delta.allSatisfy { $0 == 0 } || (!closed && delta.filter { $0 != 0 }.sorted() == [-1, 1]))
             let route = try output.decode(Route?.self)
             try require((route != nil) == exists, "incorrect \(family) \(strategy) existence", exists, route != nil)
             if let route {
@@ -68,12 +59,7 @@ func checkAnalysis(_ g: Input, _ family: String, _ strategy: String, _ output: J
                     [route.source, route.destination]
                 )
                 _ = try routeCost(g, route, from: route.source, to: route.destination)
-                if family == "euler" {
-                    try require(route.edges.sorted() == Array(g.edges.indices), "trail must use each original edge once", Array(g.edges.indices), route.edges)
-                } else {
-                    let visits = closed ? Array(route.vertices.dropLast()) : route.vertices
-                    try require(visits.sorted() == vertices, "Hamiltonian witness must visit each vertex once", vertices, visits)
-                }
+                try require(route.edges.sorted() == Array(g.edges.indices), "trail must use each original edge once", Array(g.edges.indices), route.edges)
             }
         case "isomorphism":
             func pairs(_ p: [Int]) -> [Int] { g.edges.map { p[$0.source] * g.count + p[$0.target] }.sorted() }

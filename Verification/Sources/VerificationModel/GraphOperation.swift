@@ -117,7 +117,7 @@ package struct GraphOperation: Sendable {
         group("generation", .analysis, ["erdosRenyi"], layout: .edgeless, parameterIsProbability: true),
         group("generation", .analysis, ["barabasiAlbert"], layout: .edgeless),
         group("generation", .analysis, ["wattsStrogatz"], layout: .ring, parameterIsProbability: true),
-        group("hamilton", .analysis, ["path", "cycle"], layout: .mixedDensity),
+        group("hamilton", .analysis, ["path", "cycle", "singlePass", "undirected"], layout: .mixedDensity),
         group("isomorphism", .analysis, ["vf2", "weisfeilerLehman", "enhanced"], layout: .mixedDensity),
         group("matching", .networks, ["hopcroftKarp"], layout: .bipartite),
         group("orbit", .paths, ["firstVisit", "floyd"], query: .singleSource),
