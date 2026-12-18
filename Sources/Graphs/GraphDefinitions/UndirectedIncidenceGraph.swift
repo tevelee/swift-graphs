@@ -34,10 +34,14 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     func membershipDescriptors(for selected: [EdgeDescriptor]) -> [EdgeDescriptor] {
         guard !selected.isEmpty, let view = self as? any UndirectedIncidenceGraph, view.exposesBothIncidences else { return selected }
 
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return [] }
+
         func reverse<G: PairedEdgeList>(_ graph: G) -> ((EdgeDescriptor) -> EdgeDescriptor)? {
             graph.opposite(of:) as? (EdgeDescriptor) -> EdgeDescriptor
         }
         if let paired = self as? any PairedEdgeList, let opposite = reverse(paired) {
+            if cancellation.enabled { return selected + cancellation.elements(selected).lazy.map(opposite) }
             return selected + selected.lazy.map(opposite)
         }
 
@@ -46,13 +50,15 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
             guard let identity = graph.edgeIdentity(of:) as? (EdgeDescriptor) -> G.EdgeIdentity else { return selected }
             var missing: [VertexDescriptor: Set<G.EdgeIdentity>] = [:]
             for edge in selected {
-                if let vertex = destination(of: edge) {
+                guard !cancellation.hasRunOut else { return [] }
+                if let vertex = destination(of: edge), !cancellation.hasRunOut {
                     missing[vertex, default: []].insert(identity(edge))
                 }
             }
             var members = selected
             for (vertex, identities) in missing {
-                for edge in outgoingEdges(of: vertex) where identities.contains(identity(edge)) {
+                guard !cancellation.hasRunOut else { return [] }
+                for edge in cancellation.elements(outgoingEdges(of: vertex)) where identities.contains(identity(edge)) {
                     members.append(edge)
                 }
             }

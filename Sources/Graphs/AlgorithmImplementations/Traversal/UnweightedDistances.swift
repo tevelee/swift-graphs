@@ -100,7 +100,7 @@ extension IncidenceGraph {
     ) {
         let cancellation = GraphCancellation(Self.self)
         if cancellation.enabled {
-            recordDistances(fromAnyOf: cancellation.roots(sources), storingIn: &distances)
+            recordDistances(fromAnyOf: cancellation.elements(sources), storingIn: &distances)
         } else {
             recordDistances(fromAnyOf: sources, storingIn: &distances)
         }

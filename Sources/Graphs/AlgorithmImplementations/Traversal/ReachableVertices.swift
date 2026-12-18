@@ -48,7 +48,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     @inlinable
     public func reachableVertices(fromAnyOf sources: some Sequence<VertexDescriptor>) -> Set<VertexDescriptor> {
         let cancellation = GraphCancellation(Self.self)
-        var reached = cancellation.enabled ? Set(cancellation.roots(sources)) : Set(sources)
+        var reached = cancellation.enabled ? Set(cancellation.elements(sources)) : Set(sources)
         guard !cancellation.hasRunOut else { return [] }
         expandReachability(from: Array(reached), into: &reached)
         return cancellation.hasRunOut ? [] : reached
@@ -95,7 +95,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         var started = Set<VertexDescriptor>()
         var reached = Set<VertexDescriptor>()
         let cancellation = GraphCancellation(Self.self)
-        for source in cancellation.roots(sources) where started.insert(source).inserted {
+        for source in cancellation.elements(sources) where started.insert(source).inserted {
             reached.formUnion(traverse(from: source, using: algorithm).vertices)
         }
         return cancellation.hasRunOut ? [] : reached

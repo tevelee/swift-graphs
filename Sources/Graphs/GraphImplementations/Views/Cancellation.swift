@@ -75,12 +75,12 @@ struct GraphCancellation: Sendable {
 
     @inlinable var hasRunOut: Bool { enabled && Task.isCancelled }
 
-    /// Caller-supplied roots bypass the graph's vertex sequence. Check before
-    /// requesting each root and again before using it, since next() can cancel.
-    @inlinable func roots<S: Sequence>(_ sources: S) -> some Sequence<S.Element> {
-        sequence(state: hasRunOut ? nil : sources.makeIterator()) { iterator in
-            guard !hasRunOut, let root = iterator?.next(), !hasRunOut else { return nil }
-            return root
+    /// Caller-supplied sequences and buffered rows bypass the graph's checks.
+    /// Check before requesting each element and again before using it, since next() can cancel.
+    @inlinable func elements<S: Sequence>(_ input: S) -> some Sequence<S.Element> {
+        sequence(state: hasRunOut ? nil : input.makeIterator()) { iterator in
+            guard !hasRunOut, let element = iterator?.next(), !hasRunOut else { return nil }
+            return element
         }
     }
 }
