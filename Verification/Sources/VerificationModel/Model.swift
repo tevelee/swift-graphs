@@ -78,16 +78,6 @@ package struct DistanceAndPath: Codable, Hashable, Sendable {
     }
 }
 
-package struct Topology: Codable, Hashable, Sendable {
-    package var cyclic: Bool
-    package var order: [Int]
-
-    package init(cyclic: Bool, order: [Int]) {
-        self.cyclic = cyclic
-        self.order = order
-    }
-}
-
 package struct Forest: Codable, Hashable, Sendable {
     package var vertices: [Int]
     package var edges: [Int]

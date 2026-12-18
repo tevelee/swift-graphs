@@ -144,7 +144,7 @@ package struct GraphOperation: Sendable {
         group("search", .search, ["iterativelyDeepening"], query: .singleSource, parameter: .maxDepth),
         group("search", .search, ["dijkstra", "uniformCost"], query: .singleSource, weights: .nonnegative),
         group("search", .search, ["astar"], query: .endpoints, weights: .nonnegative, heuristic: .consistent),
-        group("topology", .networks, ["dfs", "kahn"]),
+        group("topology", .networks, ["dfs", "kahn", "priority"]),
         group("traversal", .search, ["bfs", "dfsPreorder", "dfsPostorder", "bestFirst"], query: .singleSource),
         group("traversal", .search, ["multiSourceDepthLimited"], query: .multiSource, parameter: .maxDepth),
     ].flatMap { $0 }
