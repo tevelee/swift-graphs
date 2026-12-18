@@ -81,15 +81,16 @@ struct BipartitionIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.Ver
     }
 }
 
+@usableFromInline
+enum BipartitionSlot {
+    case outgoing(Int)
+    case incoming(Int)
+}
+
 // Follow outgoing edges first, then incoming edges in the original vertex order.
 extension BipartitionIndex: IncidenceGraph {
-    @usableFromInline enum Slot {
-        case outgoing(Int)
-        case incoming(Int)
-    }
-
     @usableFromInline typealias VertexDescriptor = Int
-    @usableFromInline typealias EdgeDescriptor = (source: Int, destination: Int, edge: Slot)
+    @usableFromInline typealias EdgeDescriptor = (source: Int, destination: Int, edge: BipartitionSlot)
 
     @inlinable func outgoingEdges(of vertex: Int) -> some Sequence<EdgeDescriptor> {
         let forward = (successorStart[vertex] ..< successorStart[vertex + 1]).lazy.map { slot -> EdgeDescriptor in
@@ -101,7 +102,7 @@ extension BipartitionIndex: IncidenceGraph {
         return JoinedSequences(forward, backward)
     }
 
-    @inlinable func originalEdge(_ slot: Slot) -> Edge {
+    @inlinable func originalEdge(_ slot: BipartitionSlot) -> Edge {
         switch slot {
             case .outgoing(let offset): return edges[offset]
             case .incoming(let offset): return edges[incoming.slots[offset]]
