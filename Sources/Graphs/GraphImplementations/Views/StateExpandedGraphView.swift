@@ -78,11 +78,71 @@ public struct StateExpandedGraphView<Base: IncidenceGraph, State>: IncidenceGrap
     }
 
     /// Yields allowed steps in the original outgoing order.
+    /// On a cancellable base, a step interrupted during destination lookup or
+    /// transition is discarded. Steps already yielded remain valid.
     @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor> {
-        base.outgoingEdges(of: vertex.vertex).lazy.compactMap { edge -> EdgeDescriptor? in
-            guard let next = base.destination(of: edge), let state = transition(vertex.state, edge) else { return nil }
-            return EdgeDescriptor(edge: edge, source: vertex, destination: VertexDescriptor(vertex: next, state: state))
+        Steps(view: self, vertex: vertex)
+    }
+
+    @usableFromInline
+    struct Steps: Sequence {
+        @usableFromInline let view: StateExpandedGraphView
+        @usableFromInline let vertex: VertexDescriptor
+        @usableFromInline let row: Base.OutgoingEdges
+        @usableFromInline let cancellation: GraphCancellation
+        @usableFromInline let needsIteratorChecks: Bool
+
+        @inlinable
+        init(view: StateExpandedGraphView, vertex: VertexDescriptor) {
+            self.view = view
+            self.vertex = vertex
+            cancellation = GraphCancellation(Base.self)
+            needsIteratorChecks = cancellation.enabled && !(Base.OutgoingEdges.self is any CancellationCheckedSequence.Type)
+            row = view.base.outgoingEdges(of: vertex.vertex)
+        }
+
+        @inlinable
+        func makeIterator() -> Iterator {
+            Iterator(steps: self)
+        }
+
+        @usableFromInline
+        struct Iterator: IteratorProtocol {
+            @usableFromInline let steps: Steps
+            @usableFromInline var row: Base.OutgoingEdges.Iterator
+
+            @inlinable
+            init(steps: Steps) {
+                self.steps = steps
+                self.row = steps.row.makeIterator()
+            }
+
+            @inlinable
+            mutating func next() -> EdgeDescriptor? {
+                // CancellableGraphView already guards both sides of next().
+                // A buffered row still needs checks when its elements are consumed.
+                if !steps.cancellation.enabled { return advance(checkIterator: false, checkCallbacks: false) }
+                if steps.needsIteratorChecks { return advance(checkIterator: true, checkCallbacks: true) }
+                return advance(checkIterator: false, checkCallbacks: true)
+            }
+
+            // Inline the constant flags so ordinary rows pay no per-edge polling cost.
+            @inlinable @inline(__always)
+            mutating func advance(checkIterator: Bool, checkCallbacks: Bool) -> EdgeDescriptor? {
+                guard !checkIterator || !Task.isCancelled else { return nil }
+                while let edge = row.next() {
+                    guard !checkIterator || !Task.isCancelled else { return nil }
+                    let target = steps.view.base.destination(of: edge)
+                    guard !checkCallbacks || !Task.isCancelled else { return nil }
+                    guard let next = target else { continue }
+                    let result = steps.view.transition(steps.vertex.state, edge)
+                    guard !checkCallbacks || !Task.isCancelled else { return nil }
+                    guard let state = result else { continue }
+                    return EdgeDescriptor(edge: edge, source: steps.vertex, destination: VertexDescriptor(vertex: next, state: state))
+                }
+                return nil
+            }
         }
     }
 
@@ -133,3 +193,8 @@ extension StateExpandedGraphView: EdgeValuedGraph where Base: EdgeValuedGraph {
     @_disfavoredOverload
     @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge.edge] }
 }
+
+/// The iterator checks cancellation before and after each pull.
+@usableFromInline
+protocol CancellationCheckedSequence: Sequence {}
+extension CancellableGraphView.Elements: CancellationCheckedSequence {}
