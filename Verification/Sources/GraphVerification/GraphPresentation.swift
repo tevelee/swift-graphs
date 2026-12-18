@@ -71,7 +71,9 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
     let spec: (String, String, String)
     switch (op, issue.rule) {
         case ("path/astarAdmissible", "path costs differ"), ("path/astarUntilAny", "path costs differ"):
-            spec = ("ShortestPath/AStar", "labels.record(newCost, at: neighbor", "Inspect whether the improved estimate reopens a previously expanded vertex.")
+            spec = (
+                "ShortestPath/AStar", "enqueue(neighbor, at: .finite(newCost))", "Inspect whether the improved estimate reopens a previously expanded vertex."
+            )
         case ("topology/dfs", _):
             spec = ("TopologicalSort/DFSTopologicalSort", "var forest =", "Check the finish order, tree parents and cross edges.")
         case ("topology/priority", "wrong ready order"):
@@ -79,12 +81,14 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
         case ("topology/kahn", _), ("topology/priority", _):
             spec = ("TopologicalSort/Kahn", "var state = Generations", "Follow the initial scan and the release of each ready vertex.")
         case ("color/dsatur", "improper coloring"):
-            spec = ("Coloring/DSaturColoring", "let neighbors = adjacency[nextVertex]", "Inspect the conflicting endpoints during color selection.")
+            spec = ("Coloring/DSaturColoring", "for neighbor in adjacency[vertex,", "Inspect the conflicting endpoints during color selection.")
         case ("color/welshPowell", "improper coloring"):
-            spec = ("Coloring/WelshPowellColoring", "let neighbors = adjacency[otherVertex]", "Inspect the neighbors used to build this color class.")
+            spec = ("Coloring/WelshPowellColoring", "colors[candidate] = color", "Inspect why this candidate joined the color class.")
+        case ("color/greedy", "improper coloring"):
+            spec = ("Coloring/Coloring+Greedy", "let color = unavailable.firstAvailableColor()", "Inspect the colors ruled out by earlier neighbors.")
         case ("communities/louvain", "reported modularity differs from the partition"):
             spec = (
-                "CommunityDetection/LouvainCommunityDetection", "modularity = (Double(internalArcs)", "Compare the internal edge count and community volumes."
+                "CommunityDetection/LouvainCommunityDetection", "modularity = internalArcs / m", "Compare the internal edge count and community volumes."
             )
         case ("ordering/smallestLast", "did not remove a minimum-degree vertex"):
             spec = ("VertexOrdering/SmallestLastVertexOrdering", "func removeIncidence", "Inspect degree updates preceding the observed removal.")
@@ -99,16 +103,16 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
             )
         case ("components/dfsDirected", "incorrect component partition"):
             spec = (
-                "ConnectedComponents/DFSConnectedComponents", "in graph.weakIncidences", "Check that the traversal reaches both endpoints of a directed edge."
+                "ConnectedComponents/DFSConnectedComponents", "weak.outgoingEdges(of:", "Check that the traversal reaches both endpoints of a directed edge."
             )
-        case ("properties/bipartiteBFSDirected", _), ("properties/bipartiteDFSDirected", _):
-            let traversal = op == "properties/bipartiteBFSDirected" ? "BFS" : "DFS"
+        case ("properties/bipartiteBFSDirected", _):
             spec = (
-                "GraphProperties/Bipartite/\(traversal)BipartitePropertyAlgorithm", "in graph.weakIncidences", "Check color assignments across incoming edges."
+                "GraphProperties/Bipartite/BFSBipartitePropertyAlgorithm", "for slot in incoming.starts[current]",
+                "Check color assignments across incoming edges."
             )
-        case ("properties/bipartite", "incorrect bipartite decision"):
+        case ("properties/bipartiteDFSDirected", _), ("properties/bipartite", "incorrect bipartite decision"):
             spec = (
-                "GraphProperties/Bipartite/DFSBipartitePropertyAlgorithm", "else if color[neighbor] == currentColor",
+                "GraphProperties/Bipartite/DFSBipartitePropertyAlgorithm", "func conflicts(",
                 "Inspect the coloring conflict in the bipartite traversal."
             )
         default: return nil
