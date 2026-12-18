@@ -81,6 +81,50 @@ struct DAGOperationCountTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+        @Test func filteredOrderDoesNotScanToEstimateCapacity() {
+            let graph = Ordered(GraphFamily.star.make(size: 128).graph)
+            let empty = graph.filterVertices { _ in false }
+            let labels = empty.propagated(initial: { _ in 0 }, along: { value, _ in value }, combining: max)
+            #expect(labels?.isEmpty == true)
+            #expect(graph.visits.count <= 2 * graph.base.adjacency.count)
+        }
+
+        @Test func seedingAStoredOrderDoesNotRehashEarlierLabels() throws {
+            final class Counter { var hashes = 0 }
+            struct Key: Hashable {
+                let id: Int
+                let counter: Counter
+
+                static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+                func hash(into hasher: inout Hasher) {
+                    counter.hashes += 1
+                    hasher.combine(id)
+                }
+            }
+
+            let counter = Counter()
+            let graph = KeyedGraph<Key, Int, Int>(vertices: 0 ..< 256) { Key(id: $0, counter: counter) }
+            let dag = try #require(graph.acyclicView())
+            // The final seed observes all insertions except its own, before any edge or label reads.
+            var reserved = [Key: Int](minimumCapacity: dag.vertexCount)
+            counter.hashes = 0
+            for key in dag.topologicalOrder.dropLast() { reserved[key] = key.id }
+            let budget = counter.hashes
+
+            counter.hashes = 0
+            var hashes = 0
+            let labels = dag.propagated(
+                initial: { key in
+                    hashes = counter.hashes
+                    return key.id
+                },
+                along: { value, _ in value },
+                combining: max
+            )
+            #expect(labels?.count == reserved.count + 1)
+            #expect(hashes <= budget)
+        }
+
         @Test(arguments: families, [1, 8, 16])
         func sourceQueriesSkipUnreachableRows(_ family: GraphFamily, size: Int) {
             let (base, reached) = family.make(size: size)
