@@ -1,6 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    import OrderedCollections
-
     /// Prim's algorithm for finding minimum spanning trees.
     ///
     /// This algorithm finds the MST by starting from a vertex and greedily adding
@@ -108,9 +106,11 @@
             @usableFromInline let observation: AlgorithmObservation<Event>?
             @usableFromInline let edgeWeight: CostDefinition<Graph, Weight>
             @usableFromInline let tieBreak: ((Edge, Edge) -> Bool)?
-            @usableFromInline let vertexCount: Int
+            @usableFromInline var vertexCount: Int?
+            @usableFromInline enum State { case queued, selected }
+            @usableFromInline var state: [Vertex: State] = [:]
             @usableFromInline var queue = PriorityQueue<PriorityItem>()
-            @usableFromInline var vertices: OrderedSet<Vertex> = []
+            @usableFromInline var vertices: [Vertex] = []
             @usableFromInline var roots: Graph.Vertices.Iterator?
             @usableFromInline var pending: Vertex?
 
@@ -118,53 +118,107 @@
                 self.graph = graph
                 self.observation = observation
                 edgeWeight = strategy.edgeWeight
-                tieBreak = strategy.tieBreak
-                vertexCount = graph.vertexCount
+                // A heap operation may compare several pairs before returning.
+                if cancellation.enabled, let precedes = strategy.tieBreak {
+                    tieBreak = { !Task.isCancelled && precedes($0, $1) }
+                } else {
+                    tieBreak = strategy.tieBreak
+                }
+                guard !cancellation.hasRunOut else { return }
+                // A separate vertexCount query can exhaust a single-pass listing.
+                // Keep the early exit for lists that supply an exact count in O(1).
+                let listing = graph.vertices()
+                guard !cancellation.hasRunOut else { return }
+                vertexCount = (listing as? any RandomAccessCollection)?.count
                 if let start {
-                    guard !cancellation.hasRunOut, graph.vertices().contains(start) else { return }
+                    guard listing.contains(start) else { return }
+                    state[start] = .selected
                     vertices.append(start)
                     pending = start
                 } else {
-                    roots = graph.vertices().makeIterator()
-                    vertices.reserveCapacity(vertexCount)
+                    roots = listing.makeIterator()
+                    if let vertexCount {
+                        vertices.reserveCapacity(vertexCount)
+                        state.reserveCapacity(vertexCount)
+                    }
                 }
             }
 
             @inlinable mutating func finish() -> MinimumSpanningForest<Graph, Weight> {
                 var edges: [Edge] = []
                 var total = Weight.zero
-                while let item = next() {
+                let graph = self.graph
+                let matches = cancellation.hasRunOut ? nil : MinimumSpanningForest<Graph, Weight>.reverseMatcher(for: graph)
+                var reverse: [Edge] = []
+
+                // Each accepted edge leads to the very next row. Only its opposite
+                // has the same identity, even when parallel links precede it.
+                func checkReverse(_ edge: Edge) {
+                    if let matches, reverse.count < edges.count, let parent = edges.last, matches(graph, parent, edge) {
+                        reverse.append(edge)
+                    }
+                }
+
+                while let item = next(visited: checkReverse) {
                     edges.append(item.edge)
                     total += item.weight
                 }
-                return MinimumSpanningForest(unchecked: graph, vertices: vertices, edges: edges, totalWeight: total)
+                return MinimumSpanningForest(
+                    unchecked: graph,
+                    vertices: vertices,
+                    edges: edges,
+                    totalWeight: total,
+                    reverseEdges: matches == nil ? nil : reverse
+                )
             }
 
-            @inlinable mutating func next() -> (edge: Edge, weight: Weight)? {
+            @inlinable mutating func next(visited: (Edge) -> Void = { _ in }) -> (edge: Edge, weight: Weight)? {
                 while !cancellation.hasRunOut {
                     // Defer reading the accepted vertex's edges until the next request.
                     if let vertex = pending {
                         pending = nil
                         observation?.receive(.vertexExamined(vertex))
+                        guard !cancellation.hasRunOut else { return nil }
                         for edge in graph.outgoingEdges(of: vertex) {
-                            guard let destination = graph.destination(of: edge), !vertices.contains(destination) else { continue }
+                            guard !cancellation.hasRunOut else { return nil }
+                            guard let destination = graph.destination(of: edge), !cancellation.hasRunOut else { continue }
+                            switch state[destination] {
+                                case .selected:
+                                    visited(edge)
+                                    continue
+                                case .queued: break
+                                case nil: state[destination] = .queued
+                            }
                             observation?.receive(.edgeExamined(edge))
-                            queue.enqueue(PriorityItem(weight: edgeWeight.costToExplore(edge, graph), edge: edge, destination: destination, tieBreak: tieBreak))
+                            guard !cancellation.hasRunOut else { return nil }
+                            let weight = edgeWeight.costToExplore(edge, graph)
+                            guard !cancellation.hasRunOut else { return nil }
+                            queue.enqueue(PriorityItem(weight: weight, edge: edge, destination: destination, tieBreak: tieBreak))
                         }
                     }
-                    guard vertices.count < vertexCount else { return nil }
+                    guard !cancellation.hasRunOut, vertices.count != vertexCount else { return nil }
+                    // On a sequence of unknown length the last accepted vertex can
+                    // leave a heap of obsolete edges, particularly on dense graphs.
+                    if vertexCount == nil && state.count == vertices.count && !queue.isEmpty { queue = PriorityQueue() }
                     if let item = queue.dequeue() {
+                        guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.edgeExamined(item.edge))
-                        guard vertices.append(item.destination).inserted else {
+                        guard !cancellation.hasRunOut else { return nil }
+                        guard state.updateValue(.selected, forKey: item.destination) != .selected else {
                             observation?.receive(.edgeSkipped(item.edge, reason: "Destination already in MST"))
                             continue
                         }
+                        vertices.append(item.destination)
                         pending = item.destination
                         observation?.receive(.edgeAdded(item.edge, weight: item.weight))
-                        return (item.edge, item.weight)
+                        return cancellation.hasRunOut ? nil : (item.edge, item.weight)
                     }
                     guard let root = roots?.next() else { return nil }
-                    if vertices.append(root).inserted { pending = root }
+                    if state[root] == nil {
+                        state[root] = .selected
+                        vertices.append(root)
+                        pending = root
+                    }
                 }
                 return nil
             }

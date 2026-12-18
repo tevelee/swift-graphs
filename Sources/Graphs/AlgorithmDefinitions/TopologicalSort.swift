@@ -15,8 +15,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Performs topological sort using DFS-based algorithm as the default.
-        /// This is the most commonly used and efficient algorithm for topological sorting.
+        /// Orders vertices by reverse DFS finish time and saves their earliest generations.
+        /// Use `.kahn()` to choose among ready vertices by priority.
         ///
         /// - Returns: The topological sort result.
         @inlinable
@@ -65,8 +65,13 @@ public struct TopologicalSortResult<Vertex: Hashable> {
     /// The topologically sorted vertices.
     public let sortedVertices: [Vertex]
 
-    // Kahn's FIFO queue already groups ready vertices. Keep only the boundaries.
-    @usableFromInline var generationEnds: [Int]?
+    // Keep the original vertex order for ties. DFS and a priority queue can interleave
+    // generations, so only FIFO can use boundaries in the sorted order.
+    @usableFromInline enum GenerationPlan {
+        case fifo(vertices: [Vertex], ends: [Int])
+        case levels(vertices: [Vertex], levels: [Int])
+    }
+    @usableFromInline var generationPlan: GenerationPlan?
 
     /// Whether the graph contains a cycle (making topological sort impossible).
     public let hasCycle: Bool
@@ -93,6 +98,7 @@ public struct TopologicalSortResult<Vertex: Hashable> {
     }
 }
 
+extension TopologicalSortResult.GenerationPlan: Sendable where Vertex: Sendable {}
 extension TopologicalSortResult: Sendable where Vertex: Sendable {}
 
 extension TopologicalSortResult: Equatable where Vertex: Equatable {

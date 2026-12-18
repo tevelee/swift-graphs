@@ -28,6 +28,7 @@
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension AllPathsAlgorithm {
+        @_disfavoredOverload
         public static func yen<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W.Distance> { disabledTrait() }
     }
@@ -62,7 +63,7 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-    extension ShortestDistanceAlgorithm {
+    extension AlgorithmObserving {
         public static func dial<G: IncidenceGraph>(
             maximumEdgeWeight: Int,
             weight: CostDefinition<G, Int>
@@ -93,87 +94,21 @@
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
     }
 
+    // DisabledAlgorithm also stands in for a row with all predecessors. Prefer the
+    // ordinary row for signed strategies, which have no tied-route adapter.
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-    extension ShortestDistancesAlgorithm {
+    extension SingleSourceShortestPathAlgorithm {
         public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         public static func spfa<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        @_disfavoredOverload
-        public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
-        @_disfavoredOverload
-        public static func zeroOneBFS<G: IncidenceGraph>(
-            weight: CostDefinition<G, Int>
-        ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
-        @_disfavoredOverload
-        public static func dijkstra<Graph, Weight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
-        @_disfavoredOverload
-        public static func dial<Graph>(
-            maximumEdgeWeight: Int,
-            weight: CostDefinition<Graph, Int>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Int> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
     extension ShortestPathAlgorithm {
-        public static func dial<G: IncidenceGraph>(
-            maximumEdgeWeight: Int,
-            weight: CostDefinition<G, Int>
-        ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
-        public static func zeroOneBFS<G: IncidenceGraph>(
-            weight: CostDefinition<G, Int>
-        ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
-        public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
-        public static func dijkstra<Graph, Weight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
-        public static func aStar<Graph, Weight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, Weight>,
-            heuristic: Heuristic<Graph, Weight.Distance>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
-        public static func aStar<Graph, Weight: NonnegativeWeight, HScore, FScore: Comparable>(
-            weight: CostDefinition<Graph, Weight>,
-            heuristic: Heuristic<Graph, HScore>,
-            calculateTotalCost: @escaping (Weight.Distance, HScore) -> FScore
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
-        public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func spfa<Graph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         public static func bidirectionalDijkstra<Graph, Weight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-    }
-
-    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-    extension SingleSourceShortestPathAlgorithm {
-        public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
-        public static func dial<G: IncidenceGraph>(
-            maximumEdgeWeight: Int,
-            weight: CostDefinition<G, Int>
-        ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
-        public static func zeroOneBFS<G: IncidenceGraph>(
-            weight: CostDefinition<G, Int>
-        ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
-        public static func dijkstra<Graph: IncidenceGraph & VertexListGraph, Weight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
-        public static func bellmanFord<Graph, Weight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func spfa<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
     }
@@ -272,28 +207,70 @@
     // MARK: - Searches
 
     extension DisabledAlgorithm: SearchAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
-        /// Keeps the graph, event and distance types available to multi-source queries.
-        public struct Visits: SettledSearch {
-            public typealias Event = Never
-            public typealias Element = MultiSourceVisits<BreadthFirstSearch<Graph>, Value>.Visit
-            public var searchedGraph: Graph { disabledTrait() }
-            public func makeIterator(observation: AlgorithmObservation<Never>?) -> EmptyCollection<Element>.Iterator { disabledTrait() }
-            public func makeIterator() -> EmptyCollection<Element>.Iterator { disabledTrait() }
-        }
-
         public func search(
             from source: Graph.VertexDescriptor,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
-        ) -> Visits { disabledTrait() }
+        ) -> EmptyCollection<Graph.VertexDescriptor> { disabledTrait() }
     }
 
-    extension DisabledAlgorithm: MultiSourceSearchAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
+    // A weighted search needs visits carrying the selected distance type.
+    // Keep that diagnostic separate from the published EmptyCollection result.
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    public struct DisabledSearch<Graph: IncidenceGraph, Distance>: MultiSourceSearchAlgorithm
+    where Graph.VertexDescriptor: Hashable {
+        public typealias Visits = MultiSourceVisits<BreadthFirstSearch<Graph>, Distance>
+        public typealias Event = Visits.Event
+
+        private init() {}
+
+        public func withinCost(_ limit: Distance) -> Self { disabledTrait() }
+        public func stoppingAfterExpanding(_ limit: Int) -> Self { disabledTrait() }
+
+        public func search(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> Visits { disabledTrait() }
+
         public func search(
             fromAnyOf sources: [Graph.VertexDescriptor],
             in graph: Graph,
-            observation: AlgorithmObservation<Never>?
-        ) -> MultiSourceVisits<Visits, Value> { disabledTrait() }
+            observation: AlgorithmObservation<Event>?
+        ) -> MultiSourceVisits<Visits, Distance> { disabledTrait() }
+
+        public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
+            from source: Graph.VertexDescriptor,
+            in graph: Graph,
+            storingIn emptyMap: Map,
+            observation: AlgorithmObservation<Event>?
+        ) -> Map { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension SearchAlgorithm where Graph.VertexDescriptor: Hashable {
+        public static func dial<G: IncidenceGraph>(
+            maximumEdgeWeight: Int,
+            weight: CostDefinition<G, Int>
+        ) -> Self where Self == DisabledSearch<G, Int> { disabledTrait() }
+        public static func zeroOneBFS<G: IncidenceGraph>(
+            weight: CostDefinition<G, Int>
+        ) -> Self where Self == DisabledSearch<G, Int> { disabledTrait() }
+        public static func dijkstra<Graph, Weight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledSearch<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph, Weight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, Weight>,
+            heuristic: Heuristic<Graph, Weight.Distance>
+        ) -> Self where Self == DisabledSearch<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph, Weight: NonnegativeWeight, HScore, FScore: Comparable>(
+            weight: CostDefinition<Graph, Weight>,
+            heuristic: Heuristic<Graph, HScore>,
+            calculateTotalCost: @escaping (Weight.Distance, HScore) -> FScore
+        ) -> Self where Self == DisabledSearch<Graph, Weight.Distance> { disabledTrait() }
+        public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledSearch<Graph, Weight.Distance> { disabledTrait() }
     }
 
     extension DisabledAlgorithm: SearchTreeAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
@@ -302,32 +279,6 @@
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
         ) -> IndexedRootedTree<Graph>? { disabledTrait() }
-    }
-
-    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-    extension SearchAlgorithm {
-        public static func dial<G: IncidenceGraph>(
-            maximumEdgeWeight: Int,
-            weight: CostDefinition<G, Int>
-        ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
-        public static func zeroOneBFS<G: IncidenceGraph>(
-            weight: CostDefinition<G, Int>
-        ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
-        public static func dijkstra<Graph, Weight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
-        public static func aStar<Graph, Weight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, Weight>,
-            heuristic: Heuristic<Graph, Weight.Distance>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
-        public static func aStar<Graph, Weight: NonnegativeWeight, HScore, FScore: Comparable>(
-            weight: CostDefinition<Graph, Weight>,
-            heuristic: Heuristic<Graph, HScore>,
-            calculateTotalCost: @escaping (Weight.Distance, HScore) -> FScore
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
-        public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
     }
 
     // MARK: - Graphs

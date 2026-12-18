@@ -27,7 +27,11 @@
             init(_ search: DialSearch, observation: AlgorithmObservation<Event>?) {
                 self.search = search
                 self.observation = observation
-                frontier = BoundedFrontier(maximum: search.strategy.maximumEdgeWeight, useDeque: search.strategy.useDeque)
+                frontier = BoundedFrontier(
+                    maximum: search.strategy.maximumEdgeWeight,
+                    useDeque: search.strategy.useDeque,
+                    cancellation: GraphCancellation(G.self)
+                )
                 enqueueRoot(search.source)
             }
 

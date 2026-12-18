@@ -57,6 +57,17 @@ For a single edge `A → B`, asking whether the network is connected and asking 
 
 Use one stored edge and `undirected()` for a single trail you can walk both ways. A loop contributes two incidences and one edge. Two separately stored services, A → B and B → A, remain **two** distinct edges in the undirected view. They can have different costs and form a two-edge cycle. Use `reversed()` to exchange the origin and destination of each service instead.
 
+Two parallel roads let you travel out on one and back on the other. In an
+``InlineGraph``, equal edge values share a descriptor. An undirected view uses
+that descriptor as the key for both directions. Count the roads with
+`edgeCount` and use `edgeIdentity(of:)` to look up a shared property.
+
+For independent tolls, give each edge a unique identifier or use
+``KeyedGraph``. The two bridges below have different keys even though
+both charge the same toll.
+
+@Snippet(path: "Graphs/Snippets/ParallelRoads")
+
 ### Choose the connectivity question
 
 - **Directed reachability** follows outgoing edges from a specified start. `reachableVertices(from:)` includes the start.
@@ -76,8 +87,11 @@ A graph conforming to ``UndirectedIncidenceGraph`` gives both oriented incidence
 
 A symmetric filter lists one representative per stored edge. When a filter keeps only one
 direction of any pair, `edges()` lists every surviving direction, including both directions of
-intact pairs. Checking symmetry inspects the current predicates and can scan the graph.
-Without a vertex list or edge list, a filter conservatively uses directed semantics.
+intact pairs. Use `filterVertices(where:)` to restrict the vertices of a symmetric graph.
+It keeps both incidences together without scanning the graph, even on a lazy graph with
+no vertex or edge list. The general `filtered(includeVertex:includeEdge:)` and
+`filterEdges(where:)` operations can inspect the whole graph to check symmetry.
+Without either list they conservatively use directed semantics.
 
 Filtered, reversed and undirected views expose the base properties of retained vertices and edges. A filter over a bidirectional graph also exposes incoming incidences, so you can reverse the filtered result.
 

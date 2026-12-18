@@ -23,16 +23,10 @@
 
         public enum EventCases {
             public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexDiscovered(let value) = $0 else { return nil }
-                    return value
-                }
+                .vertexDiscovered
             }
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeExamined
             }
             public static var backEdgeEncountered: AlgorithmEventCase<Event, Edge> {
                 .init {
@@ -110,7 +104,10 @@
         public func stronglyConnectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> StronglyConnectedComponentsResult<Vertex> {
-            StronglyConnectedComponentsResult(components: Array(Components(graph: graph, observation: observation)))
+            guard var traversal = Components(graph: graph, observation: observation) else { return .init(components: []) }
+            var groups: [[Vertex]] = []
+            while let group = traversal.next() { groups.append(group) }
+            return .init(components: traversal.cancellation.hasRunOut ? [] : groups)
         }
 
         /// A concrete iterator keeps the DFS stacks local to the traversal. Only
@@ -126,11 +123,14 @@
             @usableFromInline var roots: Graph.Vertices.Iterator
 
             @inlinable
-            init(graph: Graph, observation: AlgorithmObservation<Event>?) {
+            init?(graph: Graph, observation: AlgorithmObservation<Event>?) {
+                guard !cancellation.hasRunOut else { return nil }
                 self.graph = graph
                 self.observation = observation
                 let vertices = graph.vertices()
+                guard !cancellation.hasRunOut else { return nil }
                 roots = vertices.makeIterator()
+                guard !cancellation.hasRunOut else { return nil }
                 visits = Dictionary(minimumCapacity: vertices.underestimatedCount)
             }
 
@@ -140,22 +140,38 @@
                 visits[vertex] = .active(index: index)
                 sccStack.append(vertex)
                 observation?.receive(.vertexDiscovered(vertex))
-                frames.append(Frame(vertex: vertex, index: index, edges: graph.outgoingEdges(of: vertex).makeIterator()))
+                guard !cancellation.hasRunOut else { return }
+                let row = graph.outgoingEdges(of: vertex)
+                guard !cancellation.hasRunOut else { return }
+                frames.append(Frame(vertex: vertex, index: index, edges: row.makeIterator()))
             }
 
             @inlinable
             mutating func next() -> [Vertex]? {
+                next(onRoot: { _ in }, onCandidate: { _, _ in })
+            }
+
+            // Only DFS tree edges and edges into an assigned component can
+            // cross the partition. All other targets are still on the SCC stack.
+            @inlinable
+            mutating func next(onRoot: (Vertex) -> Void, onCandidate: (Vertex, Edge) -> Void) -> [Vertex]? {
                 while !cancellation.hasRunOut {
                     if frames.isEmpty {
-                        guard let root = roots.next() else { return nil }
+                        guard let root = roots.next(), !cancellation.hasRunOut else { return nil }
+                        onRoot(root)
                         if visits[root] != nil { continue }
                         discover(root)
+                        continue
                     }
                     let current = frames.count - 1
                     if let edge = frames[current].edges.next() {
+                        guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.edgeExamined(edge))
+                        guard !cancellation.hasRunOut else { return nil }
                         guard let destination = graph.destination(of: edge) else { continue }
+                        guard !cancellation.hasRunOut else { return nil }
                         guard let visit = visits[destination] else {
+                            onCandidate(frames[current].vertex, edge)
                             discover(destination)
                             continue
                         }
@@ -169,6 +185,7 @@
                                 observation?.receive(.crossEdgeEncountered(edge))
                                 destinationIndex = index
                             case .assigned:
+                                onCandidate(frames[current].vertex, edge)
                                 observation?.receive(.crossEdgeEncountered(edge))
                                 continue
                         }
@@ -180,25 +197,30 @@
                     guard !cancellation.hasRunOut else { return nil }
                     let frame = frames.removeLast()
                     observation?.receive(.vertexFinished(frame.vertex))
+                    guard !cancellation.hasRunOut else { return nil }
                     if let parent = frames.indices.last {
                         frames[parent].lowLink = Swift.min(frames[parent].lowLink, frame.lowLink)
                     }
-                    if frame.index == frame.lowLink {
-                        var component: [Vertex] = []
-                        var member: Vertex
-                        repeat {
-                            member = sccStack.removeLast()
-                            visits[member] = .assigned
-                            component.append(member)
-                        } while member != frame.vertex
-                        observation?.receive(.componentStarted(frame.vertex))
-                        observation?.receive(.componentFinished(component))
-                        return component
-                    } else {
-                        visits[frame.vertex] = .finished(index: frame.index)
-                    }
+                    if frame.index == frame.lowLink { return finishComponent(root: frame.vertex) }
+                    visits[frame.vertex] = .finished(index: frame.index)
                 }
                 return nil
+            }
+
+            @inlinable
+            mutating func finishComponent(root: Vertex) -> [Vertex]? {
+                var component: [Vertex] = []
+                var member: Vertex
+                repeat {
+                    guard !cancellation.hasRunOut else { return nil }
+                    member = sccStack.removeLast()
+                    visits[member] = .assigned
+                    component.append(member)
+                } while member != root
+                observation?.receive(.componentStarted(root))
+                guard !cancellation.hasRunOut else { return nil }
+                observation?.receive(.componentFinished(component))
+                return cancellation.hasRunOut ? nil : component
             }
         }
     }

@@ -45,7 +45,8 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
             return batches
         }
 
-        /// Reuses the cycle witness or ready queue boundaries saved by the sort.
+        /// Reuses the cycle witness or generation information saved by the built-in sorts.
+        /// DFS and both Kahn orders preserve the original vertex order without rereading the graph.
         /// Other valid orders determine earliest generations with one pass over the edges.
         @inlinable
         public func generationsResult<G: IncidenceGraph & VertexListGraph>(in graph: G) -> TopologicalGenerationsResult<Vertex>
@@ -53,20 +54,28 @@ extension TopologicalGenerationsResult: Sendable where Vertex: Sendable {}
             guard isValid else { return .cycle(cycleVertices) }
             var generation = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
             var count = 0
-            if let generationEnds {
-                for end in generationEnds {
-                    let start = count == 0 ? 0 : generationEnds[count - 1]
-                    for vertex in sortedVertices[start ..< end] { generation[vertex] = count }
-                    count += 1
-                }
-            } else {
-                for vertex in sortedVertices {
-                    let current = generation[vertex]
-                    count = max(count, current + 1)
-                    for successor in graph.successors(of: vertex) {
-                        generation[successor] = max(generation[successor], current + 1)
+            switch generationPlan {
+                case .levels(let vertices, let levels):
+                    var batches = [[Vertex]](repeating: [], count: (levels.max() ?? -1) + 1)
+                    for (vertex, level) in zip(vertices, levels) { batches[level].append(vertex) }
+                    return .generations(batches)
+                case .fifo(let vertices, let ends):
+                    var start = 0
+                    for (level, end) in ends.enumerated() {
+                        for vertex in sortedVertices[start ..< end] { generation[vertex] = level }
+                        start = end
                     }
-                }
+                    var batches = [[Vertex]](repeating: [], count: ends.count)
+                    for vertex in vertices { batches[generation[vertex]].append(vertex) }
+                    return .generations(batches)
+                case nil:
+                    for vertex in sortedVertices {
+                        let current = generation[vertex]
+                        count = max(count, current + 1)
+                        for successor in graph.successors(of: vertex) {
+                            generation[successor] = max(generation[successor], current + 1)
+                        }
+                    }
             }
             var generations = [[Vertex]](repeating: [], count: count)
             for vertex in graph.vertices() { generations[generation[vertex]].append(vertex) }

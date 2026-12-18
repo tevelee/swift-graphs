@@ -248,6 +248,70 @@ struct EdgeMutationLifetimeTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+        @Test func retiringAVertexThroughAPropertyViewPreservesSnapshots() {
+            enum Degree: VertexProperty { static let defaultValue = 0 }
+
+            func check<S: EdgeStorage>(_ store: S) where S.Vertex == ReferenceVertex {
+                var graph = StorageBackedAdjacencyList(
+                    vertexStorage: ReferenceVertexStorage(),
+                    edgeStorage: store,
+                    vertexPropertyStorage: DictionaryPropertyMap<ReferenceVertex, VertexPropertyValues>(defaultValue: .init()),
+                    edgePropertyStorage: DictionaryPropertyMap<S.Edge, EdgePropertyValues>(defaultValue: .init())
+                ).withVertexProperty(for: Degree.self) { vertex, base in base.outDegree(of: vertex) }
+                let source = graph.addVertex()
+                weak var removed: ReferenceVertex?
+                weak var property: LifetimeValue?
+                do {
+                    let stop = graph.addVertex()
+                    removed = stop
+                    let edge = graph.addEdge(from: source, to: stop)!
+                    graph[edge][LifetimeProperty.self] = LifetimeValue()
+                    property = graph[edge][LifetimeProperty.self]
+                    graph.addEdge(from: stop, to: source)
+                    let original = graph
+                    graph.remove(vertex: stop)
+                    #expect(graph[source][Degree.self] == 0)
+                    #expect(original[source][Degree.self] == 1)
+                    #expect(original.destination(of: edge) === stop)
+                    #expect(original[edge][LifetimeProperty.self] === property)
+                    #expect(property != nil)
+                }
+                #expect(removed == nil)
+                #expect(property == nil)
+                #expect(graph.edgeCount == 0)
+            }
+
+            check(COOEdgeStorage())
+            check(COOEdgeStorage().cacheInOutEdges())
+            check(CSREdgeStorage())
+            check(CSREdgeStorage().cacheInOutEdges())
+        }
+
+        @Test func compressedRowsReuseVacanciesAcrossBlockBoundaries() {
+            var storage = CSREdgeStorage<Int>()
+            let width = CSREdgeStorage<Int>.RowBlock.capacity * 2 + 1
+            let edges = (0 ..< width).map { storage.addEdge(from: $0, to: -1) }
+            let copy = storage
+            for index in stride(from: 0, to: width, by: 2) {
+                storage.remove(edge: edges[index])
+                storage.removeIsolatedVertex(index)
+            }
+            for index in stride(from: 0, to: width, by: 2) {
+                let vertex = index + width
+                let edge = storage.addEdge(from: vertex, to: -2)
+                #expect(storage.outgoingEdges(of: vertex) == [edge])
+                #expect(storage.outgoingEdges(of: index).isEmpty)
+                #expect(copy.outgoingEdges(of: index) == [edges[index]])
+            }
+            for index in stride(from: 1, to: width, by: 2) {
+                #expect(storage.outgoingEdges(of: index) == [edges[index]])
+            }
+            #expect(storage.blocks.count == copy.blocks.count)
+            #expect(storage.vertexIndex.count == width)
+            #expect(storage.inDegree(of: -1) == width / 2)
+            #expect(storage.inDegree(of: -2) == width / 2 + 1)
+        }
+
         @Test func reusedCOOAndCSRDescriptorsStartWithFreshProperties() {
             func check<Store: EdgeStorage>(_ storage: Store) where Store.Vertex == OrderedVertexStorage.Vertex {
                 var graph = StorageBackedAdjacencyList(edgeStorage: storage)

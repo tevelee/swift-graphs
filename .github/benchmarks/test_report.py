@@ -2,6 +2,7 @@ import io
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import report
 
@@ -13,6 +14,14 @@ def samples(values):
 
 
 class BenchmarkReportTests(unittest.TestCase):
+    def test_focused_run_requires_every_requested_case(self):
+        with tempfile.TemporaryDirectory() as output:
+            argv = ["report.py", "--head", ".", "--output", output, "--case", "A+", "--case", "B"]
+            with patch("sys.argv", argv), patch.object(report, "measure", return_value=samples({"B": 100})) as run:
+                with self.assertRaisesRegex(ValueError, "missing head cases"):
+                    report.main()
+                run.assert_called_once_with(Path("."), Path(output), "head", ["A+", "B"], repeat=False)
+
     def test_control_uses_prepared_build_inputs_including_local_edits(self):
         with tempfile.TemporaryDirectory() as root:
             base, head = Path(root) / "base", Path(root) / "head"
@@ -95,14 +104,24 @@ test,metric,unit,percentile,value,iterations
 "Build/n=10,d=8",Time(wallclock),ns,50.0,1234,12
 "Build/n=10,d=8",Time(wallclock),ns,75.0,2345,12
 "Build/n=10,d=8",Malloc(total),K,50.0,9900,12
+"Build/n=10,d=8",Time(totalCPU),ns,50.0,1111,12
+"Build/n=10,d=8",Memory(residentpeak),M,50.0,24772608,12
 """
-        self.assertEqual(read_samples(io.StringIO(csv)), {"Build/n=10,d=8": Sample(1100, 1234, 2345, 12, 9900)})
+        name = "Build/n=10,d=8"
+        rows = read_samples(io.StringIO(csv))
+        self.assertEqual(rows, {name: Sample(1100, 1234, 2345, 12, 9900, 1111, 24772608)})
+        result = compare(rows, rows, None)
+        self.assertEqual(result["head_peak_bytes"][name], 24772608)
+        self.assertEqual(result["base_cpu_ns"][name], 1111)
+        self.assertEqual(result["base_allocations"][name], 9900)
 
     def test_missing_malloc_metrics_are_reported_as_unavailable(self):
         csv = "test,metric,unit,percentile,value,iterations\n" + "".join(
             f"BFS,Time(wallclock),ns,{p},100,10\n" for p in (25, 50, 75))
         head = read_samples(io.StringIO(csv))
         result = compare(samples({"BFS": 100}), head, None)
+        self.assertIsNone(result["head_peak_bytes"]["BFS"])
+        self.assertIsNone(result["head_cpu_ns"]["BFS"])
         self.assertIn("0 unchanged, 1 unavailable", summary(result))
 
     def test_rejects_empty_partial_or_ambiguous_measurements(self):
@@ -111,6 +130,8 @@ test,metric,unit,percentile,value,iterations
         valid = row + row.replace("50.0", "25.0") + row.replace("50.0", "75.0") + "BFS,Malloc(total),,50.0,0,10\n"
         for data in ("", valid + row, valid.replace("100", "0"), valid.replace("ns", "ms"),
                      valid.replace("75.0", "90.0"), valid.replace("25.0,100", "25.0,101"),
+                     valid + "BFS,Time(totalCPU),ms,50.0,100,10\n",
+                     valid + "BFS,Memory(residentpeak),M,50.0,-1,10\n",
                      valid + "DFS,Time(wallclock),ns,90.0,120,10\n"):
             with self.subTest(data=data), self.assertRaises(ValueError):
                 read_samples(io.StringIO(header + data))

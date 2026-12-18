@@ -79,6 +79,7 @@
             self.weight = weight
         }
 
+        @usableFromInline let cancellation = GraphCancellation(G.self)
         @usableFromInline var expansions = SearchBudget()
 
         /// Check the step before reading its weight and the accumulated distance before computing a priority.
@@ -90,10 +91,32 @@
             to destination: G.VertexDescriptor,
             in graph: G
         ) -> EdgeWeight.Distance? {
-            if let allows, !allows(source, destination) { return nil }
+            guard !cancellation.hasRunOut else { return nil }
+            if let allows, !allows(source, destination) || cancellation.hasRunOut { return nil }
             guard case .finite(let total) = distance.addingNonnegative(weight.costToExplore(edge, graph).distance) else { return nil }
+            guard !cancellation.hasRunOut else { return nil }
             if let maximumCost, total > maximumCost { return nil }
             return total
+        }
+    }
+
+    extension WeightedSearchConfiguration where G.VertexDescriptor: Hashable {
+        /// Commit distance and predecessor together. Equal offers keep the first
+        /// edge. The caller decides which vertices may be reopened.
+        @inlinable
+        func relax(
+            from source: G.VertexDescriptor,
+            at distance: Cost<EdgeWeight.Distance>,
+            via edge: G.EdgeDescriptor,
+            to destination: G.VertexDescriptor,
+            in graph: G,
+            updating labels: inout WeightedSearchLabels<G.VertexDescriptor, G.EdgeDescriptor, EdgeWeight.Distance>
+        ) -> EdgeWeight.Distance? {
+            guard let value = candidate(from: source, at: distance, via: edge, to: destination, in: graph),
+                Cost.finite(value) < labels.distance(to: destination)
+            else { return nil }
+            labels.record(value, at: destination, via: edge)
+            return value
         }
     }
 
@@ -138,7 +161,7 @@
         @inlinable
         mutating func settleNext(skippingSettledDestinations: Bool) -> Dijkstra<G, EdgeWeight>.PriorityItem? {
             guard configuration.expansions.take() else { return nil }
-            while !graph.hasRunOut, let item = queue.dequeue() {
+            while !configuration.cancellation.hasRunOut, let item = queue.dequeue() {
                 if skippingSettledDestinations && item.cost != labels.distance(to: item.vertex) { continue }
                 // Extraction settles the vertex, including for self-loops in its own row.
                 guard settled.insert(item.vertex).inserted else { continue }
@@ -154,29 +177,37 @@
             expandingGoal: Bool = true,
             until isGoal: (G.VertexDescriptor) -> Bool = { _ in true }
         ) -> G.VertexDescriptor? {
+            let cancellation = configuration.cancellation
             while let item = settleNext(skippingSettledDestinations: skippingSettledDestinations) {
-                if !expandingGoal && isGoal(item.vertex) { return item.vertex }
+                if !expandingGoal {
+                    let matched = isGoal(item.vertex)
+                    guard !cancellation.hasRunOut else { return nil }
+                    if matched { return item.vertex }
+                }
 
                 observation?.receive(.vertexExamined(item.vertex))
+                guard !cancellation.hasRunOut else { return nil }
                 for edge in graph.outgoingEdges(of: item.vertex) {
+                    guard !cancellation.hasRunOut else { return nil }
                     observation?.receive(.edgeExamined(edge))
+                    guard !cancellation.hasRunOut else { return nil }
                     guard let next = graph.destination(of: edge) else { continue }
                     if skippingSettledDestinations && settled.contains(next) { continue }
 
-                    if let value = configuration.candidate(from: item.vertex, at: item.cost, via: edge, to: next, in: graph),
-                        Cost.finite(value) < labels.distance(to: next)
-                    {
+                    if let value = configuration.relax(from: item.vertex, at: item.cost, via: edge, to: next, in: graph, updating: &labels) {
                         let origin = origins?[item.vertex] ?? source
                         origins?[next] = origin
-                        labels.record(value, at: next, via: edge)
                         queue.enqueue(.init(vertex: next, cost: .finite(value)))
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value)))
                     } else {
+                        guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.edgeNotRelaxed(edge))
                     }
                 }
+                guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.vertexFinished(item.vertex))
-                if expandingGoal && isGoal(item.vertex) { return item.vertex }
+                guard !cancellation.hasRunOut else { return nil }
+                if expandingGoal && isGoal(item.vertex) { return cancellation.hasRunOut ? nil : item.vertex }
             }
             return nil
         }

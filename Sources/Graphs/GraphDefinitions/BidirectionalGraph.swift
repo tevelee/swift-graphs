@@ -65,8 +65,10 @@ extension BidirectionalGraph {
 
     /// Let a bulk operation check the symmetry of a filtered graph once for all vertices.
     @inlinable
-    func degree(of vertex: VertexDescriptor, isUndirected: Bool) -> Int {
-        isUndirected ? outDegree(of: vertex) : inDegree(of: vertex) + outDegree(of: vertex)
+    func degree(of vertex: VertexDescriptor, isUndirected: Bool, cancellation: GraphCancellation? = nil) -> Int {
+        let incoming = isUndirected ? 0 : inDegree(of: vertex)
+        guard cancellation?.hasRunOut != true else { return 0 }
+        return incoming + outDegree(of: vertex)
     }
 
     /// Determines whether the specified vertex is isolated (has no edges).

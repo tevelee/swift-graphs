@@ -17,7 +17,6 @@ where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     public typealias EdgeDescriptor = SimpleEdge<VertexDescriptor>
 
     // Resolve the opt-in once, even when a search opens many rows.
-    @usableFromInline let cancellation = GraphCancellation(LexicographicProductGraph.self)
     @usableFromInline let left: G
     @usableFromInline let right: H
     @usableFromInline let rightVertices: [H.VertexDescriptor]
@@ -92,7 +91,7 @@ extension LexicographicProductGraph: IncidenceGraph {
     /// - Phase 2 (H-move): for each v→v' in H.outgoing(v), emit (u,v)→(u,v').
     public struct OutgoingEdges: Sequence {
         @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
-        @usableFromInline let leftOutgoing: G.OutgoingEdges
+        @usableFromInline let leftOutgoing: G.OutgoingEdges?
         @usableFromInline let rightOutgoing: H.OutgoingEdges?
         @usableFromInline let hAllVertices: [H.VertexDescriptor]
         @usableFromInline let left: G
@@ -117,25 +116,25 @@ extension LexicographicProductGraph: IncidenceGraph {
             self.cancellation = GraphCancellation(LexicographicProductGraph.self)
         }
 
-        @inlinable init(vertex: VertexDescriptor, product: LexicographicProductGraph<G, H>) {
+        @inline(__always) @inlinable init(vertex: VertexDescriptor, product: LexicographicProductGraph<G, H>) {
             self.vertex = vertex
             left = product.left
             right = product.right
-            cancellation = product.cancellation
+            cancellation = GraphCancellation(LexicographicProductGraph.self)
             hAllVertices = product.rightVertices
-            leftOutgoing = left.outgoingEdges(of: vertex.first)
+            leftOutgoing = cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
             rightOutgoing = nil
         }
 
         /// Creates an iterator over outgoing edges from this product vertex.
-        @inlinable public func makeIterator() -> Iterator {
+        @inline(__always) @inlinable public func makeIterator() -> Iterator {
             Iterator(self)
         }
 
         /// An iterator that yields lexicographic product edges in two phases: G-move fan-out, then H-move.
         public struct Iterator: IteratorProtocol {
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
-            @usableFromInline var leftIter: G.OutgoingEdges.Iterator
+            @usableFromInline var leftIter: G.OutgoingEdges.Iterator?
             @usableFromInline var currentLeftDest: G.VertexDescriptor?
             @usableFromInline var hVertexIndex: Int
             @usableFromInline var rightIter: H.OutgoingEdges.Iterator?
@@ -145,14 +144,14 @@ extension LexicographicProductGraph: IncidenceGraph {
             @usableFromInline let cancellation: GraphCancellation
             @usableFromInline var inHPhase: Bool
 
-            @inlinable init(_ sequence: OutgoingEdges) {
+            @inline(__always) @inlinable init(_ sequence: OutgoingEdges) {
                 left = sequence.left
                 right = sequence.right
                 cancellation = sequence.cancellation
                 hAllVertices = sequence.hAllVertices
                 vertex = sequence.vertex
-                leftIter = sequence.leftOutgoing.makeIterator()
-                rightIter = sequence.rightOutgoing?.makeIterator()
+                leftIter = sequence.cancellation.hasRunOut ? nil : sequence.leftOutgoing?.makeIterator()
+                rightIter = sequence.cancellation.hasRunOut ? nil : sequence.rightOutgoing?.makeIterator()
                 hVertexIndex = 0
                 inHPhase = false
             }
@@ -181,14 +180,16 @@ extension LexicographicProductGraph: IncidenceGraph {
                 self.inHPhase = inHPhase
             }
 
-            @inlinable
+            @inline(__always) @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
                 guard !cancellation.hasRunOut else { return nil }
                 // Phase 1: for each G-edge, fan out to all H-vertices
                 if !inHPhase {
                     while true {
                         if currentLeftDest == nil {
-                            guard let e = leftIter.next(), let gd = left.destination(of: e) else { break }
+                            guard !cancellation.hasRunOut, let e = leftIter?.next(), !cancellation.hasRunOut, let gd = left.destination(of: e),
+                                !cancellation.hasRunOut
+                            else { break }
                             currentLeftDest = gd
                             hVertexIndex = 0
                         }
@@ -200,11 +201,15 @@ extension LexicographicProductGraph: IncidenceGraph {
                         currentLeftDest = nil
                     }
                     guard !cancellation.hasRunOut else { return nil }
-                    if rightIter == nil { rightIter = right.outgoingEdges(of: vertex.second).makeIterator() }
+                    if rightIter == nil {
+                        let row = right.outgoingEdges(of: vertex.second)
+                        rightIter = cancellation.hasRunOut ? nil : row.makeIterator()
+                    }
                     inHPhase = true
                 }
                 // Phase 2: same G-vertex, move in H
-                guard let e = rightIter?.next(), let d = right.destination(of: e) else { return nil }
+                guard !cancellation.hasRunOut, let e = rightIter?.next(), !cancellation.hasRunOut, let d = right.destination(of: e), !cancellation.hasRunOut
+                else { return nil }
                 return SimpleEdge(source: vertex, destination: Pair(vertex.first, d))
             }
         }
@@ -213,7 +218,7 @@ extension LexicographicProductGraph: IncidenceGraph {
     /// Returns all outgoing edges from the given product vertex.
     ///
     /// - Complexity: O(1) to create (uses pre-cached H-vertex array); O(G.outDegree(u) × H.vertexCount + H.outDegree(v)) to iterate.
-    @inlinable
+    @inlinable @inline(__always)
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
         OutgoingEdges(vertex: vertex, product: self)
     }
@@ -238,7 +243,7 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
     /// Phase 2: for each v''→v in H, emit (u,v'')→(u,v).
     public struct IncomingEdges: Sequence {
         @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
-        @usableFromInline let leftIncoming: G.IncomingEdges
+        @usableFromInline let leftIncoming: G.IncomingEdges?
         @usableFromInline let rightIncoming: H.IncomingEdges?
         @usableFromInline let hAllVertices: [H.VertexDescriptor]
         @usableFromInline let left: G
@@ -262,25 +267,25 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
             self.cancellation = GraphCancellation(LexicographicProductGraph.self)
         }
 
-        @inlinable init(vertex: VertexDescriptor, product: LexicographicProductGraph<G, H>) {
+        @inline(__always) @inlinable init(vertex: VertexDescriptor, product: LexicographicProductGraph<G, H>) {
             self.vertex = vertex
             left = product.left
             right = product.right
-            cancellation = product.cancellation
+            cancellation = GraphCancellation(LexicographicProductGraph.self)
             hAllVertices = product.rightVertices
-            leftIncoming = left.incomingEdges(of: vertex.first)
+            leftIncoming = cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
             rightIncoming = nil
         }
 
         /// Creates an iterator over this sequence.
-        @inlinable public func makeIterator() -> Iterator {
+        @inline(__always) @inlinable public func makeIterator() -> Iterator {
             Iterator(self)
         }
 
         /// An iterator over incoming edges of a lexicographic product vertex.
         public struct Iterator: IteratorProtocol {
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
-            @usableFromInline var leftIter: G.IncomingEdges.Iterator
+            @usableFromInline var leftIter: G.IncomingEdges.Iterator?
             @usableFromInline var currentLeftSrc: G.VertexDescriptor?
             @usableFromInline var hVertexIndex: Int
             @usableFromInline var rightIter: H.IncomingEdges.Iterator?
@@ -290,14 +295,14 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
             @usableFromInline let cancellation: GraphCancellation
             @usableFromInline var inHPhase: Bool
 
-            @inlinable init(_ sequence: IncomingEdges) {
+            @inline(__always) @inlinable init(_ sequence: IncomingEdges) {
                 left = sequence.left
                 right = sequence.right
                 cancellation = sequence.cancellation
                 hAllVertices = sequence.hAllVertices
                 vertex = sequence.vertex
-                leftIter = sequence.leftIncoming.makeIterator()
-                rightIter = sequence.rightIncoming?.makeIterator()
+                leftIter = sequence.cancellation.hasRunOut ? nil : sequence.leftIncoming?.makeIterator()
+                rightIter = sequence.cancellation.hasRunOut ? nil : sequence.rightIncoming?.makeIterator()
                 hVertexIndex = 0
                 inHPhase = false
             }
@@ -325,13 +330,15 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
                 self.inHPhase = inHPhase
             }
 
-            @inlinable
+            @inline(__always) @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
                 guard !cancellation.hasRunOut else { return nil }
                 if !inHPhase {
                     while true {
                         if currentLeftSrc == nil {
-                            guard let e = leftIter.next(), let gs = left.source(of: e) else { break }
+                            guard !cancellation.hasRunOut, let e = leftIter?.next(), !cancellation.hasRunOut, let gs = left.source(of: e),
+                                !cancellation.hasRunOut
+                            else { break }
                             currentLeftSrc = gs
                             hVertexIndex = 0
                         }
@@ -343,10 +350,15 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
                         currentLeftSrc = nil
                     }
                     guard !cancellation.hasRunOut else { return nil }
-                    if rightIter == nil { rightIter = right.incomingEdges(of: vertex.second).makeIterator() }
+                    if rightIter == nil {
+                        let row = right.incomingEdges(of: vertex.second)
+                        rightIter = cancellation.hasRunOut ? nil : row.makeIterator()
+                    }
                     inHPhase = true
                 }
-                guard let e = rightIter?.next(), let s = right.source(of: e) else { return nil }
+                guard !cancellation.hasRunOut, let e = rightIter?.next(), !cancellation.hasRunOut, let s = right.source(of: e), !cancellation.hasRunOut else {
+                    return nil
+                }
                 return SimpleEdge(source: Pair(vertex.first, s), destination: vertex)
             }
         }
@@ -355,7 +367,7 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
     /// Returns all incoming edges to a product vertex.
     ///
     /// - Complexity: O(1) to create; O(G.inDegree(u) × H.vertexCount + H.inDegree(v)) to iterate.
-    @inlinable
+    @inlinable @inline(__always)
     public func incomingEdges(of vertex: VertexDescriptor) -> IncomingEdges {
         IncomingEdges(vertex: vertex, product: self)
     }

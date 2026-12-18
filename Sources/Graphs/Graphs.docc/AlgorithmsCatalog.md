@@ -483,9 +483,9 @@ let allPaths = graph.shortestPathsForAllPairs(
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(V² log V + VE)
-- **Space Complexity:** O(V²)
-- **Requirements:** None
+- **Time Complexity:** O(V² + VE log(E + 1))
+- **Space Complexity:** O(V² + E)
+- **Requirements:** No negative cycle
 - **Uses:** Bellman-Ford + Dijkstra internally
 - **Optimal:** Yes
 
@@ -493,6 +493,13 @@ let allPaths = graph.shortestPathsForAllPairs(
 - Need all-pairs shortest paths
 - Graph is sparse (E << V²)
 - Faster than Floyd-Warshall for sparse graphs
+
+Johnson reads each outgoing row and each incidence weight once. It emits
+`vertexExamined` and `edgeExamined` as it reads them. A negative cycle
+produces `negativeCycleDetected` and an empty table. Otherwise, each
+reduced cost that fits in the weight type produces `edgeReweighted`.
+Wider integer costs remain available to the search. Each source row then
+has a `dijkstraStarted` and a `dijkstraCompleted` event.
 
 ### Yen's K-Shortest Paths
 
@@ -519,6 +526,8 @@ let paths = graph.kShortestPaths(
 - Network resilience analysis
 
 To consume simple paths in cost order without choosing a count up front, pass `.yen(weight: cost)` to `allPaths(from:to:using:)` and stop iterating when you have enough alternatives.
+
+When the endpoints coincide, Yen returns no ranked alternatives through either `kShortestPaths` or `allPaths`. Passing the same `Yen` strategy to `shortestPath(from:to:using:)` returns the zero-cost path containing just the source.
 
 ### Contraction Hierarchy
 
@@ -983,6 +992,12 @@ let residual = flow.residualGraph(in: graph)
 
 Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isMinCutEdge(edge)` to test membership in the saved cut.
 
+For Edmonds–Karp and Ford–Fulkerson, each `flowUpdated` event gives the new
+flow through the original edge descriptor. If two occurrences share a descriptor
+and each carries one unit, the updates report 1 and then 2. Undoing one unit
+on a backward arc brings the total back to 1. Distinct parallel edges keep
+separate totals. Dinic reports the size of each push.
+
 ### Ford-Fulkerson Method
 
 **Best for:** Simple flow networks
@@ -1055,6 +1070,13 @@ let maxFlow = graph.maximumFlow(
 - Large networks
 - Need better performance
 - Bipartite matching
+
+While building each level graph, Dinic emits `edgeExamined` for every residual
+arc it checks, including arcs with zero capacity. `pathAugmentationStarted`
+lists the original edge descriptors from source to sink. A backward step
+keeps the original descriptor because it undoes flow on that edge.
+`flowUpdated` reports the amount pushed, working back from the sink.
+`edgeBlocked` follows an update that uses the last of that arc’s capacity.
 
 ## Minimum Cost Flow
 
@@ -1249,6 +1271,10 @@ both, or `matching.partner(of:)` to look up one partner. Each incidence in
 the pair in reverse preserves that descriptor, even for a directed input.
 `matching.matchingEdges` lists the original descriptors directly.
 
+Two matchings can pair the same vertices through different parallel edges.
+Endpoint queries check the selected input edge when its descriptor is equatable.
+For descriptors without equality, use incidences from that matching or a copy of it.
+
 On general graphs `maximumMatching()` selects Edmonds’ blossom algorithm, also available as `.blossom()`. It contracts odd cycles during a search and expands the matching along an augmenting path. The worst-case running time is O(V³ + E) with expected constant-time hashing. Use `maximumMatching(storingPartnersIn:using:)` to write the partners to a vertex map.
 
 On a type conforming to ``BipartiteGraph``, the default remains Hopcroft–Karp and the result includes left and right partitions. If you have two distinct groups or need to optimize costs, use the bipartite operations below.
@@ -1325,7 +1351,7 @@ You can also write `.hungarian().minimizing(cost)` or `.hungarian().maximizing(v
 
 Uses the **Connectivity** trait (enabled by default).
 
-Order vertices in directed acyclic graph.
+Put each task before every task that depends on it. If a cycle prevents a complete ordering, inspect the cycle witness in the result.
 
 The default `topologicalSort()` uses DFS. Pick Kahn to control which ready vertex comes next. A comparison such as `.kahn().prioritizing { deadline($0) < deadline($1) }` must define a strict weak ordering.
 
@@ -1345,11 +1371,11 @@ let schedule = tasks.topologicalSort(using: .kahn().prioritizing(by: <))
 // A, B, D, E
 ```
 
-A priority queue raises the running time to O(E + V log V). A prioritized order can interleave generations, so reading its earliest generations scans the edges again.
+A priority queue raises the running time to O(E + V log V). In this example B runs before D, even though A and D were both ready at the start. The saved schedule still groups A with D and B with E.
 
 **Characteristics:**
 - **Time Complexity:** O(V + E)
-- **Space Complexity:** O(V)
+- **Space Complexity:** O(V + E) during sorting, including the destinations used to release successors
 - **Strategy:** Remove vertices with no incoming edges
 - **Detects cycles:** Yes
 
@@ -1369,14 +1395,12 @@ let sorted = graph.topologicalSort(using: .dfs())
 
 **Characteristics:**
 - **Time Complexity:** O(V + E)
-- **Space Complexity:** O(V)
+- **Space Complexity:** O(V + C) for C cross edges. Observers also buffer outgoing edges on the active path.
 - **Strategy:** DFS postorder, reversed
-- **Simpler implementation**
 
 **Use when:**
-- Prefer DFS approach
-- Already using DFS elsewhere
-- Memory efficient
+- You want to observe how DFS classifies edges
+- You need the reverse finish order of a depth-first traversal
 
 ### Generations
 
@@ -1408,7 +1432,7 @@ a cycle, in which case you can reduce its `condensation()`.
 
 - **Time Complexity:** O(V × (V + E)) in the worst case
 
-Both operations accept `using: .kahn()` or `using: .dfs()`. When you need the order as well, keep it and reuse it with the original graph. FIFO Kahn records the ready batches during sorting, so reading generations needs no additional edge scan.
+Both operations accept `using: .kahn()` or `using: .dfs()`. When you need the order as well, keep it and reuse it with the original graph. DFS and both Kahn variants keep O(V) scheduling information. Reading the batches takes O(V) time without reopening the vertex list or outgoing edges. Transitive reduction still reads the original edges to identify redundant dependencies.
 
 ```swift
 let order = modules.topologicalSort(using: .kahn())

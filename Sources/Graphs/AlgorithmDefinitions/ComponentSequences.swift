@@ -10,7 +10,7 @@
         /// Each new iterator starts a fresh traversal.
         @inlinable public func strongComponentSequence() -> AlgorithmResults<[VertexDescriptor], Tarjan<Self>.Event> {
             AlgorithmResults { observation in
-                var components = Tarjan<Self>.Components(graph: self, observation: observation)
+                guard var components = Tarjan<Self>.Components(graph: self, observation: observation) else { return AnyIterator { nil } }
                 return AnyIterator { components.next() }
             }
         }

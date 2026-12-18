@@ -185,6 +185,13 @@ where Base: AllShortestPathsUntilAlgorithm {
 
 extension ObservedAlgorithm: AllShortestPathsAlgorithm
 where Base: AllShortestPathsAlgorithm {
+    // swift-format-ignore
+    #if compiler(>=6.2) && compiler(<6.3)
+        // Swift 6.2 needs a distinct witness name to reconstruct observed results in debug builds.
+        @_spi(Swift62)
+        @_implements(AllShortestPathsAlgorithm, Weight)
+        public typealias AllShortestPathsWeight = Base.Weight
+    #endif
     public typealias Weight = Base.Weight
 
     @inlinable

@@ -1,0 +1,125 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import Graphs
+    import Testing
+
+    @Suite(.replaySeed)
+    struct SpanningStreamProperties {
+        /// Every listing and every incidence row can be opened once per query.
+        private final class Input: BidirectionalGraph, VertexListGraph, EdgeListGraph {
+            let spec: GraphSpec
+            private var listed = false
+            private var scanned = false
+            private var outgoing: Set<Int> = []
+            private var incoming: Set<Int> = []
+            private(set) var reopened = false
+
+            init(_ spec: GraphSpec) { self.spec = spec }
+
+            var vertexCount: Int { Array(vertices()).count }
+            func vertices() -> AnyIterator<Int> {
+                if listed { reopened = true }
+                defer { listed = true }
+                return AnyIterator((listed ? [] : Array(spec.vertices.reversed())).makeIterator())
+            }
+
+            func edges() -> [Int] {
+                if scanned { reopened = true }
+                defer { scanned = true }
+                return scanned ? [] : Array(spec.arcs.indices)
+            }
+
+            func outgoingEdges(of v: Int) -> [Int] {
+                guard outgoing.insert(v).inserted else {
+                    reopened = true
+                    return []
+                }
+                return spec.arcs.indices.filter { spec.arcs[$0].source == v }
+            }
+
+            func incomingEdges(of v: Int) -> [Int] {
+                guard incoming.insert(v).inserted else {
+                    reopened = true
+                    return []
+                }
+                return spec.arcs.indices.filter { spec.arcs[$0].target == v }
+            }
+
+            func source(of edge: Int) -> Int? { spec.arcs[edge].source }
+            func destination(of edge: Int) -> Int? { spec.arcs[edge].target }
+        }
+
+        private typealias View = UndirectedGraphView<Input>
+        private typealias Edge = View.EdgeDescriptor
+
+        private func checkStream<A: SpanningTreeEdgesAlgorithm<View, Int>>(
+            _ strategy: A,
+            _ spec: GraphSpec,
+            expected: [Edge]
+        ) -> String? where A.Event == MinimumSpanningTreeEvent<Int, Edge, Int> {
+            let input = Input(spec)
+            var added: [Edge] = []
+            var weights: [Int] = []
+            let stream = input.undirected().spanningTreeEdges(using: strategy).observing {
+                if case .edgeAdded(let edge, let weight) = $0 {
+                    added.append(edge)
+                    weights.append(weight)
+                }
+            }
+            let iterator = stream.makeIterator()
+            guard added.isEmpty else { return "accepted an edge before the first request" }
+            for (index, edge) in expected.enumerated() {
+                guard iterator.next() == edge else { return "stream changed incidence at offset \(index)" }
+                guard added.count == index + 1, added.last == edge else { return "edgeAdded out of step with selection" }
+            }
+            guard iterator.next() == nil, added == expected else { return "unexpected trailing selection" }
+            guard weights == expected.map({ spec.arcs[$0.base].weight }) else { return "edgeAdded reported the wrong weights" }
+            return input.reopened ? "stream reopened a listing or row" : nil
+        }
+
+        @Test func forestsAndStreamsAgreeOnSinglePassInputs() {
+            everyGraph(SmallGraphs.weighted + SmallGraphs.multi, "single-pass spanning forests") { spec in
+                let cost = CostDefinition<View, Int>.edge { spec.arcs[$0.base].weight }
+                // Ordering equal weights by original ID makes the selected link set unique.
+                let prim = Prim(edgeWeight: cost).breakingTies { $0.base < $1.base }
+                let kruskal = Kruskal(edgeWeight: cost).breakingTies { $0.base < $1.base }
+                let boruvka = Boruvka(edgeWeight: cost).breakingTies { $0.base < $1.base }
+                let first = Input(spec)
+                let second = Input(spec)
+                let third = Input(spec)
+                let grown = first.undirected().minimumSpanningForest(using: prim)
+                let sorted = second.undirected().minimumSpanningForest(using: kruskal)
+                let merged = third.undirected().minimumSpanningForest(using: boruvka)
+                let ids = grown.edges().map(\.base).sorted()
+                let selected = GraphSpec(vertexCount: spec.vertexCount, arcs: ids.map { spec.arcs[$0] })
+                let weight = selected.arcs.reduce(0) { $0 + $1.weight }
+                let components = spec.weakComponents
+                if let failure = violated([
+                    "reopened a listing or row": !first.reopened && !second.reopened && !third.reopened,
+                    "lost isolates": [grown, sorted, merged].allSatisfy { $0.vertices().sorted() == Array(spec.vertices) },
+                    "different link sets": [sorted, merged].allSatisfy { $0.edges().map(\.base).sorted() == ids },
+                    "wrong component coverage": selected.weakComponents == components,
+                    "cycle in selection": ids.count == spec.vertexCount - components.count,
+                    "wrong weight": weight == spec.minimumForestWeight,
+                    "incorrect reported weight": [grown, sorted, merged].allSatisfy { $0.totalWeight == weight },
+                ]) {
+                    return failure
+                }
+                if let error = checkStream(prim, spec, expected: grown.edges()) { return "Prim: \(error)" }
+                if let error = checkStream(kruskal, spec, expected: sorted.edges()) { return "Kruskal: \(error)" }
+
+                for root in spec.vertices {
+                    let input = Input(spec)
+                    let strategy = prim.startingAt(root)
+                    guard let tree = input.undirected().minimumSpanningTree(using: strategy),
+                        let component = components.first(where: { $0.contains(root) }),
+                        !input.reopened, Set(tree.vertices()) == component,
+                        tree.totalWeight == tree.edges().reduce(0, { $0 + spec.arcs[$1.base].weight }),
+                        tree.edges().map(\.base).sorted() == ids.filter({ component.contains(spec.arcs[$0].source) })
+                    else { return "incorrect component rooted at \(root)" }
+                    if let error = checkStream(strategy, spec, expected: tree.edges()) { return "Prim from \(root): \(error)" }
+                }
+                return nil
+            }
+        }
+    }
+#endif

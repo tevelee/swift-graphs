@@ -52,7 +52,7 @@ package struct GraphInputProfile: Sendable {
 
 /// Shared registration for a graph algorithm's probe, reference checks and input profile.
 package struct GraphOperation: Sendable {
-    package enum Lane: Sendable { case paths, search, networks, analysis, relations }
+    package enum Lane: Sendable { case paths, search, networks, quotients, analysis, relations }
     package let family: String
     package let strategy: String
     package let lane: Lane
@@ -94,10 +94,12 @@ package struct GraphOperation: Sendable {
     package static let all: [Self] = [
         group("articulation", .networks, ["tarjan"]),
         group("centrality", .analysis, ["degree", "closeness", "betweenness", "pageRank"]),
+        group("eigenvector", .analysis, ["incoming", "weighted", "reversed"]),
         group("cliques", .analysis, ["bronKerbosch"], layout: .mixedDensity),
         group("color", .analysis, ["greedy", "dsatur", "welshPowell"]),
         group("communities", .analysis, ["louvain"]),
         group("components", .networks, ["dfs", "dfsDirected", "unionFind", "weakLabels", "tarjan", "kosaraju"]),
+        group("condensation", .quotients, ["default", "tarjan", "kosaraju"]),
         group("cut", .networks, ["stoerWagner"], weights: .nonnegative),
         group("distance", .paths, ["hops"], query: .singleSource),
         group("distance", .paths, ["weighted"], query: .singleSource, weights: .nonnegative),
@@ -119,7 +121,9 @@ package struct GraphOperation: Sendable {
         group("generation", .analysis, ["wattsStrogatz"], layout: .ring, parameterIsProbability: true),
         group("hamilton", .analysis, ["path", "cycle"], layout: .mixedDensity),
         group("isomorphism", .analysis, ["vf2", "weisfeilerLehman", "enhanced"], layout: .mixedDensity),
+        group("matching", .networks, ["blossom"]),
         group("matching", .networks, ["hopcroftKarp"], layout: .bipartite),
+        group("matching", .networks, ["hungarianMinimizing", "hungarianMaximizing"], layout: .bipartite, sampling: .unrestricted),
         group("orbit", .paths, ["firstVisit", "floyd"], query: .singleSource),
         group("ordering", .analysis, ["smallestLast", "reverseCuthillMcKee"]),
         group("path", .paths, ["dijkstra", "bidirectional", "astar"], query: .endpoints, weights: .nonnegative),
@@ -137,6 +141,7 @@ package struct GraphOperation: Sendable {
         group("planarity", .analysis, ["embedding"], layout: .mixedDensity),
         group("properties", .networks, ["bipartite", "bipartiteBFSDirected", "bipartiteDFSDirected", "connected", "cyclic", "tree"]),
         group("relations", .relations, PathRelation.allCases.map(\.rawValue), query: .endpoints, weights: .nonnegative),
+        group("quotient", .quotients, ["partition"]),
         group("search", .search, ["bfs", "dfs"], query: .singleSource),
         group("search", .search, ["depthLimited"], query: .singleSource, parameter: .maxDepth),
         group("search", .search, ["bfsFiltered", "dfsFiltered"], query: .singleSource, parameter: .maxEdgeWeight),
@@ -144,7 +149,7 @@ package struct GraphOperation: Sendable {
         group("search", .search, ["iterativelyDeepening"], query: .singleSource, parameter: .maxDepth),
         group("search", .search, ["dijkstra", "uniformCost"], query: .singleSource, weights: .nonnegative),
         group("search", .search, ["astar"], query: .endpoints, weights: .nonnegative, heuristic: .consistent),
-        group("topology", .networks, ["dfs", "kahn"]),
+        group("topology", .networks, ["dfs", "kahn", "priority"]),
         group("traversal", .search, ["bfs", "dfsPreorder", "dfsPostorder", "bestFirst"], query: .singleSource),
         group("traversal", .search, ["multiSourceDepthLimited"], query: .multiSource, parameter: .maxDepth),
     ].flatMap { $0 }

@@ -229,6 +229,8 @@ let again = paths["Airport"]  // Reuses the vertex and edge arrays.
 
 For a departures board covering every stop, prefer `shortestPaths(from:using:)` up front. Keep the timetable stable while using saved results. [Run the example](Snippets/ReuseRoutes.swift) or [compare cache lifetimes and invalidation](Sources/Graphs/Graphs.docc/Concepts/ReusingResults.md).
 
+When every trip ends at the airport, [index arrivals and search backward](Snippets/AirportShuttles.swift) with `swift run AirportShuttles`. One search finds the fewest rides from every stop that can reach the airport.
+
 ### Which station gets you there fastest?
 
 Suppose you can start at Junction or Harbor. For one trip, ask for a path from either station. The path’s `source` tells you where to board.
@@ -316,6 +318,8 @@ print(twoWay.isConnected())  // true
 ```
 
 Every city can reach Denver, including Denver itself. A route follows the arrows, while `isConnected()` ignores direction. Use `reversed()` to trace incoming roads or `undirected()` to travel either way along one stored link. See [the one-way street example](Snippets/OneWayStreet.swift).
+
+[Compare parallel roads](Snippets/ParallelRoads.swift) with `swift run ParallelRoads` to see when two roads share a property key and when each can have its own toll.
 
 A shortest path can answer three more questions. [Select its stops, its exact edges, or a spanning subgraph](Snippets/RouteSubgraphs.swift) with `swift run RouteSubgraphs`. [Bound an implicit graph and inspect the cut](Snippets/FiniteSelection.swift) with `swift run FiniteSelection`. The [subgraph guide](Sources/Graphs/Graphs.docc/Concepts/Subgraphs.md) explains edge identity, ordering and costs.
 

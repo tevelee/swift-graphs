@@ -24,10 +24,7 @@ public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
 
     public enum EventCases {
         public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-            .init {
-                guard case .edgeExamined(let value) = $0 else { return nil }
-                return value
-            }
+            .edgeExamined
         }
         public static var rootsFound: AlgorithmEventCase<Event, RootPair> {
             .init {
@@ -64,36 +61,45 @@ public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        let vertices = OrderedSet(graph.vertices())
+        let cancellation = GraphCancellation(Graph.self)
+        guard !cancellation.hasRunOut else { return false }
+        let listing = graph.vertices()
+        guard !cancellation.hasRunOut else { return false }
+        let vertices = OrderedSet(listing)
+        guard !cancellation.hasRunOut else { return false }
         var forest = DisjointSetForest(count: vertices.count)
-        for edge in graph.edges() {
-            guard let source = graph.source(of: edge), let start = vertices.firstIndex(of: source),
-                let destination = graph.destination(of: edge), let end = vertices.firstIndex(of: destination)
-            else { continue }
+        let edges = graph.edges()
+        guard !cancellation.hasRunOut else { return false }
+        var iterator = edges.makeIterator()
+        while !cancellation.hasRunOut, let edge = iterator.next() {
+            guard !cancellation.hasRunOut else { return false }
+            guard let source = graph.source(of: edge), let start = vertices.firstIndex(of: source) else { continue }
+            guard !cancellation.hasRunOut else { return false }
+            guard let destination = graph.destination(of: edge), let end = vertices.firstIndex(of: destination) else { continue }
+            guard !cancellation.hasRunOut else { return false }
 
             observation?.receive(.edgeExamined(edge))
+            guard !cancellation.hasRunOut else { return false }
 
             let rootSource = forest.root(of: start)
             let rootDestination = forest.root(of: end)
             let roots = RootPair(first: vertices[rootSource], second: vertices[rootDestination])
             observation?.receive(.rootsFound(roots))
+            guard !cancellation.hasRunOut else { return false }
 
             if rootSource == rootDestination {
                 // Union-find proves a cycle in the undirected projection. A directed
                 // cycle also needs a back edge along the original orientations.
-                if graph.isUndirected || source == destination {
+                let undirected = graph.isUndirected
+                guard !cancellation.hasRunOut else { return false }
+                if undirected || source == destination {
                     observation?.receive(.cycleDetected(edge))
-                    return true
+                    return !cancellation.hasRunOut
                 }
-                var reported = false
-                return DFSCyclicPropertyAlgorithm<Graph>().isCyclic(
-                    in: graph,
-                    observation: .init { event in
-                        guard !reported, case .backEdgeTraversed(let backEdge) = event else { return }
-                        reported = true
-                        observation?.receive(.cycleDetected(backEdge))
-                    }
-                )
+                // The original vertex sequence may be exhausted. The index keeps its order.
+                guard let closing = graph.firstCycleEdge(roots: vertices) else { return false }
+                observation?.receive(.cycleDetected(closing.edge))
+                return !cancellation.hasRunOut
             }
 
             forest.joinRoots(rootSource, rootDestination)

@@ -82,22 +82,13 @@
 
         public enum EventCases {
             public static var vertexExamined: AlgorithmEventCase<Event, DirectedVertex> {
-                .init {
-                    guard case .vertexExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .vertexExamined
             }
             public static var edgeExamined: AlgorithmEventCase<Event, DirectedEdge> {
-                .init {
-                    guard case .edgeExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeExamined
             }
             public static var edgeRelaxed: AlgorithmEventCase<Event, Relaxation> {
-                .init {
-                    guard case .edgeRelaxed(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeRelaxed
             }
             public static var edgeNotRelaxed: AlgorithmEventCase<Event, DirectedEdge> {
                 .init {
@@ -185,231 +176,133 @@
         /// - Returns: The shortest path result.
         @inlinable
         public func shortestPath(from source: Vertex, to destination: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Result {
-            var forwardDistances: [Vertex: Cost<Weight>] = [:]
-            var backwardDistances: [Vertex: Cost<Weight>] = [:]
-            var forwardPredecessors: [Vertex: Edge?] = [:]
-            var backwardPredecessors: [Vertex: Edge?] = [:]
-            var forwardVisited: Set<Vertex> = []
-            var backwardVisited: Set<Vertex> = []
+            let cancellation = GraphCancellation(Graph.self)
+            let empty = Result(path: nil, totalDistance: .infinite, meetingVertex: nil)
+            guard !cancellation.hasRunOut else { return empty }
 
+            var forward: [Vertex: Label] = [source: (.zero, nil)]
+            var backward: [Vertex: Label] = [destination: (.zero, nil)]
             var queue = PriorityQueue<PriorityItem>()
-
-            // Initialize
-            forwardDistances[source] = .finite(.zero)
-            backwardDistances[destination] = .finite(.zero)
-            forwardPredecessors[source] = nil
-            backwardPredecessors[destination] = nil
-
             queue.enqueue(PriorityItem(vertex: source, cost: .finite(.zero), direction: .forward))
             queue.enqueue(PriorityItem(vertex: destination, cost: .finite(.zero), direction: .backward))
 
             var bestDistance: Cost<Weight> = .infinite
             var meetingVertex: Vertex?
 
-            while let item = queue.dequeue() {
-                let currentVertex = item.vertex
-                let currentCost = item.cost
-                let direction = item.direction
-
+            while !cancellation.hasRunOut, let item = queue.dequeue() {
+                guard case .finite(let cost) = item.cost else { break }
                 // A route not seen yet runs beyond the vertices each search has settled, so each of its halves costs at
                 // least `cost`. Subtracting cannot overflow the way doubling a large cost can.
-                if case .finite(let best) = bestDistance, case .finite(let cost) = currentCost, cost >= best || best - cost <= cost { break }
+                if case .finite(let best) = bestDistance, cost >= best || best - cost <= cost { break }
 
-                if direction == .forward && forwardVisited.contains(currentVertex) { continue }
-                if direction == .backward && backwardVisited.contains(currentVertex) { continue }
+                // Only strict improvements enter the queue. With nonnegative costs, the
+                // current label settles once and any older entries can be skipped.
+                let vertex = item.vertex
+                let ahead = item.direction == .forward
+                let known = ahead ? forward[vertex]?.distance : backward[vertex]?.distance
+                guard known == cost, !cancellation.hasRunOut else { continue }
+                observation?.receive(.vertexExamined(.init(vertex: vertex, direction: item.direction)))
+                guard !cancellation.hasRunOut else { return empty }
 
-                let storedCost = direction == .forward ? forwardDistances[currentVertex] : backwardDistances[currentVertex]
-                if currentCost != storedCost { continue }
-
-                if direction == .forward {
-                    forwardVisited.insert(currentVertex)
-                } else {
-                    backwardVisited.insert(currentVertex)
-                }
-
-                observation?.receive(.vertexExamined(.init(vertex: currentVertex, direction: direction)))
-
-                // The other search can have reached this vertex without settling it. Its distance still describes a route,
-                // and checking only settled vertices would miss a cheapest route whose middle is an edge.
-                let otherCost = direction == .forward ? backwardDistances[currentVertex] : forwardDistances[currentVertex]
-                if case .finite(let other) = otherCost {
-                    let totalCost = currentCost.addingNonnegative(other)
-                    if totalCost < bestDistance {
-                        bestDistance = totalCost
-                        meetingVertex = currentVertex
-                        observation?.receive(.meetingFound(.init(vertex: currentVertex, distance: bestDistance)))
+                // A tentative distance from the other direction already describes a route.
+                // Waiting for both directions to settle can miss a meeting across an edge.
+                if let other = ahead ? backward[vertex]?.distance : forward[vertex]?.distance {
+                    let total = item.cost.addingNonnegative(other)
+                    guard !cancellation.hasRunOut else { return empty }
+                    if total < bestDistance {
+                        bestDistance = total
+                        meetingVertex = vertex
+                        observation?.receive(.meetingFound(.init(vertex: vertex, distance: total)))
+                        guard !cancellation.hasRunOut else { return empty }
+                        if source == destination { break }
                     }
                 }
 
-                if direction == .forward {
-                    exploreForward(
-                        from: currentVertex,
-                        currentCost: currentCost,
-                        distances: &forwardDistances,
-                        predecessors: &forwardPredecessors,
+                if ahead {
+                    explore(
+                        graph.outgoingEdges(of: vertex),
+                        from: item,
+                        neighbor: graph.destination(of:),
+                        labels: &forward,
                         queue: &queue,
+                        cancellation: cancellation,
                         observation: observation
                     )
                 } else {
-                    exploreBackward(
-                        from: currentVertex,
-                        currentCost: currentCost,
-                        distances: &backwardDistances,
-                        predecessors: &backwardPredecessors,
+                    explore(
+                        graph.incomingEdges(of: vertex),
+                        from: item,
+                        neighbor: graph.source(of:),
+                        labels: &backward,
                         queue: &queue,
+                        cancellation: cancellation,
                         observation: observation
                     )
                 }
             }
 
-            let path = meetingVertex.map {
-                reconstructPath(
-                    from: source,
-                    to: destination,
-                    meetingVertex: $0,
-                    forwardPredecessors: forwardPredecessors,
-                    backwardPredecessors: backwardPredecessors
-                )
-            }
-
-            return Result(
-                path: path,
-                totalDistance: bestDistance,
-                meetingVertex: meetingVertex
-            )
-        }
-
-        /// Explores forward from a vertex.
-        ///
-        /// - Parameters:
-        ///   - currentVertex: The current vertex.
-        ///   - currentCost: The current cost to reach the vertex.
-        ///   - distances: The distances dictionary to update.
-        ///   - predecessors: The predecessors dictionary to update.
-        ///   - queue: The priority queue to add new items to.
-        ///   - observation: An optional algorithm observation.
-        @usableFromInline
-        func exploreForward(
-            from currentVertex: Vertex,
-            currentCost: Cost<Weight>,
-            distances: inout [Vertex: Cost<Weight>],
-            predecessors: inout [Vertex: Edge?],
-            queue: inout PriorityQueue<PriorityItem>,
-            observation: AlgorithmObservation<Event>?
-        ) {
-            for edge in graph.outgoingEdges(of: currentVertex) {
-                guard let neighbor = graph.destination(of: edge) else { continue }
-
-                observation?.receive(.edgeExamined(.init(edge: edge, direction: .forward)))
-
-                let weight = edgeWeight.costToExplore(edge, graph).distance
-                let newCost = currentCost.addingNonnegative(weight)
-
-                let currentBestCost = distances[neighbor] ?? .infinite
-                if newCost < currentBestCost {
-                    guard case .finite(let relaxedCost) = newCost else {
-                        preconditionFailure("An improved bidirectional Dijkstra cost must be finite")
-                    }
-                    distances[neighbor] = newCost
-                    predecessors[neighbor] = edge
-                    queue.enqueue(PriorityItem(vertex: neighbor, cost: newCost, direction: .forward))
-                    observation?.receive(
-                        .edgeRelaxed(.init(edge: edge, direction: .forward, newCost: relaxedCost))
-                    )
-                } else {
-                    observation?.receive(.edgeNotRelaxed(.init(edge: edge, direction: .forward)))
-                }
-            }
-        }
-
-        /// Explores backward from a vertex.
-        ///
-        /// - Parameters:
-        ///   - currentVertex: The current vertex.
-        ///   - currentCost: The current cost to reach the vertex.
-        ///   - distances: The distances dictionary to update.
-        ///   - predecessors: The predecessors dictionary to update.
-        ///   - queue: The priority queue to add new items to.
-        ///   - observation: An optional algorithm observation.
-        @usableFromInline
-        func exploreBackward(
-            from currentVertex: Vertex,
-            currentCost: Cost<Weight>,
-            distances: inout [Vertex: Cost<Weight>],
-            predecessors: inout [Vertex: Edge?],
-            queue: inout PriorityQueue<PriorityItem>,
-            observation: AlgorithmObservation<Event>?
-        ) {
-            for edge in graph.incomingEdges(of: currentVertex) {
-                guard let neighbor = graph.source(of: edge) else { continue }
-
-                observation?.receive(.edgeExamined(.init(edge: edge, direction: .backward)))
-
-                let weight = edgeWeight.costToExplore(edge, graph).distance
-                let newCost = currentCost.addingNonnegative(weight)
-
-                let currentBestCost = distances[neighbor] ?? .infinite
-                if newCost < currentBestCost {
-                    guard case .finite(let relaxedCost) = newCost else {
-                        preconditionFailure("An improved bidirectional Dijkstra cost must be finite")
-                    }
-                    distances[neighbor] = newCost
-                    predecessors[neighbor] = edge
-                    queue.enqueue(PriorityItem(vertex: neighbor, cost: newCost, direction: .backward))
-                    observation?.receive(
-                        .edgeRelaxed(.init(edge: edge, direction: .backward, newCost: relaxedCost))
-                    )
-                } else {
-                    observation?.receive(.edgeNotRelaxed(.init(edge: edge, direction: .backward)))
-                }
-            }
-        }
-
-        /// Reconstructs the shortest path from the meeting point.
-        ///
-        /// - Parameters:
-        ///   - source: The source vertex.
-        ///   - destination: The destination vertex.
-        ///   - meetingVertex: The vertex where the searches met.
-        ///   - forwardPredecessors: The forward predecessors.
-        ///   - backwardPredecessors: The backward predecessors.
-        /// - Returns: The reconstructed path.
-        @usableFromInline
-        func reconstructPath(
-            from source: Vertex,
-            to destination: Vertex,
-            meetingVertex: Vertex,
-            forwardPredecessors: [Vertex: Edge?],
-            backwardPredecessors: [Vertex: Edge?]
-        ) -> Path<Vertex, Edge> {
-            var vertices: [Vertex] = [meetingVertex]
+            guard !cancellation.hasRunOut, let meetingVertex else { return empty }
+            var vertices = [meetingVertex]
             var edges: [Edge] = []
-
-            var currentVertex = meetingVertex
-            while let optionalEdge = forwardPredecessors[currentVertex], let edge = optionalEdge {
-                edges.append(edge)
-                guard let predecessor = graph.source(of: edge) else { break }
-                vertices.append(predecessor)
-                currentVertex = predecessor
+            var current = meetingVertex
+            while let step = forward[current]?.via {
+                guard !cancellation.hasRunOut else { return empty }
+                edges.append(step.edge)
+                vertices.append(step.vertex)
+                current = step.vertex
             }
-
             vertices.reverse()
             edges.reverse()
 
-            currentVertex = meetingVertex
-            while let optionalEdge = backwardPredecessors[currentVertex], let edge = optionalEdge {
-                edges.append(edge)
-                guard let successor = graph.destination(of: edge) else { break }
-                vertices.append(successor)
-                currentVertex = successor
+            current = meetingVertex
+            while let step = backward[current]?.via {
+                guard !cancellation.hasRunOut else { return empty }
+                edges.append(step.edge)
+                vertices.append(step.vertex)
+                current = step.vertex
             }
+            guard !cancellation.hasRunOut else { return empty }
+            let path = Path(source: source, destination: destination, vertices: vertices, edges: edges)
+            return Result(path: path, totalDistance: bestDistance, meetingVertex: meetingVertex)
+        }
 
-            return Path(
-                source: source,
-                destination: destination,
-                vertices: vertices,
-                edges: edges
-            )
+        /// Store the adjacent vertex with the original edge so joining the two halves
+        /// never needs to resolve an endpoint again.
+        @usableFromInline
+        typealias Label = (distance: Weight, via: (vertex: Vertex, edge: Edge)?)
+
+        @inlinable
+        func explore(
+            _ edges: some Sequence<Edge>,
+            from item: PriorityItem,
+            neighbor: (Edge) -> Vertex?,
+            labels: inout [Vertex: Label],
+            queue: inout PriorityQueue<PriorityItem>,
+            cancellation: GraphCancellation,
+            observation: AlgorithmObservation<Event>?
+        ) {
+            guard !cancellation.hasRunOut else { return }
+            var iterator = edges.makeIterator()
+            while !cancellation.hasRunOut, let edge = iterator.next() {
+                guard !cancellation.hasRunOut else { return }
+                guard let next = neighbor(edge) else { continue }
+                guard !cancellation.hasRunOut else { return }
+                observation?.receive(.edgeExamined(.init(edge: edge, direction: item.direction)))
+                guard !cancellation.hasRunOut else { return }
+                let weight = edgeWeight.costToExplore(edge, graph)
+                guard !cancellation.hasRunOut else { return }
+                let distance = weight.distance
+                guard !cancellation.hasRunOut else { return }
+                let candidate = item.cost.addingNonnegative(distance)
+                guard !cancellation.hasRunOut else { return }
+                if case .finite(let cost) = candidate, labels[next].map({ cost < $0.distance }) ?? true {
+                    labels[next] = (cost, (item.vertex, edge))
+                    queue.enqueue(PriorityItem(vertex: next, cost: candidate, direction: item.direction))
+                    observation?.receive(.edgeRelaxed(.init(edge: edge, direction: item.direction, newCost: cost)))
+                } else {
+                    observation?.receive(.edgeNotRelaxed(.init(edge: edge, direction: item.direction)))
+                }
+            }
         }
     }
 

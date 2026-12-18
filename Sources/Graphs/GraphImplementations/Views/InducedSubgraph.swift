@@ -19,6 +19,7 @@ where Base.VertexDescriptor: Hashable {
     /// The graph on which the selection was made. Resolve crossing edges here.
     public let base: Base
     private let selected: OrderedSet<VertexDescriptor>
+    private let selection = EndpointSelection<Base>()
 
     @usableFromInline
     internal init(base: Base, selected: OrderedSet<VertexDescriptor>) {
@@ -47,11 +48,15 @@ where Base.VertexDescriptor: Hashable {
     /// Counts retained outgoing incidences by scanning the base row.
     public func outDegree(of vertex: VertexDescriptor) -> Int { view.outDegree(of: vertex) }
 
+    func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
+        selection.resolve(edge, in: base, including: selected.contains)
+    }
+
     /// The source of a retained edge, or nil if either endpoint is outside.
-    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { view.source(of: edge) }
+    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { visibleEndpoints(of: edge)?.source }
 
     /// The destination of a retained edge, or nil if either endpoint is outside.
-    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { view.destination(of: edge) }
+    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { visibleEndpoints(of: edge)?.destination }
 
     /// Lifts a cost that needs the original graph, including its excluded edges.
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
@@ -63,12 +68,34 @@ where Base.VertexDescriptor: Hashable {
     /// Each returned incidence starts inside the selection and ends outside it.
     /// On a symmetric undirected graph each crossing edge appears once.
     /// Use `base.destination(of:)` to read the outside endpoint.
+    @inlinable
     public func edgesLeaving() -> some Sequence<EdgeDescriptor> {
-        selected.lazy.flatMap { vertex in
-            base.outgoingEdges(of: vertex).lazy.filter { edge in
-                guard let destination = base.destination(of: edge) else { return false }
-                return !selected.contains(destination)
+        cut(rows: base.outgoingEdges, endpoint: base.destination)
+    }
+
+    // The selection and a buffered row can both outlive the base iterator's
+    // cancellation checks. Stop before asking either for another element.
+    @inlinable
+    func cut<Row: Sequence<EdgeDescriptor>>(
+        rows: @escaping (VertexDescriptor) -> Row,
+        endpoint: @escaping (EdgeDescriptor) -> VertexDescriptor?
+    ) -> some Sequence<EdgeDescriptor> {
+        let cancellation = GraphCancellation(Base.self)
+        return sequence(state: (vertices: vertices().makeIterator(), row: Optional<Row.Iterator>.none)) { state in
+            while !cancellation.hasRunOut {
+                if let edge = state.row?.next() {
+                    guard !cancellation.hasRunOut else { return nil }
+                    guard let other = endpoint(edge) else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
+                    if !contains(vertex: other) { return edge }
+                } else {
+                    guard !cancellation.hasRunOut, let vertex = state.vertices.next() else { return nil }
+                    let edges = rows(vertex)
+                    guard !cancellation.hasRunOut else { return nil }
+                    state.row = edges.makeIterator()
+                }
             }
+            return nil
         }
     }
 }
@@ -119,13 +146,9 @@ extension InducedSubgraph: BidirectionalGraph where Base: BidirectionalGraph {
     ///
     /// Each returned incidence starts outside the selection and ends inside.
     /// Use `base.source(of:)` to read the outside endpoint.
+    @inlinable
     public func edgesEntering() -> some Sequence<EdgeDescriptor> {
-        selected.lazy.flatMap { vertex in
-            base.incomingEdges(of: vertex).lazy.filter { edge in
-                guard let source = base.source(of: edge) else { return false }
-                return !selected.contains(source)
-            }
-        }
+        cut(rows: base.incomingEdges, endpoint: base.source)
     }
 }
 
@@ -181,15 +204,14 @@ extension InducedSubgraph: UndirectedIncidenceGraph where Base: UndirectedIncide
     /// remove all single incidences of an asymmetric base, restoring symmetry.
     public var exposesBothIncidences: Bool {
         if base.exposesBothIncidences { return true }
-        var unpaired = Set<Base.EdgeIdentity>()
+        var pairs = IncidencePairs<EdgeDescriptor, Base.EdgeIdentity>()
         for vertex in selected {
             if hasRunOut { return false }
             for edge in outgoingEdges(of: vertex) {
-                let identity = edgeIdentity(of: edge)
-                if unpaired.remove(identity) == nil { unpaired.insert(identity) }
+                pairs.insert(edge, identity: edgeIdentity(of: edge))
             }
         }
-        return unpaired.isEmpty
+        return pairs.complete
     }
 }
 
@@ -239,9 +261,20 @@ extension InducedSubgraph: TaskCancellableGraph, TaskCancellationView where Base
 extension InducedSubgraph: Sendable where Base: Sendable, VertexDescriptor: Sendable {}
 
 extension InducedSubgraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both positions together, leaving excluded positions empty.
+    public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        view.binaryEdges(of: vertex)
+    }
+
     /// The retained left edge, if present.
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.leftEdge(of: vertex) }
 
     /// The retained right edge, if present.
     public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.rightEdge(of: vertex) }
+}
+
+extension InducedSubgraph: PairedIncidenceSource where Base: PairedIncidenceSource {
+    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        view.sharedRows(cancellation: cancellation)
+    }
 }

@@ -1,9 +1,12 @@
 /// A view of a bidirectional graph that treats it as undirected.
 ///
 /// This view provides an undirected perspective of a bidirectional graph by
-/// allowing each stored edge to be traversed in either direction. Parallel and reciprocal
-/// stored edges remain distinct, and a loop contributes two incidences.
-/// This is useful for algorithms that work on undirected graphs.
+/// allowing each stored edge to be traversed in either direction. Each occurrence
+/// contributes two incidences, including loops and equal parallel edges.
+/// Applying this view again to its paired incidences preserves the original
+/// edges. If a filter splits a pair, every visible direction becomes a separate
+/// edge. Checking a filtered view for split pairs can scan the graph once at
+/// construction. Keep its topology and captured predicates stable during use.
 public struct UndirectedGraphView<
     Base: BidirectionalGraph
 >: Graph
@@ -33,6 +36,7 @@ where
     }
 
     public let base: Base
+    @usableFromInline let paired: Bool
 
     /// Creates a new undirected graph view.
     ///
@@ -40,6 +44,49 @@ where
     @inlinable
     public init(base: Base) {
         self.base = base
+        self.paired = Self.usesExistingPairs(base)
+    }
+}
+
+// These graphs store directed edges. Specializations over them can omit
+// both the dynamic orientation check and the per-incidence conversion.
+@usableFromInline
+protocol DirectedEdgeStorage {}
+
+extension KeyedGraph: DirectedEdgeStorage {}
+extension StorageBackedAdjacencyList: DirectedEdgeStorage {}
+extension AdjacencyMatrix: DirectedEdgeStorage {}
+
+// A second undirected view can use the original pair when a view such as
+// reversal or memoization preserves both orientations of the descriptor.
+@usableFromInline
+protocol OrientedIncidence {
+    var flipped: Bool { get }
+    var forward: Self { get }
+    var opposite: Self { get }
+}
+
+extension UndirectedGraphView.EdgeDescriptor: OrientedIncidence {
+    @inlinable var opposite: Self { Self(base: base, flipped: !flipped) }
+    @inlinable var forward: Self { Self(base: base, flipped: false) }
+}
+
+extension UndirectedGraphView {
+    @inlinable static var directedStorage: Bool { Base.self is any DirectedEdgeStorage.Type }
+
+    @inlinable
+    static func usesExistingPairs(_ graph: Base) -> Bool {
+        !directedStorage && Base.EdgeDescriptor.self is any OrientedIncidence.Type && graph.isUndirected
+    }
+
+    @inlinable
+    static func incidence(_ edge: Base.EdgeDescriptor, flipped: Bool, paired: Bool) -> EdgeDescriptor {
+        if !directedStorage, paired, let oriented = edge as? any OrientedIncidence, oriented.flipped,
+            let forward = oriented.forward as? Base.EdgeDescriptor
+        {
+            return EdgeDescriptor(base: forward, flipped: !flipped)
+        }
+        return EdgeDescriptor(base: edge, flipped: flipped)
     }
 }
 
@@ -59,18 +106,29 @@ extension UndirectedGraphView: EdgeListGraph where Base: EdgeListGraph {
     public struct Edges: Sequence {
         @usableFromInline
         let baseEdges: Base.Edges
+        @usableFromInline var paired = false
 
+        /// Wraps each supplied descriptor as a forward edge, preserving its base value.
+        /// A sequence alone cannot distinguish a paired reverse incidence from a
+        /// one-way edge. Use `view.edges()` for descriptors that match the view's rows.
         @inlinable
         public init(baseEdges: Base.Edges) {
             self.baseEdges = baseEdges
         }
 
         @inlinable
-        public func makeIterator() -> Iterator { Iterator(baseIterator: baseEdges.makeIterator()) }
+        public func makeIterator() -> Iterator {
+            var iterator = Iterator(baseIterator: baseEdges.makeIterator())
+            iterator.paired = paired
+            return iterator
+        }
         public struct Iterator: IteratorProtocol {
             @usableFromInline
             var baseIterator: Base.Edges.Iterator
+            @usableFromInline var paired = false
 
+            /// Wraps the remaining descriptors as forward edges without inferring pairs.
+            /// Use `view.edges().makeIterator()` to apply the view's pairing rules.
             @inlinable
             public init(baseIterator: Base.Edges.Iterator) {
                 self.baseIterator = baseIterator
@@ -78,12 +136,16 @@ extension UndirectedGraphView: EdgeListGraph where Base: EdgeListGraph {
 
             @inlinable
             public mutating func next() -> EdgeDescriptor? {
-                baseIterator.next().map { EdgeDescriptor(base: $0, flipped: false) }
+                baseIterator.next().map { UndirectedGraphView.incidence($0, flipped: false, paired: paired) }
             }
         }
     }
     @inlinable
-    public func edges() -> Edges { .init(baseEdges: base.edges()) }
+    public func edges() -> Edges {
+        var edges = Edges(baseEdges: base.edges())
+        edges.paired = paired
+        return edges
+    }
     @inlinable
     public var edgeCount: Int { base.edgeCount }
 }
@@ -95,7 +157,7 @@ protocol PairedEdgeList: EdgeListGraph & UndirectedIncidenceGraph {
 
 extension UndirectedGraphView: PairedEdgeList where Base: EdgeListGraph {
     func opposite(of edge: EdgeDescriptor) -> EdgeDescriptor {
-        .init(base: edge.base, flipped: !edge.flipped)
+        edge.opposite
     }
 }
 
@@ -108,14 +170,16 @@ extension UndirectedGraphView: IncidenceGraph {
 
         @usableFromInline
         let incoming: Bool
+        @usableFromInline let paired: Bool
 
         @inlinable
         public init(base: Base, vertex: Base.VertexDescriptor) {
-            self.init(base: base, vertex: vertex, incoming: false)
+            self.init(base: base, vertex: vertex, incoming: false, paired: UndirectedGraphView.usesExistingPairs(base))
         }
 
         @inlinable
-        init(base: Base, vertex: Base.VertexDescriptor, incoming: Bool) {
+        init(base: Base, vertex: Base.VertexDescriptor, incoming: Bool, paired: Bool) {
+            self.paired = paired
             self.base = base
             self.vertex = vertex
             self.incoming = incoming
@@ -129,6 +193,7 @@ extension UndirectedGraphView: IncidenceGraph {
         public struct Iterator: IteratorProtocol {
             @usableFromInline
             let incoming: Bool
+            @usableFromInline let paired: Bool
             @usableFromInline
             var outIt: Base.OutgoingEdges.Iterator?
             @usableFromInline
@@ -140,24 +205,28 @@ extension UndirectedGraphView: IncidenceGraph {
             init(_ edges: OutgoingEdges) {
                 incoming = edges.incoming
                 outIt = edges.base.outgoingEdges(of: edges.vertex).makeIterator()
-                pending = edges
+                paired = !UndirectedGraphView.directedStorage && edges.paired
+                pending = paired ? nil : edges
             }
 
             @inlinable
             public init(base: Base, vertex: Base.VertexDescriptor, outIt: Base.OutgoingEdges.Iterator, inIt: Base.IncomingEdges.Iterator) {
                 self.outIt = outIt
-                self.inIt = inIt
+                paired = UndirectedGraphView.usesExistingPairs(base)
+                self.inIt = paired ? nil : inIt
                 incoming = false
             }
 
             @inlinable
             public mutating func next() -> EdgeDescriptor? {
                 if outIt != nil {
-                    if let edge = outIt?.next() { return EdgeDescriptor(base: edge, flipped: incoming) }
+                    if let edge = outIt?.next() {
+                        return UndirectedGraphView.incidence(edge, flipped: incoming, paired: paired)
+                    }
                     outIt = nil
                     if let pending {
-                        inIt = pending.base.incomingEdges(of: pending.vertex).makeIterator()
                         self.pending = nil
+                        inIt = pending.base.incomingEdges(of: pending.vertex).makeIterator()
                     }
                 }
                 if let edge = inIt?.next() { return EdgeDescriptor(base: edge, flipped: !incoming) }
@@ -169,7 +238,7 @@ extension UndirectedGraphView: IncidenceGraph {
 
     @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
-        .init(base: base, vertex: vertex)
+        .init(base: base, vertex: vertex, incoming: false, paired: !Self.directedStorage && paired)
     }
 
     @inlinable
@@ -184,7 +253,7 @@ extension UndirectedGraphView: IncidenceGraph {
 
     @inlinable
     public func outDegree(of vertex: VertexDescriptor) -> Int {
-        base.outDegree(of: vertex) + base.inDegree(of: vertex)
+        base.outDegree(of: vertex) + (paired ? 0 : base.inDegree(of: vertex))
     }
 }
 
@@ -192,7 +261,7 @@ extension UndirectedGraphView: BidirectionalGraph {
     public typealias IncomingEdges = OutgoingEdges
     @inlinable
     public func incomingEdges(of vertex: VertexDescriptor) -> IncomingEdges {
-        .init(base: base, vertex: vertex, incoming: true)
+        .init(base: base, vertex: vertex, incoming: true, paired: !Self.directedStorage && paired)
     }
     @inlinable
     public func inDegree(of vertex: VertexDescriptor) -> Int { outDegree(of: vertex) }
@@ -225,18 +294,74 @@ extension UndirectedGraphView {
 }
 
 extension UndirectedGraphView: UndirectedIncidenceGraph {
+    /// Returns the base descriptor for either orientation. Equal values in
+    /// an inline graph share a key even when they occur several times.
     @inlinable
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeDescriptor { edge.base }
 }
 
+// A set suffices when the backing store gives every occurrence its own key.
+// Custom edge stores can reuse descriptors, so opt in only known representations.
+private protocol DistinctEdgeStorage {}
+extension KeyedGraph: DistinctEdgeStorage {}
+extension AdjacencyMatrix: DistinctEdgeStorage {}
+extension StorageBackedAdjacencyList: DistinctEdgeStorage where EdgeStore == OrderedEdgeStorage<VertexStore.Vertex> {}
+
+private protocol DistinctPairs {}
+extension UndirectedGraphView: DistinctPairs where Base: DistinctEdgeStorage {}
+
+/// Positive counts are unmatched forward incidences, negative counts are
+/// unmatched reverse incidences. Equal descriptors can occur many times,
+/// including in the same row for a loop.
+struct IncidencePairs<Edge, Identity: Hashable> {
+    private let flipped: ((Edge) -> Bool)?
+    private var balances: [Identity: Int] = [:]
+
+    init() {
+        // Resolve orientation once per scan, outside the per-incidence loop.
+        func orientation<T: OrientedIncidence>(_: T.Type) -> ((Edge) -> Bool)? {
+            let read: (T) -> Bool = { $0.flipped }
+            return read as? (Edge) -> Bool
+        }
+        if let type = Edge.self as? any OrientedIncidence.Type {
+            flipped = orientation(type)
+        } else {
+            flipped = nil
+        }
+    }
+
+    var complete: Bool { balances.values.allSatisfy { $0 == 0 } }
+
+    /// Accept the first incidence of each occurrence, in either traversal direction.
+    @discardableResult
+    mutating func insert(_ edge: Edge, identity: Identity) -> Bool {
+        Self.record(flipped?(edge), in: &balances[identity, default: 0])
+    }
+
+    private static func record(_ flipped: Bool?, in balance: inout Int) -> Bool {
+        // Other UndirectedIncidenceGraph conformers supply one identity per pair.
+        if flipped ?? (balance != 0) {
+            balance -= 1
+            return balance < 0
+        }
+        balance += 1
+        return balance > 0
+    }
+}
+
 extension Graph {
-    /// Returns a predicate that accepts each underlying undirected edge once per run, or `nil` for a directed graph.
+    /// Returns a predicate that accepts each undirected occurrence once per run.
     @usableFromInline
     func unusedUndirectedEdgeFilter() -> ((EdgeDescriptor) -> Bool)? {
         // Open the existential without requiring parameterized existential runtime support.
         func filter<View: UndirectedIncidenceGraph>(_ view: View) -> ((EdgeDescriptor) -> Bool)? {
-            var used: Set<View.EdgeIdentity> = []
-            let accept: (View.EdgeDescriptor) -> Bool = { used.insert(view.edgeIdentity(of: $0)).inserted }
+            if view is any DistinctPairs {
+                var used: Set<View.EdgeIdentity> = []
+                let accept: (View.EdgeDescriptor) -> Bool = { used.insert(view.edgeIdentity(of: $0)).inserted }
+                return accept as? (EdgeDescriptor) -> Bool
+            }
+            var pairs = IncidencePairs<View.EdgeDescriptor, View.EdgeIdentity>()
+            let accept: (View.EdgeDescriptor) -> Bool = { pairs.insert($0, identity: view.edgeIdentity(of: $0)) }
             return accept as? (EdgeDescriptor) -> Bool
         }
         return isUndirected ? (self as? any UndirectedIncidenceGraph).flatMap { filter($0) } : nil

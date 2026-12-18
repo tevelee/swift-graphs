@@ -3,7 +3,9 @@
     /// exactly its current flow, even when the graph has parallel or opposite edges.
     @usableFromInline
     struct ResidualNetwork<Vertex: Hashable, Edge: Hashable, Flow: AdditiveArithmetic & Comparable> {
+        @usableFromInline let cancellation: GraphCancellation
         @usableFromInline let vertices: [Vertex]
+        @usableFromInline let listedVertexCount: Int
         @usableFromInline let source: Int
         @usableFromInline let sink: Int
         @usableFromInline let outgoing: [[Int]]
@@ -18,9 +20,23 @@
             sink: Vertex,
             capacityCost: CostDefinition<G, Flow>
         ) where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
+            cancellation = GraphCancellation(G.self)
+            // Keep both terminals addressable without opening either input.
+            guard !cancellation.hasRunOut else {
+                vertices = source == sink ? [source] : [source, sink]
+                listedVertexCount = 0
+                self.source = 0
+                self.sink = vertices.count - 1
+                outgoing = Array(repeating: [], count: vertices.count)
+                destination = []
+                originals = []
+                capacity = []
+                return
+            }
             var vertices = Array(graph.vertices())
-            var indices = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
+            var indices = VertexOrdering(orderedVertices: vertices).vertexPositions
             // Keep isolated terminals addressable even when supplied by a caller.
+            listedVertexCount = vertices.count
             for terminal in [source, sink] where indices[terminal] == nil {
                 indices[terminal] = vertices.count
                 vertices.append(terminal)
@@ -33,10 +49,13 @@
             var originals: [Edge] = []
             var capacity: [Flow] = []
             // Enumerate edges once. Some stores scan their full edge list for each incidence query.
-            for edge in graph.edges() {
-                guard let start = graph.source(of: edge), let from = indices[start],
+            var edges = cancellation.hasRunOut ? nil : graph.edges().makeIterator()
+            while !cancellation.hasRunOut, let edge = edges?.next() {
+                guard !cancellation.hasRunOut else { break }
+                guard let start = graph.source(of: edge), let from = indices[start], !cancellation.hasRunOut,
                     let end = graph.destination(of: edge), let to = indices[end]
                 else { continue }
+                guard !cancellation.hasRunOut else { break }
                 let forward = capacity.count
                 outgoing[from].append(forward)
                 outgoing[to].append(forward + 1)
@@ -61,11 +80,12 @@
         /// Follows parent arcs from the sink and returns the path in augmentation order.
         @inlinable
         func augmentingPath(parents: [Int]) -> (arcs: [Int], bottleneck: Flow)? {
-            guard parents[sink] >= 0 else { return nil }
+            guard !cancellation.hasRunOut, parents[sink] >= 0 else { return nil }
             var arcs: [Int] = []
             var bottleneck = capacity[parents[sink]]
             var vertex = sink
             while vertex != source {
+                guard !cancellation.hasRunOut else { return nil }
                 let arc = parents[vertex]
                 arcs.append(arc)
                 bottleneck = min(bottleneck, capacity[arc])
@@ -83,9 +103,22 @@
         @inlinable
         mutating func augment(_ path: [Int], by amount: Flow, updated: (_ original: Edge, _ flow: Flow, _ isForward: Bool) -> Void) {
             for arc in path {
+                guard !cancellation.hasRunOut else { return }
                 push(amount, through: arc)
                 updated(originals[arc / 2], capacity[arc | 1], arc.isMultiple(of: 2))
             }
+        }
+
+        /// A backward arc undoes flow on one occurrence. Observers see the
+        /// total for its descriptor, just like the result and caller-owned map.
+        @inlinable
+        static func record(_ amount: Flow, forward: Bool, in total: inout Flow) -> Flow {
+            if forward {
+                total += amount
+            } else {
+                total -= amount
+            }
+            return total
         }
 
         /// Each frame remembers the next arc to try when a descendant reaches a dead end.
@@ -94,7 +127,7 @@
             var parent = Array(repeating: -1, count: vertices.count)
             parent[source] = -2
             var stack = [(vertex: source, next: 0)]
-            while let frame = stack.last, frame.vertex != sink {
+            while let frame = stack.last, frame.vertex != sink, !cancellation.hasRunOut {
                 let arcs = outgoing[frame.vertex]
                 guard frame.next < arcs.count else {
                     stack.removeLast()
@@ -119,10 +152,12 @@
             var level = 0
             var levelEnd = 1
             parent[source] = -2
-            while head < queue.count {
+            while head < queue.count, !cancellation.hasRunOut {
                 let vertex = queue[head]
                 if vertex == sink { break }
-                for arc in outgoing[vertex] where capacity[arc] > .zero {
+                for arc in outgoing[vertex] {
+                    guard !cancellation.hasRunOut else { return parent }
+                    guard capacity[arc] > .zero else { continue }
                     let next = destination[arc]
                     guard parent[next] == -1 else { continue }
                     parent[next] = arc
@@ -138,46 +173,89 @@
             return parent
         }
 
+        // Equal descriptors must have the same endpoints. The residual rows
+        // already group arcs by source, so a single scratch row rules out
+        // duplicates without hashing edges or reading the graph again.
+        @inlinable
+        func hasParallelEdges() -> Bool {
+            guard !cancellation.hasRunOut else { return false }
+            var lastSource = Array(repeating: -1, count: vertices.count)
+            for (source, row) in outgoing.enumerated() {
+                guard !cancellation.hasRunOut else { return false }
+                for arc in row {
+                    guard !cancellation.hasRunOut else { return false }
+                    guard arc.isMultiple(of: 2) else { continue }
+                    let target = destination[arc]
+                    if lastSource[target] == source { return true }
+                    lastSource[target] = source
+                }
+            }
+            return false
+        }
+
         /// Shares augmentation, observation and residual updates across both path searches.
         @inlinable
         mutating func maximumFlow(
             depthFirst: Bool = false,
-            while shouldContinue: () -> Bool,
             searchStarted: () -> Void,
             discovered: (Edge, Flow, Vertex, Int) -> Void,
             pathFound: (([Edge], Flow) -> Void)?,
-            updated: (Edge, Flow) -> Void
+            updated: ((Edge, Flow) -> Void)?
         ) -> Flow {
+            let aggregate = updated != nil && hasParallelEdges()
+            var observed: [Edge: Flow] = [:]
             var total = Flow.zero
-            while shouldContinue() {
+            while !cancellation.hasRunOut {
                 searchStarted()
+                guard !cancellation.hasRunOut else { break }
                 let parent = depthFirst ? depthFirstParents(discovered: discovered) : breadthFirstParents(discovered: discovered)
                 guard let path = augmentingPath(parents: parent) else { return total }
                 pathFound?(path.arcs.map { originals[$0 / 2] }, path.bottleneck)
-                augment(path.arcs, by: path.bottleneck) { edge, flow, _ in updated(edge, flow) }
+                augment(path.arcs, by: path.bottleneck) { edge, flow, forward in
+                    guard let updated else { return }
+                    if aggregate {
+                        updated(edge, Self.record(path.bottleneck, forward: forward, in: &observed[edge, default: .zero]))
+                    } else {
+                        updated(edge, flow)
+                    }
+                }
                 total += path.bottleneck
             }
             return total
         }
 
         @inlinable
-        func writeFlows(to flows: inout some MutablePropertyMap<Edge, Flow>) {
+        func writeFlows(total: Flow, to flows: inout some MutablePropertyMap<Edge, Flow>) -> Flow {
             // The caller can supply a prepopulated map or a nonzero default.
-            for edge in originals { flows[edge] = .zero }
-            for (index, edge) in originals.enumerated() {
-                flows[edge] += capacity[2 * index + 1]
+            for edge in originals {
+                guard !cancellation.hasRunOut else { return .zero }
+                flows[edge] = .zero
             }
+            for (index, edge) in originals.enumerated() {
+                guard !cancellation.hasRunOut else { return .zero }
+                let previous = flows[edge]
+                guard !cancellation.hasRunOut else { return .zero }
+                flows[edge] = previous + capacity[2 * index + 1]
+            }
+            // The final setter can cancel too, with no following edge to catch it.
+            return cancellation.hasRunOut ? .zero : total
         }
 
         @inlinable
-        func result<G: VertexListGraph>(in graph: G, total: Flow) -> MaxFlowResult<Vertex, Edge, Flow>
-        where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
+        func result(total: Flow) -> MaxFlowResult<Vertex, Edge, Flow> {
+            // The cancellation scope discards this result. Avoid finishing the cut and flow maps.
+            func interrupted() -> MaxFlowResult<Vertex, Edge, Flow> {
+                .init(flowValue: .zero, edgeFlows: [:], residualCapacities: [:], minCutEdges: [], sourceSideVertices: [], sinkSideVertices: [])
+            }
+            guard !cancellation.hasRunOut else { return interrupted() }
             var reachable = Array(repeating: false, count: vertices.count)
             var queue = [source]
             var head = 0
             reachable[source] = true
             while head < queue.count {
-                for arc in outgoing[queue[head]] where capacity[arc] > .zero {
+                for arc in outgoing[queue[head]] {
+                    guard !cancellation.hasRunOut else { return interrupted() }
+                    guard capacity[arc] > .zero else { continue }
                     let next = destination[arc]
                     if !reachable[next] {
                         reachable[next] = true
@@ -190,19 +268,30 @@
             var residuals = [Edge: Flow](minimumCapacity: originals.count)
             var crossing: [Edge] = []
             for (index, edge) in originals.enumerated() {
+                guard !cancellation.hasRunOut else { return interrupted() }
                 let forward = 2 * index
                 flows[edge, default: .zero] += capacity[forward + 1]
                 residuals[edge, default: .zero] += capacity[forward]
                 if reachable[destination[forward + 1]] && !reachable[destination[forward]] { crossing.append(edge) }
             }
-            let sourceSide = Set(queue.map { vertices[$0] })
+            // The input sequence may be exhausted. Only listed vertices belong on the sink side.
+            var sourceSide = Set<Vertex>(minimumCapacity: queue.count)
+            var sinkSide = Set<Vertex>(minimumCapacity: max(0, listedVertexCount - queue.count))
+            for (index, vertex) in vertices.enumerated() {
+                guard !cancellation.hasRunOut else { return interrupted() }
+                if reachable[index] {
+                    sourceSide.insert(vertex)
+                } else if index < listedVertexCount {
+                    sinkSide.insert(vertex)
+                }
+            }
             return .init(
                 flowValue: total,
                 edgeFlows: flows,
                 residualCapacities: residuals,
                 minCutEdges: crossing,
                 sourceSideVertices: sourceSide,
-                sinkSideVertices: Set(graph.vertices()).subtracting(sourceSide)
+                sinkSideVertices: sinkSide
             )
         }
     }

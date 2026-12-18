@@ -100,8 +100,81 @@ duplicate factories from each refinement. Swift's API digester reports
 all twelve removed declarations. Rebuild binary clients and verify any
 overlapping client extensions before release.
 
-Keep separate factories for search and distance maps. For example, Dial can
-write a caller-owned map without a hashable vertex descriptor. Its settled
-search needs hashable vertices. A saved single-source row also needs the
-vertex list to represent unreachable vertices. The same factory spelling
-at these call sites serves different requirements.
+## Strategies shared by several operations
+
+A client can take a strategy once and use it for two questions. For example,
+the following client asks for one route and its cost on the same network.
+
+```swift
+typealias Network = WeightedGraph<Int, UInt>
+
+func route<A: ShortestPathAlgorithm<Network> & ShortestDistanceAlgorithm<Network, UInt>>(
+    in graph: Network, using strategy: A
+) -> ([Int]?, UInt?) {
+    let path = graph.shortestPath(from: 0, to: 1, using: strategy)
+    let cost = graph.shortestDistance(from: 0, to: 1, using: strategy)
+    return (path?.vertices, cost)
+}
+
+let roads = Network { (0, 1, 5) }
+let trip = route(in: roads, using: .dijkstra(weight: .value))
+```
+
+This example runs two queries. To reuse search progress, keep a
+[settled search](../Sources/Graphs/Graphs.docc/Concepts/ReusingResults.md).
+Previously the client needed an explicit `DijkstraSearch<Network, UInt>(weight: .value)`
+because both protocols supplied an equally good factory. A single factory on
+`AlgorithmObserving` constrains `Self` to the concrete strategy. Each operation
+still checks the conformance it needs.
+
+### Inventory and compatibility
+
+The [API comparison](../.github/api-diff/api_diff.py) counts public instance
+methods on graph protocols and static methods on strategy protocols, including
+the root protocols. The counts below exclude synthesized members, disabled
+trait placeholders and unconditionally unavailable or deprecated declarations.
+A spelling includes the argument labels and ignores the declaring protocol.
+
+| Swift 6.3.3 configuration | Graph methods, unchanged | Factory declarations at `072227ba` | After search and tour changes ([#87](https://github.com/tevelee/swift-graphs/pull/87)) | Distinct factory spellings, unchanged |
+| --- | ---: | ---: | ---: | ---: |
+| Core | 216 | 35 | 29 | 16 |
+| Default | 251 | 104 | 72 | 39 |
+| All traits | 317 | 166 | 131 | 93 |
+
+Across all traits the API digester reports 47 removed declarations. The
+symbol graph adds 12 shared declarations. Rebuild binary clients. The
+source checks cover representative calls and cannot rule out conflicts
+with downstream extensions.
+
+### Which factories belong together?
+
+| Caller task | Decision |
+| --- | --- |
+| Choose a search, a point query, a distance map or a saved row | Share the constructor. Dial can fill a caller-owned map without hashing vertices. Its settled search needs hashable vertices and a saved row also needs a vertex list. Check the [non-hashable map client](../Tests/GraphsPublicInterfaceTests/ShortestDistancesInterfaceTests.swift). |
+| Find either a path or a cycle | Share Hierholzer, backtracking and heuristic constructors. The [tour clients](../Tests/GraphsPublicInterfaceTests/SharedTourFactoryTests.swift) ask both questions before and after closing a chain. |
+| Keep tied predecessors, repeat rows or collect selected edges | Keep the contextual factories for `recordingAllPredecessors()`, `allPairs()` and `traversal(edges:)`. Each chain produces a different strategy type. |
+| Select BFS for connectivity, tree recognition or bipartiteness | Keep the distinct strategies. A shared traversal order alone does not determine the operation. |
+| Choose an order for DFS | Preserve the separate defaults. Traversal defaults to preorder. An unqualified DFS search yields visits on completion. |
+| Compute centrality or restrict grid movement | Preserve overloads for integer and floating-point distances, and for blocked sets and predicates. The accepted inputs differ. |
+
+The [client probe](check-public-api) compiles 68 calls across pairs of
+search protocols. On the baseline, 19 were ambiguous and one custom A*
+priority expression failed to produce a compiler diagnostic. The
+[search tests](../Tests/GraphsPublicInterfaceTests/SharedSearchFactoryTests.swift)
+also check the paths and costs. The probe checks that bare strategies still
+fail where an adapter is required. The core build checks that a paired
+Dijkstra client receives the Pathfinding diagnostic.
+
+### DAG paths and iterative deepening
+
+The [separate factory review](https://github.com/tevelee/swift-graphs/pull/99)
+covers `dag(weight:)` and `iterativelyDeepeningDFS(maxDepth:)`. The paired
+clients already compiled on the baseline. Sharing the declarations removes
+three more duplicates while preserving the following distinctions.
+
+- DAG point queries can use an incidence graph. A DAG distance map needs a
+  topologically ordered graph. On a checked DAG, the same observed strategy
+  can answer both shortest and longest path queries and produce a distance map.
+- Iterative deepening uses the same depth limit for a lazy search and an
+  eager traversal. Plain `dfs()` still yields completion order for search
+  and preorder for traversal.

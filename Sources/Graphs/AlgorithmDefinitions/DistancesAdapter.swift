@@ -18,6 +18,8 @@ public struct DistanceProjection<Base: SingleSourceShortestPathAlgorithm>: Short
         return result
     }
 
+    /// Work limits preserve settled labels. Task cancellation stops further writes,
+    /// including when a caller-supplied map cancels the task from its setter.
     @discardableResult
     public func shortestDistances<Map: MutablePropertyMap<Graph.VertexDescriptor, Distance?>>(
         from source: Graph.VertexDescriptor,
@@ -25,12 +27,15 @@ public struct DistanceProjection<Base: SingleSourceShortestPathAlgorithm>: Short
         storingIn distances: inout Map,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
+        let cancellation = GraphCancellation(Graph.self)
+        guard !cancellation.hasRunOut else { return false }
         let paths = base.shortestPaths(from: source, in: graph, observation: observation)
         guard !paths.hasNegativeCycle else { return false }
         for (vertex, cost) in paths.distances {
+            guard !cancellation.hasRunOut else { return false }
             if case .finite(let value) = cost { distances[vertex] = value }
         }
-        return paths.isComplete && !graph.hasRunOut
+        return paths.isComplete && !cancellation.hasRunOut
     }
 }
 extension SingleSourceShortestPathAlgorithm {

@@ -24,16 +24,10 @@
 
         public enum EventCases {
             public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexDiscovered(let value) = $0 else { return nil }
-                    return value
-                }
+                .vertexDiscovered
             }
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeExamined
             }
             public static var vertexFinished: AlgorithmEventCase<Event, Vertex> {
                 .init {
@@ -97,17 +91,20 @@
                 observation: passObservation(for: ReversedGraphView<Graph>.self)
             )
             var components: [[Vertex]] = []
-            for root in finishOrder.reversed() where secondPass.startTree(at: root) {
+            for root in finishOrder.reversed() {
+                guard !secondPass.cancellation.hasRunOut else { break }
+                guard secondPass.startTree(at: root) else { continue }
                 observation?.receive(.componentStarted(root))
                 var component: [Vertex] = []
                 while let step = secondPass.advance(allowing: { _, _, _ in true }) {
                     if case .discovered(let vertex, _, _) = step { component.append(vertex) }
                 }
+                guard !secondPass.cancellation.hasRunOut else { break }
                 components.append(component)
                 observation?.receive(.componentFinished(component))
             }
 
-            return StronglyConnectedComponentsResult(components: components)
+            return StronglyConnectedComponentsResult(components: secondPass.cancellation.hasRunOut ? [] : components)
         }
     }
 #endif

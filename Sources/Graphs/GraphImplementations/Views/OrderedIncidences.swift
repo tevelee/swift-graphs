@@ -75,3 +75,23 @@ extension OrderedIncidences: BipartiteGraph where Base: BipartiteGraph {
     /// Ordering outgoing edges leaves the vertex's partition unchanged.
     public func partition(of vertex: VertexDescriptor) -> BipartitePartition? { base.partition(of: vertex) }
 }
+
+extension OrderedIncidences: PairedIncidenceSource where Base: PairedIncidenceSource {
+    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        let rows = base.sharedRows(cancellation: cancellation)
+        // Sorting changes only the outgoing order. Never derive the incoming
+        // row from that permutation, or save an interrupted sort.
+        var sorted: [VertexDescriptor: [EdgeDescriptor]] = [:]
+        func row(_ vertex: VertexDescriptor) -> [EdgeDescriptor] {
+            if let hit = sorted[vertex] { return hit }
+            let values = try? rows.outgoing(vertex).sorted {
+                if cancellation.hasRunOut { throw CancellationError() }
+                return precedes($0, $1)
+            }
+            guard let values, !cancellation.hasRunOut else { return [] }
+            sorted[vertex] = values
+            return values
+        }
+        return .init(outgoing: { row($0).lazy.map(\.self) }, incoming: rows.incoming)
+    }
+}

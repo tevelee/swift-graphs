@@ -7,17 +7,21 @@
             weight: CostDefinition<G, W>,
             examining: (G.EdgeDescriptor) -> Void = { _ in }
         ) -> [(edge: G.EdgeDescriptor, source: Int, destination: Int, weight: W)] where G.VertexDescriptor == Vertex {
+            let cancellation = GraphCancellation(G.self)
+            guard !cancellation.hasRunOut else { return [] }
             let edges = graph.edges()
             var result: [(edge: G.EdgeDescriptor, source: Int, destination: Int, weight: W)] = []
             result.reserveCapacity(edges.underestimatedCount)
             for edge in edges {
+                guard !cancellation.hasRunOut else { return [] }
                 examining(edge)
-                guard let start = graph.source(of: edge), let source = indices[start],
-                    let end = graph.destination(of: edge), let destination = indices[end]
+                guard !cancellation.hasRunOut else { return [] }
+                guard let start = graph.source(of: edge), let source = indices[start], !cancellation.hasRunOut,
+                    let end = graph.destination(of: edge), let destination = indices[end], !cancellation.hasRunOut
                 else { continue }
                 result.append((edge, source, destination, weight.costToExplore(edge, graph)))
             }
-            return result
+            return cancellation.hasRunOut ? [] : result
         }
     }
 #endif

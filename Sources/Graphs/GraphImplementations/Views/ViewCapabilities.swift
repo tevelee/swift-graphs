@@ -8,9 +8,24 @@ extension ReversedGraphView: EdgeLookupGraph where Base: EdgeLookupGraph {
     }
 }
 
-// Use the public outgoing row scan. The base's first match can be hidden
-// while another edge with the same endpoints remains visible.
-extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equatable {}
+extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equatable {
+    /// Returns the first visible match in outgoing order, even when an earlier parallel edge is hidden.
+    @inlinable
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        guard !cancellation.hasRunOut, includeVertex(source), !cancellation.hasRunOut,
+            includeVertex(destination), !cancellation.hasRunOut
+        else { return nil }
+
+        // Scan the base row once. Asking the filtered view for each destination
+        // would apply the same edge predicate again after the iterator accepted it.
+        for edge in base.outgoingEdges(of: source) {
+            guard !cancellation.hasRunOut else { return nil }
+            guard let pair = checkedEndpoints(of: edge, including: { _ in true }) else { continue }
+            if pair.source == source, pair.destination == destination { return edge }
+        }
+        return nil
+    }
+}
 
 extension ComputedVertexPropertyGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
     /// Looks up the original edge without evaluating the computed property.
@@ -46,6 +61,11 @@ extension DAGView: AdjacencyGraph where Base: AdjacencyGraph {
 // MARK: - Binary positions
 
 extension OrderedIncidences: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both original positions together.
+    public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        base.binaryEdges(of: vertex)
+    }
+
     /// Sorting changes iteration order while preserving the original positions.
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
 
@@ -54,20 +74,46 @@ extension OrderedIncidences: BinaryIncidenceGraph where Base: BinaryIncidenceGra
 }
 
 extension FilteredGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Filters the two positions independently, preserving gaps in the row.
+    public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut, includeVertex(vertex), !cancellation.hasRunOut else { return (nil, nil) }
+        let pair = base.binaryEdges(of: vertex)
+        let left = visibleChild(pair.left, cancellation: cancellation)
+        let right = visibleChild(pair.right, cancellation: cancellation)
+        return cancellation.hasRunOut ? (nil, nil) : (left, right)
+    }
+
     /// The left edge if both endpoints and the edge are visible.
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
-        guard includeVertex(vertex), let edge = base.leftEdge(of: vertex), visibleEndpoints(of: edge) != nil else { return nil }
-        return edge
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut, includeVertex(vertex), !cancellation.hasRunOut else { return nil }
+        return visibleChild(base.leftEdge(of: vertex), cancellation: cancellation)
     }
 
     /// The right edge stays on the right when the left edge is hidden.
     public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
-        guard includeVertex(vertex), let edge = base.rightEdge(of: vertex), visibleEndpoints(of: edge) != nil else { return nil }
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut, includeVertex(vertex), !cancellation.hasRunOut else { return nil }
+        return visibleChild(base.rightEdge(of: vertex), cancellation: cancellation)
+    }
+
+    // As in outgoingEdges(of:), the parent has already passed the vertex predicate.
+    private func visibleChild(_ edge: EdgeDescriptor?, cancellation: GraphCancellation) -> EdgeDescriptor? {
+        guard let edge, !cancellation.hasRunOut, includeEdge(edge),
+            !cancellation.hasRunOut, let child = base.destination(of: edge),
+            !cancellation.hasRunOut, includeVertex(child), !cancellation.hasRunOut
+        else { return nil }
         return edge
     }
 }
 
 extension ComputedVertexPropertyGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both original positions together.
+    @inlinable public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        base.binaryEdges(of: vertex)
+    }
+
     /// Returns the original left edge, if present.
     @inlinable public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
 
@@ -76,6 +122,11 @@ extension ComputedVertexPropertyGraph: BinaryIncidenceGraph where Base: BinaryIn
 }
 
 extension ComputedEdgePropertyGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both original positions together.
+    @inlinable public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        base.binaryEdges(of: vertex)
+    }
+
     /// Returns the original left edge, if present.
     @inlinable public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
 
@@ -84,6 +135,11 @@ extension ComputedEdgePropertyGraph: BinaryIncidenceGraph where Base: BinaryInci
 }
 
 extension DAGView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both original positions together.
+    @inlinable public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        base.binaryEdges(of: vertex)
+    }
+
     /// Returns the original left edge, if present.
     @inlinable public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
 
@@ -92,6 +148,11 @@ extension DAGView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
 }
 
 extension BipartiteGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
+    /// Reads both original positions together.
+    @inlinable public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
+        base.binaryEdges(of: vertex)
+    }
+
     /// Returns the original left edge, if present.
     @inlinable public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { base.leftEdge(of: vertex) }
 

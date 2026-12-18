@@ -48,6 +48,7 @@ extension GraphOperation {
             case .paths: try checkPaths(input, self, output)
             case .search: try checkSearch(input, family, strategy, output)
             case .networks: try checkNetworks(input, family, strategy, output)
+            case .quotients: try checkQuotient(input, strategy, output.decode(QuotientObservation.self))
             case .analysis: try checkAnalysis(input, family, strategy, output)
         }
     }

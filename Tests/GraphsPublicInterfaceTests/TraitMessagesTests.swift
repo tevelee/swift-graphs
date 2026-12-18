@@ -150,9 +150,11 @@ private func optimization(graph: Network, pairs: BipartiteGraphView<Network>, fr
 }
 
 @available(*, unavailable)
-private func analysis(graph: Network) {
+private func analysis(graph: Network) throws {
     _ = graph.centrality()
     _ = graph.centrality(using: .betweenness())
+    _ = graph.centrality(using: .betweenness().unnormalized())
+    _ = graph.centrality(using: .betweenness(using: .bfs().recordingAllPredecessors(), normalized: false, isDirected: false).unnormalized())
     _ = graph.centrality(using: .closeness())
     _ = graph.centrality(using: .closeness(using: .bfs()))
     _ = graph.centrality(using: .harmonic())
@@ -163,6 +165,19 @@ private func analysis(graph: Network) {
     _ = graph.centrality(using: .degree())
     _ = graph.centrality(using: .eigenvector())
     _ = graph.centrality(using: .pageRank())
+    _ = graph.centrality(using: .degree().unnormalized())
+    _ = graph.centrality(using: .eigenvector().weighted(by: .edge { _ in 2 }).converging(to: 0))
+    let weights = DictionaryPropertyMap<Vertex, Double>(defaultValue: 1)
+    var scores = DictionaryPropertyMap<Vertex, Double>(defaultValue: 0)
+    let _: PageRankConvergence = graph.centrality(storingIn: &scores, using: .pageRank().converging(to: 0))
+    _ = graph.centrality(using: .pageRank().weighted(by: .edge { _ in 2 }).converging(to: 0))
+    _ = try graph.centrality(using: .pageRank(personalization: weights))
+    _ = try graph.centrality(using: .pageRank().weighted(by: .edge { _ in 2 }).converging(to: 0).personalized(by: weights))
+    let _: PageRankConvergence = try graph.centrality(storingIn: &scores, using: .pageRank().personalized(by: weights).weighted(by: .uniform(1)))
+    _ = graph.centrality(storingIn: &scores, using: .pageRank().observing { _ in })
+    let profile = PersonalizedPageRank<Network, DictionaryPropertyMap<Vertex, Double>>.pageRank(personalization: weights)
+    _ = try graph.centrality(using: profile.observing { _ in })
+    _ = try graph.centrality(storingIn: &scores, using: .pageRank(personalization: weights).observing { _ in })
     _ = graph.colorGraph()
     _ = graph.colorGraph(using: .dsatur())
     _ = graph.colorGraph(using: .greedy())
@@ -170,6 +185,8 @@ private func analysis(graph: Network) {
     _ = graph.colorGraph(using: .welshPowell())
     _ = graph.detectCommunities()
     _ = graph.detectCommunities(using: .louvain())
+    _ = graph.detectCommunities(using: .louvain().weighted(by: .uniform(1)).withResolution(0.5).ordered(using: .largestDegreeFirst()))
+    _ = graph.orderVertices(using: .sorted { _, _ in false })
     _ = graph.orderVertices()
     _ = graph.orderVertices(using: .smallestLastVertex())
     _ = graph.orderVertices(using: .reverseCuthillMcKee())
@@ -278,5 +295,11 @@ private func routing(graph: WeightedGraph<Int, UInt>) {
     private func gridRoutes(grid: GridGraph, cell: GridGraph.Vertex) {
         _ = grid.shortestPath(from: cell, to: cell, using: .jumpPointSearch())
         _ = grid.waypoints(from: cell, to: cell, using: .thetaStar())
+
+        func blocked(_ vertex: GridGraph.Vertex) -> Bool { vertex != cell }
+        _ = grid.shortestPath(from: cell, to: cell, using: .jumpPointSearch(blocked: blocked))
+        _ = grid.waypoints(from: cell, to: cell, using: .thetaStar(blocked: blocked))
+        _ = grid.shortestPath(from: cell, to: cell, using: .jumpPointSearch { $0 == cell }.observing(.vertexExamined) { _ in })
+        _ = grid.waypoints(from: cell, to: cell, using: .thetaStar { $0 == cell }.observing(.vertexExamined) { _ in })
     }
 #endif

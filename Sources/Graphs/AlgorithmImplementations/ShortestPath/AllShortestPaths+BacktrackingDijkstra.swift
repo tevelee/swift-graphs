@@ -133,7 +133,7 @@
                 return AnyIterator {
                     guard let path = paths.next() else { return nil }
                     observation?.receive(.pathFound(.init(vertices: path.vertices, edges: path.edges)))
-                    return path
+                    return paths.cancellation.hasRunOut ? nil : path
                 }
             }
         }

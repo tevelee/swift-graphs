@@ -1,0 +1,167 @@
+import Graphs
+import Testing
+
+struct DFSInterruptionTests {
+    enum Stop: CaseIterable {
+        case before, discovery, examination, row, edge, destination, policy, tree, back, finish
+    }
+
+    final class Input: BidirectionalGraph, VertexListGraph {
+        let stop: Stop?
+        var late: [String] = []
+        var cancelSource = false
+        let arcs = [(0, 1), (0, 1), (1, 0), (2, 2)]
+
+        init(_ stop: Stop? = nil) { self.stop = stop }
+
+        func record(_ name: String, at point: Stop? = nil) {
+            if Task.isCancelled { late.append(name) }
+            if let point, stop == point { withUnsafeCurrentTask { $0?.cancel() } }
+        }
+
+        func vertices() -> [Int] {
+            record("vertices")
+            return [0, 1, 2]
+        }
+
+        func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
+            record("row")
+            var iterator = arcs.indices.filter { arcs[$0].0 == vertex }.makeIterator()
+            return AnyIterator {
+                self.record("next", at: .row)
+                return iterator.next()
+            }
+        }
+
+        func outDegree(of vertex: Int) -> Int { arcs.filter { $0.0 == vertex }.count }
+        func incomingEdges(of vertex: Int) -> [Int] {
+            record("incoming")
+            return arcs.indices.filter { arcs[$0].1 == vertex }
+        }
+
+        func source(of edge: Int) -> Int? {
+            record("source")
+            if cancelSource { withUnsafeCurrentTask { $0?.cancel() } }
+            return arcs[edge].0
+        }
+
+        func destination(of edge: Int) -> Int? {
+            record("destination", at: .destination)
+            return arcs[edge].1
+        }
+
+        func observe(_ event: DepthFirstSearch<CancellableGraphView<Input>>.Event) {
+            switch event {
+                case .vertexDiscovered: record("discovery", at: .discovery)
+                case .vertexExamined: record("examination", at: .examination)
+                case .edgeExamined: record("edge", at: .edge)
+                case .treeEdgeTraversed: record("tree", at: .tree)
+                case .backEdgeTraversed: record("back", at: .back)
+                case .vertexFinished: record("finish", at: .finish)
+                default: record("classified")
+            }
+        }
+    }
+
+    @Test(arguments: Stop.allCases, [false, true])
+    func cancellingAnEventEndsTheSearch(stop: Stop, eager: Bool) async {
+        await Task {
+            let input = Input(stop)
+            let completed = try? input.withTaskCancellation { graph in
+                let strategy = DFSSearch<CancellableGraphView<Input>>()
+                    .allowingTraversal { _ in
+                        input.record("policy", at: .policy)
+                        return true
+                    }
+                    .allowingTraversal { _ in
+                        input.record("later policy")
+                        return true
+                    }
+                    .observing(input.observe)
+                input.record("begin", at: .before)
+                if eager {
+                    let result = graph.traverse(from: 0, using: strategy)
+                    #expect(result.vertices.isEmpty && result.edges.isEmpty)
+                } else {
+                    let visits = graph.search(from: 0, using: strategy)
+                    #expect(Array(visits).isEmpty)
+                }
+                return true
+            }
+            #expect(completed == nil)
+            #expect(input.late.isEmpty)
+            #expect(Input().traverse(from: 0, using: .dfs()).vertices == [0, 1])
+        }.value
+    }
+
+    @Test func cancellingTheLeftEdgeSkipsTheRightEdgeAndTheRoot() async {
+        await Task {
+            let tree = LazyBinaryTree(root: 0) { $0 == 0 ? (1, 2) : (nil, nil) }
+            var edges = 0
+            let completed = try? tree.withTaskCancellation { graph in
+                let visits = graph.search(
+                    from: 0,
+                    using: .dfs(order: .inorder).observing { event in
+                        if case .edgeExamined = event {
+                            edges += 1
+                            withUnsafeCurrentTask { $0?.cancel() }
+                        }
+                    }
+                )
+                #expect(Array(visits).isEmpty)
+                return true
+            }
+            #expect(completed == nil && edges == 1)
+        }.value
+    }
+
+    @Test func pendingVerticesDoNotOutliveCancellation() async {
+        await Task {
+            let input = Input()
+            let completed = try? input.withTaskCancellation { graph in
+                let order = DFSOrder<CancellableGraphView<Input>> { _, emit in
+                    .init { event in
+                        if case .vertexDiscovered(let vertex) = event {
+                            emit(vertex)
+                            emit(vertex)
+                        }
+                    }
+                }
+                let visits = graph.search(from: 0, using: .dfs(order: order))
+                let iterator = visits.makeIterator()
+                #expect(iterator.next() == 0)
+                withUnsafeCurrentTask { $0?.cancel() }
+                #expect(iterator.next() == nil)
+                #expect(iterator.next() == nil)
+                return true
+            }
+            #expect(completed == nil && input.late.isEmpty)
+        }.value
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+        @Test(arguments: [false, true])
+        func kosarajuDiscardsPartialGroups(cancelInTranspose: Bool) async {
+            await Task {
+                let input = Input()
+                input.cancelSource = cancelInTranspose
+                var finished = 0
+                let completed = try? input.withTaskCancellation { graph in
+                    let result = graph.stronglyConnectedComponents(
+                        using: .kosaraju().observing { event in
+                            input.record("component event")
+                            if case .componentFinished = event {
+                                finished += 1
+                                if !cancelInTranspose { withUnsafeCurrentTask { $0?.cancel() } }
+                            }
+                        }
+                    )
+                    #expect(result.components.isEmpty)
+                    return true
+                }
+                #expect(completed == nil && input.late.isEmpty)
+                #expect(finished == (cancelInTranspose ? 0 : 1))
+            }.value
+        }
+    #endif
+}

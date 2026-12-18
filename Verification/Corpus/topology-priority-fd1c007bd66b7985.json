@@ -1,0 +1,56 @@
+{
+  "failure" : "incorrect single-pass cycle decision",
+  "input" : {
+    "count" : 2,
+    "edges" : [
+      {
+        "capacity" : 0,
+        "source" : 1,
+        "target" : 0,
+        "weight" : 0
+      }
+    ],
+    "order" : [
+      0,
+      1
+    ],
+    "parameter" : 0
+  },
+  "operation" : "topology/priority",
+  "output" : {
+    "cyclic" : false,
+    "order" : [
+      1,
+      0
+    ],
+    "reads" : {
+      "edges" : [
+        0
+      ],
+      "listings" : 1,
+      "rows" : [
+        0,
+        1,
+        1,
+        0
+      ]
+    },
+    "schedule" : {
+      "blocking" : [
+
+      ],
+      "cyclic" : true,
+      "order" : [
+        1
+      ],
+      "witness" : [
+
+      ]
+    },
+    "witness" : [
+
+    ]
+  },
+  "seed" : 731,
+  "version" : 1
+}

@@ -54,6 +54,16 @@ extension MinimumSpanningForestAlgorithm {
 }
 
 extension ObservedAlgorithm: MinimumSpanningTreeAlgorithm where Base: MinimumSpanningTreeAlgorithm {
+    // swift-format-ignore
+    #if compiler(>=6.2) && compiler(<6.3)
+        // Swift 6.2 needs a distinct witness name to reconstruct observed results in debug builds.
+        @_spi(Swift62)
+        @_implements(MinimumSpanningTreeAlgorithm, Graph)
+        public typealias SpanningGraph = Base.Graph
+        @_spi(Swift62)
+        @_implements(MinimumSpanningTreeAlgorithm, Weight)
+        public typealias SpanningWeight = Base.Weight
+    #endif
     public typealias Graph = Base.Graph
     public typealias Weight = Base.Weight
 
