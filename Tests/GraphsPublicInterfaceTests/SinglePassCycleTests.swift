@@ -10,27 +10,51 @@ struct SinglePassCycleTests {
         var scans = 0
         var rows: [Int] = []
 
+        var step = 0
+        var stop: Int?
+
+        func checkpoint() {
+            if step == stop { withUnsafeCurrentTask { $0?.cancel() } }
+            step += 1
+        }
+
+        func listing(_ values: [Int]) -> AnyIterator<Int> {
+            checkpoint()
+            var iterator = values.makeIterator()
+            return AnyIterator {
+                self.checkpoint()
+                return iterator.next()
+            }
+        }
+
         init(_ arcs: [(Int, Int)]) { self.arcs = arcs }
 
         func vertices() -> AnyIterator<Int> {
             listings += 1
-            return AnyIterator((listings == 1 ? [0, 1, 2] : []).makeIterator())
+            return listing(listings == 1 ? [0, 1, 2] : [])
         }
 
         func edges() -> AnyIterator<Int> {
             scans += 1
-            return AnyIterator((scans == 1 ? Array(arcs.indices) : []).makeIterator())
+            return listing(scans == 1 ? Array(arcs.indices) : [])
         }
 
         func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
             let repeated = rows.contains(vertex)
             rows.append(vertex)
-            return AnyIterator(arcs.indices.filter { !repeated && arcs[$0].0 == vertex }.makeIterator())
+            return listing(arcs.indices.filter { !repeated && arcs[$0].0 == vertex })
         }
 
         func outDegree(of vertex: Int) -> Int { arcs.filter { $0.0 == vertex }.count }
-        func source(of edge: Int) -> Int? { arcs[edge].0 }
-        func destination(of edge: Int) -> Int? { arcs[edge].1 }
+        func source(of edge: Int) -> Int? {
+            checkpoint()
+            return arcs[edge].0
+        }
+
+        func destination(of edge: Int) -> Int? {
+            checkpoint()
+            return arcs[edge].1
+        }
     }
 
     @Test func directedFallbackKeepsTheOriginalRootsAndBackEdge() {
@@ -85,5 +109,61 @@ struct SinglePassCycleTests {
                 return
             }
         }
+    }
+
+    @Test(arguments: [false, true], [false, true])
+    func cancellationStopsAtEachReadAndEvent(unionFind: Bool, loop: Bool) async {
+        let arcs = loop ? [(0, 0)] : [(0, 1), (1, 0), (1, 2)]
+
+        func check(_ input: Input, _ graph: CancellableGraphView<Input>) -> Bool {
+            if unionFind {
+                return graph.isCyclic(using: .unionFind().observing { _ in input.checkpoint() })
+            }
+            return graph.isCyclic(using: .dfs().observing { _ in input.checkpoint() })
+        }
+
+        let control = Input(arcs)
+        let result = try? control.withTaskCancellation { check(control, $0) }
+        #expect(result == true)
+        for stop in 0 ..< control.step {
+            await Task {
+                let input = Input(arcs)
+                input.stop = stop
+                let completed = try? input.withTaskCancellation { graph in
+                    let cyclic = check(input, graph)
+                    #expect(!cyclic)
+                    return cyclic
+                }
+                #expect(completed == nil)
+                #expect(input.step == stop + 1)
+                #expect(Input(arcs).isCyclic(using: .unionFind()))
+            }.value
+        }
+    }
+
+    private struct Link: UndirectedIncidenceGraph, VertexListGraph {
+        func vertices() -> [Int] { [0, 1] }
+        func outgoingEdges(of vertex: Int) -> [Int] { [vertex] }
+        func source(of edge: Int) -> Int? { edge }
+        func destination(of edge: Int) -> Int? { 1 - edge }
+        func edgeIdentity(of edge: Int) -> Int {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return 0
+        }
+    }
+
+    @Test func cancellingTheIdentityReadSuppressesTheTreeEvent() async {
+        await Task {
+            var late = false
+            let completed = try? Link().withTaskCancellation { graph in
+                graph.isCyclic(
+                    using: .dfs().observing { _ in
+                        if Task.isCancelled { late = true }
+                    }
+                )
+            }
+            #expect(completed == nil)
+            #expect(!late)
+        }.value
     }
 }

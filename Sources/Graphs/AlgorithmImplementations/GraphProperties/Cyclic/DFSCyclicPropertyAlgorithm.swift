@@ -17,7 +17,8 @@ public struct DFSCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
-        isCyclic(in: graph, roots: graph.vertices(), observation: observation)
+        guard !graph.hasRunOut else { return false }
+        return isCyclic(in: graph, roots: graph.vertices(), observation: observation)
     }
 
     @inlinable
@@ -26,16 +27,20 @@ public struct DFSCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph
         roots: some Sequence<Graph.VertexDescriptor>,
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
+        guard !graph.hasRunOut else { return false }
         var hasCycle = false
         let tracking = graph.observingCycleEdges(observation) { _ in hasCycle = true }
         var forest = DepthFirstSearch<Graph>.Forest(graph: graph, observation: tracking)
-        for root in roots {
+        guard !forest.cancellation.hasRunOut else { return false }
+        var iterator = roots.makeIterator()
+        while !forest.cancellation.hasRunOut, let root = iterator.next() {
+            guard !forest.cancellation.hasRunOut else { return false }
             if forest.startTree(at: root) {
                 while forest.advance(allowing: { _, _, _ in true }) != nil {}
             }
             if hasCycle { break }
         }
-        return hasCycle
+        return hasCycle && !forest.cancellation.hasRunOut
     }
 }
 
@@ -47,13 +52,15 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         _ observation: AlgorithmObservation<DepthFirstSearch<Self>.Event>? = nil,
         onCycle: @escaping (EdgeDescriptor) -> Void
     ) -> AlgorithmObservation<DepthFirstSearch<Self>.Event> {
+        let cancellation = GraphCancellation(Self.self)
         let firstIncidence = unusedUndirectedEdgeFilter()
         return .init { event in
             switch event {
                 case .treeEdgeTraversed(let edge):
                     _ = firstIncidence?(edge)
+                    guard !cancellation.hasRunOut else { return }
                 case .backEdgeTraversed(let edge):
-                    guard firstIncidence?(edge) != false else { return }
+                    guard firstIncidence?(edge) != false, !cancellation.hasRunOut else { return }
                     onCycle(edge)
                 default:
                     break
