@@ -42,6 +42,40 @@ import Testing
         #expect(g.shortestPathSequence(from: 0, to: 3, using: .bfs().recordingAllPredecessors()).map(\.vertices) == [[0, 1, 3], [0, 2, 3]])
     }
 
+    @Test func yenSeparatesPointQueriesFromAlternatives() {
+        let graph = WeightedGraph<Int, UInt> {
+            (0, 0, 0)
+            (0, 1, 0)
+            (1, 0, 0)
+        }
+        let yen = Yen<WeightedGraph<Int, UInt>, UInt>(weight: .value)
+        var found: [[Int]] = []
+        let observed = yen.observing { event in
+            switch event {
+                case .pathFound(let path): found.append(path.vertices)
+                case .candidateAdded, .pathSelected: Issue.record("Unexpected alternative")
+            }
+        }
+
+        #expect(graph.shortestPath(from: 0, to: 0, using: yen)?.vertices == [0])
+        #expect(graph.shortestPath(from: 0, to: 0, using: observed)?.edges.isEmpty == true)
+        #expect(graph.kShortestPaths(from: 0, to: 0, k: 1, using: observed).isEmpty)
+        #expect(Array(graph.allPaths(from: 0, to: 0, using: observed)).isEmpty)
+        #expect(found == [[0]])
+    }
+
+    @Test func cancelledYenQuerySkipsEvenTheZeroEdgePath() async {
+        await Task {
+            let graph = WeightedGraph<Int, UInt> { (0, 1, 1) }
+            _ = try? graph.withTaskCancellation { view in
+                let yen = Yen<CancellableGraphView<WeightedGraph<Int, UInt>>, UInt>(weight: .uniform(1))
+                let observed = yen.observing { _ in Issue.record("Unexpected route after cancellation") }
+                withUnsafeCurrentTask { $0?.cancel() }
+                #expect(view.shortestPath(from: 0, to: 0, using: observed) == nil)
+            }
+        }.value
+    }
+
     @Test func rankedPathEventsStopWithTheConsumer() {
         let graph = WeightedGraph<Int, UInt> {
             (0, 1, 1)
