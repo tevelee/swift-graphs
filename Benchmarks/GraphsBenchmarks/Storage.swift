@@ -30,6 +30,21 @@ func registerStorageBenchmarks() {
         registerStorage("CSR-native", n: n) { CSREdgeStorage() }
         registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
     }
+
+    // Group predecessor vertices by destination.
+    for destinations in [1, 256] {
+        Benchmark("PropertyMap/Predecessors/rows-\(destinations)") { benchmark in
+            var rows = DictionaryPropertyMap<Int, [Int]>(defaultValue: [])
+            benchmark.startMeasurement()
+            for source in 0 ..< 8_192 {
+                rows[source % destinations].append(source)
+            }
+            benchmark.stopMeasurement()
+            for destination in 0 ..< destinations {
+                precondition(rows[destination].elementsEqual(stride(from: destination, to: 8_192, by: destinations)))
+            }
+        }
+    }
 }
 
 private func registerStorage<Store: EdgeStorage & Sendable>(

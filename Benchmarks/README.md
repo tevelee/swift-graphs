@@ -106,6 +106,12 @@ single-digit minutes.
 
 ### Storage controls
 
+`PropertyMap/Predecessors/.*` appends 8,192 source vertices to a
+`DictionaryPropertyMap` with either one destination or 256 destinations.
+Compare the same row count across revisions. The single destination makes
+copying a growing array on every append particularly costly. Each sample
+checks the order of every row after measurement.
+
 At 1,000 vertices, `Storage/` compares ordered and CSR edge storage with and
 without `CacheInOutEdges`. Each backend gets the same seeded weighted edges.
 Uncached ordered storage scans the edge list per incidence query, so the
