@@ -96,6 +96,18 @@
             }
         }
 
+        /// A backward arc undoes flow on one occurrence. Observers see the
+        /// total for its descriptor, just like the result and caller-owned map.
+        @inlinable
+        static func record(_ amount: Flow, forward: Bool, in total: inout Flow) -> Flow {
+            if forward {
+                total += amount
+            } else {
+                total -= amount
+            }
+            return total
+        }
+
         /// Each frame remembers the next arc to try when a descendant reaches a dead end.
         @usableFromInline
         func depthFirstParents(discovered: (Edge, Flow, Vertex, Int) -> Void) -> [Int] {
@@ -148,6 +160,26 @@
             return parent
         }
 
+        // Equal descriptors must have the same endpoints. The residual rows
+        // already group arcs by source, so a single scratch row rules out
+        // duplicates without hashing edges or reading the graph again.
+        @inlinable
+        func hasParallelEdges() -> Bool {
+            guard !cancellation.hasRunOut else { return false }
+            var lastSource = Array(repeating: -1, count: vertices.count)
+            for (source, row) in outgoing.enumerated() {
+                guard !cancellation.hasRunOut else { return false }
+                for arc in row {
+                    guard !cancellation.hasRunOut else { return false }
+                    guard arc.isMultiple(of: 2) else { continue }
+                    let target = destination[arc]
+                    if lastSource[target] == source { return true }
+                    lastSource[target] = source
+                }
+            }
+            return false
+        }
+
         /// Shares augmentation, observation and residual updates across both path searches.
         @inlinable
         mutating func maximumFlow(
@@ -155,8 +187,10 @@
             searchStarted: () -> Void,
             discovered: (Edge, Flow, Vertex, Int) -> Void,
             pathFound: (([Edge], Flow) -> Void)?,
-            updated: (Edge, Flow) -> Void
+            updated: ((Edge, Flow) -> Void)?
         ) -> Flow {
+            let aggregate = updated != nil && hasParallelEdges()
+            var observed: [Edge: Flow] = [:]
             var total = Flow.zero
             while !cancellation.hasRunOut {
                 searchStarted()
@@ -164,7 +198,14 @@
                 let parent = depthFirst ? depthFirstParents(discovered: discovered) : breadthFirstParents(discovered: discovered)
                 guard let path = augmentingPath(parents: parent) else { return total }
                 pathFound?(path.arcs.map { originals[$0 / 2] }, path.bottleneck)
-                augment(path.arcs, by: path.bottleneck) { edge, flow, _ in updated(edge, flow) }
+                augment(path.arcs, by: path.bottleneck) { edge, flow, forward in
+                    guard let updated else { return }
+                    if aggregate {
+                        updated(edge, Self.record(path.bottleneck, forward: forward, in: &observed[edge, default: .zero]))
+                    } else {
+                        updated(edge, flow)
+                    }
+                }
                 total += path.bottleneck
             }
             return total

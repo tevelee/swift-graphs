@@ -983,6 +983,12 @@ let residual = flow.residualGraph(in: graph)
 
 Use `flow.residualCapacity(of: edge)` to inspect one edge or `flow.isMinCutEdge(edge)` to test membership in the saved cut.
 
+For Edmonds–Karp and Ford–Fulkerson, each `flowUpdated` event gives the new
+flow through the original edge descriptor. If two occurrences share a descriptor
+and each carries one unit, the updates report 1 and then 2. Undoing one unit
+on a backward arc brings the total back to 1. Distinct parallel edges keep
+separate totals. Dinic reports the size of each push.
+
 ### Ford-Fulkerson Method
 
 **Best for:** Simple flow networks

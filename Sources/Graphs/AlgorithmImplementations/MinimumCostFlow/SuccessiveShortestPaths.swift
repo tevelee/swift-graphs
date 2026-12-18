@@ -64,7 +64,7 @@
         public struct FlowUpdate {
             /// The updated original edge.
             public let edge: Edge
-            /// The edge's new flow.
+            /// The new total flow for this descriptor across all its occurrences.
             public let flow: Value
 
             /// Creates flow-update details.
@@ -201,9 +201,9 @@
                         )
                     )
                 )
-                network.augment(path.arcs, by: amount) { edge, _, isForward in
-                    edgeFlows[edge, default: .zero] += isForward ? amount : -amount
-                    observation?.receive(.flowUpdated(.init(edge: edge, flow: edgeFlows[edge]!)))
+                network.augment(path.arcs, by: amount) { edge, _, forward in
+                    let flow = ResidualNetwork<Vertex, Edge, Value>.record(amount, forward: forward, in: &edgeFlows[edge, default: .zero])
+                    observation?.receive(.flowUpdated(.init(edge: edge, flow: flow)))
                 }
                 guard !cancellation.hasRunOut else { break }
                 totalFlow += amount

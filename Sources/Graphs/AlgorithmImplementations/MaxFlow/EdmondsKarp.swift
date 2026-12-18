@@ -52,7 +52,7 @@
         public struct FlowUpdate {
             /// The updated edge.
             public let edge: Edge
-            /// The edge's new flow.
+            /// The new total flow for this descriptor across all its occurrences.
             public let flow: Flow
 
             /// Creates flow-update details.
@@ -209,7 +209,9 @@
                 pathFound: observation.map { observer in
                     { edges, flow in observer.receive(.pathAugmentationStarted(.init(edges: edges, flow: flow))) }
                 },
-                updated: { edge, flow in observation?.receive(.flowUpdated(.init(edge: edge, flow: flow))) }
+                updated: observation.map { observer in
+                    { edge, flow in observer.receive(.flowUpdated(.init(edge: edge, flow: flow))) }
+                }
             )
             return (network, total)
         }
