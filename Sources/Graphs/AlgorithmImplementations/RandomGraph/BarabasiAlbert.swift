@@ -5,7 +5,9 @@
     /// New vertices are more likely to connect to vertices with higher degrees.
     /// Each new vertex connects to distinct earlier vertices.
     ///
-    /// - Complexity: O(V * k) where V is the number of vertices and k is the average degree
+    /// - Complexity: O((V + A) log V) time and O(V) extra space for V vertices and A attachment
+    ///   attempts, assuming constant-time graph operations. Observing the full candidate lists
+    ///   adds time proportional to the total number of candidates reported.
     public struct BarabasiAlbert<
         Graph: MutableGraph & BidirectionalGraph
     > where Graph.VertexDescriptor: Hashable {
@@ -100,71 +102,94 @@
         ) {
             guard vertexCount > 0 else { return }
 
-            // If the graph is empty, start by adding one vertex to seed preferential attachment
+            // Only vertices created by this call participate in attachment.
             var vertices: [Vertex] = []
-            for _ in 0 ..< vertexCount {
+            var weights = AttachmentWeights(capacity: vertexCount)
+            var selected: [Int] = []
+            for index in 0 ..< vertexCount {
                 let newVertex = graph.addVertex()
                 observation?.receive(.vertexAdded(newVertex))
+
+                // Draw without replacement. Even a refused edge consumes one attempt.
+                let attempts = Int(min(Double(index), max(1, averageDegree)))
+                var candidates: [Vertex] = observation == nil ? [] : vertices
+                selected.removeAll(keepingCapacity: true)
+                for _ in 0 ..< attempts {
+                    let position = weights.draw(using: &generator)
+                    selected.append(position)
+                    let target = vertices[position]
+                    if let observation {
+                        observation.receive(.targetSelected(target, candidates: candidates))
+                        candidates.removeAll { $0 == target }
+                    }
+                    guard graph.addEdge(from: newVertex, to: target) != nil else { continue }
+                    observation?.receive(.edgeAdded(source: newVertex, destination: target))
+                    observation?.receive(.degreeUpdated(target, degree: graph.degree(of: target)))
+                }
+
+                // Only these vertices can have changed degree during this round.
+                guard index + 1 < vertexCount else { break }
+                for position in selected {
+                    weights.insert(position, degree: graph.degree(of: vertices[position]))
+                }
                 vertices.append(newVertex)
-
-                // Calculate number of edges to add for this vertex
-                let targetEdges = Int(min(Double(vertices.count - 1), max(1, averageDegree)))
-
-                // Preferential attachment among existing vertices (excluding the new one), each at most once
-                if vertices.count > 1 {
-                    var candidates = Array(vertices.dropLast())
-                    for _ in 0 ..< targetEdges {
-                        if let target = selectVertexByPreferentialAttachment(
-                            from: candidates[...],
-                            using: &generator,
-                            observation: observation,
-                            graph: graph
-                        ) {
-                            candidates.removeAll { $0 == target }
-                            guard graph.addEdge(from: newVertex, to: target) != nil else { continue }
-                            observation?.receive(.edgeAdded(source: newVertex, destination: target))
-                            observation?.receive(.degreeUpdated(target, degree: graph.degree(of: target)))
-                        }
-                    }
-                }
+                weights.insert(index, degree: graph.degree(of: newVertex))
             }
-        }
-
-        @usableFromInline
-        func selectVertexByPreferentialAttachment<RNG: RandomNumberGenerator>(
-            from vertices: ArraySlice<Vertex>,
-            using generator: inout RNG,
-            observation: AlgorithmObservation<Event>?,
-            graph: Graph
-        ) -> Vertex? {
-            guard !vertices.isEmpty else { return nil }
-
-            // Compute degrees on the fly
-            let degrees = vertices.map { graph.degree(of: $0) }
-            let totalDegree = degrees.reduce(0, +)
-
-            let selected: Vertex?
-            if totalDegree == 0 {
-                selected = vertices.randomElement(using: &generator)
-            } else {
-                let threshold = Int.random(in: 0 ..< max(1, totalDegree), using: &generator)
-                var cumulative = 0
-                var found: Vertex?
-                for (index, v) in vertices.enumerated() {
-                    cumulative += degrees[index]
-                    if threshold < cumulative {
-                        found = v
-                        break
-                    }
-                }
-                selected = found ?? vertices.last
-            }
-
-            if let target = selected {
-                observation?.receive(.targetSelected(target, candidates: Array(vertices)))
-            }
-            return selected
         }
     }
 
+    /// A sum tree over insertion order. Each subtree also counts available vertices
+    /// so a round with only isolated candidates can draw uniformly from that same order.
+    @usableFromInline
+    struct AttachmentWeights {
+        private struct Total {
+            var degree = 0
+            var count = 0
+        }
+
+        private let firstLeaf: Int
+        private var tree: [Total]
+
+        @usableFromInline
+        init(capacity: Int) {
+            var size = 1
+            while size < capacity { size *= 2 }
+            firstLeaf = size
+            tree = Array(repeating: Total(), count: 2 * size)
+        }
+
+        @usableFromInline
+        mutating func insert(_ index: Int, degree: Int) {
+            update(firstLeaf + index, to: Total(degree: degree, count: 1))
+        }
+
+        @usableFromInline
+        mutating func draw<RNG: RandomNumberGenerator>(using generator: inout RNG) -> Int {
+            let uniform = tree[1].degree == 0
+            let total = uniform ? tree[1].count : tree[1].degree
+            var rank = Int.random(in: 0 ..< total, using: &generator)
+            var node = 1
+            while node < firstLeaf {
+                node *= 2
+                let left = uniform ? tree[node].count : tree[node].degree
+                if rank >= left {
+                    rank -= left
+                    node += 1
+                }
+            }
+            update(node, to: Total())
+            return node - firstLeaf
+        }
+
+        private mutating func update(_ leaf: Int, to value: Total) {
+            tree[leaf] = value
+            var node = leaf / 2
+            while node > 0 {
+                let left = tree[node * 2]
+                let right = tree[node * 2 + 1]
+                tree[node] = Total(degree: left.degree + right.degree, count: left.count + right.count)
+                node /= 2
+            }
+        }
+    }
 #endif
