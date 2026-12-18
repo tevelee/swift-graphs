@@ -40,5 +40,52 @@
             #expect(graph.listings == 1)
             #expect(graph.rows.sorted() == [0, 1, 2])
         }
+
+        @Test func cancellationInTheCostStopsConstructionAndWitnessCollection() async {
+            for duringListing in [false, true] {
+                await Task {
+                    let input = Input()
+                    var stopped = false
+                    try? input.withTaskCancellation { graph in
+                        let result = graph.minimumCut(
+                            weight: .init { _, _ in
+                                #expect(!stopped)
+                                if (input.listings > 0) == duringListing {
+                                    stopped = true
+                                    withUnsafeCurrentTask { $0?.cancel() }
+                                }
+                                return 1
+                            }
+                        )
+                        #expect(result == nil)
+                    }
+                    #expect(stopped)
+                    #expect(input.rows.count == (duringListing ? 3 : 1))
+                }.value
+            }
+        }
+
+        @Test func cancelledPhasesDoNotPublishPartialCuts() async {
+            var events = 0
+            let expected = Input().minimumCut(using: .stoerWagner(weight: .uniform(1)).observing { _ in events += 1 })
+            #expect(expected?.cutWeight == 2)
+            for stop in 0 ..< events {
+                await Task {
+                    var calls = 0
+                    let input = Input()
+                    try? input.withTaskCancellation { graph in
+                        let result = graph.minimumCut(
+                            using: .stoerWagner(weight: .uniform(1)).observing { _ in
+                                calls += 1
+                                if calls == stop + 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                            }
+                        )
+                        #expect(result == nil)
+                    }
+                    #expect(calls == stop + 1)
+                    #expect(input.listings == 0)
+                }.value
+            }
+        }
     }
 #endif
