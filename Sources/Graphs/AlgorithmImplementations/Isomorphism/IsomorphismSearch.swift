@@ -31,7 +31,7 @@
             incoming = Array(repeating: [:], count: vertices.count)
             outgoing = incoming
             degrees = Array(repeating: Degree(), count: vertices.count)
-            let positions = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
+            let positions = VertexOrdering(orderedVertices: vertices).vertexPositions
             for (source, vertex) in vertices.enumerated() {
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard let end = graph.destination(of: edge), let target = positions[end] else { continue }

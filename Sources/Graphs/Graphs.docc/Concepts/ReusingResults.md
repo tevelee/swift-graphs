@@ -182,6 +182,25 @@ Graph and property map caches evict the least recently used vertex or key at cap
 
 Copies of a memoized graph share storage. Memoized maps and settled searches also share state. Keep them in one execution context and keep the graph, costs and policies stable while querying them. A cache hit skips the underlying reader and its observers.
 
+### What survives a timetable change?
+
+If a train takes longer but still runs, an arrival index can still describe the
+same edges. A saved fastest route may already be wrong. If your filter hides
+trains above a duration limit, that same edit can also change the visible graph.
+
+| State you keep | When to refresh it |
+| --- | --- |
+| Memoized neighbors and costs | Invalidate affected rows and keys before starting a new search. An edge edit can affect rows at both endpoints. |
+| Incoming edge index or incidence snapshot | Rebuild for a different visible graph. Recreate a view over a new graph value even if only its properties changed. |
+| Saved distances, predecessors and paths | Recompute when a route's inputs change. A cheaper edge outside the old path can change the answer too. |
+| Tree index | Rebuild when the rooted structure changes. Refresh any saved aggregates when their input values change. |
+| Landmark distances or contraction hierarchy | Rebuild after topology or cost changes. Keep the same vertex and edge identities when reusing saved data. |
+| D* Lite or LPA* planner | Apply cost edits through the planner and keep its heuristic consistent. Rebuild for topology changes. |
+
+For example, after a fare change, invalidate the memoized fare first. Then drop
+the searches that read it and any paths saved separately. Otherwise a fresh
+search can immediately read the old fare.
+
 ## See Also
 
 - <doc:PropertiesAndPropertyMaps>

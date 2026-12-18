@@ -8,8 +8,8 @@ func checkAnalysis(_ g: Input, _ family: String, _ strategy: String, _ output: J
         case "color":
             let r = try output.decode(Coloring.self)
             try require(r.colors.count == g.count && !r.colors.contains(nil), "every vertex needs a color", g.count, r.colors)
-            let conflict = g.edges.firstIndex { r.colors[$0.source] == r.colors[$0.target] }
-            if let conflict, !g.edges.contains(where: { $0.source == $0.target }) {
+            // A loop makes a proper coloring impossible. All other edges still constrain the assignment.
+            if let conflict = g.edges.firstIndex(where: { $0.source != $0.target && r.colors[$0.source] == r.colors[$0.target] }) {
                 let e = g.edges[conflict]
                 try require(
                     false,
@@ -19,7 +19,8 @@ func checkAnalysis(_ g: Input, _ family: String, _ strategy: String, _ output: J
                     ["edge ID": json(conflict), "endpoints": json([e.source, e.target]), "reported proper": json(r.proper)]
                 )
             }
-            try require(r.proper == (conflict == nil), "incorrect coloring status", conflict == nil, r.proper)
+            let proper = !g.edges.contains { $0.source == $0.target }
+            try require(r.proper == proper, "incorrect coloring status", proper, r.proper)
             try require(r.count == Set(r.colors).count, "incorrect color count", Set(r.colors).count, r.count)
         case "cliques":
             let maximal = sortedGroups(g.graph.maximalCliques.map(Array.init))

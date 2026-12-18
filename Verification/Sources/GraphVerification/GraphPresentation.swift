@@ -72,9 +72,11 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
         case ("path/astarAdmissible", "path costs differ"), ("path/astarUntilAny", "path costs differ"):
             spec = ("ShortestPath/AStar", "labels.record(newCost, at: neighbor", "Inspect whether the improved estimate reopens a previously expanded vertex.")
         case ("color/dsatur", "improper coloring"):
-            spec = ("Coloring/DSaturColoring", "let neighbors = adjacency[nextVertex]", "Inspect the conflicting endpoints during color selection.")
+            spec = ("Coloring/DSaturColoring", "for neighbor in adjacency[vertex,", "Inspect the conflicting endpoints during color selection.")
         case ("color/welshPowell", "improper coloring"):
-            spec = ("Coloring/WelshPowellColoring", "let neighbors = adjacency[otherVertex]", "Inspect the neighbors used to build this color class.")
+            spec = ("Coloring/WelshPowellColoring", "colors[candidate] = color", "Inspect why this candidate joined the color class.")
+        case ("color/greedy", "improper coloring"):
+            spec = ("Coloring/Coloring+Greedy", "let color = unavailable.firstAvailableColor()", "Inspect the colors ruled out by earlier neighbors.")
         case ("communities/louvain", "reported modularity differs from the partition"):
             spec = (
                 "CommunityDetection/LouvainCommunityDetection", "modularity = (Double(internalArcs)", "Compare the internal edge count and community volumes."

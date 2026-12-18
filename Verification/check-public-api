@@ -45,6 +45,29 @@ _ = graph.shortestPaths(from: 0, using: bfs.recordingAllPredecessors())
     '_ = graph.shortestPathCount(from: 0, to: 2, using: .bfs().allowingTraversal { _ in true })' \
     '_ = graph.allShortestPaths(from: 0, to: 2, using: .bfs().allowingTraversal { _ in true }.recordingAllPredecessors())'
 
+# A strategy can answer both point questions. Only ordered graphs can also supply a DAG distance map.
+dagClient='
+import Graphs
+typealias Network = WeightedGraph<Int, Int>
+let graph = Network { (0, 1, -2) }
+func point<A: ShortestPathAlgorithm<Network> & LongestPathAlgorithm>(_ strategy: A) {}
+'
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Connectivity" trait' check_client "$dagClient" \
+        '_ = graph.shortestPath(from: 0, to: 1)' \
+        'point(.dag(weight: .value))'
+else
+    expected_diagnostic='TopologicallyOrderedGraph' check_client "$dagClient" '
+typealias Ordered = DAGView<Network>
+func minimum<A: ShortestPathAlgorithm<Ordered> & ShortestDistancesAlgorithm>(_ strategy: A) where A.Distance == Int {}
+func maximum<A: LongestPathAlgorithm<Ordered> & ShortestDistancesAlgorithm>(_ strategy: A) where A.Distance == Int {}
+point(.dag(weight: .value))
+minimum(.dag(weight: .value))
+maximum(.dag(weight: .value))
+' \
+        '_ = graph.shortestDistances(from: 0, using: .dag(weight: .value))'
+fi
+
 # Explicit strategies can supply their own domain. The built-ins still need the vertex list.
 check_client '
 import Graphs
@@ -86,6 +109,24 @@ _ = cut.rightEdge(of: 1)
     'needsBinary(tree.reversed())' \
     'needsBinary(LazyTree(root: 0) { [$0 + 1] })' \
     '_ = cut.inorder()'
+
+# The same Yen strategy can enumerate all simple paths or return a bounded prefix.
+yenClient='
+import Graphs
+typealias Network = WeightedGraph<Int, UInt>
+let graph = Network { (0, 1, 2) }
+func routes<A: KShortestPathsAlgorithm<Network, UInt> & AllPathsAlgorithm>(_ strategy: A) {
+    _ = graph.kShortestPaths(from: 0, to: 1, k: 2, using: strategy)
+    _ = graph.allPaths(from: 0, to: 1, using: strategy)
+}
+'
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client "$yenClient" \
+        '_ = graph.shortestPath(from: 0, to: 1)' \
+        'routes(.yen(weight: .value))'
+else
+    check_client "$yenClient" 'routes(.yen(weight: .value))'
+fi
 
 # Only configured strategies can supply an omitted goal.
 check_client '

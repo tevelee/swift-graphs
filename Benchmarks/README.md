@@ -49,7 +49,10 @@ dependencies. Library clients resolve their own dependencies.
 
 Measure how long a small application takes to build with the default traits.
 The [client](Compilation/main.swift) checks an unweighted distance and a weighted
-shortest path after every build. Run from the repository root with Swift 6.2 or newer.
+shortest path after every build. Each edit changes the intermediate station.
+After timing the build, the script runs the executable and checks the station
+it reports. A stale executable fails the run even when the distance is correct.
+Run from the repository root with Swift 6.2 or newer.
 
 ```sh
 python3 Benchmarks/Compilation/measure.py
@@ -63,6 +66,40 @@ SwiftPM build and three edits to the client alone. The first edit can include
 extra build planning or recompilation. Compare the later edits separately.
 Keep the machine idle and check the resolved dependency versions before comparing
 revisions. Shared compiler caches can stay warm between builds.
+
+For the same client with all optional capabilities, add `--full`. Use
+`--generic` to append [a generic route query](Compilation/Generic.swift)
+that infers the strategy and cost from the graph and checks its answer against
+the concrete call. Compare the same fixture on each revision.
+
+```sh
+python3 Benchmarks/Compilation/measure.py -c release --generic --output default.json /path/to/baseline .
+python3 Benchmarks/Compilation/measure.py -c release --generic --full --output full.json /path/to/baseline .
+```
+
+The optional JSON records the compiler, resolved dependency pins, build times
+in seconds and any edits where SwiftPM reported recompiling Graphs. After the
+last edit, a separate optimized compiler invocation emits Swift intermediate
+language (SIL) using the existing modules. This probe records the following
+measurements alongside the build times.
+
+| Measurement | Interpretation |
+| --- | --- |
+| `semantic_seconds` | Time in semantic analysis, including type checking |
+| `constraint_scopes` | Constraint solver scopes, an indicator of inference work |
+| `specialized_functions` | Functions marked `// specialized` in the optimized client SIL, including dependencies |
+| `optimized_sil_seconds` | Elapsed time for the entire probe, including compiler startup and SIL output |
+
+Compare these counters within a single toolchain. Compiler statistics and SIL
+comments can change across versions. A missing frontend counter appears as
+`null`. The cost of specialization alone cannot be inferred from elapsed time.
+
+The manual [Client compilation workflow](../.github/workflows/client-compilation.yml)
+compares a stable version tag from the selected revision's history with
+that revision on one runner. The artifact
+contains the commit IDs and four reports for ordinary and generic clients with
+default and full traits. Start with the two later edits and check for library
+rebuilds before investigating differences.
 
 ## What's covered
 
@@ -78,14 +115,16 @@ Benchmarks are grouped by algorithm family. Names follow
 | `DijkstraMemoization.swift` | Repeated distance queries | Uncached, cold, warm and capacity-one Dijkstra result maps |
 | `AllPairs.swift`        | All-pairs shortest paths            | FloydWarshall, Johnson                  |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
+| `Matching.swift`        | Bipartite matching                  | Hopcroft–Karp, indexed partner map, Hungarian assignment |
 | `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP, Eulerian cycle eligibility |
-| `MST.swift`             | Minimum spanning tree               | Kruskal, Prim, Borůvka                  |
+| `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
 | `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
+| `Complement.swift` | Complement graph queries | First missing ordered pair and all missing pairs |
 | `Storage.swift`         | Edge-storage backend comparison     | Dijkstra, BFS, insertion and bulk construction |
 
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
@@ -104,6 +143,25 @@ single-digit minutes.
 - Pareto paths use 32 or 128 branches with opposing costs. Compare requesting
   the first route with collecting all nondominated routes at each width.
 
+### Spanning trees and forests
+
+Kruskal, Prim and Borůvka each run three queries. The seed-42 fixture has
+5,000 vertices in 87 components, including 82 isolates. Its 9,999 undirected
+links are stored in both directions. Keep the query and graph shape together
+when comparing numbers across versions.
+
+| Case | Expected result |
+| --- | --- |
+| `MST/<strategy>/undirected-5k-d8` | A whole-graph tree query returns `nil` on this disconnected input. |
+| `MSF/<strategy>/undirected-5k-d8` | A forest retains all 5,000 vertices and selects 4,913 links. |
+| `MST/<strategy>/bridged-5k` | A connected input produces a tree with 4,999 links. |
+
+Sorting the original links by weight and joining previously separate components
+gives a forest weight of 141,186.34276481258. The connected fixture adds a
+chain through every vertex. Its links cost 101 each, above every original
+weight. A minimum spanning tree therefore adds exactly 86 such links to a
+minimum forest. Fixture construction and result checks run outside the timer.
+
 ### Storage controls
 
 At 1,000 vertices, `Storage/` compares ordered and CSR edge storage with and
@@ -119,6 +177,27 @@ ends of each attempted edge. `Insert` creates all vertices and adds
 weighted edges individually. `Bulk` calls `addEdges(providing:edges:)` on
 prepared input and includes label deduplication. It creates only the vertices
 referenced by edges. Compare backends within the same workload.
+
+### Complement queries
+
+`Complement/` compares a directed path on 8 or 128 vertices across an array,
+a closure returning that array, a provider returning a fresh single-pass
+iterator, and an adjacency matrix. The first three use the same constant-time
+endpoint lookup. The two array cases show how returning a stored array
+directly or through a closure affects the cost of each query.
+
+The first missing edge goes from vertex 0 to vertex 2. A full scan visits
+(n − 1)² edges after excluding self-pairs and the n − 1 path edges.
+
+Each query creates a new edge iterator. To keep short measurements above
+timer resolution, `first` and the 8-vertex `all` cases run 1,000 queries per
+sample. The 128-vertex `all` cases run one. The raw CI exports report totals
+for each sample, so divide the batched times and allocations by 1,000 for
+per-query figures.
+
+```bash
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Complement/.*'
+```
 
 ### Dijkstra memoization
 
@@ -182,7 +261,9 @@ swift package --package-path Benchmarks benchmark baseline compare before after 
 ## CI integration
 
 [Benchmarks](../.github/workflows/benchmarks.yml) saves a standalone baseline
-on relevant pushes to main and manual runs. Pull requests measure the event's
+on relevant pushes to main. Manual runs default to a
+[release comparison](ReleaseComparison.md). Disable the comparison to record
+a standalone baseline. Pull requests measure the event's
 base and head commits on the same runner. The first PR attempt uses Intel.
 Reruns and standalone baselines use Apple Silicon. Check the architecture in
 `revisions.txt` before comparing measurements across runs.
@@ -228,7 +309,9 @@ measurement fails the job.
 
 Download `benchmark-results` from the workflow for each run's native JSON
 baseline, CSV percentiles, revision IDs and `report.json` with all wall-clock
-medians in nanoseconds. The report retains the initial and repeated slowdowns
+medians in nanoseconds. For each revision, the report also records median
+CPU nanoseconds, peak resident bytes and allocation counts. Missing metrics
+appear as `null`. The report retains the initial and repeated slowdowns
 (`flagged` and `reproduced`), the subset passing the quartile check
 (`separated`), first-pass speedups beyond 10% (`faster`) and changed median
 allocation counts as base/head pairs (`allocation_changes`). Each entry in

@@ -29,10 +29,11 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> GeneralMatchingResult<Graph.VertexDescriptor, Graph.EdgeDescriptor> {
+            let cancellation = GraphCancellation(Graph.self)
             let vertices = OrderedSet(graph.vertices())
             var rows = Array(repeating: OrderedDictionary<Int, Graph.EdgeDescriptor>(), count: vertices.count)
             for (u, vertex) in vertices.enumerated() {
-                if graph.hasRunOut { break }
+                if cancellation.hasRunOut { break }
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard let end = graph.destination(of: edge), let v = vertices.firstIndex(of: end),
                         v != u, rows[u][v] == nil
@@ -45,12 +46,13 @@
             var forest = AlternatingForest(count: vertices.count)
             var size = 0
             for root in vertices.indices where forest.partner[root] == -1 {
-                if graph.hasRunOut { break }
+                if cancellation.hasRunOut { break }
                 forest.start(at: root)
                 search: while let u = forest.dequeue() {
-                    if graph.hasRunOut { break }
+                    if cancellation.hasRunOut { break }
                     observation?.receive(.vertexExamined(vertices[u]))
                     for v in rows[u].keys {
+                        if cancellation.hasRunOut { break search }
                         if forest.base[u] == forest.base[v] || forest.partner[u] == v { continue }
                         if forest.outer[v] {
                             let base = forest.contract(u, v)
@@ -70,6 +72,7 @@
                 }
             }
 
+            guard !cancellation.hasRunOut else { return .init(vertices: vertices, pairs: []) }
             var pairs: [(Graph.VertexDescriptor, Graph.VertexDescriptor, Graph.EdgeDescriptor)] = []
             for u in vertices.indices {
                 let v = forest.partner[u]

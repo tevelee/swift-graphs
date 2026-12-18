@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Exercise known faults in a disposable copy. Only a named failing assertion counts."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+SWITCH = "GRAPHS_TEST_FAULT"
+
+
+def instrument(package, faults):
+    for name in ("Sources", "Tests", "Snippets"):
+        shutil.copytree(ROOT / name, package / name, ignore=shutil.ignore_patterns(".build", ".swiftpm"))
+    for manifest in ROOT.glob("Package*.swift"):
+        shutil.copy(manifest, package)
+    if (ROOT / "Package.resolved").exists():
+        shutil.copy(ROOT / "Package.resolved", package)
+
+    sources = package / "Sources/Graphs"
+    (sources / "VerificationFault.swift").write_text(f'''import Foundation
+@usableFromInline enum VerificationFault {{
+    @usableFromInline static let active = ProcessInfo.processInfo.environment["{SWITCH}"]
+}}
+''')
+    for fault in faults:
+        path = sources / fault["file"]
+        source = path.read_text()
+        before = fault["before"]
+        if source.count(before) != 1 or fault["after"].count("FAULT") != 1:
+            raise ValueError(f"{fault['id']} needs exactly one source match and one switch")
+        active = f'(VerificationFault.active == "{fault["id"]}")'
+        path.write_text(source.replace(before, fault["after"].replace("FAULT", active)))
+
+
+def signature(test):
+    return test if "(" in test else test + "()"
+
+
+def test_pattern(tests):
+    # Swift Testing can append a source location after the closing parenthesis.
+    return r"^(?:" + "|".join(re.escape(signature(test)) for test in tests) + ")"
+
+
+def run(package, name, tests):
+    report = package / "results" / name / "tests.xml"
+    report.parent.mkdir(parents=True)
+    env = dict(os.environ)
+    env.pop(SWITCH, None)
+    if name != "control":
+        env[SWITCH] = name
+    result = subprocess.run(["swift", "test", "--enable-all-traits", "--skip-build",
+                             "--filter", test_pattern(tests), "--xunit-output", str(report)],
+                            cwd=package, env=env, text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, timeout=120)
+    return classify(report.parent, name, tests, result)
+
+
+def classify(directory, name, tests, result):
+    # SwiftPM can write separate XCTest and Swift Testing reports.
+    cases = [case for xml in directory.glob("*.xml") for case in ET.parse(xml).iter("testcase")]
+
+    def identifier(case):
+        suite = case.attrib["classname"]
+        return suite + ("/" if "." in suite else ".") + case.attrib["name"]
+
+    expected = {signature(test): test for test in tests}
+    ran = [identifier(case) for case in cases]
+    failures = [identifier(case) for case in cases if case.find("failure") is not None]
+    if (not tests or len(expected) != len(tests) or sorted(ran) != sorted(expected)
+            or any(case.find("skipped") is not None or case.find("error") is not None for case in cases)
+            or result.returncode != int(bool(failures)) or (name == "control" and failures)):
+        raise RuntimeError(f"{name} expected {tests}, ran {sorted(ran)}\n{result.stdout[-3000:]}")
+    return sorted(expected[failed] for failed in failures)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, help="save JSON results for comparison")
+    args = parser.parse_args()
+    faults = json.loads((HERE / "faults.json").read_text())
+    ids = {fault["id"] for fault in faults}
+    if (not ids or "control" in ids or len(ids) != len(faults)
+            or any(not re.fullmatch("[a-z][a-z0-9-]*", name) for name in ids)):
+        raise ValueError("Expected distinct fault IDs")
+    results = []
+    with tempfile.TemporaryDirectory() as directory:
+        package = Path(directory)
+        instrument(package, faults)
+        subprocess.run(["swift", "build", "--enable-all-traits", "--build-tests",
+                        "-Xswiftc", "-warnings-as-errors"], cwd=package, check=True)
+        run(package, "control", sorted({test for fault in faults for test in fault["tests"]}))
+        for fault in faults:
+            failures = run(package, fault["id"], fault["tests"])
+            print(fault["id"], ", ".join(failures) or "SURVIVED", flush=True)
+            results.append(dict(id=fault["id"], family=fault["family"], detected_by=failures))
+    detected = sum(bool(row["detected_by"]) for row in results)
+    print(f"Detected {detected}/{len(results)} known faults")
+    if args.output:
+        report = {"revision": os.getenv("GITHUB_SHA"), "detected": detected, "total": len(results), "faults": results}
+        args.output.write_text(json.dumps(report, indent=2) + "\n")
+    return int(detected != len(results))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
