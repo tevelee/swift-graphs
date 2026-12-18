@@ -42,13 +42,24 @@ where Base.VertexDescriptor: Hashable {
             let compare: @Sendable (Base, E, E) -> Bool = equalIncidences
             return compare as? Matches
         }
-        func identity<G: UndirectedIncidenceGraph>(_: G) -> Matches? {
-            let compare: @Sendable (G, G.EdgeDescriptor, G.EdgeDescriptor) -> Bool = sameLink
-            return compare as? Matches
-        }
         if let type = EdgeDescriptor.self as? any Equatable.Type { return equality(type) }
         if let undirected = graph as? any UndirectedIncidenceGraph { return identity(undirected) }
         return nil
+    }
+
+    private static func identity<G: UndirectedIncidenceGraph>(_ graph: G) -> Matches? {
+        let compare: @Sendable (G, G.EdgeDescriptor, G.EdgeDescriptor) -> Bool = sameLink
+        return compare as? Matches
+    }
+
+    /// Only client graphs without a direct opposite operation need to
+    /// identify the selected link while Prim has its destination row open.
+    @usableFromInline
+    static func reverseMatcher(for graph: Base) -> Matches? {
+        guard let view = graph as? any UndirectedIncidenceGraph, view.exposesBothIncidences,
+            !(graph is any PairedEdgeList)
+        else { return nil }
+        return identity(view)
     }
 
     /// Creates a forest from a strategy's selected links and covered vertices.
@@ -76,7 +87,13 @@ where Base.VertexDescriptor: Hashable {
 
     // Built-in strategies have already established acyclicity during selection.
     @usableFromInline
-    init(unchecked graph: Base, vertices: some Sequence<VertexDescriptor>, edges: [EdgeDescriptor], totalWeight: Weight) {
+    init(
+        unchecked graph: Base,
+        vertices: some Sequence<VertexDescriptor>,
+        edges: [EdgeDescriptor],
+        totalWeight: Weight,
+        reverseEdges: [EdgeDescriptor]? = nil
+    ) {
         base = graph
         self.totalWeight = totalWeight
         selected = edges
@@ -84,7 +101,7 @@ where Base.VertexDescriptor: Hashable {
         rows.reserveCapacity(vertices.underestimatedCount)
         for vertex in vertices { rows[vertex] = ([], []) }
         var incidences: [Pair<VertexDescriptor, VertexDescriptor>: EdgeDescriptor] = [:]
-        let members = graph.membershipDescriptors(for: edges)
+        let members = reverseEdges.map { edges + $0 } ?? graph.membershipDescriptors(for: edges)
         incidences.reserveCapacity(members.count)
         for edge in members {
             guard let source = graph.source(of: edge), let destination = graph.destination(of: edge) else { continue }
