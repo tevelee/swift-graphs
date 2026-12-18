@@ -51,6 +51,8 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     public let includeVertex: (VertexDescriptor) -> Bool
     public let includeEdge: (EdgeDescriptor) -> Bool
 
+    // A vertex restriction keeps or removes both orientations together.
+    @usableFromInline var filtersEdges = true
     @usableFromInline let selection = EndpointSelection<Base>()
     // A chained edge predicate has already checked the previous view's endpoints.
     // Keep that pair for this lookup without caching across calls.
@@ -171,7 +173,7 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
     }
 
     public var edgeCount: Int {
-        if let pairs = pairCounts() { return pairs.edgeCount }
+        if let pairs = pairCounts(exhaustive: true) { return pairs.edgeCount }
         return edges().reduce(0) { count, _ in count + 1 }
     }
 }
@@ -189,15 +191,23 @@ extension PairedEdgeList {
 // A plain undirected view can check a pair directly, without hashing identities,
 // indexing vertices or building an array of the retained incidences.
 extension FilteredGraphView {
-    private func pairCounts() -> (symmetric: Bool, edgeCount: Int)? {
-        func count<G: PairedEdgeList>(_ graph: G) -> (Bool, Int)? {
+    private struct PairCounts {
+        var complete = 0
+        var singles = 0
+
+        var symmetric: Bool { singles == 0 }
+        var edgeCount: Int { symmetric ? complete : 2 * complete + singles }
+    }
+
+    // One split settles symmetry. Only edgeCount needs the remaining pairs.
+    private func pairCounts(exhaustive: Bool = false) -> PairCounts? {
+        func count<G: PairedEdgeList>(_ graph: G) -> PairCounts? {
             guard let keepVertex = includeVertex as? (G.VertexDescriptor) -> Bool,
                 let keepEdge = includeEdge as? (G.EdgeDescriptor) -> Bool,
                 graph.canRepeatEdges
             else { return nil }
 
-            var pairs = 0
-            var singles = 0
+            var counts = PairCounts()
             for edge in graph.edges() {
                 let forward = keepEdge(edge)
                 let backward = keepEdge(graph.opposite(of: edge))
@@ -205,12 +215,13 @@ extension FilteredGraphView {
                     let destination = graph.destination(of: edge), keepVertex(destination)
                 else { continue }
                 if forward && backward {
-                    pairs += 1
+                    counts.complete += 1
                 } else {
-                    singles += 1
+                    counts.singles += 1
+                    if !exhaustive { break }
                 }
             }
-            return (singles == 0, singles == 0 ? pairs : 2 * pairs + singles)
+            return counts
         }
         guard let paired = base as? any PairedEdgeList else { return nil }
         return count(paired)
@@ -376,8 +387,10 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
 
     /// Whether the filter keeps or hides the two incidences of each edge together.
-    /// Without a vertex list or edge list there is no way to verify symmetry.
+    /// A vertex-only restriction preserves symmetry without enumerating the graph.
+    /// An arbitrary edge predicate requires a vertex list or edge list to verify symmetry.
     public var exposesBothIncidences: Bool {
+        if !filtersEdges && base.exposesBothIncidences { return true }
         if let pairs = pairCounts() { return pairs.symmetric }
         var pairs = IncidencePairs<EdgeDescriptor, EdgeIdentity>()
         let listed = visitIncidences { edge in
@@ -487,12 +500,16 @@ extension IncidenceGraph {
     }
 
     /// Returns a view containing only vertices that satisfy the given predicate.
+    /// Both incidences of an undirected edge survive when both endpoints pass,
+    /// even when the graph has no vertex list or edge list.
     ///
     /// - Parameter predicate: The condition that vertices must satisfy
     /// - Returns: A `FilteredGraphView` with only the specified vertices
     @inlinable
     public func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> FilteredGraphView<Self> {
-        filtered(includeVertex: predicate)
+        var view = filtered(includeVertex: predicate)
+        view.filtersEdges = false
+        return view
     }
 
     /// Returns a view containing only edges that satisfy the given predicate.
@@ -516,6 +533,7 @@ extension FilteredGraphView {
             includeVertex: { self.includeVertex($0) && predicate($0) },
             includeEdge: includeEdge
         )
+        view.filtersEdges = filtersEdges
         view.retainedEndpoints = retainedEndpoints
         view.inputs = inputs
         return view
