@@ -48,7 +48,10 @@
         /// Prunes an extension before yielding or descending. Repeated rules all have to pass.
         public func allowingTraversal(_ rule: @escaping (PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool) -> Self {
             var copy = self
-            copy.permits = { [permits] step in (permits?(step) ?? true) && rule(step) }
+            let cancellation = GraphCancellation(Graph.self)
+            copy.permits = { [permits] step in
+                (permits?(step) ?? true) && !cancellation.hasRunOut && rule(step)
+            }
             return copy
         }
 
@@ -104,6 +107,8 @@
             let maxLength: Int?
             @usableFromInline var permits: ((PathExtension<Graph.VertexDescriptor, Graph.EdgeDescriptor>) -> Bool)?
 
+            @usableFromInline let cancellation = GraphCancellation(Graph.self)
+
             // Stack holds the vertex and the iterator for its outgoing edges
             @usableFromInline
             struct StackFrame {
@@ -137,7 +142,9 @@
                 self.destination = destination
                 self.maxLength = maxLength
 
-                // Initialize with source
+                // Every result, including a cycle back to the source, needs an edge.
+                if let maxLength, maxLength <= 0 { return }
+                guard !cancellation.hasRunOut else { return }
                 let edges = graph.outgoingEdges(of: source).makeIterator()
                 self.stack.append(StackFrame(vertex: source, edges: edges))
                 self.visited.insert(source)
@@ -146,7 +153,7 @@
 
             @inlinable
             public mutating func next() -> Path<Vertex, Edge>? {
-                while !stack.isEmpty {
+                while !stack.isEmpty, !cancellation.hasRunOut {
                     // Get reference to current frame to mutate iterator
                     let index = stack.count - 1
 
@@ -161,17 +168,16 @@
                         continue
                     }
 
-                    guard let neighbor = graph.destination(of: edge) else { continue }
+                    guard !cancellation.hasRunOut, let neighbor = graph.destination(of: edge), !cancellation.hasRunOut else { continue }
 
                     let nextEdgeCount = pathEdges.count + 1
 
-                    if let maxLength, nextEdgeCount > maxLength { continue }
                     if neighbor != destination && (visited.contains(neighbor) || nextEdgeCount == maxLength) { continue }
                     if let permits, !permits(.init(from: stack[index].vertex, to: neighbor, previousEdge: pathEdges.last, edge: edge, depth: nextEdgeCount)) {
                         continue
                     }
+                    guard !cancellation.hasRunOut else { break }
                     if neighbor == destination {
-
                         let path = Path(
                             source: pathVertices.first!,
                             destination: destination,
@@ -188,6 +194,7 @@
                     stack.append(StackFrame(vertex: neighbor, edges: neighborEdges))
                 }
 
+                stack.removeAll()
                 return nil
             }
         }
