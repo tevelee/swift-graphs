@@ -12,6 +12,7 @@
     // Cached edges alone say nothing about a caller-supplied vertex store.
     @usableFromInline
     protocol StoredGraphInput {}
+    extension InlineGraph: StoredGraphInput {}
     extension KeyedGraph: StoredGraphInput {}
     extension StorageBackedAdjacencyList: StoredGraphInput where VertexStore == OrderedVertexStorage, EdgeStore: StoredIncidences {}
 #endif
