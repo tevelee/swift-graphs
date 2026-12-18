@@ -14,7 +14,7 @@
     let direct = trains.shortestPath(from: "Center", to: "Airport")
 
     if let direct { print(direct.vertices) }
-    let airport = trains.search(from: "Center", using: .dijkstra(weight: .value))
+    let airport = trains.search(from: "Center", using: .dijkstra(weight: .value { $0 }))
         .first { $0.currentVertex == "Airport" }
     if let airport, let route = airport.shortestPath(to: "Airport", in: trains) {
         print(route.vertices.joined(separator: " → "))
