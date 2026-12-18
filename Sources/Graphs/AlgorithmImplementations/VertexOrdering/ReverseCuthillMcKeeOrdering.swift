@@ -76,7 +76,7 @@
         }
 
         @inlinable
-        func orderRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
+        func orderPreparedRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
             in graph: Rows,
             observation: AlgorithmObservation<Event>?
         ) -> [Graph.VertexDescriptor] {

@@ -108,14 +108,14 @@
 
             // Open the strategy separately so this also works on older runtimes
             // that cannot cast directly to a constrained protocol existential.
-            func prepare<Order: IncidenceOrdering>(_ order: Order) -> ((MemoizedGraph<Graph>) -> [Graph.VertexDescriptor])? {
-                order.orderForColoring(in:) as? (MemoizedGraph<Graph>) -> [Graph.VertexDescriptor]
+            func prepare<Order: IncidenceOrdering>(_ order: Order) -> ((OrderingRows<Graph>) -> [Graph.VertexDescriptor])? {
+                order.orderForColoring(in:) as? (OrderingRows<Graph>) -> [Graph.VertexDescriptor]
             }
             if !(Graph.self is any StoredIncidences.Type),
                 let ordering = orderingAlgorithm as? any IncidenceOrdering, ordering.readsIncidences,
                 let order = prepare(ordering)
             {
-                let rows = graph.memoized()
+                let rows = OrderingRows(graph)
                 return assign(in: rows, order: order(rows), storingIn: &colors, observation: observation)
             }
             return assign(in: graph, order: graph.orderedVertices(using: orderingAlgorithm), storingIn: &colors, observation: observation)

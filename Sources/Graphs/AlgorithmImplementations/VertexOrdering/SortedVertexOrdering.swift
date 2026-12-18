@@ -14,7 +14,7 @@
         @usableFromInline var readsIncidences: Bool { precedes == nil }
 
         @usableFromInline
-        func orderRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
+        func orderPreparedRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
             in graph: Rows,
             observation: AlgorithmObservation<Event>?
         ) -> [Graph.VertexDescriptor] {
@@ -24,7 +24,16 @@
                 vertices = cancellation.sorted(graph.vertices(), by: precedes)
             } else {
                 var ranked: [(vertex: Graph.VertexDescriptor, degree: Int)] = []
-                cancellation.forEach(graph.vertices()) { ranked.append(($0, graph.degree(of: $0))) }
+                guard !cancellation.hasRunOut else { return [] }
+                // A symmetry check may itself consume and retain the vertex list.
+                let symmetric = (graph as? any UndirectedIncidenceGraph)?.exposesBothIncidences
+                guard !cancellation.hasRunOut else { return [] }
+                cancellation.forEach(graph.vertices()) { vertex in
+                    let degree =
+                        symmetric.map { graph.degree(of: vertex, isUndirected: $0, cancellation: cancellation) }
+                        ?? graph.degree(of: vertex)
+                    ranked.append((vertex, degree))
+                }
                 vertices = cancellation.sorted(ranked) { $0.degree > $1.degree }.map(\.vertex)
             }
             if let observation { cancellation.forEach(vertices, observation.receive) }

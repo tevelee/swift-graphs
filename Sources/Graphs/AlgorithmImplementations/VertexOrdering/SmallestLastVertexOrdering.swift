@@ -62,18 +62,19 @@
         }
 
         @inlinable
-        func orderRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
+        func orderPreparedRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
             in graph: Rows,
             observation: AlgorithmObservation<Event>?
         ) -> [Graph.VertexDescriptor] {
             let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return [] }
+            let isUndirected = graph.isUndirected
             guard !cancellation.hasRunOut else { return [] }
             let vertices = OrderedSet(graph.vertices())
             guard !cancellation.hasRunOut else { return [] }
             var degrees = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
             var queue = PriorityQueue<VertexPriority>()
             var ordering: [Graph.VertexDescriptor] = []
-            let isUndirected = graph.isUndirected
             for (index, vertex) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { return [] }
                 let degree = graph.degree(of: vertex, isUndirected: isUndirected, cancellation: cancellation)

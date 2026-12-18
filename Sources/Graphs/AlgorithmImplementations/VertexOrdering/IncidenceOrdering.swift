@@ -15,18 +15,29 @@
     protocol IncidenceOrdering: VertexOrderingAlgorithm {
         var readsIncidences: Bool { get }
 
-        func orderRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
+        func orderPreparedRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
             in graph: Rows,
             observation: AlgorithmObservation<Event>?
         ) -> [Graph.VertexDescriptor]
     }
 
     extension IncidenceOrdering {
+        @usableFromInline
+        func orderRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
+            in graph: Rows,
+            observation: AlgorithmObservation<Event>?
+        ) -> [Graph.VertexDescriptor] {
+            if readsIncidences, graph is any PairedIncidenceSource {
+                return orderPreparedRows(in: OrderingRows(graph), observation: observation)
+            }
+            return orderPreparedRows(in: graph, observation: observation)
+        }
+
         @inlinable var readsIncidences: Bool { true }
 
         @inlinable
-        func orderForColoring(in graph: MemoizedGraph<Graph>) -> [Graph.VertexDescriptor] {
-            orderRows(in: graph, observation: nil)
+        func orderForColoring(in graph: OrderingRows<Graph>) -> [Graph.VertexDescriptor] {
+            orderPreparedRows(in: graph, observation: nil)
         }
     }
 
@@ -37,11 +48,11 @@
         @inlinable var readsIncidences: Bool { base.readsIncidences }
 
         @inlinable
-        func orderRows<Rows: IncidenceGraph<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
+        func orderPreparedRows<Rows: IncidenceGraph<Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
             in graph: Rows,
             observation: AlgorithmObservation<Event>?
         ) -> [Base.Graph.VertexDescriptor] {
-            withObservation(observation) { base, combined in base.orderRows(in: graph, observation: combined) }
+            withObservation(observation) { base, combined in base.orderPreparedRows(in: graph, observation: combined) }
         }
     }
 #endif
