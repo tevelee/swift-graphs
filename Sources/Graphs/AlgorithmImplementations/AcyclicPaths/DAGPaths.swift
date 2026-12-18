@@ -60,16 +60,9 @@
         }
     }
 
-    extension ShortestPathAlgorithm {
-        /// Minimizes signed edge costs on an acyclic route region.
-        @inlinable
-        public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
-        where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
-    }
-
-    extension LongestPathAlgorithm {
-        /// Maximizes signed edge costs on an acyclic route region.
-        @_disfavoredOverload
+    extension AlgorithmObserving {
+        /// Minimizes or maximizes signed costs on an acyclic route region.
+        /// Distance maps additionally require a graph with a supplied topological order.
         @inlinable
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }

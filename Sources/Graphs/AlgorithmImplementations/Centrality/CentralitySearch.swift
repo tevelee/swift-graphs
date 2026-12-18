@@ -8,7 +8,7 @@
 
         @inlinable
         init<G: IncidenceGraph>(_ graph: G, vertices: [G.VertexDescriptor]) where G.VertexDescriptor: Hashable {
-            let indices = Dictionary(uniqueKeysWithValues: zip(vertices, vertices.indices))
+            let indices = VertexOrdering(orderedVertices: vertices).vertexPositions
             var starts = [0]
             starts.reserveCapacity(vertices.count + 1)
             let cancellation = GraphCancellation(G.self)

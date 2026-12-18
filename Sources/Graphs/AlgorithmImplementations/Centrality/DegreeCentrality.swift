@@ -53,10 +53,7 @@
         public enum EventCases {
             /// Selects examined vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexExamined(let vertex) = $0 else { return nil }
-                    return vertex
-                }
+                .vertexExamined
             }
 
             /// Selects computed vertex degrees.

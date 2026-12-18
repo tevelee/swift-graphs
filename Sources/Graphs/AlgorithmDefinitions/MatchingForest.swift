@@ -1,3 +1,10 @@
+// Opaque input edges have no equality test. A matching and its value copies
+// share this token so both orientations can be validated without comparing edges.
+final class MatchingScope: Hashable, Sendable {
+    static func == (lhs: MatchingScope, rhs: MatchingScope) -> Bool { lhs === rhs }
+    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+}
+
 /// An oriented incidence of a pair. Both directions retain the same original descriptor.
 public struct MatchingEdge<Vertex, Edge>: EdgeProtocol {
     /// The vertex where this step begins.
@@ -8,8 +15,9 @@ public struct MatchingEdge<Vertex, Edge>: EdgeProtocol {
     public let base: Edge
 
     fileprivate let index: Int
+    fileprivate let scope: MatchingScope?
 
-    fileprivate var reversed: Self { Self(source: destination, destination: source, base: base, index: index) }
+    fileprivate var reversed: Self { Self(source: destination, destination: source, base: base, index: index, scope: scope) }
 }
 extension MatchingEdge: Sendable where Vertex: Sendable, Edge: Sendable {}
 extension MatchingEdge: Equatable where Vertex: Equatable, Edge: Equatable {}
@@ -25,7 +33,7 @@ extension GeneralMatchingResult: Forest, UndirectedIncidenceGraph, Bidirectional
     public var vertexCount: Int { positions.count + unmatchedVertices.count }
     private func incidence(at index: Int) -> EdgeDescriptor {
         let link = links[index]
-        return MatchingEdge(source: link.source, destination: link.destination, base: matchingEdges[index], index: index)
+        return MatchingEdge(source: link.source, destination: link.destination, base: matchingEdges[index], index: index, scope: scope)
     }
 
     /// One incidence per pair in the same order as `matchingEdges`.
@@ -53,14 +61,18 @@ extension GeneralMatchingResult: Forest, UndirectedIncidenceGraph, Bidirectional
     public func outDegree(of vertex: Vertex) -> Int { positions[vertex] == nil ? 0 : 1 }
     /// One for a paired vertex, zero otherwise.
     public func inDegree(of vertex: Vertex) -> Int { outDegree(of: vertex) }
-    /// The start of this incidence.
-    public func source(of edge: EdgeDescriptor) -> Vertex? {
-        positions[edge.source] == edge.index && positions[edge.destination] == edge.index ? edge.source : nil
+
+    private func contains(_ edge: EdgeDescriptor) -> Bool {
+        guard positions[edge.source] == edge.index, positions[edge.destination] == edge.index else { return false }
+        if let matches { return matches(matchingEdges[edge.index], edge.base) }
+        return scope === edge.scope
     }
-    /// The end of this incidence.
-    public func destination(of edge: EdgeDescriptor) -> Vertex? {
-        positions[edge.source] == edge.index && positions[edge.destination] == edge.index ? edge.destination : nil
-    }
+
+    /// The start of this incidence, or nil if it belongs to a different selection.
+    public func source(of edge: EdgeDescriptor) -> Vertex? { contains(edge) ? edge.source : nil }
+
+    /// The end of this incidence, or nil if it belongs to a different selection.
+    public func destination(of edge: EdgeDescriptor) -> Vertex? { contains(edge) ? edge.destination : nil }
 }
 
 extension MatchingResult: Forest, UndirectedIncidenceGraph, BidirectionalGraph, VertexListGraph, EdgeListGraph, EdgeLookupGraph {

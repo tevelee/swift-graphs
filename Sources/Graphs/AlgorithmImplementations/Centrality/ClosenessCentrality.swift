@@ -40,10 +40,7 @@
         public enum EventCases {
             /// Selects examined source vertices.
             public static var vertexExamined: AlgorithmEventCase<Event, Graph.VertexDescriptor> {
-                .init {
-                    guard case .vertexExamined(let vertex) = $0 else { return nil }
-                    return vertex
-                }
+                .vertexExamined
             }
 
             /// Selects computed distances.

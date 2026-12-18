@@ -188,7 +188,7 @@
                 return (rows.offsets, rows.neighbors, [])
             }
             // Index links once. Each parallel link carries its own share of the source's rank.
-            let index = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
+            let index = VertexOrdering(orderedVertices: vertices).vertexPositions
             var offsets = [0]
             var destinations: [Int] = []
             var probabilities: [Double] = []
