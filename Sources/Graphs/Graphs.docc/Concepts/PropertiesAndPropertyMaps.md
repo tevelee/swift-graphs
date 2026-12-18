@@ -132,7 +132,7 @@ index when the descriptors change. For edges, `edgeIndex()` assigns one
 slot per distinct descriptor in `edges()`. Repeated equal edge values
 share a slot. An undirected view can list only one orientation per link,
 so use `edgeIdentity(of:)` as the key in a dictionary when both directions
-need to share a value.
+need to share a value. Equal inline roads also share that key. See <doc:GraphConcepts#Choose-the-edge-identity> for a comparison with keyed edges.
 
 For hashable vertices, omit `storingIn:` to get a dictionary. Passing an initial
 map by value also returns a populated map of its concrete type. Use

@@ -1,10 +1,17 @@
 /// An incidence graph with two oriented incidences for each stored undirected edge.
-/// Both incidences of a loop belong to its single vertex. Parallel edges have distinct identities.
+/// Both incidences of a loop belong to its single vertex.
+///
+/// Give separately addressable parallel edges distinct identities. When the
+/// base graph uses equal edge values as the same descriptor, each occurrence
+/// still contributes two incidences and all copies share the same identity.
+/// Count occurrences in the edge list to preserve multiplicity.
 public protocol UndirectedIncidenceGraph: IncidenceGraph {
-    /// Identifies a stored edge independently of the direction it is traversed.
+    /// A key for the underlying edge, independent of traversal direction.
     associatedtype EdgeIdentity: Hashable
 
-    /// Returns the same identity for the two incidences of one edge.
+    /// Returns the same key for the two incidences of one edge.
+    /// Use this key for properties shared by both directions. A set of keys
+    /// counts distinct identities and can undercount repeated edge values.
     func edgeIdentity(of edge: EdgeDescriptor) -> EdgeIdentity
 
     /// Whether every edge appears with both of its incidences.

@@ -12,10 +12,12 @@ _Avoid_ “node” for a graph vertex.
 **Edge**. A connection with a source and a destination. The endpoints can be the same **vertex**, in which case the edge is a loop.
 _Avoid_ “link” for a graph edge.
 
-**Descriptor**. A value that identifies a particular **vertex** or **edge** in the graph being queried. A coordinate can be a vertex descriptor, and a **graph view** can give an edge a different descriptor from its base graph.
+**Descriptor**. A value used to refer to a **vertex** or **edge** in the graph being queried. Equal edge values in an inline graph share a descriptor. A coordinate can be a vertex descriptor, and a **graph view** can give an edge a different descriptor from its base graph.
 _Avoid_ “index” when the descriptor has no positional meaning.
 
-**Parallel edges**. Distinct **edges** with the same source and destination. Two roads from A to B have separate **descriptors** and can carry different tolls.
+**Parallel edges**. Distinct **edges** with the same source and destination. An inline graph counts repeated equal edge values separately. Give two roads from A to B distinct **descriptors** to assign independent tolls.
+
+**Edge identity**. A key shared by both **incidences** of an undirected **edge**. In an undirected view, the base edge descriptor supplies the key. Two equal inline roads share one key and contribute four incidences.
 
 **Reciprocal edges**. Two directed **edges** with opposite endpoints, one from A to B and one from B to A. Each has its own identity and can carry its own properties.
 

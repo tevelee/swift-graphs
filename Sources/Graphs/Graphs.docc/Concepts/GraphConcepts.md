@@ -57,21 +57,16 @@ For a single edge `A → B`, asking whether the network is connected and asking 
 
 Use one stored edge and `undirected()` for a single trail you can walk both ways. A loop contributes two incidences and one edge. Two separately stored services, A → B and B → A, remain **two** distinct edges in the undirected view. They can have different costs and form a two-edge cycle. Use `reversed()` to exchange the origin and destination of each service instead.
 
-In an ``InlineGraph``, equal edge values share a descriptor. Each occurrence
-still counts as a separate edge. For example, two parallel roads let you
-travel out on one and return on the other.
+Two parallel roads let you travel out on one and back on the other. In an
+``InlineGraph``, equal edge values share a descriptor. An undirected view uses
+that descriptor as the key for both directions. Count the roads with
+`edgeCount` and use `edgeIdentity(of:)` to look up a shared property.
 
-```swift
-let roads = InlineGraph(edges: [(0, 1), (0, 1)])
-    .indexingIncomingEdges()
-    .undirected()
-roads.induced(by: [1, 0]).edgeCount  // 2
-roads.isCyclic()                    // true
-roads.hasEulerianCycle()            // true
-```
+For independent tolls, give each edge a unique identifier or use
+``KeyedGraph``. The two bridges below have different keys even though
+both charge the same toll.
 
-A property map gives these roads the same value. To assign a different
-cost to each road, give each edge a unique identifier or use ``KeyedGraph``.
+@Snippet(path: "Graphs/Snippets/ParallelRoads")
 
 ### Choose the connectivity question
 

@@ -1,8 +1,8 @@
 /// A view of a bidirectional graph that treats it as undirected.
 ///
 /// This view provides an undirected perspective of a bidirectional graph by
-/// allowing each stored edge to be traversed in either direction. Parallel and reciprocal
-/// stored edges remain distinct, and a loop contributes two incidences.
+/// allowing each stored edge to be traversed in either direction. Each occurrence
+/// contributes two incidences, including loops and equal parallel edges.
 /// Applying this view again to its paired incidences preserves the original
 /// edges. If a filter splits a pair, every visible direction becomes a separate
 /// edge. Checking a filtered view for split pairs can scan the graph once at
@@ -289,6 +289,8 @@ extension UndirectedGraphView {
 }
 
 extension UndirectedGraphView: UndirectedIncidenceGraph {
+    /// Returns the base descriptor for either orientation. Equal values in
+    /// an inline graph share a key even when they occur several times.
     @inlinable
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeDescriptor { edge.base }
 }
