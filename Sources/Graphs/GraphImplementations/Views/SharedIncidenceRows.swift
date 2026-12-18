@@ -62,16 +62,13 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
 
         func read(_ vertex: VertexDescriptor, incoming isIncoming: Bool) -> LazyMapSequence<[EdgeDescriptor], EdgeDescriptor> {
             guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
-            if cache.revision == revision, let hit = isIncoming ? cache.incoming[vertex] : cache.outgoing[vertex] {
-                cache.touch(vertex)
-                return hit.lazy.map(unchangedIncidence)
-            }
-
             // Keep each orientation in the caller's cache as well as the temporary
             // capture. A filtered pair may have different visible edges on each side.
+            let live = cache.revision == revision
+            let hit = live ? (isIncoming ? cache.incoming[vertex] : cache.outgoing[vertex]) : nil
             let other = isIncoming ? outgoing[vertex] : incoming[vertex]
             let values: [EdgeDescriptor]
-            if let retained = isIncoming ? incoming[vertex] : outgoing[vertex] {
+            if let retained = hit ?? (isIncoming ? incoming[vertex] : outgoing[vertex]) {
                 values = retained
             } else if let other, let opposite = rows.opposite {
                 values = other.map(opposite)
@@ -81,10 +78,18 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
             guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
             if cache.revision == revision && cache.capacity != 0 {
                 cache.touch(vertex)
+                // Degree ordering may request only one direction. Where the raw
+                // order is shared, the other direction must survive that read too.
                 if isIncoming {
                     cache.incoming[vertex] = values
+                    if cache.outgoing[vertex] == nil, let opposite = rows.opposite {
+                        cache.outgoing[vertex] = values.map(opposite)
+                    }
                 } else {
                     cache.outgoing[vertex] = values
+                    if cache.incoming[vertex] == nil, let opposite = rows.opposite {
+                        cache.incoming[vertex] = values.map(opposite)
+                    }
                 }
             }
             return values.lazy.map(unchangedIncidence)
