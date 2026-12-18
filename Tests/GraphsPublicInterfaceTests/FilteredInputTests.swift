@@ -203,3 +203,156 @@ extension FilteredInputTests {
         }.value
     }
 }
+
+extension FilteredInputTests {
+    private final class SinglePass: BidirectionalGraph, VertexListGraph {
+        let listing = AnyIterator([0, 1].makeIterator())
+        let outgoing = [[0, 1, 3], [2]].map { AnyIterator($0.makeIterator()) }
+        let incoming = [[2, 3], [0, 1]].map { AnyIterator($0.makeIterator()) }
+        var reads = 0
+
+        func vertices() -> AnyIterator<Int> { listing }
+        var vertexCount: Int { 2 }
+        func source(of edge: Int) -> Int? { edge == 2 ? 1 : 0 }
+        func destination(of edge: Int) -> Int? { edge < 2 ? 1 : 0 }
+        func outDegree(of vertex: Int) -> Int { vertex == 0 ? 3 : 1 }
+        func inDegree(of vertex: Int) -> Int { 2 }
+
+        func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
+            reads += 1
+            return outgoing[vertex]
+        }
+
+        func incomingEdges(of vertex: Int) -> AnyIterator<Int> {
+            reads += 1
+            return incoming[vertex]
+        }
+    }
+
+    private typealias Step = UndirectedGraphView<SinglePass>.EdgeDescriptor
+    private func index(_ step: Step) -> Int { 2 * step.base + (step.flipped ? 1 : 0) }
+
+    @Test func symmetryKeepsBothRowOrdersAcrossEveryOrientationMask() {
+        // Two parallel edges, a reciprocal edge and a loop. The low bit denotes reversal.
+        let rows = [[0, 2, 6, 5, 7], [4, 1, 3]]
+        for mask in 0 ..< 256 {
+            let input = SinglePass()
+            func keep(_ i: Int) -> Bool { mask & (1 << i) != 0 }
+            let view = input.undirected().filterEdges { keep(index($0)) }
+            let symmetric = (0 ..< 4).allSatisfy { keep(2 * $0) == keep(2 * $0 + 1) }
+            #expect(view.exposesBothIncidences == symmetric)
+            for vertex in rows.indices {
+                let expected = rows[vertex].map { $0 ^ 1 }.filter(keep)
+                #expect(view.incomingEdges(of: vertex).map(index) == expected, "mask \(mask)")
+                #expect(view.inDegree(of: vertex) == expected.count)
+                #expect(view.outgoingEdges(of: vertex).map(index) == rows[vertex].filter(keep))
+            }
+            #expect(input.reads == 4)
+
+        }
+    }
+
+    @Test func wrappedRowsRetainIncomingOrderAndApplyChainedPredicates() {
+        let input = SinglePass()
+        let cached = input.undirected().memoized()
+        #expect(cached.outgoingEdges(of: 0).count == 5)
+        let view = cached.reversed().filterEdges { _ in true }
+        #expect(view.exposesBothIncidences)
+        let cut = view.filterEdges { !$0.flipped }
+        #expect(cut.incomingEdges(of: 0).map(index) == [0, 2, 6])
+        #expect(view.incomingEdges(of: 0).map(index) == [0, 2, 6, 5, 7])
+        #expect(input.reads == 4)
+
+        let ordered = SinglePass().undirected().orderingOutgoingEdges { index($0) > index($1) }.filterEdges { _ in true }
+        #expect(ordered.exposesBothIncidences)
+        #expect(ordered.outgoingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        #expect(ordered.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+    }
+
+    @Test func splitPairsSupplyBothRowsOfASecondUndirectedView() {
+        for flipped in [false, true] {
+            let input = SinglePass()
+            let filtered = input.undirected().filterEdges { $0.flipped == flipped }
+            #expect(!filtered.exposesBothIncidences)
+            let graph = filtered.undirected()
+            for vertex in [0, 1] {
+                let expected = vertex == 0 ? [0, 1, 2, 3, 3] : [0, 1, 2]
+                #expect(graph.incomingEdges(of: vertex).map(\.base.base).sorted() == expected)
+                #expect(graph.outgoingEdges(of: vertex).map(\.base.base).sorted() == expected)
+            }
+            #expect(input.reads == 4)
+        }
+    }
+
+    @Test func cancellationStopsRowCaptureDuringOrdering() async {
+        await Task<Void, Never> {
+            #expect(throws: CancellationError.self) {
+                var comparisons = 0
+                let graph = SinglePass().undirected().orderingOutgoingEdges {
+                    comparisons += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return index($0) < index($1)
+                }
+                try graph.withTaskCancellation { base in
+                    let view = base.filterEdges { _ in true }
+                    _ = view.exposesBothIncidences
+                    #expect(comparisons == 1)
+                    #expect(Array(view.incomingEdges(of: 0)).isEmpty)
+                }
+            }
+        }.value
+    }
+
+    @Test func incomingRowsRequestedBeforeSymmetryUseTheSameInputs() {
+        let view = SinglePass().undirected().filterEdges { _ in true }
+        let incoming = view.incomingEdges(of: 0)
+        #expect(view.exposesBothIncidences)
+        #expect(incoming.map(index) == [1, 3, 7, 4, 6])
+    }
+
+    @Test func symmetryPreservesSelectionsAndInnerOrientationFilters() {
+        let induced = SinglePass().undirected().induced(by: [0]).filterEdges { _ in true }
+        #expect(induced.exposesBothIncidences)
+        #expect(induced.incomingEdges(of: 0).map(index) == [7, 6])
+        let reversed = SinglePass().undirected().filterEdges { !$0.flipped }.reversed().filterEdges { _ in true }
+        #expect(!reversed.exposesBothIncidences)
+        #expect(reversed.incomingEdges(of: 0).map(index) == [0, 2, 6])
+    }
+
+    @Test func cancellationInAnIncomingPredicateSuppressesTheStep() async {
+        await Task<Void, Never> {
+            #expect(throws: CancellationError.self) {
+                try SinglePass().undirected().withTaskCancellation { graph in
+                    let view = graph.filterEdges { _ in true }
+                    #expect(view.exposesBothIncidences)
+                    let cut = view.filterEdges { _ in
+                        withUnsafeCurrentTask { $0?.cancel() }
+                        return true
+                    }
+                    #expect(Array(cut.incomingEdges(of: 0)).isEmpty)
+                }
+            }
+        }.value
+    }
+
+    @Test func incomingReplayStopsOnCancellation() async {
+        await Task<Void, Never> {
+            #expect(throws: CancellationError.self) {
+                try SinglePass().undirected().withTaskCancellation { graph in
+                    var calls = 0
+                    let view = graph.filterEdges { _ in
+                        calls += 1
+                        return true
+                    }
+                    #expect(view.exposesBothIncidences)
+                    calls = 0
+                    var row = view.incomingEdges(of: 0).makeIterator()
+                    #expect(row.next().map(index) == 1)
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    #expect(row.next() == nil)
+                    #expect(calls == 1)
+                }
+            }
+        }.value
+    }
+}
