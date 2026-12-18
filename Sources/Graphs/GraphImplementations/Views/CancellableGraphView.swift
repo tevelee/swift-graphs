@@ -131,7 +131,13 @@ extension CancellableGraphView: BidirectionalGraph where Base: BidirectionalGrap
     public func inDegree(of vertex: VertexDescriptor) -> Int { base.inDegree(of: vertex) }
 
     @inlinable
-    public func degree(of vertex: VertexDescriptor) -> Int { base.degree(of: vertex) }
+    public func degree(of vertex: VertexDescriptor) -> Int {
+        // Forwarding the entire degree query hides the boundary between the two reads.
+        guard !Task.isCancelled else { return 0 }
+        let paired = base.isUndirected
+        guard !Task.isCancelled else { return 0 }
+        return base.degree(of: vertex, isUndirected: paired, cancellation: GraphCancellation(Self.self))
+    }
 }
 
 extension CancellableGraphView: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
