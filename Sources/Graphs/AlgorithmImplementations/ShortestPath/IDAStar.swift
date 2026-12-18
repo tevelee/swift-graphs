@@ -12,15 +12,11 @@
     public struct IDAStar<G: IncidenceGraph, W: NonnegativeWeight>: ShortestPathUntilAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
         public typealias Event = RouteSearchEvent<G.VertexDescriptor>
-        let weight: CostDefinition<G, W>
-        let heuristic: Heuristic<G, W.Distance>
-
-        private struct Frame {
-            var edges: G.OutgoingEdges.Iterator
-            let cost: W.Distance
-        }
+        @usableFromInline let weight: CostDefinition<G, W>
+        @usableFromInline let heuristic: Heuristic<G, W.Distance>
 
         /// Returns a cheapest representable path to a matching vertex.
+        @inlinable
         public func shortestPath(
             from source: G.VertexDescriptor,
             until condition: @escaping (G.VertexDescriptor) -> Bool,
@@ -40,13 +36,16 @@
             }
 
             var limit = heuristic.estimatedCost(source, graph)
+            // Exhausting a contour unwinds every frame and step, leaving only
+            // the source in the branch. Keep their storage for the next limit.
+            var branch: Set<G.VertexDescriptor> = [source]
+            var steps: [(vertex: G.VertexDescriptor, edge: G.EdgeDescriptor)] = []
+            var stack: [(edges: G.OutgoingEdges.Iterator, cost: W.Distance)] = []
             while !cancellation.hasRunOut {
                 var nextLimit: W.Distance?
-                var branch: Set<G.VertexDescriptor> = [source]
-                var steps: [(vertex: G.VertexDescriptor, edge: G.EdgeDescriptor)] = []
                 guard let sourceMatches = visit(source) else { return nil }
                 if sourceMatches { return Path(from: source, following: steps) }
-                var stack = [Frame(edges: graph.outgoingEdges(of: source).makeIterator(), cost: .zero)]
+                stack.append((edges: graph.outgoingEdges(of: source).makeIterator(), cost: .zero))
                 while !stack.isEmpty {
                     guard !cancellation.hasRunOut else { return nil }
                     let top = stack.count - 1
@@ -72,7 +71,7 @@
                     guard let matches = visit(vertex) else { return nil }
                     if matches { return Path(from: source, following: steps) }
                     branch.insert(vertex)
-                    stack.append(Frame(edges: graph.outgoingEdges(of: vertex).makeIterator(), cost: cost))
+                    stack.append((edges: graph.outgoingEdges(of: vertex).makeIterator(), cost: cost))
                 }
                 guard let nextLimit else { return nil }
                 limit = nextLimit

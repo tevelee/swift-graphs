@@ -23,6 +23,26 @@
         #expect(graph.shortestPath(from: 0, to: 0, using: .idaStar(weight: .value, heuristic: .uniform(0)))?.edges.isEmpty == true)
     }
 
+    @Test func iterativeDeepeningBacktracksBeforeStartingTheNextContour() {
+        let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
+            switch vertex {
+                case 0: return [1, 2]
+                case 1: return [0]
+                case 2: return [3]
+                default: return []
+            }
+        }
+        var visits: [Int] = []
+        let path = graph.shortestPath(
+            from: 0,
+            to: 3,
+            using: .idaStar(weight: .unit, heuristic: .uniform(0)).observing(.vertexExamined) { visits.append($0) }
+        )
+        #expect(visits == [0, 0, 1, 2, 0, 1, 2, 3])
+        #expect(path?.vertices == [0, 2, 3])
+        #expect(path?.edges.map(\.destination) == [2, 3])
+    }
+
     @Test func iterativeDeepeningCancellationIsOptIn() async {
         await Task {
             let graph = InlineGraph(edges: [(0, 1), (1, 2)])
