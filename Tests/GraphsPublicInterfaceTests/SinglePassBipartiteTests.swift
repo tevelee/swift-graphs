@@ -2,15 +2,27 @@ import Graphs
 import Testing
 
 struct SinglePassBipartiteTests {
+    enum Read: CaseIterable, Sendable { case left, right, vertices, destination }
+
     /// Each operation gets a fresh graph. Reopening its vertex list yields no more vertices.
     private struct Jobs: BipartiteGraph, VertexListGraph, IncidenceGraph {
         let listing = AnyIterator([0, 2, 1, 3].makeIterator())
         let links = [SimpleEdge(source: 0, destination: 2), SimpleEdge(source: 3, destination: 1)]
+        var read: (Read) -> Void = { _ in }
         var onRow: () -> Void = {}
         var vertexCount: Int { 4 }
-        func vertices() -> AnyIterator<Int> { listing }
-        func leftPartition() -> Range<Int> { 0 ..< 2 }
-        func rightPartition() -> Range<Int> { 2 ..< 4 }
+        func vertices() -> AnyIterator<Int> {
+            read(.vertices)
+            return listing
+        }
+        func leftPartition() -> Range<Int> {
+            read(.left)
+            return 0 ..< 2
+        }
+        func rightPartition() -> Range<Int> {
+            read(.right)
+            return 2 ..< 4
+        }
         func partition(of vertex: Int) -> BipartitePartition? {
             if leftPartition().contains(vertex) { return .left }
             return rightPartition().contains(vertex) ? .right : nil
@@ -22,7 +34,10 @@ struct SinglePassBipartiteTests {
         }
 
         func source(of edge: SimpleEdge<Int>) -> Int? { edge.source }
-        func destination(of edge: SimpleEdge<Int>) -> Int? { edge.destination }
+        func destination(of edge: SimpleEdge<Int>) -> Int? {
+            read(.destination)
+            return Task.isCancelled ? nil : edge.destination
+        }
     }
 
     @Test func assignedSidesCheckBothEdgeDirections() throws {
@@ -52,6 +67,25 @@ struct SinglePassBipartiteTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        @Test(arguments: Read.allCases)
+        func interruptedInputsDoNotInvalidateACertificate(_ stop: Read) async {
+            await Task {
+                let result = Jobs().maximumMatching()
+                var reads: [Read] = []
+                let jobs = Jobs(read: { step in
+                    reads.append(step)
+                    if step == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                })
+                let completed = try? jobs.withTaskCancellation { graph in
+                    // Check the verifier itself before the outer scope can replace the error.
+                    #expect(throws: CancellationError.self) { try result.verify(in: graph) }
+                    return true
+                }
+                #expect(completed == nil)
+                #expect(reads.last == stop)
+            }.value
+        }
+
         @Test func cancelledVerificationStopsOpeningRows() async {
             await Task {
                 var rows = 0
