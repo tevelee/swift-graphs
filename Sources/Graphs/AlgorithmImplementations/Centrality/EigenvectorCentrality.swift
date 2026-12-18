@@ -84,7 +84,7 @@
 
         /// An event emitted while eigenvector centrality is computed.
         public enum Event {
-            /// An iteration is about to start.
+            /// An iteration is about to start. The first start precedes incoming link and strength reads.
             case iterationStarted(Int)
             /// An iteration completed with new values.
             case iterationFinished(IterationSnapshot)
@@ -137,7 +137,9 @@
         /// One global scale preserves relative strengths across incoming rows.
         /// Keep parallel incidences separate and skip zero-strength links.
         @usableFromInline
-        func incomingRows(_ vertices: [Graph.VertexDescriptor]) -> (rows: CentralityRows, weights: [Double]) {
+        func incomingRows(_ vertices: [Graph.VertexDescriptor]) -> (rows: CentralityRows, weights: [Double])? {
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return nil }
             guard let strength else {
                 return (CentralityRows(graph.reversed(), vertices: vertices), [])
             }
@@ -147,9 +149,13 @@
             var weights: [Double] = []
             var largest = 0.0
             for vertex in vertices {
+                guard !cancellation.hasRunOut else { return nil }
                 for edge in graph.incomingEdges(of: vertex) {
+                    guard !cancellation.hasRunOut else { return nil }
                     guard let source = graph.source(of: edge), let index = indices[source] else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
                     let value = strength.strength(of: edge, in: graph)
+                    guard !cancellation.hasRunOut else { return nil }
                     guard value > 0 else { continue }
                     neighbors.append(index)
                     weights.append(value)
@@ -157,7 +163,10 @@
                 }
                 offsets.append(neighbors.count)
             }
-            for i in weights.indices { weights[i] /= largest }
+            for i in weights.indices {
+                guard !cancellation.hasRunOut else { return nil }
+                weights[i] /= largest
+            }
             return (CentralityRows(offsets: offsets, neighbors: neighbors), weights)
         }
 
@@ -165,21 +174,26 @@
         public func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
+            let cancellation = GraphCancellation(Graph.self)
+            let interrupted = CentralityResult<Graph.VertexDescriptor>(values: [:])
+            guard !cancellation.hasRunOut else { return interrupted }
             let vertices = Array(graph.vertices())
+            guard !cancellation.hasRunOut else { return interrupted }
             var scores = Array(repeating: 1.0, count: vertices.count)
             func values(_ vector: [Double]) -> [Graph.VertexDescriptor: Double] {
                 Dictionary(uniqueKeysWithValues: zip(vertices, vector))
             }
             guard vertices.count > 1, maxIterations > 0 else { return CentralityResult(values: values(scores)) }
-            let (rows, weights) = incomingRows(vertices)
+            observation?.receive(.iterationStarted(0))
+            guard let (rows, weights) = incomingRows(vertices), !cancellation.hasRunOut else { return interrupted }
             var next = Array(repeating: 0.0, count: vertices.count)
-            for iteration in 0 ..< maxIterations {
-                if graph.hasRunOut { break }
-                observation?.receive(.iterationStarted(iteration))
+            func advance() -> Double? {
                 var scale = 0.0
                 for i in vertices.indices {
+                    guard !cancellation.hasRunOut else { return nil }
                     var sum = 0.0
                     for j in rows.offsets[i] ..< rows.offsets[i + 1] {
+                        guard !cancellation.hasRunOut else { return nil }
                         let score = scores[rows.neighbors[j]]
                         sum += weights.isEmpty ? score : score * weights[j]
                     }
@@ -189,23 +203,36 @@
 
                 // Shift the scaled product to prevent oscillation on bipartite graphs.
                 // Unsupported vertices stay at zero so acyclic components drop out.
+                guard !cancellation.hasRunOut else { return nil }
                 if scale > 0 {
                     var maximum = 0.0
                     for i in next.indices where next[i] > 0 {
                         next[i] = next[i] / scale + scores[i]
                         maximum = max(maximum, next[i])
                     }
+                    guard !cancellation.hasRunOut else { return nil }
                     for i in next.indices { next[i] /= maximum }
                 }
 
+                guard !cancellation.hasRunOut else { return nil }
                 var maxDiff = 0.0
                 for i in next.indices { maxDiff = max(maxDiff, abs(next[i] - scores[i])) }
+                return maxDiff
+            }
+
+            for iteration in 0 ..< maxIterations {
+                guard !cancellation.hasRunOut else { return interrupted }
+                if iteration > 0 { observation?.receive(.iterationStarted(iteration)) }
+                guard let maxDiff = advance(), !cancellation.hasRunOut else { return interrupted }
                 swap(&scores, &next)
                 let converged = maxDiff < tolerance
                 if let observation {
                     let snapshot = IterationSnapshot(iteration: iteration, values: values(scores))
+                    guard !cancellation.hasRunOut else { return interrupted }
                     observation.receive(.iterationFinished(snapshot))
+                    guard !cancellation.hasRunOut else { return interrupted }
                     if converged { observation.receive(.converged(snapshot)) }
+                    guard !cancellation.hasRunOut else { return interrupted }
                     if converged || iteration == maxIterations - 1 { return CentralityResult(values: snapshot.values) }
                 }
                 if converged { break }
