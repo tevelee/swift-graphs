@@ -147,6 +147,7 @@
                     guard !cancellation.hasRunOut else { return .init(distances: [:], predecessors: [:]) }
                 }
                 for edge in graph.outgoingEdges(of: vertex) {
+                    guard !cancellation.hasRunOut else { return .empty }
                     guard let end = graph.destination(of: edge), let j = indices[end] else { continue }
                     guard !cancellation.hasRunOut else { return .init(distances: [:], predecessors: [:]) }
                     if let observation {

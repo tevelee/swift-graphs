@@ -100,3 +100,49 @@ struct AllPairsCompletionTests {
         }.value
     }
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    extension AllPairsCompletionTests {
+        private final class Fork: IncidenceGraph, VertexListGraph {
+            var reads: [Int] = []
+            func vertices() -> [Int] { [0, 1, 2] }
+            func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [1, 2] : [] }
+            func source(of edge: Int) -> Int? { 0 }
+            func destination(of edge: Int) -> Int? {
+                reads.append(edge)
+                return edge
+            }
+        }
+
+        @Test(arguments: Method.allCases)
+        func cancellationStopsBeforeTheNextBufferedEndpoint(_ method: Method) async {
+            await Task {
+                let input = Fork()
+                _ = try? input.withTaskCancellation { view in
+                    let graph = view.orderingOutgoingEdges { $0 < $1 }
+                    let table: AllPairsShortestPaths<Int, Int, Int>
+                    switch method {
+                        case .johnson:
+                            table = graph.shortestPathsForAllPairs(
+                                using: .johnson(
+                                    weight: .edge { _ in
+                                        withUnsafeCurrentTask { $0?.cancel() }
+                                        return 1
+                                    }
+                                )
+                            )
+                        case .floydWarshall:
+                            table = graph.shortestPathsForAllPairs(
+                                using: .floydWarshall(weight: .uniform(1)).observing { event in
+                                    if case .distanceUpdated = event { withUnsafeCurrentTask { $0?.cancel() } }
+                                }
+                            )
+                    }
+                    #expect(table.distances.isEmpty)
+                }
+                #expect(Task.isCancelled)
+                #expect(input.reads == [1])
+            }.value
+        }
+    }
+#endif
