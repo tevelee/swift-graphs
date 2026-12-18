@@ -63,6 +63,9 @@ extension Fixture {
                     default: mapping = graph.findIsomorphism(to: other, using: .vf2())
                 }
                 return mapping.map { map in vertices.map { map[$0].flatMap(labels.firstIndex(of:)) ?? -1 } }
+            case ("planarity", "leftRight"): return ProjectionCursor(self).isPlanar(using: .leftRight())
+            case ("planarity", "eulerFormula"): return ProjectionCursor(self).isPlanar(using: .eulerFormula())
+            case ("planarity", "edgeBound"): return ProjectionCursor(self).satisfiesPlanarEdgeBound()
             case ("planarity", "embedding"):
                 switch graph.planarEmbedding() {
                     case .planar(let embedding):
@@ -75,8 +78,12 @@ extension Fixture {
                             kind: certificate.kind == .k5 ? "K5" : "K33"
                         )
                 }
-            case ("drawing", "chrobakPayne"):
-                return graph.planarDrawing().map { drawing in vertices.map { v in drawing.position(of: v).map { [$0.x, $0.y] } } }
+            case ("drawing", "chrobakPayne"), ("drawing", "observedLeftRight"):
+                let drawing =
+                    strategy == "chrobakPayne"
+                    ? graph.planarDrawing()
+                    : ProjectionCursor(self).planarDrawing(using: .chrobakPayne().embedding(using: .leftRight().observing { _ in }))
+                return drawing.map { drawing in vertices.map { v in drawing.position(of: v).map { [$0.x, $0.y] } } }
             case ("generation", "erdosRenyi"), ("generation", "barabasiAlbert"), ("generation", "wattsStrogatz"):
                 let rng = Seeded(state: UInt64(input.order.reduce(0) { $0 * 8 + $1 }))
                 let p = Double(input.parameter) / 4
@@ -102,4 +109,25 @@ extension Fixture {
             default: throw ProbeError.unknownOperation(strategy)
         }
     }
+}
+
+/// Repeated requests share the same cursor. Even counting consumes a listing.
+private struct ProjectionCursor: IncidenceGraph, VertexListGraph, EdgeListGraph {
+    private let graph: AdjacencyList
+    private let vertexCursor: AnyIterator<Vertex>
+    private let edgeCursor: AnyIterator<Edge>
+
+    init(_ fixture: Fixture) {
+        graph = fixture.graph
+        vertexCursor = AnyIterator(fixture.vertices.makeIterator())
+        edgeCursor = AnyIterator(fixture.edges.makeIterator())
+    }
+
+    var vertexCount: Int { vertices().reduce(0) { count, _ in count + 1 } }
+    var edgeCount: Int { edges().reduce(0) { count, _ in count + 1 } }
+    func vertices() -> AnyIterator<Vertex> { vertexCursor }
+    func edges() -> AnyIterator<Edge> { edgeCursor }
+    func source(of edge: Edge) -> Vertex? { graph.source(of: edge) }
+    func destination(of edge: Edge) -> Vertex? { graph.destination(of: edge) }
+    func outgoingEdges(of vertex: Vertex) -> AdjacencyList.OutgoingEdges { graph.outgoingEdges(of: vertex) }
 }

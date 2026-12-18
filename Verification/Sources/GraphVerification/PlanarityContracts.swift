@@ -35,9 +35,21 @@ func isPlanar(_ adjacency: [Set<Int>]) -> Bool {
     return !forbidden(adjacency)
 }
 
-func checkPlanar(_ g: Input, _ family: String, _ output: JSON) throws {
+func checkPlanar(_ g: Input, _ family: String, _ strategy: String, _ output: JSON) throws {
     let adj = g.vertices.map { v in Set(g.neighbors(v, undirected: true)).subtracting([v]) }
+    if strategy == "edgeBound" {
+        let edges = adj.reduce(0) { $0 + $1.count } / 2
+        let expected = g.count < 3 || edges <= 3 * g.count - 6
+        let actual = try output.decode(Bool.self)
+        try require(actual == expected, "incorrect planar edge bound", expected, actual)
+        return
+    }
     let planar = isPlanar(adj)
+    if strategy == "leftRight" || strategy == "eulerFormula" {
+        let actual = try output.decode(Bool.self)
+        try require(actual == planar, "incorrect planarity decision", planar, actual)
+        return
+    }
     if family == "drawing" {
         let coords = try output.decode([[Double]?]?.self)
         try require((coords != nil) == planar, "incorrect drawing existence", planar, coords != nil)
