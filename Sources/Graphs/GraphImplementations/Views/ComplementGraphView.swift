@@ -34,7 +34,7 @@ where
     // A cancelled lookup can look like a missing edge. Never turn it into a step.
     @inlinable
     func missingEdge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
-        guard source != destination, base.edge(from: source, to: destination) == nil,
+        guard !cancellation.hasRunOut, source != destination, base.edge(from: source, to: destination) == nil,
             !cancellation.hasRunOut
         else { return nil }
         return .init(source: source, destination: destination)

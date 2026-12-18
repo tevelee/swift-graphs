@@ -11,13 +11,17 @@ struct ComplementOperationCountTests {
         var pulls = 0
         var lookups = 0
         var cancelAt: Int?
+        var cancelAtEnd = false
 
         init(_ size: Int) { vertexCount = size }
 
         func vertices() -> AnyIterator<Int> {
             listings += 1
             return AnyIterator {
-                guard self.pulls < self.vertexCount else { return nil }
+                guard self.pulls < self.vertexCount else {
+                    if self.cancelAtEnd { withUnsafeCurrentTask { $0?.cancel() } }
+                    return nil
+                }
                 defer { self.pulls += 1 }
                 return self.pulls
             }
@@ -69,6 +73,18 @@ struct ComplementOperationCountTests {
             #expect(result == nil)
             #expect(graph.lookups == 2)
             #expect(Stream(4).complement().edgeCount == 9)
+        }.value
+    }
+
+    @Test func cancellationAtEndOfListingStopsBeforeReplayingVertices() async {
+        await Task {
+            let graph = Stream(3)
+            graph.cancelAtEnd = true
+            let result = try? graph.withTaskCancellation { view in
+                Array(view.complement().edges()).count
+            }
+            #expect(result == nil)
+            #expect(graph.lookups == 2)
         }.value
     }
 
