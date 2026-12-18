@@ -4,13 +4,15 @@
     /// A circular buffer of distance buckets. Binary costs need only the two ends of a deque.
     @usableFromInline
     struct BoundedFrontier<Vertex>: DistanceFrontier {
+        @usableFromInline let cancellation: GraphCancellation
         @usableFromInline let maximum: Int
         @usableFromInline var buckets: [[Vertex]]
         @usableFromInline var binary = Deque<(Vertex, Int)>()
         @usableFromInline var pending = 0
         @usableFromInline var current = 0
 
-        @inlinable init(maximum: Int, useDeque: Bool) {
+        @inlinable init(maximum: Int, useDeque: Bool, cancellation: GraphCancellation) {
+            self.cancellation = cancellation
             precondition(maximum >= 0 && maximum < Int.max)
             self.maximum = maximum
             buckets = useDeque ? [] : Array(repeating: [], count: maximum + 1)
@@ -52,7 +54,6 @@
             tied: (Vertex, Vertex, G.EdgeDescriptor) -> Void = { _, _, _ in },
             predecessor: (Vertex, Vertex, G.EdgeDescriptor) -> Void
         ) -> (vertex: Vertex, distance: Int)? where G.VertexDescriptor == Vertex {
-            let cancellation = GraphCancellation(G.self)
             while !cancellation.hasRunOut, let entry = next(in: distances) {
                 guard !cancellation.hasRunOut else { return nil }
                 if let maximumDistance, entry.distance > maximumDistance { return nil }

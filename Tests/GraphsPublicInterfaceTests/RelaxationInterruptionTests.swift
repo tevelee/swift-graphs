@@ -112,6 +112,31 @@
             }.value
         }
 
+        @Test(arguments: [false, true], [0, 1])
+        func boundedGoalChecksTheCurrentTask(binary: Bool, target: Int) async {
+            await Task {
+                let completed = try? Road().withTaskCancellation { graph in
+                    let strategy: DialShortestDistances<CancellableGraphView<Road>> =
+                        binary ? .zeroOneBFS(weight: .uniform(1)) : .dial(maximumEdgeWeight: 1, weight: .uniform(1))
+                    var checks: [Int] = []
+                    let distance = graph.shortestDistance(
+                        from: 0,
+                        until: { vertex in
+                            checks.append(vertex)
+                            guard vertex == target else { return false }
+                            withUnsafeCurrentTask { $0?.cancel() }
+                            return true
+                        },
+                        using: strategy
+                    )
+                    #expect(distance == nil)
+                    #expect(checks == Array(0 ... target))
+                    return true
+                }
+                #expect(completed == nil)
+            }.value
+        }
+
         @Test func tiedRoutesStopBeforeReadingTheCancelledWeight() async {
             await Task {
                 let completed = try? Road().withTaskCancellation { graph in

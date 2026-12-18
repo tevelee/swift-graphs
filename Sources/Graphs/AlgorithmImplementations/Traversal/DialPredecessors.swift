@@ -3,7 +3,11 @@
         /// Completes the minimum-cost level so that later zero-cost arrivals are included.
         public func recordingAllPredecessors() -> AllPredecessors<Graph, Event> {
             AllPredecessors { graph, source, condition, observation in
-                var frontier = BoundedFrontier<Graph.VertexDescriptor>(maximum: maximumEdgeWeight, useDeque: useDeque)
+                var frontier = BoundedFrontier<Graph.VertexDescriptor>(
+                    maximum: maximumEdgeWeight,
+                    useDeque: useDeque,
+                    cancellation: GraphCancellation(Graph.self)
+                )
                 var labels = OptimalPredecessors<Graph, Int>(source: source)
                 frontier.insert(source, at: 0)
                 var best: Int?
