@@ -123,14 +123,17 @@
 
             guard !cancellation.hasRunOut else { return .init(communities: []) }
 
-            // One scale for all incidences preserves modularity and prevents overflow.
+            // Dividing by the largest weight can round equal link sums differently.
+            // Its power of two keeps the largest strength below two without rounding
+            // representable binary ratios. Empty and all-zero inputs have no rows to scale.
+            let scale = largest.binade
             var outStrength = Array(repeating: 0.0, count: vertices.count)
             var inStrength = outStrength
             for v in vertices.indices {
                 guard !cancellation.hasRunOut else { return .init(communities: []) }
                 for i in outgoing[v].indices {
                     let (w, raw) = outgoing[v][i]
-                    let value = raw / largest
+                    let value = raw / scale
                     outgoing[v][i].1 = value
                     incoming[w].append((v, value))
                     outStrength[v] += value
@@ -138,6 +141,35 @@
                 }
             }
             return optimize(vertices: vertices, visits: visits, outgoing: (outgoing, outStrength), incoming: (incoming, inStrength), observation: observation)
+        }
+
+        // FastTwoSum takes the larger magnitude first.
+        @usableFromInline
+        static func sumError(_ a: Double, _ b: Double, sum: Double) -> Double {
+            abs(a) >= abs(b) ? (a - sum) + b : (b - sum) + a
+        }
+
+        // Keep the low bits lost to rounding the products and their sum. Scaling
+        // protects the inputs, but equal insertion scores can still differ by an ulp.
+        @usableFromInline
+        static func weightedScore(
+            links: Double,
+            total: Double,
+            outgoing: Double,
+            incoming: Double,
+            outVolume: Double,
+            inVolume: Double,
+            resolution: Double
+        ) -> Double {
+            let first = outgoing * inVolume
+            let second = incoming * outVolume
+            let expected = first + second
+            let additionError = sumError(first, second, sum: expected)
+            let productError = (-first).addingProduct(outgoing, inVolume) + (-second).addingProduct(incoming, outVolume)
+            let observed = links * total
+            let difference = observed.addingProduct(-resolution, expected)
+            let observedError = (-observed).addingProduct(links, total)
+            return (difference + observedError).addingProduct(-resolution, additionError + productError)
         }
 
         // All graph and strength reads are complete. Poll cancellation during the
@@ -177,8 +209,19 @@
 
                     // The change in Q times m² is the difference of the two insertion scores.
                     func insertionScore(_ community: Int) -> Double {
-                        links[community, default: 0] * m
-                            - resolution * (outDegree * inVolume[community] + inDegree * outVolume[community])
+                        let weight = links[community, default: 0]
+                        if strength == nil {
+                            return weight * m - resolution * (outDegree * inVolume[community] + inDegree * outVolume[community])
+                        }
+                        return Self.weightedScore(
+                            links: weight,
+                            total: m,
+                            outgoing: outDegree,
+                            incoming: inDegree,
+                            outVolume: outVolume[community],
+                            inVolume: inVolume[community],
+                            resolution: resolution
+                        )
                     }
                     var best = home
                     var bestScore = insertionScore(home)
@@ -203,11 +246,20 @@
                 if m > 0 {
                     var internalArcs = 0.0
                     var expectedNumerator = 0.0
+                    var expectedError = 0.0
                     for v in vertices.indices {
                         guard !cancellation.hasRunOut else { return .init(communities: []) }
                         for (w, value) in outgoing.rows[v] where membership[w] == membership[v] { internalArcs += value }
-                        expectedNumerator += outVolume[v] * inVolume[v]
+                        let product = outVolume[v] * inVolume[v]
+                        let sum = expectedNumerator + product
+                        if strength != nil {
+                            expectedError +=
+                                (-product).addingProduct(outVolume[v], inVolume[v])
+                                + Self.sumError(expectedNumerator, product, sum: sum)
+                        }
+                        expectedNumerator = sum
                     }
+                    expectedNumerator += expectedError
                     // Normalize the expected fraction before scaling it by the resolution.
                     modularity = internalArcs / m - resolution * (expectedNumerator / (m * m))
                 }
