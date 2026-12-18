@@ -16,9 +16,14 @@ runs:
       id: baseline
       shell: bash
       env:
-        REVISION: ${{ github.event.pull_request.base.sha || github.sha }}
+        PR_HEAD: ${{ github.event.pull_request.head.sha }}
         TRAIT: ${{ inputs.traits }}
       run: |
+        REVISION=$GITHUB_SHA
+        if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+          REVISION=$(bash .github/api-diff/merge-parent)
+        fi
+        echo "revision=$REVISION" >> "$GITHUB_OUTPUT"
         toolchain=$({ xcodebuild -version; xcrun swift --version; xcrun --show-sdk-build-version; } | shasum -a 256 | cut -d' ' -f1)
         echo "key=graphs-api-v1-$RUNNER_OS-$RUNNER_ARCH-$toolchain-$TRAIT-$REVISION" >> "$GITHUB_OUTPUT"
 
@@ -33,12 +38,11 @@ runs:
       env:
         TRAIT: ${{ inputs.traits }}
         CACHE_KEY: ${{ steps.baseline.outputs.key }}
-        BASE: ${{ github.event.pull_request.base.sha }}
+        BASE: ${{ steps.baseline.outputs.revision }}
         TEST_OUTCOME: ${{ inputs.test-outcome }}
       run: |
         args=(capture "$TRAIT" "$CACHE_KEY" "$RUNNER_TEMP")
         if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-          test "$BASE" = "$(git rev-parse HEAD^1)"
           args+=(--base "$BASE")
           if [[ "$TEST_OUTCOME" != success ]]; then args+=(--rebuild); fi
         fi
