@@ -11,9 +11,12 @@
     "id": "tentative-label",
     "family": "Shortest paths",
     "file": "AlgorithmImplementations/ShortestPath/DistanceFrontier.swift",
-    "before": "distances[pending.vertex] = nil",
-    "after": "if !FAULT { distances[pending.vertex] = nil }",
-    "tests": ["GraphsPublicInterfaceTests.SavedRowCompletionTests/staleHeapEntriesDoNotMakeAnExhaustedSearchIncomplete"]
+    "before": "distances[entry.vertex] = nil",
+    "after": "if !FAULT { distances[entry.vertex] = nil }",
+    "tests": [
+      "GraphsPublicInterfaceTests.SavedRowCompletionTests/staleHeapEntriesDoNotMakeAnExhaustedSearchIncomplete",
+      "GraphsPublicInterfaceTests.DijkstraLabelReadsTests/rollbackSkipsSupersededOffersForSettledVertices"
+    ]
   },
   {
     "id": "zero-continuation",
