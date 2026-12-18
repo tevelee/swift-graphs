@@ -52,20 +52,35 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
     /// Creates a matching from graph edges, deriving the partitions and partner map.
     ///
     /// The edges may point in either direction. Returns nil if an endpoint cannot be resolved,
-    /// two endpoints belong to the same partition or a vertex appears in more than one pair.
+    /// the partitions overlap, an edge stays within one partition, a vertex appears in more
+    /// than one pair, or the operation is cancelled through a cancellable graph view.
     /// This checks the matching's structure. It does not check maximality or optimality.
     public init?<Graph: BipartiteGraph & IncidenceGraph>(matchingEdges: [Edge], in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
+        let cancellation = GraphCancellation(Graph.self)
+        guard !cancellation.hasRunOut else { return nil }
+        // Validate against the same partition snapshots used to compute unmatched vertices.
+        let left = Set(graph.leftPartition())
+        guard !cancellation.hasRunOut else { return nil }
+        let right = Set(graph.rightPartition())
+        guard !cancellation.hasRunOut, left.isDisjoint(with: right) else { return nil }
+
         var pairs: [(left: Vertex, right: Vertex, edge: Edge)] = []
         var used = Set<Vertex>()
         for edge in matchingEdges {
-            guard let source = graph.source(of: edge), let destination = graph.destination(of: edge),
-                let side = graph.partition(of: source), graph.partition(of: destination) == side.opposite,
-                used.insert(source).inserted, used.insert(destination).inserted
+            guard !cancellation.hasRunOut, let source = graph.source(of: edge),
+                !cancellation.hasRunOut, let destination = graph.destination(of: edge),
+                !cancellation.hasRunOut, used.insert(source).inserted, used.insert(destination).inserted
             else { return nil }
-            pairs.append(side == .left ? (source, destination, edge) : (destination, source, edge))
+            if left.contains(source), right.contains(destination) {
+                pairs.append((source, destination, edge))
+            } else if left.contains(destination), right.contains(source) {
+                pairs.append((destination, source, edge))
+            } else {
+                return nil
+            }
         }
-        self.init(pairs: pairs, left: graph.leftPartition(), in: graph)
+        self.init(pairs: pairs, left: left, right: right)
     }
 
     /// Check if a vertex is matched.
@@ -102,7 +117,11 @@ extension MatchingResult {
         let right = Set(graph.rightPartition())
         // Cancellation can truncate either partition after pairs were selected.
         // Discard those pairs before checking membership in the captured vertex set.
-        let matching = GeneralMatchingResult(vertices: left.union(right), pairs: graph.hasRunOut ? [] : pairs.map { ($0.left, $0.right, $0.edge) })
+        self.init(pairs: graph.hasRunOut ? [] : pairs, left: left, right: right)
+    }
+
+    private init(pairs: [(left: Vertex, right: Vertex, edge: Edge)], left: Set<Vertex>, right: Set<Vertex>) {
+        let matching = GeneralMatchingResult(vertices: left.union(right), pairs: pairs.map { ($0.left, $0.right, $0.edge) })
         let matched = matching.matchedVertices
         self.matching = matching
         matchedVertices = matched
