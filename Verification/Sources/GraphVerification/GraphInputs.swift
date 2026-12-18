@@ -24,7 +24,7 @@ extension Input {
             throw Usage("invalid graph for \(op). Check vertex IDs, ranks and the limits of 8 vertices, 64 edges and a parameter in 0...32")
         }
         if profile.needsEndpoints, source == nil {
-            if profile.query == .allPairs, count == 0 { throw Usage("\(op) needs at least one vertex for its query") }
+            if profile.query == .allPairs, vertices.isEmpty { throw Usage("\(op) needs at least one vertex for its query") }
             throw Usage("\(op) requires a source vertex (from)")
         }
         if profile.needsEndpoints, target == nil { throw Usage("\(op) requires a target vertex (to)") }
