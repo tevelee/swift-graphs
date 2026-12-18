@@ -5,6 +5,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -35,10 +36,14 @@ def check(examples, modules):
             continue
         # The optional macro package is built separately.
         mode = "-parse" if "import GraphFields" in source.splitlines() else "-typecheck"
-        result = subprocess.run(
-            ["swiftc", mode, "-warnings-as-errors", "-I", modules, "-"],
-            input=source, text=True, stderr=subprocess.PIPE,
-        )
+        # Swift 6.2 can assert when parsing standard input without a .swift suffix.
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".swift") as example:
+            example.write(source)
+            example.flush()
+            result = subprocess.run(
+                ["swiftc", mode, "-warnings-as-errors", "-I", modules, example.name],
+                text=True, stderr=subprocess.PIPE,
+            )
         checked += 1
         if result.returncode:
             print(f"{location} — {mode}\n{result.stderr}", file=sys.stderr)
