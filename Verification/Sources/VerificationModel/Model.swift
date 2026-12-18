@@ -129,10 +129,31 @@ package struct Pairs: Codable, Hashable, Sendable {
     package var partners: [Int?]
     package var edges: [Int]
 
+    package var vertices: [Int] = []
+    package var members: [Int] = []
+    package var outgoing: [[MatchingStep]] = []
+    package var incoming: [[MatchingStep]] = []
+    package var lookup: [[MatchingStep?]] = []
+    package var acceptedAlternatives: [Int] = []
+
     package init(size: Int, partners: [Int?], edges: [Int]) {
         self.size = size
         self.partners = partners
         self.edges = edges
+    }
+}
+
+package struct MatchingStep: Codable, Hashable, Sendable {
+    package let edge: Int
+    package let position: Int
+    package let source: Int
+    package let destination: Int
+
+    package init(edge: Int, position: Int, source: Int, destination: Int) {
+        self.edge = edge
+        self.position = position
+        self.source = source
+        self.destination = destination
     }
 }
 

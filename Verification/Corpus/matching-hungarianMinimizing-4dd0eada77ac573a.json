@@ -1,0 +1,104 @@
+{
+  "failure": "accepted unselected parallel edge",
+  "input": {
+    "count": 2,
+    "edges": [
+      {
+        "capacity": 0,
+        "source": 0,
+        "target": 1,
+        "weight": 0
+      },
+      {
+        "capacity": 0,
+        "source": 0,
+        "target": 1,
+        "weight": 0
+      }
+    ],
+    "order": [
+      1,
+      0
+    ],
+    "parameter": 0
+  },
+  "operation": "matching/hungarianMinimizing",
+  "output": {
+    "acceptedAlternatives": [
+      1
+    ],
+    "edges": [
+      0
+    ],
+    "incoming": [
+      [
+        {
+          "destination": 0,
+          "edge": 0,
+          "position": 0,
+          "source": 1
+        }
+      ],
+      [
+        {
+          "destination": 1,
+          "edge": 0,
+          "position": 0,
+          "source": 0
+        }
+      ]
+    ],
+    "lookup": [
+      [
+        null,
+        {
+          "destination": 1,
+          "edge": 0,
+          "position": 0,
+          "source": 0
+        }
+      ],
+      [
+        {
+          "destination": 0,
+          "edge": 0,
+          "position": 0,
+          "source": 1
+        },
+        null
+      ]
+    ],
+    "members": [
+      0
+    ],
+    "outgoing": [
+      [
+        {
+          "destination": 1,
+          "edge": 0,
+          "position": 0,
+          "source": 0
+        }
+      ],
+      [
+        {
+          "destination": 0,
+          "edge": 0,
+          "position": 0,
+          "source": 1
+        }
+      ]
+    ],
+    "partners": [
+      1,
+      0
+    ],
+    "size": 1,
+    "vertices": [
+      0,
+      1
+    ]
+  },
+  "seed": 731,
+  "version": 1
+}
