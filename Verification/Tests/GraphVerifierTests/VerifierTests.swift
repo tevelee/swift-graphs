@@ -35,6 +35,7 @@ private let corpus = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         }
     }
     let historicalStrategies: Set<String> = [
+        "matching/blossom", "matching/hopcroftKarp", "matching/hungarianMinimizing", "matching/hungarianMaximizing",
         "path/hierarchy", "path/bidirectional", "color/dsatur", "color/welshPowell",
         "ordering/smallestLast", "properties/bipartite", "communities/louvain",
         "path/savedBellmanFord", "path/savedSPFA",
