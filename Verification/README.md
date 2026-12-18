@@ -230,7 +230,7 @@ For operations with compatible strategies, the reporter runs alternatives on the
 
 ## Contracts
 
-For a spanning forest, first check whether the selected links form a minimum forest. Then reconstruct both directions of each selected link from the input. This permits any optimal choice among tied edges. The probe records incidence `2i` for input edge `i` and `2i + 1` for its reverse. Rows can appear in any edge order. Each incidence must occur once in its source’s outgoing row and once in its destination’s incoming row. Endpoint and membership queries must reject both directions of every unselected edge, even if a parallel link was selected.
+For a spanning forest, first check whether the selected links form a minimum forest. Then reconstruct both directions of each selected link from the input. This permits any optimal choice among tied edges. The probe records incidence `2i` for input edge `i` and `2i + 1` for its reverse. Bridge and cut membership use the same numbering and must recognize both directions. Forest rows can appear in any edge order. Each incidence must occur once in its source’s outgoing row and once in its destination’s incoming row. Endpoint and membership queries must reject both directions of every unselected edge, even if a parallel link was selected.
 
 | Operations | Reference or witness check |
 |---|---|

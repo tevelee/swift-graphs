@@ -54,7 +54,11 @@ extension Fixture {
             case ("properties", "tree"): return undirected.isTree()
             case ("articulation", "tarjan"):
                 let result = undirected.articulationPoints()
-                return ["vertices": result.cutVertices.map(vertex), "edges": result.bridges.map { edge($0.base) }]
+                return [
+                    "vertices": result.cutVertices.map(vertex),
+                    "edges": result.bridges.map { edge($0.base) },
+                    "members": incidences.filter(result.isBridge).map(incidenceID),
+                ]
             case ("forest", "kruskal"), ("forest", "prim"), ("forest", "boruvka"):
                 let costs = undirected.costFromBase(weight)
                 let result: MinimumSpanningForest<UndirectedGraphView<AdjacencyList>, Double>
@@ -66,8 +70,14 @@ extension Fixture {
                 return observe(result)
             case ("cut", "stoerWagner"):
                 let result = undirected.minimumCut(using: .stoerWagner(weight: undirected.costFromBase(weight)))
-                return result.map {
-                    Cut(left: $0.partitionA.map(vertex), right: $0.partitionB.map(vertex), edges: $0.cutEdges.map { edge($0.base) }, weight: $0.cutWeight)
+                return result.map { cut in
+                    Cut(
+                        left: cut.partitionA.map(vertex),
+                        right: cut.partitionB.map(vertex),
+                        edges: cut.cutEdges.map { edge($0.base) },
+                        members: incidences.filter(cut.isCutEdge).map(incidenceID),
+                        weight: cut.cutWeight
+                    )
                 }
             case ("flow", "dinic"), ("flow", "edmondsKarp"), ("flow", "fordFulkerson"), ("flow", "minCost"):
                 guard let s = input.source, let t = input.target, s != t else { throw ProbeError.invalidInput }

@@ -46,6 +46,8 @@ func checkNetworks(_ g: Input, _ family: String, _ strategy: String, _ output: J
             let bridges = g.graph.bridges
             try require(actual["vertices"]?.sorted() == points, "wrong articulation points", points, actual["vertices"])
             try require(actual["edges"]?.sorted() == bridges, "wrong bridge descriptors", bridges, actual["edges"])
+            let members = bridges.flatMap { [2 * $0, 2 * $0 + 1] }
+            try require(actual["members"]?.sorted() == members, "wrong bridge membership", members, actual["members"])
         case "forest":
             let result = try output.decode(Forest.self)
             try require(result.vertices.sorted() == Array(g.vertices), "forest omits or repeats vertices", Array(g.vertices), result.vertices)
@@ -76,6 +78,8 @@ func checkNetworks(_ g: Input, _ family: String, _ strategy: String, _ output: J
             let ids = crossing(result.left.reduce(0) { $0 | (1 << $1) })
             let optimum = g.graph.minimumCutWeight { Double($0.weight) }
             try require(result.edges.sorted() == ids, "incorrect cut witness", ids, result.edges)
+            let members = ids.flatMap { [2 * $0, 2 * $0 + 1] }
+            try require(result.members.sorted() == members, "wrong cut membership", members, result.members)
             try require(result.weight == optimum && g.cost(ids) == optimum, "incorrect cut weight", optimum, [result.weight, g.cost(ids)])
         case "matching":
             let r = try output.decode(Pairs.self)

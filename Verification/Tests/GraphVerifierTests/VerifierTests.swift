@@ -141,7 +141,7 @@ private func graph(_ count: Int, _ arcs: [(Int, Int, Int)], source: Int? = nil, 
     #expect(violation("flow/minCost", g, json(costlyFlow))?.rule == "nonoptimal flow cost")
     #expect(violation("flow/minCost", g, json(Flow(value: 1, flows: [0, 0, 0, 1], cost: 2, feasible: true))) == nil)
     #expect(violation("forest/prim", g, json(Forest(vertices: [0, 1, 2], edges: [1, 2], weight: 6)))?.rule == "nonminimum forest")
-    #expect(violation("cut/stoerWagner", g, json(Cut(left: [2], right: [0, 1], edges: [2, 3], weight: 3))) == nil)
+    #expect(violation("cut/stoerWagner", g, json(Cut(left: [2], right: [0, 1], edges: [2, 3], members: [4, 5, 6, 7], weight: 3))) == nil)
 }
 
 @Test func reverseCuthillMcKeeRanksSiblingsByDistinctNeighbors() {

@@ -53,3 +53,26 @@ func forestContractsCheckTraversalOfTheSelectedLinks(_ id: String) throws {
     let lookup: [[Int?]] = [[nil, 0, nil, nil], [2, nil, 6, nil], [nil, 7, nil, nil], [nil, nil, nil, nil]]
     try corrupt("lookup", lookup, "wrong forest edge lookup")
 }
+
+@Test(arguments: ["cut/stoerWagner", "articulation/tarjan"])
+func cutAndBridgeContractsCheckTheReverseAndRejectedIncidences(_ id: String) throws {
+    // Drop the isolate. The only bridge and the unique minimum cut both select link 3.
+    var connected = network
+    connected.count -= 1
+    connected.order.removeLast()
+    let scenario = try #require(try ScenarioRegistry(graphScenarios())[id])
+    let input = try JSON(encoding: connected)
+    let worker = try graphWorkers().operation(scenario.workerOperation)
+    let output = try JSONDecoder().decode(JSON.self, from: worker.response(encoded(input)))
+    #expect(try scenario.violation(input, output) == nil)
+    guard case .object(var fields) = output else {
+        Issue.record("Expected a cut or bridge result")
+        return
+    }
+
+    let rule = id == "cut/stoerWagner" ? "wrong cut membership" : "wrong bridge membership"
+    for members in [[6], [6, 7, 8, 9], [2, 3, 6, 7]] {
+        fields["members"] = json(members)
+        #expect(try scenario.violation(input, .object(fields))?.rule == rule)
+    }
+}

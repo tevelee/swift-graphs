@@ -112,9 +112,11 @@ package struct Cut: Codable, Hashable, Sendable {
     package var left: [Int]
     package var right: [Int]
     package var edges: [Int]
+    package var members: [Int]
     package var weight: Double
 
-    package init(left: [Int], right: [Int], edges: [Int], weight: Double) {
+    package init(left: [Int], right: [Int], edges: [Int], members: [Int], weight: Double) {
+        self.members = members
         self.left = left
         self.right = right
         self.edges = edges
