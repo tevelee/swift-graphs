@@ -96,3 +96,46 @@ extension SettledVisitCancellationTests {
         }.value
     }
 }
+
+extension SettledVisitCancellationTests {
+    private struct ComputedVisit: SettledVisit {
+        let read: (String) -> Void
+        var currentVertex: Int {
+            read("vertex")
+            return 0
+        }
+        var origin: Int {
+            read("origin")
+            return 0
+        }
+        var originPredecessors: ((Int) -> Int?)? {
+            read("tree")
+            return nil
+        }
+        var settledPredecessor: Int? {
+            read("edge")
+            return nil
+        }
+        var settledDistance: Int {
+            read("distance")
+            return 0
+        }
+    }
+
+    @Test(arguments: ["vertex", "origin", "tree", "edge", "distance"])
+    func cancellationStopsReadingTheVisit(at field: String) async {
+        await Task {
+            var reads: [String] = []
+            let visit = ComputedVisit { key in
+                reads.append(key)
+                if key == field { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+            let paths = AlgorithmResults<ComputedVisit, Never> { _ in
+                AnyIterator([visit].makeIterator())
+            }.settledPaths()
+            #expect(paths.distance(to: 0) == nil)
+            #expect(!paths.hasReached(0))
+            #expect(reads.last == field)
+        }.value
+    }
+}

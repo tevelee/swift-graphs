@@ -125,10 +125,16 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
         public mutating func next() -> Visit? {
             guard !visits.searchedGraph.hasRunOut, let visit = base?.next(), !visits.searchedGraph.hasRunOut else { return nil }
             let vertex = visit.currentVertex
+            guard !visits.searchedGraph.hasRunOut else { return nil }
             let edge = visit.settledPredecessor
+            guard !visits.searchedGraph.hasRunOut else { return nil }
+            let predecessors = visit.originPredecessors
+            guard !visits.searchedGraph.hasRunOut else { return nil }
+            let origin = visit.origin
+            guard !visits.searchedGraph.hasRunOut else { return nil }
             let result = Visit(
-                originPredecessors: visit.originPredecessors,
-                origin: visit.origin,
+                originPredecessors: predecessors,
+                origin: origin,
                 currentVertex: vertex,
                 settledDistance: visits.distance(visit),
                 settledPredecessor: edge
