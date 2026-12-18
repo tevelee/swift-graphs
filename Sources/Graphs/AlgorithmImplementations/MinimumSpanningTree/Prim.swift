@@ -1,6 +1,4 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
-    import OrderedCollections
-
     /// Prim's algorithm for finding minimum spanning trees.
     ///
     /// This algorithm finds the MST by starting from a vertex and greedily adding
@@ -108,9 +106,11 @@
             @usableFromInline let observation: AlgorithmObservation<Event>?
             @usableFromInline let edgeWeight: CostDefinition<Graph, Weight>
             @usableFromInline let tieBreak: ((Edge, Edge) -> Bool)?
-            @usableFromInline let vertexCount: Int
+            @usableFromInline var vertexCount: Int?
+            @usableFromInline enum State { case queued, selected }
+            @usableFromInline var state: [Vertex: State] = [:]
             @usableFromInline var queue = PriorityQueue<PriorityItem>()
-            @usableFromInline var vertices: OrderedSet<Vertex> = []
+            @usableFromInline var vertices: [Vertex] = []
             @usableFromInline var roots: Graph.Vertices.Iterator?
             @usableFromInline var pending: Vertex?
 
@@ -124,15 +124,23 @@
                 } else {
                     tieBreak = strategy.tieBreak
                 }
-                vertexCount = cancellation.hasRunOut ? 0 : graph.vertexCount
                 guard !cancellation.hasRunOut else { return }
+                // A separate vertexCount query can exhaust a single-pass listing.
+                // Keep the early exit for lists that supply an exact count in O(1).
+                let listing = graph.vertices()
+                guard !cancellation.hasRunOut else { return }
+                vertexCount = (listing as? any RandomAccessCollection)?.count
                 if let start {
-                    guard graph.vertices().contains(start) else { return }
+                    guard listing.contains(start) else { return }
+                    state[start] = .selected
                     vertices.append(start)
                     pending = start
                 } else {
-                    roots = graph.vertices().makeIterator()
-                    vertices.reserveCapacity(vertexCount)
+                    roots = listing.makeIterator()
+                    if let vertexCount {
+                        vertices.reserveCapacity(vertexCount)
+                        state.reserveCapacity(vertexCount)
+                    }
                 }
             }
 
@@ -174,9 +182,12 @@
                         for edge in graph.outgoingEdges(of: vertex) {
                             guard !cancellation.hasRunOut else { return nil }
                             guard let destination = graph.destination(of: edge), !cancellation.hasRunOut else { continue }
-                            if vertices.contains(destination) {
-                                visited(edge)
-                                continue
+                            switch state[destination] {
+                                case .selected:
+                                    visited(edge)
+                                    continue
+                                case .queued: break
+                                case nil: state[destination] = .queued
                             }
                             observation?.receive(.edgeExamined(edge))
                             guard !cancellation.hasRunOut else { return nil }
@@ -185,21 +196,29 @@
                             queue.enqueue(PriorityItem(weight: weight, edge: edge, destination: destination, tieBreak: tieBreak))
                         }
                     }
-                    guard !cancellation.hasRunOut, vertices.count < vertexCount else { return nil }
+                    guard !cancellation.hasRunOut, vertices.count != vertexCount else { return nil }
+                    // On a sequence of unknown length the last accepted vertex can
+                    // leave a heap of obsolete edges, particularly on dense graphs.
+                    if vertexCount == nil && state.count == vertices.count && !queue.isEmpty { queue = PriorityQueue() }
                     if let item = queue.dequeue() {
                         guard !cancellation.hasRunOut else { return nil }
                         observation?.receive(.edgeExamined(item.edge))
                         guard !cancellation.hasRunOut else { return nil }
-                        guard vertices.append(item.destination).inserted else {
+                        guard state.updateValue(.selected, forKey: item.destination) != .selected else {
                             observation?.receive(.edgeSkipped(item.edge, reason: "Destination already in MST"))
                             continue
                         }
+                        vertices.append(item.destination)
                         pending = item.destination
                         observation?.receive(.edgeAdded(item.edge, weight: item.weight))
                         return cancellation.hasRunOut ? nil : (item.edge, item.weight)
                     }
                     guard let root = roots?.next() else { return nil }
-                    if vertices.append(root).inserted { pending = root }
+                    if state[root] == nil {
+                        state[root] = .selected
+                        vertices.append(root)
+                        pending = root
+                    }
                 }
                 return nil
             }
