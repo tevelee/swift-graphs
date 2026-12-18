@@ -94,13 +94,22 @@
 
         @inlinable
         public func shortestPathsFromSource(_ source: Vertex, observation: AlgorithmObservation<Event>? = nil) -> Result {
+            shortestPathsFromSource(source, listing: nil, observation: observation)
+        }
+
+        @inlinable
+        func shortestPathsFromSource(_ source: Vertex, listing: [Vertex]?, observation: AlgorithmObservation<Event>?) -> Result {
             var labels = RelaxationLabels<Vertex, Weight>()
             var predecessors: [Vertex: Edge?] = [:]
 
-            // Initialize distances
-            for vertex in graph.vertices() {
+            let cancellation = GraphCancellation(Graph.self)
+            func initialize(_ vertex: Vertex) {
                 labels.costs[vertex] = .infinite
-                predecessors[vertex] = nil
+            }
+            if let listing {
+                cancellation.forEach(listing, initialize)
+            } else {
+                cancellation.forEach(graph.vertices(), initialize)
             }
             labels.costs[source] = .finite(.zero)
 
@@ -112,7 +121,7 @@
             inQueue.insert(source)
             enqueueCount[source] = 1
 
-            let vertexCount = graph.vertexCount
+            let vertexCount = listing?.count ?? graph.vertexCount
 
             while let vertex = queue.dequeue() {
                 inQueue.remove(vertex)
