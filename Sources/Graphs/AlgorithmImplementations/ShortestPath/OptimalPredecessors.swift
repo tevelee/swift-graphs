@@ -49,6 +49,7 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
     @usableFromInline typealias Vertex = G.VertexDescriptor
     @usableFromInline typealias Edge = G.EdgeDescriptor
     @usableFromInline let graph: G
+    @usableFromInline let cancellation = GraphCancellation(G.self)
     @usableFromInline let source: Vertex
     @usableFromInline let predecessors: [Vertex: [Edge]]
     @usableFromInline var arrivals: [(vertex: Vertex, edge: Edge)] = []
@@ -68,11 +69,11 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
 
     @inlinable
     mutating func next() -> Path<Vertex, Edge>? {
-        while !stack.isEmpty, !graph.hasRunOut {
+        while !stack.isEmpty, !cancellation.hasRunOut {
             let index = stack.count - 1
             let vertex = stack[index].vertex
             if vertex != source, let edge = stack[index].incoming.next() {
-                guard let parent = graph.predecessorSource(of: edge, endingAt: vertex) else { continue }
+                guard let parent = graph.predecessorSource(of: edge, endingAt: vertex, cancellation: cancellation) else { continue }
                 let atSource = parent == source
                 guard atSource || active.insert(parent).inserted else { continue }
                 let incoming = atSource ? [] : predecessors[parent] ?? []

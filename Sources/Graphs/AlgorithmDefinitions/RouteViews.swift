@@ -42,11 +42,12 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
         guard isComplete, case .finite = distances[destination] else { return nil }
         var vertices: Set<Vertex> = [destination]
         var edges = Set<Edge>()
+        let cancellation = GraphCancellation(G.self)
         var pending = [destination]
         while let vertex = pending.popLast() {
-            if graph.hasRunOut { return nil }
+            if cancellation.hasRunOut { return nil }
             for edge in predecessors[vertex] ?? [] {
-                guard let parent = graph.predecessorSource(of: edge, endingAt: vertex) else { return nil }
+                guard let parent = graph.predecessorSource(of: edge, endingAt: vertex, cancellation: cancellation) else { return nil }
                 edges.insert(edge)
                 if vertices.insert(parent).inserted { pending.append(parent) }
             }

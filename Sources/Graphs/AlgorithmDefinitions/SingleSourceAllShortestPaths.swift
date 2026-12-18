@@ -69,9 +69,11 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
 
     /// Enumerates only the requested destination's vertex-simple routes in the original graph.
     /// Parallel edges can give multiple paths with the same vertex sequence.
+    /// Cancelling enumeration through a cancellable graph discards the incomplete set.
     @inlinable public func allPaths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Path<Vertex, Edge>] {
         guard case .finite = distances[destination] else { return [] }
-        return Array(graph.predecessorPaths(from: source, to: destination, predecessors: predecessors))
+        let paths = Array(graph.predecessorPaths(from: source, to: destination, predecessors: predecessors))
+        return graph.hasRunOut ? [] : paths
     }
 
     /// Reconstructs one vertex-simple route at a time without repeating the search.

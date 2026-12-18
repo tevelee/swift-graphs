@@ -10,6 +10,7 @@ struct SavedRouteEndpointTests {
         var targets: [Int?] = [1, 2, 3, 3, 3, 4]
         var destinationReads: [Int] = []
         var rows = 0
+        var onEndpoint: () -> Void = {}
 
         func vertices() -> ClosedRange<Int> { 0 ... 4 }
 
@@ -18,9 +19,13 @@ struct SavedRouteEndpointTests {
             return origins.indices.filter { origins[$0] == vertex && targets[$0] != nil }
         }
 
-        func source(of edge: Int) -> Int? { targets[edge] == nil ? nil : origins[edge] }
+        func source(of edge: Int) -> Int? {
+            onEndpoint()
+            return targets[edge] == nil ? nil : origins[edge]
+        }
 
         func destination(of edge: Int) -> Int? {
+            onEndpoint()
             destinationReads.append(edge)
             return targets[edge]
         }
@@ -102,5 +107,61 @@ struct SavedRouteEndpointTests {
         source.counter.hashes = 0
         #expect(saved.allPaths(to: target, in: graph).count == 128)
         #expect(source.counter.hashes < 16)
+    }
+
+    enum Projection: CaseIterable, Sendable { case single, first, eager, lazy, subgraph }
+
+    @Test(arguments: Projection.allCases, [0, 1, 2, 5, 6])
+    func cancellingAnEndpointStopsReconstruction(_ projection: Projection, after limit: Int) async {
+        await Task {
+            let graph = Network()
+            let single = graph.shortestPaths(from: 0, using: .bfs())
+            let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+            let rows = graph.rows
+            var reads = 0
+            graph.onEndpoint = {
+                reads += 1
+                if reads == limit { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+            let result: Void? = try? graph.withTaskCancellation { view in
+                if limit == 0 { withUnsafeCurrentTask { $0?.cancel() } }
+                switch projection {
+                    case .single: #expect(single.path(to: 4, in: view) == nil)
+                    case .first: #expect(saved.path(to: 4, in: view) == nil)
+                    case .eager: #expect(saved.allPaths(to: 4, in: view).isEmpty)
+                    case .lazy: #expect(saved.paths(to: 4, in: view).makeIterator().next() == nil)
+                    case .subgraph: #expect(saved.predecessorSubgraph(to: 4, in: view) == nil)
+                }
+            }
+            #expect(result == nil)
+            #expect(reads == limit)
+            #expect(single.path(to: 4, in: graph)?.edges == [0, 2, 5])
+            #expect(saved.allPaths(to: 4, in: graph).count == 3)
+            #expect(graph.rows == rows)
+        }.value
+    }
+
+    @Test(arguments: [false, true])
+    func interruptionDuringTheSecondTiePreservesOnlyPreviouslyYieldedPaths(lazy: Bool) async {
+        await Task {
+            let graph = Network()
+            let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+            var reads = 0
+            graph.onEndpoint = {
+                reads += 1
+                if reads == 7 { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+            let result: Void? = try? graph.withTaskCancellation { view in
+                if lazy {
+                    let iterator = saved.paths(to: 4, in: view).makeIterator()
+                    #expect(iterator.next()?.edges == [0, 2, 5])
+                    #expect(iterator.next() == nil)
+                } else {
+                    #expect(saved.allPaths(to: 4, in: view).isEmpty)
+                }
+            }
+            #expect(result == nil)
+            #expect(reads == 7)
+        }.value
     }
 }
