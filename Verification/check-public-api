@@ -87,6 +87,24 @@ _ = cut.rightEdge(of: 1)
     'needsBinary(LazyTree(root: 0) { [$0 + 1] })' \
     '_ = cut.inorder()'
 
+# The same Yen strategy can enumerate all simple paths or return a bounded prefix.
+yenClient='
+import Graphs
+typealias Network = WeightedGraph<Int, UInt>
+let graph = Network { (0, 1, 2) }
+func routes<A: KShortestPathsAlgorithm<Network, UInt> & AllPathsAlgorithm>(_ strategy: A) {
+    _ = graph.kShortestPaths(from: 0, to: 1, k: 2, using: strategy)
+    _ = graph.allPaths(from: 0, to: 1, using: strategy)
+}
+'
+if [[ ${CHECK_CORE_TRAITS:-0} == 1 ]]; then
+    expected_diagnostic='is unavailable: Enable the "Pathfinding" trait' check_client "$yenClient" \
+        '_ = graph.shortestPath(from: 0, to: 1)' \
+        'routes(.yen(weight: .value))'
+else
+    check_client "$yenClient" 'routes(.yen(weight: .value))'
+fi
+
 # Only configured strategies can supply an omitted goal.
 check_client '
 import Graphs
