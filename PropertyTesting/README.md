@@ -261,6 +261,12 @@ Five behaviors need a decision, so the properties follow the library:
 
 ## Mutation survivors
 
+The [file-by-file sample at 072227ba](../Verification/Mutations/Sampling.md) separates
+assertions, crashes and timeouts. Its [case list](../Verification/Mutations/sample.tsv)
+records the first detecting layer and the outcome of replaying new tests.
+
+### Earlier full campaign
+
 Muter made 1,561 mutants of the library on `feature/mutation-testing`. 406 survived the hand-written tests. Run against each of them, this suite kills:
 
 | Suite | Survivors killed |

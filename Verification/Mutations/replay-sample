@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Replay recorded switches in a prepared macOS SwiftPM test bundle."""
+
+import argparse
+import csv
+import os
+from pathlib import Path
+import re
+import subprocess
+
+HERE = Path(__file__).resolve().parent
+LAYERS = {"ordinary": "GraphsTests|GraphsPublicInterfaceTests", "properties": "GraphsPropertyTests"}
+
+
+def xcrun(*args):
+    return Path(subprocess.check_output(["xcrun", *args], text=True).strip())
+
+
+def outcome(status, log):
+    text = log.read_text(errors="replace")
+    issue = re.search(r"Test (.+?) recorded an issue", text)
+    passed = re.search(r"Test run with ([1-9]\d*) tests? .*passed", text)
+    if status == 0 and passed and not issue:
+        return "survived", passed[1]
+    if status == 1 and issue:
+        return "detected", issue[1]
+    if status < 0 and "Test run started" in text:
+        return "crash", str(status)
+    raise SystemExit(f"Unrecognized test result in {log}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("package", type=Path, help="instrumented _mutated package")
+    parser.add_argument("logs", type=Path, help="new directory for test logs")
+    parser.add_argument("switches", nargs="*", help="default to all rows in sample.tsv")
+    args = parser.parse_args()
+    with (HERE / "sample.tsv").open() as report:
+        rows = list(csv.DictReader(report, delimiter="\t"))
+    keys = [row["switch"] for row in rows]
+    if set(args.switches) - set(keys):
+        parser.error("Use exact switch names from sample.tsv")
+    package = args.package.resolve()
+    for row in rows:
+        source = (package / "Sources/Graphs" / row["source"]).read_text()
+        if f'environment["{row["switch"]}"]' not in source:
+            parser.error(f'Missing switch in {row["source"]}. Run prepare-sample first.')
+    bundle = package / ".build/debug/GraphsPackageTests.xctest/Contents/MacOS/GraphsPackageTests"
+    helper = xcrun("-f", "swift").parent.parent / "libexec/swift/pm/swiftpm-testing-helper"
+    platform = xcrun("--show-sdk-platform-path") / "Developer"
+    env = dict(os.environ, DYLD_FRAMEWORK_PATH=str(platform / "Library/Frameworks"),
+               DYLD_LIBRARY_PATH=str(platform / "usr/lib"),
+               SWIFT_DETERMINISTIC_HASHING="1", PROPERTY_ITERATIONS="100")
+    for name in list(env):
+        if re.search(r"_\d+_\d+_\d+$", name):
+            del env[name]
+    args.logs.mkdir(parents=True)
+
+    def test(key, layer):
+        log = args.logs / f"{layer}-{key}.txt"
+        command = [helper, "--test-bundle-path", bundle, bundle,
+                   "--testing-library", "swift-testing", "--filter", LAYERS[layer]]
+        with log.open("w") as output:
+            try:
+                result = subprocess.run(command, cwd=package, stdout=output, stderr=subprocess.STDOUT,
+                                        timeout=120, env=env if key == "control" else {**env, key: "1"})
+            except subprocess.TimeoutExpired:
+                return "timeout", "-"
+        return outcome(result.returncode, log)
+
+    for layer, count in [("ordinary", "2012"), ("properties", "130")]:
+        if test("control", layer) != ("survived", count):
+            raise SystemExit(f"Failed {layer} control. Check {args.logs}")
+    print("switch\tordinary\tproperties\tevidence", flush=True)
+    for key in args.switches or keys:
+        ordinary, evidence = test(key, "ordinary")
+        properties = "-"
+        if ordinary == "survived":
+            properties, evidence = test(key, "properties")
+        print(key, ordinary, properties, evidence, sep="\t", flush=True)
+
+
+if __name__ == "__main__":
+    main()
