@@ -252,10 +252,24 @@ struct ExhaustiveRepresentationChecks {
         @Test func cliquesAreExactlyTheMaximalOnes() {
             everyGraph(SmallGraphs.simple + SmallGraphs.multi, "Bron–Kerbosch") { spec in
                 let built = Built(spec)
-                let cliques = built.graph.undirected().findCliques().cliques.map { Set($0.map(built.id)) }
+                let weak = spec.maximalCliques
+                var mutual = spec
+                mutual.arcs.removeAll { edge in
+                    !spec.arcs.contains { $0.source == edge.target && $0.target == edge.source }
+                }
+                let reciprocal = built.graph.maximalCliques(using: .bronKerbosch().requiringReciprocalEdges())
+                func matches(_ answers: some Sequence<[Built.Vertex]>, _ expected: Set<Set<Int>>) -> Bool {
+                    var remaining = expected
+                    for clique in answers {
+                        let members = Set(clique.map(built.id))
+                        guard members.count == clique.count, remaining.remove(members) != nil else { return false }
+                    }
+                    return remaining.isEmpty
+                }
                 return violated([
-                    "no repeats": cliques.count == Set(cliques).count,
-                    "maximal cliques": Set(cliques) == spec.maximalCliques,
+                    "undirected view": matches(built.graph.undirected().findCliques().cliques, weak),
+                    "either direction": matches(built.graph.findCliques().cliques, weak),
+                    "both directions": matches(reciprocal, mutual.maximalCliques),
                 ])
             }
         }
