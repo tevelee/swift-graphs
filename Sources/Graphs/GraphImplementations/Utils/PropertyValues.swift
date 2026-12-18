@@ -15,11 +15,7 @@ public struct VertexPropertyValues: VertexProperties {
         public subscript<P: VertexProperty>(property: P.Type) -> P.Value {
             set { storage[property] = newValue }
             _read { yield storage[property] }
-            _modify {
-                var value: P.Value = storage[property]
-                defer { storage[property] = value }
-                yield &value
-            }
+            _modify { yield &storage[property] }
         }
     #else
         public subscript<P: VertexProperty>(property: P.Type) -> P.Value {
@@ -55,11 +51,7 @@ public struct EdgePropertyValues: EdgeProperties {
         public subscript<P: EdgeProperty>(property: P.Type) -> P.Value {
             set { storage[property] = newValue }
             _read { yield storage[property] }
-            _modify {
-                var value: P.Value = storage[property]
-                defer { storage[property] = value }
-                yield &value
-            }
+            _modify { yield &storage[property] }
         }
     #else
         public subscript<P: EdgeProperty>(property: P.Type) -> P.Value {
@@ -93,7 +85,9 @@ public struct EdgePropertyValues: EdgeProperties {
             }
             _modify {
                 let key = ObjectIdentifier(property)
-                var value = storedValue(for: property) ?? P.defaultValue
+                // Move the payload out of the heterogeneous store so a collection
+                // can reuse its buffer. Restore it even when the mutation throws.
+                var value = storage.removeValue(forKey: key).flatMap { $0 as? P.Value } ?? P.defaultValue
                 defer { storage[key] = value }
                 yield &value
             }
