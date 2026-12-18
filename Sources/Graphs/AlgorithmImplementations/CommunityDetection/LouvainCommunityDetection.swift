@@ -90,10 +90,14 @@
         public func detectCommunities(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CommunityDetectionResult<Vertex> {
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return .init(communities: []) }
             let vertices = Array(graph.vertices())
             let index = VertexOrdering(orderedVertices: vertices).vertexPositions
             let visits: [Int]
+            guard !cancellation.hasRunOut else { return .init(communities: []) }
             let prepared = order?(graph, vertices)
+            guard !cancellation.hasRunOut else { return .init(communities: []) }
             if let order = prepared?.visits {
                 let indices = order.compactMap { index[$0] }
                 visits = indices.count == vertices.count && Set(indices).count == vertices.count ? indices : Array(vertices.indices)
@@ -104,7 +108,6 @@
             var incoming = outgoing
             var largest = 0.0
             func collect<Rows: IncidenceGraph<Vertex, Edge>>(_ rows: Rows) {
-                let cancellation = GraphCancellation(Graph.self)
                 for (v, vertex) in vertices.enumerated() {
                     guard !cancellation.hasRunOut else { return }
                     rows.forEachDestination(from: vertex, cancellation: cancellation) { edge, end in
@@ -118,10 +121,13 @@
             }
             if let rows = prepared?.rows { collect(rows) } else { collect(graph) }
 
+            guard !cancellation.hasRunOut else { return .init(communities: []) }
+
             // One scale for all incidences preserves modularity and prevents overflow.
             var outStrength = Array(repeating: 0.0, count: vertices.count)
             var inStrength = outStrength
             for v in vertices.indices {
+                guard !cancellation.hasRunOut else { return .init(communities: []) }
                 for i in outgoing[v].indices {
                     let (w, raw) = outgoing[v][i]
                     let value = raw / largest
@@ -131,25 +137,41 @@
                     inStrength[w] += value
                 }
             }
-            let m = outStrength.reduce(0, +)
+            return optimize(vertices: vertices, visits: visits, outgoing: (outgoing, outStrength), incoming: (incoming, inStrength), observation: observation)
+        }
+
+        // All graph and strength reads are complete. Poll cancellation during the
+        // buffered passes as well, including between events on the last iteration.
+        @inlinable
+        func optimize(
+            vertices: [Vertex],
+            visits: [Int],
+            outgoing: (rows: [[(Int, Double)]], strength: [Double]),
+            incoming: (rows: [[(Int, Double)]], strength: [Double]),
+            observation: AlgorithmObservation<Event>?
+        ) -> CommunityDetectionResult<Vertex> {
+            let cancellation = GraphCancellation(Graph.self)
+            let m = outgoing.strength.reduce(0, +)
             var membership = Array(vertices.indices)
-            var outVolume = outStrength
-            var inVolume = inStrength
+            var outVolume = outgoing.strength
+            var inVolume = incoming.strength
             var phase = 0
             var modularity = 0.0
             var improved: Bool
 
             repeat {
+                guard !cancellation.hasRunOut else { return .init(communities: []) }
                 observation?.receive(.phaseStarted(phase))
                 improved = false
                 for v in visits {
+                    guard !cancellation.hasRunOut else { return .init(communities: []) }
                     let home = membership[v]
-                    let outDegree = outStrength[v]
-                    let inDegree = inStrength[v]
+                    let outDegree = outgoing.strength[v]
+                    let inDegree = incoming.strength[v]
                     // Self-loops are internal both before and after a move.
                     var links: [Int: Double] = [:]
-                    for (w, value) in outgoing[v] where w != v { links[membership[w], default: 0] += value }
-                    for (w, value) in incoming[v] where w != v { links[membership[w], default: 0] += value }
+                    for (w, value) in outgoing.rows[v] where w != v { links[membership[w], default: 0] += value }
+                    for (w, value) in incoming.rows[v] where w != v { links[membership[w], default: 0] += value }
                     outVolume[home] -= outDegree
                     inVolume[home] -= inDegree
 
@@ -170,6 +192,7 @@
                     outVolume[best] += outDegree
                     inVolume[best] += inDegree
                     if best != home {
+                        guard !cancellation.hasRunOut else { return .init(communities: []) }
                         membership[v] = best
                         improved = true
                         observation?.receive(.vertexMoved(vertex: vertices[v], community: best))
@@ -181,7 +204,8 @@
                     var internalArcs = 0.0
                     var expectedNumerator = 0.0
                     for v in vertices.indices {
-                        for (w, value) in outgoing[v] where membership[w] == membership[v] { internalArcs += value }
+                        guard !cancellation.hasRunOut else { return .init(communities: []) }
+                        for (w, value) in outgoing.rows[v] where membership[w] == membership[v] { internalArcs += value }
                         expectedNumerator += outVolume[v] * inVolume[v]
                     }
                     // Normalize the expected fraction before scaling it by the resolution.
@@ -189,10 +213,13 @@
                 }
                 // Tiny weighted gains can disappear on rounding. Stop if a full pass stalls.
                 if strength != nil && phase > 0 && modularity <= previous { improved = false }
+                guard !cancellation.hasRunOut else { return .init(communities: []) }
                 observation?.receive(.iterationCompleted(phase: phase, modularity: modularity))
+                guard !cancellation.hasRunOut else { return .init(communities: []) }
                 if improved { observation?.receive(.modularityImproved(modularity)) }
                 phase += 1
-            } while improved && !graph.hasRunOut
+            } while improved
+            guard !cancellation.hasRunOut else { return .init(communities: []) }
 
             // Dictionary order follows storage addresses, so communities are listed by their first vertex instead.
             let groups = Dictionary(grouping: vertices.indices) { membership[$0] }.values.sorted { $0[0] < $1[0] }
