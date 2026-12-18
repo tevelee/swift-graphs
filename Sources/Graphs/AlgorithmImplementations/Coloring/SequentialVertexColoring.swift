@@ -5,7 +5,11 @@
     /// adjacent vertices share the same color. The efficiency and effectiveness of this method
     /// is heavily influenced by the chosen vertex ordering.
     ///
-    /// - Complexity: O(V + E) expected time after ordering, assuming constant-time access to adjacency lists.
+    /// Built-in orderings share incidence rows with the coloring pass. A custom ordering
+    /// receives the original graph and must leave the rows available for coloring.
+    ///
+    /// - Complexity: O(V + E) expected time after ordering. Holding rows for reuse
+    ///   can require O(V + E) space when the graph does not store them directly.
     public struct SequentialVertexColoringAlgorithm<
         Graph: IncidenceGraph & VertexListGraph & BidirectionalGraph,
         Color: IntegerBasedColor
@@ -105,8 +109,31 @@
             guard !graph.hasRunOut else { return ColoringSummary(colorCount: 0, isProper: false) }
             observation?.receive(.orderingSelected)
             guard !graph.hasRunOut else { return ColoringSummary(colorCount: 0, isProper: false) }
-            return graph.greedyColor(
-                in: graph.orderedVertices(using: orderingAlgorithm),
+
+            // Open the strategy separately so this also works on older runtimes
+            // that cannot cast directly to a constrained protocol existential.
+            func prepare<Order: IncidenceOrdering>(_ order: Order) -> ((MemoizedGraph<Graph>) -> [Graph.VertexDescriptor])? {
+                order.orderForColoring(in:) as? (MemoizedGraph<Graph>) -> [Graph.VertexDescriptor]
+            }
+            if !(Graph.self is any StoredIncidences.Type),
+                let ordering = orderingAlgorithm as? any IncidenceOrdering, ordering.readsIncidences,
+                let order = prepare(ordering)
+            {
+                let rows = graph.memoized()
+                return assign(in: rows, order: order(rows), storingIn: &colors, observation: observation)
+            }
+            return assign(in: graph, order: graph.orderedVertices(using: orderingAlgorithm), storingIn: &colors, observation: observation)
+        }
+
+        @inlinable
+        func assign<Rows: BidirectionalGraph & VertexListGraph>(
+            in graph: Rows,
+            order: [Graph.VertexDescriptor],
+            storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
+            observation: AlgorithmObservation<Event>?
+        ) -> ColoringSummary where Rows.VertexDescriptor == Graph.VertexDescriptor, Rows.EdgeDescriptor == Graph.EdgeDescriptor {
+            graph.greedyColor(
+                in: order,
                 storingIn: &colors,
                 neighbors: { vertex in
                     observation?.receive(.vertexExamined(vertex))

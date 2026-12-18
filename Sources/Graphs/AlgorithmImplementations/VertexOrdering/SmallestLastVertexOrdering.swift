@@ -60,9 +60,14 @@
         ///   - observation: An optional algorithm observation.
         /// - Returns: An array of vertex descriptors in the computed order
         @inlinable
-        public func orderVertices(
-            in graph: Graph,
-            observation: AlgorithmObservation<Event>? = nil
+        public func orderVertices(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Graph.VertexDescriptor] {
+            orderRows(in: graph, observation: observation)
+        }
+
+        @inlinable
+        func orderRows<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor> & BidirectionalGraph & VertexListGraph>(
+            in graph: Rows,
+            observation: AlgorithmObservation<Event>?
         ) -> [Graph.VertexDescriptor] {
             let vertices = OrderedSet(graph.vertices())
             var degrees = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
