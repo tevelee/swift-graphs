@@ -65,8 +65,13 @@ public struct TopologicalSortResult<Vertex: Hashable> {
     /// The topologically sorted vertices.
     public let sortedVertices: [Vertex]
 
-    // Kahn's FIFO queue already groups ready vertices. Keep only the boundaries.
-    @usableFromInline var generationEnds: [Int]?
+    // Keep the original vertex order for ties. A priority queue can interleave
+    // generations, so only FIFO can use boundaries in the sorted order.
+    @usableFromInline enum GenerationPlan {
+        case fifo(vertices: [Vertex], ends: [Int])
+        case prioritized(vertices: [Vertex], levels: [Int])
+    }
+    @usableFromInline var generationPlan: GenerationPlan?
 
     /// Whether the graph contains a cycle (making topological sort impossible).
     public let hasCycle: Bool
@@ -93,6 +98,7 @@ public struct TopologicalSortResult<Vertex: Hashable> {
     }
 }
 
+extension TopologicalSortResult.GenerationPlan: Sendable where Vertex: Sendable {}
 extension TopologicalSortResult: Sendable where Vertex: Sendable {}
 
 extension TopologicalSortResult: Equatable where Vertex: Equatable {
