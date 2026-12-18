@@ -61,24 +61,34 @@ extension OrderedIncidences: BinaryIncidenceGraph where Base: BinaryIncidenceGra
 extension FilteredGraphView: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
     /// Filters the two positions independently, preserving gaps in the row.
     public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
-        guard includeVertex(vertex) else { return (nil, nil) }
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut, includeVertex(vertex), !cancellation.hasRunOut else { return (nil, nil) }
         let pair = base.binaryEdges(of: vertex)
-        return (visibleChild(pair.left), visibleChild(pair.right))
+        let left = visibleChild(pair.left, cancellation: cancellation)
+        let right = visibleChild(pair.right, cancellation: cancellation)
+        return cancellation.hasRunOut ? (nil, nil) : (left, right)
     }
 
     /// The left edge if both endpoints and the edge are visible.
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
-        includeVertex(vertex) ? visibleChild(base.leftEdge(of: vertex)) : nil
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut, includeVertex(vertex), !cancellation.hasRunOut else { return nil }
+        return visibleChild(base.leftEdge(of: vertex), cancellation: cancellation)
     }
 
     /// The right edge stays on the right when the left edge is hidden.
     public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? {
-        includeVertex(vertex) ? visibleChild(base.rightEdge(of: vertex)) : nil
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut, includeVertex(vertex), !cancellation.hasRunOut else { return nil }
+        return visibleChild(base.rightEdge(of: vertex), cancellation: cancellation)
     }
 
     // As in outgoingEdges(of:), the parent has already passed the vertex predicate.
-    private func visibleChild(_ edge: EdgeDescriptor?) -> EdgeDescriptor? {
-        guard let edge, includeEdge(edge), let child = base.destination(of: edge), includeVertex(child) else { return nil }
+    private func visibleChild(_ edge: EdgeDescriptor?, cancellation: GraphCancellation) -> EdgeDescriptor? {
+        guard let edge, !cancellation.hasRunOut, includeEdge(edge),
+            !cancellation.hasRunOut, let child = base.destination(of: edge),
+            !cancellation.hasRunOut, includeVertex(child), !cancellation.hasRunOut
+        else { return nil }
         return edge
     }
 }

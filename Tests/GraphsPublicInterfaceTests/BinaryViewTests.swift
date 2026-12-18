@@ -71,6 +71,37 @@ struct BinaryViewTests {
         #expect(expanded == [1, 3, 6, 7])
     }
 
+    enum Position: CaseIterable, Sendable { case pair, left, right }
+
+    @Test(arguments: Position.allCases)
+    func filteredPositionsStopAtEachPredicate(_ position: Position) async {
+        let expected = position == .pair ? [0, 1, 1, 2, 2] : (position == .left ? [0, 1, 1] : [0, 2, 2])
+        for stop in 1 ... expected.count {
+            await Task {
+                var reads: [Int] = []
+                func include(_ vertex: Int) -> Bool {
+                    reads.append(vertex)
+                    if reads.count == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                    return true
+                }
+                let tree = LazyBinaryTree(root: 0) { $0 == 0 ? (1, 2) : (nil, nil) }
+                let completed = try? tree.withTaskCancellation { view in
+                    let filtered = view.filtered(includeVertex: include, includeEdge: { include($0.destination) })
+                    switch position {
+                        case .pair:
+                            let pair = filtered.binaryEdges(of: 0)
+                            #expect(pair.left == nil && pair.right == nil)
+                        case .left: #expect(filtered.leftEdge(of: 0) == nil)
+                        case .right: #expect(filtered.rightEdge(of: 0) == nil)
+                    }
+                    return true
+                }
+                #expect(completed == nil)
+                #expect(reads == Array(expected.prefix(stop)))
+            }.value
+        }
+    }
+
     @Test func cancellationStopsBinaryPositionReads() async {
         let expanded = await Task {
             var expanded: [Int] = []
