@@ -83,6 +83,7 @@
             repairing: Bool
         ) -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event> {
             AlgorithmResults { observation in
+                let cancellation = GraphCancellation(G.self)
                 var closed = Set<G.VertexDescriptor>()
                 var inconsistent = Set<Int>()
                 var factor = inflation
@@ -94,6 +95,7 @@
                 var complete = false
 
                 func offer(_ vertex: G.VertexDescriptor, _ cost: Distance, _ arrival: (Int, G.EdgeDescriptor)?) {
+                    guard !cancellation.hasRunOut else { return }
                     if let earlier = best[vertex] {
                         guard cost < labels[earlier].cost else { return }
                         pending.remove(earlier)
@@ -101,6 +103,7 @@
                     }
                     let index = labels.count
                     let estimate = heuristic.estimatedCost(vertex, graph)
+                    guard !cancellation.hasRunOut else { return }
                     precondition(estimate >= .zero && (vertex != destination || estimate == .zero))
                     let label = Label(vertex: vertex, cost: cost, estimate: estimate, arrival: arrival)
                     // Keep immutable ancestry even if a predecessor reopens before this route is read.
@@ -127,9 +130,9 @@
 
                 offer(source, .zero, nil)
                 return AnyIterator {
-                    if complete { return nil }
+                    if complete || cancellation.hasRunOut { return nil }
                     if last != nil { refine() }
-                    while !graph.hasRunOut {
+                    while !cancellation.hasRunOut {
                         guard let (index, _) = queue.pop() else {
                             guard !inconsistent.isEmpty else { return nil }
                             refine()
@@ -156,8 +159,10 @@
                         }
                         if repairing && factor > 1 { closed.insert(label.vertex) }
                         observation?.receive(.vertexExamined(label.vertex))
+                        guard !cancellation.hasRunOut else { return nil }
                         for edge in graph.outgoingEdges(of: label.vertex) {
-                            guard let next = graph.destination(of: edge),
+                            guard !cancellation.hasRunOut else { return nil }
+                            guard let next = graph.destination(of: edge), !cancellation.hasRunOut,
                                 case .finite(let cost) = Cost.finite(label.cost).addingNonnegative(weight.costToExplore(edge, graph).distance)
                             else { continue }
                             offer(next, cost, (index, edge))
