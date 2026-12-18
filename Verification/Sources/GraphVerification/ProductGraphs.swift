@@ -18,12 +18,13 @@ extension GraphProduct {
             check: { try check($0, $1.decode(ProductObservation.self)) },
             reduce: shrinking { $0.smaller },
             metrics: { ["left vertices": $0.left.count, "right vertices": $0.right.count] },
-            present: { factors, _, _ in
+            present: { factors, _, root in
                 Presentation(
                     summary: "Left adjacency list `\(factors.left)`. Right adjacency list `\(factors.right)`.",
                     details: [
                         "Right factor access: \(factors.rightAccess.rawValue). Product vertex IDs follow (left vertex, right vertex) pairs in row-major order."
-                    ]
+                    ],
+                    probe: probeCase("ProductGraphs", self.rawValue, root: root)
                 )
             }
         )
@@ -92,7 +93,7 @@ extension ProductFactors {
         for (name, rows) in [("left", left), ("right", right)] {
             if rows.isEmpty { labels.insert("empty " + name + " factor") }
             if rows.count == 1 { labels.insert("singleton " + name + " factor") }
-            if rows.contains(where: { $0.isEmpty }) { labels.insert(name + " sink") }
+            if rows.contains(where: \.isEmpty) { labels.insert(name + " sink") }
             if rows.enumerated().contains(where: { $0.element.contains($0.offset) }) { labels.insert(name + " loop") }
             if rows.contains(where: { Set($0).count < $0.count }) { labels.insert(name + " parallel edges") }
         }

@@ -170,7 +170,8 @@ extension EditBackend {
                     query: issue.witness["step"].map { "After step \($0.text)" },
                     details: details,
                     comparisons: EditBackend.allCases.filter { $0 != self }.map { ($0.id, edits) },
-                    inspect: inspect
+                    inspect: inspect,
+                    probe: probeCase("EditTrace", self.rawValue, root: root)
                 )
             }
         )

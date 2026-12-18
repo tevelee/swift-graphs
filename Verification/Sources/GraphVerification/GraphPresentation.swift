@@ -58,6 +58,14 @@ func locate(_ path: String, _ anchor: String, _ note: String, root: URL) -> Loca
     return Location(file: path, line: line + 1, note: note)
 }
 
+private func probeCall(_ file: String, _ anchor: String, root: URL) -> Location? {
+    locate("Verification/Sources/GraphProbe/\(file).swift", anchor, "Swift probe call", root: root)
+}
+
+func probeCase(_ file: String, _ name: String, root: URL) -> Location? {
+    probeCall(file, "case .\(name):", root: root)
+}
+
 private func implementation(_ operation: GraphOperation, _ issue: Issue, root: URL) -> Location? {
     if issue.rule == "saved path accepted a different source" {
         return locate(
@@ -130,7 +138,7 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
         comparisonInput.target = pair[1]
     }
     func call(_ file: String, _ anchor: String) -> Location? {
-        locate("Verification/Sources/GraphProbe/\(file).swift", anchor, "Swift probe call", root: root)
+        probeCall(file, anchor, root: root)
     }
 
     let probe: Location?
@@ -138,7 +146,7 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
     switch operation.lane {
         case .paths: probe = call("Paths", dispatch)
         case .analysis: probe = call("Analysis", dispatch)
-        case .relations: probe = call("PathRelations", "case .\(operation.strategy):")
+        case .relations: probe = probeCase("PathRelations", operation.strategy, root: root)
         case .search:
             switch op {
                 case "distance/multiSourceHops": probe = call("Search", "unweightedDistances(fromAnyOf:")
