@@ -50,9 +50,7 @@
         /// Orienting every edge from lower to higher rank produces a DAG; any topological order must respect each arc.
         @Test func topologicalOrderRespectsEveryArcOfADAG() async {
             await propertyCheck(count: iterations, input: GraphGen.graph(loops: false), GraphGen.keys) { spec, keys in
-                let rank = permutation(keys, count: spec.vertexCount)
-                var dag = spec
-                dag.arcs = spec.arcs.map { rank[$0.source] < rank[$0.target] ? $0 : Arc(source: $0.target, target: $0.source, weight: $0.weight) }
+                let dag = spec.orientedByRank(keys)
                 let built = Built(dag)
                 for (name, result) in [("Kahn", built.graph.topologicalSort(using: .kahn())), ("DFS", built.graph.topologicalSort(using: .dfs()))] {
                     let order = result.sortedVertices.map(built.id)
@@ -61,6 +59,50 @@
                     let position = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
                     let backward = dag.arcs.filter { (position[$0.source] ?? 0) >= (position[$0.target] ?? 0) }
                     #expect(backward.isEmpty, "\(name) order puts these arcs backward: \(backward)")
+                }
+            }
+        }
+
+        /// Enumerate edge IDs in the input, without using the graph's order or a distance algorithm.
+        @Test func dagPropagationMatchesEveryRoute() async {
+            let inputs = GraphGen.graph(weights: -5 ... 5, loops: false)
+            await propertyCheck(count: iterations, input: inputs, GraphGen.keys) { input, keys in
+                let spec = input.orientedByRank(keys)
+                let built = Built(spec)
+                guard let dag = built.graph.acyclicView() else {
+                    Issue.record("Rejected a graph oriented by rank: \(spec)")
+                    return
+                }
+                let weight = dag.costFromBase(built.weight)
+                for s in spec.vertices {
+                    let source = built.vertices[s]
+                    var expected: [Built.Vertex: [[Int]]] = [:]
+                    for t in spec.vertices {
+                        // Only the empty path returns to its source in a DAG.
+                        let routes = s == t ? [[]] : spec.looplessRoutes(from: s, to: t)
+                        expected[built.vertices[t]] = routes.sorted { $0.lexicographicallyPrecedes($1) }
+                    }
+                    func extend(_ paths: [[Int]], _ edge: Built.Edge) -> [[Int]] {
+                        paths.map { $0 + [built.id(edge)] }
+                    }
+                    let paths = dag.propagated(initial: { $0 == source ? [[]] : [] }, along: extend, combining: +)
+                    var stored = DictionaryPropertyMap<Built.Vertex, [[Int]]>(defaultValue: [])
+                    stored[source] = [[]]
+                    let complete = dag.propagate(storingIn: &stored, along: extend, combining: +)
+                    #expect(complete)
+                    #expect(paths?.count == spec.vertexCount)
+                    for (target, routes) in expected {
+                        let returned = paths?[target]?.sorted { $0.lexicographicallyPrecedes($1) }
+                        let written = stored[target].sorted { $0.lexicographicallyPrecedes($1) }
+                        #expect(returned == routes, "returned paths from \(s) to \(built.id(target))")
+                        #expect(written == routes, "stored paths from \(s) to \(built.id(target))")
+                    }
+                    let costs = expected.mapValues { routes in
+                        routes.map { route in route.reduce(0.0) { $0 + Double(spec.arcs[$1].weight) } }
+                    }
+                    #expect(dag.pathCounts(from: source) == expected.mapValues(\.count))
+                    #expect(dag.shortestDistances(from: source, weight: weight) == costs.compactMapValues { $0.min() })
+                    #expect(dag.longestDistances(from: source, weight: weight) == costs.compactMapValues { $0.max() })
                 }
             }
         }
@@ -124,6 +166,15 @@
                 )
                 #expect(actual == expected)
             }
+        }
+    }
+
+    extension GraphSpec {
+        fileprivate func orientedByRank(_ keys: [Int]) -> GraphSpec {
+            let rank = permutation(keys, count: vertexCount)
+            var dag = self
+            dag.arcs = arcs.map { rank[$0.source] < rank[$0.target] ? $0 : Arc(source: $0.target, target: $0.source, weight: $0.weight) }
+            return dag
         }
     }
 #endif
