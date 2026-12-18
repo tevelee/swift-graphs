@@ -49,6 +49,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         quotient(by: partition, over: vertices(), outgoing: outgoingEdges, initialEdgeValue: initialEdgeValue, accumulate: accumulate)
     }
 
+    @usableFromInline
     func quotient<Value>(
         by partition: VertexPartition<VertexDescriptor>,
         over vertices: @autoclosure () -> some Sequence<VertexDescriptor>,

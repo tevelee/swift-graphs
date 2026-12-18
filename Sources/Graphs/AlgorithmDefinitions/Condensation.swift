@@ -13,7 +13,7 @@
         /// ```
         ///
         /// Tarjan and Kosaraju read the vertex list and each outgoing row once. They retain
-        /// the original incidences so parallel edges stay in vertex-list and row order.
+        /// crossing edges in vertex-list and row order, including parallel edges.
         /// Kosaraju also reads incoming rows. A custom algorithm receives this graph directly,
         /// so its vertex list and outgoing rows must remain available for the grouping pass.
         ///
@@ -34,7 +34,7 @@
         /// - Complexity: O(V + E).
         @inlinable
         public func condensation() -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> {
-            condensation(using: .tarjan())
+            Tarjan(on: self).condensation(observation: nil)
         }
     }
 

@@ -145,9 +145,17 @@
 
             @inlinable
             mutating func next() -> [Vertex]? {
+                next(onRoot: { _ in }, onCandidate: { _, _ in })
+            }
+
+            // Only DFS tree edges and edges into an assigned component can
+            // cross the partition. All other targets are still on the SCC stack.
+            @inlinable
+            mutating func next(onRoot: (Vertex) -> Void, onCandidate: (Vertex, Edge) -> Void) -> [Vertex]? {
                 while !cancellation.hasRunOut {
                     if frames.isEmpty {
                         guard let root = roots.next() else { return nil }
+                        onRoot(root)
                         if visits[root] != nil { continue }
                         discover(root)
                     }
@@ -156,6 +164,7 @@
                         observation?.receive(.edgeExamined(edge))
                         guard let destination = graph.destination(of: edge) else { continue }
                         guard let visit = visits[destination] else {
+                            onCandidate(frames[current].vertex, edge)
                             discover(destination)
                             continue
                         }
@@ -169,6 +178,7 @@
                                 observation?.receive(.crossEdgeEncountered(edge))
                                 destinationIndex = index
                             case .assigned:
+                                onCandidate(frames[current].vertex, edge)
                                 observation?.receive(.crossEdgeEncountered(edge))
                                 continue
                         }

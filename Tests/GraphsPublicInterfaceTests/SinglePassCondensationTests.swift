@@ -13,6 +13,7 @@
 
             let vertexCount = 5
             var listings = 0
+            var destinations: [Int] = []
             var opened: [Int] = []
             var reversedRows: [Int] = []
 
@@ -34,7 +35,10 @@
             }
 
             func source(of edge: Int) -> Int? { links[edge].0 }
-            func destination(of edge: Int) -> Int? { links[edge].1 }
+            func destination(of edge: Int) -> Int? {
+                destinations.append(edge)
+                return links[edge].1
+            }
             func outDegree(of v: Int) -> Int { links.filter { $0.0 == v }.count }
             func inDegree(of v: Int) -> Int { links.filter { $0.1 == v }.count }
         }
@@ -91,6 +95,14 @@
             let graph = Input()
             let groups = [[4], [3], [0, 1, 2]]
             try check(graph, graph.condensation(using: FixedGroups()), groups: groups, reversed: false)
+        }
+
+        @Test func tarjanSkipsRegroupingWhenEveryEdgeIsInternal() {
+            let graph = Input([(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (3, 1), (4, 4)])
+            let result = graph.condensation()
+            #expect(result.vertexCount == 1)
+            #expect(result.edgeCount == 0)
+            #expect(graph.destinations.sorted() == Array(graph.links.indices))
         }
 
         @Test func defaultKeepsCrossingsInIncidenceOrder() throws {
