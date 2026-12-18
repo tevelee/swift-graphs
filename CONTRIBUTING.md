@@ -30,6 +30,23 @@ CI treats Swift compiler warnings as errors and requires all [code style checks]
 
 > **Why two commands?** swift-graphs uses Swift Package Manager traits (in `Package@swift-6.2.swift`) to let users opt out of algorithm families they don't need. The default build compiles only the most common ones; `--enable-all-traits` compiles every algorithm family. CI checks both.
 
+### Swift 6.2 debug builds
+
+On macOS, the Swift 6.2 release toolchain from swift.org can abort while
+emitting debug information for an observed strategy. Check for both
+`Failed to reconstruct type` and the compiler's suggestion to pass
+`-disable-round-trip-debug-types`. If both appear, retry locally with
+the same traits and test selection, adding the flag through SwiftPM.
+
+```bash
+GRAPHS_PROPERTY_TESTS=1 swift test --enable-all-traits -Xswiftc -warnings-as-errors \
+  -Xswiftc -Xfrontend -Xswiftc -disable-round-trip-debug-types
+```
+
+This disables the compiler's debug type reconstruction assertion for that
+build. Debug symbols, test assertions and warnings as errors stay enabled.
+Keep the standard commands above for other toolchains and CI.
+
 ---
 
 ## Development workflow
