@@ -5,6 +5,17 @@
     struct OrderedCommunityTests {
         typealias Input = SinglePassColoringTests.Input
 
+        @Test func orderingPreservesOppositeMemoizedRows() {
+            let input = Input([(0, 1), (0, 1), (1, 1)])
+            let graph = input.undirected().memoized()
+            _ = graph.orderVertices(using: .largestDegreeFirst())
+            let incoming = graph.incomingEdges(of: 1)
+            #expect(incoming.map(\.base) == [2, 0, 1, 2])
+            #expect(incoming.map(\.flipped) == [true, false, false, false])
+            #expect(input.rows.sorted() == [0, 1, 2, 3])
+            #expect(input.incomingRows.sorted() == [0, 1, 2, 3])
+        }
+
         @Test(arguments: [false, true])
         func orderingAndWeightedMovesShareTheOriginalGraph(repeatListing: Bool) {
             func check(_ order: some VertexOrderingAlgorithm<Input>) {
