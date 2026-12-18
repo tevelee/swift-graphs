@@ -109,9 +109,11 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
             var baseIterator: Base.Vertices.Iterator?
             var retained: Replay<VertexDescriptor>?
             let predicate: (Base.VertexDescriptor) -> Bool
+            let cancellation = GraphCancellation(Base.self)
+
             public mutating func next() -> Base.VertexDescriptor? {
-                while let v = retained?.next() ?? baseIterator?.next() {
-                    if predicate(v) { return v }
+                while !cancellation.hasRunOut, let v = retained?.next() ?? baseIterator?.next(), !cancellation.hasRunOut {
+                    if predicate(v) { return cancellation.hasRunOut ? nil : v }
                 }
                 return nil
             }
@@ -280,7 +282,7 @@ extension FilteredGraphView: IncidenceGraph {
 
             @inlinable
             internal init(_ edges: OutgoingEdges) {
-                if edges.includesSource {
+                if edges.includesSource && !cancellation.hasRunOut {
                     if let prefix = edges.inputs?.prefix {
                         self.prefix = prefix(edges.vertex, edges.incoming)
                     } else if let row = edges.incoming ? edges.inputs?.incoming : edges.inputs?.row {
@@ -310,7 +312,7 @@ extension FilteredGraphView: IncidenceGraph {
     @inlinable
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
         var row = OutgoingEdges(base: base, vertex: vertex, vertexOk: includeVertex, edgeOk: includeEdge)
-        row.includesSource = includeVertex(vertex)
+        row.includesSource = !cancellation.hasRunOut && includeVertex(vertex)
         row.inputs = inputs
         return row
     }
@@ -357,7 +359,7 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
             vertexOk: includeVertex,
             edgeOk: includeEdge
         )
-        row.includesSource = includeVertex(vertex)
+        row.includesSource = !cancellation.hasRunOut && includeVertex(vertex)
         row.inputs = inputs
         row.incoming = true
         return row
