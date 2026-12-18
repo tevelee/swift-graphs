@@ -61,6 +61,49 @@
             #expect(result.values == [source: expected, sink: 1])
         }
 
+        @Test func aScoreThatRoundsToZeroStillFeedsItsSink() {
+            var graph = AdjacencyList()
+            let source = graph.addVertex()
+            let sink = graph.addVertex()
+            graph.addEdge(from: source, to: source)
+            graph.addEdge(from: source, to: sink)
+
+            let result = graph.centrality(
+                using: .eigenvector(maxIterations: 1100, tolerance: 0)
+                    .weighted(by: .edge { graph.destination(of: $0) == sink ? .greatestFiniteMagnitude : .leastNonzeroMagnitude })
+            )
+
+            // Both products have the same source. Their ratio is independent
+            // of its score, even when that score rounds to zero for the caller.
+            #expect(result.values == [source: 0, sink: 1])
+        }
+
+        @Test func weakLoopsRecoverTheirRelativeScoresAfterALongPathEnds() {
+            var graph = AdjacencyList()
+            let path = (0 ... 1080).map { _ in graph.addVertex() }
+            for (u, v) in zip(path, path.dropFirst()) { graph.addEdge(from: u, to: v) }
+            let a = graph.addVertex()
+            let b = graph.addVertex()
+            graph.addEdge(from: a, to: a)
+            graph.addEdge(from: b, to: b)
+            graph.addEdge(from: path[0], to: b)
+
+            let result = graph.centrality(
+                using: .eigenvector(maxIterations: path.count, tolerance: 0)
+                    .weighted(
+                        by: .edge { edge in
+                            graph.source(of: edge) == graph.destination(of: edge) ? 1 : 0x1p60
+                        }
+                    )
+            )
+
+            // Only b gets a strong contribution on the first step. Both scores
+            // then halve below Double's range before the last path edge drops out.
+            #expect(result.values[a] == 0.5)
+            #expect(result.values[b] == 1)
+            #expect(result.values[path[1080]] == 0)
+        }
+
         @Test func aWeakLinkLosesSupportWhenItsSourceDoes() {
             var graph = AdjacencyList()
             let a = graph.addVertex()
