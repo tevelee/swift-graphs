@@ -155,6 +155,7 @@ package struct GraphOperation: Sendable {
         group("topology", .networks, ["dfs", "kahn", "priority"]),
         group("traversal", .search, ["bfs", "dfsPreorder", "dfsPostorder", "bestFirst"], query: .singleSource),
         group("traversal", .search, ["multiSourceDepthLimited"], query: .multiSource, parameter: .maxDepth),
+        group("weightedCommunities", .analysis, ["sorted", "largestDegreeFirst"], weights: .nonnegative),
     ].flatMap { $0 }
 
     package static func named(_ id: String) -> Self? { all.first { $0.id == id } }

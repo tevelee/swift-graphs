@@ -37,6 +37,9 @@ extension Input {
             throw Usage("\(op) requires assignment weights within -\(Self.maximumEdgeValue)...\(Self.maximumEdgeValue)")
         }
         if profile.query == .multiSource, sources == nil { throw Usage("\(op) needs a source list") }
+        if operation.family == "weightedCommunities", !hasValidCommunityStrengths {
+            throw Usage("Louvain strengths must be in 0...\(Self.maximumEdgeValue)")
+        }
         if profile.query == .multiGoal, goals == nil { throw Usage("\(op) needs a goal list") }
         if profile.layout == .grid, grid == nil { throw Usage("\(op) needs a grid layout") }
         if profile.heuristic != .none {

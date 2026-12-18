@@ -48,6 +48,7 @@ extension GraphOperation {
             case .relations: try checkPathRelation(input, strategy, output)
             case .paths: try checkPaths(input, self, output)
             case .search: try checkSearch(input, family, strategy, output)
+            case .analysis where family == "weightedCommunities": try checkWeightedCommunities(input, strategy, output.decode(WeightedCommunities.self))
             case .networks: try checkNetworks(input, family, strategy, output)
             case .quotients: try checkQuotient(input, strategy, output.decode(QuotientObservation.self))
             case .analysis: try checkAnalysis(input, family, strategy, output)

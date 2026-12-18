@@ -133,6 +133,23 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
     let op = operation.id
     let edges = input.edges.enumerated().map { id, e in "#\(id) \(e.source) → \(e.target) (weight \(e.weight), capacity \(e.capacity))" }
     let summary = "Vertices `\(Array(input.vertices))`. Edges in insertion order · " + (edges.isEmpty ? "none" : edges.joined(separator: ", "))
+    if operation.family == "weightedCommunities" {
+        let listing = input.vertices.sorted { input.order[$0] < input.order[$1] }
+        let resolution = Double(input.parameter) / 2
+        let algorithm = "Sources/Graphs/AlgorithmImplementations/CommunityDetection/LouvainCommunityDetection.swift"
+        let worker = "Verification/Sources/GraphProbe/WeightedCommunities.swift"
+        return Presentation(
+            summary: summary,
+            query: "Directed Louvain with resolution \(resolution)",
+            details: [
+                "Community labels initially follow vertex listing \(listing). Edge weights supply strengths.",
+                "Integer scores multiply modularity by twice the squared total strength.",
+                "Read counts begin with the listing, then incoming rows and outgoing rows by vertex ID.",
+            ],
+            inspect: locate(algorithm, "func insertionScore", "Compare the proposed move with staying in the current group.", root: root),
+            probe: locate(worker, "case \"\(operation.strategy)\"", "Swift ordering choice", root: root)
+        )
+    }
     var details: [String] = []
     if operation.lane == .relations, let relation = PathRelation(rawValue: operation.strategy) {
         details.append("Compared the adjacency list with the " + relation.representation + ".")
