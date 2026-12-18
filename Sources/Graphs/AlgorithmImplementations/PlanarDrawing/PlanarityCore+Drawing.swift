@@ -5,9 +5,9 @@ extension PlanarityCore {
         Graph: IncidenceGraph & VertexListGraph & EdgeListGraph,
         Graph.VertexDescriptor: Hashable
     {
-        let indexed = indexed(graph)
+        guard let indexed = indexed(graph) else { return nil }
         let engine = LeftRightPlanarity(n: indexed.vertices.count, adj: indexed.adjacency)
-        guard let rotation = engine.planarEmbedding() else { return nil }
+        guard let rotation = engine.planarEmbedding(), !graph.hasRunOut else { return nil }
 
         return drawing(vertices: indexed.vertices, rotation: rotation)
     }

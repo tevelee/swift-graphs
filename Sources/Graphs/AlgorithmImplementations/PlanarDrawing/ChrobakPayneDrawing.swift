@@ -53,7 +53,7 @@ where Graph.VertexDescriptor: Hashable {
         var copy = self
         copy.customDrawing = { graph in
             guard let embedding = graph.planarEmbedding(using: strategy).embedding else { return nil }
-            let indexed = PlanarityCore.indexed(graph)
+            guard let indexed = PlanarityCore.indexed(graph) else { return nil }
             return embedding.drawing(vertices: indexed.vertices, adjacency: indexed.adjacency)
         }
         return copy
@@ -73,14 +73,18 @@ where Graph.VertexDescriptor: Hashable {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> PlanarDrawing<Vertex>? {
+        guard !graph.hasRunOut else { return nil }
         observation?.receive(.started)
+        guard !graph.hasRunOut else { return nil }
         let result = customDrawing ?? { PlanarityCore.drawing($0) }
-        guard let drawing = result(graph) else {
+        let drawing = result(graph)
+        guard !graph.hasRunOut else { return nil }
+        guard let drawing else {
             observation?.receive(.nonPlanarFound)
             return nil
         }
         observation?.receive(.drawingFound(drawing))
-        return drawing
+        return graph.hasRunOut ? nil : drawing
     }
 }
 
