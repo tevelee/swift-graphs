@@ -79,6 +79,13 @@ extension MinimumCutResult: Equatable where Vertex: Equatable, Edge: Equatable, 
 }
 
 extension ObservedAlgorithm: MinimumCutAlgorithm where Base: MinimumCutAlgorithm {
+    // swift-format-ignore
+    #if compiler(>=6.2) && compiler(<6.3)
+        // Swift 6.2 needs a distinct witness name to reconstruct observed results in debug builds.
+        @_spi(Swift62)
+        @_implements(MinimumCutAlgorithm, Weight)
+        public typealias CutWeight = Base.Weight
+    #endif
     public typealias Graph = Base.Graph
     public typealias Weight = Base.Weight
 
