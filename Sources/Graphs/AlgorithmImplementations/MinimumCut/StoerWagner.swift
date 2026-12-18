@@ -159,31 +159,43 @@
         /// - Parameters:
         ///   - graph: The undirected weighted graph
         ///   - observation: An optional observation to observe algorithm progress
-        /// - Returns: The minimum cut result, or `nil` if the graph has fewer than 2 vertices
+        /// - Returns: The minimum cut, or `nil` if the graph has fewer than two
+        ///   vertices or the computation is interrupted by task cancellation.
+        ///   When using `withTaskCancellation`, the enclosing call throws
+        ///   `CancellationError` on cancellation.
         @inlinable
         public func minimumCut(on graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> MinimumCutResult<Vertex, Edge, Weight>? {
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return nil }
             let allVertices = Array(graph.vertices())
-            guard allVertices.count >= 2 else { return nil }
+            guard allVertices.count >= 2, !cancellation.hasRunOut else { return nil }
 
-            // Build the contracted graph from the input graph's adjacency
-            var contracted = buildContractedGraph(from: graph, vertices: allVertices)
+            // Custom undirected graphs may supply single-pass rows and no way
+            // to derive the opposite incidence from a stored edge descriptor.
+            var incidences: [Edge]? = graph.needsReverseIncidenceScan ? [] : nil
+            guard var contracted = buildContractedGraph(from: graph, vertices: allVertices, incidences: &incidences) else { return nil }
 
             var bestCutWeight: Weight?
             var bestPartition: Set<Vertex>?
 
             var phase = 0
-            while contracted.activeVertices.count > 1 && !graph.hasRunOut {
+            while contracted.activeVertices.count > 1 {
+                guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.phaseStarted(phase))
 
-                let (s, t, cutOfPhaseWeight) = minimumCutPhase(contracted: &contracted, in: graph, observation: observation)
+                guard !cancellation.hasRunOut,
+                    let (s, t, cutOfPhaseWeight) = minimumCutPhase(contracted: &contracted, cancellation: cancellation, observation: observation)
+                else { return nil }
 
                 observation?.receive(.phaseCompleted(.init(phase: phase, cutWeight: cutOfPhaseWeight)))
+                guard !cancellation.hasRunOut else { return nil }
 
                 // Track the best (minimum) cut
                 if bestCutWeight == nil || cutOfPhaseWeight < bestCutWeight! {
                     bestCutWeight = cutOfPhaseWeight
                     bestPartition = contracted.members[t]
                     observation?.receive(.minimumCutImproved(cutOfPhaseWeight))
+                    guard !cancellation.hasRunOut else { return nil }
                 }
 
                 // Merge t into s
@@ -193,27 +205,56 @@
                 phase += 1
             }
 
-            guard bestCutWeight != nil, let partition = bestPartition else { return nil }
+            guard !cancellation.hasRunOut, let partition = bestPartition else { return nil }
 
             // Build the two partitions from original vertices
             let partitionB = partition
             let partitionA = Set(allVertices).subtracting(partitionB)
 
-            // Find the cut edges and compute the actual cut weight from all directed edges crossing the partition
-            let (cutEdges, actualCutWeight) = findCutEdgesAndWeight(in: graph, partitionA: partitionA, partitionB: partitionB)
+            func crossesCut(_ edge: Edge) -> Bool {
+                guard let source = graph.source(of: edge), !cancellation.hasRunOut,
+                    let destination = graph.destination(of: edge), !cancellation.hasRunOut
+                else { return false }
+                return (partitionA.contains(source) && partitionB.contains(destination))
+                    || (partitionB.contains(source) && partitionA.contains(destination))
+            }
 
+            // Preserve edge-list order and count each stored link once. Membership
+            // additionally recognizes the reverse orientation of every crossing link.
+            var cutEdges: [Edge] = []
+            var actualCutWeight = Weight.zero
+            for edge in graph.edges() {
+                guard !cancellation.hasRunOut else { return nil }
+                guard crossesCut(edge) else { continue }
+                cutEdges.append(edge)
+                actualCutWeight += edgeWeight.costToExplore(edge, graph)
+            }
+            guard !cancellation.hasRunOut else { return nil }
+            let members: [Edge]
+            if let incidences {
+                var crossing: [Edge] = []
+                for edge in incidences {
+                    guard !cancellation.hasRunOut else { return nil }
+                    if crossesCut(edge) { crossing.append(edge) }
+                }
+                members = crossing
+            } else {
+                members = graph.membershipDescriptors(for: cutEdges)
+            }
+            guard !cancellation.hasRunOut else { return nil }
             return MinimumCutResult(
                 cutWeight: actualCutWeight,
                 partitionA: partitionA,
                 partitionB: partitionB,
                 cutEdges: cutEdges,
-                members: graph.membershipDescriptors(for: cutEdges)
+                members: members
             )
         }
 
         /// Builds the initial contracted graph from the input graph.
         @inlinable
-        func buildContractedGraph(from graph: Graph, vertices: [Vertex]) -> ContractedGraph {
+        func buildContractedGraph(from graph: Graph, vertices: [Vertex], incidences: inout [Edge]?) -> ContractedGraph? {
+            let cancellation = GraphCancellation(Graph.self)
             var adjacency: [Vertex: [Vertex: Weight]] = [:]
             var members: [Vertex: Set<Vertex>] = [:]
             let activeVertices = Set(vertices)
@@ -225,10 +266,14 @@
 
             // Build symmetric adjacency from outgoing edges
             for vertex in vertices {
+                guard !cancellation.hasRunOut else { return nil }
                 for edge in graph.outgoingEdges(of: vertex) {
+                    guard !cancellation.hasRunOut else { return nil }
                     guard let destination = graph.destination(of: edge) else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
                     guard activeVertices.contains(destination) else { continue }
                     guard vertex != destination else { continue }
+                    incidences?.append(edge)
                     let weight = edgeWeight.costToExplore(edge, graph)
                     let current = adjacency[vertex]?[destination] ?? Weight.zero
                     adjacency[vertex, default: [:]][destination] = current + weight
@@ -245,9 +290,9 @@
         @inlinable
         func minimumCutPhase(
             contracted: inout ContractedGraph,
-            in graph: Graph,
+            cancellation: GraphCancellation,
             observation: AlgorithmObservation<Event>?
-        ) -> (s: Vertex, t: Vertex, cutWeight: Weight) {
+        ) -> (s: Vertex, t: Vertex, cutWeight: Weight)? {
             let active = contracted.activeVertices
             var inOrdering = Set<Vertex>()
 
@@ -260,6 +305,7 @@
             let current = active.min(by: precedes)!
             inOrdering.insert(current)
             observation?.receive(.vertexAdded(.init(vertex: current, weight: Weight.zero)))
+            guard !cancellation.hasRunOut else { return nil }
 
             // Track connectivity of each vertex to the already-ordered set
             var connectivity: [Vertex: Weight] = [:]
@@ -271,7 +317,8 @@
             var t = current
             var cutOfPhaseWeight = Weight.zero
 
-            while inOrdering.count < active.count && !graph.hasRunOut {
+            while inOrdering.count < active.count {
+                guard !cancellation.hasRunOut else { return nil }
                 // Find the vertex outside the ordering with maximum connectivity
                 var bestVertex: Vertex?
                 var bestWeight = Weight.zero
@@ -293,6 +340,7 @@
                 inOrdering.insert(next)
                 connectivity[next] = nil
                 observation?.receive(.vertexAdded(.init(vertex: next, weight: bestWeight)))
+                guard !cancellation.hasRunOut else { return nil }
 
                 // Update connectivity for remaining vertices
                 if let neighbors = contracted.adjacency[next] {
@@ -331,25 +379,6 @@
 
             // Remove t from active vertices
             contracted.activeVertices.remove(t)
-        }
-
-        /// Finds edges in the original graph that cross between the two partitions and computes their total weight.
-        @inlinable
-        func findCutEdgesAndWeight(in graph: Graph, partitionA: Set<Vertex>, partitionB: Set<Vertex>) -> (edges: [Edge], weight: Weight) {
-            var cutEdges: [Edge] = []
-            var totalWeight = Weight.zero
-            for edge in graph.edges() {
-                guard let source = graph.source(of: edge),
-                    let destination = graph.destination(of: edge)
-                else { continue }
-                if (partitionA.contains(source) && partitionB.contains(destination))
-                    || (partitionB.contains(source) && partitionA.contains(destination))
-                {
-                    cutEdges.append(edge)
-                    totalWeight += edgeWeight.costToExplore(edge, graph)
-                }
-            }
-            return (cutEdges, totalWeight)
         }
     }
 

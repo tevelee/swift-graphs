@@ -35,6 +35,10 @@ extension Graph {
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
+    /// Recovering both descriptors requires access to the original rows for these graphs.
+    @usableFromInline
+    var needsReverseIncidenceScan: Bool { isUndirected && !(self is any PairedEdgeList) }
+
     /// Record the visible descriptors of selected edges without retaining the graph in the result.
     /// Search each destination once, including when many selected edges lead to the same vertex.
     @usableFromInline
