@@ -218,6 +218,11 @@ jobs:
       - name: Check core strategy substitution
         if: matrix.traits == 'core'
         run: Verification/check-strategy-families
+      - name: Check grid routes without Pathfinding
+        if: matrix.traits == 'core'
+        run: |
+          swift build --target Graphs --traits GridGraph -Xswiftc -warnings-as-errors
+          CHECK_GRID_TRAITS=1 Verification/check-public-api -I .build/debug/Modules
 
   lint:
     needs: scope
