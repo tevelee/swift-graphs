@@ -67,12 +67,23 @@ where Graph.VertexDescriptor: Hashable, Traversal.Graph == Graph {
         // Every edge out of a fully explored region stays inside it. Only the
         // other rows can join it to a new vertex. A custom traversal can leave
         // even its first row unexpanded, so include all rows in that case.
-        let vertices = JoinedSequences(CollectionOfOne(start), IteratorSequence(roots))
-        let neighbors = graph.weakNeighborIndex(over: vertices.lazy.filter { !exhaustsRows || !reached.contains($0) })
-        let weak = Graphs.reachableVertices(fromAnyOf: reached) { vertex, visit in
-            for neighbor in neighbors[vertex, default: []] { visit(neighbor) }
+        let vertices = OrderedSet(JoinedSequences(CollectionOfOne(start), IteratorSequence(roots)))
+        guard !graph.hasRunOut, let first = reached.first, let anchor = vertices.firstIndex(of: first) else { return false }
+        let cancellation = GraphCancellation(Graph.self)
+        var forest = DisjointSetForest(count: vertices.count)
+        for (index, vertex) in vertices.enumerated() {
+            guard !cancellation.hasRunOut else { return false }
+            if reached.contains(vertex) {
+                forest.join(index, anchor)
+                if exhaustsRows { continue }
+            }
+            for edge in graph.outgoingEdges(of: vertex) {
+                guard !cancellation.hasRunOut else { return false }
+                guard let target = graph.destination(of: edge), let next = vertices.firstIndex(of: target) else { continue }
+                forest.join(index, next)
+            }
         }
-        return !graph.hasRunOut && weak.count == count
+        return !cancellation.hasRunOut && forest.numberOfComponents == 1
     }
 
     /// Traverses from the supplied start and checks how many distinct vertices were reachable.
