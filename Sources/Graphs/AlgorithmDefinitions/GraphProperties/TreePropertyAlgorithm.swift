@@ -78,14 +78,16 @@ extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDesc
         guard count > 0 else { return true }
 
         let expected = count - 1
-        let undirected = isUndirected
-        guard !cancellation.hasRunOut else { return false }
+        // A stored count mismatch needs no incidence or orientation lookup.
+        lazy var undirected = isUndirected
         let actual: Int
         let buffered: [EdgeDescriptor]?
         if listing == nil || undirected {
+            guard !cancellation.hasRunOut else { return false }
             actual = edgeCount
             buffered = nil
         } else {
+            guard !cancellation.hasRunOut else { return false }
             // Only a matching count needs replay. An observer still needs the exact
             // size of an oversized input, but no more descriptors need to be kept.
             var saved: [EdgeDescriptor] = []
