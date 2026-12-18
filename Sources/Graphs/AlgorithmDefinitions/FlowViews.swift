@@ -15,11 +15,14 @@ extension MaxFlowResult {
     )
         -> KeyedGraph<Vertex, Void, ResidualArc>
     {
+        let cancellation = GraphCancellation(G.self)
         var result = KeyedGraph<Vertex, Void, ResidualArc>()
-        for vertex in graph.vertices() { result[vertex] = () }
+        cancellation.forEach(graph.vertices()) { result[$0] = () }
         var seen = Set<Edge>()
-        for edge in graph.edges() where seen.insert(edge).inserted {
-            guard let a = graph.source(of: edge), let b = graph.destination(of: edge) else { continue }
+        cancellation.forEach(graph.edges()) { edge in
+            guard seen.insert(edge).inserted, let a = graph.source(of: edge), !cancellation.hasRunOut,
+                let b = graph.destination(of: edge), !cancellation.hasRunOut
+            else { return }
             let remaining = residualCapacity(of: edge)
             let sent = flow(through: edge)
             if remaining > .zero {
@@ -29,12 +32,17 @@ extension MaxFlowResult {
                 result.addEdge(from: b, to: a, value: .init(original: edge, isReverse: true, capacity: sent))
             }
         }
-        return result
+        return cancellation.hasRunOut ? .init() : result
     }
 
     /// Original edges with a recorded zero residual capacity, in graph order, including repeated occurrences.
     public func saturatedEdges<G: EdgeListGraph>(in graph: G) -> [Edge] where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        graph.edges().filter { residualCapacities[$0] == Flow.zero }
+        let cancellation = GraphCancellation(G.self)
+        var saturated: [Edge] = []
+        cancellation.forEach(graph.edges()) { edge in
+            if residualCapacities[edge] == Flow.zero { saturated.append(edge) }
+        }
+        return cancellation.hasRunOut ? [] : saturated
     }
 
 }
