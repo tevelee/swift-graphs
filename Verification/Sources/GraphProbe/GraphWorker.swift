@@ -8,6 +8,7 @@ extension GraphOperation {
                 case .relations: try fixture.relationResult(strategy)
                 case .paths: try fixture.pathResult(family, strategy)
                 case .search: try fixture.searchResult(family, strategy)
+                case .analysis where family == "weightedCommunities": try fixture.weightedCommunities(strategy)
                 case .networks: try fixture.networkResult(family, strategy)
                 case .analysis: try fixture.analysisResult(family, strategy)
             }

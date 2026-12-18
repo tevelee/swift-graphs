@@ -24,7 +24,7 @@ extension Input {
             throw Usage("invalid graph for \(op). Check vertex IDs, ranks and the limits of 8 vertices, 64 edges and a parameter in 0...32")
         }
         if profile.needsEndpoints, source == nil {
-            if profile.query == .allPairs, count == 0 { throw Usage("\(op) needs at least one vertex for its query") }
+            if profile.query == .allPairs, vertices.isEmpty { throw Usage("\(op) needs at least one vertex for its query") }
             throw Usage("\(op) requires a source vertex (from)")
         }
         if profile.needsEndpoints, target == nil { throw Usage("\(op) requires a target vertex (to)") }
@@ -32,6 +32,9 @@ extension Input {
             throw Usage("\(op) requires nonnegative edge weights within 0...\(Self.maximumEdgeValue)")
         }
         if profile.query == .multiSource, sources == nil { throw Usage("\(op) needs a source list") }
+        if operation.family == "weightedCommunities", !hasValidCommunityStrengths {
+            throw Usage("Louvain strengths must be in 0...\(Self.maximumEdgeValue)")
+        }
         if profile.query == .multiGoal, goals == nil { throw Usage("\(op) needs a goal list") }
         if profile.layout == .grid, grid == nil { throw Usage("\(op) needs a grid layout") }
         if profile.heuristic != .none {

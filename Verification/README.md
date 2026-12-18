@@ -253,6 +253,14 @@ Informed search cases store the heuristic table in the replay record. The genera
 
 These are bounded checks of the listed operations. Exact algorithms must attain the optimum. Heuristics are checked against the guarantees they actually make. Each family can extend its generators and reference checks independently.
 
+### Weighted community detection
+
+Run `Verification/verify --only weightedCommunities --examples 2000 --seed 731 --candidates 8` to exercise sorted and largest-degree-first visits on directed graphs. Each vertex listing and incidence row is available once. Edge weights give the strengths, and half the input parameter gives the resolution.
+
+For each vertex, the verifier tries every community connected by a positive-strength arc. It recounts all arcs for each proposed partition. Multiplying modularity by twice the squared total strength gives an exact integer score within the input bounds. A move must strictly improve this score and match the best available gain. Tied best moves are interchangeable. Zero total strength gives modularity zero and no moves.
+
+The verifier also checks the visit order, strength reads, phase scores, convergence and saved groups. These checks cover local moves. Louvain can finish below the global maximum.
+
 ## Continuous discovery
 
 Pull requests and pushes to main that change library sources, manifests, shared checks, verification files or the workflow run the checked-in `ci` profile. The nightly schedule uses `nightly` with a fresh seed. In **Actions → Algorithm verification → Run workflow**, select a profile and optionally enter a family or scenario ID, case name, seed, example count or candidate count. A case-name filter runs fixed cases only. The same selection works locally, for example `Verification/run --profile ci --only path/dijkstra --examples 100 --seed 42`. [GitHub Actions workflow](../.github/workflows/verification.yml)

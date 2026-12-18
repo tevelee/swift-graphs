@@ -1,0 +1,46 @@
+{
+  "failure" : "partition must cover each vertex exactly once",
+  "input" : {
+    "count" : 1,
+    "edges" : [
+
+    ],
+    "order" : [
+      0
+    ],
+    "parameter" : 0
+  },
+  "operation" : "weightedCommunities/largestDegreeFirst",
+  "output" : {
+    "events" : [
+      {
+        "start" : {
+          "_0" : 0
+        }
+      },
+      {
+        "finish" : {
+          "modularity" : 0,
+          "phase" : 0
+        }
+      }
+    ],
+    "groups" : [
+
+    ],
+    "modularity" : 0,
+    "reads" : [
+      2,
+      1,
+      1
+    ],
+    "strengths" : [
+
+    ],
+    "visits" : [
+      0
+    ]
+  },
+  "seed" : 731,
+  "version" : 1
+}

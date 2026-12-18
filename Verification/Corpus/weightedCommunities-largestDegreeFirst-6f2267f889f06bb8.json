@@ -1,0 +1,44 @@
+{
+  "failure" : "incorrect community input reads",
+  "input" : {
+    "count" : 0,
+    "edges" : [
+
+    ],
+    "order" : [
+
+    ],
+    "parameter" : 0
+  },
+  "operation" : "weightedCommunities/largestDegreeFirst",
+  "output" : {
+    "events" : [
+      {
+        "start" : {
+          "_0" : 0
+        }
+      },
+      {
+        "finish" : {
+          "modularity" : 0,
+          "phase" : 0
+        }
+      }
+    ],
+    "groups" : [
+
+    ],
+    "modularity" : 0,
+    "reads" : [
+      2
+    ],
+    "strengths" : [
+
+    ],
+    "visits" : [
+
+    ]
+  },
+  "seed" : 731,
+  "version" : 1
+}

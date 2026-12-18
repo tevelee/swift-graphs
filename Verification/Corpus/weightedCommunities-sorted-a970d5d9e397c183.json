@@ -1,0 +1,184 @@
+{
+  "failure" : "non-improving or suboptimal community move",
+  "input" : {
+    "count" : 6,
+    "edges" : [
+      {
+        "capacity" : 0,
+        "source" : 0,
+        "target" : 0,
+        "weight" : 6
+      },
+      {
+        "capacity" : 0,
+        "source" : 4,
+        "target" : 5,
+        "weight" : 5
+      },
+      {
+        "capacity" : 0,
+        "source" : 4,
+        "target" : 0,
+        "weight" : 2
+      },
+      {
+        "capacity" : 0,
+        "source" : 4,
+        "target" : 0,
+        "weight" : 3
+      },
+      {
+        "capacity" : 0,
+        "source" : 1,
+        "target" : 2,
+        "weight" : 1
+      },
+      {
+        "capacity" : 0,
+        "source" : 2,
+        "target" : 3,
+        "weight" : 1
+      },
+      {
+        "capacity" : 0,
+        "source" : 1,
+        "target" : 4,
+        "weight" : 1
+      }
+    ],
+    "order" : [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "parameter" : 0
+  },
+  "operation" : "weightedCommunities/sorted",
+  "output" : {
+    "events" : [
+      {
+        "start" : {
+          "_0" : 0
+        }
+      },
+      {
+        "move" : {
+          "community" : 4,
+          "vertex" : 0
+        }
+      },
+      {
+        "move" : {
+          "community" : 2,
+          "vertex" : 1
+        }
+      },
+      {
+        "move" : {
+          "community" : 2,
+          "vertex" : 3
+        }
+      },
+      {
+        "move" : {
+          "community" : 5,
+          "vertex" : 4
+        }
+      },
+      {
+        "finish" : {
+          "modularity" : 0.6842105263157895,
+          "phase" : 0
+        }
+      },
+      {
+        "improvement" : {
+          "_0" : 0.6842105263157895
+        }
+      },
+      {
+        "start" : {
+          "_0" : 1
+        }
+      },
+      {
+        "move" : {
+          "community" : 5,
+          "vertex" : 0
+        }
+      },
+      {
+        "finish" : {
+          "modularity" : 0.9473684210526316,
+          "phase" : 1
+        }
+      },
+      {
+        "improvement" : {
+          "_0" : 0.9473684210526316
+        }
+      },
+      {
+        "start" : {
+          "_0" : 2
+        }
+      },
+      {
+        "finish" : {
+          "modularity" : 0.9473684210526316,
+          "phase" : 2
+        }
+      }
+    ],
+    "groups" : [
+      [
+        0,
+        4,
+        5
+      ],
+      [
+        1,
+        2,
+        3
+      ]
+    ],
+    "modularity" : 0.9473684210526316,
+    "reads" : [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "strengths" : [
+      0,
+      4,
+      6,
+      5,
+      1,
+      2,
+      3
+    ],
+    "visits" : [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "seed" : 731,
+  "version" : 1
+}

@@ -1,0 +1,120 @@
+{
+  "failure" : "non-improving or suboptimal community move",
+  "input" : {
+    "count" : 3,
+    "edges" : [
+      {
+        "capacity" : 0,
+        "source" : 2,
+        "target" : 1,
+        "weight" : 3
+      },
+      {
+        "capacity" : 0,
+        "source" : 2,
+        "target" : 0,
+        "weight" : 1
+      },
+      {
+        "capacity" : 0,
+        "source" : 1,
+        "target" : 0,
+        "weight" : 1
+      },
+      {
+        "capacity" : 0,
+        "source" : 1,
+        "target" : 0,
+        "weight" : 1
+      }
+    ],
+    "order" : [
+      0,
+      1,
+      2
+    ],
+    "parameter" : 2
+  },
+  "operation" : "weightedCommunities/largestDegreeFirst",
+  "output" : {
+    "events" : [
+      {
+        "start" : {
+          "_0" : 0
+        }
+      },
+      {
+        "move" : {
+          "community" : 1,
+          "vertex" : 0
+        }
+      },
+      {
+        "move" : {
+          "community" : 2,
+          "vertex" : 1
+        }
+      },
+      {
+        "finish" : {
+          "modularity" : 0,
+          "phase" : 0
+        }
+      },
+      {
+        "improvement" : {
+          "_0" : 0
+        }
+      },
+      {
+        "start" : {
+          "_0" : 1
+        }
+      },
+      {
+        "move" : {
+          "community" : 1,
+          "vertex" : 1
+        }
+      },
+      {
+        "finish" : {
+          "modularity" : 0,
+          "phase" : 1
+        }
+      }
+    ],
+    "groups" : [
+      [
+        0,
+        1
+      ],
+      [
+        2
+      ]
+    ],
+    "modularity" : 0,
+    "reads" : [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "strengths" : [
+      2,
+      3,
+      0,
+      1
+    ],
+    "visits" : [
+      0,
+      1,
+      2
+    ]
+  },
+  "seed" : 731,
+  "version" : 1
+}
