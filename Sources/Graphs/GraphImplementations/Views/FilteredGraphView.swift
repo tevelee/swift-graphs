@@ -405,12 +405,22 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     /// An arbitrary edge predicate requires a vertex list or edge list to verify symmetry.
     public var exposesBothIncidences: Bool {
         if !filtersEdges && base.exposesBothIncidences { return true }
-        if let pairs = pairCounts() { return pairs.symmetric }
-        var pairs = IncidencePairs<EdgeDescriptor, EdgeIdentity>()
-        let listed = visitIncidences { edge in
-            pairs.insert(edge, identity: edgeIdentity(of: edge))
+        let symmetric: Bool
+        if let counts = pairCounts() {
+            symmetric = counts.symmetric
+        } else {
+            var pairs = IncidencePairs<EdgeDescriptor, EdgeIdentity>()
+            let listed = visitIncidences { edge in
+                pairs.insert(edge, identity: edgeIdentity(of: edge))
+            }
+            symmetric = listed && pairs.complete
         }
-        return listed && pairs.complete
+        // A split makes the next undirected view read both directions. Even when
+        // the edge list answered the symmetry check, they can share one raw row.
+        if !symmetric, base is any PairedIncidenceSource {
+            (self as? any IndexedOppositeIncidences)?.retainRows()
+        }
+        return symmetric
     }
 
     /// Visit both ends even if the edge list only gives us one representative.
