@@ -56,5 +56,11 @@ import Testing
             checkRetirement(COOEdgeStorage().cacheInOutEdges())
             checkOptionalEndpoints(COOEdgeStorage())
         }
+
+        @Test func compressedRowsReleaseRetiredEndpoints() {
+            checkRetirement(CSREdgeStorage())
+            checkRetirement(CSREdgeStorage().cacheInOutEdges())
+            checkOptionalEndpoints(CSREdgeStorage())
+        }
     }
 #endif

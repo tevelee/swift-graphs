@@ -34,6 +34,10 @@ Insertion-ordered, hash-indexed vertex set. Use unless you have a specific reaso
 The library ships four edge backends. Enable the `SpecializedStorage` trait for
 CSR, COO and binary storage when using SwiftPM traits.
 
+CSR and COO can reuse a removed edge's descriptor for a later insertion. Discard
+that descriptor and clear any entries keyed by it in caller-owned property maps.
+An unchanged copy of the graph keeps its own edges and properties.
+
 ### OrderedEdgeStorage *(default)*
 
 An ordered dictionary maps each edge to its endpoints. Iteration follows insertion order.
@@ -44,7 +48,9 @@ The uncached store scans all live edges for either incidence direction.
 Compressed sparse row storage groups outgoing edges by source in blocks of rows.
 Each block has a flat array of edge identifiers and its own row offsets.
 Inserting or removing an edge shifts only the remaining entries in its block.
-It also maintains incoming buckets. Each direction builds its result from the corresponding row or bucket in time proportional to its degree.
+An empty row is available for the next source. Removing the last edge into a
+vertex releases its incoming bucket. Each direction builds its result
+from the corresponding row or bucket in time proportional to its degree.
 
 **Use when:**
 - The graph is mostly read after construction (analytics, batch algorithms).
