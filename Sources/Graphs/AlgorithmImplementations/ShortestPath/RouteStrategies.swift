@@ -55,7 +55,9 @@
                 for vertex in frontier {
                     guard !graph.hasRunOut else { return nil }
                     observation?.receive(.vertexExamined(vertex))
+                    guard !graph.hasRunOut else { return nil }
                     for edge in graph.outgoingEdges(of: vertex) {
+                        guard !graph.hasRunOut else { return nil }
                         guard let end = graph.destination(of: edge), discovered.insert(end).inserted else { continue }
                         parent[end] = edge
                         if other.contains(end) { return end }
@@ -123,21 +125,25 @@
             in graph: G,
             observation: AlgorithmObservation<Event>?
         ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+            let cancellation = GraphCancellation(G.self)
             var labels = SparsePropertyMap<G.VertexDescriptor, Rank>()
             var parents = SparsePropertyMap<G.VertexDescriptor, G.EdgeDescriptor>()
             var queue = HeapFrontier<G.VertexDescriptor, Rank>()
             // The empty prefix has no bottleneck. This avoids numeric sentinels.
             var vertex = source
-            while !graph.hasRunOut {
+            while !cancellation.hasRunOut {
                 observation?.receive(.vertexExamined(vertex))
+                guard !cancellation.hasRunOut else { return nil }
                 if vertex == destination {
-                    return Path(from: source, to: destination, in: graph, predecessor: { parents[$0] })
+                    let path = Path(from: source, to: destination, in: graph, predecessor: { parents[$0] })
+                    return cancellation.hasRunOut ? nil : path
                 }
                 let prefix = labels[vertex]
                 queue.relax(
                     from: vertex,
                     in: graph,
                     distances: &labels,
+                    cancellation: cancellation,
                     candidate: { edge, next in
                         guard next != source else { return nil }
                         let rank = Rank(value: weight.costToExplore(edge, graph), maximize: maximize)
@@ -146,7 +152,7 @@
                     improved: { edge, next, _ in parents[next] = edge },
                     unchanged: { _, _, _ in }
                 )
-                guard let next = queue.next(in: labels) else { break }
+                guard !cancellation.hasRunOut, let next = queue.next(in: labels) else { break }
                 vertex = next.vertex
             }
             return nil

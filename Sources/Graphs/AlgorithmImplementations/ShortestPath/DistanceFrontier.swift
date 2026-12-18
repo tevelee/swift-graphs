@@ -38,24 +38,35 @@
             from vertex: Vertex,
             in graph: G,
             distances: inout Map,
+            cancellation: GraphCancellation,
             examining: (G.EdgeDescriptor) -> Void = { _ in },
             candidate: (G.EdgeDescriptor, Vertex) -> Distance?,
             improved: (G.EdgeDescriptor, Vertex, Distance) -> Void,
             unchanged: (G.EdgeDescriptor, Vertex, Bool) -> Void
         ) where G.VertexDescriptor == Vertex {
+            guard !cancellation.hasRunOut else { return }
             for edge in graph.outgoingEdges(of: vertex) {
+                guard !cancellation.hasRunOut else { return }
                 examining(edge)
+                guard !cancellation.hasRunOut else { return }
                 guard let next = graph.destination(of: edge) else { continue }
-                guard let offer = candidate(edge, next) else {
+                guard !cancellation.hasRunOut else { return }
+                let proposed = candidate(edge, next)
+                guard !cancellation.hasRunOut else { return }
+                guard let offer = proposed else {
                     unchanged(edge, next, false)
                     continue
                 }
-                if let known = distances[next], known <= offer {
+                let known = distances[next]
+                guard !cancellation.hasRunOut else { return }
+                if let known, known <= offer {
                     unchanged(edge, next, known == offer)
                     continue
                 }
                 distances[next] = offer
+                // Even if the map setter cancels, finish must clear this tentative distance.
                 insert(next, at: offer)
+                guard !cancellation.hasRunOut else { return }
                 improved(edge, next, offer)
             }
         }

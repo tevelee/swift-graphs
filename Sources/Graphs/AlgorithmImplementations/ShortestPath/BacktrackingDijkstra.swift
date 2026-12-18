@@ -208,19 +208,21 @@
             matching condition: (Vertex) -> Bool,
             observation: AlgorithmObservation<Event>?
         ) -> OptimalPredecessors<Graph, Weight>? {
+            let cancellation = GraphCancellation(Graph.self)
             var frontier = HeapFrontier<Vertex, Weight>()
             frontier.insert(source, at: .zero)
             var labels = OptimalPredecessors<Graph, Weight>(source: source)
             var optimalCost: Weight?
             var budget = configuration.expansions
 
-            while !graph.hasRunOut, let (vertex, cost) = frontier.next(in: labels.costs) {
+            while !cancellation.hasRunOut, let (vertex, cost) = frontier.next(in: labels.costs) {
                 if let optimalCost, cost > optimalCost { break }
                 // A partial level cannot certify that all equally good paths were found.
                 guard budget.take() else {
                     return nil
                 }
                 observation?.receive(.vertexExamined(vertex))
+                guard !cancellation.hasRunOut else { return nil }
                 if condition(vertex) {
                     optimalCost = cost
                     labels.goals.append(vertex)
@@ -229,8 +231,10 @@
                     from: vertex,
                     in: graph,
                     distances: &labels.costs,
+                    cancellation: cancellation,
                     candidate: { edge, next in
                         observation?.receive(.edgeExamined(edge))
+                        guard !cancellation.hasRunOut else { return nil }
                         guard let value = configuration.candidate(from: vertex, at: .finite(cost), via: edge, to: next, in: graph) else { return nil }
                         if let optimalCost, value > optimalCost { return nil }
                         return value
@@ -245,10 +249,11 @@
                         observation?.receive(.edgeFoundOnShortestPath(edge))
                     }
                 )
+                guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.vertexFinished(vertex))
             }
 
-            return labels
+            return cancellation.hasRunOut ? nil : labels
         }
 
     }

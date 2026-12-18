@@ -52,15 +52,22 @@
             tied: (Vertex, Vertex, G.EdgeDescriptor) -> Void = { _, _, _ in },
             predecessor: (Vertex, Vertex, G.EdgeDescriptor) -> Void
         ) -> (vertex: Vertex, distance: Int)? where G.VertexDescriptor == Vertex {
-            while !graph.hasRunOut, let entry = next(in: distances) {
+            let cancellation = GraphCancellation(G.self)
+            while !cancellation.hasRunOut, let entry = next(in: distances) {
+                guard !cancellation.hasRunOut else { return nil }
                 if let maximumDistance, entry.distance > maximumDistance { return nil }
-                if !expandingGoal && isGoal(entry.vertex) { return entry }
+                if !expandingGoal {
+                    let matched = isGoal(entry.vertex)
+                    guard !cancellation.hasRunOut else { return nil }
+                    if matched { return entry }
+                }
                 observation?.receive(.vertexExamined(entry.vertex))
                 let limit = maximum
                 relax(
                     from: entry.vertex,
                     in: graph,
                     distances: &distances,
+                    cancellation: cancellation,
                     candidate: { edge, _ in
                         let cost = weight(edge)
                         precondition((0 ... limit).contains(cost))
@@ -72,7 +79,8 @@
                     },
                     unchanged: { edge, next, equal in if equal { tied(entry.vertex, next, edge) } }
                 )
-                if expandingGoal && isGoal(entry.vertex) { return entry }
+                guard !cancellation.hasRunOut else { return nil }
+                if expandingGoal && isGoal(entry.vertex) { return cancellation.hasRunOut ? nil : entry }
             }
             return nil
         }
