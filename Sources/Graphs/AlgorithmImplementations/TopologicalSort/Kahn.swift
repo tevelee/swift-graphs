@@ -148,10 +148,20 @@
             }
         }
 
+        // A row may be single-pass. Retain the targets used to count dependencies.
+        // Only observers need the original edge descriptors on the release pass.
+        @usableFromInline struct Row {
+            @usableFromInline var targets: [Vertex?] = []
+            @usableFromInline var edges: [Edge] = []
+            @inlinable init() {}
+        }
+
         @usableFromInline struct Generations {
             @usableFromInline let graph: Graph
             @usableFromInline let observation: AlgorithmObservation<Event>?
             @usableFromInline let vertices: [Vertex]
+            @usableFromInline let rows: [Vertex: Row]
+            @usableFromInline let cancellation = GraphCancellation(Graph.self)
             @usableFromInline var order: [Vertex]
             @usableFromInline var inDegree: DictionaryPropertyMap<Vertex, Int>
             @usableFromInline var next = 0
@@ -162,18 +172,44 @@
                 let vertices = Array(graph.vertices())
                 self.vertices = vertices
                 var degrees = DictionaryPropertyMap<Vertex, Int>(Dictionary(minimumCapacity: vertices.count), defaultValue: 0)
+                var rows: [Vertex: Row] = [:]
                 for vertex in vertices {
-                    Self.examine(vertex, in: graph, observation: observation) { degrees[$0] += 1 }
+                    guard !cancellation.hasRunOut else { break }
+                    var row = Row()
+                    var edges = graph.outgoingEdges(of: vertex).makeIterator()
+                    while !cancellation.hasRunOut, let edge = edges.next() {
+                        guard !cancellation.hasRunOut else { break }
+                        observation?.receive(.edgeExamined(edge))
+                        guard !cancellation.hasRunOut else { break }
+                        let target = graph.destination(of: edge)
+                        if let target { degrees[target] += 1 }
+                        row.targets.append(target)
+                        if observation != nil { row.edges.append(edge) }
+                    }
+                    if !row.targets.isEmpty { rows[vertex] = row }
                 }
+                self.rows = rows
                 order = vertices.filter { degrees[$0] == 0 }
                 order.reserveCapacity(vertices.count)
                 inDegree = degrees
             }
 
-            @inlinable static func examine(_ vertex: Vertex, in graph: Graph, observation: AlgorithmObservation<Event>?, visit: (Vertex) -> Void) {
-                for edge in graph.outgoingEdges(of: vertex) {
-                    observation?.receive(.edgeExamined(edge))
-                    if let destination = graph.destination(of: edge) { visit(destination) }
+            @inlinable static func release(
+                _ vertex: Vertex,
+                row: Row?,
+                cancellation: GraphCancellation,
+                observation: AlgorithmObservation<Event>?,
+                visit: (Vertex) -> Void
+            ) {
+                observation?.receive(.vertexDiscovered(vertex))
+                guard !cancellation.hasRunOut else { return }
+                observation?.receive(.vertexFinished(vertex))
+                guard let row else { return }
+                for (offset, target) in row.targets.enumerated() {
+                    guard !cancellation.hasRunOut else { return }
+                    observation?.receive(.edgeExamined(row.edges[offset]))
+                    guard !cancellation.hasRunOut else { return }
+                    if let target { visit(target) }
                 }
             }
 
@@ -190,9 +226,7 @@
                 while !graph.hasRunOut, let item = ready.dequeue() {
                     let vertex = item.vertex
                     order.append(vertex)
-                    observation?.receive(.vertexDiscovered(vertex))
-                    observation?.receive(.vertexFinished(vertex))
-                    Self.examine(vertex, in: graph, observation: observation) { successor in
+                    Self.release(vertex, row: rows[vertex], cancellation: cancellation, observation: observation) { successor in
                         inDegree[successor] -= 1
                         if inDegree[successor] == 0 { enqueue(successor) }
                     }
@@ -204,10 +238,8 @@
             @inlinable mutating func advance() -> Range<Int>? {
                 guard next < order.count, !graph.hasRunOut else { return nil }
                 let range = next ..< order.count
-                graph.advanceGeneration(from: next, order: &order, inDegree: &inDegree) { [graph, observation] vertex, visit in
-                    observation?.receive(.vertexDiscovered(vertex))
-                    observation?.receive(.vertexFinished(vertex))
-                    Self.examine(vertex, in: graph, observation: observation, visit: visit)
+                graph.advanceGeneration(from: next, order: &order, inDegree: &inDegree) { [rows, cancellation, observation] vertex, visit in
+                    Self.release(vertex, row: rows[vertex], cancellation: cancellation, observation: observation, visit: visit)
                 }
                 next = range.upperBound
                 return graph.hasRunOut ? nil : range
@@ -217,30 +249,32 @@
 
             @inlinable func remainingCycle() -> [Vertex] {
                 guard incomplete, !graph.hasRunOut else { return [] }
-                let cycle = Kahn().cycle(among: vertices.filter { inDegree[$0] > 0 }, in: graph)
+                let cycle = cycle(among: vertices.filter { inDegree[$0] > 0 })
                 guard !graph.hasRunOut else { return [] }
                 observation?.receive(.cycleDetected(cycle))
                 return cycle
             }
-        }
 
-        /// Finds a cycle among the vertices that the sort could not process.
-        ///
-        /// Each of them has an edge from another one, so following those edges backward must revisit a vertex.
-        @usableFromInline
-        func cycle(among unprocessed: [Vertex], in graph: Graph) -> [Vertex] {
-            let remaining = Set(unprocessed)
-            var predecessors = SparsePropertyMap<Vertex, Vertex>()
-            for vertex in unprocessed {
-                for successor in graph.successors(of: vertex) where remaining.contains(successor) && predecessors[successor] == nil {
-                    predecessors[successor] = vertex
+            /// Every blocked vertex has a predecessor among the remaining vertices.
+            /// Following those edges backward must eventually revisit a vertex.
+            @usableFromInline
+            func cycle(among unprocessed: [Vertex]) -> [Vertex] {
+                let remaining = Set(unprocessed)
+                var predecessors = SparsePropertyMap<Vertex, Vertex>()
+                for vertex in unprocessed {
+                    guard !cancellation.hasRunOut else { return [] }
+                    guard let row = rows[vertex] else { continue }
+                    for successor in row.targets {
+                        guard !cancellation.hasRunOut else { return [] }
+                        if let successor, remaining.contains(successor), predecessors[successor] == nil {
+                            predecessors[successor] = vertex
+                        }
+                    }
                 }
+                guard let start = unprocessed.first, predecessors.values.count == remaining.count else { return [] }
+                let backward = Orbit(from: start) { predecessors[$0]! }
+                return backward.vertices[backward.cycleStart...].reversed()
             }
-
-            // A cancelled or changing view may no longer supply every predecessor.
-            guard let start = unprocessed.first, predecessors.values.count == remaining.count else { return [] }
-            let backward = Orbit(from: start) { predecessors[$0]! }
-            return backward.vertices[backward.cycleStart...].reversed()
         }
     }
 
