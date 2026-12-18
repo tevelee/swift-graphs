@@ -30,7 +30,7 @@ let package = Package(
 
 if ProcessInfo.processInfo.environment["GRAPHS_COMPLETION_TESTS"] == "1" {
     package.dependencies.append(
-        .package(url: "https://github.com/tevelee/swift-completion-testing.git", from: "0.2.0")
+        .package(url: "https://github.com/tevelee/swift-completion-testing.git", from: "0.3.0")
     )
     package.targets.append(
         .testTarget(
