@@ -45,6 +45,51 @@ extension IncidenceGraph where OutgoingEdges: Collection {
     public func outDegree(of vertex: VertexDescriptor) -> Int { outgoingEdges(of: vertex).count }
 }
 
+/// A stored row may still have elements when the current task is cancelled.
+/// Make a fresh cursor for each iteration and resolve endpoints only on demand.
+@usableFromInline
+struct IncidenceVertices<Row: Sequence, Vertex>: Sequence {
+    @usableFromInline let row: Row?
+    @usableFromInline let endpoint: (Row.Element) -> Vertex?
+    @usableFromInline let cancellation: GraphCancellation
+
+    @inlinable
+    init<G: Graph>(in graph: G, row: @autoclosure () -> Row, endpoint: @escaping (Row.Element) -> Vertex?) {
+        self.cancellation = GraphCancellation(G.self)
+        self.row = cancellation.hasRunOut ? nil : row()
+        self.endpoint = endpoint
+    }
+
+    @inlinable
+    func makeIterator() -> Iterator {
+        Iterator(row: cancellation.hasRunOut ? nil : row?.makeIterator(), endpoint: endpoint, cancellation: cancellation)
+    }
+
+    @usableFromInline
+    struct Iterator: IteratorProtocol {
+        @usableFromInline var row: Row.Iterator?
+        @usableFromInline let endpoint: (Row.Element) -> Vertex?
+        @usableFromInline let cancellation: GraphCancellation
+
+        @inlinable
+        init(row: Row.Iterator?, endpoint: @escaping (Row.Element) -> Vertex?, cancellation: GraphCancellation) {
+            self.row = row
+            self.endpoint = endpoint
+            self.cancellation = cancellation
+        }
+
+        @inlinable
+        mutating func next() -> Vertex? {
+            while !cancellation.hasRunOut, let edge = row?.next(), !cancellation.hasRunOut {
+                if let vertex = endpoint(edge) {
+                    return cancellation.hasRunOut ? nil : vertex
+                }
+            }
+            return nil
+        }
+    }
+}
+
 extension IncidenceGraph {
     /// Returns all successor vertices of the specified vertex.
     ///
@@ -55,7 +100,7 @@ extension IncidenceGraph {
     /// - Returns: A lazy sequence of successor vertices
     @inlinable
     public func successors(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
-        outgoingEdges(of: vertex).lazy.compactMap(destination)
+        IncidenceVertices(in: self, row: outgoingEdges(of: vertex), endpoint: destination)
     }
 
     /// Buffered rows can outlive cancellation, and resolving an endpoint

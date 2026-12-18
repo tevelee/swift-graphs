@@ -91,7 +91,8 @@ extension MemoizedGraph: IncidenceGraph {
             return hit
         }
         let edges = Array(base.outgoingEdges(of: vertex))
-        if cache.capacity != 0 && !base.hasRunOut {
+        guard !base.hasRunOut else { return [] }
+        if cache.capacity != 0 {
             cache.touch(vertex)
             cache.outgoing[vertex] = edges
         }
@@ -127,7 +128,8 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
             return hit
         }
         let edges = Array(base.incomingEdges(of: vertex))
-        if cache.capacity != 0 && !base.hasRunOut {
+        guard !base.hasRunOut else { return [] }
+        if cache.capacity != 0 {
             cache.touch(vertex)
             cache.incoming[vertex] = edges
         }
@@ -184,13 +186,15 @@ extension MemoizedGraph: AdjacencyGraph {
             return Array(graph.adjacentVertices(of: query)) as? [VertexDescriptor]
         }
         if let graph = base as? any AdjacencyGraph, let vertices = neighbors(graph) {
-            if cache.capacity != 0 && !base.hasRunOut {
+            guard !base.hasRunOut else { return [] }
+            if cache.capacity != 0 {
                 cache.touch(vertex)
                 cache.adjacent[vertex] = vertices
             }
             return vertices
         }
-        return outgoingEdges(of: vertex).compactMap { destination(of: $0) }
+        let vertices = Array(successors(of: vertex))
+        return base.hasRunOut ? [] : vertices
     }
 }
 

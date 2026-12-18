@@ -91,3 +91,127 @@ struct IncidenceCancellationTests {
         }.value
     }
 }
+
+extension IncidenceCancellationTests {
+    enum Query: CaseIterable, Sendable {
+        case predecessors, reversedSuccessors, successors, neighbors, adjacency
+    }
+
+    @Test(arguments: Query.allCases)
+    func stopResolvingBufferedEndpoints(_ query: Query) async {
+        await Task {
+            let graph = Probe()
+            graph.cancelAt = .max
+            var values: [Int] = []
+            let result: Void? = try? graph.withTaskCancellation { view in
+                let indexed = view.indexingIncomingEdges()
+                graph.reads = 0
+                graph.rows = []
+                graph.cancelAt = 3
+                switch query {
+                    case .predecessors: values = Array(indexed.predecessors(of: 1))
+                    case .reversedSuccessors: values = Array(indexed.reversed().successors(of: 1))
+                    case .successors: values = Array(view.memoized().successors(of: 0))
+                    case .neighbors: values = Array(indexed.memoized().weakNeighbors(of: 0))
+                    case .adjacency: values = view.memoized().adjacentVertices(of: 0)
+                }
+            }
+            #expect(result == nil)
+            #expect(graph.reads == 3)
+            switch query {
+                case .predecessors, .reversedSuccessors: #expect(values == [0, 1])
+                case .successors: #expect(values == [1, 2])
+                case .neighbors, .adjacency: #expect(values.isEmpty)
+            }
+        }.value
+    }
+
+    @Test func aSavedPredecessorRowChecksCancellationBetweenReads() async {
+        await Task {
+            let graph = Probe()
+            graph.cancelAt = .max
+            let result: Void? = try? graph.withTaskCancellation { view in
+                let indexed = view.indexingIncomingEdges()
+                graph.reads = 0
+                let row = indexed.predecessors(of: 1)
+                #expect(graph.reads == 0)
+                var first = row.makeIterator()
+                var second = row.makeIterator()
+                #expect(first.next() == 0)
+                #expect(first.next() == 1)
+                #expect(second.next() == 0)
+                withUnsafeCurrentTask { $0?.cancel() }
+                #expect(first.next() == nil)
+                #expect(second.next() == nil)
+                #expect(graph.reads == 3)
+            }
+            #expect(result == nil)
+            #expect(Array(graph.successors(of: 0)) == Array(1 ... 32))
+        }.value
+    }
+}
+
+extension IncidenceCancellationTests {
+    private struct Rows: BidirectionalGraph, AdjacencyGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+
+        private func row() -> some Sequence<Int> {
+            (1 ... 8).lazy.map { value in
+                if value == 3 { withUnsafeCurrentTask { $0?.cancel() } }
+                return value
+            }
+        }
+
+        func outgoingEdges(of vertex: Int) -> some Sequence<Int> { row() }
+        func incomingEdges(of vertex: Int) -> some Sequence<Int> { row() }
+        func adjacentVertices(of vertex: Int) -> some Sequence<Int> { row() }
+        func source(of edge: Int) -> Int? { 0 }
+        func destination(of edge: Int) -> Int? { 0 }
+        func inDegree(of vertex: Int) -> Int { 8 }
+        func outDegree(of vertex: Int) -> Int { 8 }
+    }
+
+    enum Row: CaseIterable, Sendable {
+        case incoming, outgoing, adjacent
+    }
+
+    @Test(arguments: Row.allCases, [0, 1])
+    func interruptedMemoizedRowsReturnNoPartialCollection(_ row: Row, capacity: Int) async {
+        await Task {
+            let result: Void? = try? Rows().withTaskCancellation { view in
+                let graph = view.memoized(capacity: capacity)
+                let values: [Int]
+                switch row {
+                    case .incoming: values = graph.incomingEdges(of: 0)
+                    case .outgoing: values = graph.outgoingEdges(of: 0)
+                    case .adjacent: values = graph.adjacentVertices(of: 0)
+                }
+                #expect(values.isEmpty)
+            }
+            #expect(result == nil)
+            #expect(Rows().memoized(capacity: capacity).outgoingEdges(of: 0) == Array(1 ... 8))
+        }.value
+    }
+
+    private struct MissingEndpoints: BidirectionalGraph, VertexListGraph {
+        typealias VertexDescriptor = Int?
+        typealias EdgeDescriptor = Int
+
+        func vertices() -> [Int?] { [nil] }
+        func outgoingEdges(of vertex: Int?) -> [Int] { [0, 1, 2] }
+        func incomingEdges(of vertex: Int?) -> [Int] { [2, 1, 0] }
+        func source(of edge: Int) -> Int?? { edge == 1 ? nil : .some(nil) }
+        func destination(of edge: Int) -> Int?? { source(of: edge) }
+    }
+
+    @Test func aMissingEndpointDiffersFromAnOptionalVertex() {
+        let graph = MissingEndpoints()
+        let index = graph.indexingIncomingEdges()
+        #expect(index.incomingEdges(of: nil) == [0, 2])
+        #expect(Array(graph.successors(of: nil)) == [nil, nil])
+        #expect(Array(graph.predecessors(of: nil)) == [nil, nil])
+        #expect(graph.snapshot().edgeCount == 2)
+        #expect(graph.weakNeighborIndex()[nil] == [nil])
+    }
+}

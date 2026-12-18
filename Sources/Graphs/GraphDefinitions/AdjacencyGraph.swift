@@ -31,7 +31,8 @@ extension BidirectionalGraph where VertexDescriptor: Hashable {
     @inlinable
     public func weakNeighbors(of vertex: VertexDescriptor) -> OrderedSet<VertexDescriptor> {
         var neighbors = OrderedSet(successors(of: vertex))
+        guard !hasRunOut else { return [] }
         neighbors.formUnion(predecessors(of: vertex))
-        return neighbors
+        return hasRunOut ? [] : neighbors
     }
 }
