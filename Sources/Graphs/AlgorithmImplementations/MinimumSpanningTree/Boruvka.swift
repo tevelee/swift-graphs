@@ -74,6 +74,7 @@
                     if prefers(index, over: cheapest[source]) {
                         cheapest[source] = index
                     }
+                    guard !cancellation.hasRunOut else { break rounds }
                     if prefers(index, over: cheapest[destination]) {
                         cheapest[destination] = index
                     }

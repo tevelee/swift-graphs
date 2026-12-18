@@ -5,7 +5,12 @@
     struct SpanningCancellationTests {
         private final class Input: VertexListGraph, EdgeListGraph, UndirectedIncidenceGraph {
             // Parallel edges, a loop, and two pairs that merge on the second Borůvka round.
-            let links = [(0, 1, 1), (0, 1, 1), (2, 3, 1), (0, 2, 2), (1, 3, 2), (2, 2, 1)]
+            let links: [(Int, Int, Int)]
+
+            init(parallelCount: Int = 2) {
+                links = Array(repeating: (0, 1, 1), count: parallelCount) + [(2, 3, 1), (0, 2, 2), (1, 3, 2), (2, 2, 1)]
+            }
+
             var vertexCount: Int { 4 }
             var edgeCount: Int { links.count }
             var listings = 0
@@ -56,12 +61,13 @@
         private func select(
             _ strategy: Strategy,
             in graph: View,
+            uniform: Bool = false,
             breakingTies: @escaping (Int, Int) -> Bool = (<),
             observe: @escaping (Event) -> Void
         ) -> Forest {
             let weight = CostDefinition<View, Int> { edge, view in
                 view.base.check()
-                return view.base.links[edge / 2].2
+                return uniform ? 1 : view.base.links[edge / 2].2
             }
             switch strategy {
                 case .kruskal: return graph.minimumSpanningForest(using: .kruskal(weight: weight).breakingTies(by: breakingTies).observing(observe))
@@ -114,6 +120,42 @@
                         #expect(result.vertexCount == 0 && result.edgeCount == 0 && result.totalWeight == 0)
                     }
                     #expect(calls == stop)
+                    #expect(input.workAfterStop == 0)
+                }.value
+            }
+        }
+
+        @Test(arguments: Strategy.allCases)
+        func stopInsideEachTieBreak(_ strategy: Strategy) async throws {
+            // One heap operation can compare multiple pairs of equally cheap links.
+            var comparisons = 0
+            let forest = try Input(parallelCount: 8).withTaskCancellation { graph in
+                select(strategy, in: graph, uniform: true) { lhs, rhs in
+                    comparisons += 1
+                    return lhs > rhs
+                } observe: { _ in
+                }
+            }
+            #expect(forest.edgeCount == 3)
+            try #require(comparisons > 0)
+
+            for stop in 1 ... comparisons {
+                await Task {
+                    let input = Input(parallelCount: 8)
+                    var calls = 0
+                    var lateEvents = 0
+                    try? input.withTaskCancellation { graph in
+                        let result = select(strategy, in: graph, uniform: true) { lhs, rhs in
+                            calls += 1
+                            if calls == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                            return lhs > rhs
+                        } observe: { _ in
+                            if Task.isCancelled { lateEvents += 1 }
+                        }
+                        #expect(result.edgeCount == 0 && result.vertexCount == 0)
+                    }
+                    #expect(calls == stop)
+                    #expect(lateEvents == 0)
                     #expect(input.workAfterStop == 0)
                 }.value
             }

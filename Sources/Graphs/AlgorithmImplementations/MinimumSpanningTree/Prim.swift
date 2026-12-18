@@ -118,7 +118,12 @@
                 self.graph = graph
                 self.observation = observation
                 edgeWeight = strategy.edgeWeight
-                tieBreak = strategy.tieBreak
+                // A heap operation may compare several pairs before returning.
+                if cancellation.enabled, let precedes = strategy.tieBreak {
+                    tieBreak = { !Task.isCancelled && precedes($0, $1) }
+                } else {
+                    tieBreak = strategy.tieBreak
+                }
                 vertexCount = cancellation.hasRunOut ? 0 : graph.vertexCount
                 guard !cancellation.hasRunOut else { return }
                 if let start {
