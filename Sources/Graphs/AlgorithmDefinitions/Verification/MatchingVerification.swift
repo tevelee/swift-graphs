@@ -11,15 +11,16 @@
         where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             let left = Set(graph.leftPartition())
             let right = Set(graph.rightPartition())
+            let vertices = Set(graph.vertices())
             guard left == matchedLeftVertices.union(unmatchedLeftVertices),
                 right == matchedRightVertices.union(unmatchedRightVertices),
-                left.isDisjoint(with: right), left.union(right) == Set(graph.vertices())
+                left.isDisjoint(with: right), left.union(right) == vertices
             else { throw VerificationError.invalidMatching }
 
             var missing = Set(matchingEdges)
             guard missing.count == matchingSize else { throw VerificationError.invalidMatching }
             var neighbors: [Vertex: [Vertex]] = [:]
-            for vertex in graph.vertices() {
+            for vertex in vertices {
                 let onLeft = left.contains(vertex)
                 for edge in graph.outgoingEdges(of: vertex) {
                     guard let next = graph.destination(of: edge), (onLeft ? right : left).contains(next) else {
