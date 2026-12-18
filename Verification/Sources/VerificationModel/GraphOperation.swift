@@ -97,6 +97,7 @@ package struct GraphOperation: Sendable {
         group("cliques", .analysis, ["bronKerbosch"], layout: .mixedDensity),
         group("color", .analysis, ["greedy", "dsatur", "welshPowell"]),
         group("communities", .analysis, ["louvain"]),
+        group("strongComponents", .networks, ["singlePass"]),
         group("components", .networks, ["dfs", "dfsDirected", "unionFind", "weakLabels", "tarjan", "kosaraju"]),
         group("cut", .networks, ["stoerWagner"], weights: .nonnegative),
         group("distance", .paths, ["hops"], query: .singleSource),

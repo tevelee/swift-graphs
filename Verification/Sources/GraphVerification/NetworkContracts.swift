@@ -4,6 +4,8 @@ import VerificationModel
 
 func checkNetworks(_ g: Input, _ family: String, _ strategy: String, _ output: JSON) throws {
     switch family {
+        case "strongComponents":
+            try checkStrongComponentTrace(g, output)
         case "components":
             let actual = try output.decode([[Int]].self)
             try g.partition(actual)
