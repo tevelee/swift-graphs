@@ -41,3 +41,58 @@ def check_eulerian(result, request, *, undirected):
         if sorted(route_edges(route, request, undirected=undirected)) != list(range(len(request["edges"]))):
             raise ValueError("Eulerian walk must use each original edge once")
     return result["hasPath"], result["hasCycle"]
+
+
+def signed_cases(index, request):
+    if not request["count"]:
+        return
+    # Vertex potential differences cancel around every cycle, so finite shortest
+    # paths still exist even where the transformed arc costs are negative.
+    arcs = [dict(e, weight=e["weight"] + 3 * (e["target"] - e["source"])) for e in request["edges"]]
+    signed = dict(request, source=0, target=0, edges=arcs)
+    graph = nx.MultiDiGraph()
+    graph.add_nodes_from(request["order"])
+    graph.add_weighted_edges_from((e["source"], e["target"], e["weight"]) for e in arcs)
+    matrix = []
+    for source in graph:
+        costs = nx.single_source_bellman_ford_path_length(graph, source)
+        row = [costs.get(v) for v in graph]
+        matrix.append(row)
+        for strategy in ("bellmanFord", "spfa"):
+            yield "distance/" + strategy, index, dict(signed, source=source), row
+    for strategy in ("johnson", "floydWarshall"):
+        yield "distance/" + strategy, index, signed, matrix
+
+    # Alternate cycle-free inputs with a negative return trip. Only sources
+    # that can reach the trip should report a negative cycle.
+    if index % 2:
+        first = arcs[0]
+        back = dict(source=first["target"], target=first["source"], weight=-1 - first["weight"], capacity=1)
+        graph.add_edge(back["source"], back["target"], weight=back["weight"])
+        signed = dict(signed, edges=arcs + [back])
+    for source in graph:
+        try:
+            nx.single_source_bellman_ford_path_length(graph, source)
+            cycle = False
+        except nx.NetworkXUnbounded:
+            cycle = True
+        for strategy in ("negativeCycleBellmanFord", "negativeCycleSPFA"):
+            yield "distance/" + strategy, index, dict(signed, source=source), cycle
+
+
+def check_distances(row, request, source):
+    if len(row) != request["count"]:
+        raise ValueError("incomplete distance row")
+    for destination, cell in enumerate(row):
+        path, distance = cell.get("path"), cell.get("distance")
+        if (path is None) != (distance is None):
+            raise ValueError("finite distance and route must appear together")
+        if path is None:
+            continue
+        if path["source"] != source or path["destination"] != destination:
+            raise ValueError("shortest path has incorrect endpoints")
+        if len(set(path["vertices"])) != len(path["vertices"]):
+            raise ValueError("shortest path repeats a vertex")
+        if sum(request["edges"][i]["weight"] for i in route_edges(path, request)) != distance:
+            raise ValueError("route cost disagrees with distance")
+    return [cell.get("distance") for cell in row]

@@ -7,7 +7,7 @@ import sys
 
 import networkx as nx
 
-from atlas_paths import check_eulerian, eulerian
+from atlas_paths import check_distances, check_eulerian, eulerian, signed_cases
 
 
 def fixture(index, simple):
@@ -78,6 +78,7 @@ def cases(atlas):
         bound = len(simple) < 3 or simple.number_of_edges() <= 3 * len(simple) - 6
         yield "planarity/edgeBound", index, request, bound
         yield "drawing/observedLeftRight", index, request, len(simple) if planar else None
+        yield from signed_cases(index, request)
         for source in directed:
             distances = nx.single_source_dijkstra_path_length(directed, source)
             yield "distance/weighted", index, dict(request, source=source, target=source), [distances.get(v) for v in directed]
@@ -94,6 +95,12 @@ def selected_links(result, request):
 
 
 def normalize(operation, result, request):
+    if operation in ("distance/bellmanFord", "distance/spfa"):
+        return check_distances(result, request, request["source"])
+    if operation in ("distance/johnson", "distance/floydWarshall"):
+        if len(result) != request["count"]:
+            raise ValueError("incomplete distance matrix")
+        return [check_distances(row, request, source) for source, row in enumerate(result)]
     if operation.startswith("euler/"):
         return check_eulerian(result, request, undirected=operation == "euler/undirected")
     if operation.startswith("forest/"):
