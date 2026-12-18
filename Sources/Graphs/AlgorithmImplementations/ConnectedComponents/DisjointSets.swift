@@ -39,11 +39,7 @@
         @inlinable @discardableResult
         public mutating func union(_ first: Vertex, _ second: Vertex) -> Bool {
             guard let a = indices[first], let b = indices[second] else { return false }
-            let firstRoot = forest.root(of: a)
-            let secondRoot = forest.root(of: b)
-            guard firstRoot != secondRoot else { return false }
-            forest.joinRoots(firstRoot, secondRoot)
-            return true
+            return forest.join(a, b)
         }
 
         /// Returns false if either vertex has not been inserted.
@@ -96,6 +92,15 @@ struct DisjointSetForest: Sendable {
             index = parents[index]
         }
         return index
+    }
+
+    @inlinable @discardableResult
+    mutating func join(_ first: Int, _ second: Int) -> Bool {
+        let a = root(of: first)
+        let b = root(of: second)
+        guard a != b else { return false }
+        joinRoots(a, b)
+        return true
     }
 
     /// Joins two distinct roots previously returned by this partition.

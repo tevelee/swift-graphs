@@ -18,7 +18,7 @@ extension ConnectedPropertyAlgorithm {
     /// - Returns: A new DFS-based connected property algorithm
     @inlinable
     public static func dfs<Graph>() -> Self where Self == TraversalBasedConnectedPropertyAlgorithm<Graph, DFSOrderedSearch<Graph>> {
-        .traversing(using: .dfs())
+        .init(unrestricted: .dfs())
     }
 
     /// Creates a BFS-based connected property algorithm.
@@ -26,7 +26,7 @@ extension ConnectedPropertyAlgorithm {
     /// - Returns: A new BFS-based connected property algorithm
     @inlinable
     public static func bfs<Graph>() -> Self where Self == TraversalBasedConnectedPropertyAlgorithm<Graph, BFSSearch<Graph>> {
-        .traversing(using: .bfs())
+        .init(unrestricted: .bfs())
     }
 }
 
