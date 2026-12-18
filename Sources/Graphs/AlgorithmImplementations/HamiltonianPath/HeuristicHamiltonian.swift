@@ -107,7 +107,7 @@
         /// - Returns: A Hamiltonian path if one exists, nil otherwise
         @inlinable
         public func hamiltonianPath(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            search(for: .path, from: nil, in: graph, observation: observation)
+            search(for: .path, from: nil, in: HamiltonianInput(graph), observation: observation)
         }
 
         /// Finds a Hamiltonian path starting from a specific vertex.
@@ -123,7 +123,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            search(for: .path, from: source, in: graph, observation: observation)
+            search(for: .path, from: source, in: HamiltonianInput(graph), observation: observation)
         }
 
         /// Finds a Hamiltonian path between two specific vertices.
@@ -141,7 +141,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            search(for: .pathEnding(at: destination), from: source, in: graph, observation: observation)
+            search(for: .pathEnding(at: destination), from: source, in: HamiltonianInput(graph), observation: observation)
         }
 
         /// Finds a Hamiltonian cycle in the graph.
@@ -152,18 +152,18 @@
         /// - Returns: A Hamiltonian cycle if one exists, nil otherwise
         @inlinable
         public func hamiltonianCycle(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-            search(for: .cycle, from: nil, in: graph, observation: observation)
+            search(for: .cycle, from: nil, in: HamiltonianInput(graph), observation: observation)
         }
 
         @usableFromInline
         func search(
             for goal: HamiltonianGoal<Graph.VertexDescriptor>,
             from source: Graph.VertexDescriptor?,
-            in graph: Graph,
+            in input: HamiltonianInput<Graph>,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
             HamiltonianSearch(
-                graph: graph,
+                input: input,
                 goal: goal,
                 order: order,
                 receive: observation.map { observation in

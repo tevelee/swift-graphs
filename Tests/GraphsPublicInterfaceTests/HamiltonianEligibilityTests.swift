@@ -1,0 +1,123 @@
+import Graphs
+import Testing
+
+struct HamiltonianEligibilityTests {
+    final class Input: BidirectionalGraph, VertexListGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        let arcs: [(Int, Int)]
+        let countIsStored: Bool
+        var listings = 0
+        var outgoing: [Int] = []
+        var incoming: [Int] = []
+
+        init(_ arcs: [(Int, Int)], countIsStored: Bool = false) {
+            self.arcs = arcs
+            self.countIsStored = countIsStored
+        }
+        var vertexCount: Int { countIsStored ? 3 : vertices().count }
+        func vertices() -> [Int] {
+            listings += 1
+            return listings == 1 ? [1, 0, 2] : []
+        }
+        func outgoingEdges(of vertex: Int) -> [Int] {
+            defer { outgoing.append(vertex) }
+            return outgoing.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].0 == vertex }
+        }
+        func incomingEdges(of vertex: Int) -> [Int] {
+            defer { incoming.append(vertex) }
+            return incoming.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].1 == vertex }
+        }
+        func source(of edge: Int) -> Int? { arcs[edge].0 }
+        func destination(of edge: Int) -> Int? { arcs[edge].1 }
+    }
+
+    static let ring = [(0, 1), (1, 2), (2, 0)]
+    static let chain = [(0, 1), (1, 2)]
+
+    @Test func conditionsRequireActualNeighbors() {
+        #expect(!Input([]).satisfiesDirac())
+        #expect(!Input([]).satisfiesOre())
+        #expect(!Input(Self.ring).satisfiesDirac())
+        #expect(!Input(Self.ring).satisfiesOre())
+        #expect(Input(Self.ring, countIsStored: true).undirected().satisfiesDirac())
+        #expect(Input(Self.ring, countIsStored: true).undirected().satisfiesOre())
+        let loops = [(0, 0), (1, 1), (2, 2), (0, 1), (0, 1)]
+        #expect(!Input(loops).satisfiesDirac())
+        #expect(!Input(loops).satisfiesOre())
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+        @Test(arguments: [false, true])
+        func decisionsAgreeWithTheWalks(countIsStored: Bool) {
+            #expect(!Input([], countIsStored: countIsStored).hasHamiltonianCycle())
+            #expect(!Input([], countIsStored: countIsStored).hasHamiltonianPath())
+            #expect(!Input(Self.chain, countIsStored: countIsStored).hasHamiltonianCycle())
+            #expect(Input(Self.chain, countIsStored: countIsStored).hasHamiltonianPath())
+            #expect(Input(Self.ring, countIsStored: countIsStored).hasHamiltonianCycle())
+            #expect(Input(Self.chain, countIsStored: countIsStored).undirected().hasHamiltonianPath())
+            #expect(!Input(Self.chain, countIsStored: countIsStored).undirected().hasHamiltonianCycle())
+        }
+
+        @Test func aSuccessfulConditionSkipsRemainingStages() {
+            let input = Input(Self.ring + [(1, 0), (2, 1), (0, 2)])
+            var checked: [Int] = []
+            let exists = input.hasHamiltonianPath(
+                using: StandardDiracPropertyAlgorithm<Input>().observing { event in
+                    if case .vertexDegreeChecked(let vertex, _, _) = event { checked.append(vertex) }
+                },
+                oreAlgorithm: StandardOrePropertyAlgorithm<Input>().observing { _ in Issue.record("Unexpected Ore check") },
+                pathAlgorithm: BacktrackingHamiltonian<Input>().observing { _ in Issue.record("Unexpected path search") }
+            )
+            #expect(exists)
+            #expect(checked == [1, 0, 2])
+            #expect(input.listings == 1)
+        }
+
+        @Test(arguments: ["Dirac", "Ore", "search"])
+        func cancellingAStageStopsTheDecision(stop: String) async {
+            await Task {
+                let input = Input(Self.chain)
+                var stages: [String] = []
+                func record(_ stage: String) {
+                    stages.append(stage)
+                    if stage == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+                let result = try? input.withTaskCancellation { graph in
+                    typealias View = CancellableGraphView<Input>
+                    let exists = graph.hasHamiltonianPath(
+                        using: StandardDiracPropertyAlgorithm<View>().observing { _ in record("Dirac") },
+                        oreAlgorithm: StandardOrePropertyAlgorithm<View>().observing { _ in record("Ore") },
+                        pathAlgorithm: BacktrackingHamiltonian<View>().observing { _ in record("search") }
+                    )
+                    #expect(!exists)
+                    return exists
+                }
+                #expect(result == nil)
+                #expect(stages.last == stop && stages.filter { $0 == stop }.count == 1)
+                #expect(Input(Self.chain).hasHamiltonianPath())
+            }.value
+        }
+
+        @Test func observedChecksAndFallbackUseTheSameInput() {
+            let input = Input(Self.ring)
+            var stages: [String] = []
+            let exists = input.hasHamiltonianCycle(
+                using: StandardDiracPropertyAlgorithm<Input>().observing { event in
+                    if case .vertexDegreeTooLow = event { stages.append("Dirac") }
+                },
+                oreAlgorithm: StandardOrePropertyAlgorithm<Input>().observing { event in
+                    if case .degreeSumTooLow = event { stages.append("Ore") }
+                },
+                cycleAlgorithm: HeuristicHamiltonian<Input>().observing { event in
+                    if case .vertexAddedToPath(let vertex) = event { stages.append(String(vertex)) }
+                }
+            )
+            #expect(exists)
+            #expect(stages == ["Dirac", "Ore", "1", "2", "0", "1"])
+            #expect(input.listings == 1)
+            #expect(input.outgoing.sorted() == [0, 1, 2])
+            #expect(input.incoming.count == Set(input.incoming).count)
+        }
+    #endif
+}

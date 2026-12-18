@@ -12,36 +12,26 @@
         typealias Edge = Graph.EdgeDescriptor
         typealias Event = BacktrackingHamiltonian<Graph>.Event
 
-        private struct Row {
-            // Keep incidence order (including repeats) and the original parallel edges for observations.
-            var neighbors: [Vertex] = []
-            var edges: [Vertex: [Edge]] = [:]
-        }
-
-        private let graph: Graph
+        private let input: HamiltonianInput<Graph>
+        private var cancellation: GraphCancellation { input.cancellation }
         private let goal: HamiltonianGoal<Vertex>
         private let order: HeuristicHamiltonian<Graph>.CandidateOrder?
         private let receive: ((Event) -> Void)?
-        private let cancellation = GraphCancellation(Graph.self)
-        private let listing: [Vertex]
-        private let vertices: Set<Vertex>
-        private var rows: [Vertex: Row] = [:]
-
         init(
-            graph: Graph,
+            input: HamiltonianInput<Graph>,
             goal: HamiltonianGoal<Vertex>,
             order: HeuristicHamiltonian<Graph>.CandidateOrder?,
             receive: ((Event) -> Void)?
         ) {
-            self.graph = graph
+            self.input = input
             self.goal = goal
             self.order = order
             self.receive = receive
-            listing = cancellation.collected(graph.vertices())
-            vertices = Set(listing)
         }
 
         func run(from source: Vertex?) -> Path<Vertex, Edge>? {
+            let listing = input.listing
+            let vertices = input.vertices
             guard !cancellation.hasRunOut, !listing.isEmpty else { return nil }
             if case .pathEnding(let target) = goal, !vertices.contains(target) { return nil }
             if let source {
@@ -64,24 +54,12 @@
             return nil
         }
 
-        private func row(_ vertex: Vertex) -> Row {
-            if let row = rows[vertex] { return row }
-            var row = Row()
-            graph.forEachDestination(from: vertex, cancellation: cancellation) { edge, next in
-                guard vertices.contains(next) else { return }
-                row.neighbors.append(next)
-                row.edges[next, default: []].append(edge)
-            }
-            if !cancellation.hasRunOut { rows[vertex] = row }
-            return row
-        }
-
         private func lowerDegree(_ a: Vertex, _ b: Vertex) -> Bool {
-            row(a).neighbors.count < row(b).neighbors.count
+            input.row(a).neighbors.count < input.row(b).neighbors.count
         }
 
         private func choices(_ vertex: Vertex, visited: Set<Vertex>) -> [Vertex] {
-            let neighbors = row(vertex).neighbors
+            let neighbors = input.row(vertex).neighbors
             guard let order, !cancellation.hasRunOut else { return neighbors }
             let candidates = neighbors.filter { !visited.contains($0) }
             switch order {
@@ -112,10 +90,10 @@
                 guard !cancellation.hasRunOut else { return nil }
                 // A new vertex has no cursor yet. Either finish, abandon this prefix or open its row.
                 if remaining.count < path.count {
-                    if visited.count == vertices.count {
+                    if visited.count == input.vertices.count {
                         switch goal {
                             case .cycle:
-                                if let closing = row(current).edges[source]?.first, !cancellation.hasRunOut {
+                                if let closing = input.row(current).edges[source]?.first, !cancellation.hasRunOut {
                                     edges.append(closing)
                                     path.append(source)
                                     receive?(.vertexAddedToPath(source))
@@ -132,7 +110,7 @@
                 guard !cancellation.hasRunOut else { return nil }
                 if remaining.count == path.count, let neighbor = remaining[remaining.count - 1].next() {
                     receive?(.vertexExamined(neighbor))
-                    guard !cancellation.hasRunOut, let parallel = rows[current]?.edges[neighbor], let first = parallel.first else { return nil }
+                    guard !cancellation.hasRunOut, let parallel = input.row(current).edges[neighbor], let first = parallel.first else { return nil }
                     if let receive {
                         cancellation.forEach(parallel) { receive(.edgeExamined($0)) }
                     }
