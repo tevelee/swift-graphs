@@ -48,7 +48,7 @@ private func emptyGraph(_ count: Int) -> Input {
     )
     func observed(_ op: String, _ sample: JSON) throws -> Observation {
         let input = try sample.decode(Input.self)
-        let result = json(Coloring(colors: Array(repeating: 0, count: input.count), count: input.count == 0 ? 0 : 1, proper: input.edges.isEmpty))
+        let result = json(Coloring(colors: Array(repeating: 0, count: input.count), count: input.vertices.isEmpty ? 0 : 1, proper: input.edges.isEmpty))
         return Observation(output: result, issue: violation(op, input, result))
     }
     // The launcher can see a symlink to the checkout while #filePath uses its physical path.
@@ -104,4 +104,33 @@ private func emptyGraph(_ count: Int) -> Input {
     ]
     let output = json(Flow(value: 1, flows: [1, 0, 1], cost: nil, feasible: nil))
     #expect(violation("flow/dinic", g, output) == nil)
+}
+
+@Test(arguments: ["condensation/default", "condensation/tarjan", "condensation/kosaraju", "quotient/partition"])
+func quotientReportsShowVertexOrderAndSource(_ id: String) throws {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+    var input = emptyGraph(4)
+    input.order = [1, 3, 0, 2]
+    input.parameter = 2
+    let operation = try #require(GraphOperation.named(id))
+    let issue = VerificationEngine.Issue(rule: "wrong quotient crossing edges", expected: .array([]), actual: .array([]))
+    let report = graphPresentation(operation, input, issue, root: root)
+    #expect(report.details.contains { $0.contains("[2, 0, 3, 1]") })
+    #expect(report.probe?.file == "Verification/Sources/GraphProbe/Quotients.swift")
+    let saved = VerificationEngine.Issue(
+        rule: issue.rule,
+        expected: issue.expected,
+        actual: issue.actual,
+        context: ["projection": json("reduced")]
+    )
+    let reduced = graphPresentation(operation, input, saved, root: root)
+    #expect(reduced.probe?.line != nil)
+    #expect(report.probe?.line != reduced.probe?.line)
+    if id == "quotient/partition" {
+        #expect(report.details.contains { $0.contains("[[2], [0], [3], []]") })
+    } else {
+        #expect(report.comparisons.count == 2)
+        #expect(report.comparisons.allSatisfy { $0.operation != id && $0.input == input })
+    }
 }

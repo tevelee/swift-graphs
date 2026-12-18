@@ -9,6 +9,7 @@ extension GraphOperation {
                 case .paths: try fixture.pathResult(family, strategy)
                 case .search: try fixture.searchResult(family, strategy)
                 case .networks: try fixture.networkResult(family, strategy)
+                case .quotients: try fixture.quotientResult(strategy)
                 case .analysis: try fixture.analysisResult(family, strategy)
             }
         }

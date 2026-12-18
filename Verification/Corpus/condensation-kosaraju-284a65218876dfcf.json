@@ -1,0 +1,109 @@
+{
+  "failure": "wrong quotient crossing edges",
+  "input": {
+    "count": 2,
+    "edges": [
+      {
+        "capacity": 0,
+        "source": 1,
+        "target": 0,
+        "weight": 0
+      }
+    ],
+    "order": [
+      0,
+      1
+    ],
+    "parameter": 0
+  },
+  "operation": "condensation/kosaraju",
+  "output": {
+    "direct": {
+      "forward": [
+        0,
+        1
+      ],
+      "incoming": [
+        [],
+        []
+      ],
+      "keys": [
+        0,
+        1
+      ],
+      "links": [],
+      "listings": 2,
+      "members": [
+        [
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "outgoing": [
+        [],
+        []
+      ],
+      "reverse": [
+        1,
+        0
+      ]
+    },
+    "groups": [
+      [
+        1
+      ],
+      [
+        0
+      ]
+    ],
+    "initializations": 1,
+    "reduced": {
+      "forward": [
+        0,
+        1
+      ],
+      "incoming": [
+        [],
+        [
+          0
+        ]
+      ],
+      "keys": [
+        0,
+        1
+      ],
+      "links": [
+        {
+          "edges": [
+            0
+          ],
+          "source": 0,
+          "target": 1
+        }
+      ],
+      "listings": 1,
+      "members": [
+        [
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "outgoing": [
+        [
+          1
+        ],
+        []
+      ],
+      "reverse": []
+    },
+    "visits": [
+      0
+    ]
+  },
+  "seed": 731,
+  "version": 1
+}

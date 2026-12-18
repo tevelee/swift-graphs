@@ -39,6 +39,7 @@ private func peerOperations(_ operation: GraphOperation, _ pair: [Int]?) -> [Str
     let groups = [
         ["color/greedy", "color/dsatur", "color/welshPowell"], ["components/dfs", "components/unionFind", "components/weakLabels", "components/dfsDirected"],
         ["properties/bipartite", "properties/bipartiteBFSDirected", "properties/bipartiteDFSDirected"],
+        ["condensation/default", "condensation/tarjan", "condensation/kosaraju"],
         ["components/kosaraju", "components/tarjan"], ["topology/dfs", "topology/kahn"], ["forest/prim", "forest/kruskal", "forest/boruvka"],
         ["flow/dinic", "flow/edmondsKarp", "flow/fordFulkerson"], ["orbit/firstVisit", "orbit/floyd"],
         ["isomorphism/vf2", "isomorphism/weisfeilerLehman", "isomorphism/enhanced"],
@@ -144,10 +145,28 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
         comparisonInput.source = pair[0]
         comparisonInput.target = pair[1]
     }
-    let anchor = "(\"\(operation.family)\", \"\(operation.strategy)\")"
-    let probe = ["Paths", "Search", "Networks", "Analysis"].lazy.compactMap {
-        locate("Verification/Sources/GraphProbe/\($0).swift", anchor, "Swift probe call", root: root)
-    }.first
+    let probe: Location?
+    if operation.lane == .quotients {
+        let vertices = input.vertices.sorted { input.order[$0] < input.order[$1] }
+        details.append("Vertex listing order · `\(vertices)`")
+        if operation.family == "quotient" { details.append("Caller groups · `\(callerGroups(input))`") }
+        let anchor: String
+        switch (operation.strategy, issue.context["projection"] == .string("reduced")) {
+            case ("partition", true): anchor = "reduced.quotient("
+            case (_, true): anchor = "components.condensation(in: reduced"
+            case ("partition", false): anchor = "direct.quotient("
+            case ("kosaraju", false): anchor = "direct.condensation(using: .kosaraju())"
+            case ("tarjan", false): anchor = "direct.condensation(using: .tarjan())"
+            default: anchor = "direct.condensation()"
+        }
+        probe = locate("Verification/Sources/GraphProbe/Quotients.swift", anchor, "Swift probe call", root: root)
+    } else {
+        let anchor = "(\"\(operation.family)\", \"\(operation.strategy)\")"
+        probe =
+            ["Paths", "Search", "Networks", "Analysis"].lazy.compactMap {
+                locate("Verification/Sources/GraphProbe/\($0).swift", anchor, "Swift probe call", root: root)
+            }.first
+    }
     return Presentation(
         summary: summary,
         query: query(operation, input, issue.pair),
