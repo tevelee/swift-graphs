@@ -180,6 +180,25 @@ func run(_ graph: Network, using algorithm: some $strategy<Network>)"
     check_trait Analysis CentralityAlgorithm centrality
     check_trait Advanced CliqueDetectionAlgorithm findCliques
     check_trait Optimization GeneralMatchingAlgorithm maximumMatching
+
+    expected_diagnostic='is unavailable: Enable the "Analysis" trait' check_client '
+import Graphs
+var graph = AdjacencyList()
+let source = graph.addVertex()
+let weights = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Double>(defaultValue: 1)
+var scores = DictionaryPropertyMap<AdjacencyList.VertexDescriptor, Double>(defaultValue: 0)
+' '
+_ = graph.vertexCount
+_ = graph.shortestPaths(from: source, using: .bfs().recordingAllPredecessors())
+' \
+        '_ = graph.centrality(using: .degree().unnormalized())' \
+        '_ = graph.centrality(using: .betweenness(using: .bfs().recordingAllPredecessors()).unnormalized())' \
+        '_ = graph.centrality(using: .eigenvector().weighted(by: .uniform(1)).converging(to: 0))' \
+        '_ = graph.centrality(storingIn: &scores, using: .pageRank().converging(to: 0))' \
+        '_ = try graph.centrality(using: .pageRank(personalization: weights))' \
+        '_ = try graph.centrality(storingIn: &scores, using: .pageRank().weighted(by: .uniform(1)).personalized(by: weights).observing { _ in })' \
+        '_ = graph.detectCommunities(using: .louvain().withResolution(0.5).ordered(using: .largestDegreeFirst()))' \
+        '_ = graph.orderVertices(using: .sorted { _, _ in false })'
 fi
 
 exit "$failed"
