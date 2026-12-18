@@ -1,10 +1,13 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     /// A greedy graph coloring algorithm.
     ///
     /// This algorithm colors vertices one by one, assigning each vertex the smallest
     /// available color that doesn't conflict with its already colored neighbors.
     ///
-    /// - Complexity: O(V^2) where V is the number of vertices
+    /// The vertex list and each outgoing row are consumed once.
+    /// - Complexity: O(V + E) expected time and space with constant-time property access.
     public struct GreedyColoringAlgorithm<
         Graph: IncidenceGraph & VertexListGraph,
         Color: IntegerBasedColor
@@ -83,13 +86,19 @@
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {
-            let incoming = graph.predecessorIndex()
+            let vertices = Array(graph.vertices())
+            let index = graph.coloringIndex(over: vertices, observed: observation != nil)
+            let cancellation = GraphCancellation(Graph.self)
             return graph.greedyColor(
-                in: graph.vertices(),
+                in: vertices,
                 storingIn: &colors,
-                predecessors: { incoming[$0] ?? [] },
-                examine: { observation?.receive(.vertexExamined($0)) },
-                examineEdge: { observation?.receive(.edgeExamined($0)) },
+                neighbors: { vertex in
+                    if let observation {
+                        observation.receive(.vertexExamined(vertex))
+                        cancellation.forEach(index.edges[vertex, default: []]) { observation.receive(.edgeExamined($0)) }
+                    }
+                    return index.neighbors[vertex, default: []]
+                },
                 assigned: { observation?.receive(.colorAssigned(vertex: $0, color: $1)) }
             )
         }

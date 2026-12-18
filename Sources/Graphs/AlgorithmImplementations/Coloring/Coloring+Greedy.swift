@@ -1,4 +1,26 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
+    extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+        /// Conflicts are symmetric and distinct. Observers also need the original
+        /// outgoing incidences in row order, including parallel edges.
+        @inlinable
+        func coloringIndex(
+            over vertices: [VertexDescriptor],
+            observed: Bool
+        ) -> (
+            neighbors: [VertexDescriptor: OrderedSet<VertexDescriptor>],
+            edges: [VertexDescriptor: [EdgeDescriptor]]
+        ) {
+            guard observed else { return (weakNeighborIndex(over: vertices), [:]) }
+            var edges: [VertexDescriptor: [EdgeDescriptor]] = [:]
+            let neighbors = weakNeighborIndex(over: vertices) { vertex, edge in
+                edges[vertex, default: []].append(edge)
+            }
+            return (neighbors, edges)
+        }
+    }
+
     extension GraphColoring {
         @inlinable
         init(assigning assign: (inout SparsePropertyMap<Vertex, Color>) -> ColoringSummary) {
@@ -29,7 +51,7 @@
     }
 
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Assigns colors to both endpoints of directed conflicts using an incoming-neighbor index.
+        /// Assigns colors to both endpoints of directed conflicts using a weak neighbor index.
         @inlinable
         public func colorGraph<Color: IntegerBasedColor>(
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
@@ -47,36 +69,45 @@
         public func colorGraph<Color: IntegerBasedColor>(
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
         ) -> ColoringSummary {
-            greedyColor(in: vertices(), storingIn: &colors, predecessors: predecessors(of:), examine: { _ in }, examineEdge: { _ in }, assigned: { _, _ in })
+            greedyColor(in: Array(vertices()), storingIn: &colors, neighbors: { coloringNeighbors(of: $0) { _ in } }, assigned: { _, _ in })
+        }
+
+        /// Resolve both rows once, even when descriptors cannot be compared or hashed.
+        @inlinable
+        func coloringNeighbors(of vertex: VertexDescriptor, examine: (EdgeDescriptor) -> Void) -> [VertexDescriptor] {
+            var neighbors = Array(predecessors(of: vertex))
+            let cancellation = GraphCancellation(Self.self)
+            cancellation.forEach(outgoingEdges(of: vertex)) { edge in
+                examine(edge)
+                if !cancellation.hasRunOut, let other = destination(of: edge) { neighbors.append(other) }
+            }
+            return neighbors
         }
     }
 
     extension IncidenceGraph where Self: VertexListGraph {
         @inlinable
-        func greedyColor<Color: IntegerBasedColor, Incoming: Sequence<VertexDescriptor>>(
-            in order: some Sequence<VertexDescriptor>,
+        func greedyColor<Color: IntegerBasedColor, Neighbors: Collection<VertexDescriptor>>(
+            in order: [VertexDescriptor],
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>,
-            predecessors: (VertexDescriptor) -> Incoming,
-            examine: (VertexDescriptor) -> Void,
-            examineEdge: (EdgeDescriptor) -> Void,
+            neighbors: (VertexDescriptor) -> Neighbors,
             assigned: (VertexDescriptor, Color) -> Void
         ) -> ColoringSummary {
-            for vertex in vertices() { colors[vertex] = nil }
+            let cancellation = GraphCancellation(Self.self)
+            cancellation.forEach(order) { colors[$0] = nil }
             var count = 0
             var proper = true
             for vertex in order {
-                examine(vertex)
-                var unavailable = Set(predecessors(vertex).compactMap { colors[$0] })
-                for edge in outgoingEdges(of: vertex) {
-                    examineEdge(edge)
-                    if let neighbor = destination(of: edge), let color = colors[neighbor] { unavailable.insert(color) }
-                }
+                guard !cancellation.hasRunOut else { break }
+                let adjacent = neighbors(vertex)
+                guard !cancellation.hasRunOut else { break }
+                let unavailable = Set(adjacent.compactMap { colors[$0] })
                 let color = unavailable.firstAvailableColor()
                 colors[vertex] = color
                 assigned(vertex, color)
                 count = max(count, color.integerValue + 1)
                 // After assignment, only a self-loop can lead to this color.
-                if proper && successors(of: vertex).contains(where: { colors[$0] == color }) { proper = false }
+                if proper && adjacent.contains(where: { colors[$0] == color }) { proper = false }
             }
             return ColoringSummary(colorCount: count, isProper: proper)
         }
