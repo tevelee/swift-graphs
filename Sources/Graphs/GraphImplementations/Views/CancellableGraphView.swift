@@ -16,28 +16,35 @@ public struct CancellableGraphView<Base: Graph>: Graph {
 
     /// A sequence that ends early once the current task is cancelled.
     public struct Elements<Source: Sequence>: Sequence {
-        @usableFromInline let source: Source
+        @usableFromInline let source: Source?
 
+        // Each stage may run user code that cancels the task, even before the first element.
         @inlinable
-        init(_ source: Source) {
-            self.source = source
+        init(_ source: @autoclosure () -> Source) {
+            self.source = Task.isCancelled ? nil : source()
         }
 
         @inlinable
-        public func makeIterator() -> Iterator { Iterator(source.makeIterator()) }
+        public func makeIterator() -> Iterator {
+            Iterator(Task.isCancelled ? nil : source?.makeIterator())
+        }
 
-        /// Checks for cancellation before every element.
+        /// Stops before a cancelled read and discards an element if producing it cancelled the task.
         public struct Iterator: IteratorProtocol {
-            @usableFromInline var source: Source.Iterator
+            @usableFromInline var source: Source.Iterator?
 
             @inlinable
-            init(_ source: Source.Iterator) {
+            init(_ source: Source.Iterator?) {
                 self.source = source
             }
 
             @inlinable
             public mutating func next() -> Source.Element? {
-                Task.isCancelled ? nil : source.next()
+                guard !Task.isCancelled, let element = source?.next(), !Task.isCancelled else {
+                    source = nil
+                    return nil
+                }
+                return element
             }
         }
     }
