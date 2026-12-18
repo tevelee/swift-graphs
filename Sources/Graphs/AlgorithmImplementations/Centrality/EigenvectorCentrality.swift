@@ -134,19 +134,19 @@
             self.tolerance = tolerance
         }
 
-        /// One global scale preserves relative strengths across incoming rows.
-        /// Keep parallel incidences separate and skip zero-strength links.
+        /// Cache positive incoming strengths once, keeping parallel incidences separate.
         @inlinable
-        func incomingRows(_ vertices: [Graph.VertexDescriptor]) -> (rows: CentralityRows, weights: [Double])? {
+        func incomingRows(_ vertices: [Graph.VertexDescriptor]) -> (rows: CentralityRows, weights: [Double], safeSteps: Int)? {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return nil }
             guard let strength else {
-                return (CentralityRows(graph.reversed(), vertices: vertices), [])
+                return (CentralityRows(graph.reversed(), vertices: vertices), [], .max)
             }
             let indices = VertexOrdering(orderedVertices: vertices).vertexPositions
             var offsets = [0]
             var neighbors: [Int] = []
             var weights: [Double] = []
+            var smallest = Double.infinity
             var largest = 0.0
             for vertex in vertices {
                 guard !cancellation.hasRunOut else { return nil }
@@ -159,15 +159,23 @@
                     guard value > 0 else { continue }
                     neighbors.append(index)
                     weights.append(value)
+                    smallest = min(smallest, value)
                     largest = max(largest, value)
                 }
                 offsets.append(neighbors.count)
             }
+            let rows = CentralityRows(offsets: offsets, neighbors: neighbors)
+            guard largest > 0 else { return (rows, weights, .max) }
+
+            // Supported scores start at one and can at most halve with each shift.
+            // Every spare exponent bit buys another step with normal products.
+            let headroom = (smallest / largest).exponent - Double.leastNormalMagnitude.exponent
+            guard headroom >= 0 else { return (rows, weights, 0) }
             for i in weights.indices {
                 guard !cancellation.hasRunOut else { return nil }
                 weights[i] /= largest
             }
-            return (CentralityRows(offsets: offsets, neighbors: neighbors), weights)
+            return (rows, weights, headroom + 1)
         }
 
         @inlinable
@@ -185,20 +193,27 @@
             }
             guard vertices.count > 1, maxIterations > 0 else { return CentralityResult(values: values(scores)) }
             observation?.receive(.iterationStarted(0))
-            guard let (rows, weights) = incomingRows(vertices), !cancellation.hasRunOut else { return interrupted }
+            guard let (rows, weights, safeSteps) = incomingRows(vertices), !cancellation.hasRunOut else { return interrupted }
             var next = Array(repeating: 0.0, count: vertices.count)
-            func advance() -> Double? {
+            var supported = Array(repeating: false, count: maxIterations > safeSteps ? vertices.count : 0)
+            func advance(rescale: Bool) -> Double? {
                 var scale = 0.0
-                for i in vertices.indices {
-                    guard !cancellation.hasRunOut else { return nil }
-                    var sum = 0.0
-                    for j in rows.offsets[i] ..< rows.offsets[i + 1] {
+                if rescale {
+                    guard let maximum = rows.scaledProduct(weights: weights, scores: scores, into: &next, supported: &supported, cancellation: cancellation)
+                    else { return nil }
+                    scale = maximum
+                } else {
+                    for i in vertices.indices {
                         guard !cancellation.hasRunOut else { return nil }
-                        let score = scores[rows.neighbors[j]]
-                        sum += weights.isEmpty ? score : score * weights[j]
+                        var sum = 0.0
+                        for j in rows.offsets[i] ..< rows.offsets[i + 1] {
+                            guard !cancellation.hasRunOut else { return nil }
+                            let score = scores[rows.neighbors[j]]
+                            sum += weights.isEmpty ? score : score * weights[j]
+                        }
+                        next[i] = sum
+                        scale = max(scale, sum)
                     }
-                    next[i] = sum
-                    scale = max(scale, sum)
                 }
 
                 // Shift the scaled product to prevent oscillation on bipartite graphs.
@@ -206,7 +221,7 @@
                 guard !cancellation.hasRunOut else { return nil }
                 if scale > 0 {
                     var maximum = 0.0
-                    for i in next.indices where next[i] > 0 {
+                    for i in next.indices where rescale ? supported[i] : next[i] > 0 {
                         next[i] = next[i] / scale + scores[i]
                         maximum = max(maximum, next[i])
                     }
@@ -223,7 +238,7 @@
             for iteration in 0 ..< maxIterations {
                 guard !cancellation.hasRunOut else { return interrupted }
                 if iteration > 0 { observation?.receive(.iterationStarted(iteration)) }
-                guard let maxDiff = advance(), !cancellation.hasRunOut else { return interrupted }
+                guard let maxDiff = advance(rescale: iteration >= safeSteps), !cancellation.hasRunOut else { return interrupted }
                 swap(&scores, &next)
                 let converged = maxDiff < tolerance
                 if let observation {
@@ -238,6 +253,48 @@
                 if converged { break }
             }
             return CentralityResult(values: values(scores))
+        }
+    }
+
+    extension CentralityRows {
+        /// Scale by the largest active product. The strongest link may have
+        /// stopped contributing when its source lost all incoming support.
+        @usableFromInline
+        func scaledProduct(
+            weights: [Double],
+            scores: [Double],
+            into next: inout [Double],
+            supported: inout [Bool],
+            cancellation: GraphCancellation
+        ) -> Double? {
+            var exponent = Int.min
+            for j in weights.indices {
+                guard !cancellation.hasRunOut else { return nil }
+                let score = scores[neighbors[j]]
+                if score > 0 { exponent = max(exponent, score.exponent + weights[j].exponent) }
+            }
+            var maximum = 0.0
+            for i in next.indices {
+                guard !cancellation.hasRunOut else { return nil }
+                var sum = 0.0
+                supported[i] = false
+                for j in offsets[i] ..< offsets[i + 1] {
+                    guard !cancellation.hasRunOut else { return nil }
+                    let score = scores[neighbors[j]]
+                    guard score > 0 else { continue }
+                    // A positive product still supports the shift even if it rounds to zero.
+                    supported[i] = true
+                    let weight = weights[j]
+                    sum += Double(
+                        sign: .plus,
+                        exponent: score.exponent + weight.exponent - exponent,
+                        significand: score.significand * weight.significand
+                    )
+                }
+                next[i] = sum
+                maximum = max(maximum, sum)
+            }
+            return maximum
         }
     }
 #endif
