@@ -2,6 +2,7 @@
   {
     "client": "graphProperties",
     "traits": [
+      "core",
       "default",
       "full"
     ],
@@ -29,6 +30,7 @@
   {
     "client": "derivedProperties",
     "traits": [
+      "core",
       "default",
       "full"
     ],
@@ -69,6 +71,7 @@
   {
     "client": "visitProperties",
     "traits": [
+      "core",
       "default",
       "full"
     ],
@@ -270,6 +273,64 @@
       "func HamiltonianCycleAlgorithm.heuristic(_:) has been removed",
       "func HamiltonianPathAlgorithm.backtracking() has been removed",
       "func HamiltonianPathAlgorithm.heuristic(_:) has been removed"
+    ]
+  },
+  {
+    "client": "goalFactories",
+    "traits": [
+      "core"
+    ],
+    "reason": "The BFS goal factory comes from the point-query protocol in Core.",
+    "migration": "Keep using .bfs().recordingAllPredecessors() with the goal predicate.",
+    "edits": [
+      ["AllShortestPathsUntilAlgorithm", "static func bfs<G>() -> BFSSearch<G> where Self == AllPredecessors<G, BreadthFirstSearch<G>.Event>, G : IncidenceGraph, G.VertexDescriptor : Hashable", ""]
+    ],
+    "warnings": [
+      "func AllShortestPathsUntilAlgorithm.bfs() has been removed"
+    ]
+  },
+  {
+    "client": "searchFactories",
+    "traits": [
+      "core"
+    ],
+    "reason": "Core shares the BFS factory across the search and traversal protocols.",
+    "migration": "Keep the contextual .bfs() call or supply BFSSearch explicitly.",
+    "edits": [
+      ["AlgorithmObserving", "", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"],
+      ["SearchAlgorithm", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable", ""],
+      ["ShortestDistanceAlgorithm", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable", ""],
+      ["ShortestDistancesAlgorithm", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable", ""],
+      ["ShortestPathAlgorithm", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable", ""],
+      ["ShortestPathCountAlgorithm", "static func bfs<G>() -> Self where Self == BFSSearch<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable", ""],
+      ["SingleSourceShortestPathAlgorithm", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable", ""],
+      ["TraversalAlgorithm", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self.Graph.VertexDescriptor : Hashable", ""]
+    ],
+    "warnings": [
+      "func SearchAlgorithm.bfs() has been removed",
+      "func ShortestDistanceAlgorithm.bfs() has been removed",
+      "func ShortestDistancesAlgorithm.bfs() has been removed",
+      "func ShortestPathAlgorithm.bfs() has been removed",
+      "func ShortestPathCountAlgorithm.bfs() has been removed",
+      "func SingleSourceShortestPathAlgorithm.bfs() has been removed",
+      "func TraversalAlgorithm.bfs() has been removed"
+    ]
+  },
+  {
+    "client": "dagAndDeepeningFactories",
+    "traits": [
+      "core"
+    ],
+    "reason": "Core shares the iterative deepening factory across search and traversal.",
+    "migration": "Keep the .iterativelyDeepeningDFS() call and any explicit depth limit.",
+    "edits": [
+      ["AlgorithmObserving", "", "static func iterativelyDeepeningDFS<Graph>(maxDepth: UInt? = nil) -> Self where Self == IterativelyDeepeningDFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable"],
+      ["SearchAlgorithm", "static func iterativelyDeepeningDFS<Graph>(maxDepth: UInt? = nil) -> Self where Self == IterativelyDeepeningDFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable", ""],
+      ["TraversalAlgorithm", "static func iterativelyDeepeningDFS<Graph>(maxDepth: UInt? = nil) -> Self where Self == IterativelyDeepeningDFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable", ""]
+    ],
+    "warnings": [
+      "func SearchAlgorithm.iterativelyDeepeningDFS(maxDepth:) has been removed",
+      "func TraversalAlgorithm.iterativelyDeepeningDFS(maxDepth:) has been removed"
     ]
   }
 ]

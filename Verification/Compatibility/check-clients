@@ -2,8 +2,8 @@
 # Compile and run exactly the same downstream source against two independent packages.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-if [[ $# != 3 || ( $3 != default && $3 != full ) ]]; then
-    echo "Usage: $0 RELEASE_DIRECTORY CANDIDATE_DIRECTORY default|full" >&2
+if [[ $# != 3 || ( $3 != core && $3 != default && $3 != full ) ]]; then
+    echo "Usage: $0 RELEASE_DIRECTORY CANDIDATE_DIRECTORY core|default|full" >&2
     exit 2
 fi
 work=$(mktemp -d)

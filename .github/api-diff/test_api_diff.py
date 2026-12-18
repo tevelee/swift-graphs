@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from api_diff import TRAITS, changes, compare, diagnose, main, render
-from release import check
+from release import CONFIGURATIONS, check
 
 
 class APIDiffTests(unittest.TestCase):
@@ -22,12 +22,17 @@ class APIDiffTests(unittest.TestCase):
                 (package / "Package.swift").write_text("""
                     // swift-tools-version: 6.2
                     import PackageDescription
-                    let package = Package(name: "Graphs", traits: [.trait(name: "GridGraph")],
+                    let package = Package(name: "Graphs",
+                                          traits: [.default(enabledTraits: ["Pathfinding"]),
+                                                   .trait(name: "Pathfinding"), .trait(name: "GridGraph")],
                                           targets: [.target(name: "Graphs")])
                 """.lstrip())
                 (sources / "Graphs.swift").write_text("""
                     public struct Grid<T: Equatable> {
                         public func cost() -> Int { 1 }
+                        #if !Pathfinding
+                        public func coreOnly() {}
+                        #endif
                         #if GridGraph
                         public var distance: Int { 0 }
                         #endif
@@ -42,6 +47,7 @@ class APIDiffTests(unittest.TestCase):
                 """)
             source = pr / "Sources/Graphs/Graphs.swift"
             source.write_text(source.read_text().replace("-> Int", "-> Double")
+                              .replace("public func coreOnly", "private func coreOnly")
                               .replace("public var distance", "private var distance")
                               .replace("private func helper", "private func changed") + """
                 #if GridGraph
@@ -59,13 +65,14 @@ class APIDiffTests(unittest.TestCase):
                 extension Int { public func adjacent() {} }
                 #endif
             """)
-            results = compare(base, pr)
-            for trait, (name, _) in TRAITS.items():
+            results = compare(base, pr, configurations=CONFIGURATIONS)
+            for trait, (name, _) in CONFIGURATIONS.items():
                 edits, warnings, _ = results[name]
                 problems = check(trait, edits, warnings, [], set())
                 self.assertTrue(any("func cost()" in issue for issue in problems))
                 self.assertEqual(any("var distance" in issue for issue in problems), trait == "full")
-            report = render(results)
+                self.assertEqual(any("coreOnly()" in issue for issue in problems), trait == "core")
+            report = render({name: results[name] for name, _ in TRAITS.values()})
             self.assertIn("8 added", report)
             self.assertIn("**New graph methods** · 1 — `schedule`", report)
             self.assertIn("**Overloads on existing names** · 1 — `search`", report)

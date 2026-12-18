@@ -37,26 +37,31 @@ func observedDistances() {
         graph.shortestDistances(from: 0, using: strategy)
     }
 
-    let dijkstra = DijkstraSearch<Network, UInt>(weight: .value)
-    let row = costs(using: dijkstra.observing { _ in })
-    precondition(row == [0: 0, 1: 2, 2: 5])
-
-    #if FULL
-        func best<A: AnytimePathAlgorithm>(using strategy: ObservedAlgorithm<A>) -> A.Distance?
-        where A.Graph == Network {
-            graph.pathSolutions(from: 0, to: 2, using: strategy).map(\.cost).last
-        }
-
-        let search: AnytimeAStar<Network, UInt> = .anytimeAStar(weight: .value, heuristic: .uniform(0))
-        precondition(best(using: search.observing { _ in }) == row[2])
+    #if CORE
+        let row: [Int: BFSSearch<Network>.Distance] = costs(using: bfs.observing { _ in })
+        precondition(row == [0: 0, 1: 1, 2: 1])
     #else
-        // Default clients can also name the concrete wrapper's distance directly.
-        typealias Hops = ObservedAlgorithm<BFSSearch<Network>>
-        typealias Weighted = ObservedAlgorithm<DijkstraSearch<Network, UInt>>
-        let direct: Hops.Distance? =
-            graph.shortestDistance(from: 0, to: 2, using: bfs.observing { _ in })
-        let weighted: [Int: Weighted.Distance] = row
-        precondition(direct == hops && weighted[2] == 5)
+        let dijkstra = DijkstraSearch<Network, UInt>(weight: .value)
+        let row = costs(using: dijkstra.observing { _ in })
+        precondition(row == [0: 0, 1: 2, 2: 5])
+
+        #if FULL
+            func best<A: AnytimePathAlgorithm>(using strategy: ObservedAlgorithm<A>) -> A.Distance?
+            where A.Graph == Network {
+                graph.pathSolutions(from: 0, to: 2, using: strategy).map(\.cost).last
+            }
+
+            let search: AnytimeAStar<Network, UInt> = .anytimeAStar(weight: .value, heuristic: .uniform(0))
+            precondition(best(using: search.observing { _ in }) == row[2])
+        #else
+            // Default clients can also name the concrete wrapper's distance directly.
+            typealias Hops = ObservedAlgorithm<BFSSearch<Network>>
+            typealias Weighted = ObservedAlgorithm<DijkstraSearch<Network, UInt>>
+            let direct: Hops.Distance? =
+                graph.shortestDistance(from: 0, to: 2, using: bfs.observing { _ in })
+            let weighted: [Int: Weighted.Distance] = row
+            precondition(direct == hops && weighted[2] == 5)
+        #endif
     #endif
     print("Verified \(#function)")
 }

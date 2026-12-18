@@ -1,8 +1,12 @@
+import io
+import json
+import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-from release import COMPATIBILITY, check, completed_clients, reviews_for
+from release import COMPATIBILITY, check, completed_clients, main, reviews_for
 
 
 class ReleaseTests(unittest.TestCase):
@@ -15,6 +19,28 @@ class ReleaseTests(unittest.TestCase):
 
     def problems(self, edits, warnings, trait="full"):
         return check(trait, edits, warnings, [self.group], {"paths"})
+
+    @patch("release.api_diff.compare")
+    def test_core_only_removal_fails_the_published_comparison(self, compare):
+        removed = ("Graph", "func neighbors()", "")
+        compare.return_value = {
+            "Default": ([], [], {}),
+            "All": ([], [], {}),
+            "Core": ([removed], [], {}),
+        }
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            report = root / "report.json"
+            for trait in ("default", "full", "core"):
+                for side in ("release", "candidate"):
+                    (root / f"{trait}-{side}.log").write_text(f"{trait.title()} client passed\n")
+            args = ["release.py", "0.0.0", directory, "--client-results", directory, "--report", str(report)]
+            with patch.object(sys, "argv", args), patch("sys.stdout", io.StringIO()), patch("sys.stderr", io.StringIO()):
+                self.assertEqual(main(), 1)
+            self.assertEqual(compare.call_args.kwargs["configurations"]["core"][1], ["--disable-default-traits"])
+            results = json.loads(report.read_text())["traits"]
+            self.assertEqual(set(results), {"core", "default", "full"})
+            self.assertIn("neighbors()", results["core"]["problems"][0])
 
     def test_review_must_name_real_configurations(self):
         for traits in ([], ["full", "defaultt"], "default"):
@@ -51,7 +77,7 @@ class ReleaseTests(unittest.TestCase):
         def moved(text):
             return "iterativelyDeepeningDFS" in text or "func dag<" in text or ".dag(" in text
 
-        for trait in ("default", "full"):
+        for trait in ("core", "default", "full"):
             groups = [review for review in reviews if trait in review["traits"]]
             for include in (True, False):
                 edits = [edit for review in groups for edit in review["edits"] if moved(" ".join(edit)) == include]
@@ -67,13 +93,14 @@ class ReleaseTests(unittest.TestCase):
     def test_client_must_have_finished_in_both_runs_of_the_requested_trait(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            for trait in ("default", "full"):
+            for trait in ("core", "default", "full"):
                 for side in ("release", "candidate"):
                     (root / f"{trait}-{side}.log").write_text(
                         f"Verified searchFactories()\nVerified {side}Only()\n"
                         + ("Verified tourFactories()\n" if trait == "full" else "")
                         + f"{trait.title()} client passed\n"
                     )
+            self.assertEqual(completed_clients(root, "core"), {"searchFactories"})
             self.assertEqual(completed_clients(root, "full"), {"searchFactories", "tourFactories"})
             default = completed_clients(root, "default")
             self.assertEqual(default, {"searchFactories"})
