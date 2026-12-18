@@ -251,3 +251,9 @@ extension InducedSubgraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph
     /// The retained right edge, if present.
     public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { view.rightEdge(of: vertex) }
 }
+
+extension InducedSubgraph: PairedIncidenceSource where Base: PairedIncidenceSource {
+    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        view.sharedRows(cancellation: cancellation)
+    }
+}
