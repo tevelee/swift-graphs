@@ -1,0 +1,40 @@
+{
+  "failure" : "incorrect Eulerian hasPath decision",
+  "input" : {
+    "count" : 2,
+    "edges" : [
+      {
+        "capacity" : 0,
+        "source" : 1,
+        "target" : 0,
+        "weight" : 0
+      }
+    ],
+    "order" : [
+      0,
+      1
+    ],
+    "parameter" : 0
+  },
+  "operation" : "euler/undirected",
+  "output" : {
+    "bfsCycle" : false,
+    "bfsPath" : false,
+    "dfsCycle" : false,
+    "dfsPath" : false,
+    "hasCycle" : false,
+    "hasPath" : false,
+    "rereads" : [
+      "path outgoing 0",
+      "path incoming 0",
+      "BFS path outgoing 0",
+      "BFS path incoming 0",
+      "DFS path outgoing 0",
+      "DFS path incoming 0",
+      "Hierholzer path outgoing 0",
+      "Hierholzer path incoming 0"
+    ]
+  },
+  "seed" : 72601,
+  "version" : 1
+}

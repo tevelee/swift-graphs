@@ -1,0 +1,33 @@
+{
+  "failure" : "incorrect Eulerian path existence",
+  "input" : {
+    "count" : 1,
+    "edges" : [
+      {
+        "capacity" : 0,
+        "source" : 0,
+        "target" : 0,
+        "weight" : 0
+      }
+    ],
+    "order" : [
+      0
+    ],
+    "parameter" : 0
+  },
+  "operation" : "euler/singlePass",
+  "output" : {
+    "bfsCycle" : true,
+    "bfsPath" : true,
+    "dfsCycle" : true,
+    "dfsPath" : true,
+    "hasCycle" : true,
+    "hasPath" : true,
+    "rereads" : [
+      "Hierholzer path outgoing 0",
+      "Hierholzer cycle outgoing 0"
+    ]
+  },
+  "seed" : 72601,
+  "version" : 1
+}
