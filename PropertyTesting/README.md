@@ -285,3 +285,8 @@ Most of the 100 fell to the laws for graph families. `Verification/` kills 15 mo
 ## When to use which
 
 Use `Verification/run --runner properties --profile quick` for fast feedback. Use `PROPERTY_ITERATIONS=10000` and `EXHAUSTIVE=full` for a longer local campaign. Use `Verification/` for crash isolation, crafted families such as the A* competing arrivals, contracts the properties do not state, and a replay corpus.
+
+## Repeatable fault checks
+
+The [known fault checks](../Verification/Mutations/README.md) exercise a fixed set of implementation
+defects on each relevant PR. Use their per-fault results to track regressions between larger mutation campaigns.

@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Exercise the failure classifier independently of SwiftPM."""
+
+from pathlib import Path
+import runpy
+import subprocess
+import tempfile
+import unittest
+
+classify = runpy.run_path(str(Path(__file__).with_name("run")))["classify"]
+
+
+class DetectionTests(unittest.TestCase):
+    def result(self, status, body, name="example"):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            (directory / "tests-swift-testing.xml").write_text(
+                '<testsuites><testsuite><testcase classname="Module.Suite" name="check()">'
+                + body + '</testcase></testsuite></testsuites>')
+            return classify(directory, name, ["Module.Suite/check"], subprocess.CompletedProcess([], status, stdout=""))
+
+    def test_passing_mutant_survives(self):
+        self.assertEqual(self.result(0, ""), [])
+
+    def test_assertion_identifies_witness(self):
+        self.assertEqual(self.result(1, "<failure/>"), ["Module.Suite/check"])
+
+    def test_invalid_runs_never_count_as_detection(self):
+        for status, body in [(1, ""), (0, "<skipped/>"), (1, "<error/>"), (-6, "<failure/>"), (0, "<failure/>")]:
+            with self.subTest(status=status, body=body), self.assertRaises(RuntimeError):
+                self.result(status, body)
+        with self.assertRaises(RuntimeError):
+            self.result(1, "<failure/>", "control")
+
+    def test_missing_report_is_an_error(self):
+        with tempfile.TemporaryDirectory() as directory, self.assertRaises(RuntimeError):
+            classify(Path(directory), "control", ["missing"], subprocess.CompletedProcess([], 0, stdout=""))
+
+
+if __name__ == "__main__":
+    unittest.main()
