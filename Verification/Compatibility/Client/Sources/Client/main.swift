@@ -78,6 +78,31 @@ func graphProperties() {
     precondition(pair.satisfiesOre(using: .standard()) == pair.satisfiesOre())
 }
 
+func inducedCuts() {
+    func departures<G: IncidenceGraph>(_ graph: G, from vertex: G.VertexDescriptor) -> some Sequence<G.EdgeDescriptor>
+    where G.VertexDescriptor: Hashable {
+        graph.induced(by: [vertex]).edgesLeaving()
+    }
+
+    func arrivals<G: BidirectionalGraph>(_ graph: G, at vertex: G.VertexDescriptor) -> some Sequence<G.EdgeDescriptor>
+    where G.VertexDescriptor: Hashable {
+        graph.induced(by: [vertex]).edgesEntering()
+    }
+
+    let roads = WeightedGraph<Int, Int> {
+        (0, 1, 2)
+        (1, 1, 3)
+        (1, 2, 5)
+        (1, 2, 7)
+    }
+    let incoming = arrivals(roads, at: 1)
+    let outgoing = departures(roads, from: 1)
+    precondition(incoming.map { roads[$0] } == [2])
+    precondition(outgoing.map { roads[$0] } == [5, 7])
+    precondition(Array(arrivals(roads.reversed(), at: 1)) == Array(outgoing))
+    precondition(Array(departures(roads.reversed(), from: 1)) == Array(incoming))
+}
+
 func visitProperties() {
     let graph = InlineGraph(edges: [(0, 1), (1, 2)])
     let visit = graph.search(from: 0, using: .dfs()).first { $0.currentVertex == 2 }!
@@ -111,6 +136,7 @@ observedRoutes()
 dagAndDeepeningFactories()
 goalFactories()
 graphProperties()
+inducedCuts()
 visitProperties()
 derivedProperties()
 
