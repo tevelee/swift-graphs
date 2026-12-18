@@ -48,7 +48,7 @@ extension BidirectionalGraph {
     /// - Returns: A lazy sequence of predecessor vertices
     @inlinable
     public func predecessors(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
-        incomingEdges(of: vertex).lazy.compactMap(source)
+        IncidenceVertices(in: self, row: incomingEdges(of: vertex), endpoint: source)
     }
 
     /// Counts incidences at this vertex. A directed graph adds incoming and outgoing

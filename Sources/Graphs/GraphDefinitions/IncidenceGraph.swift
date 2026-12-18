@@ -45,6 +45,51 @@ extension IncidenceGraph where OutgoingEdges: Collection {
     public func outDegree(of vertex: VertexDescriptor) -> Int { outgoingEdges(of: vertex).count }
 }
 
+/// A stored row may still have elements when the current task is cancelled.
+/// Make a fresh cursor for each iteration and resolve endpoints only on demand.
+@usableFromInline
+struct IncidenceVertices<Row: Sequence, Vertex>: Sequence {
+    @usableFromInline let row: Row?
+    @usableFromInline let endpoint: (Row.Element) -> Vertex?
+    @usableFromInline let cancellation: GraphCancellation
+
+    @inlinable
+    init<G: Graph>(in graph: G, row: @autoclosure () -> Row, endpoint: @escaping (Row.Element) -> Vertex?) {
+        self.cancellation = GraphCancellation(G.self)
+        self.row = cancellation.hasRunOut ? nil : row()
+        self.endpoint = endpoint
+    }
+
+    @inlinable
+    func makeIterator() -> Iterator {
+        Iterator(row: cancellation.hasRunOut ? nil : row?.makeIterator(), endpoint: endpoint, cancellation: cancellation)
+    }
+
+    @usableFromInline
+    struct Iterator: IteratorProtocol {
+        @usableFromInline var row: Row.Iterator?
+        @usableFromInline let endpoint: (Row.Element) -> Vertex?
+        @usableFromInline let cancellation: GraphCancellation
+
+        @inlinable
+        init(row: Row.Iterator?, endpoint: @escaping (Row.Element) -> Vertex?, cancellation: GraphCancellation) {
+            self.row = row
+            self.endpoint = endpoint
+            self.cancellation = cancellation
+        }
+
+        @inlinable
+        mutating func next() -> Vertex? {
+            while !cancellation.hasRunOut, let edge = row?.next(), !cancellation.hasRunOut {
+                if let vertex = endpoint(edge) {
+                    return cancellation.hasRunOut ? nil : vertex
+                }
+            }
+            return nil
+        }
+    }
+}
+
 extension IncidenceGraph {
     /// Returns all successor vertices of the specified vertex.
     ///
@@ -55,7 +100,21 @@ extension IncidenceGraph {
     /// - Returns: A lazy sequence of successor vertices
     @inlinable
     public func successors(of vertex: VertexDescriptor) -> some Sequence<VertexDescriptor> {
-        outgoingEdges(of: vertex).lazy.compactMap(destination)
+        IncidenceVertices(in: self, row: outgoingEdges(of: vertex), endpoint: destination)
+    }
+
+    /// Buffered rows can outlive cancellation, and resolving an endpoint
+    /// can itself cancel the task. Only pass finished incidences to the index.
+    @inlinable
+    func forEachDestination(
+        from vertex: VertexDescriptor,
+        cancellation: GraphCancellation,
+        _ visit: (EdgeDescriptor, VertexDescriptor) -> Void
+    ) {
+        cancellation.forEach(outgoingEdges(of: vertex)) { edge in
+            guard let other = destination(of: edge), !cancellation.hasRunOut else { return }
+            visit(edge, other)
+        }
     }
 
     /// Determines whether the specified vertex is a sink (has no outgoing edges).
@@ -77,28 +136,29 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// - Complexity: O(V + E) expected time and space when enumerating outgoing edges is linear.
     @inlinable
     public func weakNeighborIndex() -> [VertexDescriptor: OrderedSet<VertexDescriptor>] {
-        weakNeighborIndex(over: vertices())
+        guard !hasRunOut else { return [:] }
+        return weakNeighborIndex(over: vertices())
     }
 
     @inlinable
     func weakNeighborIndex(over vertices: some Sequence<VertexDescriptor>) -> [VertexDescriptor: OrderedSet<VertexDescriptor>] {
         var neighbors: [VertexDescriptor: OrderedSet<VertexDescriptor>] = [:]
-        for vertex in vertices {
-            if hasRunOut { break }
+        let cancellation = GraphCancellation(Self.self)
+        cancellation.forEach(vertices) { vertex in
             if neighbors[vertex] == nil { neighbors[vertex] = [] }
-            for other in successors(of: vertex) {
+            forEachDestination(from: vertex, cancellation: cancellation) { _, other in
                 neighbors[vertex, default: []].append(other)
                 neighbors[other, default: []].append(vertex)
             }
         }
-        return neighbors
+        return cancellation.hasRunOut ? [:] : neighbors
     }
 
     /// Incoming incidences needed to visit both endpoints of a directed edge.
     /// Undirected graphs already supply both orientations through outgoingEdges.
     @inlinable
     func incomingIncidencesForWeakTraversal() -> [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] {
-        guard !isUndirected else { return [:] }
+        guard !hasRunOut, !isUndirected else { return [:] }
         return incomingIncidencesForWeakTraversal(over: vertices())
     }
 
@@ -107,25 +167,26 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         over vertices: some Sequence<VertexDescriptor>
     ) -> [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] {
         var incoming: [VertexDescriptor: [(edge: EdgeDescriptor, neighbor: VertexDescriptor)]] = [:]
-        for vertex in vertices {
-            if hasRunOut { break }
-            for edge in outgoingEdges(of: vertex) {
-                guard let neighbor = destination(of: edge), neighbor != vertex else { continue }
+        let cancellation = GraphCancellation(Self.self)
+        cancellation.forEach(vertices) { vertex in
+            forEachDestination(from: vertex, cancellation: cancellation) { edge, neighbor in
+                guard neighbor != vertex else { return }
                 incoming[neighbor, default: []].append((edge, vertex))
             }
         }
-        return incoming
+        return cancellation.hasRunOut ? [:] : incoming
     }
 
     /// Indexes incoming neighbors for algorithms that also accept outgoing-only graphs.
     @inlinable
     func predecessorIndex() -> [VertexDescriptor: [VertexDescriptor]] {
         var incoming: [VertexDescriptor: [VertexDescriptor]] = [:]
-        for vertex in vertices() {
-            for neighbor in successors(of: vertex) {
+        let cancellation = GraphCancellation(Self.self)
+        cancellation.forEach(vertices()) { vertex in
+            forEachDestination(from: vertex, cancellation: cancellation) { _, neighbor in
                 incoming[neighbor, default: []].append(vertex)
             }
         }
-        return incoming
+        return cancellation.hasRunOut ? [:] : incoming
     }
 }

@@ -13,6 +13,12 @@ where Base.VertexDescriptor: Hashable {
     public let base: Base
     fileprivate let incoming: [VertexDescriptor: [EdgeDescriptor]]
 
+    @usableFromInline
+    init(base: Base, incoming: [VertexDescriptor: [EdgeDescriptor]]) {
+        self.base = base
+        self.incoming = incoming
+    }
+
     /// Lists vertices in the original order, including isolates.
     public func vertices() -> Base.Vertices { base.vertices() }
     /// The original number of vertices.
@@ -43,16 +49,16 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Preserves loops and parallel incidences. Edges without a destination are skipped.
     /// Use `indexingIncomingEdges().reversed()` to search toward a fixed destination.
     /// - Complexity: Expected O(V + E) time for linear enumeration and O(E) extra space.
+    @inlinable
     public func indexingIncomingEdges() -> IncomingEdgeIndex<Self> {
         var incoming: [VertexDescriptor: [EdgeDescriptor]] = [:]
-        for vertex in vertices() {
-            if hasRunOut { break }
-            for edge in outgoingEdges(of: vertex) {
-                guard let destination = destination(of: edge) else { continue }
+        let cancellation = GraphCancellation(Self.self)
+        cancellation.forEach(vertices()) { vertex in
+            forEachDestination(from: vertex, cancellation: cancellation) { edge, destination in
                 incoming[destination, default: []].append(edge)
             }
         }
-        return IncomingEdgeIndex(base: self, incoming: incoming)
+        return IncomingEdgeIndex(base: self, incoming: cancellation.hasRunOut ? [:] : incoming)
     }
 }
 

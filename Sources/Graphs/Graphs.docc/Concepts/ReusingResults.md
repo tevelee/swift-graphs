@@ -22,14 +22,10 @@ For one trip, call `shortestPath(from:to:)` for the fewest edges or add `weight:
 A shuttle timetable lists departures from each stop. To find the fewest rides
 to the airport from every stop, index arrivals once and run one reverse search.
 
-```swift
-let shuttles = InlineGraph(edges: [
-    ("Center", "Junction"), ("Junction", "Airport"), ("Airport", "Hotel")
-])
-let arrivals = shuttles.indexingIncomingEdges()
-let rides = arrivals.reversed().unweightedDistances(from: "Airport")
-// Center needs two rides. Hotel has no route to the airport.
-```
+Center needs two rides. Hotel has no route to the airport because the
+only shuttle serving Hotel travels there from the airport.
+
+@Snippet(path: "Graphs/Snippets/AirportShuttles")
 
 The ``IncomingEdgeIndex`` adds ``BidirectionalGraph`` conformance. You can also
 use it for predecessor queries or bidirectional Dijkstra. It scans outgoing rows
@@ -38,6 +34,12 @@ parallel edges. Forward queries still read the base. For a lazy graph, supply
 all vertices with `withVertices(_:)` first. Use `memoized()` before indexing
 if you also want to reuse expensive outgoing rows. Keep the topology stable
 and rebuild the index whenever the set of visible edges changes.
+
+Building the index inside `withTaskCancellation` lets cancellation stop
+both the scan and the reverse search, even when a row is already in memory.
+On cancellation, the call throws `CancellationError`. Consume lazy predecessor
+and successor sequences inside the closure so cancellation also covers
+their endpoint lookups.
 
 ## Continue a search as requests arrive
 

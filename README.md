@@ -229,6 +229,8 @@ let again = paths["Airport"]  // Reuses the vertex and edge arrays.
 
 For a departures board covering every stop, prefer `shortestPaths(from:using:)` up front. Keep the timetable stable while using saved results. [Run the example](Snippets/ReuseRoutes.swift) or [compare cache lifetimes and invalidation](Sources/Graphs/Graphs.docc/Concepts/ReusingResults.md).
 
+When every trip ends at the airport, [index arrivals and search backward](Snippets/AirportShuttles.swift) with `swift run AirportShuttles`. One search finds the fewest rides from every stop that can reach the airport.
+
 ### Which station gets you there fastest?
 
 Suppose you can start at Junction or Harbor. For one trip, ask for a path from either station. The path’s `source` tells you where to board.
