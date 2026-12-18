@@ -15,4 +15,15 @@
         #expect(backtracking == firstPath.vertices)
         #expect(heuristic == secondPath.vertices)
     }
+
+    @Test func heuristicHamiltonianPrefersLowerOutDegreeForStartsAndSuccessors() {
+        // Only 2 has one outgoing edge. Every start admits a path, and
+        // from 0 either successor works, so backtracking cannot hide the choice.
+        let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 0), (1, 2), (2, 1)])
+        let automatic = graph.hamiltonianPath(using: .heuristic(.degreeBased))
+        let fixed = graph.hamiltonianPath(from: 0, using: .heuristic(.degreeBased))
+
+        #expect(automatic?.vertices == [2, 1, 0])
+        #expect(fixed?.vertices == [0, 2, 1])
+    }
 #endif
