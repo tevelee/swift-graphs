@@ -64,22 +64,35 @@
         @inlinable
         func componentIterator(observation: AlgorithmObservation<Event>?) -> AnyIterator<[Vertex]> {
             if graph.isUndirected {
-                return componentIterator(in: WeakIncidenceGraph(graph), vertices: graph.vertices(), observation: observation)
+                return componentIterator(
+                    in: WeakIncidenceGraph(graph),
+                    vertices: graph.vertices(),
+                    vertex: { $0 },
+                    edge: { $0 },
+                    observation: observation
+                )
             }
-            // Indexing reverse incidences requires a full pass. Reuse its vertex order for roots.
-            let vertices = Array(graph.vertices())
-            return componentIterator(in: WeakIncidenceGraph(graph, directedVertices: vertices), vertices: vertices, observation: observation)
+            guard let index = WeakIncidenceIndex(graph, observing: observation != nil) else { return AnyIterator { nil } }
+            return componentIterator(
+                in: index,
+                vertices: index.members.indices,
+                vertex: { index.members[$0] },
+                edge: index.originalEdge,
+                observation: observation
+            )
         }
 
         @inlinable
-        func componentIterator(
-            in weak: WeakIncidenceGraph<Graph>,
-            vertices: some Sequence<Vertex>,
+        func componentIterator<Weak: IncidenceGraph, Key: Hashable, Label>(
+            in weak: Weak,
+            vertices: some Sequence<Key>,
+            vertex: @escaping (Key) -> Vertex,
+            edge: @escaping (Label) -> Edge,
             observation: AlgorithmObservation<Event>?
-        ) -> AnyIterator<[Vertex]> {
+        ) -> AnyIterator<[Vertex]> where Weak.VertexDescriptor == Key, Weak.EdgeDescriptor == (source: Key, destination: Key, edge: Label) {
             var roots = vertices.makeIterator()
-            var labels = SparsePropertyMap<Vertex, Int>()
-            var pending: [Vertex] = []
+            var labels = SparsePropertyMap<Key, Int>()
+            var pending: [Key] = []
             var index = 0
             return AnyIterator {
                 while !graph.hasRunOut, let root = roots.next() {
@@ -90,13 +103,14 @@
                         index: index,
                         storingIn: &labels,
                         pending: &pending,
-                        neighbors: { vertex in
-                            weak.outgoingEdges(of: vertex).lazy.map { incidence in
-                                observation?.receive(.edgeExamined(incidence.edge))
+                        neighbors: { key in
+                            weak.outgoingEdges(of: key).lazy.map { incidence in
+                                observation?.receive(.edgeExamined(edge(incidence.edge)))
                                 return incidence.destination
                             }
                         },
-                        visit: { vertex in
+                        visit: { key in
+                            let vertex = vertex(key)
                             observation?.receive(.vertexDiscovered(vertex))
                             component.append(vertex)
                         }

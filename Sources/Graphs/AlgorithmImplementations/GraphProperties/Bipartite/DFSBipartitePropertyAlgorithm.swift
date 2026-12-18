@@ -81,7 +81,7 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
                 assign: assign
             )
         }
-        guard let index = BipartitionIndex(graph, observing: observation != nil) else { return false }
+        guard let index = WeakIncidenceIndex(graph, observing: observation != nil) else { return false }
         return color(
             index,
             roots: index.members.indices,

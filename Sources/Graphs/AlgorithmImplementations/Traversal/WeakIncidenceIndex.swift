@@ -1,7 +1,7 @@
 /// Dense positions for traversals that need both directions on an outgoing-only graph.
 /// Original descriptors and reverse slot numbers are retained only for edge observers.
 @usableFromInline
-struct BipartitionIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
+struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.VertexDescriptor: Hashable {
     @usableFromInline typealias Vertex = Graph.VertexDescriptor
     @usableFromInline typealias Edge = Graph.EdgeDescriptor
 
@@ -16,15 +16,22 @@ struct BipartitionIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.Ver
             starts = Array(repeating: 0, count: outgoing.count)
             // Undirected graphs already supply the reverse incidence at the other endpoint.
             guard !graph.isUndirected else { return }
-            for target in targets { starts[target + 1] += 1 }
+            // The forward row already contains every self-loop.
+            for source in outgoing.indices.dropLast() {
+                guard !graph.hasRunOut else { return nil }
+                for slot in outgoing[source] ..< outgoing[source + 1] where targets[slot] != source {
+                    starts[targets[slot] + 1] += 1
+                }
+            }
             for vertex in outgoing.indices.dropLast() { starts[vertex + 1] += starts[vertex] }
-            sources = Array(repeating: 0, count: targets.count)
-            if observing { slots = Array(repeating: 0, count: targets.count) }
+            sources = Array(repeating: 0, count: starts.last ?? 0)
+            if observing { slots = Array(repeating: 0, count: sources.count) }
             var next = starts
             for source in outgoing.indices.dropLast() {
                 guard !graph.hasRunOut else { return nil }
                 for slot in outgoing[source] ..< outgoing[source + 1] {
                     let target = targets[slot]
+                    guard target != source else { continue }
                     if observing { slots[next[target]] = slot }
                     sources[next[target]] = source
                     next[target] += 1
@@ -82,15 +89,15 @@ struct BipartitionIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.Ver
 }
 
 @usableFromInline
-enum BipartitionSlot {
+enum WeakIncidenceSlot {
     case outgoing(Int)
     case incoming(Int)
 }
 
 // Follow outgoing edges first, then incoming edges in the original vertex order.
-extension BipartitionIndex: IncidenceGraph {
+extension WeakIncidenceIndex: IncidenceGraph {
     @usableFromInline typealias VertexDescriptor = Int
-    @usableFromInline typealias EdgeDescriptor = (source: Int, destination: Int, edge: BipartitionSlot)
+    @usableFromInline typealias EdgeDescriptor = (source: Int, destination: Int, edge: WeakIncidenceSlot)
 
     @inlinable func outgoingEdges(of vertex: Int) -> some Sequence<EdgeDescriptor> {
         let forward = (successorStart[vertex] ..< successorStart[vertex + 1]).lazy.map { slot -> EdgeDescriptor in
@@ -102,7 +109,7 @@ extension BipartitionIndex: IncidenceGraph {
         return JoinedSequences(forward, backward)
     }
 
-    @inlinable func originalEdge(_ slot: BipartitionSlot) -> Edge {
+    @inlinable func originalEdge(_ slot: WeakIncidenceSlot) -> Edge {
         switch slot {
             case .outgoing(let offset): return edges[offset]
             case .incoming(let offset): return edges[incoming.slots[offset]]
