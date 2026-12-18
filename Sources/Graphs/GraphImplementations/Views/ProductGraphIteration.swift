@@ -98,6 +98,18 @@ struct ProductEdgeRow<Edges: Sequence> {
         position = 0
     }
 
+    /// Native strong product rows only use this cursor for collections.
+    /// Explicit initializers can also supply a single-pass tensor row.
+    @inlinable mutating func nextInStrongProduct() -> Edges.Element? {
+        guard Edges.self is any Collection.Type else { return next() }
+        guard let edge = iterator?.next() else {
+            iterator = nil
+            return nil
+        }
+        position += 1
+        return edge
+    }
+
     @inlinable mutating func next() -> Edges.Element? {
         if let cache, position < cache.count {
             defer { position += 1 }
@@ -110,5 +122,33 @@ struct ProductEdgeRow<Edges: Sequence> {
         cache?.append(edge)
         position += 1
         return edge
+    }
+}
+
+/// Stores the neighbors already emitted as single-coordinate moves. Keeping the
+/// first neighbor inline avoids allocating a buffer to answer a one-edge query.
+@usableFromInline
+struct ProductNeighbors<Left: Hashable, Right: Hashable> {
+    @usableFromInline var first: Left?
+    @usableFromInline var left: [Left] = []
+    @usableFromInline var right: [Right] = []
+    @usableFromInline var leftIndex = 0
+    @usableFromInline var rightIndex = 0
+
+    @inlinable init() {}
+
+    @inlinable mutating func appendLeft(_ vertex: Left) {
+        if first == nil { first = vertex } else { left.append(vertex) }
+    }
+
+    @inlinable mutating func next() -> Pair<Left, Right>? {
+        guard let first, leftIndex <= left.count, rightIndex < right.count else { return nil }
+        let pair = Pair(leftIndex == 0 ? first : left[leftIndex - 1], right[rightIndex])
+        rightIndex += 1
+        if rightIndex == right.count {
+            rightIndex = 0
+            leftIndex += 1
+        }
+        return pair
     }
 }

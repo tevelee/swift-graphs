@@ -48,10 +48,132 @@ extension ProductOperationCountTests {
         let product = left.strongProduct(with: right)
         #expect(Array(product.outgoingEdges(of: .init(0, 0))).count == size)
         #expect(Array(product.incomingEdges(of: .init(1, 0))).count == size)
-        // The Cartesian phase consumes the left row. Allow one probe in the tensor phase.
-        let outgoing = left.sequences.reduce(0) { $0 + $1.pulls }
-        let incoming = left.incomingSequences.reduce(0) { $0 + $1.pulls }
-        #expect(outgoing <= size + 2)
-        #expect(incoming <= size + 2)
+        #expect(left.sequences.count == 1 && left.sequences.first?.consumedOnce == true)
+        #expect(left.incomingSequences.count == 1 && left.incomingSequences.first?.consumedOnce == true)
+    }
+}
+
+extension ProductOperationCountTests {
+    // In this bidirectional star, all requests for a row at the center share a cursor.
+    private struct SinglePass: BidirectionalGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = SimpleEdge<Int>
+        let outgoing: CountedSequence<EdgeDescriptor>
+        let incoming: CountedSequence<EdgeDescriptor>
+
+        init(_ neighbors: [Int]) {
+            outgoing = CountedSequence(neighbors.map { .init(source: 0, destination: $0) })
+            incoming = CountedSequence(neighbors.map { .init(source: $0, destination: 0) })
+        }
+
+        func outDegree(of vertex: Int) -> Int { outgoingEdges(of: vertex).elements.count }
+        func inDegree(of vertex: Int) -> Int { incomingEdges(of: vertex).elements.count }
+
+        func outgoingEdges(of vertex: Int) -> CountedSequence<EdgeDescriptor> {
+            vertex == 0 ? outgoing : CountedSequence(incoming.elements.filter { $0.source == vertex })
+        }
+
+        func incomingEdges(of vertex: Int) -> CountedSequence<EdgeDescriptor> {
+            vertex == 0 ? incoming : CountedSequence(outgoing.elements.filter { $0.destination == vertex })
+        }
+
+        func source(of edge: EdgeDescriptor) -> Int? { edge.source }
+        func destination(of edge: EdgeDescriptor) -> Int? { edge.destination }
+    }
+
+    @Test func strongProductRetainsEveryMoveFromSinglePassRows() {
+        let left = SinglePass([1, 1, 0])
+        let right = SinglePass([2, 3])
+        let product = left.strongProduct(with: right)
+        let expected = [
+            Pair(1, 0), Pair(1, 0), Pair(0, 0),
+            Pair(0, 2), Pair(0, 3),
+            Pair(1, 2), Pair(1, 3), Pair(1, 2), Pair(1, 3), Pair(0, 2), Pair(0, 3),
+        ]
+        #expect(product.outgoingEdges(of: .init(0, 0)).map(\.destination) == expected)
+        #expect(product.incomingEdges(of: .init(0, 0)).map(\.source) == expected)
+        #expect(left.outgoing.consumedOnce && right.outgoing.consumedOnce)
+        #expect(left.incoming.consumedOnce && right.incoming.consumedOnce)
+    }
+
+    @Test func oneSinglePassFactorOnEitherSide() {
+        let collection = InlineGraph(edges: [(0, 1), (0, 2)])
+        let from = Pair(0, 0)
+        let left = SinglePass([3]).strongProduct(with: collection)
+        let right = collection.strongProduct(with: SinglePass([3]))
+        #expect(left.outgoingEdges(of: from).map(\.destination) == [Pair(3, 0), Pair(0, 1), Pair(0, 2), Pair(3, 1), Pair(3, 2)])
+        #expect(right.outgoingEdges(of: from).map(\.destination) == [Pair(1, 0), Pair(2, 0), Pair(0, 3), Pair(1, 3), Pair(2, 3)])
+    }
+
+    @Test func filteredProductSavesSimultaneousMovesForLaterSearches() {
+        let left = SinglePass([1])
+        let right = SinglePass([2])
+        let start = Pair(0, 0)
+        let end = Pair(1, 2)
+        let graph = left.strongProduct(with: right).filtered(includeVertex: { $0 == start || $0 == end }).memoized()
+        for _ in 0 ..< 2 {
+            #expect(graph.shortestPath(from: start, to: end, using: .bfs())?.edges.count == 1)
+            #expect(graph.reversed().shortestPath(from: start, to: end, using: .bfs())?.edges.count == 1)
+        }
+        #expect(left.outgoing.consumedOnce && right.outgoing.consumedOnce)
+        #expect(left.incoming.consumedOnce && right.incoming.consumedOnce)
+    }
+
+    @Test(arguments: [1, 8, 32])
+    func strongProductReadsEachFactorRowOnce(size: Int) {
+        let left = GraphFamily.parallel.make(size: size).graph
+        let right = GraphFamily.parallel.make(size: size).graph
+        let product = left.strongProduct(with: right)
+        var row = product.outgoingEdges(of: .init(0, 0)).makeIterator()
+        #expect(left.edgePulls == 0 && right.edgePulls == 0)
+        #expect(row.next()?.destination == .init(1, 0))
+        #expect(left.edgePulls == 1 && right.edgePulls == 0)
+        #expect(right.rows.isEmpty)
+        let count = size * size + 2 * size
+        #expect(1 + Array(IteratorSequence(row)).count == count)
+        var incoming = product.incomingEdges(of: .init(1, 1)).makeIterator()
+        #expect(incoming.next()?.source == .init(0, 1))
+        #expect(right.incomingRows.isEmpty)
+        #expect(1 + Array(IteratorSequence(incoming)).count == count)
+        for factor in [left, right] {
+            #expect(factor.rows == [0] && factor.incomingRows == [1])
+            #expect(factor.edgePulls == size && factor.incomingSequences.first?.consumedOnce == true)
+            #expect(factor.localOnly)
+        }
+    }
+}
+
+extension ProductOperationCountTests {
+    @Test func explicitStrongProductRowsKeepTheirOwnTensorInputs() {
+        let graph = CountedGraph(vertices: 4, arcs: [(0, 1), (0, 2), (0, 3)])
+        let row = StrongProductGraph<CountedGraph, CountedGraph>.OutgoingEdges(
+            vertex: .init(0, 0),
+            leftOutgoing1: CountedSequence([0]),
+            rightOutgoing1: CountedSequence([1]),
+            leftOutgoing2: CountedSequence([2, 1]),
+            rightOutgoing2: CountedSequence([0, 2]),
+            left: graph,
+            right: graph
+        )
+        #expect(row.map(\.destination) == [Pair(1, 0), Pair(0, 2), Pair(3, 1), Pair(3, 3), Pair(2, 1), Pair(2, 3)])
+        #expect(graph.rows.isEmpty)
+    }
+
+    @Test func resumedStrongProductFinishesItsPartialIncomingRow() {
+        let graph = CountedGraph(vertices: 4, arcs: [(1, 0), (2, 0), (3, 0)])
+        let iterator = StrongProductGraph<CountedGraph, CountedGraph>.IncomingEdges.Iterator(
+            vertex: .init(0, 0),
+            leftIter1: CountedSequence([]),
+            rightIter1: CountedSequence([]),
+            leftIter2: CountedSequence([2]),
+            currentLeftSrc: 1,
+            rightIncoming2: CountedSequence([0, 1]),
+            rightIter2: CountedSequence([1]),
+            left: graph,
+            right: graph,
+            phase: 2
+        )
+        #expect(IteratorSequence(iterator).map(\.source) == [Pair(1, 2), Pair(3, 1), Pair(3, 2)])
+        #expect(graph.incomingRows.isEmpty)
     }
 }
