@@ -123,14 +123,17 @@
 
             guard !cancellation.hasRunOut else { return .init(communities: []) }
 
-            // One scale for all incidences preserves modularity and prevents overflow.
+            // Dividing by the largest weight can round equal link sums differently.
+            // Its power of two keeps the largest strength below two without rounding
+            // representable binary ratios. Empty and all-zero inputs have no rows to scale.
+            let scale = largest.binade
             var outStrength = Array(repeating: 0.0, count: vertices.count)
             var inStrength = outStrength
             for v in vertices.indices {
                 guard !cancellation.hasRunOut else { return .init(communities: []) }
                 for i in outgoing[v].indices {
                     let (w, raw) = outgoing[v][i]
-                    let value = raw / largest
+                    let value = raw / scale
                     outgoing[v][i].1 = value
                     incoming[w].append((v, value))
                     outStrength[v] += value
