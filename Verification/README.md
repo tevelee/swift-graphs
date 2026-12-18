@@ -102,11 +102,14 @@ Verification/run --replay results/history/report/findings.json --case 'finding �
 
 The [client configuration sweep](Tests/GraphProbeTests/ClientConfigurationTests.swift) runs with `swift test --package-path Verification`. It checks all five sources in 84 configurations of the same graph. The choices are adjacency list, matrix, CSR or COO storage, base, reversed or undirected incidence, complete or defaulted cost maps, edge insertion order and parallel edges. Only the matrix excludes parallel edges. A bounded walk calculation over the transformed arcs supplies the expected distances.
 
-The [NetworkX comparison](atlas.py) exercises the real streaming worker on every [Graph Atlas](https://networkx.org/documentation/stable/reference/generated/networkx.generators.atlas.graph_atlas_g.html) topology through seven vertices. It assigns directions and weights deterministically and adds loops, parallel and reciprocal edges. It compares bridge IDs, cut vertices, maximal cliques, planarity decisions and distances from every source. This covers one directed multigraph per topology. The reference graph uses a distinct key for each stored edge so reciprocal arcs stay distinct in an undirected view.
+The [NetworkX comparison](atlas.py) exercises the real streaming worker on every [Graph Atlas](https://networkx.org/documentation/stable/reference/generated/networkx.generators.atlas.graph_atlas_g.html) topology through seven vertices. It assigns directions and weights deterministically and adds loops, parallel and reciprocal edges. It compares bridge IDs, cut vertices, minimum spanning forests, global minimum cuts, maximal cliques, planarity decisions and distances from every source. This covers one directed multigraph per topology. The reference graph uses a distinct key for each stored edge so reciprocal arcs stay distinct in an undirected view.
+
+For Prim, Kruskal and Borůvka, NetworkX checks the components, edge count and total weight of the returned forest. Several forests can tie. For Stoer–Wagner, the reference sums the capacities of parallel links and takes the smallest flow-based cut value from vertex 0 to every other vertex. Every partition separates 0 from at least one of them. The comparison also checks the returned partition, its crossing edges and both orientations of every selected link.
 
 ```sh
 python3 -m venv Verification/.venv
 Verification/.venv/bin/python -m pip install 'networkx==3.6.1'
+Verification/.venv/bin/python -B Verification/test-atlas
 PYTHON=Verification/.venv/bin/python Verification/run --runner atlas
 PYTHON=Verification/.venv/bin/python Verification/run --runner atlas --index 42
 ```
