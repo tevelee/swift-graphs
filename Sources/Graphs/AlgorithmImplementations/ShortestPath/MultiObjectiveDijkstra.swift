@@ -73,7 +73,7 @@
         let initial: C
         let extending: (C, G.EdgeDescriptor) -> C?
         let dominates: (C, C) -> Bool
-        private struct Label {
+        private struct Label: RouteLabel {
             let vertex: G.VertexDescriptor
             let arrival: (parent: Int, edge: G.EdgeDescriptor)?
         }
@@ -106,13 +106,8 @@
                         accepted[vertex, default: []].append(vector)
                         observation?.receive(.vertexExamined(vertex))
                         if vertex == destination {
-                            var steps: [(vertex: G.VertexDescriptor, edge: G.EdgeDescriptor)] = []
-                            var cursor = label
-                            while let step = cursor.arrival {
-                                steps.append((cursor.vertex, step.edge))
-                                cursor = history[step.parent]
-                            }
-                            return ParetoRoute(path: Path(from: source, following: steps.reversed()), costs: project(vector))
+                            let path = label.path(from: source, in: history)
+                            return ParetoRoute(path: path, costs: project(vector))
                         }
                         let parent = history.count
                         history.append(label)

@@ -52,7 +52,7 @@
         let heuristic: Heuristic<G, Distance>
         let inflation: Int
 
-        private struct Label {
+        private struct Label: RouteLabel {
             let vertex: G.VertexDescriptor
             let cost: Distance
             let estimate: Distance
@@ -151,13 +151,8 @@
                                 }
                             }
                             last = label.cost
-                            var steps: [(vertex: G.VertexDescriptor, edge: G.EdgeDescriptor)] = []
-                            var cursor = label
-                            while let step = cursor.arrival {
-                                steps.append((cursor.vertex, step.edge))
-                                cursor = labels[step.parent]
-                            }
-                            return PathSolution(path: Path(from: source, following: steps.reversed()), cost: label.cost, bound: complete ? 1 : factor)
+                            let path = label.path(from: source, in: labels)
+                            return PathSolution(path: path, cost: label.cost, bound: complete ? 1 : factor)
                         }
                         if repairing && factor > 1 { closed.insert(label.vertex) }
                         observation?.receive(.vertexExamined(label.vertex))
