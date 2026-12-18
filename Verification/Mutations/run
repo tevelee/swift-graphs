@@ -2,6 +2,8 @@
 """Exercise known faults in a disposable copy. Only a named failing assertion counts."""
 
 import argparse
+import base64
+import csv
 import json
 import os
 from pathlib import Path
@@ -49,21 +51,65 @@ def test_pattern(tests):
     return r"^(?:" + "|".join(re.escape(signature(test)) for test in tests) + ")"
 
 
-def run(package, name, tests):
-    report = package / "results" / name / "tests.xml"
+def witnesses(path, ids, tests):
+    """Resolve each manifest row to one parameterless Swift Testing property."""
+    found = {}
+    with path.open(newline="") as stream:
+        rows = csv.reader(stream, delimiter="\t")
+        if next(rows, []) != ["fault", "property", "seed"]:
+            raise ValueError(f"{path}: expected fault, property, seed columns")
+        for fault, prop, seed in rows:
+            if fault not in ids or fault in found:
+                raise ValueError(f"{path}: unknown or repeated fault {fault}")
+            pattern = rf"GraphsPropertyTests\.(?:[^/]+/)?{re.escape(prop)}\(\)"
+            matches = [test for test in tests if re.fullmatch(pattern, test)]
+            if len(matches) != 1:
+                raise ValueError(f"{path}: expected one test for {prop}, found {matches}")
+            if seed != "-" and len(base64.b64decode(seed, validate=True)) != 32:
+                raise ValueError(f"{path}: invalid Xoshiro seed for {fault}")
+            found[fault] = matches[0], None if seed == "-" else seed
+    if missing := ids - found.keys():
+        raise ValueError(f"{path}: missing witnesses for {sorted(missing)}")
+    return found
+
+
+def seeded_failure(messages):
+    # PropertyBased intentionally reports an issue when a fixed input passes.
+    # Require that exact outcome on the control, including proof the seed was used.
+    miss = re.compile(r"Issue recorded(?: \(error\))?: A fixed seed was used, but no expectation failure "
+                      r"occurr?ed\. The property was not tested fully\.")
+    if len(messages) == 1 and miss.fullmatch(messages[0]):
+        return False
+    # A reproducer includes both a failed check and the failing input. An
+    # instruction to add a new seed means the property used a random input.
+    example = re.compile(r"Issue recorded(?: \(error\))?: Failure occurr?ed with input \S")
+    if (len(messages) < 2 or sum(bool(example.match(msg)) for msg in messages) != 1
+            or any(not msg or miss.fullmatch(msg) or ".fixedSeed(" in msg for msg in messages)):
+        raise RuntimeError(f"Unconfirmed property replay: {str(messages)[:500]}")
+    return True
+
+
+def run(package, name, tests, *, witness=None, seed=None):
+    root = package / "results"
+    if witness:
+        root = root / "properties" / witness
+    report = root / name / "tests.xml"
     report.parent.mkdir(parents=True)
     env = dict(os.environ)
     env.pop(SWITCH, None)
+    env.pop("PROPERTY_SEED", None)
+    if seed:
+        env["PROPERTY_SEED"] = seed
     if name != "control":
         env[SWITCH] = name
     result = subprocess.run(["swift", "test", "--enable-all-traits", "--skip-build",
                              "--filter", test_pattern(tests), "--xunit-output", str(report)],
                             cwd=package, env=env, text=True, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, timeout=120)
-    return classify(report.parent, name, tests, result)
+    return classify(report.parent, name, tests, result, seeded=seed is not None)
 
 
-def classify(directory, name, tests, result):
+def classify(directory, name, tests, result, *, seeded=False):
     # SwiftPM can write separate XCTest and Swift Testing reports.
     cases = [case for xml in directory.glob("*.xml") for case in ET.parse(xml).iter("testcase")]
 
@@ -76,15 +122,24 @@ def classify(directory, name, tests, result):
     failures = [identifier(case) for case in cases if case.find("failure") is not None]
     if (not tests or len(expected) != len(tests) or sorted(ran) != sorted(expected)
             or any(case.find("skipped") is not None or case.find("error") is not None for case in cases)
-            or result.returncode != int(bool(failures)) or (name == "control" and failures)):
+            or result.returncode != int(bool(failures))):
         raise RuntimeError(f"{name} expected {tests}, ran {sorted(ran)}\n{result.stdout[-3000:]}")
+    if seeded:
+        messages = [node.get("message", "") for case in cases for node in case.findall("failure")]
+        if not seeded_failure(messages):
+            return []
+    if name == "control" and failures:
+        raise RuntimeError(f"Control failed: {failures}\n{result.stdout[-3000:]}")
     return sorted(expected[failed] for failed in failures)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="save JSON results for comparison")
+    parser.add_argument("--property-witnesses", type=Path, help="also require each recorded property to detect its fault")
     args = parser.parse_args()
+    if args.property_witnesses:
+        os.environ["GRAPHS_PROPERTY_TESTS"] = "1"
     faults = json.loads((HERE / "faults.json").read_text())
     ids = {fault["id"] for fault in faults}
     if (not ids or "control" in ids or len(ids) != len(faults)
@@ -97,16 +152,34 @@ def main():
         subprocess.run(["swift", "build", "--enable-all-traits", "--build-tests",
                         "-Xswiftc", "-warnings-as-errors"], cwd=package, check=True)
         run(package, "control", sorted({test for fault in faults for test in fault["tests"]}))
+        if args.property_witnesses:
+            listing = subprocess.check_output(["swift", "test", "--enable-all-traits", "--skip-build", "list"],
+                                              cwd=package, text=True)
+            properties = witnesses(args.property_witnesses, ids, listing.splitlines())
+            for key, (test, seed) in properties.items():
+                run(package, "control", [test], witness=key, seed=seed)
         for fault in faults:
             failures = run(package, fault["id"], fault["tests"])
             print(fault["id"], ", ".join(failures) or "SURVIVED", flush=True)
-            results.append(dict(id=fault["id"], family=fault["family"], detected_by=failures))
+            row = dict(id=fault["id"], family=fault["family"], detected_by=failures)
+            if args.property_witnesses:
+                test, seed = properties[fault["id"]]
+                caught = run(package, fault["id"], [test], witness=fault["id"], seed=seed)
+                row["property"] = dict(test=test, seed=seed, detected=bool(caught))
+                print(fault["id"], test, "DETECTED" if caught else "SURVIVED", flush=True)
+            results.append(row)
     detected = sum(bool(row["detected_by"]) for row in results)
     print(f"Detected {detected}/{len(results)} known faults")
+    report = {"revision": os.getenv("GITHUB_SHA"), "detected": detected, "total": len(results), "faults": results}
+    failed = detected != len(results)
+    if args.property_witnesses:
+        count = sum(row["property"]["detected"] for row in results)
+        print(f"Properties detected {count}/{len(results)} known faults")
+        report["property_detected"] = count
+        failed |= count != len(results)
     if args.output:
-        report = {"revision": os.getenv("GITHUB_SHA"), "detected": detected, "total": len(results), "faults": results}
         args.output.write_text(json.dumps(report, indent=2) + "\n")
-    return int(detected != len(results))
+    return int(failed)
 
 
 if __name__ == "__main__":

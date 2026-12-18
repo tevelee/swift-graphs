@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Exercise the failure classifier independently of SwiftPM."""
 
+from contextlib import redirect_stdout
+import io
+import json
 from pathlib import Path
 import runpy
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 runner = runpy.run_path(str(Path(__file__).with_name("run")))
 classify = runner["classify"]
@@ -63,6 +67,88 @@ class DetectionTests(unittest.TestCase):
     def test_missing_report_is_an_error(self):
         with tempfile.TemporaryDirectory() as directory, self.assertRaises(RuntimeError):
             classify(Path(directory), "control", ["missing"], subprocess.CompletedProcess([], 0, stdout=""))
+
+
+class PropertyWitnessTests(unittest.TestCase):
+    seed = "9Z/pA7iElDRplH7dXcuKk1t3bfy7vA/B2HPY0ctjOLk="
+    name = "GraphsPropertyTests.Matching/check"
+    miss = ("Issue recorded (error): A fixed seed was used, but no expectation failure occured. "
+            "The property was not tested fully.")
+    example = "Issue recorded (error): Failure occured with input ((1, 1), [(0, 0)])."
+
+    def classify(self, *messages, control=False):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            body = "".join(f'<failure message="{message}"/>' for message in messages)
+            (directory / "report.xml").write_text(
+                f'<testsuite><testcase classname="GraphsPropertyTests.Matching" name="check()">{body}</testcase></testsuite>')
+            result = subprocess.CompletedProcess([], int(bool(messages)), stdout="")
+            return classify(directory, "control" if control else "defect", [self.name], result, seeded=True)
+
+    def test_seed_miss_is_a_clean_control_or_a_surviving_mutant(self):
+        self.assertEqual(self.classify(self.miss, control=True), [])
+        self.assertEqual(self.classify(self.miss), [])
+
+    def test_seed_requires_a_real_counterexample_and_a_clean_control(self):
+        issue = "Expectation failed: expected matching size 1"
+        self.assertEqual(self.classify(issue, self.example), [self.name])
+        with self.assertRaises(RuntimeError):
+            self.classify(issue, self.example, control=True)
+        for messages in [(), (self.example,), (issue,), (issue, self.miss),
+                         (self.example, self.example), (self.miss, self.example),
+                         ("Issue recorded (error): An invalid seed was provided.",),
+                         (issue, self.example + " Add `.fixedSeed(other)` to the Test to reproduce this issue.")]:
+            with self.subTest(messages=messages), self.assertRaises(RuntimeError):
+                self.classify(*messages)
+
+    def test_neither_score_can_hide_a_survivor_in_the_other(self):
+        main = runner["main"]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            catalog = root / "witnesses.tsv"
+            catalog.write_text(f"fault\tproperty\tseed\nfirst\tcheck\t{self.seed}\n")
+            faults = [dict(id="first", family="matching", tests=["Module.example"])]
+            (root / "faults.json").write_text(json.dumps(faults))
+            report = root / "detection.json"
+            args = ["run", "--property-witnesses", str(catalog), "--output", str(report)]
+            for ordinary, prop in [(True, False), (False, True), (True, True)]:
+                calls = []
+
+                def run(package, name, tests, *, witness=None, seed=None):
+                    calls.append((name, witness, seed))
+                    return tests if name != "control" and (prop if witness else ordinary) else []
+
+                with (self.subTest(ordinary=ordinary, prop=prop), redirect_stdout(io.StringIO()),
+                      patch.dict(main.__globals__, HERE=root, instrument=lambda *_: None, run=run),
+                      patch("sys.argv", args), patch.dict("os.environ"), patch("subprocess.run"),
+                      patch("subprocess.check_output", return_value=self.name + "()")):
+                    self.assertEqual(main(), int(not (ordinary and prop)))
+                    data = json.loads(report.read_text())
+                    self.assertEqual((data["detected"], data["property_detected"]), (int(ordinary), int(prop)))
+                    self.assertEqual(calls, [("control", None, None), ("control", "first", self.seed),
+                                             ("first", None, None), ("first", "first", self.seed)])
+
+    def witnesses(self, rows, tests):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "witnesses.tsv"
+            path.write_text("fault\tproperty\tseed\n" + rows)
+            return runner["witnesses"](path, {"first", "second"}, tests)
+
+    def test_repeated_property_names_can_have_distinct_seeds(self):
+        rows = f"first\tcheck\t{self.seed}\nsecond\tcheck\t-\n"
+        found = self.witnesses(rows, [self.name + "()", self.name + "(_:)"])
+        self.assertEqual(found["first"], (self.name + "()", self.seed))
+        self.assertEqual(found["second"], (self.name + "()", None))
+
+    def test_every_fault_needs_one_unambiguous_replay(self):
+        rows = f"first\tcheck\t{self.seed}\nsecond\tcheck\t-\n"
+        tests = [self.name + "()"]
+        for table, names in [(rows, []), (rows, tests + ["GraphsPropertyTests.check()"]),
+                             (rows.splitlines()[0], tests), (rows + rows, tests),
+                             (rows.replace("second", "unknown"), tests),
+                             (rows.replace(self.seed, "bad"), tests)]:
+            with self.subTest(table=table, names=names), self.assertRaises(ValueError):
+                self.witnesses(table, names)
 
 
 if __name__ == "__main__":

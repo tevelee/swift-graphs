@@ -34,3 +34,28 @@ A catalog name such as `Module.Suite/check` selects `check()` only. Keep the lab
 for parameterized tests, for example `Module.Suite/check(_:size:)`. Each selected
 signature must appear once in the test report. Duplicate or skipped cases make
 the run inconclusive, even if another case failed. Check the classifier with `python3 -B Verification/Mutations/test-run`.
+
+## Replaying property witnesses
+
+When `Verification/Mutations/property-witnesses.tsv` is present, CI also checks
+each fault against its recorded property. Run the same check locally with
+
+```sh
+Verification/Mutations/run --output detection.json \
+  --property-witnesses Verification/Mutations/property-witnesses.tsv
+```
+
+The tab-separated columns are `fault`, `property` and `seed`. Give each fault
+exactly one row. The property name must identify one parameterless test in
+`GraphsPropertyTests`. Use a dash for deterministic enumeration or the saved
+base64 seed for a generated example. Each row runs in isolation with the switch
+off and then on, so two faults can exercise the same property with different inputs.
+
+PropertyBased records an issue even when a fixed input passes. That issue alone
+confirms the control or identifies a surviving fault. Detection requires a
+failing check and the counterexample from the replay. An ignored seed, a new
+random seed suggestion or a failing control makes the run inconclusive.
+
+The report keeps the ordinary test count in `detected` and the property count in
+`property_detected`. Both must equal `total` for the combined check to pass.
+Each fault lists its property signature, seed (`null` for enumeration) and outcome.
