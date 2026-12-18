@@ -56,6 +56,30 @@ func registerShortestPathBenchmarks() {
         }
     }
 
+    // MARK: IDA*
+
+    // A zero heuristic gives one contour for zero-cost edges and one per
+    // distance threshold for unit costs. Both chains have a unique route.
+    for (length, cost) in [(128, UInt(0)), (32, UInt(1))] {
+        let contours = cost == 0 ? 1 : length + 1
+        let name = "ShortestPath/IDAStar/chain-\(length)-contours-\(contours)"
+        let graph = InlineGraph(edges: (0 ..< length).map { ($0, $0 + 1) })
+
+        Benchmark("\(name)/plain") { benchmark in
+            let path = graph.shortestPath(from: 0, to: length, using: .idaStar(weight: .uniform(cost), heuristic: .uniform(0)))
+            benchmark.stopMeasurement()
+            precondition(path?.vertices == Array(0 ... length) && path?.edges.count == length)
+        }
+
+        Benchmark("\(name)/cancellable") { benchmark in
+            let path = try? graph.withTaskCancellation { view in
+                view.shortestPath(from: 0, to: length, using: .idaStar(weight: .uniform(cost), heuristic: .uniform(0)))
+            }
+            benchmark.stopMeasurement()
+            precondition(path?.vertices == Array(0 ... length) && path?.edges.count == length)
+        }
+    }
+
     // MARK: Bidirectional Dijkstra
 
     Benchmark("ShortestPath/BidirectionalDijkstra/sparse-10k-d8") { benchmark in
