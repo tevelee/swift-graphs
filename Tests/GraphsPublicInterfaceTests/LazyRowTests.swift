@@ -124,4 +124,16 @@ private struct SinglePassVertices: IncidenceGraph, VertexListGraph {
         #expect(table.distance(from: 0, to: 1) == .finite(1))
         #expect(table.distance(from: 1, to: 0) == .infinite)
     }
+
+    @Test func distanceProjectionPreservesSharedSources() {
+        let graph = SingleListingLine()
+        let strategy = BellmanFordShortestPath<SingleListingLine, Int>(weight: .uniform(1))
+        var examined: [Int] = []
+        let projected = strategy.observing(.vertexExamined) { examined.append($0) }.distancesOnly().observing { _ in }
+        let rows = Array(graph.distanceRows(using: projected))
+        #expect(rows.map(\.source) == [0, 1])
+        #expect(rows.first?.distances[1] == 1)
+        #expect(graph.listings == 1)
+        #expect(examined == [0, 1, 0, 1])
+    }
 #endif

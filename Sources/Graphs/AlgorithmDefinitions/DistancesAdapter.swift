@@ -38,6 +38,13 @@ public struct DistanceProjection<Base: SingleSourceShortestPathAlgorithm>: Short
         return paths.isComplete && !cancellation.hasRunOut
     }
 }
+
+extension DistanceProjection: RowListingStrategy where Base: RowListingStrategy {
+    func sharingListing(_ vertices: [Base.RowVertex]) -> Self {
+        .init(base: base.sharingListing(vertices))
+    }
+}
+
 extension SingleSourceShortestPathAlgorithm {
     /// Uses an existing single-source strategy with `shortestDistances(from:storingIn:using:)`.
     public func distancesOnly() -> DistanceProjection<Self> { .init(base: self) }
