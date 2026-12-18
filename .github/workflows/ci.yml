@@ -6,6 +6,7 @@ on:
     paths:
       - "Sources/**"
       - "Tests/**"
+      - "Verification/check-algorithm-completions"
       - "Verification/check-public-api"
       - "Verification/check-strategy-families"
       - "Package*.swift"
@@ -64,7 +65,7 @@ jobs:
               echo "$1=false" >> "$GITHUB_OUTPUT"
             fi
           }
-          changed build '^(Sources/|Tests/|Verification/check-(public-api|strategy-families)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
+          changed build '^(Sources/|Tests/|Verification/check-(algorithm-completions|public-api|strategy-families)$|Package[^/]*\.swift$|\.swiftlint\.yml$|\.swift-?format$|\.github/(Brewfile$|workflows/(ci|lint-autofix)\.yml$|actions/))'
           changed api '^(Sources/Graphs/.*\.swift$|Package[^/]*\.swift$)'
           changed reporter '^\.github/(api-diff/|workflows/(api-diff|ci)\.yml$)'
           changed compatibility '^(Verification/Compatibility/|\.github/workflows/source-compatibility\.yml$)'
@@ -172,6 +173,9 @@ jobs:
         env:
           CHECK_DEFAULT_TRAITS: ${{ matrix.traits == 'default' && '1' || '0' }}
         run: Verification/check-public-api -I .build/debug/Modules
+      - name: Check algorithm completions in SourceKit
+        if: matrix.traits == 'full'
+        run: Verification/check-algorithm-completions
       - name: Check observed strategy substitution
         if: matrix.swift == '6.3'
         run: Verification/check-strategy-families

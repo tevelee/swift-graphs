@@ -124,8 +124,11 @@ This example runs two queries. To reuse search progress, keep a
 [settled search](../Sources/Graphs/Graphs.docc/Concepts/ReusingResults.md).
 Previously the client needed an explicit `DijkstraSearch<Network, UInt>(weight: .value)`
 because both protocols supplied an equally good factory. A single factory on
-`AlgorithmObserving` constrains `Self` to the concrete strategy. Each operation
-still checks the conformance it needs.
+`SettledSearchFactories` constrains `Self` to the concrete strategy.
+The [completion check](check-algorithm-completions) asks SourceKit for the
+actual suggestions after `using: .` in a downstream client. The
+[compiler checks](check-public-api) separately exercise generic compositions,
+trait diagnostics and adapter requirements.
 
 ### Inventory and compatibility
 

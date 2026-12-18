@@ -1,4 +1,4 @@
-extension AlgorithmObserving {
+extension IterativeDeepeningFactories {
     /// Uses iterative deepening for lazy search or a collected traversal.
     ///
     /// - Parameter maxDepth: The maximum depth to search, or nil for unlimited.

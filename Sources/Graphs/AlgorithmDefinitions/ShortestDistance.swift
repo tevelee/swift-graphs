@@ -1,5 +1,5 @@
 /// Computes the cost of reaching a goal from a single source.
-public protocol ShortestDistanceAlgorithm<Graph, Distance>: AlgorithmObserving {
+public protocol ShortestDistanceAlgorithm<Graph, Distance>: AlgorithmObserving, SettledSearchFactories, HeuristicSearchFactories, RelaxationFactories {
     /// The graph searched by this strategy.
     associatedtype Graph: IncidenceGraph
     /// The cost of reaching a goal.

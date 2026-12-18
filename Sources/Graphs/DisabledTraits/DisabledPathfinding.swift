@@ -63,7 +63,7 @@
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
-    extension AlgorithmObserving {
+    extension SettledSearchFactories {
         public static func dial<G: IncidenceGraph>(
             maximumEdgeWeight: Int,
             weight: CostDefinition<G, Int>
@@ -71,18 +71,26 @@
         public static func zeroOneBFS<G: IncidenceGraph>(
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
-        public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
-        public static func spfa<Graph, Weight: AdditiveArithmetic>(
-            weight: CostDefinition<Graph, Weight>
-        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
         public static func dijkstra<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension RelaxationFactories {
+        public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func spfa<Graph, Weight: AdditiveArithmetic>(
+            weight: CostDefinition<Graph, Weight>
+        ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+    }
+
+    @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
+    extension HeuristicSearchFactories {
         public static func aStar<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>,
             heuristic: Heuristic<Graph, Weight.Distance>

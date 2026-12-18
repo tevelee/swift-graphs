@@ -94,7 +94,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
 #endif
 
 /// A protocol for Hamiltonian path algorithms.
-public protocol HamiltonianPathAlgorithm<Graph>: AlgorithmObserving {
+public protocol HamiltonianPathAlgorithm<Graph>: AlgorithmObserving, HamiltonianFactories {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable
     /// The event type published by the algorithm.
@@ -141,7 +141,7 @@ public protocol HamiltonianPathAlgorithm<Graph>: AlgorithmObserving {
 }
 
 /// A protocol for Hamiltonian cycle algorithms.
-public protocol HamiltonianCycleAlgorithm<Graph>: AlgorithmObserving {
+public protocol HamiltonianCycleAlgorithm<Graph>: AlgorithmObserving, HamiltonianFactories {
     /// The graph type that this algorithm operates on.
     associatedtype Graph: IncidenceGraph & VertexListGraph where Graph.VertexDescriptor: Hashable
     /// The event type published by the algorithm.

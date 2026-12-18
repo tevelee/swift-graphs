@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension AlgorithmObserving {
+    extension SettledSearchFactories {
         /// Uses Dial's buckets for integer edge costs in `0...maximumEdgeWeight`.
         @inlinable
         public static func dial<Graph>(maximumEdgeWeight: Int, weight: CostDefinition<Graph, Int>) -> Self

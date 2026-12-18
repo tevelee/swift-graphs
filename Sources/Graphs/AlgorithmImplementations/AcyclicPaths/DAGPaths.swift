@@ -60,7 +60,7 @@
         }
     }
 
-    extension AlgorithmObserving {
+    extension AcyclicPathFactories {
         /// Minimizes or maximizes signed costs on an acyclic route region.
         /// Distance maps additionally require a graph with a supplied topological order.
         @inlinable

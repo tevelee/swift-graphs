@@ -1,5 +1,5 @@
 /// Counts minimum-cost routes without enumerating paths.
-public protocol ShortestPathCountAlgorithm<Graph>: AlgorithmObserving {
+public protocol ShortestPathCountAlgorithm<Graph>: AlgorithmObserving, BreadthFirstSearchFactories {
     /// The graph on which routes are counted.
     associatedtype Graph: IncidenceGraph
     /// Returns zero if unreachable and nil if the count cannot be determined.

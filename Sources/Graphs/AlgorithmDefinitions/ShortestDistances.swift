@@ -1,6 +1,6 @@
 /// Computes the minimum cost from one source to each reachable vertex.
 /// The caller supplies the vertex property map, so a strategy can use dense or sparse storage.
-public protocol ShortestDistancesAlgorithm<Graph, Distance>: AlgorithmObserving {
+public protocol ShortestDistancesAlgorithm<Graph, Distance>: AlgorithmObserving, SettledSearchFactories, RelaxationFactories, AcyclicPathFactories {
     /// The graph on which the strategy runs.
     associatedtype Graph: IncidenceGraph
     /// The cost of reaching a vertex.

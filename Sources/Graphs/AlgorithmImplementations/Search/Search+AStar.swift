@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension AlgorithmObserving {
+    extension HeuristicSearchFactories {
         /// Orders the A* frontier with a caller-provided total score. Goal queries return the travel cost or path.
         @inlinable
         public static func aStar<Graph, EdgeWeight: NonnegativeWeight, HScore, FScore>(

@@ -59,7 +59,7 @@ extension IncidenceGraph {
 ///
 /// Shortest path algorithms find the path with minimum total weight between two vertices
 /// in a weighted graph. Different algorithms have different characteristics and requirements.
-public protocol ShortestPathAlgorithm<Graph>: AlgorithmObserving {
+public protocol ShortestPathAlgorithm<Graph>: AlgorithmObserving, SettledSearchFactories, HeuristicSearchFactories, RelaxationFactories, AcyclicPathFactories {
     /// The type of graph this algorithm operates on.
     associatedtype Graph: IncidenceGraph
 

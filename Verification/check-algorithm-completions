@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Check contextual member lookup in a macOS all-traits build using Xcode's SourceKit."""
+
+import ctypes
+import json
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+
+def xcrun(*args):
+    return subprocess.check_output(["xcrun", *args], text=True).strip()
+
+
+def factories(sourcekit, sdk, path, call):
+    prefix = f"import Graphs\nfunc test(graph: WeightedGraph<Int, UInt>) {{\n    _ = graph.{call}using: ."
+    path.write_text(prefix + ")\n}\n")
+    args = [str(path), "-sdk", sdk, "-I", str(Path(".build/debug/Modules").resolve())]
+    request = f"""key.request: source.request.codecomplete
+key.sourcefile: {json.dumps(str(path))}
+key.offset: {len(prefix.encode())}
+key.compilerargs: {json.dumps(args)}
+"""
+    error = ctypes.c_char_p()
+    query = sourcekit.sourcekitd_request_create_from_yaml(request.encode(), ctypes.byref(error))
+    if not query:
+        raise RuntimeError(error.value)
+    response = sourcekit.sourcekitd_send_request_sync(query)
+    sourcekit.sourcekitd_request_release(query)
+    description = sourcekit.sourcekitd_response_description_copy(response)
+    sourcekit.sourcekitd_response_dispose(response)
+    text = ctypes.string_at(description).decode()
+    ctypes.CDLL(None).free(ctypes.c_void_p(description))
+    if "key.results:" not in text:
+        raise RuntimeError(text)
+    # Ignore instance methods, associated types, ordering and overload counts.
+    return set(re.findall(r'key.kind: source.lang.swift.decl.function.method.(?:class|static),\s+key.name: "(\w+)\(', text))
+
+
+settled = {"bfs", "dijkstra", "uniformCostSearch", "dial", "zeroOneBFS"}
+row = settled | {"bellmanFord", "spfa"}
+goal = row | {"aStar"}
+tree = {"prim", "kruskal", "boruvka"}
+hamiltonian = {"backtracking", "heuristic"}
+cases = {
+    "shortestPath(from: 0, to: 1, ": goal | {"bidirectionalBFS", "bidirectionalDijkstra", "dag", "idaStar",
+                                          "minimax", "timeDependentDijkstra", "widest"},
+    "shortestDistance(from: 0, to: 1, ": goal,
+    "shortestDistances(from: 0, ": row | {"dag"},
+    "shortestPaths(from: 0, ": row | {"backtrackingDijkstra"},
+    "shortestPathsForAllPairs(": row | {"floydWarshall", "johnson"},
+    "allShortestPaths(from: 0, to: 1, ": settled | {"backtrackingDijkstra"},
+    "shortestPathCount(from: 0, to: 1, ": {"bfs"},
+    "longestPath(from: 0, to: 1, ": {"dag"},
+    "search(from: 0, ": settled | {"dfs", "iterativelyDeepeningDFS", "aStar"},
+    "traverse(from: 0, ": {"bfs", "dfs", "iterativelyDeepeningDFS", "bestFirst", "aStar", "dijkstra", "uniformCostSearch"},
+    "minimumSpanningTree(": tree,
+    "minimumSpanningForest(": tree,
+    "eulerianPath(": {"hierholzer"},
+    "eulerianCycle(": {"hierholzer"},
+    "hamiltonianPath(": hamiltonian,
+    "hamiltonianCycle(": hamiltonian,
+    "topologicalSort(": {"dfs", "kahn"},
+    "centrality(": {"degree", "eigenvector", "betweenness", "closeness", "harmonic", "pageRank"},
+    "connectedComponents(": {"dfs", "unionFind"},
+    "minimumCut(": {"stoerWagner"},
+    "maximumFlow(from: 0, to: 1, ": {"dinic", "edmondsKarp", "fordFulkerson"},
+    "isTree(": {"bfs", "dfs", "composite", "singlePass"},
+    "isBipartite(": {"bfs", "dfs"},
+}
+
+
+def main():
+    lib = Path(xcrun("--find", "swiftc")).parent.parent / "lib/sourcekitd.framework/sourcekitd"
+    sourcekit = ctypes.CDLL(str(lib))
+    pointer = ctypes.c_void_p
+    sourcekit.sourcekitd_request_create_from_yaml.restype = pointer
+    sourcekit.sourcekitd_send_request_sync.restype = pointer
+    sourcekit.sourcekitd_response_description_copy.restype = pointer
+    for function in ("send_request_sync", "request_release", "response_description_copy", "response_dispose"):
+        getattr(sourcekit, "sourcekitd_" + function).argtypes = [pointer]
+    sdk = xcrun("--show-sdk-path")
+    sourcekit.sourcekitd_initialize()
+    failures = []
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            for index, (call, expected) in enumerate(cases.items()):
+                actual = factories(sourcekit, sdk, Path(directory) / f"Client{index}.swift", call)
+                if actual != expected:
+                    failures.append(f"{call}using: .) extra {sorted(actual - expected)}, missing {sorted(expected - actual)}")
+    finally:
+        sourcekit.sourcekitd_shutdown()
+    if failures:
+        raise SystemExit("\n".join(failures))
+    print(f"Verified SourceKit completions for {len(cases)} graph operations.")
+
+
+if __name__ == "__main__":
+    main()

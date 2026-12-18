@@ -81,10 +81,11 @@ factory works for a goal predicate. The refinement inherits the factory from
 
 If two independent protocols use the same strategy, a generic client can
 require both. Defining the same factory on each protocol makes the call
-ambiguous. Put the factory on their common protocol and constrain `Self` to
-the concrete strategy. For example, `.dijkstra(weight:)` on
-``AlgorithmObserving`` creates a ``DijkstraSearch``. Its conditional conformances
-determine which operations the caller can perform.
+ambiguous. Share a declaration through the narrowest factory protocol that
+covers the operations. For example, ``SettledSearchFactories`` supplies
+`.dijkstra(weight:)` to search, path and distance queries. Spanning tree
+queries suggest `.prim(weight:)`, `.kruskal(weight:)` and `.boruvka(weight:)`.
+Putting a factory on ``AlgorithmObserving`` would suggest it in both lists.
 
 Check the result type of a modifier chain before combining factories.
 In `.dijkstra(weight: .value).allPairs()`, the caller needs a
