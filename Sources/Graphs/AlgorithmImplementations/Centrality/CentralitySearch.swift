@@ -16,6 +16,7 @@
             for vertex in vertices {
                 if cancellation.hasRunOut { break }
                 for edge in graph.outgoingEdges(of: vertex) {
+                    if cancellation.hasRunOut { break }
                     if let target = graph.destination(of: edge), let index = indices[target] {
                         targets.append(index)
                     }

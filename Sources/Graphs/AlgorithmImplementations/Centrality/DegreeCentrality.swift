@@ -83,18 +83,23 @@
         public func compute(
             observation: AlgorithmObservation<Event>? = nil
         ) -> CentralityResult<Graph.VertexDescriptor> {
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             var degree: [Graph.VertexDescriptor: Double] = [:]
             var maxDegree = 0
 
             for vertex in graph.vertices() {
-                if graph.hasRunOut { break }
+                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 observation?.receive(.vertexExamined(vertex))
+                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 let deg = graph.outDegree(of: vertex)
+                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 degree[vertex] = Double(deg)
                 maxDegree = max(maxDegree, deg)
                 observation?.receive(.degreeComputed(vertex: vertex, degree: deg))
             }
 
+            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             if normalized && maxDegree > 0 {
                 let maximum = Double(maxDegree)
                 return CentralityResult(values: degree.mapValues { $0 / maximum })

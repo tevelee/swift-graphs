@@ -29,13 +29,16 @@
 
         /// Returns scores for all vertices, or an empty result if any predecessor search fails.
         public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             let vertices = Array(graph.vertices())
+            guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             var scores = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 0.0) })
             guard vertices.count > 2 else { return CentralityResult(values: scores) }
             for source in vertices {
-                guard !graph.hasRunOut else { return CentralityResult(values: [:]) }
+                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 let row = search.shortestPaths(from: source, in: graph, observation: observation)
-                guard row.isComplete, row.source == source, row.distances[source] == .finite(.zero),
+                guard !cancellation.hasRunOut, row.isComplete, row.source == source, row.distances[source] == .finite(.zero),
                     row.predecessors[source, default: []].isEmpty,
                     accumulate(row, in: graph, into: &scores)
                 else { return CentralityResult(values: [:]) }
@@ -48,6 +51,7 @@
             in graph: Graph,
             into scores: inout [Vertex: Double]
         ) -> Bool {
+            let cancellation = GraphCancellation(Graph.self)
             let reachable = row.distances.filter { $0.key != row.source && $0.value != .infinite }
             let order = reachable.sorted { $0.value < $1.value }.map(\.key)
             var counts = DictionaryPropertyMap<Vertex, ShortestPathCount>(defaultValue: ShortestPathCount(0))
@@ -58,7 +62,8 @@
                     let distance = reachable[vertex], scores[vertex] != nil
                 else { return false }
                 for edge in edges {
-                    guard graph.destination(of: edge) == vertex, let parent = graph.source(of: edge),
+                    guard !cancellation.hasRunOut, graph.destination(of: edge) == vertex,
+                        !cancellation.hasRunOut, let parent = graph.source(of: edge), !cancellation.hasRunOut,
                         let previous = row.distances[parent], previous < distance
                     else { return false }
                     let count = counts[parent]
@@ -68,13 +73,14 @@
             }
             var dependencies = DictionaryPropertyMap<Vertex, Double>(defaultValue: 0)
             accumulateDependencies(
+                cancellation: cancellation,
                 order: order,
                 predecessors: { predecessors[$0, default: []] },
                 pathCounts: { counts[$0] },
                 dependencies: &dependencies,
                 addScore: { scores[$0, default: 0] += $1 }
             )
-            return true
+            return !cancellation.hasRunOut
         }
     }
 #endif
