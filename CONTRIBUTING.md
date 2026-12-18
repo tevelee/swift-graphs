@@ -138,7 +138,9 @@ Every public declaration must have a `///` doc comment. Doc comments should desc
 
 Update the relevant [DocC article](Sources/Graphs/Graphs.docc) when adding an algorithm or changing how callers use a public API.
 
-Write runnable examples as SwiftPM snippets in `Snippets/`. Run one with `swift run QuickStart`. Embed it in DocC with `@Snippet(path: "Graphs/Snippets/QuickStart")` and link to the Swift source from the README. Use `precondition` for expected results. SwiftPM also builds snippets with traits disabled, so use the package trait name in a compiler guard and hide the guard from readers with `// snippet.hide` and `// snippet.show` (see [FastestTrip](Snippets/FastestTrip.swift)). The documentation workflow runs every snippet and checks QuickStart against the minimum version in the README. Update the release checkout in that workflow together with the installation instructions.
+Write runnable examples as SwiftPM snippets in `Snippets/`. Run one with `swift run QuickStart`. Embed it in DocC with `@Snippet(path: "Graphs/Snippets/QuickStart")` and link to the Swift source from the README. Use `precondition` for expected results. SwiftPM also builds snippets with traits disabled, so use the package trait name in a compiler guard and hide the guard from readers with `// snippet.hide` and `// snippet.show` (see [FastestTrip](Snippets/FastestTrip.swift)).
+
+The documentation workflow runs both Getting Started programs as clients of the checkout and the minimum release. Run `Verification/check-getting-started 0.9.0 .` to check the current tree or replace `.` with a checkout of the release. Update `MINIMUM_VERSION` in the workflow together with the installation instructions in the README and Getting Started.
 
 Define new domain terms in the [glossary](GLOSSARY.md) when they clarify how callers talk about the library.
 

@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Build the two Getting Started programs as a downstream Swift package."""
+
+import subprocess
+import sys
+import tempfile
+import textwrap
+from pathlib import Path
+
+
+def swift_block(markdown, section):
+    return markdown.split(section, 1)[1].split("```swift\n", 1)[1].split("\n```", 1)[0]
+
+
+def example(name):
+    # Compile what DocC displays, without the snippet target's package trait guards.
+    source = Path(f"Snippets/{name}.swift").read_text()
+    return textwrap.dedent(source.split("// snippet.show\n")[-1].split("// snippet.hide")[0]).strip()
+
+
+def run_trip(package, name, expected):
+    (package / "Sources/main.swift").write_text(example(name) + "\n")
+    output = subprocess.check_output(
+        ["swift", "run", "-Xswiftc", "-warnings-as-errors", "Trip"], cwd=package, text=True
+    )
+    if output.splitlines() != expected:
+        sys.exit(f"{name} printed {output!r}, expected {expected!r}")
+    print(f"{name} passed", flush=True)
+
+
+version, checkout = sys.argv[1:]
+readme = Path("README.md").read_text()
+guide = Path("Sources/Graphs/Graphs.docc/GettingStarted.md").read_text()
+manifest = swift_block(guide, "## Install the package")
+dependency = f'.package(url: "https://github.com/tevelee/swift-graphs.git", from: "{version}")'
+if dependency not in manifest or dependency not in swift_block(readme, "## Installation"):
+    sys.exit(f"Getting Started and README installation must agree with the tested version {version}")
+if swift_block(readme, "## Quick start") != example("QuickStart"):
+    sys.exit("README Quick start differs from Snippets/QuickStart.swift")
+
+with tempfile.TemporaryDirectory() as root:
+    # Follow the local checkout instructions so SwiftPM cannot resolve a newer release.
+    Path(root, "swift-graphs").symlink_to(Path(checkout).resolve(), target_is_directory=True)
+    package = Path(root, "Trip")
+    (package / "Sources").mkdir(parents=True)
+    local = manifest.replace(dependency, '.package(path: "../swift-graphs")')
+    (package / "Package.swift").write_text(local + "\n")
+    run_trip(package, "QuickStart", ["2"])
+    run_trip(package, "FastestTrip", ['["Center", "Airport"]', "Center → Junction → Airport", "25"])
