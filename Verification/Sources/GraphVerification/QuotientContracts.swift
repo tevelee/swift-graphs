@@ -1,14 +1,19 @@
 import VerificationEngine
 import VerificationModel
 
+func callerGroups(_ g: Input) -> [[Int]] {
+    var expected = [[Int]](repeating: [], count: 2 + g.parameter % 3)
+    for v in g.vertices {
+        let key = g.order[v] % expected.count
+        if key != expected.count - 1 { expected[key].append(v) }
+    }
+    return expected
+}
+
 func checkQuotient(_ g: Input, _ strategy: String, _ result: QuotientObservation) throws {
     let groups = result.groups
     if strategy == "partition" {
-        var expected = [[Int]](repeating: [], count: 2 + g.parameter % 3)
-        for v in g.vertices {
-            let key = g.order[v] % expected.count
-            if key != expected.count - 1 { expected[key].append(v) }
-        }
+        let expected = callerGroups(g)
         try require(groups == expected, "wrong caller partition", expected, groups)
     } else {
         try g.partition(groups)
@@ -41,7 +46,7 @@ func checkQuotient(_ g: Input, _ strategy: String, _ result: QuotientObservation
     let incoming = keys.map { v in crossings.filter { $0.target == v }.map(\.source) }
     let links = keys.flatMap { u in crossings.filter { $0.source == u } }
     func check(_ graph: QuotientObservation.Snapshot, _ name: String, reverse: Bool) throws {
-        let context = ["projection": json(name)]
+        let context = ["projection": json(name), "groups": json(groups)]
         try require(graph.keys == keys, "wrong quotient keys", keys, graph.keys, context)
         try require(graph.members == groups, "wrong quotient members", groups, graph.members, context)
         try require(graph.links == links, "wrong quotient crossing edges", links, graph.links, context)
@@ -62,6 +67,7 @@ func checkQuotient(_ g: Input, _ strategy: String, _ result: QuotientObservation
     }
     try check(result.direct, "direct", reverse: strategy == "kosaraju")
     try check(result.reduced, "reduced", reverse: false)
-    try require(result.initializations == links.count, "wrong quotient initializations", links.count, result.initializations)
-    try require(result.visits == visits, "wrong quotient reduction order", visits, result.visits)
+    let reduced = ["projection": json("reduced"), "groups": json(groups)]
+    try require(result.initializations == links.count, "wrong quotient initializations", links.count, result.initializations, reduced)
+    try require(result.visits == visits, "wrong quotient reduction order", visits, result.visits, reduced)
 }
