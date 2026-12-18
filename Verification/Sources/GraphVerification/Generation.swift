@@ -9,7 +9,7 @@ extension Generator {
     mutating func graph(_ profile: GraphInputProfile, recipe: GraphRecipe) -> Input {
         let n = draw(recipe.vertexCounts(for: profile))
         var ranks = Array(0 ..< n)
-        for i in ranks.indices.dropFirst().reversed() { ranks.swapAt(i, draw(0 ... i)) }
+        permute(&ranks)
 
         var source: Int?
         var target: Int?
@@ -25,7 +25,7 @@ extension Generator {
             }
         }
         let parameter = draw(recipe.queryLimit?.range ?? 0 ... 4)
-        let pairs = recipe.topology.map { $0.edges(on: ranks) } ?? randomPairs(n, layout: profile.layout)
+        let pairs = recipe.topology.map { $0.edges(on: ranks, using: &self) } ?? randomPairs(n, layout: profile.layout)
         let weights = recipe.weights ?? (profile.weights == .unrestricted ? -4 ... 4 : 0 ... 9)
         let capacities = recipe.capacities ?? 0 ... 3
         let signedPotentials = profile.weights == .finiteSigned && recipe.weights == nil
@@ -42,6 +42,8 @@ extension Generator {
             edges.append(Arc(source: a, target: b, weight: weight, capacity: capacity))
         }
         var input = Input(count: n, edges: edges, order: ranks, source: source, target: target, parameter: parameter)
+        // The schedule must recover dependencies even when a successor is listed first.
+        if recipe.topology == .dag { permute(&input.order) }
         if profile.layout == .grid { generateGrid(in: &input, weights: recipe.weights ?? 1 ... 6) }
         if profile.query == .multiSource {
             input.sources = recipe.topology == nil ? vertexList(n) : Array(ranks.prefix(1))
@@ -53,6 +55,10 @@ extension Generator {
             generateHeuristic(for: profile, in: &input, allowDetour: recipe.topology == nil && recipe.weights == nil)
         }
         return input
+    }
+
+    fileprivate mutating func permute<Element>(_ values: inout [Element]) {
+        for i in values.indices.dropFirst().reversed() { values.swapAt(i, draw(0 ... i)) }
     }
 
     private mutating func randomPairs(_ n: Int, layout: GraphInputProfile.Layout) -> [[Int]] {
@@ -128,7 +134,7 @@ extension Generator {
 }
 
 extension GraphRecipe.Topology {
-    fileprivate func edges(on vertices: [Int]) -> [[Int]] {
+    fileprivate func edges(on vertices: [Int], using rng: inout Generator) -> [[Int]] {
         func chain(_ vertices: ArraySlice<Int>) -> [[Int]] {
             zip(vertices, vertices.dropFirst()).map { [$0, $1] }
         }
@@ -137,6 +143,20 @@ extension GraphRecipe.Topology {
                 return chain(vertices[...])
             case .cycle:
                 return chain(vertices[...]) + [[vertices.last!, vertices.first!]]
+            case .dag:
+                // Choose a hidden topological order, then vary density and edge order.
+                // Two arcs per pair fit the 64-edge cap even at eight vertices.
+                let density = rng.draw(1 ... 4)
+                var arcs: [[Int]] = []
+                for i in vertices.indices {
+                    for j in 0 ..< i where rng.draw(1 ... 4) <= density {
+                        let pair = [vertices[j], vertices[i]]
+                        arcs.append(pair)
+                        if rng.draw(0 ... 3) == 0 { arcs.append(pair) }
+                    }
+                }
+                rng.permute(&arcs)
+                return arcs
             case .diamondWithBypass:
                 let start = vertices[0]
                 let goal = vertices.last!

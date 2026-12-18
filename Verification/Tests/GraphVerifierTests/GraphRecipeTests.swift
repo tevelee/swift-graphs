@@ -48,6 +48,40 @@ import VerificationModel
         #expect(counts.contains(1) && counts.contains(8))
     }
 
+    @Test func seededDAGsVaryListingOrderAndKeepParallelArcs() throws {
+        let generate = try generator(#"{"topology":"dag","vertices":[0,8]}"#, for: "topology/priority")
+        var first = Generator(state: 731)
+        var replay = first
+        var sizes: Set<Int> = []
+        var parallel = false
+        var lateRoot = false
+        var shuffled = false
+        for _ in 0 ..< 128 {
+            let input = try generate(&first)
+            #expect(try input == generate(&replay))
+            #expect(input.isWellFormed && !input.graph.hasDirectedCycle)
+            sizes.insert(input.count)
+            let pairs = input.edges.map { [$0.source, $0.target] }
+            parallel = parallel || Set(pairs).count < pairs.count
+            lateRoot = lateRoot || input.edges.contains { input.order[$0.source] > input.order[$0.target] }
+            shuffled = shuffled || input.edges.contains { $0.source > $0.target }
+        }
+        #expect(sizes == Set(0 ... 8))
+        #expect(parallel && lateRoot && shuffled)
+    }
+
+    @Test func dagRecipeHonorsUniqueStorageAndFiniteSignedCosts() throws {
+        let matrix = try generator(#"{"topology":"dag","vertices":8}"#, for: "distance/matrix")
+        let signed = try generator(#"{"topology":"dag","vertices":8,"weights":-2}"#, for: "distance/johnson")
+        var rng = Generator(state: 42)
+        for _ in 0 ..< 32 {
+            let input = try matrix(&rng)
+            #expect(Set(input.edges.map { [$0.source, $0.target] }).count == input.edges.count)
+            let dag = try signed(&rng)
+            #expect(dag.edges.allSatisfy { $0.weight == -2 } && !dag.graph.hasDirectedCycle)
+        }
+    }
+
     @Test func disconnectedQueriesCrossComponents() throws {
         let generate = try generator(#"{"topology":"disconnected","vertices":5,"weights":2}"#, for: "path/dijkstra")
         var random = Generator(state: 64)
@@ -91,7 +125,7 @@ import VerificationModel
         }
         #expect(foundGridArc)
         let edgeless = try empty(&random)
-        #expect(edgeless.count == 0 && edgeless.edges.isEmpty && edgeless.sources == [])
+        #expect(edgeless.vertices.isEmpty && edgeless.edges.isEmpty && edgeless.sources?.isEmpty == true)
     }
 
     @Test func profilesWithFiniteDistancesAllowNegativeChains() throws {
