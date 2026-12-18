@@ -76,8 +76,11 @@ A graph conforming to ``UndirectedIncidenceGraph`` gives both oriented incidence
 
 A symmetric filter lists one representative per stored edge. When a filter keeps only one
 direction of any pair, `edges()` lists every surviving direction, including both directions of
-intact pairs. Checking symmetry inspects the current predicates and can scan the graph.
-Without a vertex list or edge list, a filter conservatively uses directed semantics.
+intact pairs. Use `filterVertices(where:)` to restrict the vertices of a symmetric graph.
+It keeps both incidences together without scanning the graph, even on a lazy graph with
+no vertex or edge list. The general `filtered(includeVertex:includeEdge:)` and
+`filterEdges(where:)` operations can inspect the whole graph to check symmetry.
+Without either list they conservatively use directed semantics.
 
 Filtered, reversed and undirected views expose the base properties of retained vertices and edges. A filter over a bidirectional graph also exposes incoming incidences, so you can reverse the filtered result.
 

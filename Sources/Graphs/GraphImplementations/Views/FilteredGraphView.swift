@@ -13,6 +13,8 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     public let includeVertex: (VertexDescriptor) -> Bool
     public let includeEdge: (EdgeDescriptor) -> Bool
 
+    // A vertex restriction keeps or removes both orientations together.
+    @usableFromInline var filtersEdges = true
     @usableFromInline let selection = EndpointSelection<Base>()
     // A chained edge predicate has already checked the previous view's endpoints.
     // Keep that pair for this lookup without caching across calls.
@@ -267,8 +269,10 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
 
     /// Whether the filter keeps or hides the two incidences of each edge together.
-    /// Without a vertex list or edge list there is no way to verify symmetry.
+    /// A vertex-only restriction preserves symmetry without enumerating the graph.
+    /// An arbitrary edge predicate requires a vertex list or edge list to verify symmetry.
     public var exposesBothIncidences: Bool {
+        if !filtersEdges && base.exposesBothIncidences { return true }
         if let pairs = pairCounts() { return pairs.symmetric }
         var unpaired: Set<EdgeIdentity> = []
         let listed = visitIncidences { edge in
@@ -345,12 +349,16 @@ extension IncidenceGraph {
     }
 
     /// Returns a view containing only vertices that satisfy the given predicate.
+    /// Both incidences of an undirected edge survive when both endpoints pass,
+    /// even when the graph has no vertex list or edge list.
     ///
     /// - Parameter predicate: The condition that vertices must satisfy
     /// - Returns: A `FilteredGraphView` with only the specified vertices
     @inlinable
     public func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> FilteredGraphView<Self> {
-        filtered(includeVertex: predicate)
+        var view = filtered(includeVertex: predicate)
+        view.filtersEdges = false
+        return view
     }
 
     /// Returns a view containing only edges that satisfy the given predicate.
@@ -374,6 +382,7 @@ extension FilteredGraphView {
             includeVertex: { self.includeVertex($0) && predicate($0) },
             includeEdge: includeEdge
         )
+        view.filtersEdges = filtersEdges
         view.retainedEndpoints = retainedEndpoints
         return view
     }

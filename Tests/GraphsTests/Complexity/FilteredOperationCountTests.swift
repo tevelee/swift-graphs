@@ -35,6 +35,17 @@ struct FilteredOperationCountTests {
         #expect(Array(reverse.edges()) == (0 ..< size).map { $0 * 2 + 1 })
     }
 
+    @Test(arguments: [1, 2, 128])
+    func vertexFilterReadsOnlyTheFirstRetainedEdge(size: Int) {
+        let roads = Roads((1 ... size).map { ($0, 0) })
+        let view = roads.filterVertices { $0 <= 1 }
+        #expect(view.exposesBothIncidences)
+        #expect(Array(view.edges().prefix(1)) == [0])
+        #expect(roads.graph.sources == [0])
+        #expect(roads.graph.destinations == [0])
+        #expect(roads.graph.rows.isEmpty)
+    }
+
     @Test func preservesLoopsAndPairsWhenBothEndpointsHaveRows() {
         let roads = Roads([(0, 1), (1, 0), (1, 1)])
         #expect(roads.filterEdges { _ in true }.exposesBothIncidences)
