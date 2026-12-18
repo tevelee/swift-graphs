@@ -359,3 +359,56 @@ extension FilteredInputTests {
         }.value
     }
 }
+
+extension FilteredInputTests {
+    @Test(arguments: [false, true])
+    func cancellingVertexPredicateDiscardsItsMatch(retained: Bool) async {
+        await Task {
+            let roads = Roads()
+            var calls: [Int] = []
+            let result: Void? = try? roads.withTaskCancellation { graph in
+                let base = graph.filterEdges { _ in true }
+                if retained { #expect(base.exposesBothIncidences) }
+                let view = base.filterVertices { vertex in
+                    calls.append(vertex)
+                    if vertex == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                    return true
+                }
+                #expect(Array(view.vertices()) == [0])
+            }
+            #expect(result == nil)
+            #expect(calls == [0, 1])
+            #expect(roads.listings == 1)
+        }.value
+    }
+
+    @Test func cancelledRowsSkipSourceAndTargetPredicates() async {
+        await Task {
+            let roads = InlineGraph(edges: [(0, 1)]).indexingIncomingEdges()
+            var calls: [Int] = []
+            let result: Void? = try? roads.withTaskCancellation { graph in
+                let filtered = graph.filterVertices { vertex in
+                    calls.append(vertex)
+                    return true
+                }
+                let expanded = filtered.expanded(initialState: 0) { state, _ in state + 1 }
+                withUnsafeCurrentTask { $0?.cancel() }
+                #expect(Array(filtered.incomingEdges(of: 1)).isEmpty)
+                #expect(Array(expanded.outgoingEdges(of: expanded.start(at: 0))).isEmpty)
+            }
+            #expect(result == nil)
+            #expect(calls.isEmpty)
+        }.value
+    }
+
+    @Test func ordinaryVertexFiltersStillRunInCancelledTasks() async {
+        await Task {
+            let roads = InlineGraph(edges: [(0, 1)]).indexingIncomingEdges()
+            let filtered = roads.filterVertices { _ in true }
+            withUnsafeCurrentTask { $0?.cancel() }
+            #expect(Array(filtered.vertices()) == [0, 1])
+            #expect(filtered.outDegree(of: 0) == 1)
+            #expect(filtered.inDegree(of: 1) == 1)
+        }.value
+    }
+}
