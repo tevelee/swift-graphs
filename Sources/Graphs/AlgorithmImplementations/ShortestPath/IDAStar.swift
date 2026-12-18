@@ -27,33 +27,50 @@
             in graph: G,
             observation: AlgorithmObservation<Event>?
         ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
+            let cancellation = GraphCancellation(G.self)
+            guard !cancellation.hasRunOut else { return nil }
+
+            // Both the observer and the goal predicate can cancel the current task.
+            // A cancelled visit must neither return a path nor open another row.
+            func visit(_ vertex: G.VertexDescriptor) -> Bool? {
+                observation?.receive(.vertexExamined(vertex))
+                guard !cancellation.hasRunOut else { return nil }
+                let matches = condition(vertex)
+                return cancellation.hasRunOut ? nil : matches
+            }
+
             var limit = heuristic.estimatedCost(source, graph)
-            while !graph.hasRunOut {
+            while !cancellation.hasRunOut {
                 var nextLimit: W.Distance?
                 var branch: Set<G.VertexDescriptor> = [source]
                 var steps: [(vertex: G.VertexDescriptor, edge: G.EdgeDescriptor)] = []
-                observation?.receive(.vertexExamined(source))
-                if condition(source) { return Path(from: source, following: steps) }
+                guard let sourceMatches = visit(source) else { return nil }
+                if sourceMatches { return Path(from: source, following: steps) }
                 var stack = [Frame(edges: graph.outgoingEdges(of: source).makeIterator(), cost: .zero)]
                 while !stack.isEmpty {
-                    guard !graph.hasRunOut else { return nil }
+                    guard !cancellation.hasRunOut else { return nil }
                     let top = stack.count - 1
                     guard let edge = stack[top].edges.next() else {
                         stack.removeLast()
                         if let step = steps.popLast() { branch.remove(step.vertex) }
                         continue
                     }
-                    guard let vertex = graph.destination(of: edge), !branch.contains(vertex),
-                        case .finite(let cost) = Cost.finite(stack[top].cost).addingNonnegative(weight.costToExplore(edge, graph).distance),
-                        case .finite(let estimate) = Cost.finite(cost).addingNonnegative(heuristic.estimatedCost(vertex, graph))
-                    else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
+                    guard let vertex = graph.destination(of: edge), !branch.contains(vertex) else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
+                    let step = weight.costToExplore(edge, graph).distance
+                    guard case .finite(let cost) = Cost.finite(stack[top].cost).addingNonnegative(step) else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
+                    let remaining = heuristic.estimatedCost(vertex, graph)
+                    guard case .finite(let estimate) = Cost.finite(cost).addingNonnegative(remaining) else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
                     if estimate > limit {
                         nextLimit = min(nextLimit ?? estimate, estimate)
                         continue
                     }
                     steps.append((vertex, edge))
-                    observation?.receive(.vertexExamined(vertex))
-                    if condition(vertex) { return graph.hasRunOut ? nil : Path(from: source, following: steps) }
+                    guard let matches = visit(vertex) else { return nil }
+                    if matches { return Path(from: source, following: steps) }
                     branch.insert(vertex)
                     stack.append(Frame(edges: graph.outgoingEdges(of: vertex).makeIterator(), cost: cost))
                 }
