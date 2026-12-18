@@ -64,7 +64,16 @@
 
         @usableFromInline
         mutating func add(_ other: Self) {
-            let scale = max(exponent, other.exponent)
+            // Keep ordinary counts unscaled. If adding two finite counts
+            // overflows, halve both operands before normalizing their sum.
+            if exponent == 0 && other.exponent == 0 {
+                let sum = significand + other.significand
+                if sum.isFinite {
+                    significand = sum
+                    return
+                }
+            }
+            let scale = max(1, max(exponent, other.exponent))
             let sum = scaled(to: scale) + other.scaled(to: scale)
             significand = sum.significand
             exponent = scale + sum.exponent
@@ -72,7 +81,9 @@
 
         @usableFromInline
         func fraction(of total: Self) -> Double {
-            Double(sign: .plus, exponent: exponent - total.exponent, significand: significand / total.significand)
+            let ratio = significand / total.significand
+            if exponent == total.exponent { return ratio }
+            return Double(sign: .plus, exponent: exponent - total.exponent, significand: ratio)
         }
 
         private func scaled(to scale: Int) -> Double {
