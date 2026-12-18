@@ -21,6 +21,18 @@
             capacityCost: CostDefinition<G, Flow>
         ) where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             cancellation = GraphCancellation(G.self)
+            // Keep both terminals addressable without opening either input.
+            guard !cancellation.hasRunOut else {
+                vertices = source == sink ? [source] : [source, sink]
+                listedVertexCount = 0
+                self.source = 0
+                self.sink = vertices.count - 1
+                outgoing = Array(repeating: [], count: vertices.count)
+                destination = []
+                originals = []
+                capacity = []
+                return
+            }
             var vertices = Array(graph.vertices())
             var indices = VertexOrdering(orderedVertices: vertices).vertexPositions
             // Keep isolated terminals addressable even when supplied by a caller.
@@ -37,9 +49,10 @@
             var originals: [Edge] = []
             var capacity: [Flow] = []
             // Enumerate edges once. Some stores scan their full edge list for each incidence query.
-            for edge in graph.edges() {
+            var edges = cancellation.hasRunOut ? nil : graph.edges().makeIterator()
+            while !cancellation.hasRunOut, let edge = edges?.next() {
                 guard !cancellation.hasRunOut else { break }
-                guard let start = graph.source(of: edge), let from = indices[start],
+                guard let start = graph.source(of: edge), let from = indices[start], !cancellation.hasRunOut,
                     let end = graph.destination(of: edge), let to = indices[end]
                 else { continue }
                 guard !cancellation.hasRunOut else { break }
