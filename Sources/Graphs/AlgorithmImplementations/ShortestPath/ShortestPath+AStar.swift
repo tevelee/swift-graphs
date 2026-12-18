@@ -35,7 +35,7 @@
         }
     }
 
-    extension ShortestPathAlgorithm {
+    extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm {
         /// Creates an A* shortest path algorithm with custom cost calculation.
         ///
         /// - Parameters:

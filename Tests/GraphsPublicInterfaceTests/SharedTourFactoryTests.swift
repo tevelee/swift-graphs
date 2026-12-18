@@ -28,14 +28,14 @@ import Testing
         }
 
         @Test func pathsAndCycles() {
-            eulerian(Hierholzer<AdjacencyList>())
-            hamiltonian(BacktrackingHamiltonian<AdjacencyList>())
-            hamiltonian(HeuristicHamiltonian<AdjacencyList>())
-            hamiltonian(HeuristicHamiltonian<AdjacencyList>(heuristic: .nearestNeighbor))
-            hamiltonian(HeuristicHamiltonian<AdjacencyList>(heuristic: .random))
-            hamiltonian(BacktrackingHamiltonian<AdjacencyList>().orderingCandidates(by: .degreeBased))
-            hamiltonian(BacktrackingHamiltonian<AdjacencyList>().orderingCandidates { _, _ in false })
-            hamiltonian(BacktrackingHamiltonian<AdjacencyList>().orderingCandidates { _, _, _ in false })
+            eulerian(.hierholzer())
+            hamiltonian(.backtracking())
+            hamiltonian(.heuristic())
+            hamiltonian(.heuristic(.nearestNeighbor))
+            hamiltonian(.heuristic(.random))
+            hamiltonian(.backtracking().orderingCandidates(by: .degreeBased))
+            hamiltonian(.backtracking().orderingCandidates { _, _ in false })
+            hamiltonian(.backtracking().orderingCandidates { _, _, _ in false })
         }
     }
 #endif

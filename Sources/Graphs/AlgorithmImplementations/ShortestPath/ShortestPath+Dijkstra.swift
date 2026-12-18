@@ -9,7 +9,7 @@
         }
     }
 
-    extension ShortestPathAlgorithm {
+    extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm {
         /// Creates a Dijkstra shortest path algorithm.
         ///
         /// - Parameter weight: The cost definition for edge weights.

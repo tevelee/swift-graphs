@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension EulerianCycleAlgorithm {
+    extension EulerianCycleAlgorithm where Self: EulerianPathAlgorithm {
         /// Creates a Hierholzer algorithm for finding Eulerian cycles.
         ///
         /// - Returns: A Hierholzer algorithm instance.

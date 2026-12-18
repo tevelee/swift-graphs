@@ -1,4 +1,4 @@
-extension ShortestPathAlgorithm {
+extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm & ShortestDistancesAlgorithm {
     /// Finds a path with the fewest edges using breadth-first search.
     @_disfavoredOverload
     @inlinable

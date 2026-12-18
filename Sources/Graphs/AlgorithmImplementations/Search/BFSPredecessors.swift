@@ -59,9 +59,8 @@ extension BFSSearch: ShortestPathCountAlgorithm {
     }
 }
 
-extension ShortestPathCountAlgorithm {
+extension ShortestPathCountAlgorithm where Self: SearchAlgorithm & TraversalAlgorithm {
     /// Counts routes with the fewest permitted steps.
-    @_disfavoredOverload
     public static func bfs<G: IncidenceGraph>() -> Self
     where Self == BFSSearch<G>, G.VertexDescriptor: Hashable { .init() }
 }

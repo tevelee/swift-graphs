@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
-    extension ShortestPathAlgorithm {
+    extension ShortestPathAlgorithm where Self: SingleSourceShortestPathAlgorithm {
         /// Creates a Bellman-Ford shortest path algorithm.
         ///
         /// - Parameter weight: The cost definition for edge weights.
@@ -12,7 +12,7 @@
         }
     }
 
-    extension ShortestDistanceAlgorithm {
+    extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm {
         /// Selects the closest matching vertex from the completed distance labels.
         @_disfavoredOverload
         public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph, W: AdditiveArithmetic & Comparable>(

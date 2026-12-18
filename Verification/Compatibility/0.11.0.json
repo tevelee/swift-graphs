@@ -132,5 +132,61 @@
     "warnings": [
       "func AllShortestPathsUntilAlgorithm.bfs() has been removed"
     ]
+  },
+  {
+    "client": "searchFactories",
+    "traits": [
+      "core",
+      "default",
+      "full"
+    ],
+    "reason": "BFS factories name conformances already implied by the concrete strategy. This lets Swift prefer a more specific extension when a helper combines operations.",
+    "migration": "Keep the existing factory calls. For a helper that also targets 0.11.0, pass a concrete strategy if shorthand is ambiguous.",
+    "edits": [
+      ["ShortestDistanceAlgorithm", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm"],
+      ["ShortestPathAlgorithm", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"],
+      ["ShortestPathCountAlgorithm", "static func bfs<G>() -> Self where Self == BFSSearch<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable", "static func bfs<G>() -> Self where Self == BFSSearch<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : TraversalAlgorithm"],
+      ["TraversalAlgorithm", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self.Graph.VertexDescriptor : Hashable", "static func bfs<Graph>() -> Self where Self == BFSSearch<Graph>, Graph : IncidenceGraph, Graph.VertexDescriptor : Hashable, Self : SearchAlgorithm"]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "searchFactories",
+    "traits": [
+      "default",
+      "full"
+    ],
+    "reason": "Weighted path and distance factories name conformances already implied by the concrete strategy. This lets Swift prefer a more specific extension when a helper combines operations.",
+    "migration": "Keep the existing factory calls. For a helper that also targets 0.11.0, pass a concrete strategy if shorthand is ambiguous.",
+    "edits": [
+      ["ShortestDistanceAlgorithm", "static func bellmanFord<G, W>(weight: CostDefinition<G, W>) -> Self where Self == BellmanFordShortestPath<G, W>, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable", "static func bellmanFord<G, W>(weight: CostDefinition<G, W>) -> Self where Self == BellmanFordShortestPath<G, W>, G : EdgeListGraph, G : IncidenceGraph, G : VertexListGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm"],
+      ["ShortestDistanceAlgorithm", "static func dial<G>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable", "static func dial<G>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable, Self : SearchAlgorithm"],
+      ["ShortestDistanceAlgorithm", "static func spfa<G, W>(weight: CostDefinition<G, W>) -> Self where Self == SPFAShortestPath<G, W>, G : IncidenceGraph, G : VertexListGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable", "static func spfa<G, W>(weight: CostDefinition<G, W>) -> Self where Self == SPFAShortestPath<G, W>, G : IncidenceGraph, G : VertexListGraph, W : AdditiveArithmetic, W : Comparable, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm"],
+      ["ShortestDistanceAlgorithm", "static func uniformCostSearch<G, W>(weight: CostDefinition<G, W>) -> Self where Self == UniformCostSearchAlgorithm<G, W>, G : IncidenceGraph, W : NonnegativeWeight, G.VertexDescriptor : Hashable", "static func uniformCostSearch<G, W>(weight: CostDefinition<G, W>) -> Self where Self == UniformCostSearchAlgorithm<G, W>, G : IncidenceGraph, W : NonnegativeWeight, G.VertexDescriptor : Hashable, Self : ShortestDistancesAlgorithm"],
+      ["ShortestDistanceAlgorithm", "static func zeroOneBFS<G>(weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable", "static func zeroOneBFS<G>(weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable, Self : SearchAlgorithm"],
+      ["ShortestPathAlgorithm", "static func aStar<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, EdgeWeight.Distance>) -> Self where Self == AStarSearch<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.VertexDescriptor : Hashable", "static func aStar<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, EdgeWeight.Distance>) -> Self where Self == AStarSearch<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm"],
+      ["ShortestPathAlgorithm", "static func aStar<Graph, EdgeWeight, HScore, FScore>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore) -> Self where Self == AStarSearch<Graph, EdgeWeight, HScore, FScore>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, HScore : AdditiveArithmetic, FScore : Comparable, Graph.VertexDescriptor : Hashable", "static func aStar<Graph, EdgeWeight, HScore, FScore>(weight: CostDefinition<Graph, EdgeWeight>, heuristic: Heuristic<Graph, HScore>, calculateTotalCost: @escaping (EdgeWeight.Distance, HScore) -> FScore) -> Self where Self == AStarSearch<Graph, EdgeWeight, HScore, FScore>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, HScore : AdditiveArithmetic, FScore : Comparable, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm"],
+      ["ShortestPathAlgorithm", "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFordShortestPath<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable", "static func bellmanFord<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == BellmanFordShortestPath<Graph, Weight>, Graph : EdgeListGraph, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : SingleSourceShortestPathAlgorithm"],
+      ["ShortestPathAlgorithm", "static func dial<G>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable", "static func dial<G>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistanceAlgorithm"],
+      ["ShortestPathAlgorithm", "static func dijkstra<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.VertexDescriptor : Hashable", "static func dijkstra<Graph, EdgeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph : IncidenceGraph, EdgeWeight : NonnegativeWeight, Graph.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm"],
+      ["ShortestPathAlgorithm", "static func spfa<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == SPFAShortestPath<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable", "static func spfa<Graph, Weight>(weight: CostDefinition<Graph, Weight>) -> Self where Self == SPFAShortestPath<Graph, Weight>, Graph : IncidenceGraph, Graph : VertexListGraph, Weight : AdditiveArithmetic, Weight : Comparable, Graph.VertexDescriptor : Hashable, Self : SingleSourceShortestPathAlgorithm"],
+      ["ShortestPathAlgorithm", "static func uniformCostSearch<G, W>(weight: CostDefinition<G, W>) -> Self where Self == UniformCostSearchAlgorithm<G, W>, G : IncidenceGraph, W : NonnegativeWeight, G.VertexDescriptor : Hashable", "static func uniformCostSearch<G, W>(weight: CostDefinition<G, W>) -> Self where Self == UniformCostSearchAlgorithm<G, W>, G : IncidenceGraph, W : NonnegativeWeight, G.VertexDescriptor : Hashable, Self : ShortestDistanceAlgorithm, Self : ShortestDistancesAlgorithm"],
+      ["ShortestPathAlgorithm", "static func zeroOneBFS<G>(weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable", "static func zeroOneBFS<G>(weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G>, G : IncidenceGraph, G.VertexDescriptor : Hashable, Self : SearchAlgorithm, Self : ShortestDistanceAlgorithm"]
+    ],
+    "warnings": []
+  },
+  {
+    "client": "tourFactories",
+    "traits": [
+      "full"
+    ],
+    "reason": "Eulerian and Hamiltonian cycle factories name conformances already implied by the concrete strategy. This lets Swift prefer a more specific extension when a helper combines operations.",
+    "migration": "Keep the existing factory calls. For a helper that also targets 0.11.0, pass a concrete strategy if shorthand is ambiguous.",
+    "edits": [
+      ["EulerianCycleAlgorithm", "static func hierholzer<Graph>() -> Self where Self == Hierholzer<Graph>, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable", "static func hierholzer<Graph>() -> Self where Self == Hierholzer<Graph>, Graph : BidirectionalGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Self : EulerianPathAlgorithm"],
+      ["HamiltonianCycleAlgorithm", "static func backtracking<Graph>() -> Self where Self == BacktrackingHamiltonian<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable", "static func backtracking<Graph>() -> Self where Self == BacktrackingHamiltonian<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Self : HamiltonianPathAlgorithm"],
+      ["HamiltonianCycleAlgorithm", "static func heuristic<Graph>(_ heuristic: HeuristicHamiltonian<Graph>.Heuristic = .degreeBased) -> Self where Self == HeuristicHamiltonian<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable", "static func heuristic<Graph>(_ heuristic: HeuristicHamiltonian<Graph>.Heuristic = .degreeBased) -> Self where Self == HeuristicHamiltonian<Graph>, Graph : IncidenceGraph, Graph : VertexListGraph, Graph.VertexDescriptor : Hashable, Self : HamiltonianPathAlgorithm"]
+    ],
+    "warnings": []
   }
 ]
