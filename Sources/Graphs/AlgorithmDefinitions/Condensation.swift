@@ -12,6 +12,11 @@
         /// }
         /// ```
         ///
+        /// Tarjan and Kosaraju read the vertex list and each outgoing row once. They retain
+        /// the original incidences so parallel edges stay in vertex-list and row order.
+        /// Kosaraju also reads incoming rows. A custom algorithm receives this graph directly,
+        /// so its vertex list and outgoing rows must remain available for the grouping pass.
+        ///
         /// - Parameter algorithm: The algorithm that finds the components.
         /// - Returns: A graph keyed by the index of each component in the algorithm's result. The value of a vertex holds
         ///   the members of its component. The value of an edge holds every original edge between the two components.
@@ -20,8 +25,7 @@
         public func condensation(
             using algorithm: some StronglyConnectedComponentsAlgorithm<Self>
         ) -> KeyedGraph<Int, [VertexDescriptor], [EdgeDescriptor]> {
-            let result = algorithm.stronglyConnectedComponents(in: self)
-            return result.condensation(in: self)
+            condense(self, using: algorithm)
         }
 
         /// Collapses each strongly connected component into one vertex, using Tarjan's algorithm to find the components.
