@@ -223,6 +223,7 @@
                         meetingVertex = vertex
                         observation?.receive(.meetingFound(.init(vertex: vertex, distance: total)))
                         guard !cancellation.hasRunOut else { return empty }
+                        if source == destination { break }
                     }
                 }
 

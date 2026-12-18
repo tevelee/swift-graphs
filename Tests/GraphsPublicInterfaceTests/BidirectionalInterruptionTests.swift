@@ -98,6 +98,16 @@
             #expect(endpoints.count == examined.count)
         }
 
+        @Test func zeroEdgeRouteNeedsNoRowOrCost() throws {
+            let network = Network()
+            let result = try Self.run(network, to: 0)
+            #expect(result.path?.vertices == [0])
+            #expect(result.path?.edges.isEmpty == true)
+            #expect(result.meetingVertex == 0)
+            #expect(result.totalDistance == .finite(0))
+            #expect(network.log == ["visit 0", "meet 0"])
+        }
+
         @Test(arguments: [0, 3, 4])
         func cancellationStopsBothDirectionsAtEveryCallback(target: Int) async throws {
             let control = Network()
