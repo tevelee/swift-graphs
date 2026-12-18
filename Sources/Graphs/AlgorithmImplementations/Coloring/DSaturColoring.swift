@@ -97,14 +97,16 @@
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {
-            let listing = Array(graph.vertices())
-            let vertices = OrderedSet(tieBreak.map { listing.sorted(by: $0) } ?? listing)
-            let (adjacency, edges) = graph.coloringIndex(over: listing, observed: observation != nil)
             let cancellation = GraphCancellation(Graph.self)
+            let listing = cancellation.collected(graph.vertices())
+            let vertices = OrderedSet(tieBreak.map { cancellation.sorted(listing, by: $0) } ?? listing)
+            let (adjacency, edges) = graph.coloringIndex(over: listing, observed: observation != nil)
             var unavailable = IndexedPropertyMap<Int, Set<Color>>(count: vertices.count, repeating: [])
             var queue = PriorityQueue<VertexPriority>()
             for (index, vertex) in vertices.enumerated() {
+                guard !cancellation.hasRunOut else { break }
                 colors[vertex] = nil
+                guard !cancellation.hasRunOut else { break }
                 observation?.receive(.vertexExamined(vertex))
                 // The queue takes the minimum, so prefer larger degrees on equal saturation.
                 queue.enqueue(.init(index: index, degree: -adjacency[vertex, default: []].count))
@@ -115,19 +117,23 @@
             var proper = true
             while assigned < vertices.count, !cancellation.hasRunOut, let entry = queue.dequeue() {
                 let vertex = vertices[entry.index]
-                guard colors[vertex] == nil else { continue }
+                guard !cancellation.hasRunOut else { break }
+                guard colors[vertex] == nil, !cancellation.hasRunOut else { continue }
                 if assigned > 0, let observation {
                     observation.receive(.vertexExamined(vertex))
                     cancellation.forEach(edges[vertex, default: []]) { observation.receive(.edgeExamined($0)) }
                 }
 
+                guard !cancellation.hasRunOut else { break }
                 let color = unavailable[entry.index].firstAvailableColor()
                 colors[vertex] = color
+                guard !cancellation.hasRunOut else { break }
                 assigned += 1
                 count = max(count, color.integerValue + 1)
                 observation?.receive(.colorAssigned(vertex: vertex, color: color))
 
                 for neighbor in adjacency[vertex, default: []] {
+                    guard !cancellation.hasRunOut else { break }
                     if neighbor == vertex { proper = false }
                     guard colors[neighbor] == nil, let index = vertices.firstIndex(of: neighbor),
                         unavailable[index].insert(color).inserted
@@ -135,7 +141,7 @@
                     queue.enqueue(.init(index: index, degree: -adjacency[neighbor, default: []].count, saturation: unavailable[index].count))
                 }
             }
-            return ColoringSummary(colorCount: count, isProper: proper)
+            return ColoringSummary(colorCount: count, isProper: proper && !cancellation.hasRunOut)
         }
     }
 

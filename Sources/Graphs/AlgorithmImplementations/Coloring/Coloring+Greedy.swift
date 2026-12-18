@@ -69,14 +69,19 @@
         public func colorGraph<Color: IntegerBasedColor>(
             storingIn colors: inout some MutablePropertyMap<VertexDescriptor, Color?>
         ) -> ColoringSummary {
-            greedyColor(in: Array(vertices()), storingIn: &colors, neighbors: { coloringNeighbors(of: $0) { _ in } }, assigned: { _, _ in })
+            greedyColor(
+                in: GraphCancellation(Self.self).collected(vertices()),
+                storingIn: &colors,
+                neighbors: { coloringNeighbors(of: $0) { _ in } },
+                assigned: { _, _ in }
+            )
         }
 
         /// Resolve both rows once, even when descriptors cannot be compared or hashed.
         @inlinable
         func coloringNeighbors(of vertex: VertexDescriptor, examine: (EdgeDescriptor) -> Void) -> [VertexDescriptor] {
-            var neighbors = Array(predecessors(of: vertex))
             let cancellation = GraphCancellation(Self.self)
+            var neighbors = cancellation.collected(predecessors(of: vertex))
             cancellation.forEach(outgoingEdges(of: vertex)) { edge in
                 examine(edge)
                 if !cancellation.hasRunOut, let other = destination(of: edge) { neighbors.append(other) }
@@ -101,15 +106,20 @@
                 guard !cancellation.hasRunOut else { break }
                 let adjacent = neighbors(vertex)
                 guard !cancellation.hasRunOut else { break }
-                let unavailable = Set(adjacent.compactMap { colors[$0] })
+                var unavailable: Set<Color> = []
+                cancellation.forEach(adjacent) { neighbor in
+                    if let color = colors[neighbor] { unavailable.insert(color) }
+                }
+                guard !cancellation.hasRunOut else { break }
                 let color = unavailable.firstAvailableColor()
                 colors[vertex] = color
+                guard !cancellation.hasRunOut else { break }
                 assigned(vertex, color)
                 count = max(count, color.integerValue + 1)
                 // After assignment, only a self-loop can lead to this color.
-                if proper && adjacent.contains(where: { colors[$0] == color }) { proper = false }
+                if proper && adjacent.contains(where: { cancellation.hasRunOut || colors[$0] == color }) { proper = false }
             }
-            return ColoringSummary(colorCount: count, isProper: proper)
+            return ColoringSummary(colorCount: count, isProper: proper && !cancellation.hasRunOut)
         }
     }
 

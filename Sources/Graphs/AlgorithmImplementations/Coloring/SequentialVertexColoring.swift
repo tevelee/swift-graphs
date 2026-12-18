@@ -102,7 +102,9 @@
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {
+            guard !graph.hasRunOut else { return ColoringSummary(colorCount: 0, isProper: false) }
             observation?.receive(.orderingSelected)
+            guard !graph.hasRunOut else { return ColoringSummary(colorCount: 0, isProper: false) }
             return graph.greedyColor(
                 in: graph.orderedVertices(using: orderingAlgorithm),
                 storingIn: &colors,

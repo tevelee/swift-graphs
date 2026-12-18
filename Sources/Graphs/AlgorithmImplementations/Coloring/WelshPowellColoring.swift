@@ -88,20 +88,23 @@
             storingIn colors: inout some MutablePropertyMap<Graph.VertexDescriptor, Color?>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> ColoringSummary {
-            let listing = Array(graph.vertices())
-            let (adjacency, edges) = graph.coloringIndex(over: listing, observed: observation != nil)
             let cancellation = GraphCancellation(Graph.self)
-            let order = listing.sorted { first, second in
+            let listing = cancellation.collected(graph.vertices())
+            let (adjacency, edges) = graph.coloringIndex(over: listing, observed: observation != nil)
+            let order = cancellation.sorted(listing) { first, second in
                 observation?.receive(.vertexExamined(first))
-                observation?.receive(.vertexExamined(second))
+                if !cancellation.hasRunOut { observation?.receive(.vertexExamined(second)) }
                 return adjacency[first, default: []].count > adjacency[second, default: []].count
             }
-            for vertex in order { colors[vertex] = nil }
+            cancellation.forEach(order) { colors[$0] = nil }
 
             var count = 0
             var proper = true
             for (index, vertex) in order.enumerated() {
-                guard colors[vertex] == nil else {
+                guard !cancellation.hasRunOut else { break }
+                let colored = colors[vertex] != nil
+                guard !cancellation.hasRunOut else { break }
+                if colored {
                     observation?.receive(.vertexSkipped(vertex: vertex, reason: "Already colored"))
                     continue
                 }
@@ -109,19 +112,24 @@
                 // Open a color class only when needed. A finite palette can end here.
                 let color = Color(integerValue: count)
                 count += 1
-                for candidate in order[index...] where colors[candidate] == nil {
+                for candidate in order[index...] {
+                    guard !cancellation.hasRunOut else { break }
+                    guard colors[candidate] == nil, !cancellation.hasRunOut else { continue }
                     observation?.receive(.vertexExamined(candidate))
                     if candidate != vertex, let observation {
                         cancellation.forEach(edges[candidate, default: []]) { observation.receive(.edgeExamined($0)) }
                     }
+                    guard !cancellation.hasRunOut else { break }
                     let neighbors = adjacency[candidate, default: []]
-                    if neighbors.contains(where: { colors[$0] == color }) { continue }
+                    if neighbors.contains(where: { cancellation.hasRunOut || colors[$0] == color }) { continue }
+                    guard !cancellation.hasRunOut else { break }
                     if neighbors.contains(candidate) { proper = false }
                     colors[candidate] = color
+                    guard !cancellation.hasRunOut else { break }
                     observation?.receive(.colorAssigned(vertex: candidate, color: color))
                 }
             }
-            return ColoringSummary(colorCount: count, isProper: proper)
+            return ColoringSummary(colorCount: count, isProper: proper && !cancellation.hasRunOut)
         }
     }
 

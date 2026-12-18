@@ -6,24 +6,26 @@
 
         /// Returns the ordered vertices. Equivalent vertices retain vertex-list order.
         public func orderVertices(in graph: Graph, observation: AlgorithmObservation<Event>?) -> [Graph.VertexDescriptor] {
+            let cancellation = GraphCancellation(Graph.self)
             let vertices = sorted(graph)
-            if let observation { vertices.forEach(observation.receive) }
-            return vertices
+            if let observation { cancellation.forEach(vertices, observation.receive) }
+            return cancellation.hasRunOut ? [] : vertices
         }
     }
 
     extension VertexOrderingAlgorithm {
         /// Sorts by a strict weak ordering, retaining vertex-list order for ties.
         public static func sorted<G>(by precedes: @escaping (G.VertexDescriptor, G.VertexDescriptor) -> Bool) -> Self where Self == SortedVertexOrdering<G> {
-            Self { $0.vertices().sorted(by: precedes) }
+            Self { GraphCancellation(G.self).sorted($0.vertices(), by: precedes) }
         }
 
         /// Orders vertices by decreasing degree, computing the degree of each vertex once.
         public static func largestDegreeFirst<G>() -> Self where Self == SortedVertexOrdering<G> {
             Self { graph in
-                graph.vertices().map { (vertex: $0, degree: graph.degree(of: $0)) }
-                    .sorted { $0.degree > $1.degree }
-                    .map(\.vertex)
+                let cancellation = GraphCancellation(G.self)
+                var ranked: [(vertex: G.VertexDescriptor, degree: Int)] = []
+                cancellation.forEach(graph.vertices()) { ranked.append(($0, graph.degree(of: $0))) }
+                return cancellation.sorted(ranked) { $0.degree > $1.degree }.map(\.vertex)
             }
         }
     }

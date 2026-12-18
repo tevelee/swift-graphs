@@ -86,6 +86,34 @@ struct GraphCancellation: Sendable {
         }
     }
 
+    /// A buffered sort can keep comparing after the original iterator ends.
+    /// Throw out of the comparator so cancellation never changes its ordering.
+    @inlinable func sorted<S: Sequence>(
+        _ input: @autoclosure () -> S,
+        by precedes: (S.Element, S.Element) -> Bool
+    ) -> [S.Element] {
+        guard enabled else { return input().sorted(by: precedes) }
+        var result = collected(input())
+        do {
+            try result.sort { first, second in
+                try Task.checkCancellation()
+                let ordered = precedes(first, second)
+                try Task.checkCancellation()
+                return ordered
+            }
+            return hasRunOut ? [] : result
+        } catch {
+            return []
+        }
+    }
+
+    @inlinable func collected<S: Sequence>(_ input: @autoclosure () -> S) -> [S.Element] {
+        guard enabled else { return Array(input()) }
+        guard !hasRunOut else { return [] }
+        let result = Array(elements(input()))
+        return hasRunOut ? [] : result
+    }
+
     /// Caller-supplied sequences and buffered rows bypass the graph's checks.
     /// Check before requesting each element and again before using it, since next() can cancel.
     @inlinable func elements<S: Sequence>(_ input: S) -> some Sequence<S.Element> {

@@ -8,7 +8,7 @@ public struct OrderedIncidences<Base: IncidenceGraph>: IncidenceGraph {
 
     /// Returns all outgoing incidences in the selected order.
     public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
-        base.outgoingEdges(of: vertex).sorted(by: precedes)
+        GraphCancellation(Base.self).sorted(base.outgoingEdges(of: vertex), by: precedes)
     }
     /// The original degree.
     public func outDegree(of vertex: VertexDescriptor) -> Int { base.outDegree(of: vertex) }
