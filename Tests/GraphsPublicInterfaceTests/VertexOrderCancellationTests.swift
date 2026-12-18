@@ -36,6 +36,21 @@
             }
         }
 
+        @Test func largestDegreeFirstStopsBetweenTheTwoDirections() async {
+            await Task {
+                let input = Input()
+                input.stop = "incoming"
+                let result = try? input.withTaskCancellation { graph in
+                    graph.orderVertices(using: .largestDegreeFirst())
+                }
+                #expect(result == nil)
+                #expect(input.calls == ["vertices", "incoming"])
+                input.stop = nil
+                #expect(input.degree(of: 0) == 2)
+                #expect(input.calls.suffix(2) == ["incoming", "outgoing"])
+            }.value
+        }
+
         @Test func cancellingTheLastDequeueDiscardsTheOrder() async {
             await Task {
                 var graph = AdjacencyList()
