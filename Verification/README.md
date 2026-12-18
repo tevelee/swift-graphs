@@ -102,11 +102,14 @@ Verification/run --replay results/history/report/findings.json --case 'finding �
 
 The [client configuration sweep](Tests/GraphProbeTests/ClientConfigurationTests.swift) runs with `swift test --package-path Verification`. It checks all five sources in 84 configurations of the same graph. The choices are adjacency list, matrix, CSR or COO storage, base, reversed or undirected incidence, complete or defaulted cost maps, edge insertion order and parallel edges. Only the matrix excludes parallel edges. A bounded walk calculation over the transformed arcs supplies the expected distances.
 
-The [NetworkX comparison](atlas.py) exercises the real streaming worker on every [Graph Atlas](https://networkx.org/documentation/stable/reference/generated/networkx.generators.atlas.graph_atlas_g.html) topology through seven vertices. It assigns directions and weights deterministically and adds loops, parallel and reciprocal edges. It compares bridge IDs, cut vertices, maximal cliques, planarity decisions and distances from every source. This covers one directed multigraph per topology. The reference graph uses a distinct key for each stored edge so reciprocal arcs stay distinct in an undirected view.
+The [NetworkX comparison](atlas.py) exercises the real streaming worker on every [Graph Atlas](https://networkx.org/documentation/stable/reference/generated/networkx.generators.atlas.graph_atlas_g.html) topology through seven vertices. It assigns directions and weights deterministically and adds loops, parallel and reciprocal edges. It compares bridge IDs, cut vertices, minimum spanning forests, global minimum cuts, maximal cliques, planarity decisions and distances from every source. This covers one directed multigraph per topology. The reference graph uses a distinct key for each stored edge so reciprocal arcs stay distinct in an undirected view.
+
+For Prim, Kruskal and Borůvka, NetworkX checks the components, edge count and total weight of the returned forest. Several forests can tie. For Stoer–Wagner, the reference sums the capacities of parallel links and takes the smallest flow-based cut value from vertex 0 to every other vertex. Every partition separates 0 from at least one of them. The comparison also checks the returned partition, its crossing edges and both orientations of every selected link.
 
 ```sh
 python3 -m venv Verification/.venv
 Verification/.venv/bin/python -m pip install 'networkx==3.6.1'
+Verification/.venv/bin/python -B Verification/test-atlas
 PYTHON=Verification/.venv/bin/python Verification/run --runner atlas
 PYTHON=Verification/.venv/bin/python Verification/run --runner atlas --index 42
 ```
@@ -230,6 +233,8 @@ For operations with compatible strategies, the reporter runs alternatives on the
 
 ## Contracts
 
+For a spanning forest, first check whether the selected links form a minimum forest. Then reconstruct both directions of each selected link from the input. This permits any optimal choice among tied edges. The probe records incidence `2i` for input edge `i` and `2i + 1` for its reverse. Bridge and cut membership use the same numbering and must recognize both directions. Forest rows can appear in any edge order. Each incidence must occur once in its source’s outgoing row and once in its destination’s incoming row. Endpoint and membership queries must reject both directions of every unselected edge, even if a parallel link was selected.
+
 | Operations | Reference or witness check |
 |---|---|
 | BFS and DFS search and eager traversal | Ordered adjacency-list BFS levels and visits, DFS discovery and finish order, and examined edge IDs including parallel edges, loops and non-tree edges. Filtered searches report a permitted original-edge path and its depth. DFS depth is measured in its discovery tree. |
@@ -241,7 +246,7 @@ For operations with compatible strategies, the reporter runs alternatives on the
 | Graph products | Generate two independent directed multigraphs of up to four vertices each. For Cartesian, tensor, strong and lexicographic products, compute each ordered pair’s multiplicity from the two factor adjacency matrices. Check vertex and edge enumeration, incoming and outgoing incidence, degrees and BFS distances from every product vertex. The verifier tests also enumerate all 361 pairs of directed factors with zero through two labeled vertices and optional loops for each product. |
 | Path relations across representations | Measure BFS hops, DFS reachability, Dijkstra distance and the cost and continuity of an A* path on both the original adjacency list and a transformed graph. Reversing all edges and exchanging endpoints, relabeling into CSR, and coalescing parallel edges by minimum weight into a matrix preserve all four results. Subdividing each edge in COO preserves cost and doubles minimum hops. Independent reference distances check both sides, so a shared implementation error can also be detected. |
 | Components, graph properties and topological order | Weak and strong partitions, caller-owned component labels, weak components and bipartiteness on both directed graphs and undirected views, cycles, tree and connectivity decisions, topological order as a permutation satisfying every arc |
-| Articulation points, bridges, spanning forests and global cut | Cut vertices and original bridge IDs, component-spanning acyclic forest of minimum weight, enumeration of all nontrivial cuts and their crossing edges |
+| Articulation points, bridges, spanning forests and global cut | Cut vertices and original bridge IDs, component-spanning acyclic forest of minimum weight with exact incidence rows and edge lookup, enumeration of all nontrivial cuts and their crossing edges |
 | Maximum flow, minimum-cost flow and matching | Per-edge capacity, net flow conservation, max-flow/min-cut equality, minimum cost at the deliverable demand or maximum flow, feasibility and a legal maximum-cardinality matching |
 | Eulerian and Hamiltonian paths and cycles | Existence including disconnected cases, edge or vertex coverage, closure and exact witness incidence |
 | Coloring, cliques, vertex ordering and community detection | Proper coloring, maximal clique enumeration, ordering permutations, minimum-degree removal order, reverse Cuthill–McKee breadth levels and neighbor ordering, community partition and its reported modularity |
