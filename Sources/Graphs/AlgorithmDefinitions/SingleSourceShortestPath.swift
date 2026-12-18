@@ -146,6 +146,25 @@ extension SingleSourceShortestPathAlgorithm {
     ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
         shortestPaths(from: source, in: graph, observation: nil).rooted(at: source)
     }
+
+    // A row-based strategy must finish the search and compare every finite
+    // candidate before it can claim a closest goal.
+    func closestGoal(
+        from source: Graph.VertexDescriptor,
+        until matches: (Graph.VertexDescriptor) -> Bool,
+        in graph: Graph,
+        observation: AlgorithmObservation<Event>?
+    ) -> (
+        row: SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight>,
+        vertex: Graph.VertexDescriptor,
+        distance: Weight
+    )? {
+        let cancellation = GraphCancellation(Graph.self)
+        guard !cancellation.hasRunOut else { return nil }
+        let row = shortestPaths(from: source, in: graph, observation: observation)
+        guard row.isComplete, let match = row.closestMatch(where: matches, cancellation: cancellation) else { return nil }
+        return (row, match.vertex, match.distance)
+    }
 }
 
 extension SingleSourceShortestPaths {
@@ -153,24 +172,35 @@ extension SingleSourceShortestPaths {
     /// On an incomplete row, an unrecorded vertex may be closer.
     /// A reachable negative cycle invalidates all labels.
     public func closestVertex(where matches: (Vertex) -> Bool) -> Vertex? {
+        closestMatch(where: matches)?.vertex
+    }
+
+    // Inline the scan so direct saved-row reads can drop cancellation checks.
+    @inline(__always)
+    fileprivate func closestMatch(
+        where matches: (Vertex) -> Bool,
+        cancellation: GraphCancellation? = nil
+    ) -> (vertex: Vertex, distance: Weight)? {
         var best: (vertex: Vertex, distance: Weight)?
         guard !hasNegativeCycle else { return nil }
         for (vertex, cost) in distances {
+            if cancellation?.hasRunOut == true { return nil }
             guard case .finite(let distance) = cost, matches(vertex) else { continue }
             if let best, best.distance <= distance { continue }
             best = (vertex, distance)
         }
-        return best?.vertex
+        return cancellation?.hasRunOut == true ? nil : best
     }
 
     /// The least finite cost of reaching a matching vertex, if there is one.
     public func shortestDistance(where matches: (Vertex) -> Bool) -> Weight? {
-        guard let vertex = closestVertex(where: matches), case .finite(let distance) = distances[vertex] else { return nil }
-        return distance
+        closestMatch(where: matches)?.distance
     }
 
     /// Reconstructs only the winning path from this saved source.
     public func shortestPath(where matches: (Vertex) -> Bool, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
-        closestVertex(where: matches).flatMap { path(to: $0, in: graph) }
+        let cancellation = GraphCancellation(type(of: graph))
+        guard let match = closestMatch(where: matches, cancellation: cancellation) else { return nil }
+        return path(to: match.vertex, in: graph)
     }
 }

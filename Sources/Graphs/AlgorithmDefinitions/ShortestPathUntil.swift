@@ -125,8 +125,7 @@ extension ShortestPathUntilAlgorithm where Self: SingleSourceShortestPathAlgorit
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>? {
-        let row = shortestPaths(from: source, in: graph, observation: observation)
-        guard row.isComplete, !graph.hasRunOut, let destination = row.closestVertex(where: condition) else { return nil }
-        return row.path(from: source, to: destination, in: graph)
+        guard let goal = closestGoal(from: source, until: condition, in: graph, observation: observation) else { return nil }
+        return goal.row.path(from: source, to: goal.vertex, in: graph)
     }
 }

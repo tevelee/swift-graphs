@@ -6,19 +6,23 @@ struct RowGoalTests {
 
     // A client strategy can finalize one branch before inspecting a cheaper branch.
     // Use the protocol defaults to answer path and distance queries from its row.
-    private struct SavedStrategy: SingleSourceShortestPathAlgorithm, ShortestPathUntilAlgorithm, ShortestDistanceAlgorithm {
-        typealias Graph = Network
+    private struct SavedStrategy<G: IncidenceGraph & VertexListGraph>: SingleSourceShortestPathAlgorithm, ShortestPathUntilAlgorithm, ShortestDistanceAlgorithm
+    where G.VertexDescriptor == Int {
+        typealias Graph = G
         typealias Event = Never
         typealias Weight = Int
         typealias Distance = Int
         let row: SingleSourceShortestPaths<Int, Graph.EdgeDescriptor, Int>
+
+        var didSearch: () -> Void = {}
 
         func shortestPaths(
             from source: Int,
             in graph: Graph,
             observation: AlgorithmObservation<Never>?
         ) -> SingleSourceShortestPaths<Int, Graph.EdgeDescriptor, Int> {
-            row
+            didSearch()
+            return row
         }
     }
 
@@ -29,7 +33,7 @@ struct RowGoalTests {
         }
         let first = try #require(graph.outgoingEdges(of: 0).first { graph.destination(of: $0) == 1 })
         let second = try #require(graph.outgoingEdges(of: 0).first { graph.destination(of: $0) == 2 })
-        let partial = SavedStrategy(
+        let partial = SavedStrategy<Network>(
             row: .init(
                 source: 0,
                 distances: [0: .finite(0), 1: .finite(5), 2: .infinite],
@@ -38,7 +42,7 @@ struct RowGoalTests {
                 isComplete: false
             )
         )
-        let complete = SavedStrategy(
+        let complete = SavedStrategy<Network>(
             row: .init(
                 source: 0,
                 distances: [0: .finite(0), 1: .finite(5), 2: .finite(-1)],
@@ -55,5 +59,72 @@ struct RowGoalTests {
         #expect(graph.shortestPath(from: 0, until: goal, using: partial) == nil)
         #expect(graph.shortestDistance(from: 0, until: goal, using: complete) == -1)
         #expect(graph.shortestPath(from: 0, until: goal, using: complete)?.edges == [second])
+    }
+
+    enum Query: CaseIterable, Sendable {
+        case path, distance, bound
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            case bellmanFord, spfa
+        #endif
+    }
+
+    @Test(arguments: Query.allCases, [1, 4])
+    func cancellingAGoalPredicateStopsTheScan(_ query: Query, after limit: Int) async {
+        await Task {
+            let graph = Network {
+                (0, 1, 1)
+                (1, 2, -1)
+                (2, 3, 1)
+            }
+            let row = graph.shortestPaths(from: 0, using: .bfs())
+            var calls = 0
+            let goal = { (_: Int) in
+                calls += 1
+                if calls == limit { withUnsafeCurrentTask { $0?.cancel() } }
+                return true
+            }
+            let result: Void? = try? graph.withTaskCancellation { view in
+                let saved = SavedStrategy<CancellableGraphView<Network>>(row: row)
+                switch query {
+                    case .path:
+                        #expect(view.shortestPath(from: 0, until: goal, using: saved) == nil)
+                    case .distance:
+                        #expect(view.shortestDistance(from: 0, until: goal, using: saved) == nil)
+                    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+                        case .bellmanFord:
+                            let strategy = BellmanFordShortestPath<CancellableGraphView<Network>, Int>(weight: view.costFromBase(.value))
+                            #expect(view.shortestPath(from: 0, until: goal, using: strategy) == nil)
+                        case .spfa:
+                            let strategy = SPFAShortestPath<CancellableGraphView<Network>, Int>(weight: view.costFromBase(.value))
+                            #expect(view.shortestDistance(from: 0, until: goal, using: strategy) == nil)
+                    #endif
+                    case .bound:
+                        #expect(row.bound(to: view).shortestPath(where: goal) == nil)
+                }
+            }
+            #expect(result == nil)
+            #expect(calls == limit)
+
+            let plain = SavedStrategy<Network>(row: row)
+            #expect(graph.shortestDistance(from: 0, until: { $0 > 0 }, using: plain) == 1)
+            #expect(graph.shortestPath(from: 0, until: { $0 > 0 }, using: plain)?.vertices == [0, 1])
+        }.value
+    }
+
+    @Test func cancelledProjectionsNeverAskForARow() async {
+        await Task {
+            let graph = Network { (0, 1, 1) }
+            let row = graph.shortestPaths(from: 0, using: .bfs())
+            var searches = 0
+            let result: Void? = try? graph.withTaskCancellation { view in
+                let saved = SavedStrategy<CancellableGraphView<Network>>(row: row, didSearch: { searches += 1 })
+                withUnsafeCurrentTask { $0?.cancel() }
+                #expect(view.shortestDistance(from: 0, until: { _ in true }, using: saved) == nil)
+                #expect(view.shortestPath(from: 0, until: { _ in true }, using: saved) == nil)
+                #expect(view.shortestDistances(from: 0, using: saved.distancesOnly()).isEmpty)
+            }
+            #expect(result == nil)
+            #expect(searches == 0)
+        }.value
     }
 }

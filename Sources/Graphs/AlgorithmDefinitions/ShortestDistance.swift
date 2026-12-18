@@ -60,9 +60,7 @@ extension ShortestDistanceAlgorithm where Self: SingleSourceShortestPathAlgorith
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Distance? {
-        let row = shortestPaths(from: source, in: graph, observation: observation)
-        guard row.isComplete, !graph.hasRunOut else { return nil }
-        return row.shortestDistance(where: isGoal)
+        closestGoal(from: source, until: isGoal, in: graph, observation: observation)?.distance
     }
 }
 
