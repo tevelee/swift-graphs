@@ -170,10 +170,9 @@
         ) -> Path<Vertex, Edge>? {
             guard !ranking.cancellation.hasRunOut, source != destination else { return nil }
             guard let previous = ranking.result.last else {
-                guard let first = graph.shortestPath(from: source, to: destination, using: .dijkstra(weight: weight)) else { return nil }
+                guard let first = shortestPath(from: source, to: destination, in: graph, observation: observation) else { return nil }
                 ranking.result.append(first)
                 ranking.seen.insert(first.edges)
-                observation?.receive(.pathFound(first))
                 return first
             }
             var matchingPrefix = ranking.result
@@ -221,7 +220,21 @@
         }
     }
 
-    extension Yen: KShortestPathsAlgorithm, ShortestPathAlgorithm, AlgorithmObserving {}
+    extension Yen: KShortestPathsAlgorithm, ShortestPathAlgorithm, AlgorithmObserving {
+        /// Finds the initial route without ranking alternatives. From a vertex to
+        /// itself this returns the single vertex and no edges.
+        @inlinable
+        public func shortestPath(
+            from source: Vertex,
+            to destination: Vertex,
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?
+        ) -> Path<Vertex, Edge>? {
+            guard let first = graph.shortestPath(from: source, to: destination, using: .dijkstra(weight: weight)) else { return nil }
+            observation?.receive(.pathFound(first))
+            return first
+        }
+    }
 
     extension Yen.PriorityItem: Equatable {
         @inlinable

@@ -520,6 +520,8 @@ let paths = graph.kShortestPaths(
 
 To consume simple paths in cost order without choosing a count up front, pass `.yen(weight: cost)` to `allPaths(from:to:using:)` and stop iterating when you have enough alternatives.
 
+When the endpoints coincide, Yen returns no ranked alternatives through either `kShortestPaths` or `allPaths`. Passing the same `Yen` strategy to `shortestPath(from:to:using:)` returns the zero-cost path containing just the source.
+
 ### Contraction Hierarchy
 
 **Best for:** Very fast repeated shortest-path queries on large static graphs

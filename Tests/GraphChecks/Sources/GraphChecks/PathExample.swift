@@ -12,6 +12,12 @@ public struct PathExample: Sendable {
     /// Keep these cases small, nonnegative and independent of a generator's random stream.
     public static let regressions = [
         PathExample(
+            name: "An isolated vertex has a zero-edge path to itself",
+            graph: GraphSpec(vertexCount: 1, arcs: []),
+            source: 0,
+            target: 0
+        ),
+        PathExample(
             name: "The cheaper parallel edge reaches the goal",
             graph: GraphSpec(
                 vertexCount: 4,
