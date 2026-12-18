@@ -173,7 +173,20 @@
             var frontier = HeapFrontier<Graph.VertexDescriptor, Weight>()
             distances[source] = .zero
             frontier.insert(source, at: .zero)
-            while budget.remaining != 0, !cancellation.hasRunOut, let entry = frontier.next(in: distances) {
+            // Each strict improvement leaves one superseded entry in the heap.
+            // When there are none, the popped distance needs no map lookup.
+            var staleEntries = 0
+            while budget.remaining != 0, !cancellation.hasRunOut, let entry = frontier.pop() {
+                if staleEntries > 0, distances[entry.vertex] != entry.distance {
+                    staleEntries -= 1
+                    continue
+                }
+                if cancellation.hasRunOut {
+                    // A map read can cancel after pop. The entry is still tentative,
+                    // but finish can only clear entries that remain in the heap.
+                    distances[entry.vertex] = nil
+                    break
+                }
                 _ = budget.take()
                 observation?.receive(.vertexExamined(entry.vertex))
                 frontier.relax(
@@ -185,6 +198,7 @@
                     candidate: { edge, next in
                         configuration.candidate(from: entry.vertex, at: .finite(entry.distance), via: edge, to: next, in: graph)
                     },
+                    replacing: { staleEntries += 1 },
                     improved: { edge, next, cost in
                         onRelaxation(next, edge)
                         observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))

@@ -92,6 +92,19 @@ Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
 (BellmanFord, Betweenness, FloydWarshall) so the full suite runs in
 single-digit minutes.
 
+### Dijkstra distance maps
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'ShortestPath/Dijkstra/map-.*'
+```
+
+These cases compute all distances on 1,501 vertices.
+Each step costs one. A shortcut skips a vertex. In `equal`, every edge costs one.
+In `once`, only the first shortcut costs three. In `repeated`, every shortcut
+costs three, so two ordinary steps repeatedly improve a queued distance.
+Each sample checks every distance after timing the search.
+
 ### Routing
 
 - Jump Point Search uses an open grid and a seeded grid with a 25% chance of

@@ -41,6 +41,7 @@
             cancellation: GraphCancellation,
             examining: (G.EdgeDescriptor) -> Void = { _ in },
             candidate: (G.EdgeDescriptor, Vertex) -> Distance?,
+            replacing: () -> Void = {},
             improved: (G.EdgeDescriptor, Vertex, Distance) -> Void,
             unchanged: (G.EdgeDescriptor, Vertex, Bool) -> Void
         ) where G.VertexDescriptor == Vertex {
@@ -63,6 +64,7 @@
                     unchanged(edge, next, known == offer)
                     continue
                 }
+                if known != nil { replacing() }
                 distances[next] = offer
                 // Even if the map setter cancels, finish must clear this tentative distance.
                 insert(next, at: offer)
