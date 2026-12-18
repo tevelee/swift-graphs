@@ -2,17 +2,50 @@ import Graphs
 import VerificationEngine
 import VerificationModel
 
-/// Each graph query supplies a fresh cursor. Copies of that cursor share their position.
-private struct CursorGraph: BidirectionalGraph, VertexListGraph, EdgeListGraph {
+/// A factor vertex can occur in many product vertices. Restrict reads only
+/// within one product row, never across independent rows or searches.
+final class ProductRowReads {
+    private var recording = false
+    private var seen: [String: Set<Vertex>] = [:]
+    private var duplicates: [String] = []
+
+    func inspect<T>(_ query: () -> T) -> (T, [String]) {
+        recording = true
+        defer {
+            recording = false
+            seen.removeAll()
+            duplicates.removeAll()
+        }
+        let result = query()
+        return (result, duplicates)
+    }
+
+    func open(_ name: String, at vertex: Vertex) -> Bool {
+        guard recording else { return true }
+        if seen[name, default: []].insert(vertex).inserted { return true }
+        duplicates.append(name)
+        return false
+    }
+}
+
+struct ProductCursorGraph: BidirectionalGraph, VertexListGraph, EdgeListGraph {
     let base: AdjacencyList
+    let side: String
+    let reads: ProductRowReads
     typealias VertexDescriptor = Vertex
     typealias EdgeDescriptor = Edge
     func vertices() -> AnyIterator<Vertex> { AnyIterator(base.vertices().makeIterator()) }
     func edges() -> AnyIterator<Edge> { AnyIterator(base.edges().makeIterator()) }
     var vertexCount: Int { base.vertexCount }
     var edgeCount: Int { base.edgeCount }
-    func outgoingEdges(of v: Vertex) -> AnyIterator<Edge> { AnyIterator(base.outgoingEdges(of: v).makeIterator()) }
-    func incomingEdges(of v: Vertex) -> AnyIterator<Edge> { AnyIterator(base.incomingEdges(of: v).makeIterator()) }
+    func outgoingEdges(of v: Vertex) -> AnyIterator<Edge> {
+        guard reads.open(side + " outgoing", at: v) else { return AnyIterator { nil } }
+        return AnyIterator(base.outgoingEdges(of: v).makeIterator())
+    }
+    func incomingEdges(of v: Vertex) -> AnyIterator<Edge> {
+        guard reads.open(side + " incoming", at: v) else { return AnyIterator { nil } }
+        return AnyIterator(base.incomingEdges(of: v).makeIterator())
+    }
     func inDegree(of v: Vertex) -> Int { base.inDegree(of: v) }
     func outDegree(of v: Vertex) -> Int { base.outDegree(of: v) }
     func source(of e: Edge) -> Vertex? { base.source(of: e) }
@@ -37,6 +70,7 @@ extension GraphProduct {
         typealias ProductVertex = Pair<Vertex, Vertex>
         let pairs = left.vertices.flatMap { a in right.vertices.map { ProductVertex(a, $0) } }
         let labels = Dictionary(uniqueKeysWithValues: zip(pairs, pairs.indices))
+        let reads = ProductRowReads()
         func snapshot<G: VertexListGraph & EdgeListGraph & BidirectionalGraph>(_ graph: G) -> ProductObservation
         where G.VertexDescriptor == ProductVertex, G.EdgeDescriptor == SimpleEdge<ProductVertex> {
             func link(_ edge: G.EdgeDescriptor) -> Link { Link(labels[edge.source] ?? -1, labels[edge.destination] ?? -1) }
@@ -47,27 +81,37 @@ extension GraphProduct {
                 edges: graph.edges().map(link),
                 rows: pairs.map { vertex in
                     let hops = graph.unweightedDistances(from: vertex)
+                    let (outgoing, outRereads) = reads.inspect { graph.outgoingEdges(of: vertex).map(link) }
+                    let (incoming, inRereads) = reads.inspect { graph.incomingEdges(of: vertex).map(link) }
                     return ProductObservation.Row(
-                        outgoing: graph.outgoingEdges(of: vertex).map(link),
-                        incoming: graph.incomingEdges(of: vertex).map(link),
+                        outgoing: outgoing,
+                        incoming: incoming,
                         outDegree: graph.outDegree(of: vertex),
                         inDegree: graph.inDegree(of: vertex),
-                        hops: pairs.map { hops[$0] }
+                        hops: pairs.map { hops[$0] },
+                        rereads: outRereads + inRereads
                     )
                 }
             )
         }
-        func product<R: BidirectionalGraph & EdgeListGraph & VertexListGraph>(with rhs: R) -> ProductObservation where R.VertexDescriptor == Vertex {
+        func product<L: BidirectionalGraph & EdgeListGraph & VertexListGraph, R: BidirectionalGraph & EdgeListGraph & VertexListGraph>(
+            _ lhs: L,
+            _ rhs: R
+        ) -> ProductObservation where L.VertexDescriptor == Vertex, R.VertexDescriptor == Vertex {
             switch self {
-                case .cartesian: return snapshot(left.graph.cartesianProduct(with: rhs))
-                case .tensor: return snapshot(left.graph.tensorProduct(with: rhs))
-                case .strong: return snapshot(left.graph.strongProduct(with: rhs))
-                case .lexicographic: return snapshot(left.graph.lexicographicProduct(with: rhs))
+                case .cartesian: return snapshot(lhs.cartesianProduct(with: rhs))
+                case .tensor: return snapshot(lhs.tensorProduct(with: rhs))
+                case .strong: return snapshot(lhs.strongProduct(with: rhs))
+                case .lexicographic: return snapshot(lhs.lexicographicProduct(with: rhs))
             }
         }
-        switch factors.rightAccess {
-            case .stored: return product(with: right.graph)
-            case .singlePass: return product(with: CursorGraph(base: right.graph))
+        let leftCursor = ProductCursorGraph(base: left.graph, side: "left", reads: reads)
+        let rightCursor = ProductCursorGraph(base: right.graph, side: "right", reads: reads)
+        switch (factors.leftAccess, factors.rightAccess) {
+            case (.stored, .stored): return product(left.graph, right.graph)
+            case (.singlePass, .stored): return product(leftCursor, right.graph)
+            case (.stored, .singlePass): return product(left.graph, rightCursor)
+            case (.singlePass, .singlePass): return product(leftCursor, rightCursor)
         }
     }
 }

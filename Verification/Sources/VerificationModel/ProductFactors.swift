@@ -8,20 +8,22 @@ package struct ProductFactors: Codable {
     package enum Access: String, Codable, CaseIterable { case singlePass, stored }
 
     package let left, right: [[Int]]
-    package let rightAccess: Access
+    package let leftAccess, rightAccess: Access
 
-    package init(left: [[Int]], right: [[Int]], rightAccess: Access = .singlePass) {
+    package init(left: [[Int]], right: [[Int]], leftAccess: Access = .stored, rightAccess: Access = .singlePass) {
         self.left = left
         self.right = right
+        self.leftAccess = leftAccess
         self.rightAccess = rightAccess
     }
 
-    private enum CodingKeys: String, CodingKey { case left, right, rightAccess }
+    private enum CodingKeys: String, CodingKey { case left, right, leftAccess, rightAccess }
 
     package init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         left = try fields.decode([[Int]].self, forKey: .left)
         right = try fields.decode([[Int]].self, forKey: .right)
+        leftAccess = try fields.decodeIfPresent(Access.self, forKey: .leftAccess) ?? .stored
         rightAccess = try fields.decodeIfPresent(Access.self, forKey: .rightAccess) ?? .singlePass
     }
 
@@ -37,13 +39,15 @@ package struct ProductObservation: Codable {
         package let outgoing, incoming: [Link]
         package let outDegree, inDegree: Int
         package let hops: [Int?]
+        package let rereads: [String]?
 
-        package init(outgoing: [Link], incoming: [Link], outDegree: Int, inDegree: Int, hops: [Int?]) {
+        package init(outgoing: [Link], incoming: [Link], outDegree: Int, inDegree: Int, hops: [Int?], rereads: [String]) {
             self.outgoing = outgoing.sorted()
             self.incoming = incoming.sorted()
             self.outDegree = outDegree
             self.inDegree = inDegree
             self.hops = hops
+            self.rereads = rereads.isEmpty ? nil : rereads
         }
     }
 
