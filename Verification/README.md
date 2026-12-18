@@ -110,6 +110,8 @@ The [client configuration sweep](Tests/GraphProbeTests/ClientConfigurationTests.
 
 The [NetworkX comparison](atlas.py) exercises the real streaming worker on every [Graph Atlas](https://networkx.org/documentation/stable/reference/generated/networkx.generators.atlas.graph_atlas_g.html) topology through seven vertices. It assigns directions and weights deterministically and adds loops, parallel and reciprocal edges. It compares bridge IDs, cut vertices, minimum spanning forests, global minimum cuts, maximal cliques, planarity decisions and distances from every source. This covers one directed multigraph per topology. The reference graph uses a distinct key for each stored edge so reciprocal arcs stay distinct in an undirected view.
 
+For Eulerian paths and cycles, NetworkX ignores isolated vertices. The Swift worker gets a fresh single-pass input for each directed and undirected query. The comparison checks the default, BFS and DFS decisions, rejects repeated reads, and follows Hierholzer’s returned edges in order. Each original edge must occur once, even when two edges have the same endpoints.
+
 For Prim, Kruskal and Borůvka, NetworkX checks the components, edge count and total weight of the returned forest. Several forests can tie. For Stoer–Wagner, the reference sums the capacities of parallel links and takes the smallest flow-based cut value from vertex 0 to every other vertex. Every partition separates 0 from at least one of them. The comparison also checks the returned partition, its crossing edges and both orientations of every selected link.
 
 ```sh

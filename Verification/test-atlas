@@ -55,6 +55,29 @@ class NetworkComparison(unittest.TestCase):
         self.assertEqual(forest(0, 1), forest(1, 2))
         self.assertNotEqual(forest(0, 1), forest(0, 3))
 
+    def test_eulerian_checks_use_single_pass_rows_and_ignore_isolates(self):
+        requests = {op: (request, answer) for op, _, request, answer in cases([(0, nx.empty_graph(2))])}
+        for op in ("euler/singlePass", "euler/undirected"):
+            request, expected = requests[op]
+            loop = dict(vertices=[0, 0], source=0, destination=0, edges=[0])
+            result = dict(hasPath=True, bfsPath=True, dfsPath=True, hasCycle=True, bfsCycle=True, dfsCycle=True,
+                          rereads=[], path=loop, cycle=loop)
+            self.assertEqual(normalize(op, result, request), expected)
+            for bad in (dict(rereads=["vertices"]), dict(dfsCycle=False), dict(path=None),
+                        dict(cycle=dict(loop, edges=[-1]))):
+                with self.assertRaises(ValueError):
+                    normalize(op, dict(result, **bad), request)
+
+    def test_undirected_trails_distinguish_flips_from_parallel_edges(self):
+        request = dict(count=2, edges=[dict(source=0, target=1)] * 2)
+        trail = dict(vertices=[0, 1, 0], source=0, destination=0, edges=[0, 3])
+        result = dict(hasPath=True, bfsPath=True, dfsPath=True, hasCycle=True, bfsCycle=True, dfsCycle=True,
+                      rereads=[], path=trail, cycle=trail)
+        self.assertEqual(normalize("euler/undirected", result, request), (True, True))
+        for ids in ([0, 2], [0, 1], [1, 4]):
+            with self.assertRaises(ValueError):
+                normalize("euler/undirected", dict(result, path=dict(trail, edges=ids)), request)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,6 +7,8 @@ import sys
 
 import networkx as nx
 
+from atlas_paths import check_eulerian, eulerian
+
 
 def fixture(index, simple):
     """Assign direction, multiplicity and cost without changing the underlying simple graph."""
@@ -59,6 +61,8 @@ def cases(atlas):
         directed, request = fixture(index, simple)
         # Each stored arc is one undirected edge, even when it has a reciprocal.
         undirected = directed.to_undirected()
+        yield "euler/singlePass", index, request, eulerian(directed)
+        yield "euler/undirected", index, request, eulerian(undirected)
         # A bridge always has a single key. Global edge IDs keep reciprocal arcs distinct.
         bridges = [next(iter(undirected[u][v])) for u, v in nx.bridges(undirected)]
         expected = dict(vertices=sorted(nx.articulation_points(simple)), edges=sorted(bridges))
@@ -90,6 +94,8 @@ def selected_links(result, request):
 
 
 def normalize(operation, result, request):
+    if operation.startswith("euler/"):
+        return check_eulerian(result, request, undirected=operation == "euler/undirected")
     if operation.startswith("forest/"):
         if sorted(result["vertices"]) != list(range(request["count"])):
             raise ValueError("incorrect forest vertices")
