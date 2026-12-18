@@ -15,8 +15,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-        /// Performs topological sort using DFS-based algorithm as the default.
-        /// This is the most commonly used and efficient algorithm for topological sorting.
+        /// Orders vertices by reverse DFS finish time and saves their earliest generations.
+        /// Use `.kahn()` to choose among ready vertices by priority.
         ///
         /// - Returns: The topological sort result.
         @inlinable

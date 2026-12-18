@@ -167,6 +167,8 @@ let planned = order.longestPath(in: tasks, weight: estimates)
 let actual = order.longestPath(in: tasks, weight: recordedTimes)
 ```
 
+DFS and Kahn save the earliest generation of each task, including the original vertex order within a batch. You can ask for the batches repeatedly even if the graph supplies its vertices and outgoing edges only once. Each critical path query still needs to read the edges and their costs.
+
 A saved `PlanarEmbedding` already describes the cyclic order of neighbors. Use `embedding.straightLineDrawing()` to draw that rotation system directly. An inconsistent or nonplanar rotation produces `nil`. If you have only a graph, `graph.planarDrawing(using: .chrobakPayne().embedding(using: .leftRight()))` performs both steps.
 
 To compare traffic and link counts between the same strongly connected components, reuse their labels with `components.condensation(in:initialEdgeValue:accumulate:)`. Each reduction visits the crossing edges of the original graph without finding the components again.
