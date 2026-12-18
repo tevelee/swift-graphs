@@ -62,14 +62,77 @@ extension TreePropertyAlgorithm {
 }
 
 extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable {
-    /// Called after checking that the graph has V - 1 edges. Each non-root needs exactly one parent.
+    /// Preserve the inputs needed to find the root. Graphs with independent counts
+    /// can reject an edge count mismatch without opening either listing.
     @inlinable
-    func treeRoot() -> VertexDescriptor? {
-        if isUndirected { return vertices().first(where: { _ in true }) }
-        var children: Set<VertexDescriptor> = []
-        for edge in edges() {
-            guard let child = destination(of: edge), children.insert(child).inserted else { return nil }
+    func checkTree(
+        observing: Bool,
+        checked: (Int, Int) -> Void,
+        mismatch: (Int, Int) -> Void,
+        fromRoot: (VertexDescriptor, Int) -> Bool
+    ) -> Bool {
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return false }
+        let (listing, count) = countedVertices()
+        guard !cancellation.hasRunOut else { return false }
+        guard count > 0 else { return true }
+
+        let expected = count - 1
+        // A stored count mismatch needs no incidence or orientation lookup.
+        lazy var undirected = isUndirected
+        let actual: Int
+        let buffered: [EdgeDescriptor]?
+        if listing == nil || undirected {
+            guard !cancellation.hasRunOut else { return false }
+            actual = edgeCount
+            buffered = nil
+        } else {
+            guard !cancellation.hasRunOut else { return false }
+            // Only a matching count needs replay. An observer still needs the exact
+            // size of an oversized input, but no more descriptors need to be kept.
+            var saved: [EdgeDescriptor] = []
+            var seen = 0
+            for edge in edges() {
+                guard !cancellation.hasRunOut else { return false }
+                seen += 1
+                if seen <= expected {
+                    saved.append(edge)
+                } else if !observing {
+                    return false
+                }
+            }
+            actual = seen
+            buffered = saved
         }
-        return vertices().first { !children.contains($0) }
+        guard !cancellation.hasRunOut else { return false }
+        checked(expected, actual)
+        guard !cancellation.hasRunOut else { return false }
+        guard actual == expected else {
+            mismatch(expected, actual)
+            return false
+        }
+
+        // Every non-root of a directed tree needs a distinct incoming edge.
+        var children: Set<VertexDescriptor> = []
+        if !undirected {
+            func collect<S: Sequence>(_ input: S) -> Bool where S.Element == EdgeDescriptor {
+                for edge in input {
+                    guard !cancellation.hasRunOut, let child = destination(of: edge),
+                        !cancellation.hasRunOut, children.insert(child).inserted
+                    else { return false }
+                }
+                return !cancellation.hasRunOut
+            }
+            guard buffered.map(collect) ?? collect(edges()) else { return false }
+        }
+        func findRoot<S: Sequence>(_ input: S) -> VertexDescriptor? where S.Element == VertexDescriptor {
+            for vertex in input {
+                guard !cancellation.hasRunOut else { return nil }
+                if !children.contains(vertex) { return vertex }
+            }
+            return nil
+        }
+        guard let root = listing.map(findRoot) ?? findRoot(vertices()) else { return false }
+        return fromRoot(root, count)
     }
 }
