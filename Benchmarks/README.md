@@ -73,7 +73,7 @@ Benchmarks are grouped by algorithm family. Names follow
 
 | File                    | Family                              | Algorithms                              |
 |-------------------------|-------------------------------------|-----------------------------------------|
-| `ShortestPath.swift`    | Single-source / single-pair         | Dijkstra, BidirectionalDijkstra, BellmanFord, SPFA |
+| `ShortestPath.swift`    | Single-source / single-pair         | Dijkstra, IDA*, BidirectionalDijkstra, BellmanFord, SPFA |
 | `Routing.swift` | Route queries and repairs | Jump Point Search, ALT, D* Lite, LPA*, Pareto paths |
 | `DijkstraMemoization.swift` | Repeated distance queries | Uncached, cold, warm and capacity-one Dijkstra result maps |
 | `AllPairs.swift`        | All-pairs shortest paths            | FloydWarshall, Johnson                  |
@@ -142,6 +142,19 @@ Timing excludes graph construction, cache creation and warm-cache priming.
 Compare `cold` with `uncached` for the cost of the whole batch including the
 first two searches. The `warm` case measures lookups only. With `lru-1`,
 each switch evicts the source needed next.
+
+### IDA* search contours
+
+```sh
+swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'ShortestPath/IDAStar/.*'
+```
+
+Each query follows a directed chain with a zero heuristic. The 128 zero-cost
+edges fit in one search contour. The 32 unit-cost edges require 33 contours
+as the cost limit rises from zero to 32. Compare each plain query with its
+cancellation-enabled counterpart on the same chain. No task requests
+cancellation. Timing includes path reconstruction and excludes chain construction
+and checks on the returned vertices and edge count.
 
 ## Lazy algorithm results
 
