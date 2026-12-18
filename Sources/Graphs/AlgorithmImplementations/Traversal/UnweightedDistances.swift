@@ -98,7 +98,12 @@ extension IncidenceGraph {
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         storingIn distances: inout Map
     ) {
-        recordDistances(fromAnyOf: sources, storingIn: &distances)
+        let cancellation = GraphCancellation(Self.self)
+        if cancellation.enabled {
+            recordDistances(fromAnyOf: cancellation.roots(sources), storingIn: &distances)
+        } else {
+            recordDistances(fromAnyOf: sources, storingIn: &distances)
+        }
     }
 
     /// The map records the first discovery. Brandes also needs every edge between

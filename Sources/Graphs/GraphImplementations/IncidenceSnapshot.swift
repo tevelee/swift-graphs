@@ -15,15 +15,16 @@ public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGrap
     public let edgeCount: Int
 
     @inlinable
-    init(of graph: some IncidenceGraph<Vertex, Edge>, reachableFrom roots: some Sequence<Vertex>) {
+    init<G: IncidenceGraph<Vertex, Edge>>(of graph: G, reachableFrom roots: some Sequence<Vertex>) {
+        let cancellation = GraphCancellation(G.self)
         var outgoing: OrderedDictionary<Vertex, [Edge]> = [:]
         var endpoints: [Edge: (source: Vertex, destination: Vertex)] = [:]
         var edgeCount = 0
 
-        for root in roots { outgoing[root] = [] }
+        for root in cancellation.roots(roots) { outgoing[root] = [] }
         // The ordered keys double as the queue of discovered vertices.
         var next = 0
-        while next < outgoing.count {
+        while next < outgoing.count, !cancellation.hasRunOut {
             let vertex = outgoing.keys[next]
             next += 1
             var edges: [Edge] = []
@@ -35,6 +36,12 @@ public struct IncidenceSnapshot<Vertex: Hashable, Edge: Hashable>: IncidenceGrap
             }
             outgoing[vertex] = edges
             edgeCount += edges.count
+        }
+        if cancellation.hasRunOut {
+            self.outgoing = [:]
+            self.endpoints = [:]
+            self.edgeCount = 0
+            return
         }
         self.outgoing = outgoing
         self.endpoints = endpoints

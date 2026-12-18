@@ -47,9 +47,11 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// - Complexity: O(V + E) time and O(V) space over the reachable graph.
     @inlinable
     public func reachableVertices(fromAnyOf sources: some Sequence<VertexDescriptor>) -> Set<VertexDescriptor> {
-        var reached = Set(sources)
+        let cancellation = GraphCancellation(Self.self)
+        var reached = cancellation.enabled ? Set(cancellation.roots(sources)) : Set(sources)
+        guard !cancellation.hasRunOut else { return [] }
         expandReachability(from: Array(reached), into: &reached)
-        return reached
+        return cancellation.hasRunOut ? [] : reached
     }
 
     /// The seeds are already in the reached set. Reuse that set across branches
@@ -61,8 +63,9 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         untilCount limit: Int = .max,
         allowing: (VertexDescriptor) -> Bool = { _ in true }
     ) {
+        let cancellation = GraphCancellation(Self.self)
         var pending = seeds
-        while let vertex = pending.popLast() {
+        while !cancellation.hasRunOut, let vertex = pending.popLast() {
             for edge in outgoingEdges(of: vertex) {
                 guard let next = destination(of: edge), allowing(next), reached.insert(next).inserted else { continue }
                 if reached.count == limit { return }
@@ -91,9 +94,10 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     ) -> Set<VertexDescriptor> {
         var started = Set<VertexDescriptor>()
         var reached = Set<VertexDescriptor>()
-        for source in sources where started.insert(source).inserted {
+        let cancellation = GraphCancellation(Self.self)
+        for source in cancellation.roots(sources) where started.insert(source).inserted {
             reached.formUnion(traverse(from: source, using: algorithm).vertices)
         }
-        return reached
+        return cancellation.hasRunOut ? [] : reached
     }
 }

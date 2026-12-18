@@ -19,11 +19,8 @@ extension IncidenceGraph {
         -> MultiSourceVisits<A.SearchSequence, A.Distance> where A.Graph == Self
     {
         let cancellation = GraphCancellation(Self.self)
-        if cancellation.enabled {
-            let roots = sources.prefix { _ in !cancellation.hasRunOut }
-            return algorithm.search(fromAnyOf: Array(roots), in: self, observation: nil)
-        }
-        return algorithm.search(fromAnyOf: Array(sources), in: self, observation: nil)
+        let roots = cancellation.enabled ? Array(cancellation.roots(sources)) : Array(sources)
+        return algorithm.search(fromAnyOf: roots, in: self, observation: nil)
     }
 
     /// Records distances from the nearest source, omitting vertices outside the search budget.
