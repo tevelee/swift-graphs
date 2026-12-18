@@ -43,6 +43,28 @@ func registerShortestPathBenchmarks() {
         }
     }
 
+    // MARK: Eager Dijkstra distance maps
+
+    let roads = TwoStepRoads(last: 1_500)
+    for pattern in ShortcutCosts.allCases {
+        Benchmark("ShortestPath/Dijkstra/map-\(pattern.rawValue)-1500") { benchmark in
+            let weight: CostDefinition<TwoStepRoads, UInt>
+            switch pattern {
+                case .equal: weight = .uniform(1)
+                case .once: weight = .edge { $0 == 1 ? 3 : 1 }
+                case .repeated: weight = .edge { $0.isMultiple(of: 2) ? 1 : 3 }
+            }
+
+            benchmark.startMeasurement()
+            let distances = roads.shortestDistances(from: 0, using: .dijkstra(weight: weight))
+            benchmark.stopMeasurement()
+            precondition(distances.count == roads.last + 1)
+            for vertex in 0 ... roads.last {
+                precondition(distances[vertex] == pattern.distance(to: vertex))
+            }
+        }
+    }
+
     // MARK: Single-pair Dijkstra (via the high-level facade)
 
     Benchmark("ShortestPath/Dijkstra/single-pair-10k") { benchmark in
@@ -128,6 +150,32 @@ func registerShortestPathBenchmarks() {
         for _ in benchmark.scaledIterations {
             let result = graph.shortestPaths(from: source, using: .spfa(weight: .property(\.weight)))
             blackHole(result)
+        }
+    }
+}
+
+// From each vertex, the even edge moves one step and the odd edge moves two.
+private struct TwoStepRoads: IncidenceGraph, Sendable {
+    typealias VertexDescriptor = Int
+    typealias EdgeDescriptor = Int
+    let last: Int
+
+    func source(of edge: Int) -> Int? { edge / 2 }
+    func destination(of edge: Int) -> Int? { edge / 2 + 1 + edge % 2 }
+    func outgoingEdges(of vertex: Int) -> Range<Int> {
+        let start = 2 * vertex
+        return start ..< (start + min(2, last - vertex))
+    }
+}
+
+private enum ShortcutCosts: String, CaseIterable {
+    case equal, once, repeated
+
+    func distance(to vertex: Int) -> UInt {
+        switch self {
+            case .equal: return UInt((vertex + 1) / 2)
+            case .once: return vertex == 0 ? 0 : UInt(1 + vertex / 2)
+            case .repeated: return UInt(vertex)
         }
     }
 }
