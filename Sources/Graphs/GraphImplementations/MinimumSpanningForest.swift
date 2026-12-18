@@ -95,22 +95,33 @@ where Base.VertexDescriptor: Hashable {
         reverseEdges: [EdgeDescriptor]? = nil
     ) {
         base = graph
-        self.totalWeight = totalWeight
-        selected = edges
+        let cancellation = GraphCancellation(Base.self)
         var rows: OrderedDictionary<VertexDescriptor, Row> = [:]
-        rows.reserveCapacity(vertices.underestimatedCount)
-        for vertex in vertices { rows[vertex] = ([], []) }
+        if !cancellation.hasRunOut {
+            rows.reserveCapacity(vertices.underestimatedCount)
+            for vertex in vertices {
+                guard !cancellation.hasRunOut else { break }
+                rows[vertex] = ([], [])
+            }
+        }
         var incidences: [Pair<VertexDescriptor, VertexDescriptor>: EdgeDescriptor] = [:]
-        let members = reverseEdges.map { edges + $0 } ?? graph.membershipDescriptors(for: edges)
+        let members = cancellation.hasRunOut ? [] : reverseEdges.map { edges + $0 } ?? graph.membershipDescriptors(for: edges)
         incidences.reserveCapacity(members.count)
         for edge in members {
-            guard let source = graph.source(of: edge), let destination = graph.destination(of: edge) else { continue }
+            guard !cancellation.hasRunOut else { break }
+            guard let source = graph.source(of: edge), !cancellation.hasRunOut,
+                let destination = graph.destination(of: edge)
+            else { continue }
             incidences[Pair(source, destination)] = edge
             rows[source]?.outgoing.append(edge)
             rows[destination]?.incoming.append(edge)
         }
-        self.rows = rows
-        self.incidences = incidences
+        // A cancelled selection cannot certify any component as fully spanned.
+        let interrupted = cancellation.hasRunOut
+        self.totalWeight = interrupted ? .zero : totalWeight
+        selected = interrupted ? [] : edges
+        self.rows = interrupted ? [:] : rows
+        self.incidences = interrupted ? [:] : incidences
         matches = Self.comparison(for: graph)
     }
 

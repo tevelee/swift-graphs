@@ -67,7 +67,7 @@
 
             @inlinable init(_ strategy: Kruskal, graph: Graph, observation: AlgorithmObservation<Event>?) {
                 self.observation = observation
-                components = DisjointSets(graph.vertices())
+                components = cancellation.hasRunOut ? DisjointSets() : DisjointSets(graph.vertices())
                 var sorted = components.weightedEdges(in: graph, weight: strategy.edgeWeight)
                 sorted.sort { first, second in
                     if first.weight == second.weight { return strategy.tieBreak?(first.edge, second.edge) ?? false }
@@ -82,6 +82,7 @@
                 if observation == nil && components.componentCount <= 1 { return nil }
                 while !cancellation.hasRunOut, let item = edges.next() {
                     observation?.receive(.edgeExamined(item.edge))
+                    guard !cancellation.hasRunOut else { return nil }
                     let source = components.forest.root(of: item.source)
                     let destination = components.forest.root(of: item.destination)
                     guard source != destination else {
@@ -90,8 +91,9 @@
                     }
                     components.forest.joinRoots(source, destination)
                     observation?.receive(.edgeAdded(item.edge, weight: item.weight))
+                    guard !cancellation.hasRunOut else { return nil }
                     observation?.receive(.verticesJoined(components.vertices[item.source], components.vertices[item.destination]))
-                    return (item.edge, item.weight)
+                    return cancellation.hasRunOut ? nil : (item.edge, item.weight)
                 }
                 return nil
             }

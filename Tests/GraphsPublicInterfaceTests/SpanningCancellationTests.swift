@@ -1,0 +1,148 @@
+#if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+    import Graphs
+    import Testing
+
+    struct SpanningCancellationTests {
+        private final class Input: VertexListGraph, EdgeListGraph, UndirectedIncidenceGraph {
+            // Parallel edges, a loop, and two pairs that merge on the second Borůvka round.
+            let links = [(0, 1, 1), (0, 1, 1), (2, 3, 1), (0, 2, 2), (1, 3, 2), (2, 2, 1)]
+            var vertexCount: Int { 4 }
+            var edgeCount: Int { links.count }
+            var listings = 0
+            var opened: Set<Int> = []
+            var workAfterStop = 0
+
+            func check() {
+                if Task.isCancelled { workAfterStop += 1 }
+            }
+
+            func vertices() -> Range<Int> {
+                check()
+                return 0 ..< vertexCount
+            }
+
+            func edges() -> [Int] {
+                check()
+                listings += 1
+                return listings == 1 ? links.indices.map { $0 * 2 } : []
+            }
+
+            func outgoingEdges(of v: Int) -> [Int] {
+                check()
+                #expect(opened.insert(v).inserted)
+                return (0 ..< 2 * links.count).filter { source(of: $0) == v }
+            }
+
+            func edgeIdentity(of edge: Int) -> Int {
+                check()
+                return edge / 2
+            }
+
+            func source(of edge: Int) -> Int? {
+                check()
+                return edge.isMultiple(of: 2) ? links[edge / 2].0 : links[edge / 2].1
+            }
+
+            func destination(of edge: Int) -> Int? { source(of: edge ^ 1) }
+        }
+
+        private typealias View = CancellableGraphView<Input>
+        private typealias Event = MinimumSpanningTreeEvent<Int, Int, Int>
+        private typealias Forest = MinimumSpanningForest<View, Int>
+        enum Strategy: CaseIterable, Sendable {
+            case kruskal, boruvka, prim
+        }
+
+        private func select(
+            _ strategy: Strategy,
+            in graph: View,
+            breakingTies: @escaping (Int, Int) -> Bool = (<),
+            observe: @escaping (Event) -> Void
+        ) -> Forest {
+            let weight = CostDefinition<View, Int> { edge, view in
+                view.base.check()
+                return view.base.links[edge / 2].2
+            }
+            switch strategy {
+                case .kruskal: return graph.minimumSpanningForest(using: .kruskal(weight: weight).breakingTies(by: breakingTies).observing(observe))
+                case .boruvka: return graph.minimumSpanningForest(using: .boruvka(weight: weight).breakingTies(by: breakingTies).observing(observe))
+                case .prim: return graph.minimumSpanningForest(using: .prim(weight: weight).breakingTies(by: breakingTies).observing(observe))
+            }
+        }
+
+        @Test func ordinaryGraphsKeepSelectingEdgesInACancelledTask() async {
+            await Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                let graph = WeightedGraph<Int, Int> {
+                    (0, 1, 1)
+                    (1, 2, 1)
+                    (0, 2, 1)
+                }.undirected()
+                for forest in [
+                    graph.minimumSpanningForest(using: .kruskal(weight: .uniform(1))),
+                    graph.minimumSpanningForest(using: .boruvka(weight: .uniform(1))),
+                    graph.minimumSpanningForest(using: .prim(weight: .uniform(1))),
+                ] {
+                    #expect(forest.vertexCount == 3)
+                    #expect(forest.edgeCount == 2)
+                    #expect(forest.totalWeight == 2)
+                }
+            }.value
+        }
+
+        @Test(arguments: Strategy.allCases)
+        func stopAtEveryEvent(_ strategy: Strategy) async throws {
+            var events = 0
+            let input = Input()
+            let forest = try input.withTaskCancellation { graph in
+                select(strategy, in: graph) { _ in events += 1 }
+            }
+            try #require(events > 0)
+            #expect(forest.totalWeight == 4)
+            #expect(input.listings == (strategy == .prim ? 0 : 1))
+            #expect((0 ..< 12).filter(forest.contains(edge:)) == [0, 1, 4, 5, 6, 7])
+
+            for stop in 1 ... events {
+                await Task {
+                    var calls = 0
+                    let input = Input()
+                    try? input.withTaskCancellation { graph in
+                        let result = select(strategy, in: graph) { _ in
+                            calls += 1
+                            if calls == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                        }
+                        #expect(result.vertexCount == 0 && result.edgeCount == 0 && result.totalWeight == 0)
+                    }
+                    #expect(calls == stop)
+                    #expect(input.workAfterStop == 0)
+                }.value
+            }
+        }
+
+        @Test(arguments: [Strategy.kruskal, .prim])
+        func cancellationDuringAcceptanceDoesNotYieldAnotherEdge(_ strategy: Strategy) async {
+            await Task {
+                let input = Input()
+                var accepted = 0
+                var delivered: [Int] = []
+                try? input.withTaskCancellation { graph in
+                    let edges =
+                        strategy == .prim
+                        ? graph.spanningTreeEdges(using: .prim(weight: .uniform(1)))
+                        : graph.spanningTreeEdges(using: .kruskal(weight: .uniform(1)))
+                    for edge in edges.observing({ event in
+                        if case .edgeAdded = event {
+                            accepted += 1
+                            if accepted == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                        }
+                    }) {
+                        delivered.append(edge)
+                    }
+                }
+                #expect(accepted == 2)
+                #expect(delivered.count == 1)
+                #expect(input.workAfterStop == 0)
+            }.value
+        }
+    }
+#endif

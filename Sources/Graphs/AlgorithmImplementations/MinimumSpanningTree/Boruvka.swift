@@ -48,7 +48,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> MinimumSpanningForest<Graph, Weight> {
-            var components = DisjointSets(graph.vertices())
+            let cancellation = GraphCancellation(Graph.self)
+            var components = cancellation.hasRunOut ? DisjointSets() : DisjointSets(graph.vertices())
 
             var mstEdges: [Edge] = []
             var totalWeight = Weight.zero
@@ -56,7 +57,7 @@
             let allEdges = components.weightedEdges(in: graph, weight: edgeWeight) { observation?.receive(.edgeExamined($0)) }
             var iteration = 0
 
-            while components.componentCount > 1 && !allEdges.isEmpty {
+            rounds: while components.componentCount > 1 && !allEdges.isEmpty && !cancellation.hasRunOut {
                 var cheapest = [Int?](repeating: nil, count: components.vertices.count)
                 func prefers(_ index: Int, over current: Int?) -> Bool {
                     guard let current else { return true }
@@ -66,6 +67,7 @@
                     return a.weight < b.weight
                 }
                 for (index, item) in allEdges.enumerated() {
+                    guard !cancellation.hasRunOut else { break rounds }
                     let source = components.forest.root(of: item.source)
                     let destination = components.forest.root(of: item.destination)
                     guard source != destination else { continue }
@@ -79,6 +81,7 @@
 
                 let previousCount = components.componentCount
                 for case let index? in cheapest {
+                    guard !cancellation.hasRunOut else { break rounds }
                     let item = allEdges[index]
                     let source = components.forest.root(of: item.source)
                     let destination = components.forest.root(of: item.destination)
@@ -90,8 +93,10 @@
                     mstEdges.append(item.edge)
                     totalWeight += item.weight
                     observation?.receive(.edgeAdded(item.edge, weight: item.weight))
+                    guard !cancellation.hasRunOut else { break rounds }
                     observation?.receive(.verticesJoined(components.vertices[item.source], components.vertices[item.destination]))
                 }
+                guard !cancellation.hasRunOut else { break }
                 observation?.receive(.componentMergeFinished(iteration))
                 iteration += 1
                 if components.componentCount == previousCount { break }
