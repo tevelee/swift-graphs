@@ -15,7 +15,7 @@
         }
     }
 
-    extension ShortestDistanceAlgorithm {
+    extension ShortestDistanceAlgorithm where Self: SearchAlgorithm {
         /// Uses distance buckets for integer edge costs in the specified range.
         @_disfavoredOverload
         public static func dial<G: IncidenceGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Self
@@ -31,7 +31,7 @@
         }
     }
 
-    extension ShortestPathAlgorithm {
+    extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm & SearchAlgorithm {
         /// Uses distance buckets for integer edge costs in the specified range.
         @_disfavoredOverload
         public static func dial<G: IncidenceGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Self

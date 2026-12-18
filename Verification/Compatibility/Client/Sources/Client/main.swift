@@ -21,11 +21,24 @@ func searchFactories() {
     }
     let visited = graph.search(from: 0, using: .bfs()).map(\.currentVertex)
     precondition(visited == [0, 2, 1])
+    precondition(graph.shortestPath(from: 0, to: 2, using: .bfs())?.vertices == [0, 2])
+    precondition(graph.shortestDistance(from: 0, to: 2, using: .bfs()) == 1)
+    precondition(graph.shortestPathCount(from: 0, to: 2, using: .bfs()) == 1)
+    precondition(graph.traverse(from: 0, using: .bfs()).vertices == [0, 2, 1])
     #if !CORE
         let cheapest = graph.shortestPath(from: 0, to: 2, using: .dijkstra(weight: .value))
         precondition(cheapest?.vertices == [0, 1, 2])
         let row = graph.shortestDistances(from: 0, using: .dijkstra(weight: .value))
         precondition(row[2] == 5)
+        precondition(graph.shortestPath(from: 0, to: 2, using: .uniformCostSearch(weight: .value))?.vertices == cheapest?.vertices)
+        precondition(graph.shortestDistance(from: 0, to: 2, using: .uniformCostSearch(weight: .value)) == 5)
+        precondition(graph.shortestPath(from: 0, to: 2, using: .bellmanFord(weight: .value))?.vertices == cheapest?.vertices)
+        precondition(graph.shortestDistance(from: 0, to: 2, using: .bellmanFord(weight: .value)) == 5)
+        precondition(graph.shortestPath(from: 0, to: 2, using: .spfa(weight: .value))?.vertices == cheapest?.vertices)
+        precondition(graph.shortestDistance(from: 0, to: 2, using: .spfa(weight: .value)) == 5)
+        let binary = WeightedGraph<Int, Int> { (0, 1, 1) }
+        precondition(binary.shortestDistance(from: 0, to: 1, using: .dial(maximumEdgeWeight: 1, weight: .value)) == 1)
+        precondition(binary.shortestDistance(from: 0, to: 1, using: .zeroOneBFS(weight: .value)) == 1)
         precondition(graph.shortestDistance(from: 0, to: 2, using: .aStar(weight: .value, heuristic: .uniform(0))) == 5)
     #endif
     print("Verified \(#function)")
@@ -180,6 +193,8 @@ derivedProperties()
         graph.addEdge(from: c, to: a)
         precondition(graph.eulerianCycle(using: .hierholzer()) != nil)
         precondition(graph.hamiltonianPath(from: a, using: .backtracking()) != nil)
+        precondition(graph.hamiltonianCycle(using: .backtracking()) != nil)
+        precondition(graph.hamiltonianCycle(using: .heuristic()) != nil)
         print("Verified \(#function)")
     }
 

@@ -159,6 +159,34 @@ _ = graph.allShortestPaths(from: 0, using: .bfs().recordingAllPredecessors().unt
     '_ = graph.shortestDistance(from: 0, using: .bfs())' \
     '_ = graph.allShortestPaths(from: 0, using: .bfs().recordingAllPredecessors())'
 
+# Compile each pair separately. A third protocol can mask a tie between two factories.
+python3 - "${CHECK_CORE_TRAITS:-0}" <<'PY' | swiftc -typecheck "${flags[@]}" -
+from itertools import combinations
+import sys
+
+print("import Graphs", "typealias G = WeightedGraph<Int, UInt>", sep="\n")
+operations = ["SearchAlgorithm<G>", "ShortestPathAlgorithm<G>", "ShortestDistanceAlgorithm<G, UInt>",
+              "ShortestDistancesAlgorithm<G, UInt>", "SingleSourceShortestPathAlgorithm<G, UInt>"]
+
+def check(prefix, protocols, factories):
+    for index, (first, second) in enumerate(combinations(protocols, 2)):
+        name = f"{prefix}{index}"
+        print(f"func {name}<A: {first} & {second}>(_ strategy: A) {{}}")
+        for factory in factories:
+            print(f"{name}(.{factory})")
+
+integer = [p.replace("UInt", "Int") for p in operations]
+check("hops", integer + ["TraversalAlgorithm<G>", "ShortestPathCountAlgorithm<G>"], ["bfs()"])
+if sys.argv[1] == "1":
+    sys.exit(0)
+
+check("weighted", operations, ["dijkstra(weight: .value)", "uniformCostSearch(weight: .value)"])
+check("integer", integer, ["dial(maximumEdgeWeight: 1, weight: .uniform(1))", "zeroOneBFS(weight: .uniform(1))"])
+check("informed", operations[:3], ["aStar(weight: .value, heuristic: .uniform(0))",
+                                  "aStar(weight: .value, heuristic: .uniform(UInt.zero), calculateTotalCost: +)"])
+check("signed", operations[1:], ["bellmanFord(weight: .value)", "spfa(weight: .value)"])
+PY
+
 if [[ ${CHECK_CORE_TRAITS:-0} != 1 ]]; then
     # Sharing a constructor does not make the strategy its own adapter.
     check_client '

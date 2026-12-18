@@ -104,7 +104,7 @@
             return goal.shortestPath(to: goal.currentVertex, in: graph)
         }
     }
-    extension ShortestPathAlgorithm {
+    extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm & ShortestDistancesAlgorithm {
         /// Uses uniform-cost search, skipping costs of edges into settled vertices.
         @_disfavoredOverload
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
@@ -112,7 +112,7 @@
             .init(weight: weight)
         }
     }
-    extension ShortestDistanceAlgorithm {
+    extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm {
         /// Uses uniform-cost search, skipping costs of edges into settled vertices.
         @_disfavoredOverload
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self

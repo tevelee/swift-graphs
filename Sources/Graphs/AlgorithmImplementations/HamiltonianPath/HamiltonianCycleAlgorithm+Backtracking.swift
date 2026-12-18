@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension HamiltonianCycleAlgorithm {
+    extension HamiltonianCycleAlgorithm where Self: HamiltonianPathAlgorithm {
         /// Creates a backtracking Hamiltonian cycle algorithm.
         ///
         /// - Returns: A new backtracking Hamiltonian cycle algorithm

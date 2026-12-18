@@ -9,27 +9,27 @@ struct SharedSearchFactoryTests {
         (2, 1, 2)
     }
 
+    private func check<A: ShortestPathAlgorithm<Network> & ShortestDistanceAlgorithm>(
+        _ strategy: A,
+        vertices: [Int],
+        distance: A.Distance
+    ) where A.Distance: Equatable {
+        #expect(graph.shortestPath(from: 0, to: 1, using: strategy)?.vertices == vertices)
+        #expect(graph.shortestDistance(from: 0, to: 1, using: strategy) == distance)
+    }
+
     @Test func fewestHops() {
-        #expect(graph.shortestPath(from: 0, to: 1, using: .bfs())?.vertices == [0, 1])
-        #expect(graph.shortestDistance(from: 0, to: 1, using: .bfs()) == 1)
+        check(.bfs(), vertices: [0, 1], distance: 1)
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
         @Test func lowestCost() {
-            #expect(graph.shortestPath(from: 0, to: 1, using: .dijkstra(weight: .value))?.vertices == [0, 2, 1])
-            #expect(graph.shortestDistance(from: 0, to: 1, using: .dijkstra(weight: .value)) == 3)
-            #expect(graph.shortestPath(from: 0, to: 1, using: .uniformCostSearch(weight: .value))?.vertices == [0, 2, 1])
-            #expect(graph.shortestDistance(from: 0, to: 1, using: .uniformCostSearch(weight: .value)) == 3)
-            #expect(graph.shortestPath(from: 0, to: 1, using: .aStar(weight: .value, heuristic: .uniform(0)))?.vertices == [0, 2, 1])
-            #expect(graph.shortestDistance(from: 0, to: 1, using: .aStar(weight: .value, heuristic: .uniform(0))) == 3)
-            #expect(
-                graph.shortestPath(from: 0, to: 1, using: .aStar(weight: .value, heuristic: .uniform(UInt.zero), calculateTotalCost: +))?.vertices == [0, 2, 1]
-            )
-            #expect(graph.shortestDistance(from: 0, to: 1, using: .aStar(weight: .value, heuristic: .uniform(UInt.zero), calculateTotalCost: +)) == 3)
-            #expect(graph.shortestPath(from: 0, to: 1, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))?.vertices == [0, 1])
-            #expect(graph.shortestDistance(from: 0, to: 1, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1))) == 1)
-            #expect(graph.shortestPath(from: 0, to: 1, using: .zeroOneBFS(weight: .uniform(1)))?.vertices == [0, 1])
-            #expect(graph.shortestDistance(from: 0, to: 1, using: .zeroOneBFS(weight: .uniform(1))) == 1)
+            check(.dijkstra(weight: .value), vertices: [0, 2, 1], distance: 3)
+            check(.uniformCostSearch(weight: .value), vertices: [0, 2, 1], distance: 3)
+            check(.aStar(weight: .value, heuristic: .uniform(0)), vertices: [0, 2, 1], distance: 3)
+            check(.aStar(weight: .value, heuristic: .uniform(UInt.zero), calculateTotalCost: +), vertices: [0, 2, 1], distance: 3)
+            check(.dial(maximumEdgeWeight: 1, weight: .uniform(1)), vertices: [0, 1], distance: 1)
+            check(.zeroOneBFS(weight: .uniform(1)), vertices: [0, 1], distance: 1)
         }
 
         @Test func signedCostsUseFinalLabels() {
@@ -43,8 +43,8 @@ struct SharedSearchFactoryTests {
                 #expect(distance == -1)
                 #expect(network.shortestDistances(from: 0, using: strategy)[1] == distance)
             }
-            compare(BellmanFordShortestPath<WeightedGraph<Int, Int>, Int>(weight: .value))
-            compare(SPFAShortestPath<WeightedGraph<Int, Int>, Int>(weight: .value))
+            compare(.bellmanFord(weight: .value))
+            compare(.spfa(weight: .value))
         }
     #endif
 }

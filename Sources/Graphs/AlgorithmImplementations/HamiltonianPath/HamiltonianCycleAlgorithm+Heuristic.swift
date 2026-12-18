@@ -1,5 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
-    extension HamiltonianCycleAlgorithm {
+    extension HamiltonianCycleAlgorithm where Self: HamiltonianPathAlgorithm {
         /// Creates a heuristic Hamiltonian cycle algorithm.
         ///
         /// - Parameter heuristic: The heuristic strategy to use (default: .degreeBased)

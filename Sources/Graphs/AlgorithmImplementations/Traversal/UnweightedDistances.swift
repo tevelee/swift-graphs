@@ -194,7 +194,7 @@ extension Sequence {
     }
 }
 
-extension ShortestDistanceAlgorithm {
+extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm {
     /// Counts edges to the nearest goal using breadth-first search, optionally restricted by a traversal policy.
     @_disfavoredOverload
     @inlinable
