@@ -172,7 +172,7 @@ extension MemoizedGraph: AdjacencyGraph {
     public typealias AdjacentVertices = [Base.VertexDescriptor]
 
     /// Caches the base graph's adjacency sequence, including its order and multiplicity.
-    /// For bases without direct adjacency access, returns the destinations of cached outgoing edges.
+    /// Without direct adjacency access, resolves and caches the destinations of the outgoing edges on first request.
     @inlinable
     public func adjacentVertices(of vertex: Base.VertexDescriptor) -> [Base.VertexDescriptor] {
         if base.hasRunOut { return [] }
@@ -186,16 +186,18 @@ extension MemoizedGraph: AdjacencyGraph {
             return Array(graph.adjacentVertices(of: query)) as? [VertexDescriptor]
         }
         let revision = cache.revision
-        if let graph = base as? any AdjacencyGraph, let vertices = neighbors(graph) {
-            guard !base.hasRunOut else { return [] }
-            if revision == cache.revision && cache.capacity != 0 {
-                cache.touch(vertex)
-                cache.adjacent[vertex] = vertices
-            }
-            return vertices
+        let vertices: [VertexDescriptor]
+        if let graph = base as? any AdjacencyGraph, let neighbors = neighbors(graph) {
+            vertices = neighbors
+        } else {
+            vertices = Array(successors(of: vertex))
         }
-        let vertices = Array(successors(of: vertex))
-        return base.hasRunOut ? [] : vertices
+        guard !base.hasRunOut else { return [] }
+        if revision == cache.revision && cache.capacity != 0 {
+            cache.touch(vertex)
+            cache.adjacent[vertex] = vertices
+        }
+        return vertices
     }
 }
 
