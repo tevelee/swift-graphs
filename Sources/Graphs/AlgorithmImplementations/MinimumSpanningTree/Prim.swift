@@ -133,21 +133,43 @@
             @inlinable mutating func finish() -> MinimumSpanningForest<Graph, Weight> {
                 var edges: [Edge] = []
                 var total = Weight.zero
-                while let item = next() {
+                let graph = self.graph
+                let matches = MinimumSpanningForest<Graph, Weight>.reverseMatcher(for: graph)
+                var reverse: [Edge] = []
+
+                // Each accepted edge leads to the very next row. Only its opposite
+                // has the same identity, even when parallel links precede it.
+                func checkReverse(_ edge: Edge) {
+                    if let matches, reverse.count < edges.count, let parent = edges.last, matches(graph, parent, edge) {
+                        reverse.append(edge)
+                    }
+                }
+
+                while let item = next(visited: checkReverse) {
                     edges.append(item.edge)
                     total += item.weight
                 }
-                return MinimumSpanningForest(unchecked: graph, vertices: vertices, edges: edges, totalWeight: total)
+                return MinimumSpanningForest(
+                    unchecked: graph,
+                    vertices: vertices,
+                    edges: edges,
+                    totalWeight: total,
+                    reverseEdges: matches == nil ? nil : reverse
+                )
             }
 
-            @inlinable mutating func next() -> (edge: Edge, weight: Weight)? {
+            @inlinable mutating func next(visited: (Edge) -> Void = { _ in }) -> (edge: Edge, weight: Weight)? {
                 while !cancellation.hasRunOut {
                     // Defer reading the accepted vertex's edges until the next request.
                     if let vertex = pending {
                         pending = nil
                         observation?.receive(.vertexExamined(vertex))
                         for edge in graph.outgoingEdges(of: vertex) {
-                            guard let destination = graph.destination(of: edge), !vertices.contains(destination) else { continue }
+                            guard let destination = graph.destination(of: edge) else { continue }
+                            if vertices.contains(destination) {
+                                visited(edge)
+                                continue
+                            }
                             observation?.receive(.edgeExamined(edge))
                             queue.enqueue(PriorityItem(weight: edgeWeight.costToExplore(edge, graph), edge: edge, destination: destination, tieBreak: tieBreak))
                         }
