@@ -64,27 +64,33 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>? = nil
         ) -> [Graph.VertexDescriptor] {
+            let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return [] }
             let vertices = OrderedSet(graph.vertices())
+            guard !cancellation.hasRunOut else { return [] }
             var degrees = IndexedPropertyMap<Int, Int?>(count: vertices.count, repeating: nil)
             var queue = PriorityQueue<VertexPriority>()
             var ordering: [Graph.VertexDescriptor] = []
             let isUndirected = graph.isUndirected
             for (index, vertex) in vertices.enumerated() {
-                let degree = graph.degree(of: vertex, isUndirected: isUndirected)
+                guard !cancellation.hasRunOut else { return [] }
+                let degree = graph.degree(of: vertex, isUndirected: isUndirected, cancellation: cancellation)
                 degrees[index] = degree
                 queue.enqueue(.init(index: index, degree: degree))
             }
 
-            while ordering.count < vertices.count, !graph.hasRunOut, let entry = queue.dequeue() {
+            while ordering.count < vertices.count, !cancellation.hasRunOut, let entry = queue.dequeue() {
                 guard let minDegree = degrees[entry.index] else { continue }
                 let vertexToRemove = vertices[entry.index]
                 observation?.receive(.vertexExamined(vertexToRemove))
+                guard !cancellation.hasRunOut else { return [] }
                 observation?.receive(.vertexRemoved(vertex: vertexToRemove, degree: minDegree))
+                guard !cancellation.hasRunOut else { return [] }
                 degrees[entry.index] = nil
                 ordering.append(vertexToRemove)
 
                 func removeIncidence(at neighbor: Graph.VertexDescriptor) {
-                    guard let index = vertices.firstIndex(of: neighbor), let oldDegree = degrees[index] else { return }
+                    guard !cancellation.hasRunOut, let index = vertices.firstIndex(of: neighbor), let oldDegree = degrees[index] else { return }
                     let newDegree = oldDegree - 1
                     degrees[index] = newDegree
                     queue.enqueue(.init(index: index, degree: newDegree))
@@ -93,6 +99,7 @@
                 for neighbor in graph.successors(of: vertexToRemove) {
                     removeIncidence(at: neighbor)
                 }
+                guard !cancellation.hasRunOut else { return [] }
                 if !isUndirected {
                     for neighbor in graph.predecessors(of: vertexToRemove) {
                         removeIncidence(at: neighbor)
@@ -100,6 +107,7 @@
                 }
             }
 
+            guard !cancellation.hasRunOut else { return [] }
             // Reverse to get smallest-last ordering
             return ordering.reversed()
         }

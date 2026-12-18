@@ -79,6 +79,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> [Graph.VertexDescriptor] {
             let cancellation = GraphCancellation(Graph.self)
+            guard !cancellation.hasRunOut else { return [] }
             let vertices = OrderedSet(graph.vertices())
             var neighbors: [Int] = []
             var rows: [Range<Int>] = []
@@ -97,6 +98,7 @@
                     neighbors.append(next)
                 }
                 for successor in graph.successors(of: vertex) { appendNeighbor(successor) }
+                guard !cancellation.hasRunOut else { return [] }
                 for predecessor in graph.predecessors(of: vertex) { appendNeighbor(predecessor) }
                 rows.append(start ..< neighbors.count)
             }
@@ -136,11 +138,13 @@
                         onExamination: { vertex in
                             ordering.append(vertices[vertex])
                             observation?.receive(.vertexExamined(vertices[vertex]))
+                            guard !cancellation.hasRunOut else { return }
                             observation?.receive(.vertexDequeued(vertices[vertex]))
                         }
                     )
                 }
             }
+            guard !cancellation.hasRunOut else { return [] }
             return ordering.reversed()
         }
     }
