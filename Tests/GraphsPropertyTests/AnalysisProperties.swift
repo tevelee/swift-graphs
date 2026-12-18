@@ -22,6 +22,31 @@ import Testing
             }
         }
 
+        @Test func betweennessSplitsTiesAcrossTheDoubleOverflowBoundary() {
+            var graph = AdjacencyList()
+            let prefix = (0 ... 255).map { _ in graph.addVertex() }
+            for (a, b) in zip(prefix, prefix.dropFirst()) {
+                for _ in 0 ..< 16 { graph.addEdge(from: a, to: b) }
+            }
+            // From the first source, one branch has 2^1020 shortest paths
+            // and the other has 31 times as many, beyond finite Double.
+            let left = graph.addVertex()
+            let right = graph.addVertex()
+            let end = graph.addVertex()
+            graph.addEdge(from: prefix[255], to: left)
+            for _ in 0 ..< 31 { graph.addEdge(from: prefix[255], to: right) }
+            graph.addEdge(from: left, to: end)
+            graph.addEdge(from: right, to: end)
+
+            // Each of the 256 sources contributes 1/32 and 31/32 to the two branches.
+            let scores = graph.centrality(using: .betweenness(normalized: false))
+            let saved = graph.centrality(using: .betweenness(using: .bfs().recordingAllPredecessors(), normalized: false))
+            for result in [scores, saved] {
+                #expect(result.centrality(for: left) == 8)
+                #expect(result.centrality(for: right) == 248)
+            }
+        }
+
         @Test func coloringStrategiesProduceProperColorings() async {
             await propertyCheck(count: iterations, input: GraphGen.graph(loops: false)) { spec in
                 let built = Built(spec)

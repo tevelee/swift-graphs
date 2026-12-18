@@ -54,29 +54,40 @@
     /// small multigraphs can have more shortest paths than a finite Double can represent.
     @usableFromInline
     struct ShortestPathCount {
-        private var significand: Double
+        private var coefficient: Double
         private var exponent = 0
 
         @usableFromInline
         init(_ value: Double) {
-            significand = value
+            coefficient = value
         }
 
         @usableFromInline
         mutating func add(_ other: Self) {
             let scale = max(exponent, other.exponent)
             let sum = scaled(to: scale) + other.scaled(to: scale)
-            significand = sum.significand
+            // At or below this limit even a single path's share is normal and
+            // the next sum of two unscaled counts cannot overflow.
+            if scale == 0 && sum <= 1 / Double.leastNormalMagnitude {
+                coefficient = sum
+                return
+            }
+            coefficient = sum.significand
             exponent = scale + sum.exponent
         }
 
         @usableFromInline
         func fraction(of total: Self) -> Double {
-            Double(sign: .plus, exponent: exponent - total.exponent, significand: significand / total.significand)
+            if exponent == total.exponent { return coefficient / total.coefficient }
+            guard coefficient != 0 else { return 0 }
+            // Normalize an unscaled numerator before division so that
+            // subnormal fractions round consistently across common factors.
+            let shift = exponent + coefficient.exponent - total.exponent
+            return Double(sign: .plus, exponent: shift, significand: coefficient.significand / total.coefficient)
         }
 
         private func scaled(to scale: Int) -> Double {
-            exponent == scale ? significand : Double(sign: .plus, exponent: exponent - scale, significand: significand)
+            exponent == scale ? coefficient : Double(sign: .plus, exponent: exponent - scale, significand: coefficient)
         }
     }
 
