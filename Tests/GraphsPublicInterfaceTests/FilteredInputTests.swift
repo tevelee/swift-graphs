@@ -84,8 +84,11 @@ struct FilteredInputTests {
     @Test(arguments: [true, false])
     func checkingSymmetryKeepsTheListingForAnUndirectedView(paired: Bool) {
         let view = Rows(loop: false).undirected().filterEdges { paired || $0.flipped }
+        let repeated = view.undirected()
+        #expect(Array(repeated.vertices()) == [0, 1])
+        #expect(repeated.outDegree(of: 0) == 1)
+        #expect(repeated.outDegree(of: 1) == 1)
         #expect(view.exposesBothIncidences == paired)
-        #expect(Array(view.undirected().vertices()) == [0, 1])
         #expect(view.outDegree(of: 0) == (paired ? 1 : 0))
         #expect(view.outDegree(of: 1) == 1)
     }
