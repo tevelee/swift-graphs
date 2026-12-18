@@ -1,0 +1,56 @@
+{
+  "failure" : "wrong earliest generations",
+  "input" : {
+    "count" : 1,
+    "edges" : [
+
+    ],
+    "order" : [
+      0
+    ],
+    "parameter" : 0
+  },
+  "operation" : "topology/priority",
+  "output" : {
+    "cyclic" : false,
+    "order" : [
+      0
+    ],
+    "reads" : {
+      "edges" : [
+
+      ],
+      "listings" : 3,
+      "rows" : [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "schedule" : {
+      "batches" : [
+        [
+
+        ]
+      ],
+      "cyclic" : false,
+      "order" : [
+        0
+      ],
+      "saved" : [
+        [
+
+        ]
+      ],
+      "witness" : [
+
+      ]
+    },
+    "witness" : [
+
+    ]
+  },
+  "seed" : 731,
+  "version" : 1
+}

@@ -43,9 +43,8 @@ extension Fixture {
                 let result =
                     strategy == "kosaraju" ? graph.stronglyConnectedComponents(using: .kosaraju()) : graph.stronglyConnectedComponents(using: .tarjan())
                 return result.components.map { $0.map(vertex) }
-            case ("topology", "kahn"), ("topology", "dfs"):
-                let result = strategy == "kahn" ? graph.topologicalSort(using: .kahn()) : graph.topologicalSort(using: .dfs())
-                return Topology(cyclic: result.hasCycle, order: result.sortedVertices.map(vertex))
+            case ("topology", "kahn"), ("topology", "dfs"), ("topology", "priority"):
+                return try topology(strategy)
             case ("properties", "bipartite"): return undirected.isBipartite()
             case ("properties", "bipartiteBFSDirected"): return graph.isBipartite(using: .bfs())
             case ("properties", "bipartiteDFSDirected"): return graph.isBipartite(using: .dfs())

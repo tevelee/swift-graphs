@@ -1,0 +1,72 @@
+{
+  "failure" : "invalid cycle witness",
+  "input" : {
+    "count" : 1,
+    "edges" : [
+      {
+        "capacity" : 0,
+        "source" : 0,
+        "target" : 0,
+        "weight" : 0
+      }
+    ],
+    "order" : [
+      0
+    ],
+    "parameter" : 0
+  },
+  "operation" : "topology/kahn",
+  "output" : {
+    "cyclic" : true,
+    "order" : [
+
+    ],
+    "reads" : {
+      "edges" : [
+        0
+      ],
+      "listings" : 1,
+      "rows" : [
+        0,
+        0
+      ]
+    },
+    "schedule" : {
+      "blocking" : [
+
+      ],
+      "cyclic" : true,
+      "order" : [
+
+      ],
+      "witness" : [
+
+      ]
+    },
+    "stream" : {
+      "batches" : [
+
+      ],
+      "cycles" : [
+        [
+
+        ]
+      ],
+      "reads" : {
+        "edges" : [
+          0
+        ],
+        "listings" : 1,
+        "rows" : [
+          0,
+          0
+        ]
+      }
+    },
+    "witness" : [
+      0
+    ]
+  },
+  "seed" : 731,
+  "version" : 1
+}

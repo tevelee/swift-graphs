@@ -13,15 +13,7 @@ func checkNetworks(_ g: Input, _ family: String, _ strategy: String, _ output: J
             // An arc closes a directed cycle precisely when its target can reach its source.
             let cyclic = g.graph.hasDirectedCycle
             if family == "topology" {
-                let result = try output.decode(Topology.self)
-                try require(result.cyclic == cyclic, "incorrect cycle decision", cyclic, result.cyclic)
-                if !cyclic {
-                    try require(result.order.sorted() == Array(g.vertices), "invalid topological permutation", Array(g.vertices), result.order)
-                    let ranks = Dictionary(uniqueKeysWithValues: zip(result.order, result.order.indices))
-                    for e in g.edges {
-                        try require(ranks[e.source]! < ranks[e.target]!, "edge violates topological order", [e.source, e.target], result.order)
-                    }
-                }
+                try checkTopology(g, strategy, cyclic, output.decode(Topology.self))
             } else {
                 let expected: Bool
                 switch strategy {

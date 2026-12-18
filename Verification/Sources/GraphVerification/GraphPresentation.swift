@@ -34,6 +34,7 @@ private func query(_ operation: GraphOperation, _ input: Input, _ pair: [Int]?) 
 private func peerOperations(_ operation: GraphOperation, _ pair: [Int]?) -> [String] {
     let op = operation.id
     if operation.profile.query == .multiGoal { return op == "path/astarUntilAny" ? ["path/dijkstraUntilAny"] : [] }
+    if op == "topology/priority" { return ["topology/kahn", "topology/dfs"] }
     if op == "search/astar" { return ["search/dijkstra", "search/uniformCost"] }
     let groups = [
         ["color/greedy", "color/dsatur", "color/welshPowell"], ["components/dfs", "components/unionFind", "components/weakLabels", "components/dfsDirected"],
@@ -71,6 +72,12 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
     switch (op, issue.rule) {
         case ("path/astarAdmissible", "path costs differ"), ("path/astarUntilAny", "path costs differ"):
             spec = ("ShortestPath/AStar", "labels.record(newCost, at: neighbor", "Inspect whether the improved estimate reopens a previously expanded vertex.")
+        case ("topology/dfs", _):
+            spec = ("TopologicalSort/DFSTopologicalSort", "var forest =", "Check the finish order, tree parents and cross edges.")
+        case ("topology/priority", "wrong ready order"):
+            spec = ("TopologicalSort/Kahn", "mutating func prioritized", "Check release order when multiple ready vertices have equal priority.")
+        case ("topology/kahn", _), ("topology/priority", _):
+            spec = ("TopologicalSort/Kahn", "var state = Generations", "Follow the initial scan and the release of each ready vertex.")
         case ("color/dsatur", "improper coloring"):
             spec = ("Coloring/DSaturColoring", "for neighbor in adjacency[vertex,", "Inspect the conflicting endpoints during color selection.")
         case ("color/welshPowell", "improper coloring"):
@@ -119,6 +126,11 @@ func graphPresentation(_ operation: GraphOperation, _ input: Input, _ issue: Iss
     if operation.lane == .relations, let relation = PathRelation(rawValue: operation.strategy) {
         details.append("Compared the adjacency list with the " + relation.representation + ".")
         if relation == .relabel { details.append("New vertex IDs in original vertex order · `\(input.order)`") }
+    }
+    if operation.family == "topology" {
+        let listing = input.vertices.sorted { input.order[$0] < input.order[$1] }
+        details.append("Single-pass vertex listing · `\(listing)`")
+        if operation.strategy == "priority" { details.append("Even IDs before odd IDs, with ties in readiness order.") }
     }
     if op == "path/hierarchy" { details.append("Contraction ranks by vertex · `\(input.order)`") }
     if let h = input.heuristic { details.append("Heuristic estimates by vertex · `\(h)`") }
