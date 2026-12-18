@@ -68,12 +68,34 @@ where Base.VertexDescriptor: Hashable {
     /// Each returned incidence starts inside the selection and ends outside it.
     /// On a symmetric undirected graph each crossing edge appears once.
     /// Use `base.destination(of:)` to read the outside endpoint.
+    @inlinable
     public func edgesLeaving() -> some Sequence<EdgeDescriptor> {
-        selected.lazy.flatMap { vertex in
-            base.outgoingEdges(of: vertex).lazy.filter { edge in
-                guard let destination = base.destination(of: edge) else { return false }
-                return !selected.contains(destination)
+        cut(rows: base.outgoingEdges, endpoint: base.destination)
+    }
+
+    // The selection and a buffered row can both outlive the base iterator's
+    // cancellation checks. Stop before asking either for another element.
+    @inlinable
+    func cut<Row: Sequence<EdgeDescriptor>>(
+        rows: @escaping (VertexDescriptor) -> Row,
+        endpoint: @escaping (EdgeDescriptor) -> VertexDescriptor?
+    ) -> some Sequence<EdgeDescriptor> {
+        let cancellation = GraphCancellation(Base.self)
+        return sequence(state: (vertices: vertices().makeIterator(), row: Optional<Row.Iterator>.none)) { state in
+            while !cancellation.hasRunOut {
+                if let edge = state.row?.next() {
+                    guard !cancellation.hasRunOut else { return nil }
+                    guard let other = endpoint(edge) else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
+                    if !contains(vertex: other) { return edge }
+                } else {
+                    guard !cancellation.hasRunOut, let vertex = state.vertices.next() else { return nil }
+                    let edges = rows(vertex)
+                    guard !cancellation.hasRunOut else { return nil }
+                    state.row = edges.makeIterator()
+                }
             }
+            return nil
         }
     }
 }
@@ -124,13 +146,9 @@ extension InducedSubgraph: BidirectionalGraph where Base: BidirectionalGraph {
     ///
     /// Each returned incidence starts outside the selection and ends inside.
     /// Use `base.source(of:)` to read the outside endpoint.
+    @inlinable
     public func edgesEntering() -> some Sequence<EdgeDescriptor> {
-        selected.lazy.flatMap { vertex in
-            base.incomingEdges(of: vertex).lazy.filter { edge in
-                guard let source = base.source(of: edge) else { return false }
-                return !selected.contains(source)
-            }
-        }
+        cut(rows: base.incomingEdges, endpoint: base.source)
     }
 }
 
