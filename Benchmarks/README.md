@@ -247,7 +247,7 @@ and checks on the returned vertices and edge count.
 
 ## Lazy algorithm results
 
-The `Results/` cases measure the same fixtures three ways. `eager` uses the existing
+Most `Results/` cases measure the same fixtures three ways. `eager` uses the existing
 collection API, `firstTwo` requests a prefix and `collect` materializes the full
 sequence. Each iteration starts fresh. Graph construction and saved predecessor
 setup are excluded. Searching, building indexes, sorting edges and reconstructing
@@ -259,6 +259,9 @@ SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark 
   --benchmark-build-configuration release --time-units microseconds --filter 'Results/.*'
 ```
 
+- `FirstPath` reconstructs a single 4,096-edge route across 2,048 diamonds.
+  Compare rows that save one incoming edge per vertex with rows that keep every
+  tie. Both fixtures check the route length before timing it.
 - Twelve diamond branches yield 4,096 shortest paths. `SavedTies` starts with
   predecessor edges, while `Ties` includes the BFS search.
 - The component cases use 1,024 separate four-vertex cycles. The complete

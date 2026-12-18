@@ -49,6 +49,7 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
     @usableFromInline typealias Vertex = G.VertexDescriptor
     @usableFromInline typealias Edge = G.EdgeDescriptor
     @usableFromInline let graph: G
+    @usableFromInline let cancellation = GraphCancellation(G.self)
     @usableFromInline let source: Vertex
     @usableFromInline let predecessors: [Vertex: [Edge]]
     @usableFromInline var arrivals: [(vertex: Vertex, edge: Edge)] = []
@@ -60,24 +61,28 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
         self.graph = graph
         self.source = source
         self.predecessors = predecessors
-        active = [target]
+        // Every route includes the source. Keep it in the set across branches
+        // instead of inserting and removing it for every completed path.
+        active = [source, target]
         stack = [(target, (predecessors[target] ?? []).makeIterator())]
     }
 
     @inlinable
     mutating func next() -> Path<Vertex, Edge>? {
-        while !stack.isEmpty, !graph.hasRunOut {
+        while !stack.isEmpty, !cancellation.hasRunOut {
             let index = stack.count - 1
             let vertex = stack[index].vertex
             if vertex != source, let edge = stack[index].incoming.next() {
-                if let parent = graph.source(of: edge), active.insert(parent).inserted {
-                    arrivals.append((vertex, edge))
-                    stack.append((parent, (predecessors[parent] ?? []).makeIterator()))
-                }
+                guard let parent = graph.predecessorSource(of: edge, endingAt: vertex, cancellation: cancellation) else { continue }
+                let atSource = parent == source
+                guard atSource || active.insert(parent).inserted else { continue }
+                let incoming = atSource ? [] : predecessors[parent] ?? []
+                arrivals.append((vertex, edge))
+                stack.append((parent, incoming.makeIterator()))
                 continue
             }
             let path = vertex == source ? Path(from: source, following: arrivals.reversed()) : nil
-            active.remove(vertex)
+            if vertex != source { active.remove(vertex) }
             stack.removeLast()
             _ = arrivals.popLast()
             if let path { return path }
@@ -105,7 +110,7 @@ public struct AllPredecessors<Graph: IncidenceGraph, Event>: AllShortestPathsUnt
             if graph.hasRunOut { break }
             paths.append(contentsOf: graph.predecessorPaths(from: source, to: goal, predecessors: labels.predecessors))
         }
-        return paths
+        return graph.hasRunOut ? [] : paths
     }
 }
 

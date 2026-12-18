@@ -118,6 +118,24 @@ func registerLazyResultsBenchmarks() {
         }
     }
 
+    // Compare reconstructing one route from the two saved row representations.
+    Benchmark("Results/FirstPath/2048-diamonds/onePredecessor", configuration: config) { b in
+        let graph = diamonds(2048)
+        let saved = graph.shortestPaths(from: 0, using: .bfs())
+        precondition(saved.path(to: 6144, in: graph)?.edges.count == 4096)
+        b.startMeasurement()
+        for _ in b.scaledIterations { blackHole(saved.path(to: 6144, in: graph)) }
+        b.stopMeasurement()
+    }
+    Benchmark("Results/FirstPath/2048-diamonds/allPredecessors", configuration: config) { b in
+        let graph = diamonds(2048)
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        precondition(saved.path(to: 6144, in: graph)?.edges.count == 4096)
+        b.startMeasurement()
+        for _ in b.scaledIterations { blackHole(saved.path(to: 6144, in: graph)) }
+        b.stopMeasurement()
+    }
+
     // Yen already takes a bound. Compare equal result counts in each pair.
     for k in [2, 16] {
         Benchmark("Results/Yen/8-diamonds/k-\(k)", configuration: config) { b in
