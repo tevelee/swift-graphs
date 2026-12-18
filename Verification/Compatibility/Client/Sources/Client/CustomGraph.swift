@@ -56,3 +56,34 @@ func customGraph() {
     precondition([costs["A"], costs["B"], costs["C"]] == [0, 1, nil])
     precondition(graph.shortestPath(from: "A", to: "C", using: .bfs())?.vertices == ["A", "B", "C"])
 }
+
+// Supply only the two position queries required by the original protocol.
+private struct Branches: BinaryIncidenceGraph {
+    typealias VertexDescriptor = Int
+    typealias EdgeDescriptor = SimpleEdge<Int>
+
+    func leftEdge(of vertex: Int) -> EdgeDescriptor? {
+        vertex == 1 ? SimpleEdge(source: 1, destination: 2) : nil
+    }
+
+    func rightEdge(of vertex: Int) -> EdgeDescriptor? {
+        vertex == 0 ? SimpleEdge(source: 0, destination: 1) : nil
+    }
+
+    func outgoingEdges(of vertex: Int) -> [EdgeDescriptor] {
+        [leftEdge(of: vertex), rightEdge(of: vertex)].compactMap { $0 }
+    }
+
+    func outDegree(of vertex: Int) -> Int { outgoingEdges(of: vertex).count }
+    func source(of edge: EdgeDescriptor) -> Int? { edge.source }
+    func destination(of edge: EdgeDescriptor) -> Int? { edge.destination }
+}
+
+func customBinaryGraph() throws {
+    let graph = Branches()
+    precondition(graph.leftNeighbor(of: 0) == nil && graph.rightNeighbor(of: 0) == 1)
+    let order = try graph.withTaskCancellation { view in
+        view.traverse(from: 0, using: .dfs(order: .inorder)).vertices
+    }
+    precondition(order == [0, 2, 1])
+}

@@ -105,6 +105,7 @@ func derivedProperties() {
 }
 
 customGraph()
+try customBinaryGraph()
 searchFactories()
 observedRoutes()
 dagAndDeepeningFactories()
