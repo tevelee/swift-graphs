@@ -68,7 +68,12 @@ def cases(atlas):
             yield "forest/" + strategy, index, request, optimum
         yield "cut/stoerWagner", index, request, global_cut(undirected)
         yield "cliques/bronKerbosch", index, request, sorted(sorted(c) for c in nx.find_cliques(simple))
-        yield "planarity/embedding", index, request, nx.check_planarity(simple)[0]
+        planar = nx.check_planarity(simple)[0]
+        for strategy in ("embedding", "leftRight", "eulerFormula"):
+            yield "planarity/" + strategy, index, request, planar
+        bound = len(simple) < 3 or simple.number_of_edges() <= 3 * len(simple) - 6
+        yield "planarity/edgeBound", index, request, bound
+        yield "drawing/observedLeftRight", index, request, len(simple) if planar else None
         for source in directed:
             distances = nx.single_source_dijkstra_path_length(directed, source)
             yield "distance/weighted", index, dict(request, source=source, target=source), [distances.get(v) for v in directed]
@@ -114,6 +119,14 @@ def normalize(operation, result, request):
         return {key: sorted(result[key]) for key in ("vertices", "edges")}
     if operation == "cliques/bronKerbosch":
         return sorted(sorted(clique) for clique in result)
+    if operation == "drawing/observedLeftRight":
+        if result is None:
+            return None
+        if not isinstance(result, list) or not all(isinstance(p, list) and len(p) == 2 for p in result):
+            raise ValueError("invalid drawing")
+        if len(set(map(tuple, result))) != len(result):
+            raise ValueError("coincident vertices")
+        return len(result)
     if operation == "planarity/embedding":
         if result.get("rotation") is not None:
             return True

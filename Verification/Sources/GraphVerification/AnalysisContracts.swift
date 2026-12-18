@@ -83,7 +83,7 @@ func checkAnalysis(_ g: Input, _ family: String, _ strategy: String, _ output: J
                 let witness = vertices.isEmpty ? [] : vertices.permutations().first { pairs($0) == other }
                 try require(witness == nil, "incorrect isomorphism decision", witness, JSON.null)
             }
-        case "planarity", "drawing": try checkPlanar(g, family, output)
+        case "planarity", "drawing": try checkPlanar(g, family, strategy, output)
         case "generation":
             let r = try output.decode(Generated.self)
             try require(r.count == g.count, "wrong generated vertex count", g.count, r.count)

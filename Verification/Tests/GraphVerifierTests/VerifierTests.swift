@@ -183,6 +183,23 @@ private func graph(_ count: Int, _ arcs: [(Int, Int, Int)], source: Int? = nil, 
     #expect(violation(id, cycle, json([3, 2, 4, 1, 0]))?.rule == "RCM violates parent or sibling degree order")
 }
 
+@Test func planarityDecisionsDistinguishDensityFromExactTests() {
+    let k33 = graph(6, (0 ..< 3).flatMap { a in (3 ..< 6).map { (a, $0, 1) } })
+    for name in ["leftRight", "eulerFormula"] {
+        #expect(violation("planarity/" + name, k33, json(false)) == nil)
+        #expect(violation("planarity/" + name, k33, json(true))?.rule == "incorrect planarity decision")
+    }
+    #expect(violation("planarity/edgeBound", k33, json(true)) == nil)
+    #expect(violation("planarity/edgeBound", k33, json(false))?.rule == "incorrect planar edge bound")
+    let k5 = graph(5, (0 ..< 5).flatMap { a in ((a + 1) ..< 5).map { (a, $0, 1) } })
+    #expect(violation("planarity/edgeBound", k5, json(true))?.rule == "incorrect planar edge bound")
+    let parallel = graph(5, Array(repeating: [(0, 1, 1), (1, 0, 1), (2, 2, 1)], count: 5).flatMap { $0 })
+    #expect(violation("planarity/edgeBound", parallel, json(true)) == nil)
+    #expect(violation("planarity/edgeBound", graph(0, []), json(true)) == nil)
+    #expect(violation("drawing/observedLeftRight", parallel, .null)?.rule == "incorrect drawing existence")
+    #expect(violation("drawing/observedLeftRight", k33, .null) == nil)
+}
+
 @Test func planarityChecksExistenceAndTheWitnessIndependently() {
     let k33 = graph(6, (0 ..< 3).flatMap { a in (3 ..< 6).map { (a, $0, 1) } })
     let edges = k33.edges.map { [$0.source, $0.target] }
