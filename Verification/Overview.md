@@ -28,6 +28,11 @@ Keep both the smallest witness and the growing family. No random seed is needed.
   and edge. Eager Dijkstra writes at most once per improvement plus the source, then reads
   at most once per edge and queued entry, including stale entries. Revisit these ceilings
   when changing strategies. Observed DFS can batch examinations and bounded DFS can reopen vertices.
+- **DAG propagation.** With the order already supplied, a caller-owned map needs one
+  order pass, one read per vertex and one read and write per edge. Returning a dictionary
+  adds a seed pass. Path counts and shortest distances visit the entire order but only
+  open outgoing rows for reachable vertices. Run `swift test --filter DAGOperationCount`
+  to check the counts on chains, stars, parallel edges, diamonds and disconnected graphs.
 
 The probes measure calls across the graph, sequence, property map and cost interfaces.
 They cannot detect expensive work inside an individual call, heap operations or storage copies.
