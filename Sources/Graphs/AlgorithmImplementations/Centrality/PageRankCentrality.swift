@@ -180,24 +180,28 @@
             )
         }
 
-        private func indexedLinks(vertices: [Graph.VertexDescriptor]) -> (offsets: [Int], destinations: [Int], probabilities: [Double]) {
+        private func indexedLinks(vertices: [Graph.VertexDescriptor]) -> (offsets: [Int], destinations: [Int], probabilities: [Double])? {
+            let cancellation = GraphCancellation(Graph.self)
             // Index links once. Each parallel link carries its own share of the source's rank.
             let index = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
             var offsets = [0]
             var destinations: [Int] = []
             var probabilities: [Double] = []
             for vertex in vertices {
+                guard !cancellation.hasRunOut else { return nil }
                 if let strength {
                     let start = probabilities.count
                     var largest = 0.0
                     for edge in graph.outgoingEdges(of: vertex) {
                         guard let neighbor = graph.destination(of: edge), let i = index[neighbor] else { continue }
+                        guard !cancellation.hasRunOut else { return nil }
                         let value = strength.strength(of: edge, in: graph)
                         guard value > 0 else { continue }
                         destinations.append(i)
                         probabilities.append(value)
                         largest = max(largest, value)
                     }
+                    guard !cancellation.hasRunOut else { return nil }
                     // Scale before summing, even when two finite strengths would overflow.
                     let row = start ..< probabilities.count
                     var sum = 0.0
@@ -223,23 +227,30 @@
             storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
             observation: AlgorithmObservation<Event>?
         ) -> PageRankConvergence {
+            let cancellation = GraphCancellation(Graph.self)
             var rank = distribution
             defer {
-                for (vertex, value) in zip(vertices, rank) { scores[vertex] = value }
+                for (vertex, value) in zip(vertices, rank) {
+                    guard !cancellation.hasRunOut else { break }
+                    scores[vertex] = value
+                }
             }
             guard vertices.count > 1 else { return .init(iterations: 0, converged: true) }
             guard maxIterations > 0 else { return .init(iterations: 0, converged: false) }
 
-            let (offsets, destinations, probabilities) = indexedLinks(vertices: vertices)
+            guard !cancellation.hasRunOut, let (offsets, destinations, probabilities) = indexedLinks(vertices: vertices) else {
+                return .init(iterations: 0, converged: false)
+            }
 
             var next = Array(repeating: 0.0, count: rank.count)
-            for iteration in 0 ..< maxIterations {
-                if graph.hasRunOut { break }
-                observation?.receive(.iterationStarted(iteration))
+            // Only swap in a complete iteration. Observers see the resulting scores.
+            func advance() -> Double? {
+                guard !cancellation.hasRunOut else { return nil }
                 var dangling = 0.0
                 for i in rank.indices where offsets[i] == offsets[i + 1] { dangling += rank[i] }
                 let restart = 1 - dampingFactor + dampingFactor * dangling
                 for i in rank.indices { next[i] = restart * distribution[i] }
+                guard !cancellation.hasRunOut else { return nil }
                 for i in rank.indices {
                     let links = offsets[i] ..< offsets[i + 1]
                     guard !links.isEmpty else { continue }
@@ -251,14 +262,23 @@
                         for link in links { next[destinations[link]] += mass * probabilities[link] }
                     }
                 }
+                guard !cancellation.hasRunOut else { return nil }
                 var change = 0.0
                 for i in rank.indices { change = max(change, abs(next[i] - rank[i])) }
                 swap(&rank, &next)
+                return change
+            }
+
+            for iteration in 0 ..< maxIterations {
+                guard !cancellation.hasRunOut else { return .init(iterations: iteration, converged: false) }
+                observation?.receive(.iterationStarted(iteration))
+                guard let change = advance() else { return .init(iterations: iteration, converged: false) }
                 let converged = change < tolerance
                 if let observation {
                     let snapshot = IterationSnapshot(iteration: iteration, values: Dictionary(uniqueKeysWithValues: zip(vertices, rank)))
+                    guard !cancellation.hasRunOut else { return .init(iterations: iteration + 1, converged: false) }
                     observation.receive(.iterationFinished(snapshot))
-                    if converged { observation.receive(.converged(snapshot)) }
+                    if converged && !cancellation.hasRunOut { observation.receive(.converged(snapshot)) }
                 }
                 if converged { return .init(iterations: iteration + 1, converged: true) }
             }
