@@ -5,6 +5,7 @@ struct CancellableSequenceTests {
     private final class Input: BipartiteGraph, VertexListGraph, IncidenceGraph {
         let stop: Int?
         var trace: [String] = []
+        var rightVertices = [2, 3]
 
         init(stop: Int? = nil) { self.stop = stop }
 
@@ -28,13 +29,19 @@ struct CancellableSequenceTests {
         var vertexCount: Int { 4 }
         func vertices() -> AnySequence<Int> { listing("vertices", [0, 1, 2, 3]) }
         func leftPartition() -> AnySequence<Int> { listing("left", [0, 1]) }
-        func rightPartition() -> AnySequence<Int> { listing("right", [2, 3]) }
-        func partition(of vertex: Int) -> BipartitePartition? { vertex < 2 ? .left : .right }
+        func rightPartition() -> AnySequence<Int> { listing("right", rightVertices) }
+        func partition(of vertex: Int) -> BipartitePartition? {
+            read("partition")
+            return vertex < 2 ? .left : .right
+        }
 
         // Two independent pairs with opposite edge orientations.
         func outgoingEdges(of vertex: Int) -> AnySequence<Int> { listing("row \(vertex)", outDegree(of: vertex) == 1 ? [vertex] : []) }
         func outDegree(of vertex: Int) -> Int { vertex == 0 || vertex == 3 ? 1 : 0 }
-        func source(of edge: Int) -> Int? { edge }
+        func source(of edge: Int) -> Int? {
+            read("source")
+            return edge
+        }
         func destination(of edge: Int) -> Int? {
             read("destination")
             return edge == 0 ? 2 : 1
@@ -54,6 +61,38 @@ struct CancellableSequenceTests {
             #expect(result == nil)
             #expect(input.trace.count == stop)
         }.value
+    }
+
+    @Test func restoringEdgesRejectsOverlappingPartitions() {
+        let input = Input()
+        input.rightVertices.append(0)
+        #expect(MatchingResult(matchingEdges: [], in: input) == nil)
+    }
+
+    @Test func restoringEdgesStopsAtEachRead() async throws {
+        let input = Input()
+        let edges = [0, 3]
+        let result = try #require(MatchingResult(matchingEdges: edges, in: input))
+        #expect(result.matchingEdges == edges)
+        #expect(result.partner(of: 1) == 3)
+        #expect(result.matchedLeftVertices == [0, 1])
+        #expect(result.matchedRightVertices == [2, 3])
+        #expect(input.trace.filter { $0 == "left" || $0 == "right" }.sorted() == ["left", "right"])
+        #expect(!input.trace.contains("partition"))
+
+        let expected = ["before"] + input.trace
+        for stop in 1 ... expected.count {
+            await Task {
+                let interrupted = Input(stop: stop)
+                let completed = try? interrupted.withTaskCancellation { graph in
+                    interrupted.read("before")
+                    #expect(MatchingResult(matchingEdges: edges, in: graph) == nil)
+                    return true
+                }
+                #expect(completed == nil)
+                #expect(interrupted.trace == Array(expected.prefix(stop)))
+            }.value
+        }
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
