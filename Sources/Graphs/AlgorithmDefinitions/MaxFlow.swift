@@ -163,6 +163,10 @@ extension IncidenceGraph {
     }
 
     /// Writes the total flow for each distinct descriptor, including zero on unused edges.
+    ///
+    /// Inside `withTaskCancellation`, the built-in strategies and default map adapter
+    /// return zero on interruption. Writes already delivered to the map remain visible.
+    /// Use the total and the map only after the cancellation scope succeeds.
     @inlinable
     public func maximumFlow<Flow>(
         from source: VertexDescriptor,
@@ -229,7 +233,12 @@ extension MaxFlowAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> Flow {
         let result = maximumFlow(from: source, to: sink, in: graph, observation: observation)
-        for edge in graph.edges() { flows[edge] = result.flow(through: edge) }
-        return result.flowValue
+        let cancellation = GraphCancellation(Graph.self)
+        guard !cancellation.hasRunOut else { return .zero }
+        for edge in graph.edges() {
+            guard !cancellation.hasRunOut else { return .zero }
+            flows[edge] = result.flow(through: edge)
+        }
+        return cancellation.hasRunOut ? .zero : result.flowValue
     }
 }

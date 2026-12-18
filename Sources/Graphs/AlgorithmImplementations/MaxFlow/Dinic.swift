@@ -20,9 +20,9 @@
 
         /// Details about an edge examination in the residual graph.
         public struct EdgeExamination {
-            /// The edge being examined.
+            /// The original edge, even when examining its backward residual arc.
             public let edge: Edge
-            /// The edge's residual capacity at examination time.
+            /// The capacity of the examined residual arc, which can be zero.
             public let residualCapacity: Flow
 
             /// Creates edge-examination details.
@@ -35,7 +35,7 @@
 
         /// Details about an augmenting path before flow is pushed through it.
         public struct PathAugmentation {
-            /// The edges in the augmenting path.
+            /// Original edge descriptors in source-to-sink order, including for backward arcs.
             public let edges: [Edge]
             /// The flow to push through the path.
             public let flow: Flow
@@ -80,7 +80,7 @@
 
         /// An event emitted synchronously while Dinic's algorithm advances.
         public enum Event {
-            /// A residual edge was examined.
+            /// A residual arc was examined while building the level graph.
             case edgeExamined(EdgeExamination)
             /// Flow augmentation along a path started.
             case pathAugmentationStarted(PathAugmentation)
@@ -92,7 +92,7 @@
             case blockingFlowSearchStarted
             /// A vertex was assigned to a level graph layer.
             case levelAssigned(LevelAssignment)
-            /// An edge became blocked.
+            /// The preceding flow update exhausted the traversed residual arc.
             case edgeBlocked(Edge)
         }
 
@@ -166,7 +166,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> MaxFlowResult<Vertex, Edge, Flow> {
             let (network, total) = solve(from: source, to: sink, in: graph, observation: observation)
-            return network.result(in: graph, total: total)
+            return network.result(total: total)
         }
 
         /// Writes the final edge flows without constructing a minimum cut.
@@ -179,8 +179,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> Flow {
             let (network, total) = solve(from: source, to: sink, in: graph, observation: observation)
-            network.writeFlows(to: &flows)
-            return total
+            return network.writeFlows(total: total, to: &flows)
         }
 
         @inlinable
@@ -191,17 +190,24 @@
             observation: AlgorithmObservation<Event>?
         ) -> (ResidualNetwork<Vertex, Edge, Flow>, Flow) {
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
+            let cancellation = network.cancellation
             var total = Flow.zero
-            while !graph.hasRunOut {
+            while !cancellation.hasRunOut {
                 observation?.receive(.levelGraphBuildStarted)
                 var levels = Array(repeating: -1, count: network.vertices.count)
                 var queue = [network.source]
                 levels[network.source] = 0
                 var head = 0
-                while head < queue.count {
+                while head < queue.count, !cancellation.hasRunOut {
                     let vertex = queue[head]
                     if vertex == network.sink { break }
-                    for arc in network.outgoing[vertex] where network.capacity[arc] > .zero {
+                    for arc in network.outgoing[vertex] {
+                        guard !cancellation.hasRunOut else { break }
+                        if let observation {
+                            observation.receive(.edgeExamined(.init(edge: network.originals[arc / 2], residualCapacity: network.capacity[arc])))
+                            guard !cancellation.hasRunOut else { break }
+                        }
+                        guard network.capacity[arc] > .zero else { continue }
                         let next = network.destination[arc]
                         guard levels[next] == -1 else { continue }
                         levels[next] = levels[vertex] + 1
@@ -210,7 +216,7 @@
                     }
                     head += 1
                 }
-                guard levels[network.sink] >= 0 else { break }
+                guard !cancellation.hasRunOut, levels[network.sink] >= 0 else { break }
                 observation?.receive(.blockingFlowSearchStarted)
                 if network.source == network.sink { break }
                 var current = Array(repeating: 0, count: levels.count)
@@ -219,6 +225,7 @@
                     var path: [Int] = []
                     var vertex = network.source
                     while vertex != network.sink {
+                        guard !cancellation.hasRunOut else { return .zero }
                         if current[vertex] < network.outgoing[vertex].count {
                             let arc = network.outgoing[vertex][current[vertex]]
                             let next = network.destination[arc]
@@ -237,13 +244,21 @@
                         }
                     }
                     guard let pushed = path.lazy.map({ network.capacity[$0] }).min() else { return .zero }
+                    observation?.receive(.pathAugmentationStarted(.init(edges: path.map { network.originals[$0 / 2] }, flow: pushed)))
                     for arc in path.reversed() {
+                        guard !cancellation.hasRunOut else { return .zero }
                         network.push(pushed, through: arc)
-                        observation?.receive(.flowUpdated(.init(edge: network.originals[arc / 2], flow: pushed)))
+                        if let observation {
+                            let edge = network.originals[arc / 2]
+                            observation.receive(.flowUpdated(.init(edge: edge, flow: pushed)))
+                            if !cancellation.hasRunOut && network.capacity[arc] == .zero {
+                                observation.receive(.edgeBlocked(edge))
+                            }
+                        }
                     }
                     return pushed
                 }
-                while !graph.hasRunOut {
+                while !cancellation.hasRunOut {
                     let flow = pushPath()
                     if flow == .zero { break }
                     total += flow

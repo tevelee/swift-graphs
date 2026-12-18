@@ -52,7 +52,7 @@
         public struct FlowUpdate {
             /// The updated edge.
             public let edge: Edge
-            /// The edge's new flow.
+            /// The new total flow for this descriptor across all its occurrences.
             public let flow: Flow
 
             /// Creates flow-update details.
@@ -171,7 +171,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> MaxFlowResult<Vertex, Edge, Flow> {
             let (network, total) = solve(from: source, to: sink, in: graph, observation: observation)
-            return network.result(in: graph, total: total)
+            return network.result(total: total)
         }
 
         /// Writes the final edge flows without constructing a minimum cut.
@@ -184,8 +184,7 @@
             observation: AlgorithmObservation<Event>? = nil
         ) -> Flow {
             let (network, total) = solve(from: source, to: sink, in: graph, observation: observation)
-            network.writeFlows(to: &flows)
-            return total
+            return network.writeFlows(total: total, to: &flows)
         }
 
         @inlinable
@@ -197,16 +196,19 @@
         ) -> (ResidualNetwork<Vertex, Edge, Flow>, Flow) {
             var network = ResidualNetwork(graph: graph, source: source, sink: sink, capacityCost: capacityCost)
             let total = network.maximumFlow(
-                while: { !graph.hasRunOut },
                 searchStarted: { observation?.receive(.pathSearchStarted(.init(source: source, sink: sink))) },
                 discovered: { edge, residual, vertex, level in
-                    observation?.receive(.edgeExamined(.init(edge: edge, residualCapacity: residual)))
-                    observation?.receive(.levelAssigned(.init(vertex: vertex, level: level)))
+                    guard let observation else { return }
+                    observation.receive(.edgeExamined(.init(edge: edge, residualCapacity: residual)))
+                    guard !graph.hasRunOut else { return }
+                    observation.receive(.levelAssigned(.init(vertex: vertex, level: level)))
                 },
                 pathFound: observation.map { observer in
                     { edges, flow in observer.receive(.pathAugmentationStarted(.init(edges: edges, flow: flow))) }
                 },
-                updated: { edge, flow in observation?.receive(.flowUpdated(.init(edge: edge, flow: flow))) }
+                updated: observation.map { observer in
+                    { edge, flow in observer.receive(.flowUpdated(.init(edge: edge, flow: flow))) }
+                }
             )
             return (network, total)
         }
