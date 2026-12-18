@@ -52,3 +52,17 @@ import Testing
     #expect(map[1] == 1 && map[0] == nil)
     #expect(reads == [0, 1, 0])
 }
+
+@Test func cancelledMissDoesNotDisplaceAWarmEntry() async {
+    let reads = await Task {
+        var reads: [Int] = []
+        let map = ComputedPropertyMap { (key: Int) in
+            reads.append(key)
+            if key == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+            return key
+        }.memoized(capacity: 1)
+        for key in [1, 2, 1, 2] { _ = map[key] }
+        return reads
+    }.value
+    #expect(reads == [1, 2, 2])
+}
