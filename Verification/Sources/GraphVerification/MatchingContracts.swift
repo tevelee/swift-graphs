@@ -2,6 +2,30 @@ import VerificationEngine
 import VerificationModel
 
 func checkMatching(_ g: Input, _ strategy: String, _ r: Pairs) throws {
+    try checkPairs(g, strategy, r)
+    try require(r.vertices == Array(g.vertices), "wrong matching vertices", Array(g.vertices), r.vertices)
+    try require(r.members == r.edges, "wrong matching edge list", r.edges, r.members)
+
+    var outgoing = [[MatchingStep]](repeating: [], count: g.count)
+    var incoming = outgoing
+    var lookup = [[MatchingStep?]](repeating: Array(repeating: nil, count: g.count), count: g.count)
+    for (position, id) in r.edges.enumerated() {
+        let arc = g.edges[id]
+        for (u, v) in [(arc.source, arc.target), (arc.target, arc.source)] {
+            let step = MatchingStep(edge: id, position: position, source: u, destination: v)
+            outgoing[u].append(step)
+            incoming[v].append(step)
+            lookup[u][v] = step
+        }
+    }
+    try require(r.outgoing == outgoing, "wrong outgoing matching incidences", outgoing, r.outgoing)
+    try require(r.incoming == incoming, "wrong incoming matching incidences", incoming, r.incoming)
+    try require(r.lookup == lookup, "wrong matching edge lookup", lookup, r.lookup)
+    let none: [Int] = []
+    try require(r.acceptedAlternatives.isEmpty, "accepted unselected parallel edge", none, r.acceptedAlternatives)
+}
+
+func checkPairs(_ g: Input, _ strategy: String, _ r: Pairs) throws {
     try require(r.partners.count == g.count, "missing partner entries", g.count, r.partners.count)
     var matched = Set<Int>()
     for id in r.edges {

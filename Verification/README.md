@@ -129,6 +129,8 @@ Run `Verification/verify --only matching --examples 1500 --seed 731 --candidates
 
 Hungarian assignments maximize the number of pairs first. Among those assignments the verifier compares the minimum or maximum total cost, using the original edge IDs to distinguish parallel edges. Signed weights from −65,535 through 65,535 keep these sums exact. Different pairings with the same optimal size and cost are valid.
 
+The verifier also traverses the matching as a graph. It checks that isolates remain visible, both orientations retain the selected input edge, and looking up the pair returns the correct incidence. For every parallel alternative it builds a second matching with that edge in the same position. The original matching must reject both orientations of the substitute.
+
 ## Writing graph suites
 
 For shared shortest-path cases, use `"regressions": "shortest-paths"` as in [the shortest-path suite](Suites/shortest-paths.json). The loader expands [the same fixed queries](../Tests/GraphChecks/Sources/GraphChecks/PathExample.swift) for each selected path algorithm. They support case filtering, replay and reduction like inline cases. Keep inputs specific to worker failures in `Corpus/`.

@@ -15,7 +15,7 @@ private func matchingGraph(_ count: Int, _ edges: [(Int, Int, Int)]) -> Input {
     )
 }
 
-@Test func generalMatchingChecksOddCyclesLoopsAndAugmentations() {
+@Test func generalMatchingChecksOddCyclesLoopsAndAugmentations() throws {
     // Triangle with a leaf. A loop cannot pair vertex 3 with itself.
     let g = matchingGraph(4, [(0, 1, 0), (1, 2, 0), (2, 0, 0), (3, 0, 0), (3, 3, 0)])
     let id = "matching/blossom"
@@ -24,10 +24,10 @@ private func matchingGraph(_ count: Int, _ edges: [(Int, Int, Int)]) -> Input {
     let maximal = Pairs(size: 1, partners: [1, 0, nil, nil], edges: [0])
     #expect(violation(id, g, json(maximal))?.rule == "nonmaximum matching")
     let maximum = Pairs(size: 2, partners: [3, 2, 1, 0], edges: [3, 1])
-    #expect(violation(id, g, json(maximum)) == nil)
+    try checkPairs(g, "blossom", maximum)
 }
 
-@Test func assignmentChecksCardinalityBeforeCostAndRetainsParallelEdgeIDs() {
+@Test func assignmentChecksCardinalityBeforeCostAndRetainsParallelEdgeIDs() throws {
     let g = matchingGraph(4, [(0, 1, -5), (0, 1, 6), (0, 3, 10), (2, 1, 0), (2, 3, 3)])
     let cheapest = Pairs(size: 2, partners: [1, 0, 3, 2], edges: [0, 4])
     let parallel = Pairs(size: 2, partners: [1, 0, 3, 2], edges: [1, 4])
@@ -38,9 +38,9 @@ private func matchingGraph(_ count: Int, _ edges: [(Int, Int, Int)]) -> Input {
     #expect(violation(minimize, g, json(smaller))?.rule == "nonmaximum matching")
     #expect(violation(minimize, g, json(parallel))?.rule == "nonoptimal assignment cost")
     #expect(violation(maximize, g, json(parallel))?.rule == "nonoptimal assignment cost")
-    #expect(violation(minimize, g, json(cheapest)) == nil)
-    #expect(violation(maximize, g, json(highest)) == nil)
-    #expect(violation("matching/hopcroftKarp", g, json(parallel)) == nil)
+    try checkPairs(g, "hungarianMinimizing", cheapest)
+    try checkPairs(g, "hungarianMaximizing", highest)
+    try checkPairs(g, "hopcroftKarp", parallel)
 }
 
 @Test func assignmentWeightsStayExactlyRepresentable() throws {
