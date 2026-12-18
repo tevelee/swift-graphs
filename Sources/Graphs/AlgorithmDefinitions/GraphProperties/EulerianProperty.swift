@@ -1,12 +1,22 @@
 @usableFromInline
 typealias EulerianEndpoints<Vertex> = (start: Vertex, end: Vertex, incidentVertexCount: Int, edgeCount: Int)
 
-extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    /// Finds admissible endpoints from directed degree balance or undirected degree parity.
-    /// Isolated vertices only supply the start of a zero-edge trail.
-    @inlinable
-    func eulerianEndpoints(closed: Bool) -> EulerianEndpoints<VertexDescriptor>? {
-        let undirected = isUndirected
+/// Retain the original outgoing rows only when degree queries could consume them.
+/// Isolated vertices only supply the start of a zero-edge trail.
+struct EulerianPass<Base: BidirectionalGraph & VertexListGraph>: IncidenceGraph where Base.VertexDescriptor: Hashable {
+    typealias VertexDescriptor = Base.VertexDescriptor
+    typealias EdgeDescriptor = Base.EdgeDescriptor
+    let base: Base
+    private(set) var listing: [VertexDescriptor] = []
+    private let cancellation = GraphCancellation(Base.self)
+    let endpoints: EulerianEndpoints<VertexDescriptor>
+    private var rows: [VertexDescriptor: [EdgeDescriptor]] = [:]
+
+    init?(_ graph: Base, closed: Bool, retainingRows: Bool = true, recordingVertices: Bool = false) {
+        guard !cancellation.hasRunOut else { return nil }
+        base = graph
+        let undirected = graph.isUndirected
+        let retain = retainingRows && !(Base.self is any StoredIncidences.Type)
         var first: VertexDescriptor?
         var firstIncident: VertexDescriptor?
         var start: VertexDescriptor?
@@ -14,10 +24,19 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
         var incidentVertices = 0
         var outgoingIncidences = 0
 
-        for vertex in vertices() {
+        for vertex in cancellation.elements(graph.vertices()) {
+            if recordingVertices { listing.append(vertex) }
             if first == nil { first = vertex }
-            let outgoing = outDegree(of: vertex)
-            let incoming = undirected ? outgoing : inDegree(of: vertex)
+            let outgoing: Int
+            if retain {
+                let row = cancellation.collected(graph.outgoingEdges(of: vertex))
+                if !row.isEmpty { rows[vertex] = row }
+                outgoing = row.count
+            } else {
+                outgoing = graph.outDegree(of: vertex)
+            }
+            guard !cancellation.hasRunOut else { return nil }
+            let incoming = undirected ? outgoing : graph.inDegree(of: vertex)
             guard outgoing > 0 || incoming > 0 else { continue }
             if firstIncident == nil { firstIncident = vertex }
             incidentVertices += 1
@@ -37,8 +56,8 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
             }
         }
 
-        guard (start == nil) == (end == nil), let origin = start ?? firstIncident ?? first else { return nil }
-        return (
+        guard !cancellation.hasRunOut, (start == nil) == (end == nil), let origin = start ?? firstIncident ?? first else { return nil }
+        endpoints = (
             start: origin,
             end: end ?? origin,
             incidentVertexCount: incidentVertices,
@@ -46,42 +65,54 @@ extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hash
         )
     }
 
+    func outgoingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor> {
+        cancellation.elements(rows[vertex] ?? [])
+    }
+    func outDegree(of vertex: VertexDescriptor) -> Int { rows[vertex]?.count ?? 0 }
+    func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
+    func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { cancellation.hasRunOut ? nil : base.destination(of: edge) }
+}
+
+extension EulerianPass: TaskCancellableGraph where Base: TaskCancellableGraph {
+    static var checksTaskCancellation: Bool { GraphCancellation(Base.self).enabled }
+}
+
+extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
+    @usableFromInline
+    func hasEulerianTrail(closed: Bool) -> Bool {
+        guard let pass = EulerianPass(self, closed: closed) else { return false }
+        let endpoints = pass.endpoints
+        if Self.self is any StoredIncidences.Type {
+            return reachesIncidentVertices(from: endpoints.start, count: endpoints.incidentVertexCount)
+        }
+        let connected = pass.reachesIncidentVertices(from: endpoints.start, count: endpoints.incidentVertexCount)
+        return connected && !hasRunOut
+    }
+
     /// Whether a trail can use every edge exactly once. Isolated vertices may be skipped.
     @inlinable
     public func hasEulerianPath() -> Bool {
-        guard let endpoints = eulerianEndpoints(closed: false) else { return false }
-        return reachesIncidentVertices(from: endpoints.start, count: endpoints.incidentVertexCount)
+        hasEulerianTrail(closed: false)
     }
 
     /// Whether a closed trail can use every edge exactly once. A nonempty edgeless graph has a trivial cycle.
     @inlinable
     public func hasEulerianCycle() -> Bool {
-        guard let endpoints = eulerianEndpoints(closed: true) else { return false }
-        return reachesIncidentVertices(from: endpoints.start, count: endpoints.incidentVertexCount)
+        hasEulerianTrail(closed: true)
     }
 
     /// Checks trail eligibility with the supplied connectivity algorithm, rooted at the admissible start.
+    /// Custom strategies run on the original graph and must support repeatable reads.
     @inlinable
     public func hasEulerianPath(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool {
-        guard let endpoints = eulerianEndpoints(closed: false) else { return false }
-        return connectivityAlgorithm.areIncidentVerticesConnected(
-            in: self,
-            from: endpoints.start,
-            count: endpoints.incidentVertexCount,
-            observation: nil
-        )
+        hasEulerianTrail(closed: false, using: connectivityAlgorithm)
     }
 
     /// Checks closed-trail eligibility among the vertices incident to an edge.
+    /// Custom strategies run on the original graph and must support repeatable reads.
     @inlinable
     public func hasEulerianCycle(using connectivityAlgorithm: some ConnectedPropertyAlgorithm<Self>) -> Bool {
-        guard let endpoints = eulerianEndpoints(closed: true) else { return false }
-        return connectivityAlgorithm.areIncidentVerticesConnected(
-            in: self,
-            from: endpoints.start,
-            count: endpoints.incidentVertexCount,
-            observation: nil
-        )
+        hasEulerianTrail(closed: true, using: connectivityAlgorithm)
     }
 }
 

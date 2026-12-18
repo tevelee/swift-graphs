@@ -1,0 +1,155 @@
+import Graphs
+import Testing
+
+struct SinglePassEulerianTests {
+    final class Input: BidirectionalGraph, VertexListGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        let arcs: [(Int, Int)]
+        var listings = 0
+        var listed: [Int] = []
+        var outgoing: [Int] = []
+        var incoming: [Int] = []
+        var onRead: ((Int) -> Void)?
+
+        init(_ arcs: [(Int, Int)]) { self.arcs = arcs }
+        func vertices() -> some Collection<Int> {
+            listings += 1
+            return (listings == 1 ? [3, 1, 0, 2] : []).lazy.map { vertex in
+                self.listed.append(vertex)
+                return vertex
+            }
+        }
+        func outgoingEdges(of vertex: Int) -> [Int] {
+            defer { outgoing.append(vertex) }
+            return outgoing.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].0 == vertex }
+        }
+        func incomingEdges(of vertex: Int) -> [Int] {
+            defer { incoming.append(vertex) }
+            return incoming.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].1 == vertex }
+        }
+        func source(of edge: Int) -> Int? { arcs[edge].0 }
+        func destination(of edge: Int) -> Int? {
+            onRead?(edge)
+            return arcs[edge].1
+        }
+    }
+
+    static var trail: Input { Input([(0, 1), (0, 1), (1, 0), (1, 2), (2, 2)]) }
+    static var circuit: Input { Input([(0, 1), (1, 2), (2, 0), (2, 2)]) }
+
+    @Test func aDegreeMismatchSkipsTheRestOfTheListing() {
+        let input = Input([(3, 0), (3, 2)])
+        #expect(!input.hasEulerianPath())
+        #expect(input.listed == [3])
+        #expect(input.outgoing == [3])
+    }
+
+    @Test func eligibilityAndTraversalShareIncidences() {
+        #expect(Self.trail.hasEulerianPath())
+        #expect(!Self.trail.hasEulerianCycle())
+        #expect(Self.circuit.hasEulerianCycle())
+        #expect(Self.trail.hasEulerianPath(using: .bfs()))
+        #expect(Self.circuit.hasEulerianCycle(using: .dfs()))
+        #expect(!Input([(0, 0), (1, 1)]).hasEulerianCycle())
+        #expect(Self.circuit.undirected().hasEulerianCycle())
+        #expect(Self.circuit.undirected().hasEulerianCycle(using: .dfs()))
+        #expect(Self.trail.undirected().hasEulerianPath(using: .bfs()))
+    }
+
+    @Test func connectivityObserversSeeOriginalDescriptors() {
+        var discovered: [Int] = []
+        var examined: [Int] = []
+        let strategy = TraversalBasedConnectedPropertyAlgorithm<Input, BFSSearch<Input>>.bfs().observing { event in
+            if case .vertexDiscovered(let vertex) = event { discovered.append(vertex) }
+            if case .edgeExamined(let edge) = event { examined.append(edge) }
+        }
+        let graph = Self.trail
+        #expect(graph.hasEulerianPath(using: strategy))
+        #expect(discovered == [0, 1, 2])
+        #expect(examined == [0, 1, 2, 3, 4])
+        #expect(graph.listings == 1)
+        #expect(graph.outgoing == [3, 1, 0, 2])
+    }
+
+    @Test func depthFirstObserversKeepOriginalVerticesAndClassifyParallelEdges() {
+        var discoveries: [Int] = []
+        var tree: [Int] = []
+        var back: [Int] = []
+        var forward: [Int] = []
+        let strategy = TraversalBasedConnectedPropertyAlgorithm<Input, DFSOrderedSearch<Input>>.dfs().observing { event in
+            switch event {
+                case .vertexDiscovered(let vertex): discoveries.append(vertex)
+                case .treeEdgeTraversed(let edge): tree.append(edge)
+                case .backEdgeTraversed(let edge): back.append(edge)
+                case .forwardEdgeTraversed(let edge): forward.append(edge)
+                default: break
+            }
+        }
+        #expect(Self.trail.hasEulerianPath(using: strategy))
+        #expect(discoveries == [0, 1, 2])
+        #expect(tree == [0, 3])
+        #expect(back == [2, 4])
+        #expect(forward == [1])
+    }
+
+    @Test(arguments: ["default", "bfs", "dfs"])
+    func aCancelledConnectivityCheckStopsReadingTheBufferedRow(strategy: String) async {
+        await Task {
+            let input = Self.trail
+            var reads: [Int] = []
+            input.onRead = { edge in
+                reads.append(edge)
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+            let result = try? input.withTaskCancellation { graph in
+                let connected: Bool
+                switch strategy {
+                    case "bfs": connected = graph.hasEulerianPath(using: .bfs())
+                    case "dfs": connected = graph.hasEulerianPath(using: .dfs())
+                    default: connected = graph.hasEulerianPath()
+                }
+                #expect(!connected)
+                return connected
+            }
+            #expect(result == nil)
+            #expect(reads == [0])
+        }.value
+    }
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ADVANCED
+        @Test func preservesTheListingAndParallelEdges() throws {
+            let input = Self.trail
+            var examined: [Int] = []
+            var added: [Int] = []
+            let answer = input.eulerianPath(
+                using: .hierholzer().observing { event in
+                    if case .vertexExamined(let vertex) = event { examined.append(vertex) }
+                    if case .edgeAddedToPath(let edge) = event { added.append(edge) }
+                }
+            )
+            let path = try #require(answer)
+            #expect(path.vertices == [0, 1, 0, 1, 2, 2])
+            #expect(path.edges == [0, 2, 1, 3, 4])
+            #expect(added == path.edges)
+            #expect(Array(examined.prefix(4)) == [3, 1, 0, 2])
+            #expect(input.listings == 1)
+            #expect(input.outgoing == [3, 1, 0, 2])
+        }
+
+        @Test func followsEitherOrientationOfOriginalEdges() throws {
+            let input = Self.circuit
+            let graph = input.undirected()
+            let answer = try #require(graph.eulerianCycle())
+            #expect(answer.vertices.first == 1 && answer.vertices.last == 1)
+            #expect(answer.edges.map(\.base).sorted() == [0, 1, 2, 3])
+            for (i, edge) in answer.edges.enumerated() {
+                #expect(graph.source(of: edge) == answer.vertices[i])
+                #expect(graph.destination(of: edge) == answer.vertices[i + 1])
+            }
+            #expect(input.listings == 1)
+            #expect(input.outgoing == [3, 1, 0, 2])
+            #expect(input.incoming == [3, 1, 0, 2])
+        }
+    #endif
+}
