@@ -3,15 +3,17 @@ typealias EulerianEndpoints<Vertex> = (start: Vertex, end: Vertex, incidentVerte
 
 /// Retain the original outgoing rows only when degree queries could consume them.
 /// Isolated vertices only supply the start of a zero-edge trail.
+@usableFromInline
 struct EulerianPass<Base: BidirectionalGraph & VertexListGraph>: IncidenceGraph where Base.VertexDescriptor: Hashable {
-    typealias VertexDescriptor = Base.VertexDescriptor
-    typealias EdgeDescriptor = Base.EdgeDescriptor
-    let base: Base
-    private(set) var listing: [VertexDescriptor] = []
-    private let cancellation = GraphCancellation(Base.self)
-    let endpoints: EulerianEndpoints<VertexDescriptor>
-    private var rows: [VertexDescriptor: [EdgeDescriptor]] = [:]
+    @usableFromInline typealias VertexDescriptor = Base.VertexDescriptor
+    @usableFromInline typealias EdgeDescriptor = Base.EdgeDescriptor
+    @usableFromInline let base: Base
+    @usableFromInline var listing: [VertexDescriptor] = []
+    @usableFromInline let cancellation = GraphCancellation(Base.self)
+    @usableFromInline let endpoints: EulerianEndpoints<VertexDescriptor>
+    @usableFromInline var rows: [VertexDescriptor: [EdgeDescriptor]] = [:]
 
+    @inlinable
     init?(_ graph: Base, closed: Bool, retainingRows: Bool = true, recordingVertices: Bool = false) {
         guard !cancellation.hasRunOut else { return nil }
         base = graph
@@ -65,20 +67,20 @@ struct EulerianPass<Base: BidirectionalGraph & VertexListGraph>: IncidenceGraph 
         )
     }
 
-    func outgoingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor> {
+    @usableFromInline func outgoingEdges(of vertex: VertexDescriptor) -> some Sequence<EdgeDescriptor> {
         cancellation.elements(rows[vertex] ?? [])
     }
-    func outDegree(of vertex: VertexDescriptor) -> Int { rows[vertex]?.count ?? 0 }
-    func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
-    func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { cancellation.hasRunOut ? nil : base.destination(of: edge) }
+    @usableFromInline func outDegree(of vertex: VertexDescriptor) -> Int { rows[vertex]?.count ?? 0 }
+    @usableFromInline func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
+    @usableFromInline func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { cancellation.hasRunOut ? nil : base.destination(of: edge) }
 }
 
 extension EulerianPass: TaskCancellableGraph where Base: TaskCancellableGraph {
-    static var checksTaskCancellation: Bool { GraphCancellation(Base.self).enabled }
+    @usableFromInline static var checksTaskCancellation: Bool { GraphCancellation(Base.self).enabled }
 }
 
 extension BidirectionalGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
-    @usableFromInline
+    @inlinable
     func hasEulerianTrail(closed: Bool) -> Bool {
         guard let pass = EulerianPass(self, closed: closed) else { return false }
         let endpoints = pass.endpoints

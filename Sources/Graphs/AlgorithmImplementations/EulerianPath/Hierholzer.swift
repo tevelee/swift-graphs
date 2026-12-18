@@ -99,7 +99,7 @@
             trail(in: graph, closed: true, observation: observation)
         }
 
-        @usableFromInline
+        @inlinable
         func trail(
             in graph: Graph,
             closed: Bool,
@@ -112,7 +112,8 @@
             return follow(pass, rows: pass, observation: observation)
         }
 
-        private func follow<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>>(
+        @inlinable
+        func follow<Rows: IncidenceGraph<Graph.VertexDescriptor, Graph.EdgeDescriptor>>(
             _ pass: EulerianPass<Graph>,
             rows: Rows,
             observation: AlgorithmObservation<Event>?
