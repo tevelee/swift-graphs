@@ -30,6 +30,21 @@ func registerColoringBenchmarks() {
         }
     }
 
+    // Each class accepts one vertex. A single arc per pair suffices for a conflict.
+    Benchmark("Coloring/WelshPowell/clique-180") { benchmark in
+        var graph = BenchGraph()
+        let vertices = (0 ..< 180).map { _ in graph.addVertex() }
+        for i in vertices.indices {
+            for j in (i + 1) ..< vertices.count {
+                graph.addEdge(from: vertices[i], to: vertices[j])
+            }
+        }
+        benchmark.startMeasurement()
+        for _ in benchmark.scaledIterations {
+            blackHole(graph.colorGraph(using: .welshPowell()))
+        }
+    }
+
     Benchmark("Coloring/SmallestLast/undirected-2k-d12") { benchmark in
         let (graph, _) = makeUndirectedSparseGraph(n: 2_000, avgDegree: 12)
         benchmark.startMeasurement()
