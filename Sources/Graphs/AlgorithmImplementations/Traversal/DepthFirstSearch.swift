@@ -497,8 +497,14 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         var order: [VertexDescriptor] = []
         order.reserveCapacity(roots.underestimatedCount)
         var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: observation)
-        for root in roots where forest.startTree(at: root) {
-            while let step = forest.advance(onBackEdge: onBackEdge, allowing: { _, _, _ in true }) {
+        let cancellation = GraphCancellation(Self.self)
+        for root in roots {
+            guard !cancellation.hasRunOut else { break }
+            guard forest.startTree(at: root) else { continue }
+            // An edge observer can cancel while DFS buffers a row, before the next step.
+            while !cancellation.hasRunOut,
+                let step = forest.advance(onBackEdge: onBackEdge, until: { _ in cancellation.hasRunOut }, allowing: { _, _, _ in true })
+            {
                 if case .finished(let vertex) = step { order.append(vertex) }
             }
         }

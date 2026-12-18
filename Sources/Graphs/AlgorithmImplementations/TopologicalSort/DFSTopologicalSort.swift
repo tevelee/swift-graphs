@@ -24,16 +24,10 @@
 
         public enum EventCases {
             public static var vertexDiscovered: AlgorithmEventCase<Event, Vertex> {
-                .init {
-                    guard case .vertexDiscovered(let value) = $0 else { return nil }
-                    return value
-                }
+                .vertexDiscovered
             }
             public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-                .init {
-                    guard case .edgeExamined(let value) = $0 else { return nil }
-                    return value
-                }
+                .edgeExamined
             }
             public static var treeEdgeTraversed: AlgorithmEventCase<Event, Edge> {
                 .init {

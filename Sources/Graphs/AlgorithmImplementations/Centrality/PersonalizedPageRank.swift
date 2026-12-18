@@ -40,7 +40,14 @@
             observation: AlgorithmObservation<Event>?
         ) throws -> PageRankConvergence {
             let vertices = Array(graph.vertices())
-            var distribution = vertices.map { weights[$0] }
+            let cancellation = GraphCancellation(Graph.self)
+            var distribution: [Double] = []
+            distribution.reserveCapacity(vertices.count)
+            for vertex in vertices {
+                guard !cancellation.hasRunOut else { throw CancellationError() }
+                distribution.append(weights[vertex])
+            }
+            guard !cancellation.hasRunOut else { throw CancellationError() }
             if !distribution.isEmpty {
                 guard distribution.allSatisfy({ $0.isFinite && $0 >= 0 }), let largest = distribution.max(), largest > 0 else {
                     throw PageRankError.invalidPersonalization

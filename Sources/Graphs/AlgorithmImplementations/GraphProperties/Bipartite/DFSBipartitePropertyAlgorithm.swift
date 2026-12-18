@@ -40,16 +40,10 @@ public struct DFSBipartitePropertyAlgorithm<Graph: IncidenceGraph & VertexListGr
             }
         }
         public static var vertexExamined: AlgorithmEventCase<Event, Vertex> {
-            .init {
-                guard case .vertexExamined(let value) = $0 else { return nil }
-                return value
-            }
+            .vertexExamined
         }
         public static var edgeExamined: AlgorithmEventCase<Event, Edge> {
-            .init {
-                guard case .edgeExamined(let value) = $0 else { return nil }
-                return value
-            }
+            .edgeExamined
         }
         public static var colorConflictDetected: AlgorithmEventCase<Event, ColorConflict> {
             .init {

@@ -19,7 +19,7 @@
             capacityCost: CostDefinition<G, Flow>
         ) where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             var vertices = Array(graph.vertices())
-            var indices = Dictionary(uniqueKeysWithValues: vertices.enumerated().map { ($1, $0) })
+            var indices = VertexOrdering(orderedVertices: vertices).vertexPositions
             // Keep isolated terminals addressable even when supplied by a caller.
             for terminal in [source, sink] where indices[terminal] == nil {
                 indices[terminal] = vertices.count

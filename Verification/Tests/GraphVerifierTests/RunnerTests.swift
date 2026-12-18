@@ -15,7 +15,7 @@ private func emptyGraph(_ count: Int) -> Input {
     defer { try? FileManager.default.removeItem(at: dir) }
     let script = dir.appendingPathComponent("worker")
     try """
-    #!/bin/sh
+    [ "$1" = "--stream" ] || exit 1
     while IFS= read -r line; do
       case "$line" in
         *'"count":3'*) exec /bin/sleep 10 ;;
@@ -25,13 +25,14 @@ private func emptyGraph(_ count: Int) -> Input {
       esac
     done
     """.write(to: script, atomically: true, encoding: .utf8)
-    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
-    let probe = Probe(binary: script, timeout: .milliseconds(500))
+    // Probe passes the operation as argv[1]. Let sh read the fixture as data so Linux
+    // never has to exec a freshly written file while other tests are spawning workers.
+    let probe = Probe(binary: URL(fileURLWithPath: "/bin/sh"), timeout: .milliseconds(500))
     for (count, symptom) in [(3, "timed out"), (4, "closed"), (5, "invalid JSON")] {
-        let failure = try #require(try probe.evaluate("properties/cyclic", json(emptyGraph(count))).issue)
+        let failure = try #require(try probe.evaluate(script.path, json(emptyGraph(count))).issue)
         #expect(failure.process && failure.actual.text.contains(symptom))
         if count == 4 { #expect(failure.witness["probe stderr (last 4 KiB)"]?.text.contains("intentional probe exit") == true) }
-        let recovered = try probe.evaluate("properties/cyclic", json(emptyGraph(2)))
+        let recovered = try probe.evaluate(script.path, json(emptyGraph(2)))
         #expect(recovered.issue == nil && recovered.output == .bool(false))
     }
 }

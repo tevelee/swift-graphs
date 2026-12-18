@@ -35,10 +35,12 @@ private let corpus = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         }
     }
     let historicalStrategies: Set<String> = [
+        "matching/blossom", "matching/hopcroftKarp", "matching/hungarianMinimizing", "matching/hungarianMaximizing",
         "path/hierarchy", "path/bidirectional", "color/dsatur", "color/welshPowell",
         "ordering/smallestLast", "properties/bipartite", "communities/louvain",
         "path/savedBellmanFord", "path/savedSPFA",
         "components/dfsDirected", "properties/bipartiteBFSDirected", "properties/bipartiteDFSDirected",
+        "forest/prim", "forest/kruskal", "forest/boruvka",
     ]
     #expect(historicalStrategies.isSubset(of: rejected))
 }
@@ -140,7 +142,7 @@ private func graph(_ count: Int, _ arcs: [(Int, Int, Int)], source: Int? = nil, 
     #expect(violation("flow/minCost", g, json(costlyFlow))?.rule == "nonoptimal flow cost")
     #expect(violation("flow/minCost", g, json(Flow(value: 1, flows: [0, 0, 0, 1], cost: 2, feasible: true))) == nil)
     #expect(violation("forest/prim", g, json(Forest(vertices: [0, 1, 2], edges: [1, 2], weight: 6)))?.rule == "nonminimum forest")
-    #expect(violation("cut/stoerWagner", g, json(Cut(left: [2], right: [0, 1], edges: [2, 3], weight: 3))) == nil)
+    #expect(violation("cut/stoerWagner", g, json(Cut(left: [2], right: [0, 1], edges: [2, 3], members: [4, 5, 6, 7], weight: 3))) == nil)
 }
 
 @Test func reverseCuthillMcKeeRanksSiblingsByDistinctNeighbors() {
@@ -198,4 +200,19 @@ private func graph(_ count: Int, _ arcs: [(Int, Int, Int)], source: Int? = nil, 
     }
     #expect(interrupted.input == input)
     #expect(interrupted.status.contains("incomplete"))
+}
+
+@Test func forestIncidencesFollowTheChosenOptimumInAnyRowOrder() {
+    // All three spanning trees are optimal. Select the last two links.
+    let g = graph(3, [(2, 0, 1), (1, 0, 1), (1, 2, 1)])
+    var result = Forest(vertices: [2, 0, 1], edges: [2, 1], weight: 2)
+    result.members = [4, 5, 2, 3]
+    result.sources = [nil, nil, 1, 0, 1, 2]
+    result.destinations = [nil, nil, 0, 1, 2, 1]
+    result.outgoing = [[3], [4, 2], [5]]
+    result.incoming = [[2], [5, 3], [4]]
+    result.lookup = [[nil, 3, nil], [2, nil, 4], [nil, 5, nil]]
+    for id in ["forest/boruvka", "forest/kruskal", "forest/prim"] {
+        #expect(violation(id, g, json(result)) == nil)
+    }
 }

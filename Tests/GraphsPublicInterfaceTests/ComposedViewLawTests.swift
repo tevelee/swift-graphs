@@ -38,6 +38,29 @@ struct ComposedViewLawTests {
                     return
                 }
 
+                // Reversal swaps the original endpoints. Flipping the incidence swaps them back.
+                let indexed = graph.retainingEdges(keep).indexingIncomingEdges()
+                let reversed = indexed.reversed().memoized().orderingOutgoingEdges { _, _ in false }
+                let mixed = reversed.undirected().filterVertices(where: visible.contains).filterEdges { _ in true }.induced(by: vertices)
+                for index in edges.indices {
+                    let (from, to) = pairs[index]
+                    let retained = expected.contains(index)
+                    for flipped in [false, true] {
+                        let source = flipped ? from : to
+                        let destination = flipped ? to : from
+                        let edge = edges[index]
+                        let outgoing = mixed.outgoingEdges(of: source).filter { $0.base == edge && $0.flipped == flipped }
+                        let incoming = mixed.incomingEdges(of: destination).filter { $0.base == edge && $0.flipped == flipped }
+                        guard mixed.source(of: .init(base: edge, flipped: flipped)) == (retained ? source : nil),
+                            mixed.destination(of: .init(base: edge, flipped: flipped)) == (retained ? destination : nil),
+                            outgoing.count == (retained ? 1 : 0), incoming.count == outgoing.count
+                        else {
+                            Issue.record("Wrong orientation for vertex mask \(vertexMask), edge mask \(edgeMask), edge \(index), flipped \(flipped)")
+                            return
+                        }
+                    }
+                }
+
                 let partitioned = bipartite.filterEdges(where: keep.contains).reversed()
                     .withEdgeProperty(for: Origin.self) { edge, base in base.source(of: edge) ?? -1 }
                     .memoized().filterVertices(where: visible.contains)
