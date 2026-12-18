@@ -40,6 +40,15 @@ def instrument(package, faults):
         path.write_text(source.replace(before, fault["after"].replace("FAULT", active)))
 
 
+def signature(test):
+    return test if "(" in test else test + "()"
+
+
+def test_pattern(tests):
+    # Swift Testing can append a source location after the closing parenthesis.
+    return r"^(?:" + "|".join(re.escape(signature(test)) for test in tests) + ")"
+
+
 def run(package, name, tests):
     report = package / "results" / name / "tests.xml"
     report.parent.mkdir(parents=True)
@@ -47,10 +56,8 @@ def run(package, name, tests):
     env.pop(SWITCH, None)
     if name != "control":
         env[SWITCH] = name
-    # Match the entire function name so a similarly named test cannot mask a rename.
-    pattern = r"(" + "|".join(map(re.escape, tests)) + r")\("
     result = subprocess.run(["swift", "test", "--enable-all-traits", "--skip-build",
-                             "--filter", pattern, "--xunit-output", str(report)],
+                             "--filter", test_pattern(tests), "--xunit-output", str(report)],
                             cwd=package, env=env, text=True, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, timeout=120)
     return classify(report.parent, name, tests, result)
@@ -62,14 +69,16 @@ def classify(directory, name, tests, result):
 
     def identifier(case):
         suite = case.attrib["classname"]
-        return suite + ("/" if "." in suite else ".") + case.attrib["name"].split("(")[0]
+        return suite + ("/" if "." in suite else ".") + case.attrib["name"]
 
-    ran = {identifier(case) for case in cases if case.find("skipped") is None}
-    failures = [case for case in cases if case.find("failure") is not None]
-    if (ran != set(tests) or any(case.find("error") is not None for case in cases)
+    expected = {signature(test): test for test in tests}
+    ran = [identifier(case) for case in cases]
+    failures = [identifier(case) for case in cases if case.find("failure") is not None]
+    if (not tests or len(expected) != len(tests) or sorted(ran) != sorted(expected)
+            or any(case.find("skipped") is not None or case.find("error") is not None for case in cases)
             or result.returncode != int(bool(failures)) or (name == "control" and failures)):
         raise RuntimeError(f"{name} expected {tests}, ran {sorted(ran)}\n{result.stdout[-3000:]}")
-    return sorted(map(identifier, failures))
+    return sorted(expected[failed] for failed in failures)
 
 
 def main():
