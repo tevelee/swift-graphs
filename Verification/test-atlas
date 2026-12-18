@@ -126,6 +126,34 @@ class NetworkComparison(unittest.TestCase):
             self.assertEqual(value, sum(e["capacity"] for e in request["edges"] if e["target"] == 1))
             self.assertGreater(value, 0)
 
+    def test_drawings_reject_crossings_and_vertices_inside_edges(self):
+        request = dict(count=4, edges=[dict(source=0, target=1), dict(source=2, target=3)])
+        draw = "drawing/observedLeftRight"
+        self.assertEqual(normalize(draw, [[0, 0], [1, 0], [2, 0], [3, 0]], request), 4)
+        for points in ([[0, 0], [2, 2], [0, 2], [2, 0]], [[0, 0], [2, 0], [1, 0], [1, 1]]):
+            with self.assertRaises(ValueError):
+                normalize(draw, points, request)
+
+    def test_rotation_must_describe_the_input_and_bound_planar_faces(self):
+        request = dict(count=4, edges=[dict(source=u, target=v) for u, v in nx.complete_graph(4).edges])
+        rotation = [[1, 3, 2], [0, 2, 3], [1, 0, 3], [2, 0, 1]]
+        self.assertTrue(normalize("planarity/embedding", dict(rotation=rotation), request))
+        for bad in ([1, 2, 3], [1, 2], [1, 1, 2]):
+            with self.assertRaises(ValueError):
+                normalize("planarity/embedding", dict(rotation=[bad] + rotation[1:]), request)
+
+    def test_obstruction_requires_an_actual_subdivision_with_correct_branches(self):
+        graph = nx.complete_graph(5)
+        graph.remove_edge(0, 1)
+        graph.add_edges_from([(0, 5), (5, 1)])
+        request = dict(count=6, edges=[dict(source=u, target=v) for u, v in graph.edges])
+        witness = dict(kind="K5", edges=list(graph.edges), branches=list(range(5)))
+        self.assertFalse(normalize("planarity/embedding", witness, request))
+        for bad in (dict(kind="K33"), dict(edges=list(nx.complete_graph(5).edges)), dict(branches=[0, 1])):
+            with self.assertRaises(ValueError):
+                normalize("planarity/embedding", dict(witness, **bad), request)
+
+
 
 if __name__ == "__main__":
     unittest.main()

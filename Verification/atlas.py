@@ -7,6 +7,7 @@ import sys
 
 import networkx as nx
 
+from atlas_planarity import check_drawing, check_embedding
 from atlas_paths import check_distances, check_eulerian, distance_cases, eulerian, signed_cases
 
 
@@ -111,7 +112,8 @@ def cases(atlas):
             yield "planarity/" + strategy, index, request, planar
         bound = len(simple) < 3 or simple.number_of_edges() <= 3 * len(simple) - 6
         yield "planarity/edgeBound", index, request, bound
-        yield "drawing/observedLeftRight", index, request, len(simple) if planar else None
+        for strategy in ("observedLeftRight", "chrobakPayne"):
+            yield "drawing/" + strategy, index, request, len(simple) if planar else None
         yield from flow_cases(index, request)
         yield from signed_cases(index, request)
         yield from distance_cases(index, directed, undirected, request)
@@ -167,20 +169,10 @@ def normalize(operation, result, request):
         return {key: sorted(result[key]) for key in ("vertices", "edges")}
     if operation == "cliques/bronKerbosch":
         return sorted(sorted(clique) for clique in result)
-    if operation == "drawing/observedLeftRight":
-        if result is None:
-            return None
-        if not isinstance(result, list) or not all(isinstance(p, list) and len(p) == 2 for p in result):
-            raise ValueError("invalid drawing")
-        if len(set(map(tuple, result))) != len(result):
-            raise ValueError("coincident vertices")
-        return len(result)
+    if operation.startswith("drawing/"):
+        return check_drawing(result, request)
     if operation == "planarity/embedding":
-        if result.get("rotation") is not None:
-            return True
-        if result.get("kind") in ("K5", "K33"):
-            return False
-        raise ValueError("missing embedding or obstruction")
+        return check_embedding(result, request)
     return result
 
 
