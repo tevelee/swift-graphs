@@ -4,7 +4,7 @@ Run `Verification/Mutations/run --output detection.json` from the repository roo
 The [workflow](../../.github/workflows/mutations.yml) keeps a report per revision for 30 days.
 Compare the same fault IDs across runs. Adding a new ID changes the denominator.
 
-The [catalog](faults.json) describes seven deliberate changes to the library.
+The [catalog](faults.json) describes ten deliberate changes to the library.
 The runner copies the Swift package to temporary storage and builds all the switches once.
 A control run requires every selected test to pass. Each subsequent process enables exactly one switch.
 A named Swift Testing failure in the test report detects a fault. A passing run means it survived.
@@ -20,6 +20,16 @@ The working tree and the distributed library never contain the switches.
 | Omit an isolated vertex when writing JSON | The decoded vertex list includes the isolate. |
 | Restart an incremental search | Observers see each expansion once across requests. |
 | Return a valid but smaller matching | The verifier rejects a matching with an augmenting path. |
+| Return a vertex whose predicate cancelled | Both live and retained listings end before that vertex. |
+| Publish an interrupted transition | Streaming and memoized rows discard the step that cancelled. |
+| Let an invalidated read refill a property map | A miss invalidated during its own lookup cannot evict a completed entry. |
+
+The [view checks](../../Tests/GraphsPropertyTests/CompositionCancellationProperties.swift)
+enumerate every acceptance mask on four inputs. They cancel before iteration,
+inside each callback in turn, or never. The cancelling callback counts as a
+read. Only earlier matches may appear in the result. The
+[cache model](../../Tests/GraphsPropertyTests/NestedCacheProperties.swift)
+uses independent versions for each key to decide whether a read may populate the cache.
 
 A passing run covers these fault and witness pairs only. The broader
 [property tests](../../PropertyTesting/README.md) and [independent verification](../Overview.md)

@@ -57,5 +57,29 @@
     "before": "return MatchingResult(pairs: pairs,",
     "after": "return MatchingResult(pairs: FAULT ? Array(pairs.dropLast()) : pairs,",
     "tests": ["GraphsPublicInterfaceTests.MatchingVerificationTests/equalCoverProvesOptimalityAndExplainsShortage"]
+  },
+  {
+    "id": "interrupted-vertex",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/FilteredGraphView.swift",
+    "before": "if predicate(v) { return cancellation.hasRunOut ? nil : v }",
+    "after": "if predicate(v) { return !FAULT && cancellation.hasRunOut ? nil : v }",
+    "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/cancellingVertexPredicateDiscardsItsMatch(retained:)"]
+  },
+  {
+    "id": "interrupted-transition",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/StateExpandedGraphView.swift",
+    "before": "guard !checkCallbacks || !Task.isCancelled else { return nil }\n                    guard let state = result",
+    "after": "guard !checkCallbacks || FAULT || !Task.isCancelled else { return nil }\n                    guard let state = result",
+    "tests": ["GraphsPublicInterfaceTests.IncidenceCancellationTests/expansionStopsAtTheInterruptedStep(_:buffered:)"]
+  },
+  {
+    "id": "invalidated-read",
+    "family": "Property maps",
+    "file": "GraphImplementations/Utils/MemoizedPropertyMap.swift",
+    "before": "for index in pending.indices where pending[index] == .some(key)",
+    "after": "for index in pending.indices where !FAULT && pending[index] == .some(key)",
+    "tests": ["GraphsPublicInterfaceTests.InvalidationDuringReadTests/anInvalidatedMissDoesNotEvictACompletedEntry"]
   }
 ]
