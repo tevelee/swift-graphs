@@ -130,3 +130,8 @@ extension ContextualBFSSearch: SingleSourceShortestPathAlgorithm where Graph: Ve
         base.shortestPaths(from: source, in: graph, observation: observation)
     }
 }
+
+extension ContextualBFSSearch: RowListingStrategy, StreamingRowStrategy {
+    func sharingListing(_ vertices: [Graph.VertexDescriptor]) -> Self { .init(base.sharingListing(vertices)) }
+    func sharingIncidences() -> Self { .init(base.sharingIncidences()) }
+}

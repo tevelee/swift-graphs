@@ -70,7 +70,7 @@
                 observation?.receive(.vertexExamined(entry.vertex))
                 let limit = maximum
                 relax(
-                    from: entry.vertex,
+                    along: graph.outgoingEdges(of: entry.vertex),
                     in: graph,
                     distances: &distances,
                     cancellation: cancellation,

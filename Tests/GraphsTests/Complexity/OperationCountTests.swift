@@ -97,7 +97,7 @@ struct OperationCountTests {
         let second = iterator.next()
         #expect(second?.distances == [1: 0])
         #expect(graph.listings.count == 1 && graph.listings.first?.pulls == 2)
-        #expect(graph.rows == [0, 1, 1])
+        #expect(graph.rows == [0, 1])
     }
 
     @Test(arguments: [1, 4, 12])

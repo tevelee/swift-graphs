@@ -264,13 +264,26 @@ extension BFSSearch: ShortestDistancesAlgorithm {
         observation: AlgorithmObservation<Event>?
     ) -> Bool {
         if observation == nil && !hasBudget {
+            func record(allowingStep: (Graph.VertexDescriptor, Graph.VertexDescriptor) -> Bool) -> Bool {
+                if let rows, SearchRows<Graph>.needsReplay {
+                    let cancellation = GraphCancellation(Graph.self)
+                    breadthFirstDistances(
+                        fromAnyOf: CollectionOfOne(source),
+                        storingIn: &distances,
+                        entries: { rows.edges(of: $0, in: graph, cancellation: cancellation) },
+                        project: { graph.destination(of: $0) },
+                        cancellation: GraphCancellation(Graph.self),
+                        allowingStep: allowingStep
+                    )
+                } else {
+                    graph.recordDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances, allowingStep: allowingStep)
+                }
+                return !graph.hasRunOut
+            }
+
             switch policy {
-                case nil:
-                    graph.unweightedDistances(from: source, storingIn: &distances)
-                    return !graph.hasRunOut
-                case .endpoints(let allows):
-                    graph.recordDistances(fromAnyOf: CollectionOfOne(source), storingIn: &distances, allowingStep: allows)
-                    return !graph.hasRunOut
+                case nil: return record { _, _ in true }
+                case .endpoints(let allows): return record(allowingStep: allows)
                 case .contextual: break
             }
         }

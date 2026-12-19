@@ -99,7 +99,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
-            var distances = Dictionary(uniqueKeysWithValues: graph.vertices().lazy.map { ($0, Cost<Weight>.infinite) })
+            var distances = graph.infiniteDistances(listing: rows?.vertices, as: Weight.self)
             var predecessors: [Graph.VertexDescriptor: Graph.EdgeDescriptor?] = [source: nil]
             var reached = SparsePropertyMap<Graph.VertexDescriptor, Weight>()
             let complete = search(from: source, in: graph, storingIn: &reached, observation: observation) { vertex, edge in
@@ -170,52 +170,60 @@
             let cancellation = GraphCancellation(Graph.self)
             var budget = configuration.expansions
             guard budget.remaining != 0, !cancellation.hasRunOut else { return false }
-            var frontier = HeapFrontier<Graph.VertexDescriptor, Weight>()
-            distances[source] = .zero
-            frontier.insert(source, at: .zero)
-            // Each strict improvement leaves one superseded entry in the heap.
-            // When there are none, the popped distance needs no map lookup.
-            var staleEntries = 0
-            while budget.remaining != 0, !cancellation.hasRunOut, let entry = frontier.pop() {
-                if staleEntries > 0 {
-                    // Count the entry just removed as well as those still queued.
-                    if frontier.count < staleEntries { return !cancellation.hasRunOut }
-                    if distances[entry.vertex] != entry.distance {
-                        staleEntries -= 1
-                        continue
+            // Select the row source once, outside the priority queue loop.
+            func run<Row: Sequence<Graph.EdgeDescriptor>>(_ edges: (Graph.VertexDescriptor) -> Row) -> Bool {
+                var frontier = HeapFrontier<Graph.VertexDescriptor, Weight>()
+                distances[source] = .zero
+                frontier.insert(source, at: .zero)
+                // Each strict improvement leaves one superseded entry in the heap.
+                // When there are none, the popped distance needs no map lookup.
+                var staleEntries = 0
+                while budget.remaining != 0, !cancellation.hasRunOut, let entry = frontier.pop() {
+                    if staleEntries > 0 {
+                        // Count the entry just removed as well as those still queued.
+                        if frontier.count < staleEntries { return !cancellation.hasRunOut }
+                        if distances[entry.vertex] != entry.distance {
+                            staleEntries -= 1
+                            continue
+                        }
                     }
+                    if cancellation.hasRunOut {
+                        // A map read can cancel after pop. The entry is still tentative,
+                        // but finish can only clear entries that remain in the heap.
+                        distances[entry.vertex] = nil
+                        break
+                    }
+                    _ = budget.take()
+                    observation?.receive(.vertexExamined(entry.vertex))
+                    frontier.relax(
+                        along: edges(entry.vertex),
+                        in: graph,
+                        distances: &distances,
+                        cancellation: cancellation,
+                        examining: { observation?.receive(.edgeExamined($0)) },
+                        candidate: { edge, next in
+                            configuration.candidate(from: entry.vertex, at: .finite(entry.distance), via: edge, to: next, in: graph)
+                        },
+                        replacing: { staleEntries += 1 },
+                        improved: { edge, next, cost in
+                            onRelaxation(next, edge)
+                            observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
+                        },
+                        unchanged: { edge, _, _ in observation?.receive(.edgeNotRelaxed(edge)) }
+                    )
+                    if cancellation.hasRunOut { break }
+                    observation?.receive(.vertexFinished(entry.vertex))
                 }
-                if cancellation.hasRunOut {
-                    // A map read can cancel after pop. The entry is still tentative,
-                    // but finish can only clear entries that remain in the heap.
-                    distances[entry.vertex] = nil
-                    break
-                }
-                _ = budget.take()
-                observation?.receive(.vertexExamined(entry.vertex))
-                frontier.relax(
-                    from: entry.vertex,
-                    in: graph,
-                    distances: &distances,
-                    cancellation: cancellation,
-                    examining: { observation?.receive(.edgeExamined($0)) },
-                    candidate: { edge, next in
-                        configuration.candidate(from: entry.vertex, at: .finite(entry.distance), via: edge, to: next, in: graph)
-                    },
-                    replacing: { staleEntries += 1 },
-                    improved: { edge, next, cost in
-                        onRelaxation(next, edge)
-                        observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
-                    },
-                    unchanged: { edge, _, _ in observation?.receive(.edgeNotRelaxed(edge)) }
-                )
-                if cancellation.hasRunOut { break }
-                observation?.receive(.vertexFinished(entry.vertex))
+
+                if frontier.count == staleEntries { return !cancellation.hasRunOut }
+                frontier.discardPending(in: &distances, staleEntries: staleEntries)
+                return false
             }
 
-            if frontier.count == staleEntries { return !cancellation.hasRunOut }
-            frontier.discardPending(in: &distances, staleEntries: staleEntries)
-            return false
+            if let rows, SearchRows<Graph>.needsReplay {
+                return run { rows.edges(of: $0, in: graph, cancellation: cancellation) }
+            }
+            return run { graph.outgoingEdges(of: $0) }
         }
 
     }

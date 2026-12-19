@@ -223,7 +223,7 @@
                     labels.goals.append(vertex)
                 }
                 frontier.relax(
-                    from: vertex,
+                    along: graph.outgoingEdges(of: vertex),
                     in: graph,
                     distances: &labels.costs,
                     cancellation: cancellation,

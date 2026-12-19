@@ -370,13 +370,14 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
 }
 
 // A cursor at the front of the buffer advances the producer for all readers.
-private final class IncidencePrefix<Iterator: IteratorProtocol> {
-    private var iterator: Iterator?
-    private var values: [Iterator.Element] = []
+@usableFromInline
+final class IncidencePrefix<Iterator: IteratorProtocol> {
+    @usableFromInline var iterator: Iterator?
+    @usableFromInline var values: [Iterator.Element] = []
 
-    init(_ iterator: Iterator) { self.iterator = iterator }
+    @inlinable init(_ iterator: Iterator) { self.iterator = iterator }
 
-    func element(at index: Int) -> Iterator.Element? {
+    @inlinable func element(at index: Int) -> Iterator.Element? {
         if index < values.count { return values[index] }
         guard let edge = iterator?.next() else {
             iterator = nil

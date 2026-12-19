@@ -146,7 +146,7 @@
                 }
                 let prefix = labels[vertex]
                 queue.relax(
-                    from: vertex,
+                    along: graph.outgoingEdges(of: vertex),
                     in: graph,
                     distances: &labels,
                     cancellation: cancellation,
