@@ -5,6 +5,26 @@ import Graphs
 func registerTraversalBenchmarks() {
     // MARK: BFS
 
+    let counting = Benchmark.Configuration(metrics: [.wallClock, .mallocCountTotal], warmupIterations: 2, maxDuration: .seconds(1), maxIterations: 20)
+    let end = 4_000
+    Benchmark("Traversal/ShortestPathCount/chain-4000", configuration: counting) { benchmark in
+        let graph = InlineGraph(vertices: Array(0...end)) { vertex in vertex < end ? [vertex + 1] : [] }
+        precondition(graph.shortestPathCount(from: 0, to: end) == 1)
+        benchmark.startMeasurement()
+        for _ in benchmark.scaledIterations { blackHole(graph.shortestPathCount(from: 0, to: end)) }
+        benchmark.stopMeasurement()
+    }
+    Benchmark("Traversal/ShortestPathCount/wide-4000", configuration: counting) { benchmark in
+        let graph = InlineGraph(vertices: Array(0...end)) { vertex -> [Int] in
+            if vertex == 0 { return Array(1..<end) }
+            return vertex < end ? [end, end] : []
+        }
+        precondition(graph.shortestPathCount(from: 0, to: end) == 2 * (end - 1))
+        benchmark.startMeasurement()
+        for _ in benchmark.scaledIterations { blackHole(graph.shortestPathCount(from: 0, to: end)) }
+        benchmark.stopMeasurement()
+    }
+
     for length in [1_000, 8_000] {
         Benchmark("Traversal/BFS/corridor-\(length)/depth") { benchmark in
             var graph = AdjacencyList()
