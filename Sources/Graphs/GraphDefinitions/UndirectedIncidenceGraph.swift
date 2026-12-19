@@ -37,7 +37,22 @@ extension Graph {
 extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Recovering both descriptors requires access to the original rows for these graphs.
     @usableFromInline
-    var needsReverseIncidenceScan: Bool { isUndirected && !(self is any PairedEdgeList) }
+    var needsReverseIncidenceScan: Bool { isUndirected && reverseIncidence == nil }
+
+    // Only use this after checking symmetry. A paired view can have oriented
+    // descriptors even when the source provides no edge list.
+    private var reverseIncidence: ((EdgeDescriptor) -> EdgeDescriptor)? {
+        func reverse<G: PairedEdgeList>(_ graph: G) -> ((EdgeDescriptor) -> EdgeDescriptor)? {
+            graph.opposite(of:) as? (EdgeDescriptor) -> EdgeDescriptor
+        }
+        func flip<G: PairedIncidenceSource>(_: G) -> ((EdgeDescriptor) -> EdgeDescriptor)? {
+            let opposite: (G.EdgeDescriptor) -> G.EdgeDescriptor = { $0.opposite }
+            return opposite as? (EdgeDescriptor) -> EdgeDescriptor
+        }
+        if let paired = self as? any PairedEdgeList { return reverse(paired) }
+        if let source = self as? any PairedIncidenceSource { return flip(source) }
+        return nil
+    }
 
     /// Record the visible descriptors of selected edges without retaining the graph in the result.
     /// Search each destination once, including when many selected edges lead to the same vertex.
@@ -48,10 +63,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return [] }
 
-        func reverse<G: PairedEdgeList>(_ graph: G) -> ((EdgeDescriptor) -> EdgeDescriptor)? {
-            graph.opposite(of:) as? (EdgeDescriptor) -> EdgeDescriptor
-        }
-        if let paired = self as? any PairedEdgeList, let opposite = reverse(paired) {
+        if let opposite = reverseIncidence {
             if cancellation.enabled { return selected + cancellation.elements(selected).lazy.map(opposite) }
             return selected + selected.lazy.map(opposite)
         }

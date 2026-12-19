@@ -627,3 +627,25 @@ extension FilteredInputTests {
         }.value
     }
 }
+
+extension FilteredInputTests {
+    @Test func selectedRowsSurviveReversalAndMemoization() {
+        let input = SinglePass()
+        let links = input.undirected().reversed()
+        let selected = links.retainingEdges([Step(base: 3, flipped: true), Step(base: 0, flipped: false)]).memoized()
+        #expect(input.reads == 0)
+        #expect(selected.outgoingEdges(of: 0).map(index) == [1, 7, 6])
+        #expect(selected.incomingEdges(of: 0).map(index) == [0, 6, 7])
+        #expect(input.reads == 2)
+    }
+
+    @Test func selectingOrientedEdgesLeavesTheSourceRowsForTraversal() {
+        let input = SinglePass()
+        let links = input.undirected()
+        let selected = links.retainingEdges([Step(base: 3, flipped: true), Step(base: 0, flipped: false)])
+        #expect(input.reads == 0)
+        #expect(selected.outgoingEdges(of: 0).map(index) == [0, 6, 7])
+        #expect(selected.outgoingEdges(of: 1).map(index) == [1])
+        #expect(input.reads == 4)
+    }
+}
