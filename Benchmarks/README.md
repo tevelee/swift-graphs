@@ -439,6 +439,22 @@ The sorted selection removes three reverse incidences, leaving 6V − 3
 directed edges. Removing the six incidences from another source leaves
 6V − 9. Each sample checks its result outside the timed interval.
 
+### Listing a memoized selection
+
+`Memoization/Selection` compares one cache with two nested caches on an
+induced subgraph. Each sample starts with 16 fresh graphs, each with 32
+or 8,192 parallel edges from vertex 0 to vertex 1. The timer covers one
+request per graph. Compare `first` across widths to spot a prefix request
+that starts reading the full row. Use `count` to measure a complete scan.
+
+After timing, each sample checks the answer and reads the underlying
+iterator once. After a first-edge request the next edge must be edge 1.
+After a count the iterator must be exhausted.
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Memoization/Selection/.*'
+```
+
 ## Baselines and regression detection
 
 Save local baselines with the same compiler, build configuration and machine.
