@@ -118,6 +118,8 @@ The laws run against the adjacency list and matrix, and against the reversed, un
 
 [Single-pass lookup checks](../Tests/GraphsPropertyTests/SinglePassLookupProperties.swift) give each vertex one iterator per direction. They compare memoized views with the original edge positions, breaking sort ties by input position and choosing the first visible parallel edge for each destination. Incoming rows keep their original order. Each graph runs through both orders of filtering and sorting, forward and reversed, starting with lookup, outgoing degree or incoming degree. The suite combines generated multigraphs, the original failing seed and 631 graphs with up to two vertices. A single loop is enough to catch a lookup that consumes the row before traversal.
 
+[Paired lookup checks](../Tests/GraphsPropertyTests/PairedLookupProperties.swift) expand each stored link into two orientations. The fixture has a repeated descriptor, a reciprocal link, a loop and a third endpoint. Each row is an array that the graph supplies only once. The check covers all 256 orientation masks, eight vertex subsets and nine ordered endpoint pairs, with and without sorting and reversal. In each of the 73,728 cases it looks up an edge, reads both directions and repeats the lookup. A reversed lookup swaps the endpoints and keeps the original tie order.
+
 ## Bounded-exhaustive checks
 
 `ExhaustiveProperties.swift` checks every small graph instead of a sample, following the small-scope hypothesis: most defects show up on some small input. Graphs come in order of vertex count, then edge count, and each check stops at its first failure, so a report names a smallest counterexample.

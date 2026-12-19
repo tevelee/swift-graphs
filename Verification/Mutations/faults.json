@@ -8,6 +8,22 @@
     "tests": ["GraphsPublicInterfaceTests.IncomingEdgeIndexTests/reverseSearchReusesRowsAndOriginalEdges"]
   },
   {
+    "id": "discard-lookup-prefix",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedGraph.swift",
+    "before": "let edge = find(target, cancellation)\n            cache.retainInput(reader, at: vertex, revision: revision)",
+    "after": "let edge = find(target, cancellation)\n            if !FAULT || edge == nil { cache.retainInput(reader, at: vertex, revision: revision) }",
+    "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/memoizedFilterLookupSharesItsInput(first:reverse:)"]
+  },
+  {
+    "id": "unflipped-incoming",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/FilteredGraphView.swift",
+    "before": "return incoming ? edge.map(opposite) : edge",
+    "after": "return incoming && !FAULT ? edge.map(opposite) : edge",
+    "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/memoizedFilterLookupSharesItsInput(first:reverse:)"]
+  },
+  {
     "id": "tentative-label",
     "family": "Shortest paths",
     "file": "AlgorithmImplementations/ShortestPath/DistanceFrontier.swift",
