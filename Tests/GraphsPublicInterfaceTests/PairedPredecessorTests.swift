@@ -73,6 +73,29 @@ struct PairedPredecessorTests {
         #expect(hidden.sorted() == [0, 1, 2, 3, 4, 5])
     }
 
+    @Test func listingSavedEdgesChecksOnlyTheirEndpoints() throws {
+        let input = Input()
+        let graph = input.undirected().filterEdges { !$0.flipped }
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        for destination in [0, 2, 3] {
+            let paths = try #require(saved.predecessorSubgraph(to: destination, in: graph))
+            var checks = 0
+            let narrowed = paths.filterVertices { _ in
+                checks += 1
+                return true
+            }
+            let expected: [Int] =
+                switch destination {
+                    case 0: []
+                    case 2: [3]
+                    default: [0, 1, 4]
+                }
+            #expect(narrowed.edges().map(\.base) == expected)
+            #expect(checks <= 2 * expected.count)
+        }
+        #expect(input.opened.count == 8)
+    }
+
     @Test func directionalFiltersKeepTheVisibleIncomingOrientation() throws {
         let input = Input()
         let graph = input.undirected().filterEdges { !$0.flipped }

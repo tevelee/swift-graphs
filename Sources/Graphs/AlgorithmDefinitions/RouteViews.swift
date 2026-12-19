@@ -62,7 +62,10 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
         if let listing {
             let inputs = FilteredGraphView<G>.Inputs()
             inputs.vertices = listing
-            inputs.selectedIncidences = selectedIncidences
+            if let selectedIncidences {
+                inputs.edges = selectedIncidences
+                inputs.visitSelection = { policy, visit in policy.forEach(selectedIncidences, visit) }
+            }
             if let outgoing {
                 let read = { (vertex: Vertex) in (outgoing[vertex] ?? []).lazy.map(unchangedIncidence) }
                 if let incoming {
@@ -82,7 +85,16 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
                 // A selection may enumerate edges by reopening its rows. Project
                 // the saved orientations in vertex order unless a sort intervened.
                 if inputs.paired != nil, selectedIncidences == nil, incoming != nil || G.self is any SelectedRowListing.Type {
-                    inputs.listing = read
+                    inputs.visitSelection = { policy, visit in
+                        for vertex in listing {
+                            guard !policy.hasRunOut else { return }
+                            guard let row = outgoing[vertex] else { continue }
+                            for edge in row {
+                                guard !policy.hasRunOut else { return }
+                                visit(edge)
+                            }
+                        }
+                    }
                 }
             }
             view.inputs = inputs

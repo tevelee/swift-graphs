@@ -7,7 +7,7 @@ final class FilteredGraphInputs<Vertex, Edge> {
     @usableFromInline var vertices: [Vertex]?
     var edges: [Edge]?
     // Unlike an edge list, a saved traversal can contain both orientations.
-    var selectedIncidences: [Edge]?
+    var visitSelection: ((GraphCancellation, (Edge) -> Void) -> Void)?
 
     // A provider can hand out a collection only once. Keep the collection
     // itself so an early symmetry decision need not materialize its suffix.
@@ -187,7 +187,7 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
         if let paired = self as? any FilteredIncidences, let edges = paired.projectedEdges() as? [EdgeDescriptor] {
             return Edges(projected: edges)
         }
-        if let retained = inputs?.edges ?? inputs?.selectedIncidences {
+        if let retained = inputs?.edges {
             return Edges(projected: retained, predicate: { visibleEndpoints(of: $0) != nil })
         }
         return Edges(baseEdges: inputs?.suppliedEdges(base) ?? base.edges(), predicate: { visibleEndpoints(of: $0) != nil })
@@ -234,7 +234,7 @@ extension FilteredGraphView {
             }
             return counts
         }
-        guard inputs?.selectedIncidences == nil, inputs?.listing == nil, let paired = base as? any PairedEdgeList else { return nil }
+        guard inputs?.visitSelection == nil, let paired = base as? any PairedEdgeList else { return nil }
         return count(paired)
     }
 }
@@ -483,8 +483,8 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     private func visitIncidences(_ visit: (EdgeDescriptor) -> Void) -> Bool {
         // A saved selection can supply every orientation in its original
         // order. Project pairs only after applying this view's predicates.
-        if let retained = inputs?.selectedIncidences {
-            for edge in cancellation.elements(retained) {
+        if let selection = inputs?.visitSelection {
+            selection(cancellation) { edge in
                 if visibleEndpoints(of: edge) != nil { visit(edge) }
             }
             return !cancellation.hasRunOut
@@ -502,7 +502,7 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
         func opposite<G: PairedEdgeList>(_ graph: G) -> ((EdgeDescriptor) -> EdgeDescriptor)? {
             graph.opposite(of:) as? (EdgeDescriptor) -> EdgeDescriptor
         }
-        if inputs?.listing == nil, let paired = base as? any PairedEdgeList, !paired.canReplayEdgeListing,
+        if let paired = base as? any PairedEdgeList, !paired.canReplayEdgeListing,
             let reverse = opposite(paired), let listed = edges(paired)
         {
             for edge in listed {
@@ -579,7 +579,7 @@ private protocol FilteredIncidences {
 extension FilteredGraphView: FilteredIncidences where Base: UndirectedIncidenceGraph {
     fileprivate func projectedEdges() -> [EdgeDescriptor]? {
         guard !cancellation.hasRunOut else { return [] }
-        if usesSelectedRows || inputs?.selectedIncidences != nil || inputs?.listing != nil {
+        if usesSelectedRows || inputs?.visitSelection != nil {
             if !filtersEdges && base.prepareIncidencePairs() { return nil }
             return projectEdges(in: visitIncidences)
         }
