@@ -387,10 +387,20 @@ func needsIncidenceCapture<G: Graph>(_ type: G.Type) -> Bool {
     type is any PairedIncidenceSource.Type && !(type is any ReversibleIncidenceRows.Type) && !(type is any RepeatableIncidenceRows.Type)
 }
 
-// A fresh collection iterator is cheaper than keeping an extra copy of
-// each original row. Both source directions must support repeated reads.
-private protocol RepeatableIncidenceRows {}
-extension UndirectedGraphView: RepeatableIncidenceRows where Base.OutgoingEdges: Collection, Base.IncomingEdges: Collection {}
+// A collection can restart its iterator, but the graph might supply it only
+// once. Skip retention only when the storage can reopen its incidence rows.
+protocol RepeatableIncidenceRows {}
+extension InlineGraph: RepeatableIncidenceRows {}
+extension KeyedGraph: RepeatableIncidenceRows {}
+extension AdjacencyMatrix: RepeatableIncidenceRows {}
+extension CacheInOutEdges: RepeatableIncidenceRows {}
+extension StorageBackedAdjacencyList: RepeatableIncidenceRows where EdgeStore: RepeatableIncidenceRows {}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+    extension GridGraph: RepeatableIncidenceRows {}
+#endif
+
+extension UndirectedGraphView: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
 extension ReversedGraphView: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
 extension MemoizedGraph: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
 extension CancellableGraphView: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}

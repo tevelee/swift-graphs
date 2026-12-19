@@ -58,14 +58,34 @@ struct GraphCacheInvalidationTests {
 
 extension GraphCacheInvalidationTests {
     @Test func repeatableRowsNeedNoRetainedProjection() throws {
+        let graph = WeightedGraph<Int, UInt> {
+            (0, 1, 1)
+            (1, 2, 1)
+        }
+        var reads = 0
+        let input = graph.filterEdges { _ in
+            reads += 1
+            return true
+        }
+        try input.undirected().reversed().withTaskCancellation { base in
+            let filtered = base.filterEdges { $0.flipped }.memoized(capacity: 1)
+            #expect(filtered.outDegree(of: 1) == 1)
+            #expect(filtered.inDegree(of: 1) == 1)
+            #expect(reads == 4)
+            #expect(filtered.inDegree(of: 1) == 1)
+            #expect(reads == 4)
+        }
+    }
+
+    @Test func arrayResultsAloneCannotPromiseASecondRead() throws {
         let input = Chain()
         try input.undirected().reversed().withTaskCancellation { base in
             let filtered = base.filterEdges { $0.flipped }.memoized(capacity: 1)
             #expect(filtered.outDegree(of: 1) == 1)
             #expect(filtered.inDegree(of: 1) == 1)
-            #expect(input.reads == [1, 1, 1, 1])
+            #expect(input.reads == [1, 1])
             #expect(filtered.inDegree(of: 1) == 1)
-            #expect(input.reads.count == 4)
+            #expect(input.reads.count == 2)
         }
     }
 
