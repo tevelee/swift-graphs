@@ -95,26 +95,32 @@ extension BipartiteGraphView: ForwardingIncidenceRows, PairedIncidenceSource whe
 extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource {
     func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
         if cache.sharesRows { return reversibleReader(at: vertex) }
-        var snapshot: SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>?
-        return { incoming, cancellation in
-            let rows = snapshot ?? sharedRows(cancellation: cancellation, only: vertex)
-            snapshot = rows
-            return Array(incoming ? rows.incoming(vertex) : rows.outgoing(vertex))
-        }
+        lazy var read = capture(only: vertex, source: nil)
+        return { incoming, cancellation in read(vertex, incoming, cancellation) }
     }
 
     func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        sharedRows(cancellation: cancellation, only: nil)
+        let rows = cache.projectsRows ? nil : base.sharedRows(cancellation: cancellation)
+        let read = capture(only: nil, source: rows)
+        return .init(
+            opposite: rows?.opposite,
+            outgoing: { read($0, false, cancellation).lazy.map(unchangedIncidence) },
+            incoming: { read($0, true, cancellation).lazy.map(unchangedIncidence) }
+        )
     }
 
-    private func sharedRows(cancellation: GraphCancellation, only vertex: VertexDescriptor?) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+    // A pending reader can outlive the cancellation scope that warmed it.
+    // Keep the snapshot, but take the policy from each call.
+    private func capture(
+        only vertex: VertexDescriptor?,
+        source rows: SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>?
+    ) -> (VertexDescriptor, Bool, GraphCancellation) -> [EdgeDescriptor] {
         // A per-vertex reader must not copy or retain the entire cache.
         func snapshot<Value>(_ values: [VertexDescriptor: Value]) -> [VertexDescriptor: Value] {
             guard let vertex else { return values }
             guard let value = values[vertex] else { return [:] }
             return [vertex: value]
         }
-        lazy var rows = base.sharedRows(cancellation: cancellation)
         // A previous query may already have consumed either orientation.
         // Snapshot hits so eviction cannot invalidate a retained row.
         var outgoing = snapshot(cache.outgoing)
@@ -135,29 +141,31 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
             return hit
         }
 
-        func projectionForSnapshot(_ vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor>? {
-            guard cache.projectsRows else { return nil }
+        func projectionForSnapshot(_ vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
             if let reader = pending[vertex] { return reader }
             if cache.revision == revision, let reader = cache.pending[vertex] { return reader }
-            return projection(at: vertex)
+            return base.reader(at: vertex)
         }
 
-        func read(_ vertex: VertexDescriptor, incoming isIncoming: Bool) -> LazyMapSequence<[EdgeDescriptor], EdgeDescriptor> {
-            guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
+        return { [cache] vertex, isIncoming, cancellation in
+            guard !cancellation.hasRunOut else { return [] }
             let values: [EdgeDescriptor]
             if let hit = retained(vertex, incoming: isIncoming) {
                 values = hit
-            } else if let reader = projectionForSnapshot(vertex) {
+            } else if let rows {
+                if let opposite = rows.opposite, let other = retained(vertex, incoming: !isIncoming) {
+                    values = other.map(opposite)
+                } else {
+                    values = Array(isIncoming ? rows.incoming(vertex) : rows.outgoing(vertex))
+                }
+            } else {
+                let reader = projectionForSnapshot(vertex)
                 values = reader(isIncoming, cancellation)
-                guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
+                guard !cancellation.hasRunOut else { return [] }
                 if isIncoming { incoming[vertex] = values } else { outgoing[vertex] = values }
                 pending[vertex] = incoming[vertex] == nil || outgoing[vertex] == nil ? reader : nil
-            } else if let opposite = rows.opposite, let other = retained(vertex, incoming: !isIncoming) {
-                values = other.map(opposite)
-            } else {
-                values = Array(isIncoming ? rows.incoming(vertex) : rows.outgoing(vertex))
             }
-            guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
+            guard !cancellation.hasRunOut else { return [] }
             if cache.revision == revision && cache.capacity != 0 {
                 cache.touch(vertex)
                 if cache.projectsRows {
@@ -172,13 +180,8 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
                     cache.outgoing[vertex] = values
                 }
             }
-            return values.lazy.map(unchangedIncidence)
+            return values
         }
-        return .init(
-            opposite: cache.projectsRows ? nil : rows.opposite,
-            outgoing: { read($0, incoming: false) },
-            incoming: { read($0, incoming: true) }
-        )
     }
 }
 

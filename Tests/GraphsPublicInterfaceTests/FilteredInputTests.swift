@@ -675,3 +675,47 @@ extension FilteredInputTests {
         }
     }
 }
+
+extension FilteredInputTests {
+    @MainActor
+    @Test func aCancellableFirstReadDoesNotMakeTheNextQueryCancellable() async throws {
+        let input = SinglePass()
+        let inner = input.undirected().orderingOutgoingEdges { index($0) > index($1) }.memoized()
+        let outer = inner.reversed().memoized()
+        try outer.withTaskCancellation { graph in
+            #expect(graph.filterEdges { _ in true }.exposesBothIncidences)
+        }
+        #expect(input.reads == 4)
+        await Task { @MainActor in
+            withUnsafeCurrentTask { $0?.cancel() }
+            #expect(outer.incomingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        }.value
+        #expect(outer.inDegree(of: 0) == 5)
+        #expect(input.reads == 4)
+    }
+
+    @MainActor
+    @Test func aCancellableSecondReadStopsTheInnerSortAndAllowsRetry() async {
+        let input = SinglePass()
+        var comparisons = 0
+        let inner = input.undirected().orderingOutgoingEdges { left, right in
+            comparisons += 1
+            if comparisons == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+            return index(left) > index(right)
+        }.memoized()
+        let outer = inner.reversed().memoized()
+        #expect(outer.outDegree(of: 0) == 5)
+        #expect(comparisons == 0)
+        await Task { @MainActor in
+            let result: Void? = try? outer.withTaskCancellation { graph in
+                _ = graph.reversed().filterEdges { _ in true }.exposesBothIncidences
+            }
+            #expect(result == nil)
+        }.value
+        #expect(comparisons == 1)
+        let interrupted = comparisons
+        #expect(outer.incomingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        #expect(comparisons > interrupted)
+        #expect(input.reads == 2)
+    }
+}
