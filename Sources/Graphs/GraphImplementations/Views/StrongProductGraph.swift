@@ -10,7 +10,8 @@
 /// iterate them again for simultaneous moves. Otherwise it saves the neighbors as it consumes
 /// each row, using space linear in the two degrees.
 /// Vertex count = G.vertexCount × H.vertexCount.
-/// Edge count   = G.edgeCount × H.vertexCount + H.edgeCount × G.vertexCount + G.edgeCount × H.edgeCount.
+/// Count each outgoing incidence as one step, including both ends of an undirected loop.
+/// Edge count   = steps(G) × H.vertexCount + steps(H) × G.vertexCount + steps(G) × steps(H).
 public struct StrongProductGraph<G: IncidenceGraph, H: IncidenceGraph>: Graph
 where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     /// The vertex descriptor is a pair of vertex descriptors from the two factor graphs.
@@ -76,7 +77,9 @@ extension StrongProductGraph: VertexListGraph where G: VertexListGraph, H: Verte
     }
 
     /// The total number of vertices, equal to |V(G)| × |V(H)|.
-    @inlinable public var vertexCount: Int { left.vertexCount * right.vertexCount }
+    @inlinable public var vertexCount: Int {
+        cancellation.combinedCount(left.vertexCount, right.vertexCount, *)
+    }
 }
 
 // MARK: - IncidenceGraph
@@ -194,9 +197,7 @@ extension StrongProductGraph: IncidenceGraph {
 
     /// The out-degree of a product vertex equals G.outDegree(u) + H.outDegree(v) + G.outDegree(u) × H.outDegree(v).
     @inlinable public func outDegree(of vertex: VertexDescriptor) -> Int {
-        let gd = left.outDegree(of: vertex.first)
-        let hd = right.outDegree(of: vertex.second)
-        return gd + hd + gd * hd
+        cancellation.combinedCount(left.outDegree(of: vertex.first), right.outDegree(of: vertex.second)) { $0 + $1 + $0 * $1 }
     }
 }
 
@@ -308,9 +309,7 @@ extension StrongProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
 
     /// The in-degree equals G.inDegree(u) + H.inDegree(v) + G.inDegree(u) × H.inDegree(v).
     @inlinable public func inDegree(of vertex: VertexDescriptor) -> Int {
-        let gi = left.inDegree(of: vertex.first)
-        let hi = right.inDegree(of: vertex.second)
-        return gi + hi + gi * hi
+        cancellation.combinedCount(left.inDegree(of: vertex.first), right.inDegree(of: vertex.second)) { $0 + $1 + $0 * $1 }
     }
 }
 
@@ -367,10 +366,11 @@ extension StrongProductGraph: EdgeListGraph where G: EdgeListGraph & VertexListG
 
     /// Counting E as directed steps, the total number of edges equals |E(G)| × |V(H)| + |E(H)| × |V(G)| + |E(G)| × |E(H)|.
     @inlinable public var edgeCount: Int {
-        let ge = left.productStepCount
-        let he = right.productStepCount
-        let gv = left.vertexCount
-        let hv = right.vertexCount
+        guard let ge = cancellation.productStepCount(left),
+            let he = cancellation.productStepCount(right),
+            let gv = cancellation.readCount(left.vertexCount),
+            let hv = cancellation.readCount(right.vertexCount)
+        else { return 0 }
         return ge * hv + he * gv + ge * he
     }
 }
