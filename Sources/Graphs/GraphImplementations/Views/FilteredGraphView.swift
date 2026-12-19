@@ -445,9 +445,14 @@ extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedInc
 
     fileprivate func oppositeLookup() -> (VertexDescriptor, EdgeIdentity) -> [EdgeDescriptor] {
         retainRows()
+        func grouped<S: Sequence>(_ edges: S) -> [EdgeIdentity: [EdgeDescriptor]] where S.Element == EdgeDescriptor {
+            guard cancellation.enabled else { return Dictionary(grouping: edges, by: base.edgeIdentity) }
+            // A retained row can outlive the cancellable iterator that filled it.
+            return Dictionary(grouping: cancellation.elements(edges), by: base.edgeIdentity)
+        }
         let rows = base.vertexMap { vertex in
-            if let row = inputs?.row { return Dictionary(grouping: row(vertex), by: base.edgeIdentity) }
-            return Dictionary(grouping: base.outgoingEdges(of: vertex), by: base.edgeIdentity)
+            if let row = inputs?.row { return grouped(row(vertex)) }
+            return grouped(base.outgoingEdges(of: vertex))
         }.memoized()
         return { vertex, identity in rows[vertex][identity] ?? [] }
     }
@@ -464,6 +469,7 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     /// A vertex-only restriction preserves symmetry without enumerating the graph.
     /// An arbitrary edge predicate requires a vertex list or edge list to verify symmetry.
     public var exposesBothIncidences: Bool {
+        guard !cancellation.hasRunOut else { return false }
         if !filtersEdges && base.exposesBothIncidences { return true }
         let symmetric: Bool
         if let counts = pairCounts() {
@@ -475,6 +481,7 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
             }
             symmetric = listed && pairs.complete
         }
+        guard !cancellation.hasRunOut else { return false }
         // A split makes the next undirected view read both directions. Even when
         // the edge list answered the symmetry check, they can share one raw row.
         if !symmetric, base is any PairedIncidenceSource {
@@ -525,19 +532,36 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
         }
 
         guard let list = base as? any EdgeListGraph, let edges = edges(list) else { return false }
+        return visitIncidences(of: edges, visit)
+    }
+
+    // Without a vertex list, recover the opposite incidence from each representative.
+    private func visitIncidences(of edges: [EdgeDescriptor], _ visit: (EdgeDescriptor) -> Void) -> Bool {
+        guard !cancellation.hasRunOut else { return false }
         let paired = base.exposesBothIncidences
         typealias Lookup = (VertexDescriptor, EdgeIdentity) -> [EdgeDescriptor]
         func lookup<G: IndexedOppositeIncidences>(_ graph: G) -> Lookup? { graph.oppositeLookup() as? Lookup }
+        func scan(_ vertex: VertexDescriptor, _ identity: EdgeIdentity) -> [EdgeDescriptor] {
+            var matches: [EdgeDescriptor] = []
+            cancellation.forEach(base.outgoingEdges(of: vertex)) { other in
+                if edgeIdentity(of: other) == identity { matches.append(other) }
+            }
+            return matches
+        }
         var indexed: Lookup?
         if paired, let view = self as? any IndexedOppositeIncidences { indexed = lookup(view) }
         for edge in edges {
+            guard !cancellation.hasRunOut else { return false }
             // Each representative stands for one occurrence. Looking up an
             // entire row by identity would replay equal parallel links.
             if paired, let oriented = edge as? any OrientedIncidence, let opposite = oriented.opposite as? EdgeDescriptor {
                 if visibleEndpoints(of: opposite) != nil { visit(opposite) }
             } else if paired, let destination = base.destination(of: edge) {
+                guard !cancellation.hasRunOut else { return false }
                 let identity = edgeIdentity(of: edge)
-                let others = indexed?(destination, identity) ?? base.outgoingEdges(of: destination).filter { edgeIdentity(of: $0) == identity }
+                guard !cancellation.hasRunOut else { return false }
+                let others = indexed?(destination, identity) ?? scan(destination, identity)
+                guard !cancellation.hasRunOut else { return false }
                 for other in others where visibleEndpoints(of: other) != nil { visit(other) }
                 if others.count == 2 { continue }  // Both incidences of a loop belong to its destination.
             }
@@ -556,6 +580,7 @@ private protocol FilteredIncidences {
 extension FilteredGraphView: FilteredIncidences where Base: UndirectedIncidenceGraph {
     fileprivate func projectedEdges() -> [EdgeDescriptor]? {
         let symmetric = exposesBothIncidences
+        guard !cancellation.hasRunOut else { return [] }
         if symmetric == base.exposesBothIncidences { return nil }
         var edges: [EdgeDescriptor] = []
         var pairs = IncidencePairs<EdgeDescriptor, EdgeIdentity>()

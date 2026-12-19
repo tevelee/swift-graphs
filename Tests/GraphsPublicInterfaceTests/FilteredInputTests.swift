@@ -150,7 +150,41 @@ extension FilteredInputTests {
         func outDegree(of vertex: Int) -> Int { roads.outDegree(of: vertex) }
         func source(of edge: Int) -> Int? { roads.source(of: edge) }
         func destination(of edge: Int) -> Int? { roads.destination(of: edge) }
-        func edgeIdentity(of edge: Int) -> Int { roads.edgeIdentity(of: edge) }
+        var inspect: (Int) -> Void = { _ in }
+        func edgeIdentity(of edge: Int) -> Int {
+            inspect(edge)
+            return roads.edgeIdentity(of: edge)
+        }
+    }
+
+    @Test(arguments: [0, 1])
+    func cancellingAnIdentityStopsTheSymmetryCheck(cancelAt: Int) async {
+        await Task {
+            var inspected: [Int] = []
+            let links = Links { edge in
+                inspected.append(edge)
+                if edge == cancelAt { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+            let result: Void? = try? links.withTaskCancellation { graph in
+                let view = graph.filterEdges { _ in true }
+                #expect(!view.exposesBothIncidences)
+                #expect(Array(view.edges()).isEmpty)
+            }
+            #expect(result == nil)
+            #expect(inspected == (cancelAt == 0 ? [0] : [0, 1]))
+            #expect(links.roads.opened == (cancelAt == 0 ? [] : [1]))
+        }.value
+    }
+
+    @Test func ordinarySymmetryChecksFinishInCancelledTasks() async {
+        await Task {
+            let links = Links()
+            let view = links.filterEdges { _ in true }
+            withUnsafeCurrentTask { $0?.cancel() }
+            #expect(view.exposesBothIncidences)
+            #expect(Array(view.edges()) == [0, 2])
+            #expect(links.roads.opened == [1, 2])
+        }.value
     }
 
     @Test func edgeOnlyGraphKeepsTheOppositeRowsForTraversal() {
