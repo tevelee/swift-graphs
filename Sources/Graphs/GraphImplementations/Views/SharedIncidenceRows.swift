@@ -25,6 +25,10 @@ struct SharedIncidenceRows<Vertex, Edge> {
     @usableFromInline let outgoing: Read
     @usableFromInline let incoming: Read
 
+    func reversed() -> Self {
+        .init(opposite: opposite, outgoing: incoming, incoming: outgoing)
+    }
+
     // A copy may replay a row under a different cancellation policy. Cache
     // completed values only, and check the caller before opening the source.
     static func memoizing(_ read: @escaping (Vertex, GraphCancellation) -> [Edge]) -> Read where Vertex: Hashable {
@@ -103,8 +107,7 @@ extension ReversedGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
     }
 
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        let rows = base.sharedRows()
-        return .init(opposite: rows.opposite, outgoing: rows.incoming, incoming: rows.outgoing)
+        base.sharedRows().reversed()
     }
 }
 

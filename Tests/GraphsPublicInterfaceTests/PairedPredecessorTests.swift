@@ -83,6 +83,47 @@ struct PairedPredecessorTests {
         }
     }
 
+    @Test(arguments: ["plain", "filtered", "selected", "sorted", "bounded"])
+    func anotherSearchCanSaveTheReversedPaths(mode: String) throws {
+        let input = Input()
+        let links = input.undirected()
+        func check<G: BidirectionalGraph & VertexListGraph & EdgeListGraph>(_ graph: G) throws
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == Edge {
+            let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+            let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+            let reverse = paths.reversed()
+            let back = reverse.shortestPaths(from: 3, using: .bfs().recordingAllPredecessors())
+            #expect(input.opened.count == 8)
+            let result = try #require(back.predecessorSubgraph(to: 0, in: reverse))
+            #expect(result.outgoingEdges(of: 3).map(\.base) == [5, 4])
+            #expect(result.incomingEdges(of: 0).map(\.base) == (mode == "sorted" ? [3, 1, 0] : [0, 1, 3]))
+            #expect(result.edges().map(\.base).sorted() == [0, 1, 3, 4, 5])
+            #expect(result.reversed().reachableVertices(from: 0) == [0, 1, 2, 3])
+            #expect(input.opened.count == 8)
+        }
+        let selected = links.induced(by: [1, 3, 2, 0, 5, 4])
+        switch mode {
+            case "filtered": try check(links.filterEdges { $0.base != 2 })
+            case "selected": try check(selected)
+            case "sorted": try check(selected.orderingOutgoingEdges { $0.base > $1.base })
+            case "bounded": try check(links.memoized(capacity: 1))
+            default: try check(links)
+        }
+    }
+
+    @Test func aReversedSearchResumesThePrefixRetainedAfterCheckingSymmetry() throws {
+        let input = Input()
+        let graph = input.undirected().filterEdges { !$0.flipped }
+        #expect(!graph.exposesBothIncidences)
+        #expect(graph.outgoingEdges(of: 1).first(where: { _ in true })?.base == 4)
+        let reverse = graph.reversed()
+        let saved = reverse.shortestPaths(from: 3, using: .bfs().recordingAllPredecessors())
+        let paths = try #require(saved.predecessorSubgraph(to: 0, in: reverse))
+        #expect(paths.outgoingEdges(of: 1).map(\.base) == [1, 0])
+        #expect(paths.incomingEdges(of: 0).map(\.base) == [0, 1])
+        #expect(input.opened.filter { $0 == "out 1" }.count == 1)
+    }
+
     @Test func reversingASortedSelectionKeepsItsIncomingSort() throws {
         let input = Input()
         let graph = input.undirected().induced(by: [1, 3, 2, 0, 5, 4]).orderingOutgoingEdges { $0.base < $1.base }.reversed()
