@@ -358,7 +358,7 @@ struct IncidenceReader<Vertex: Hashable, Edge> {
     // both directions. The caller supplies the other endpoint.
     @usableFromInline let lookup: IncidenceLookup<Vertex, Edge>?
     @usableFromInline let read: (Bool, GraphCancellation) -> [Edge]
-    let listing: ((GraphCancellation) -> LazyMapSequence<[Edge], Edge>)?
+    @usableFromInline let listing: ((GraphCancellation) -> LazyMapSequence<[Edge], Edge>)?
 
     init(
         lookup: IncidenceLookup<Vertex, Edge>? = nil,
