@@ -178,9 +178,13 @@ order. Use `acyclicView()` on the selection when you need one.
   It can stop as soon as all vertices are found.
 - **Iteration.** Each query scans the relevant base rows and can inspect
   hidden incidences. Cuts yield results lazily. Listing all internal edges
-  or counting them scans the selected rows. Counting repeatedly repeats
-  the work. Deduplicating symmetric edges takes space proportional to the
-  number of retained identities.
+  or counting them scans each selected row once per query. When the base
+  guarantees both incidences, listing streams the first incidence of each
+  occurrence and tracks the retained identities. When a filter can split
+  pairs, the iterator buffers the internal incidences to decide whether
+  to emit every direction or just one per occurrence. This takes O(m)
+  extra space for m internal incidences. If the base supplies single-pass
+  rows, use `memoized()` before selection to support separate queries.
 - **Symmetry.** A filtered undirected graph can require an additional scan
   to determine symmetry. For a plain undirected view, expanding k supplied
   descriptors into both orientations takes expected O(k) time and space.
