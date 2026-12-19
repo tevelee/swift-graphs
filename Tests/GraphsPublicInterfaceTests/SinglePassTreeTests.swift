@@ -284,3 +284,40 @@ extension SinglePassTreeTests {
         }.value
     }
 }
+
+extension SinglePassTreeTests {
+    @Test(arguments: Strategy.allCases)
+    func reversedSelectionSharesBothDirections(strategy: Strategy) {
+        let input = Input([(0, 1), (2, 1)], counting: true)
+        let reversed = input.undirected().induced(by: [0, 1, 2]).reversed()
+        #expect(strategy.check(reversed))
+        #expect(input.rows.sorted() == [0, 1, 2])
+        #expect(input.reverseRows.sorted() == [0, 1, 2])
+    }
+
+    @Test(arguments: [false, true])
+    func reversalSwapsTraversalButPreservesTheListing(listFirst: Bool) {
+        let input = Input([(0, 2), (0, 1), (3, 0)], counting: true, size: 4)
+        let selected = input.undirected().induced(by: [0, 1, 2, 3])
+        var comparisons = 0
+        let reversed = selected.orderingOutgoingEdges {
+            comparisons += 1
+            return $0.base > $1.base
+        }.reversed().memoized()
+        if listFirst {
+            #expect(reversed.edges().map(\.base) == [0, 1, 2])
+            #expect(comparisons == 0)
+        }
+        let outgoing = reversed.outgoingEdges(of: 0)
+        #expect(outgoing.map(\.base) == [0, 1, 2])
+        #expect(outgoing.map(\.flipped) == [true, true, false])
+        let incoming = reversed.incomingEdges(of: 0)
+        #expect(incoming.map(\.base) == [2, 1, 0])
+        #expect(incoming.map(\.flipped) == [true, false, false])
+        #expect(reversed.edges().map(\.base) == [0, 1, 2])
+        #expect(reversed.edges().map(\.flipped) == [false, false, true])
+        #expect(reversed.edgeCount == 3)
+        #expect(input.rows.sorted() == [0, 1, 2, 3])
+        #expect(input.reverseRows.sorted() == [0, 1, 2, 3])
+    }
+}

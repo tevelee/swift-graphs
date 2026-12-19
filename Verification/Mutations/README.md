@@ -26,6 +26,7 @@ The working tree and the distributed library never contain the switches.
 | Lose the original listing when filtering sorted rows | Enumeration preserves selection order while traversal follows the comparator, even if a filter splits a pair. |
 | Return a valid but smaller matching | The verifier rejects a matching with an augmenting path. |
 | Reopen selected rows after counting tree edges | The root still reaches both children when each outgoing row can be read only once. |
+| Leave traversal directions unchanged after reversing a selection | The listing stays in selection order while traversal swaps incoming and outgoing rows. |
 | Return a vertex whose predicate cancelled | Both live and retained listings end before that vertex. |
 | Publish an interrupted transition | Streaming and memoized rows discard the step that cancelled. |
 | Forget an interrupted incoming filter | Retrying returns every selected edge in input order after opening the source once. |

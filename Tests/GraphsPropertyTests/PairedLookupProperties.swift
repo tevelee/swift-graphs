@@ -153,3 +153,34 @@ extension SinglePassLookupProperties {
         #expect(!input.reopened)
     }
 }
+
+extension SinglePassLookupProperties {
+    @Test func reversingSelectedRowsKeepsTheOriginalListing() {
+        let rows = [[2, 4, 1, 1, 5], [0, 0, 3, 7], [6]]
+        for mask in 0 ..< 256 {
+            func keep(_ index: Int) -> Bool { mask & (1 << index) != 0 }
+            let visible = rows.flatMap { $0.filter(keep) }
+            let paired = visible.allSatisfy { keep($0 ^ 1) }
+            let listing = paired ? [2, 4, 1, 1, 7].filter(keep) : visible
+            for listFirst in [false, true] {
+                let input = Links()
+                let graph = input.undirected().induced(by: [1, 0, 2])
+                    .orderingOutgoingEdges { id($0) > id($1) }
+                    .filterEdges { keep(id($0)) }
+                    .reversed().memoized()
+                if listFirst { #expect(graph.edges().map(id) == listing) }
+                for (vertex, row) in zip([1, 0, 2], rows) {
+                    let outgoing = graph.outgoingEdges(of: vertex).map(id)
+                    let incoming = graph.incomingEdges(of: vertex).map(id)
+                    guard outgoing == row.map({ $0 ^ 1 }).filter(keep), incoming == row.filter(keep).sorted(by: >) else {
+                        Issue.record("Mask \(mask), vertex \(vertex), outgoing \(outgoing), incoming \(incoming)")
+                        return
+                    }
+                }
+                #expect(graph.edges().map(id) == listing)
+                #expect(graph.exposesBothIncidences == paired)
+                #expect(!input.reopened)
+            }
+        }
+    }
+}
