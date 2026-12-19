@@ -37,3 +37,33 @@ extension FilteredInputTests {
         }
     }
 }
+
+extension FilteredInputTests {
+    @MainActor
+    @Test(arguments: [false, true])
+    func orderingOutgoingEdgesKeepsInterruptedIncomingOrder(sortFirst: Bool) async throws {
+        let input = SinglePass()
+        var interrupt = true
+        let filtered = try input.withTaskCancellation { base in
+            base.filterEdges { edge in
+                if interrupt && edge == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                return true
+            }
+        }
+        @MainActor func exercise<G: BidirectionalGraph>(_ graph: G) async
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+            await Task { @MainActor in
+                #expect(Array(graph.incomingEdges(of: 1)).isEmpty)
+                #expect(Task.isCancelled)
+            }.value
+            interrupt = false
+            #expect(Array(graph.incomingEdges(of: 1)) == [0, 1])
+            #expect(input.reads == 1)
+        }
+        if sortFirst {
+            await exercise(filtered.orderingOutgoingEdges(by: >).induced(by: [0, 1]).memoized())
+        } else {
+            await exercise(filtered.induced(by: [0, 1]).orderingOutgoingEdges(by: >).memoized())
+        }
+    }
+}
