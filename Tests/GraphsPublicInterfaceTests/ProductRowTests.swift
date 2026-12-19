@@ -17,6 +17,70 @@ struct ProductRowTests {
         return graph
     }
 
+    private final class ListedOnce: BidirectionalGraph, VertexListGraph, EdgeListGraph {
+        private(set) var listings = 0
+
+        func vertices() -> [Int] {
+            listings += 1
+            return listings == 1 ? [0, 1, 2] : []
+        }
+
+        func edges() -> [Int] { [0] }
+        func source(of edge: Int) -> Int? { 0 }
+        func destination(of edge: Int) -> Int? { 1 }
+        func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [0] : [] }
+        func incomingEdges(of vertex: Int) -> [Int] { vertex == 1 ? [0] : [] }
+    }
+
+    @Test func lexicographicCountsReuseTheRightVertexList() {
+        let right = ListedOnce()
+        let product = star().lexicographicProduct(with: right)
+        #expect(product.vertexCount == Array(product.vertices()).count)
+        #expect(product.edgeCount == Array(product.edges()).count)
+        let origin = Pair(0, 0)
+        let target = Pair(0, 1)
+        #expect(product.outDegree(of: origin) == Array(product.outgoingEdges(of: origin)).count)
+        #expect(product.inDegree(of: target) == Array(product.incomingEdges(of: target)).count)
+        #expect(right.listings == 1)
+    }
+
+    @Test func savedCartesianAndLexicographicRowsContinueAfterARemovedEdge() {
+        typealias Cartesian = CartesianProductGraph<Factor, Factor>
+        typealias Lexicographic = LexicographicProductGraph<Factor, Factor>
+        var graph = star()
+        let outgoing = graph.outgoingEdges(of: 0)
+        let incoming = graph.incomingEdges(of: 0)
+        graph[2] = nil
+
+        let origin = Pair(0, 0)
+        let out = Cartesian.OutgoingEdges(vertex: origin, leftOutgoing: outgoing, rightOutgoing: outgoing, left: graph, right: graph)
+        let inward = Cartesian.IncomingEdges(vertex: origin, leftIncoming: incoming, rightIncoming: incoming, left: graph, right: graph)
+        let singles = [Pair(1, 0), Pair(3, 0), Pair(0, 1), Pair(0, 3)]
+        #expect(out.map(\.destination) == singles)
+        #expect(inward.map(\.source) == singles)
+
+        let vertices = [0, 1, 3]
+        let fanOut = Lexicographic.OutgoingEdges(
+            vertex: origin,
+            leftOutgoing: outgoing,
+            rightOutgoing: outgoing,
+            hAllVertices: vertices,
+            left: graph,
+            right: graph
+        )
+        let fanIn = Lexicographic.IncomingEdges(
+            vertex: origin,
+            leftIncoming: incoming,
+            rightIncoming: incoming,
+            hAllVertices: vertices,
+            left: graph,
+            right: graph
+        )
+        let moves = [Pair(1, 0), Pair(1, 1), Pair(1, 3), Pair(3, 0), Pair(3, 1), Pair(3, 3), Pair(0, 1), Pair(0, 3)]
+        #expect(fanOut.map(\.destination) == moves)
+        #expect(fanIn.map(\.source) == moves)
+    }
+
     @Test func savedRowsSkipRemovedEdgesInBothFactors() {
         var graph = star()
         let outgoing = graph.outgoingEdges(of: 0)
