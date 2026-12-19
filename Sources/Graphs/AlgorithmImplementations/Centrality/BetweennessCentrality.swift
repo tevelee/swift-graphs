@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     /// Betweenness centrality algorithm implementation.
     ///
     /// Betweenness centrality measures how often a vertex appears on shortest paths
@@ -138,13 +140,14 @@
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
-            let vertices = Array(graph.vertices())
+            let index = graph.centralityIndex()
+            let vertices = index.descriptors
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             let count = vertices.count
             var scores = Array(repeating: 0.0, count: count)
             guard count > 2 else { return CentralityResult(values: Dictionary(uniqueKeysWithValues: zip(vertices, scores))) }
 
-            var search = CentralitySearch(graph, vertices: vertices)
+            var search = CentralitySearch(graph, index: index)
             var pathCounts = Array(repeating: ShortestPathCount(0), count: count)
             var predecessors = Array(repeating: [Int](), count: count)
             var dependencies = IndexedPropertyMap<Int, Double>(count: count, repeating: 0)

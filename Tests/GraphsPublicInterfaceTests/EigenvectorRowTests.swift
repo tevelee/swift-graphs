@@ -5,7 +5,7 @@
     struct EigenvectorRowTests {
         final class Input: BidirectionalGraph, VertexListGraph {
             let arcs = [(0, 0), (0, 1), (0, 1), (1, 0), (1, 2), (2, 0)]
-            let order = [2, 3, 0, 1]
+            var order = [2, 3, 0, 1]
             var listings = 0
             var incoming: [Int] = []
             var outgoing: [Int] = []

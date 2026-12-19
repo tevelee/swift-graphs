@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     extension ShortestDistancesAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
         /// Retain the capacity of one row while visiting sources in vertex order.
         func forEachDistanceRow(
@@ -35,7 +37,7 @@
         /// If a search stops early, the result contains no scores.
         public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
             var scores: [Graph.VertexDescriptor: Double] = [:]
-            let vertices = Array(graph.vertices())
+            let vertices = graph.centralityIndex().descriptors.elements
             let complete = base.forEachDistanceRow(from: vertices, in: graph, observation: observation) { source, row in
                 var total = 0.0
                 for vertex in vertices where vertex != source {

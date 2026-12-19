@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     extension CentralityAlgorithm {
         /// Computes Brandes scores using one complete predecessor search per source.
         /// Built-in searches share the vertex list and retain single-pass outgoing
@@ -33,7 +35,7 @@
         public func centrality(in graph: Graph, observation: AlgorithmObservation<Event>?) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
-            let vertices = Array(graph.vertices())
+            let vertices = graph.centralityIndex().descriptors.elements
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             let prepared = rowListingBinding(for: search, of: Vertex.self)?(vertices) ?? search
             var scores = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 0.0) })

@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     /// A personalization map contained a negative or nonfinite weight, or gave every vertex zero weight.
     public enum PageRankError: Error, Equatable {
         case invalidPersonalization
@@ -28,7 +30,8 @@
             storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
             observation: AlgorithmObservation<Event>?
         ) throws -> PageRankConvergence {
-            let vertices = Array(graph.vertices())
+            let index = graph.centralityIndex()
+            let vertices = index.descriptors
             let cancellation = GraphCancellation(Graph.self)
             var distribution: [Double] = []
             distribution.reserveCapacity(vertices.count)
@@ -46,7 +49,7 @@
                 let sum = distribution.reduce(0, +)
                 for i in distribution.indices { distribution[i] /= sum }
             }
-            return algorithm.computation(on: graph).compute(vertices: vertices, distribution: distribution, storingIn: &scores, observation: observation)
+            return algorithm.computation(on: graph).compute(index: index, distribution: distribution, storingIn: &scores, observation: observation)
         }
 
     }

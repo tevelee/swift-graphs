@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     /// PageRank centrality algorithm implementation.
     ///
     /// PageRank measures the importance of vertices based on the structure of incoming links.
@@ -158,29 +160,29 @@
             storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
             observation: AlgorithmObservation<Event>? = nil
         ) -> PageRankConvergence {
-            let vertices = Array(graph.vertices())
+            let index = graph.centralityIndex()
+            let vertices = index.descriptors
             let weight = vertices.isEmpty ? 0 : 1 / Double(vertices.count)
             return compute(
-                vertices: vertices,
+                index: index,
                 distribution: Array(repeating: weight, count: vertices.count),
                 storingIn: &scores,
                 observation: observation
             )
         }
 
-        private func indexedLinks(vertices: [Graph.VertexDescriptor]) -> (offsets: [Int], destinations: [Int], probabilities: [Double])? {
+        private func indexedLinks(_ index: DescriptorIndex<Graph.VertexDescriptor>) -> (offsets: [Int], destinations: [Int], probabilities: [Double])? {
             let cancellation = GraphCancellation(Graph.self)
             guard let strength else {
-                let rows = CentralityRows(graph, vertices: vertices)
+                let rows = CentralityRows(graph, index: index)
                 guard !cancellation.hasRunOut else { return nil }
                 return (rows.offsets, rows.neighbors, [])
             }
             // Index links once. Each parallel link carries its own share of the source's rank.
-            let index = VertexOrdering(orderedVertices: vertices).vertexPositions
             var offsets = [0]
             var destinations: [Int] = []
             var probabilities: [Double] = []
-            for vertex in vertices {
+            for vertex in index.descriptors {
                 guard !cancellation.hasRunOut else { return nil }
                 let start = probabilities.count
                 var largest = 0.0
@@ -209,12 +211,13 @@
 
         @usableFromInline
         func compute(
-            vertices: [Graph.VertexDescriptor],
+            index: DescriptorIndex<Graph.VertexDescriptor>,
             distribution: [Double],
             storingIn scores: inout some MutablePropertyMap<Graph.VertexDescriptor, Double>,
             observation: AlgorithmObservation<Event>?
         ) -> PageRankConvergence {
             let cancellation = GraphCancellation(Graph.self)
+            let vertices = index.descriptors
             var rank = distribution
             defer {
                 for (vertex, value) in zip(vertices, rank) {
@@ -225,7 +228,7 @@
             guard vertices.count > 1 else { return .init(iterations: 0, converged: true) }
             guard maxIterations > 0 else { return .init(iterations: 0, converged: false) }
 
-            guard !cancellation.hasRunOut, let (offsets, destinations, probabilities) = indexedLinks(vertices: vertices) else {
+            guard !cancellation.hasRunOut, let (offsets, destinations, probabilities) = indexedLinks(index) else {
                 return .init(iterations: 0, converged: false)
             }
 
