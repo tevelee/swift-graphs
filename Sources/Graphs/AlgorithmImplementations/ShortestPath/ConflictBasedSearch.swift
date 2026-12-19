@@ -75,6 +75,12 @@
             bans: Set<Ban>
         ) -> [Vertex]? {
             guard !cancellation.hasRunOut else { return nil }
+            // Without time restrictions, waiting or revisiting a vertex cannot improve arrival.
+            if rule == nil && bans.isEmpty {
+                var search = BreadthFirstSearch<G>.Iterator(graph: graph, source: trip.from)
+                search.rows = rows
+                return search.path(to: trip.to, withinHops: UInt(limit))?.vertices
+            }
             let start = State(vertex: trip.from, time: 0)
             guard rule?(agent, trip.from, trip.from, 0) != false, !cancellation.hasRunOut, !bans.contains(.occupy(start)) else { return nil }
             // A goal can be visited earlier, but staying there is only legal after its last ban.
