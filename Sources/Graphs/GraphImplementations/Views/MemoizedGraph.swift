@@ -311,6 +311,7 @@ extension MemoizedGraph: AdjacencyGraph {
 
     /// Caches the base graph's adjacency sequence, including its order and multiplicity.
     /// Without direct adjacency access, resolves and caches the destinations of the outgoing edges on first request.
+    /// Each cache retains the row used to derive its neighbors, even if an inner cache later evicts that row.
     @inlinable
     public func adjacentVertices(of vertex: Base.VertexDescriptor) -> [Base.VertexDescriptor] {
         if cache.cancellation.hasRunOut { return [] }
@@ -321,6 +322,13 @@ extension MemoizedGraph: AdjacencyGraph {
         // Open the base's optional conformance on runtimes predating constrained existential casts.
         func neighbors<G: AdjacencyGraph>(_ graph: G) -> [VertexDescriptor]? {
             guard let query = vertex as? G.VertexDescriptor else { return nil }
+            if projectsAdjacency {
+                // Acquire the row here before asking the inner cache for its
+                // projection. Either cache may later evict this vertex.
+                let row = successors(of: vertex)
+                guard !cache.cancellation.hasRunOut else { return [] }
+                if !innerRetainsNeighbors(of: vertex) { return Array(row) }
+            }
             return Array(graph.adjacentVertices(of: query)) as? [VertexDescriptor]
         }
         let revision = cache.revision

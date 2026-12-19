@@ -46,6 +46,7 @@ The working tree and the distributed library never contain the switches.
 | Discard the filter input when sorting a reversed row | Sorting after cancellation includes earlier matches in the requested order. |
 | Forget a sort before reversal | An incoming retry preserves the earlier sort and never runs the outer comparator. |
 | Leave an interrupted row only in the inner cache | Evicting a vertex from the inner cache leaves the original input available to the outer retry. |
+| Delegate derived adjacency entirely to an inner cache | The outer cache can still supply both the edges and their destinations after inner eviction or invalidation. |
 | Let an invalidated read refill a property map | A miss invalidated during its own lookup cannot evict a completed entry. |
 | Regenerate a mirrored binary row | Position, traversal and endpoint queries use one child pair per cached vertex. |
 | Ignore backward arcs in a minimum-cost flow search | Reassign a job when keeping the first assignment would cost more. |
