@@ -8,6 +8,34 @@
     /// negative-cost cycle in the residual network. Arc weights are capacities.
     @Suite(.replaySeed)
     struct MinimumCostFlowProperties {
+        /// Two workers (1, 2) can each take either job (3, 4). Each edge carries at most one unit.
+        @Test func twoJobFlowsMatchTheCheapestAssignments() {
+            let neighbors = [[1, 2], [3, 4], [3, 4], [5], [5], []]
+            let graph = LazyIncidenceGraph(neighbors: { (v: Int) in neighbors[v] }).snapshot(reachableFrom: [0])
+            let prices = [-1.0, 0.0, 1.0, 2.0]
+            let rows = prices.flatMap { first in prices.map { (first, $0) } }
+            for (a, b) in rows {
+                for (c, d) in rows {
+                    let costs = [[a, b], [c, d]]
+                    let unitCost = CostDefinition<IncidenceSnapshot<Int, SimpleEdge<Int>>, Double> { edge, _ in
+                        guard edge.source == 1 || edge.source == 2 else { return 0 }
+                        return costs[edge.source - 1][edge.destination - 3]
+                    }
+                    // One unit takes the cheapest job. Two require one of the two complete assignments.
+                    // At 1.5 units, half of each optimum suffices, even if the first job must change hands.
+                    let one = min(a, b, c, d)
+                    let both = min(a + d, b + c)
+                    for (demand, expected) in [(1.0, one), (1.5, (one + both) / 2), (2.0, both)] {
+                        let result = graph.minimumCostFlow(from: 0, to: 5, capacity: .uniform(1), unitCost: unitCost, demand: demand)
+                        if !result.isFeasible || result.flowValue != demand || result.totalCost != expected {
+                            Issue.record("Costs \(costs), demand \(demand), expected cost \(expected), got \(result)")
+                            return
+                        }
+                    }
+                }
+            }
+        }
+
         @Test func successiveShortestPathsCarryAnOptimalityCertificate() async {
             let costs = Gen.int(in: 0 ... 9).array(of: 14)
             let potentials = Gen.int(in: -4 ... 4).array(of: GraphGen.maximumVertices)

@@ -81,5 +81,21 @@
     "before": "for index in pending.indices where pending[index] == .some(key)",
     "after": "for index in pending.indices where !FAULT && pending[index] == .some(key)",
     "tests": ["GraphsPublicInterfaceTests.InvalidationDuringReadTests/anInvalidatedMissDoesNotEvictACompletedEntry"]
+  },
+  {
+    "id": "forward-only-flow",
+    "family": "Minimum-cost flow",
+    "file": "AlgorithmImplementations/MinimumCostFlow/SuccessiveShortestPaths.swift",
+    "before": "guard capacity[arc] > .zero else { continue }",
+    "after": "guard capacity[arc] > .zero, !FAULT || arc.isMultiple(of: 2) else { continue }",
+    "tests": ["GraphsTests.MinimumCostFlowTests/reroutesAnEarlierAssignmentThroughABackwardArc"]
+  },
+  {
+    "id": "excess-flow",
+    "family": "Minimum-cost flow",
+    "file": "AlgorithmImplementations/MinimumCostFlow/SuccessiveShortestPaths.swift",
+    "before": "min(path.bottleneck, $0 - totalFlow)",
+    "after": "min(path.bottleneck, FAULT ? $0 : $0 - totalFlow)",
+    "tests": ["GraphsTests.MinimumCostFlowTests/demandLessThanMaxFlow_stopsAtDemand(_:expectedCost:)"]
   }
 ]
