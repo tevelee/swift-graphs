@@ -19,13 +19,13 @@ func selectionReader<G: IncidenceGraph>(for type: G.Type) -> SelectionReader<G>?
         // generic function types even when the opened type is G.
         return (read as Any) as? SelectionReader<G>
     }
-    guard let source = type as? any SelectedRowListing.Type, type is any UndirectedIncidenceGraph.Type,
+    guard let source = type as? any SelectedRowListing.Type,
         !(type is any PairedEdgeList.Type), sortsOutgoingRows(type)
     else { return nil }
     return open(source)
 }
 
-extension MemoizedGraph: SelectedRowListing where Base: SelectedRowListing {
+extension MemoizedGraph: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
         if cache.capacity == 0 { return base.selectedReader(at: vertex) }
         guard cache.keepsListing else { return nil }
@@ -66,5 +66,45 @@ extension MemoizedGraph: SelectedRowListing where Base: SelectedRowListing {
             }
         }
         return .init(listing: listing, outgoing: read, incoming: incoming)
+    }
+}
+
+extension MemoizedGraph {
+    // Listing a sorted selection must not run a comparator. Its reader also
+    // supplies the original, unsorted incidences for the symmetry check.
+    private func listingRow(at vertex: VertexDescriptor) -> LazyMapSequence<[EdgeDescriptor], EdgeDescriptor> {
+        if let read = cache.readSelection {
+            let revision = cache.revision
+            let reader = cache.pending[vertex] ?? read(base, vertex)
+            cache.retainInput(reader, at: vertex, revision: revision)
+            if let listing = reader?.listing { return listing(cache.cancellation) }
+        }
+        return outgoingEdges(of: vertex).lazy.map(unchangedIncidence)
+    }
+
+    @usableFromInline
+    func selectedEdges() -> Base.Edges? where Base: EdgeListGraph {
+        guard cache.capacity != 0, base is any SelectedRowListing else { return nil }
+        let inputs = FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>()
+        inputs.row = { listingRow(at: $0) }
+        return base.selectedEdges(using: inputs)
+    }
+
+    @usableFromInline
+    func selectionSymmetry() -> Bool where Base: UndirectedIncidenceGraph {
+        guard cache.capacity != 0, let selection = base as? any SelectedRowListing else { return base.exposesBothIncidences }
+        let cancellation = cache.cancellation
+        guard !cancellation.hasRunOut else { return false }
+        if base.prepareIncidencePairs() { return !cancellation.hasRunOut }
+        func check<G: SelectedRowListing>(_ graph: G) -> Bool {
+            hasCompletePairs { visit in
+                for vertex in graph.vertices() {
+                    guard !cancellation.hasRunOut, let key = vertex as? VertexDescriptor else { return false }
+                    for edge in cancellation.elements(listingRow(at: key)) { visit(edge) }
+                }
+                return !cancellation.hasRunOut
+            }
+        }
+        return check(selection)
     }
 }

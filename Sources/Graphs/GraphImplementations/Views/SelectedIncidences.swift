@@ -32,7 +32,8 @@ extension UndirectedIncidenceGraph {
 
 // These views enumerate edges in the original selection's vertex and row order.
 // An independent edge list or a reversed view may have a different order.
-protocol SelectedRowListing: IncidenceGraph where VertexDescriptor: Hashable {
+protocol SelectedRowListing: IncidenceGraph, VertexListGraph, EdgeListGraph where VertexDescriptor: Hashable {
+    func edges(reading inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>) -> Edges
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>?
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>?
 }
@@ -54,6 +55,29 @@ extension ForwardingSelectedRows {
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? { base.orderedSelection() }
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
         base.selectedReader(at: vertex)
+    }
+}
+
+extension ForwardingSelectedRows where Edges == SelectionBase.Edges {
+    func edges(reading inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>) -> Edges {
+        base.edges(reading: inputs)
+    }
+}
+
+extension CancellableGraphView where Base: SelectedRowListing {
+    func edges(reading inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>) -> Elements<Base.Edges> {
+        Elements(base.edges(reading: inputs))
+    }
+}
+
+extension EdgeListGraph {
+    func selectedEdges(using inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>) -> Edges? {
+        func supply<G: SelectedRowListing>(_ graph: G) -> Edges? {
+            guard let rows = inputs as? FilteredGraphInputs<G.VertexDescriptor, G.EdgeDescriptor> else { return nil }
+            return graph.edges(reading: rows) as? Edges
+        }
+        guard let selection = self as? any SelectedRowListing else { return nil }
+        return supply(selection)
     }
 }
 

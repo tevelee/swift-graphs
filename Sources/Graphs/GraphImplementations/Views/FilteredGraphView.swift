@@ -188,6 +188,9 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
         if let retained = inputs?.edges {
             return Edges(projected: retained, predicate: { visibleEndpoints(of: $0) != nil })
         }
+        if let inputs, inputs.row != nil, !sortsOutgoingRows(Base.self), let listing = base.selectedEdges(using: inputs) {
+            return Edges(baseEdges: listing, predicate: { visibleEndpoints(of: $0) != nil })
+        }
         return Edges(baseEdges: inputs?.suppliedEdges(base) ?? base.edges(), predicate: { visibleEndpoints(of: $0) != nil })
     }
 

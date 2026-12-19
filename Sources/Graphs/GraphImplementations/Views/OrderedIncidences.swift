@@ -186,7 +186,7 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
     }
 }
 
-extension OrderedIncidences: SelectedRowListing where Base: SelectedRowListing {
+extension OrderedIncidences: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {
     // Row traversal follows every stable sort. Edge enumeration keeps the
     // original selection order and never has to invoke the comparator.
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? {
