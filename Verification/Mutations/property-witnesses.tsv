@@ -4,6 +4,7 @@ eager-tensor-row	tensorRowsMatchEverySurvivingPair	-
 repeat-empty-tensor	tensorRowsMatchEverySurvivingPair	-
 parallel-incidence	incomingRowsKeepEveryOriginalEdge	-
 discard-lookup-prefix	pairedLookupsKeepBothSinglePassRows	-
+repeat-vertex-rules	chainedFiltersPreserveEachVisibleOccurrence	-
 unflipped-incoming	pairedLookupsKeepBothSinglePassRows	-
 zero-continuation	searchIncludesEveryVertexAtTheCostLimit	-
 discard-predecessor-rows	predecessorViewsMatchOptimalWalks	-

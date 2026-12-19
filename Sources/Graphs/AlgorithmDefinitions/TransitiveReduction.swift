@@ -82,7 +82,7 @@
                 inputs.row = { cached.outgoingEdges(of: $0).lazy.map(unchangedIncidence) }
             }
             input.inputs = inputs
-            input.rowValidatesEndpoints = true
+            input.remainingVertexRule = nil
             guard input.respectsTopologicalOrder(order.sortedVertices, expectedIncidences: order.scannedIncidences),
                 let implied = input.impliedEdges(using: order)
             else { return nil }

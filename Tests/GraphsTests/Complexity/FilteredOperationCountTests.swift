@@ -137,3 +137,44 @@ extension FilteredOperationCountTests {
         #expect(graph.incomingSequences.first?.consumedOnce == true)
     }
 }
+
+extension FilteredOperationCountTests {
+    @Test(arguments: [1, 2, 8, 32, 128], [false, true])
+    func vertexChecksGrowLinearlyWithFilterDepth(depth: Int, combined: Bool) {
+        let input = InlineGraph(edges: [(0, 1)]).indexingIncomingEdges()
+        let edge = SimpleEdge(source: 0, destination: 1)
+        var vertices = 0
+        var edges = 0
+        func keep(_ vertex: Int) -> Bool {
+            vertices += 1
+            return true
+        }
+        func allow(_ edge: SimpleEdge<Int>) -> Bool {
+            edges += 1
+            return true
+        }
+        var view = input.filtered()
+        for _ in 0 ..< depth {
+            view =
+                combined
+                ? view.filtered(includeVertex: keep, includeEdge: allow)
+                : view.filterVertices(where: keep).filterEdges(where: allow)
+        }
+        #expect(vertices == 0 && edges == 0)
+
+        // At most one check per endpoint per rule. Row access can also
+        // reject its origin up front, and lookup can reject both endpoints.
+        func check(_ result: @autoclosure () -> Bool, extra: Int = 0) {
+            vertices = 0
+            edges = 0
+            #expect(result())
+            #expect(edges == depth)
+            #expect(vertices <= (2 + extra) * depth)
+        }
+        check(view.destination(of: edge) == 1)
+        check(Array(view.edges()) == [edge])
+        check(Array(view.outgoingEdges(of: 0)) == [edge], extra: 1)
+        check(Array(view.incomingEdges(of: 1)) == [edge], extra: 1)
+        check(view.edge(from: 0, to: 1) == edge, extra: 2)
+    }
+}

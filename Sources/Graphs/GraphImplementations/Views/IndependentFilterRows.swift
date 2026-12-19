@@ -9,7 +9,7 @@ extension IncomingFilter where Self: FilterInput, FilterBase: BidirectionalGraph
     var incomingFilter: FilteredGraphView<ReversedGraphView<FilterBase>> {
         let filter = lookupView
         var result = filter.base.reversed().filtered(includeVertex: filter.includeVertex, includeEdge: filter.includeEdge)
-        result.rowValidatesEndpoints = filter.rowValidatesEndpoints
+        result.remainingVertexRule = filter.remainingVertexRule
         // A saved selection or a symmetry check may already own the only
         // copy of both directions. Reverse the readers with the base.
         result.inputs?.paired = filter.inputs?.paired?.reversed()

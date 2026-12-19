@@ -100,7 +100,7 @@ extension MemoizedGraph {
     @usableFromInline
     var traversalAfterListing: FilteredGraphView<Base> {
         var traversal = base.filtered()
-        traversal.rowValidatesEndpoints = true
+        traversal.remainingVertexRule = nil
         traversal.inputs = listingInputs(forTraversal: true)
         return traversal
     }
