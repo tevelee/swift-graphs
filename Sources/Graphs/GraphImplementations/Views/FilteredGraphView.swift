@@ -474,8 +474,14 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
         // A saved selection can supply every orientation in its original
         // order. Project pairs only after applying this view's predicates.
         if let selection = inputs?.selection {
-            cancellation.forEach(selection) { edge in
-                if visibleEndpoints(of: edge) != nil { visit(edge) }
+            // Symmetry visits complete rows. Walk the arrays directly
+            // instead of resuming the listing iterator for every edge.
+            for vertex in selection.vertices {
+                guard !cancellation.hasRunOut else { return false }
+                for edge in selection.row(vertex) {
+                    guard !cancellation.hasRunOut else { return false }
+                    if visibleEndpoints(of: edge) != nil { visit(edge) }
+                }
             }
             return !cancellation.hasRunOut
         }

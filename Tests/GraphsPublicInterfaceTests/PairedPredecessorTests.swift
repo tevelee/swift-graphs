@@ -215,6 +215,20 @@ struct PairedPredecessorTests {
         #expect(input.opened.count == 8)
     }
 
+    @Test func checkingSymmetryDoesNotConsumeSavedRoads() throws {
+        let input = Input()
+        let graph = input.undirected().induced(by: [1, 3, 2, 0, 5, 4])
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        let opened = input.opened
+        let narrowed = paths.filterEdges { $0.base != 1 }
+        #expect(!narrowed.exposesBothIncidences)
+        #expect(narrowed.edgeCount == 4)
+        #expect(narrowed.edges().map(\.base) == [4, 5, 0, 3])
+        #expect(paths.edges().map(\.base) == [4, 5, 0, 1, 3])
+        #expect(input.opened == opened)
+    }
+
     @Test(arguments: [false, true])
     func aSecondSearchKeepsAllThreeOrdersOnSavedRoads(cached: Bool) throws {
         let input = Input()
