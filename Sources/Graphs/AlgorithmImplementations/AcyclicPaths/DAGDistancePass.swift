@@ -1,50 +1,72 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     // Keep an extra integer word through comparisons. A losing path may
     // overflow even when all final optima fit in the requested distance type.
-    struct OrderedPathRow<Vertex: Hashable, Edge, Weight: AdditiveArithmetic & Comparable> {
-        var totals: [Vertex: RelaxationDistance<Weight>] = [:]
-        var predecessors: [Vertex: [(Vertex, Edge)]] = [:]
+    struct OrderedPathLabel<Vertex, Edge, Weight: AdditiveArithmetic & Comparable> {
+        typealias Total = RelaxationDistance<Weight>
+        var total: Total
+        var predecessors: [(Vertex, Edge)] = []
+
+        mutating func extend(_ candidate: Total, from vertex: Vertex, via edge: Edge) {
+            if candidate > total {
+                total = candidate
+                predecessors.removeAll(keepingCapacity: true)
+            } else if candidate != total {
+                return
+            }
+            predecessors.append((vertex, edge))
+        }
     }
 
     extension DAGPaths: ReplayingRowStrategy {}
 
     extension DAGPaths where G: TopologicallyOrderedGraph {
-        typealias Row = OrderedPathRow<G.VertexDescriptor, G.EdgeDescriptor, Weight>
         typealias Total = RelaxationDistance<Weight>
+        typealias CriticalLabel = OrderedPathLabel<G.VertexDescriptor, G.EdgeDescriptor, Weight>
 
-        func row(
+        func criticalLabels(from source: G.VertexDescriptor, in graph: G) -> [G.VertexDescriptor: CriticalLabel]? {
+            row(
+                from: source,
+                in: graph,
+                observation: nil,
+                initial: { CriticalLabel(total: $0) },
+                total: { $0.total },
+                relax: { label, candidate, vertex, edge in
+                    label.extend(candidate, from: vertex, via: edge)
+                }
+            )
+        }
+
+        // Distance-only queries store just the total. Critical paths also keep every
+        // optimal incidence in the same label, so both need one lookup per edge.
+        private func row<Label>(
             from source: G.VertexDescriptor,
             in graph: G,
-            keepingTies: Bool,
             observation: AlgorithmObservation<Event>?,
-            preferring better: (Total, Total) -> Bool
-        ) -> Row? {
-            var row = Row()
+            initial: (Total) -> Label,
+            total: (Label) -> Total,
+            relax: (inout Label, Total, G.VertexDescriptor, G.EdgeDescriptor) -> Void
+        ) -> [G.VertexDescriptor: Label]? {
+            let cancellation = GraphCancellation(G.self)
+            var row: [G.VertexDescriptor: Label] = [:]
             let complete = graph.topologicalPass(
                 in: &row,
                 rows: rows,
                 label: { state, vertex -> (vertex: G.VertexDescriptor, total: Total)? in
-                    if vertex == source { state.totals[vertex] = .zero }
-                    guard let total = state.totals[vertex] else { return nil }
-                    return (vertex, total)
+                    if vertex == source { state[vertex] = initial(.zero) }
+                    guard let value = state[vertex] else { return nil }
+                    return (vertex, total(value))
                 },
                 send: { state, label, edge, next in
                     observation?.receive(.edgeExamined(edge))
-                    guard !graph.hasRunOut else { return false }
+                    guard !cancellation.hasRunOut else { return false }
                     let candidate = label.total + Total(weight.costToExplore(edge, graph))
                     if let floating = candidate.value as? any BinaryFloatingPoint, !floating.isFinite { return false }
-                    if let current = state.totals[next], !better(candidate, current) {
-                        if keepingTies && candidate == current {
-                            state.predecessors[next, default: []].append((label.vertex, edge))
-                        }
-                    } else {
-                        state.totals[next] = candidate
-                        if keepingTies { state.predecessors[next] = [(label.vertex, edge)] }
-                    }
+                    // The first incidence ties its own initial total.
+                    relax(&state[next, default: initial(candidate)], candidate, label.vertex, edge)
                     return true
                 }
             )
-            return complete && row.totals[source] != nil ? row : nil
+            return complete && row[source] != nil ? row : nil
         }
 
         func writeDistances<Map: MutablePropertyMap<G.VertexDescriptor, Weight?>>(
@@ -54,15 +76,26 @@
             observation: AlgorithmObservation<Event>?,
             preferring better: (Total, Total) -> Bool
         ) -> Bool {
-            guard let row = row(from: source, in: graph, keepingTies: false, observation: observation, preferring: better) else { return false }
-            for total in row.totals.values {
-                guard !graph.hasRunOut, total.wraps == 0 else { return false }
+            let result = row(
+                from: source,
+                in: graph,
+                observation: observation,
+                initial: { $0 },
+                total: { $0 },
+                relax: { current, candidate, _, _ in
+                    if better(candidate, current) { current = candidate }
+                }
+            )
+            guard let row = result else { return false }
+            let cancellation = GraphCancellation(G.self)
+            for total in row.values {
+                guard !cancellation.hasRunOut, total.wraps == 0 else { return false }
             }
-            for (vertex, total) in row.totals {
-                guard !graph.hasRunOut else { return false }
+            for (vertex, total) in row {
+                guard !cancellation.hasRunOut else { return false }
                 distances[vertex] = total.value
             }
-            return !graph.hasRunOut
+            return !cancellation.hasRunOut
         }
     }
 

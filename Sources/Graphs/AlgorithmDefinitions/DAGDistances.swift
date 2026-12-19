@@ -90,20 +90,21 @@
         ) -> FilteredGraphView<Self>? {
             var strategy = DAGPaths<Self, Weight>(weight: weight)
             strategy.rows = SearchRows<Self>.forReopening()
-            guard let row = strategy.row(from: source, in: self, keepingTies: true, observation: nil, preferring: { $0 > $1 }),
-                row.totals[destination] != nil
+            guard let row = strategy.criticalLabels(from: source, in: self),
+                row[destination] != nil
             else { return nil }
+            let cancellation = GraphCancellation(Self.self)
             var vertices: Set<VertexDescriptor> = [destination]
             var edges = Set<EdgeDescriptor>()
             var pending = [destination]
             var retained: [VertexDescriptor: [EdgeDescriptor]] = [:]
             while let vertex = pending.popLast() {
-                guard !hasRunOut else { return nil }
+                guard !cancellation.hasRunOut else { return nil }
                 // The completed pass drained every reachable row. Keep only the
                 // rows on critical paths, in their original incidence order.
                 if let rows = strategy.rows { retained[vertex] = rows.prefix(self, vertex).values }
-                for (parent, edge) in row.predecessors[vertex] ?? [] {
-                    guard !hasRunOut else { return nil }
+                for (parent, edge) in row[vertex]?.predecessors ?? [] {
+                    guard !cancellation.hasRunOut else { return nil }
                     edges.insert(edge)
                     if vertices.insert(parent).inserted { pending.append(parent) }
                 }
