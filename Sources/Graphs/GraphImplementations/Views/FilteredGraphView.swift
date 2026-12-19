@@ -269,6 +269,7 @@ extension FilteredGraphView: IncidenceGraph {
         public struct Iterator: IteratorProtocol {
             @usableFromInline
             var baseIterator: Base.OutgoingEdges.Iterator?
+            @usableFromInline var readSelected: Read?
             @usableFromInline
             var retained: LazyMapSequence<[EdgeDescriptor], EdgeDescriptor>.Iterator?
             @usableFromInline var prefix: ((Int) -> EdgeDescriptor?)?
@@ -293,6 +294,7 @@ extension FilteredGraphView: IncidenceGraph {
                         retained = values.makeIterator()
                     } else {
                         baseIterator = edges.base.outgoingEdges(of: edges.vertex).makeIterator()
+                        readSelected = Self.selectedReader()
                     }
                 }
                 base = edges.base
@@ -314,13 +316,7 @@ extension FilteredGraphView: IncidenceGraph {
 
             @inlinable
             public mutating func next() -> Base.EdgeDescriptor? {
-                while let e = nextInput() {
-                    guard edgeOk(e), !cancellation.hasRunOut else { continue }
-                    guard let vertexOk else { return e }
-                    guard let d = base.destination(of: e), !cancellation.hasRunOut, vertexOk(d), !cancellation.hasRunOut else { continue }
-                    return e
-                }
-                return nil
+                nextIncidence()?.edge
             }
         }
     }
