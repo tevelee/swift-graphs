@@ -24,11 +24,29 @@ struct SharedIncidenceRows<Vertex, Edge> {
     let incoming: (Vertex) -> LazyMapSequence<[Edge], Edge>
 }
 
-protocol PairedIncidenceSource: BidirectionalGraph where VertexDescriptor: Hashable {
+protocol PairedIncidenceSource: BidirectionalGraph, UndirectedIncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: OrientedIncidence {
+    /// Capture just one vertex. Each view projects its own direction on demand.
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor>
     func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
 }
 
+extension PairedIncidenceSource {
+    fileprivate func reversibleReader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+        var original: [EdgeDescriptor]?
+        return { incoming, cancellation in
+            let edges = original ?? cancellation.collected(outgoingEdges(of: vertex))
+            guard !cancellation.hasRunOut else { return [] }
+            original = edges
+            return incoming ? edges.map(\.opposite) : edges
+        }
+    }
+}
+
 extension UndirectedGraphView: PairedIncidenceSource where VertexDescriptor: Hashable {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+        reversibleReader(at: vertex)
+    }
+
     func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
         let opposite: (EdgeDescriptor) -> EdgeDescriptor = { .init(base: $0.base, flipped: !$0.flipped) }
         // A cancellation wrapper may sit outside this view. Carry its opt-in
@@ -43,6 +61,11 @@ extension UndirectedGraphView: PairedIncidenceSource where VertexDescriptor: Has
 }
 
 extension ReversedGraphView: PairedIncidenceSource where Base: PairedIncidenceSource {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+        let read = base.reader(at: vertex)
+        return { incoming, cancellation in read(!incoming, cancellation) }
+    }
+
     func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
         let rows = base.sharedRows(cancellation: cancellation)
         return .init(opposite: rows.opposite, outgoing: rows.incoming, incoming: rows.outgoing)
@@ -55,6 +78,10 @@ protocol ForwardingIncidenceRows: PairedIncidenceSource {
 }
 
 extension ForwardingIncidenceRows {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+        base.reader(at: vertex)
+    }
+
     func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
         base.sharedRows(cancellation: cancellation)
     }
@@ -66,13 +93,33 @@ extension ComputedVertexPropertyGraph: ForwardingIncidenceRows, PairedIncidenceS
 extension BipartiteGraphView: ForwardingIncidenceRows, PairedIncidenceSource where Base: PairedIncidenceSource {}
 
 extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+        if cache.sharesRows { return reversibleReader(at: vertex) }
+        var snapshot: SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>?
+        return { incoming, cancellation in
+            let rows = snapshot ?? sharedRows(cancellation: cancellation, only: vertex)
+            snapshot = rows
+            return Array(incoming ? rows.incoming(vertex) : rows.outgoing(vertex))
+        }
+    }
+
     func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        sharedRows(cancellation: cancellation, only: nil)
+    }
+
+    private func sharedRows(cancellation: GraphCancellation, only vertex: VertexDescriptor?) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        // A per-vertex reader must not copy or retain the entire cache.
+        func snapshot<Value>(_ values: [VertexDescriptor: Value]) -> [VertexDescriptor: Value] {
+            guard let vertex else { return values }
+            guard let value = values[vertex] else { return [:] }
+            return [vertex: value]
+        }
         lazy var rows = base.sharedRows(cancellation: cancellation)
         // A previous query may already have consumed either orientation.
         // Snapshot hits so eviction cannot invalidate a retained row.
-        var outgoing = cache.outgoing
-        var incoming = cache.incoming
-        var pending = cache.pending
+        var outgoing = snapshot(cache.outgoing)
+        var incoming = snapshot(cache.incoming)
+        var pending = snapshot(cache.pending)
         let revision = cache.revision
 
         func retained(_ vertex: VertexDescriptor, incoming isIncoming: Bool) -> [EdgeDescriptor]? {
@@ -141,9 +188,8 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
 typealias IncidenceReader<Edge> = (_ incoming: Bool, _ cancellation: GraphCancellation) -> [Edge]
 
 @usableFromInline
-protocol ProjectedIncidenceRows: BidirectionalGraph {
-    associatedtype Base: ReversibleIncidenceRows
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor>
+func needsIncidenceCapture<G: Graph>(_ type: G.Type) -> Bool {
+    type is any PairedIncidenceSource.Type && !(type is any ReversibleIncidenceRows.Type) && !(type is any RepeatableIncidenceRows.Type)
 }
 
 // A fresh collection iterator is cheaper than keeping an extra copy of
@@ -156,8 +202,7 @@ extension CancellableGraphView: RepeatableIncidenceRows where Base: RepeatableIn
 extension ComputedEdgePropertyGraph: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
 extension ComputedVertexPropertyGraph: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
 extension BipartiteGraphView: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
-
-extension ProjectedIncidenceRows {
-    @usableFromInline
-    static var needsCapture: Bool { !(Base.self is any RepeatableIncidenceRows.Type) }
-}
+extension OrderedIncidences: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension FilteredGraphView: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension InducedSubgraph: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension SelectedEdges: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}

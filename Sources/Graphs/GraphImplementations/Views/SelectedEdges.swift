@@ -120,6 +120,10 @@ extension SelectedEdges: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
 }
 
 extension SelectedEdges: PairedIncidenceSource where Base: PairedIncidenceSource {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+        view.reader(at: vertex)
+    }
+
     func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
         view.sharedRows(cancellation: cancellation)
     }

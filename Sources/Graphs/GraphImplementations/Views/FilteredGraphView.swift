@@ -704,20 +704,37 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
             incoming: { graph.incomingEdges(of: $0).lazy.map(unchangedIncidence) }
         )
     }
-}
 
-extension FilteredGraphView: ProjectedIncidenceRows where Base: ReversibleIncidenceRows & UndirectedIncidenceGraph, VertexDescriptor: Hashable {
-    @usableFromInline
     func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
         var view = self
+        var read: IncidenceReader<EdgeDescriptor>?
         if inputs?.row == nil, inputs?.prefix == nil {
             // Keep the prefix local to this cache entry. Neither cancelling a
             // predicate nor hiding a vertex should force the rest of the row.
             view.inputs = Inputs()
-            view.retainPrefixes { $0.opposite }
+            if Base.self is any ReversibleIncidenceRows.Type {
+                view.retainPrefixes { $0.opposite }
+            } else {
+                read = base.reader(at: vertex)
+            }
         }
         return { incoming, cancellation in
-            incoming ? cancellation.collected(view.incomingEdges(of: vertex)) : cancellation.collected(view.outgoingEdges(of: vertex))
+            if let read {
+                view.inputs?.row = { _ in read(false, cancellation).lazy.map(unchangedIncidence) }
+                view.inputs?.incoming = { _ in read(true, cancellation).lazy.map(unchangedIncidence) }
+            }
+            // The caller can opt in outside the filter. Its iterator may reject
+            // many incidences before producing even one element for the caller.
+            if cancellation.enabled && !view.cancellation.enabled {
+                var checked = FilteredGraphView<CancellableGraphView<Base>>(
+                    base: CancellableGraphView(base: base),
+                    includeVertex: includeVertex,
+                    includeEdge: includeEdge
+                )
+                checked.inputs = view.inputs
+                return incoming ? cancellation.collected(checked.incomingEdges(of: vertex)) : cancellation.collected(checked.outgoingEdges(of: vertex))
+            }
+            return incoming ? cancellation.collected(view.incomingEdges(of: vertex)) : cancellation.collected(view.outgoingEdges(of: vertex))
         }
     }
 }
