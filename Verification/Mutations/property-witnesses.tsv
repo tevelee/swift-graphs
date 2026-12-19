@@ -1,4 +1,6 @@
 fault	property	seed
+eager-tensor-row	tensorRowsMatchEverySurvivingPair	-
+repeat-empty-tensor	tensorRowsMatchEverySurvivingPair	-
 parallel-incidence	incomingRowsKeepEveryOriginalEdge	-
 discard-lookup-prefix	pairedLookupsKeepBothSinglePassRows	-
 unflipped-incoming	pairedLookupsKeepBothSinglePassRows	-

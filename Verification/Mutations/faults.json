@@ -1,5 +1,21 @@
 [
   {
+    "id": "eager-tensor-row",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/TensorProductGraph.swift",
+    "before": "rightOutgoing = nil",
+    "after": "rightOutgoing = FAULT && !cancellation.hasRunOut ? product.right.outgoingEdges(of: vertex.second) : nil",
+    "tests": ["GraphsPublicInterfaceTests.ProductRowTests/anEmptyTensorRowLeavesTheOtherFactorAvailable"]
+  },
+  {
+    "id": "repeat-empty-tensor",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/ProductGraphIteration.swift",
+    "before": "if checkingEmpty {",
+    "after": "if checkingEmpty && !FAULT {",
+    "tests": ["GraphsTests.ProductOperationCountTests/aTensorRowWithNoRemainingEndpointsStopsAfterOneLeftMove(size:)"]
+  },
+  {
     "id": "parallel-incidence",
     "family": "Graph views",
     "file": "GraphImplementations/Views/IncomingEdgeIndex.swift",
