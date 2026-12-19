@@ -157,8 +157,10 @@
         }
 
         // A row may be single-pass. Retain the targets used to count dependencies.
-        // Only observers need the original edge descriptors on the release pass.
-        @usableFromInline struct Row {
+        // Observers and critical paths also need the original edge descriptors.
+        // Store both in scan order so one range per vertex indexes either buffer.
+        @usableFromInline struct Rows {
+            @usableFromInline var ranges: [Vertex: Range<Int>] = [:]
             @usableFromInline var targets: [Vertex?] = []
             @usableFromInline var edges: [Edge] = []
             @inlinable init() {}
@@ -169,23 +171,23 @@
             @usableFromInline let graph: Graph
             @usableFromInline let observation: AlgorithmObservation<Event>?
             @usableFromInline let vertices: [Vertex]
-            @usableFromInline let rows: [Vertex: Row]
+            @usableFromInline let rows: Rows
             @usableFromInline let cancellation = GraphCancellation(Graph.self)
             @usableFromInline var order: [Vertex]
             @usableFromInline var inDegree: DictionaryPropertyMap<Vertex, Int>
             @usableFromInline var next = 0
 
-            @inlinable init(graph: Graph, observation: AlgorithmObservation<Event>?) {
+            @inlinable init(graph: Graph, observation: AlgorithmObservation<Event>?, retainingEdges: Bool = false) {
                 self.graph = graph
                 self.observation = observation
                 let vertices: [Vertex] = cancellation.hasRunOut ? [] : Array(graph.vertices())
                 self.vertices = vertices
                 var scanned = 0
                 var degrees = DictionaryPropertyMap<Vertex, Int>(Dictionary(minimumCapacity: vertices.count), defaultValue: 0)
-                var rows: [Vertex: Row] = [:]
+                var rows = Rows()
                 for vertex in vertices {
                     guard !cancellation.hasRunOut else { break }
-                    var row = Row()
+                    let start = rows.targets.count
                     var edges = graph.outgoingEdges(of: vertex).makeIterator()
                     while !cancellation.hasRunOut, let edge = edges.next() {
                         guard !cancellation.hasRunOut else { break }
@@ -194,10 +196,10 @@
                         guard !cancellation.hasRunOut else { break }
                         let target = graph.destination(of: edge)
                         if let target { degrees[target] += 1 }
-                        row.targets.append(target)
-                        if observation != nil { row.edges.append(edge) }
+                        rows.targets.append(target)
+                        if retainingEdges || observation != nil { rows.edges.append(edge) }
                     }
-                    if !row.targets.isEmpty { rows[vertex] = row }
+                    if start < rows.targets.count { rows.ranges[vertex] = start ..< rows.targets.count }
                 }
                 self.rows = rows
                 order = cancellation.hasRunOut ? [] : vertices.filter { degrees[$0] == 0 }
@@ -208,7 +210,7 @@
 
             @inlinable static func release(
                 _ vertex: Vertex,
-                row: Row?,
+                rows: Rows,
                 cancellation: GraphCancellation,
                 observation: AlgorithmObservation<Event>?,
                 visit: (Vertex) -> Void
@@ -216,12 +218,12 @@
                 observation?.receive(.vertexDiscovered(vertex))
                 guard !cancellation.hasRunOut else { return }
                 observation?.receive(.vertexFinished(vertex))
-                guard let row else { return }
-                for (offset, target) in row.targets.enumerated() {
+                guard let range = rows.ranges[vertex] else { return }
+                for index in range {
                     guard !cancellation.hasRunOut else { return }
-                    observation?.receive(.edgeExamined(row.edges[offset]))
+                    observation?.receive(.edgeExamined(rows.edges[index]))
                     guard !cancellation.hasRunOut else { return }
-                    if let target { visit(target) }
+                    if let target = rows.targets[index] { visit(target) }
                 }
             }
 
@@ -244,7 +246,7 @@
                     let vertex = item.vertex
                     order.append(vertex)
                     let nextLevel = levels[vertex] + 1
-                    Self.release(vertex, row: rows[vertex], cancellation: cancellation, observation: observation) { successor in
+                    Self.release(vertex, rows: rows, cancellation: cancellation, observation: observation) { successor in
                         levels[successor] = max(levels[successor], nextLevel)
                         inDegree[successor] -= 1
                         if inDegree[successor] == 0 { enqueue(successor) }
@@ -262,7 +264,7 @@
                 guard next < order.count, !graph.hasRunOut else { return nil }
                 let range = next ..< order.count
                 graph.advanceGeneration(from: next, order: &order, inDegree: &inDegree) { [rows, cancellation, observation] vertex, visit in
-                    Self.release(vertex, row: rows[vertex], cancellation: cancellation, observation: observation, visit: visit)
+                    Self.release(vertex, rows: rows, cancellation: cancellation, observation: observation, visit: visit)
                 }
                 next = range.upperBound
                 return graph.hasRunOut ? nil : range
@@ -286,8 +288,8 @@
                 var predecessors = SparsePropertyMap<Vertex, Vertex>()
                 for vertex in unprocessed {
                     guard !cancellation.hasRunOut else { return [] }
-                    guard let row = rows[vertex] else { continue }
-                    for successor in row.targets {
+                    guard let range = rows.ranges[vertex] else { continue }
+                    for successor in rows.targets[range] {
                         guard !cancellation.hasRunOut else { return [] }
                         if let successor, remaining.contains(successor), predecessors[successor] == nil {
                             predecessors[successor] = vertex
