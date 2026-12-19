@@ -1,33 +1,51 @@
+// Certificate positions let us reject repeats without hashing each vertex a second time.
+private struct VertexListing {
+    private var seen: [Bool]
+
+    init(count: Int) {
+        seen = Array(repeating: false, count: count)
+    }
+
+    mutating func record(_ position: Int) -> Bool {
+        guard !seen[position] else { return false }
+        seen[position] = true
+        return true
+    }
+
+    var isComplete: Bool { !seen.contains(false) }
+}
+
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Checks that every vertex occurs exactly once and every edge joins opposite sides.
     /// Includes isolated vertices and accepts either orientation of each edge.
     /// - Complexity: O(V + E) expected time and O(V) space.
     public func verifyBipartition(left: some Sequence<VertexDescriptor>, right: some Sequence<VertexDescriptor>) throws {
         let cancellation = GraphCancellation(Self.self)
-        var sides: [VertexDescriptor: BipartitePartition] = [:]
-        func record(_ input: some Sequence<VertexDescriptor>, on side: BipartitePartition) throws {
+        var positions: [VertexDescriptor: Int] = [:]
+        func record(_ input: some Sequence<VertexDescriptor>) throws {
             for vertex in cancellation.elements(input) {
-                guard sides.updateValue(side, forKey: vertex) == nil else { throw VerificationError.invalidPartition }
+                guard positions.updateValue(positions.count, forKey: vertex) == nil else { throw VerificationError.invalidPartition }
             }
             try cancellation.check()
         }
-        try record(left, on: .left)
-        try record(right, on: .right)
+        try record(left)
+        let leftCount = positions.count
+        try record(right)
 
         // Counting a filtered view separately can exhaust its only vertex listing.
-        var listed = 0
+        var listing = VertexListing(count: positions.count)
         for vertex in vertices() {
             try cancellation.check()
-            guard let side = sides[vertex] else { throw VerificationError.invalidPartition }
-            listed += 1
+            guard let start = positions[vertex], listing.record(start) else { throw VerificationError.invalidPartition }
+            let onLeft = start < leftCount
             for edge in outgoingEdges(of: vertex) {
                 let next = destination(of: edge)
                 try cancellation.check()
-                guard let next, sides[next] == side.opposite else { throw VerificationError.invalidPartition }
+                guard let next, let end = positions[next], (end < leftCount) != onLeft else { throw VerificationError.invalidPartition }
             }
         }
         try cancellation.check()
-        guard sides.count == listed else { throw VerificationError.invalidPartition }
+        guard listing.isComplete else { throw VerificationError.invalidPartition }
     }
 
     /// Checks an odd cycle ignoring edge direction. List each vertex once, with implicit closure.
@@ -39,23 +57,23 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 
     func respectsTopologicalOrder(_ order: [VertexDescriptor], expectedIncidences: Int? = nil) -> Bool {
-        guard !hasRunOut else { return false }
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return false }
         var rank = [VertexDescriptor: Int](minimumCapacity: order.count)
         for (index, vertex) in order.enumerated() {
-            guard !hasRunOut, rank.updateValue(index, forKey: vertex) == nil else { return false }
+            guard !cancellation.hasRunOut, rank.updateValue(index, forKey: vertex) == nil else { return false }
         }
-        var listed = 0
+        var listing = VertexListing(count: order.count)
         var scanned = 0
         for vertex in vertices() {
-            guard !hasRunOut, let start = rank[vertex] else { return false }
-            listed += 1
+            guard !cancellation.hasRunOut, let start = rank[vertex], listing.record(start) else { return false }
             for edge in outgoingEdges(of: vertex) {
-                guard !hasRunOut, let next = destination(of: edge), let end = rank[next], start < end else { return false }
+                guard !cancellation.hasRunOut, let next = destination(of: edge), let end = rank[next], start < end else { return false }
                 scanned += 1
             }
         }
         if let expectedIncidences, scanned != expectedIncidences { return false }
-        return !hasRunOut && listed == order.count
+        return !cancellation.hasRunOut && listing.isComplete
     }
 
     fileprivate func verifyCycle(_ cycle: [VertexDescriptor], ignoringDirection: Bool) throws {

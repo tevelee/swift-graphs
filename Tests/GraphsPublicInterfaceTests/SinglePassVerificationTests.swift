@@ -3,7 +3,7 @@ import Testing
 
 struct SinglePassVerificationTests {
     private struct Input: VertexListGraph, IncidenceGraph {
-        let listing = AnyIterator([0, 1, 2].makeIterator())
+        var listing = AnyIterator([0, 1, 2].makeIterator())
         var links = [(0, 1), (2, 1)]
         func vertices() -> AnyIterator<Int> { listing }
         var vertexCount: Int { 3 }
@@ -33,6 +33,25 @@ struct SinglePassVerificationTests {
         #expect(throws: VerificationError.invalidPartition) { try check([0], [1, 2]) }
         #expect(throws: VerificationError.invalidPartition) { try check([0, 7], [1]) }
         #expect(throws: VerificationError.invalidPartition) { try check([0, 2], [1, 7]) }
+    }
+
+    @Test func repeatedVerticesCannotStandInForAnIsolate() {
+        let order = TopologicalSortResult(sortedVertices: [0, 2, 1])
+        for a in 0 ..< 3 {
+            for b in 0 ..< 3 {
+                for c in 0 ..< 3 {
+                    let vertices = [a, b, c]
+                    func graph() -> Input {
+                        Input(listing: AnyIterator(vertices.makeIterator()), links: [(0, 1)])
+                    }
+                    let valid = Set(vertices) == [0, 1, 2]
+                    let ordered = (try? order.verify(in: graph())) != nil
+                    let partitioned = (try? graph().verifyBipartition(left: [0, 2], right: [1])) != nil
+                    #expect(ordered == valid, "Order checked against \(vertices)")
+                    #expect(partitioned == valid, "Partition checked against \(vertices)")
+                }
+            }
+        }
     }
 
     @Test func filteredCertificatesAgreeWithAllThreeVertexGraphs() {
