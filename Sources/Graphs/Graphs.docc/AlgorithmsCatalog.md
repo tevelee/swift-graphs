@@ -57,6 +57,19 @@ depth-first search with increasing limits on cost plus estimated remaining cost.
 It trades repeated visits for a smaller frontier. Use an admissible nonnegative
 estimate that is zero at each goal.
 
+IDA* can ask for the same vertex’s outgoing edges several times, even within
+one cost limit. If a provider can supply them only once, wrap the graph before
+searching.
+
+```swift
+let routes = graph.memoized()
+let path = routes.shortestPath(from: start, to: goal, using: .idaStar(weight: .unit, heuristic: .uniform(0)))
+```
+
+The wrapper stores each requested vertex’s outgoing edges on first access.
+This can use O(V + E) extra space. A bounded cache can evict a vertex and
+ask the provider for its edges again.
+
 @Snippet(path: "Graphs/Snippets/WarehouseRoutes")
 
 Jump Point Search runs A* over jumps and expands the result into original edges.
