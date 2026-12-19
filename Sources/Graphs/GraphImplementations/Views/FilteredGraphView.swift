@@ -242,6 +242,7 @@ extension FilteredGraphView: IncidenceGraph {
         let vertex: Base.VertexDescriptor
         @usableFromInline
         var includesSource = true
+        @usableFromInline var nestedSelection = false
         @usableFromInline var incoming = false
         @usableFromInline
         var inputs: Inputs?
@@ -294,7 +295,8 @@ extension FilteredGraphView: IncidenceGraph {
                         retained = values.makeIterator()
                     } else {
                         baseIterator = edges.base.outgoingEdges(of: edges.vertex).makeIterator()
-                        readSelected = Self.selectedReader()
+                        // The view already checked the base at construction.
+                        if edges.nestedSelection { readSelected = Self.selectedReader() }
                     }
                 }
                 base = edges.base
@@ -316,7 +318,16 @@ extension FilteredGraphView: IncidenceGraph {
 
             @inlinable
             public mutating func next() -> Base.EdgeDescriptor? {
-                nextIncidence()?.edge
+                // Only nested selections need to pass an endpoint between
+                // iterators. A plain row can return each descriptor directly.
+                if readSelected != nil { return nextSelectedEdge() }
+                while let e = nextInput() {
+                    guard edgeOk(e), !cancellation.hasRunOut else { continue }
+                    guard let vertexOk else { return e }
+                    guard let d = base.destination(of: e), !cancellation.hasRunOut, vertexOk(d), !cancellation.hasRunOut else { continue }
+                    return e
+                }
+                return nil
             }
         }
     }
@@ -324,6 +335,7 @@ extension FilteredGraphView: IncidenceGraph {
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
         var row = OutgoingEdges(base: base, vertex: vertex, vertexOk: includeVertex, edgeOk: includeEdge)
         row.includesSource = !cancellation.hasRunOut && includeVertex(vertex)
+        row.nestedSelection = selection.readPair != nil
         row.vertexOk = remainingVertexRule
         row.inputs = inputs
         return row
@@ -375,6 +387,7 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
             edgeOk: includeEdge
         )
         row.includesSource = !cancellation.hasRunOut && includeVertex(vertex)
+        row.nestedSelection = selection.readPair != nil
         row.vertexOk = remainingVertexRule
         row.inputs = inputs
         row.incoming = true
