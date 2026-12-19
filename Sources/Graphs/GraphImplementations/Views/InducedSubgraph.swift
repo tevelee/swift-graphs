@@ -158,6 +158,17 @@ extension InducedSubgraph: BidirectionalGraph where Base: BidirectionalGraph {
     }
 }
 
+// A directed selection streams every edge. For undirected bases we either
+// know that pairs survive or must decide from the selected rows themselves.
+private enum InducedEdgeScan<Edge> {
+    case paired((Edge) -> Bool)
+    case projected([Edge])
+}
+
+private protocol InducedIncidences: UndirectedIncidenceGraph {
+    func edgeScan() -> InducedEdgeScan<EdgeDescriptor>
+}
+
 extension InducedSubgraph: EdgeListGraph {
     /// A fresh scan of the selected rows, retaining each symmetric edge once.
     public struct Edges: Sequence {
@@ -166,24 +177,45 @@ extension InducedSubgraph: EdgeListGraph {
         /// Starts an independent scan in selected vertex order.
         public func makeIterator() -> Iterator { Iterator(graph) }
 
-        /// Visits internal edges without materializing the full edge list.
+        /// Visits internal edges in selected vertex order.
         public struct Iterator: IteratorProtocol {
             private let graph: InducedSubgraph
             private var vertices: IndexingIterator<[VertexDescriptor]>
             private var row: FilteredGraphView<Base>.OutgoingEdges.Iterator?
             private let accept: ((EdgeDescriptor) -> Bool)?
+            private var projected: IndexingIterator<[EdgeDescriptor]>?
+            private let cancellation = GraphCancellation(Base.self)
 
             fileprivate init(_ graph: InducedSubgraph) {
                 self.graph = graph
                 vertices = graph.vertices().makeIterator()
-                accept = graph.unusedUndirectedEdgeFilter()
+                func prepare<G: InducedIncidences>(_ selection: G) -> InducedEdgeScan<EdgeDescriptor>? {
+                    selection.edgeScan() as? InducedEdgeScan<EdgeDescriptor>
+                }
+                let scan: InducedEdgeScan<EdgeDescriptor>?
+                if !cancellation.hasRunOut, let paired = graph as? any InducedIncidences {
+                    scan = prepare(paired)
+                } else {
+                    scan = nil
+                }
+                // A different task can advance the iterator after an interrupted scan.
+                switch cancellation.hasRunOut ? .projected([]) : scan {
+                    case .paired(let first):
+                        accept = first
+                    case .projected(let edges):
+                        accept = nil
+                        projected = edges.makeIterator()
+                    case nil:
+                        accept = nil
+                }
             }
 
             /// Returns the next visible edge in base incidence order.
             public mutating func next() -> EdgeDescriptor? {
-                while !graph.hasRunOut {
+                if projected != nil { return cancellation.hasRunOut ? nil : projected?.next() }
+                while !cancellation.hasRunOut {
                     if let edge = row?.next() {
-                        if accept?(edge) ?? true { return edge }
+                        if accept?(edge) ?? true { return cancellation.hasRunOut ? nil : edge }
                     } else {
                         guard let vertex = vertices.next() else { return nil }
                         row = graph.outgoingEdges(of: vertex).makeIterator()
@@ -196,6 +228,9 @@ extension InducedSubgraph: EdgeListGraph {
 
     /// Scans selected rows in vertex order. The first incidence represents
     /// each undirected edge, including a loop. Directed edges keep multiplicity.
+    /// When a filter can split pairs, the iterator buffers the internal incidences
+    /// to decide whether every pair survives without reopening any selected row.
+    /// Use a memoized base for separate passes over single-pass rows.
     public func edges() -> Edges { Edges(graph: self) }
 
     /// Counts internal edges by scanning the selected incidence rows.
@@ -209,15 +244,40 @@ extension InducedSubgraph: UndirectedIncidenceGraph where Base: UndirectedIncide
     /// Whether every internal edge retains both incidences. Restriction can
     /// remove all single incidences of an asymmetric base, restoring symmetry.
     public var exposesBothIncidences: Bool {
-        if base.exposesBothIncidences { return true }
+        guard !hasRunOut else { return false }
+        if base.prepareIncidencePairs() { return !hasRunOut }
+        return scanPairs { _, _ in }
+    }
+
+    private func scanPairs(_ visit: (EdgeDescriptor, Bool) -> Void) -> Bool {
+        let cancellation = GraphCancellation(Base.self)
         var pairs = IncidencePairs<EdgeDescriptor, Base.EdgeIdentity>()
         for vertex in selected {
-            if hasRunOut { return false }
+            guard !cancellation.hasRunOut else { return false }
             for edge in outgoingEdges(of: vertex) {
-                pairs.insert(edge, identity: edgeIdentity(of: edge))
+                let identity = edgeIdentity(of: edge)
+                guard !cancellation.hasRunOut else { return false }
+                visit(edge, pairs.insert(edge, identity: identity))
             }
         }
-        return pairs.complete
+        return !cancellation.hasRunOut && pairs.complete
+    }
+}
+
+extension InducedSubgraph: InducedIncidences where Base: UndirectedIncidenceGraph {
+    fileprivate func edgeScan() -> InducedEdgeScan<EdgeDescriptor> {
+        if base.prepareIncidencePairs() {
+            var pairs = IncidencePairs<EdgeDescriptor, Base.EdgeIdentity>()
+            return .paired { pairs.insert($0, identity: edgeIdentity(of: $0)) }
+        }
+        // A single unpaired incidence makes every surviving orientation directed.
+        var all: [EdgeDescriptor] = []
+        var representatives: [EdgeDescriptor] = []
+        let symmetric = scanPairs { edge, first in
+            all.append(edge)
+            if first { representatives.append(edge) }
+        }
+        return .projected(symmetric ? representatives : all)
     }
 }
 

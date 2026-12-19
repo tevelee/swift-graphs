@@ -396,6 +396,16 @@ private protocol IndexedOppositeIncidences: UndirectedIncidenceGraph {
     func retainRows()
 }
 
+extension FilteredGraphView: SelectedEndpoints {
+    func prepareSelectedPairs() -> Bool {
+        if !filtersEdges && base.prepareIncidencePairs() { return true }
+        // Keep only the rows visited by the narrower selection. A subsequent
+        // traversal must still see them even if the input was single-pass.
+        (self as? any IndexedOppositeIncidences)?.retainRows()
+        return false
+    }
+}
+
 extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedIncidenceGraph, VertexDescriptor: Hashable {
     fileprivate func retainRows() {
         guard inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil else { return }
