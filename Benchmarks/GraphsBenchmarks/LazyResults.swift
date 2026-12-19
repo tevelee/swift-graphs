@@ -129,6 +129,22 @@ func registerLazyResultsBenchmarks() {
         b.stopMeasurement()
     }
 
+    // Ten diamonds have 1,024 simple paths with a common suffix at each merge.
+    for count in [2, 1024] {
+        Benchmark("Results/DFSPaths/10-diamonds/prefix-\(count)", configuration: config) { b in
+            let graph = diamonds(10)
+            func enumerate() -> Int {
+                graph.allPaths(from: 0, to: 30).prefix(count).reduce(0) { total, path in
+                    total + path.edges.count
+                }
+            }
+            precondition(enumerate() == count * 20)
+            b.startMeasurement()
+            for _ in b.scaledIterations { blackHole(enumerate()) }
+            b.stopMeasurement()
+        }
+    }
+
     // Yen already takes a bound. Compare equal result counts in each pair.
     for k in [2, 16] {
         Benchmark("Results/Yen/8-diamonds/k-\(k)", configuration: config) { b in

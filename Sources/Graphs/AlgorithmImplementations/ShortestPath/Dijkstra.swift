@@ -156,16 +156,14 @@
                 self.init(graph: graph, source: source, configuration: .init(edgeWeight), observation: observation)
             }
 
-            /// Continues a weighted path from a spur with the prefix cost already accumulated.
             @inlinable
             init(
                 graph: Graph,
                 source: Vertex,
                 configuration: WeightedSearchConfiguration<Graph, EdgeWeight>,
-                initialDistance: Weight = .zero,
                 observation: AlgorithmObservation<Event>? = nil
             ) {
-                self.state = .init(graph: graph, source: source, configuration: configuration, initialDistance: initialDistance)
+                self.state = .init(graph: graph, source: source, configuration: configuration, initialDistance: .zero)
                 self.observation = observation
             }
 
