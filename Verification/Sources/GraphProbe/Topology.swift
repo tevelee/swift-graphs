@@ -49,6 +49,10 @@ extension Fixture {
             default: throw ProbeError.unknownOperation(strategy)
         }
         var output = Topology(cyclic: stored.hasCycle, order: stored.sortedVertices.map(vertex), witness: stored.cycleVertices.map(vertex))
+        // Recreate a caller-supplied result without the built-in sort's generation plan.
+        let rebuilt = TopologicalSortResult(sortedVertices: stored.sortedVertices, hasCycle: stored.hasCycle, cycleVertices: stored.cycleVertices)
+        output.storedBatches = stored.generations(in: graph)?.map { $0.map(vertex) }
+        output.rebuiltBatches = rebuilt.generations(in: graph)?.map { $0.map(vertex) }
         output.schedule.cyclic = result.hasCycle
         output.schedule.order = result.sortedVertices
         output.schedule.witness = result.cycleVertices
@@ -60,6 +64,7 @@ extension Fixture {
         output.reads = single.reads
 
         if strategy == "kahn" {
+            output.storedReady = graph.readyGenerations().map { $0.map(vertex) }
             let lazy = ScheduleInput(input)
             var stream = Topology.Stream()
             let batches = lazy.readyGenerations().observing { event in
