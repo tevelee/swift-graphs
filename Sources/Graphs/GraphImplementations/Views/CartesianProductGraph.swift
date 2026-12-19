@@ -142,19 +142,14 @@ extension CartesianProductGraph: IncidenceGraph {
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
                 if leftIter != nil {
-                    while !cancellation.hasRunOut, let e = leftIter?.next() {
-                        if !cancellation.hasRunOut, let d = product.left.destination(of: e), !cancellation.hasRunOut {
-                            return SimpleEdge(source: vertex, destination: Pair(d, vertex.second))
-                        }
+                    if let next = ProductDirection.outgoing.nextNeighbor(from: &leftIter, in: product.left, cancellation: cancellation) {
+                        return SimpleEdge(source: vertex, destination: Pair(next, vertex.second))
                     }
-                    leftIter = nil
                 }
-                guard !cancellation.hasRunOut, let e = rightIter?.next(), !cancellation.hasRunOut, let d = product.right.destination(of: e),
-                    !cancellation.hasRunOut
-                else {
+                guard let next = ProductDirection.outgoing.nextNeighbor(from: &rightIter, in: product.right, cancellation: cancellation) else {
                     return nil
                 }
-                return SimpleEdge(source: vertex, destination: Pair(vertex.first, d))
+                return SimpleEdge(source: vertex, destination: Pair(vertex.first, next))
             }
         }
     }
@@ -244,16 +239,14 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
                 if leftIter != nil {
-                    while !cancellation.hasRunOut, let e = leftIter?.next() {
-                        if !cancellation.hasRunOut, let s = product.left.source(of: e), !cancellation.hasRunOut {
-                            return SimpleEdge(source: Pair(s, vertex.second), destination: vertex)
-                        }
+                    if let next = ProductDirection.incoming.nextNeighbor(from: &leftIter, in: product.left, cancellation: cancellation) {
+                        return SimpleEdge(source: Pair(next, vertex.second), destination: vertex)
                     }
-                    leftIter = nil
                 }
-                guard !cancellation.hasRunOut, let e = rightIter?.next(), !cancellation.hasRunOut, let s = product.right.source(of: e), !cancellation.hasRunOut
-                else { return nil }
-                return SimpleEdge(source: Pair(vertex.first, s), destination: vertex)
+                guard let next = ProductDirection.incoming.nextNeighbor(from: &rightIter, in: product.right, cancellation: cancellation) else {
+                    return nil
+                }
+                return SimpleEdge(source: Pair(vertex.first, next), destination: vertex)
             }
         }
     }

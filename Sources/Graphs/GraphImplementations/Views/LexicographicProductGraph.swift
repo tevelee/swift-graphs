@@ -187,10 +187,10 @@ extension LexicographicProductGraph: IncidenceGraph {
                 if !inHPhase {
                     while true {
                         if currentLeftDest == nil {
-                            guard !cancellation.hasRunOut, let e = leftIter?.next(), !cancellation.hasRunOut, let gd = left.destination(of: e),
-                                !cancellation.hasRunOut
-                            else { break }
-                            currentLeftDest = gd
+                            guard let next = ProductDirection.outgoing.nextNeighbor(from: &leftIter, in: left, cancellation: cancellation) else {
+                                break
+                            }
+                            currentLeftDest = next
                             hVertexIndex = 0
                         }
                         if let gd = currentLeftDest, hVertexIndex < hAllVertices.count {
@@ -208,9 +208,10 @@ extension LexicographicProductGraph: IncidenceGraph {
                     inHPhase = true
                 }
                 // Phase 2: same G-vertex, move in H
-                guard !cancellation.hasRunOut, let e = rightIter?.next(), !cancellation.hasRunOut, let d = right.destination(of: e), !cancellation.hasRunOut
-                else { return nil }
-                return SimpleEdge(source: vertex, destination: Pair(vertex.first, d))
+                guard let next = ProductDirection.outgoing.nextNeighbor(from: &rightIter, in: right, cancellation: cancellation) else {
+                    return nil
+                }
+                return SimpleEdge(source: vertex, destination: Pair(vertex.first, next))
             }
         }
     }
@@ -336,10 +337,10 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
                 if !inHPhase {
                     while true {
                         if currentLeftSrc == nil {
-                            guard !cancellation.hasRunOut, let e = leftIter?.next(), !cancellation.hasRunOut, let gs = left.source(of: e),
-                                !cancellation.hasRunOut
-                            else { break }
-                            currentLeftSrc = gs
+                            guard let next = ProductDirection.incoming.nextNeighbor(from: &leftIter, in: left, cancellation: cancellation) else {
+                                break
+                            }
+                            currentLeftSrc = next
                             hVertexIndex = 0
                         }
                         if let gs = currentLeftSrc, hVertexIndex < hAllVertices.count {
@@ -356,10 +357,10 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
                     }
                     inHPhase = true
                 }
-                guard !cancellation.hasRunOut, let e = rightIter?.next(), !cancellation.hasRunOut, let s = right.source(of: e), !cancellation.hasRunOut else {
+                guard let next = ProductDirection.incoming.nextNeighbor(from: &rightIter, in: right, cancellation: cancellation) else {
                     return nil
                 }
-                return SimpleEdge(source: Pair(vertex.first, s), destination: vertex)
+                return SimpleEdge(source: Pair(vertex.first, next), destination: vertex)
             }
         }
     }

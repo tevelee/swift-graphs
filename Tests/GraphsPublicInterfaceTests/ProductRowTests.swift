@@ -44,6 +44,43 @@ struct ProductRowTests {
         #expect(right.listings == 1)
     }
 
+    @Test func savedCartesianAndLexicographicRowsContinueAfterARemovedEdge() {
+        typealias Cartesian = CartesianProductGraph<Factor, Factor>
+        typealias Lexicographic = LexicographicProductGraph<Factor, Factor>
+        var graph = star()
+        let outgoing = graph.outgoingEdges(of: 0)
+        let incoming = graph.incomingEdges(of: 0)
+        graph[2] = nil
+
+        let origin = Pair(0, 0)
+        let out = Cartesian.OutgoingEdges(vertex: origin, leftOutgoing: outgoing, rightOutgoing: outgoing, left: graph, right: graph)
+        let inward = Cartesian.IncomingEdges(vertex: origin, leftIncoming: incoming, rightIncoming: incoming, left: graph, right: graph)
+        let singles = [Pair(1, 0), Pair(3, 0), Pair(0, 1), Pair(0, 3)]
+        #expect(out.map(\.destination) == singles)
+        #expect(inward.map(\.source) == singles)
+
+        let vertices = [0, 1, 3]
+        let fanOut = Lexicographic.OutgoingEdges(
+            vertex: origin,
+            leftOutgoing: outgoing,
+            rightOutgoing: outgoing,
+            hAllVertices: vertices,
+            left: graph,
+            right: graph
+        )
+        let fanIn = Lexicographic.IncomingEdges(
+            vertex: origin,
+            leftIncoming: incoming,
+            rightIncoming: incoming,
+            hAllVertices: vertices,
+            left: graph,
+            right: graph
+        )
+        let moves = [Pair(1, 0), Pair(1, 1), Pair(1, 3), Pair(3, 0), Pair(3, 1), Pair(3, 3), Pair(0, 1), Pair(0, 3)]
+        #expect(fanOut.map(\.destination) == moves)
+        #expect(fanIn.map(\.source) == moves)
+    }
+
     @Test func savedRowsSkipRemovedEdgesInBothFactors() {
         var graph = star()
         let outgoing = graph.outgoingEdges(of: 0)
