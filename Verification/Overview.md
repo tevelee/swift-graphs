@@ -28,6 +28,11 @@ Keep both the smallest witness and the growing family. No random seed is needed.
   and edge. Eager Dijkstra writes at most once per improvement plus the source, then reads
   at most once per edge and queued entry, including stale entries. Revisit these ceilings
   when changing strategies. Observed DFS can batch examinations and bounded DFS can reopen vertices.
+- **Saving all predecessors.** On an inline graph with a finite label for every
+  listed vertex, finalizing a saved row needs at most one hash per listed vertex
+  plus one for the source. The [row probes](../Tests/GraphsTests/Complexity/RowReplayOperationCountTests.swift)
+  count only the work after the search. An unlisted source can make the label count
+  match the vertex count even with an unreachable vertex, so check membership too.
 - **Incremental planners.** When a distance changes, D* Lite and LPA* can
   reconsider each affected neighbor once even when several edges connect it.
   On three interleaved groups of k parallel edges, the first distance query

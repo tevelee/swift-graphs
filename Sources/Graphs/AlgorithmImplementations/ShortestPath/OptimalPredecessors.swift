@@ -30,13 +30,23 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         labels.predecessors[source] = nil
         let listing = savesInput ? cancellation.collected(vertices()) : shared?.vertices
         guard !cancellation.hasRunOut else { return incomplete }
-        var distances = infiniteDistances(listing: listing, as: W.self)
+        let finite = labels.costs.values
+        var distances: [VertexDescriptor: Cost<W>]
         var outgoing: [VertexDescriptor: [EdgeDescriptor]] = [:]
-        for (vertex, cost) in labels.costs.values {
-            guard !cancellation.hasRunOut else { return incomplete }
-            distances[vertex] = .finite(cost)
-            // A completed full-source search expanded every finite label.
-            if let rows { outgoing[vertex] = rows.prefix(self, vertex).values }
+        // A full row can reuse the search's hash table. A source outside the
+        // listing can make the counts match even when a listed vertex is missing.
+        if rows == nil, !cancellation.enabled, let listing, finite.count >= listing.count,
+            listing.allSatisfy({ finite[$0] != nil })
+        {
+            distances = finite.mapValues(Cost.finite)
+        } else {
+            distances = infiniteDistances(listing: listing, as: W.self)
+            for (vertex, cost) in finite {
+                guard !cancellation.hasRunOut else { return incomplete }
+                distances[vertex] = .finite(cost)
+                // A completed full-source search expanded every finite label.
+                if let rows { outgoing[vertex] = rows.prefix(self, vertex).values }
+            }
         }
         var result = Result(source: source, distances: distances, predecessors: labels.predecessors)
         if savesInput { result.listing = listing }

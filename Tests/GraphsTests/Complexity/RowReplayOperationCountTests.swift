@@ -3,6 +3,41 @@ import Testing
 @testable import Graphs
 
 struct RowReplayOperationCountTests {
+    @Test(arguments: [8, 64, 512])
+    func savingFullyReachedLabelsHashesEachListedVertexOnce(size: Int) {
+        final class Counter { var hashes = 0 }
+        struct Key: Hashable {
+            let id: Int
+            let counter: Counter
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+            func hash(into hasher: inout Hasher) {
+                counter.hashes += 1
+                hasher.combine(id)
+            }
+        }
+
+        let counter = Counter()
+        let keys = (0 ..< size).map { Key(id: $0, counter: counter) }
+        let graph = InlineGraph(vertices: keys) { _ -> [Key] in [] }
+        var labels = OptimalPredecessors<InlineGraph<Key, SimpleEdge<Key>>, Int>(source: keys[0])
+        for key in keys { labels.costs[key] = key.id }
+        // Isolate finalizing the row from the work of the search. Allow one
+        // membership check per vertex and one removal for the source.
+        let saved = graph.savedPaths(from: keys[0], sharing: nil) { _ in
+            counter.hashes = 0
+            return labels
+        }
+        let hashes = counter.hashes
+        #expect(hashes <= size + 1)
+        #expect(keys.allSatisfy { saved.distance(to: $0) == .finite($0.id) })
+    }
+
+    @Test func aForeignStartCannotStandInForAnUnreachableVertex() {
+        let graph = InlineGraph(vertices: [1]) { _ -> [Int] in [] }
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        #expect(saved.distances == [0: .finite(0), 1: .infinite])
+    }
+
     @Test func snapshotSearchesCanReopenRowsWithoutAReplayBuffer() {
         typealias Snapshot = IncidenceSnapshot<Int, Int>
         #expect(!SearchRows<Snapshot>.needsReplay)
