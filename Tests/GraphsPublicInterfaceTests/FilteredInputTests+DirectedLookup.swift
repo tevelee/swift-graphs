@@ -284,3 +284,55 @@ extension FilteredInputTests {
         #expect(input.reads == 1)
     }
 }
+
+extension FilteredInputTests {
+    private final class LookupVertex: Hashable {
+        var hashes = 0
+        var onCompare: (() -> Void)?
+        var onHash: (() -> Void)?
+
+        static func == (left: LookupVertex, right: LookupVertex) -> Bool {
+            left.onCompare?()
+            return left === right
+        }
+        func hash(into hasher: inout Hasher) {
+            hashes += 1
+            onHash?()
+            hasher.combine(ObjectIdentifier(self))
+        }
+    }
+
+    @MainActor
+    @Test(arguments: [false, true])
+    func cancellingCandidateComparisonOrHashStopsIndexing(duringHash: Bool) async throws {
+        let vertices = (0 ... 4).map { _ in LookupVertex() }
+        let input = LazyIncidenceGraph { (source: LookupVertex) in
+            source === vertices[0] ? [vertices[2], vertices[1], vertices[1], vertices[3]] : []
+        }
+        var checked: [LookupVertex] = []
+        let graph = try input.withTaskCancellation { base in
+            base.filterEdges { edge in
+                checked.append(edge.destination)
+                return true
+            }.memoized()
+        }
+        func cancel() { withUnsafeCurrentTask { $0?.cancel() } }
+        if duringHash {
+            vertices[1].onHash = cancel
+        } else {
+            vertices[1].onCompare = cancel
+        }
+        await Task { @MainActor in
+            #expect(graph.edge(from: vertices[0], to: vertices[4]) == nil)
+            #expect(Task.isCancelled)
+        }.value
+        #expect(vertices[1].hashes == (duringHash ? 1 : 0))
+        #expect(vertices[3].hashes == 0)
+        vertices[1].onHash = nil
+        vertices[1].onCompare = nil
+        #expect(checked == [vertices[2], vertices[1]])
+        checked.removeAll()
+        #expect(graph.edge(from: vertices[0], to: vertices[3])?.destination === vertices[3])
+        #expect(checked == [vertices[2], vertices[1], vertices[1], vertices[3]])
+    }
+}

@@ -39,7 +39,17 @@ extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equata
             return nil
         }
 
-        if let inputs, inputs.row != nil || inputs.prefix != nil || inputs.paired != nil {
+        // The retained prefix already supplies raw edges in row order.
+        // Select it once instead of checking all iterator sources for every edge.
+        if let prefix = inputs?.prefix {
+            let element = prefix(source, false, cancellation)
+            var position = 0
+            return firstMatch {
+                defer { position += 1 }
+                return element(position)
+            }
+        }
+        if let inputs, inputs.row != nil || inputs.paired != nil {
             var row = OutgoingEdges(base: base, vertex: source, vertexOk: includeVertex, edgeOk: includeEdge)
             row.inputs = inputs
             var iterator = row.makeIterator()
