@@ -361,5 +361,13 @@
     "before": "result.inputs = inputs",
     "after": "if !FAULT { result.inputs = inputs }",
     "tests": ["GraphsPublicInterfaceTests.SinglePassTopologicalTests/reductionReplaysItsInputInOriginalOrder(method:)"]
+  },
+  {
+    "id": "publish-cancelled-search-row",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/RowSources.swift",
+    "before": "return cancellation.hasRunOut ? nil : result",
+    "after": "return !FAULT && cancellation.hasRunOut ? nil : result",
+    "tests": ["GraphsPublicInterfaceTests.RowCancellationTests/bufferedVerticesStopAtTheInterruptedSearch(paths:during:)"]
   }
 ]
