@@ -45,6 +45,7 @@
 
         @inlinable mutating func advance<G: IncidenceGraph, Map: MutablePropertyMap<Vertex, Int?>>(
             in graph: G,
+            rows: SearchRows<G>? = nil,
             distances: inout Map,
             weight: (G.EdgeDescriptor) -> Int,
             observation: AlgorithmObservation<DialShortestDistances<G>.Event>?,
@@ -69,22 +70,29 @@
                 }
                 observation?.receive(.vertexExamined(entry.vertex))
                 let limit = maximum
-                relax(
-                    along: graph.outgoingEdges(of: entry.vertex),
-                    in: graph,
-                    distances: &distances,
-                    cancellation: cancellation,
-                    candidate: { edge, _ in
-                        let cost = weight(edge)
-                        precondition((0 ... limit).contains(cost))
-                        return entry.distance + cost
-                    },
-                    improved: { edge, next, cost in
-                        predecessor(entry.vertex, next, edge)
-                        observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
-                    },
-                    unchanged: { edge, next, equal in if equal { tied(entry.vertex, next, edge) } }
-                )
+                func scan(_ edges: @autoclosure () -> some Sequence<G.EdgeDescriptor>) {
+                    relax(
+                        along: edges(),
+                        in: graph,
+                        distances: &distances,
+                        cancellation: cancellation,
+                        candidate: { edge, _ in
+                            let cost = weight(edge)
+                            precondition((0 ... limit).contains(cost))
+                            return entry.distance + cost
+                        },
+                        improved: { edge, next, cost in
+                            predecessor(entry.vertex, next, edge)
+                            observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
+                        },
+                        unchanged: { edge, next, equal in if equal { tied(entry.vertex, next, edge) } }
+                    )
+                }
+                if let rows, SearchRows<G>.needsReplay {
+                    scan(rows.edges(of: entry.vertex, in: graph, cancellation: cancellation))
+                } else {
+                    scan(graph.outgoingEdges(of: entry.vertex))
+                }
                 guard !cancellation.hasRunOut else { return nil }
                 if expandingGoal && isGoal(entry.vertex) { return cancellation.hasRunOut ? nil : entry }
             }

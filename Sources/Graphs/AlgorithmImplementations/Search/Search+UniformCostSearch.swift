@@ -46,6 +46,10 @@
         /// The cost definition for edge weights.
         public var weight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
         @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
+        @inlinable var rows: SearchRows<Graph>? {
+            get { configuration.rows }
+            set { configuration.rows = newValue }
+        }
 
         /// Creates a new uniform cost search algorithm.
         ///
@@ -74,7 +78,7 @@
         }
     }
 
-    extension UniformCostSearchAlgorithm: AlgorithmObserving {}
+    extension UniformCostSearchAlgorithm: AlgorithmObserving, ReplayingRowStrategy {}
 
     extension UniformCostSearch: SettledSearch {
         /// The graph used to settle these vertices.
@@ -128,7 +132,12 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
-            search(from: source, in: graph, observation: observation).savedPaths(from: source, distance: { $0 }, exhausted: \.exhausted)
+            search(from: source, in: graph, observation: observation).savedPaths(
+                from: source,
+                listing: rows?.vertices,
+                distance: { $0 },
+                exhausted: \.exhausted
+            )
         }
     }
 
