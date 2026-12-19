@@ -340,16 +340,30 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             }
         }
 
+        private func discoveredPath(to vertex: Vertex) -> Path<Vertex, Edge>? {
+            Path(from: source, to: vertex, in: graph, limit: discoveries.vertices.count) {
+                discoveries.vertices[$0]?.predecessor
+            }
+        }
+
+        // A named destination has a shortest path on discovery. Expanding
+        // the boundary layer would read moves beyond the schedule's horizon.
+        mutating func path(to destination: Vertex, withinHops limit: UInt) -> Path<Vertex, Edge>? {
+            while !graph.hasRunOut {
+                if discoveries.vertices[destination] != nil { return discoveredPath(to: destination) }
+                guard let vertex = queue.first, let visit = discoveries.vertices[vertex],
+                    visit.depth < limit, next() != nil
+                else { return nil }
+            }
+            return nil
+        }
+
         /// The next queued vertex already has a shortest predecessor chain. Avoid asking
         /// a lazy graph for its successors when no observer needs the final visit.
         mutating func firstPath(until isGoal: (Vertex) -> Bool) -> Path<Vertex, Edge>? {
             while !graph.hasRunOut, discoveryLimit != 0, expansions.remaining != 0, let vertex = queue.first {
                 if observation != nil { _ = next() }
-                if isGoal(vertex) {
-                    return Path(from: source, to: vertex, in: graph, limit: discoveries.vertices.count) {
-                        discoveries.vertices[$0]?.predecessor
-                    }
-                }
+                if isGoal(vertex) { return discoveredPath(to: vertex) }
                 if observation == nil { _ = next() }
             }
             return nil
