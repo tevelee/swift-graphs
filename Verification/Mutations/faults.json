@@ -51,6 +51,14 @@
     "tests": ["GraphsPublicInterfaceTests.cheaperDetourReplacesTheSavedPredecessor"]
   },
   {
+    "id": "discard-critical-ties",
+    "family": "Connectivity",
+    "file": "AlgorithmImplementations/AcyclicPaths/DAGDistancePass.swift",
+    "before": "predecessors.append((vertex, edge))",
+    "after": "if !FAULT || predecessors.isEmpty { predecessors.append((vertex, edge)) }",
+    "tests": ["GraphsPublicInterfaceTests.DAGDistanceTests/criticalPathsRemainCountableAfterOneRead"]
+  },
+  {
     "id": "isolated-vertex",
     "family": "Serialization",
     "file": "Serialization/Formats/JSONFormat.swift",

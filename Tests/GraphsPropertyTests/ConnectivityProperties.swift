@@ -103,6 +103,23 @@
                     #expect(dag.pathCounts(from: source) == expected.mapValues(\.count))
                     #expect(dag.shortestDistances(from: source, weight: weight) == costs.compactMapValues { $0.min() })
                     #expect(dag.longestDistances(from: source, weight: weight) == costs.compactMapValues { $0.max() })
+                    for (target, routes) in expected {
+                        let view = dag.longestPathSubgraph(from: source, to: target, weight: weight)
+                        guard let totals = costs[target], let longest = totals.max() else {
+                            #expect(view == nil)
+                            continue
+                        }
+                        guard let view else {
+                            Issue.record("Missing critical paths from \(s) to \(built.id(target))")
+                            continue
+                        }
+                        let winners = zip(routes, totals).compactMap { route, cost in cost == longest ? route : nil }
+                        let edges = Set(winners.joined())
+                        let vertices = Set(edges.map { spec.arcs[$0].source } + [built.id(target)])
+                        #expect(view.edges().map(built.id).sorted() == edges.sorted())
+                        #expect(Set(view.vertices().map(built.id)) == vertices)
+                        #expect(view.pathCounts(from: source)?[target] == winners.count)
+                    }
                 }
             }
         }
