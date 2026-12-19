@@ -1,17 +1,5 @@
 import OrderedCollections
 
-// Copies, narrower filters and reversed rows share raw inputs, never visibility decisions.
-// A row created before the symmetry check consults the same storage at iteration time.
-@usableFromInline
-final class FilteredGraphInputs<Vertex, Edge> {
-    @usableFromInline var vertices: [Vertex]?
-    var edges: [Edge]?
-    @usableFromInline var row: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
-    @usableFromInline var paired: SharedIncidenceRows<Vertex, Edge>?
-    @usableFromInline var prefix: ((Vertex, Bool, GraphCancellation) -> (Int) -> Edge?)?
-    @usableFromInline init() {}
-}
-
 /// A view of a graph that filters vertices and edges based on predicates.
 ///
 /// This view provides a filtered perspective of the underlying graph by
@@ -23,8 +11,8 @@ final class FilteredGraphInputs<Vertex, Edge> {
 /// vertices, rows read by the check. When both directions use the same
 /// underlying rows, incoming queries replay them in their original order.
 /// This can take O(V + E) space.
-/// Collections can be read again directly. Copies and chained filters share
-/// the retained inputs and evaluate their own predicates. Create a fresh view
+/// A provider may supply a collection only once. Copies and chained filters
+/// share the retained inputs and evaluate their own predicates. Create a fresh view
 /// if the underlying sequences change.
 public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     public typealias VertexDescriptor = Base.VertexDescriptor
@@ -126,7 +114,7 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
     @inlinable
     public func vertices() -> Vertices {
         if let vertices = inputs?.vertices { return .init(retained: vertices, predicate: includeVertex) }
-        return .init(baseVertices: base.vertices(), predicate: includeVertex)
+        return .init(baseVertices: inputs?.suppliedVertices(base) ?? base.vertices(), predicate: includeVertex)
     }
 
     @inlinable
@@ -178,22 +166,12 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
         if let retained = inputs?.edges {
             return Edges(projected: retained, predicate: { visibleEndpoints(of: $0) != nil })
         }
-        return Edges(baseEdges: base.edges(), predicate: { visibleEndpoints(of: $0) != nil })
+        return Edges(baseEdges: inputs?.suppliedEdges(base) ?? base.edges(), predicate: { visibleEndpoints(of: $0) != nil })
     }
 
     public var edgeCount: Int {
         if let pairs = pairCounts(exhaustive: true) { return pairs.edgeCount }
         return edges().reduce(0) { count, _ in count + 1 }
-    }
-}
-
-// Mapping a stored edge to its forward incidence preserves repeatability.
-private protocol RepeatableEdges {}
-extension UndirectedGraphView.Edges: RepeatableEdges where Base.Edges: Collection {}
-
-extension PairedEdgeList {
-    fileprivate var canRepeatEdges: Bool {
-        Edges.self is any Collection.Type || Edges.self is any RepeatableEdges.Type
     }
 }
 
@@ -213,11 +191,11 @@ extension FilteredGraphView {
         func count<G: PairedEdgeList>(_ graph: G) -> PairCounts? {
             guard let keepVertex = includeVertex as? (G.VertexDescriptor) -> Bool,
                 let keepEdge = includeEdge as? (G.EdgeDescriptor) -> Bool,
-                graph.canRepeatEdges
+                graph.canReplayEdgeListing
             else { return nil }
 
             var counts = PairCounts()
-            for edge in graph.edges() {
+            for edge in inputs?.suppliedEdges(graph) ?? graph.edges() {
                 let forward = keepEdge(edge)
                 let backward = keepEdge(graph.opposite(of: edge))
                 guard forward || backward, let source = graph.source(of: edge), keepVertex(source),
@@ -408,7 +386,7 @@ extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedInc
             } else {
                 inputs?.paired = rows
             }
-        } else if !(Base.OutgoingEdges.self is any Collection.Type) {
+        } else if !(Base.self is any RepeatableIncidenceRows.Type) || !(Base.OutgoingEdges.self is any Collection.Type) {
             let graph = base.memoized()
             inputs?.row = { graph.outgoingEdges(of: $0).lazy.map(unchangedIncidence) }
         }
@@ -465,8 +443,8 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     private func visitIncidences(_ visit: (EdgeDescriptor) -> Void) -> Bool {
         func edges<G: EdgeListGraph>(_ graph: G) -> [EdgeDescriptor]? {
             if let retained = inputs?.edges { return retained }
-            let values = Array(graph.edges()) as? [EdgeDescriptor]
-            if !(G.Edges.self is any Collection.Type), !base.hasRunOut { inputs?.edges = values }
+            let values = Array(inputs?.suppliedEdges(graph) ?? graph.edges()) as? [EdgeDescriptor]
+            if !graph.canReplayEdgeListing, !base.hasRunOut { inputs?.edges = values }
             return values
         }
 
@@ -475,7 +453,7 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
         func opposite<G: PairedEdgeList>(_ graph: G) -> ((EdgeDescriptor) -> EdgeDescriptor)? {
             graph.opposite(of:) as? (EdgeDescriptor) -> EdgeDescriptor
         }
-        if let paired = base as? any PairedEdgeList, !paired.canRepeatEdges,
+        if let paired = base as? any PairedEdgeList, !paired.canReplayEdgeListing,
             let reverse = opposite(paired), let listed = edges(paired)
         {
             for edge in listed {
@@ -489,7 +467,7 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
 
         func vertices<G: VertexListGraph>(_ graph: G) -> [VertexDescriptor]? {
             if let retained = inputs?.vertices { return retained }
-            let values = Array(graph.vertices()) as? [VertexDescriptor]
+            let values = Array(inputs?.suppliedVertices(graph) ?? graph.vertices()) as? [VertexDescriptor]
             if !(G.Vertices.self is any Collection.Type), !base.hasRunOut { inputs?.vertices = values }
             return values
         }
