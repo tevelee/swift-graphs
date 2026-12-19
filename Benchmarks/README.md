@@ -214,6 +214,36 @@ the task runs to completion.
 SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'FilteredRows/.*'
 ```
 
+### Filtered endpoint lookup
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'FilteredLookup/.*'
+```
+
+Each sample prepares 1,024 independent rows of width 8 or 64 rows of
+width 128. Each graph supplies one single-pass iterator and hides edge zero.
+The timer covers one operation per graph. Divide the batch time by the
+number of rows to compare per-query costs across widths.
+
+Every shape measures a fresh lookup for the final edge (`last`) and an
+absent destination (`miss`). In `direct` each edge has a distinct destination.
+In `parallel` all but the final edge share a destination. In `interleaved`
+those edges cycle through three destinations.
+
+The `sorted` input presents the distinct edges in reverse order. The view
+sorts them before filtering. Compare these cases at the same width:
+
+| Case | Work before timing | Timed operation |
+| --- | --- | --- |
+| `first` | Fresh cache | Find the first visible edge |
+| `last` | Fresh cache | Find the last edge |
+| `traversal` | Fresh cache | Count all visible outgoing edges |
+| `after-traversal` | Traverse the row | Find the last edge for the first time |
+| `repeated` | Find the last edge | Repeat the same lookup |
+
+After timing, each sample checks every answer, the first visible edge
+for its destination, the complete outgoing order and exactly one source read.
+
 ### Storage controls
 
 `PropertyMap/Predecessors/.*` appends 8,192 source vertices to a
