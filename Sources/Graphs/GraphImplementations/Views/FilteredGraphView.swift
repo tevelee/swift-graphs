@@ -54,6 +54,10 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
 
     // A vertex restriction keeps or removes both orientations together.
     @usableFromInline var filtersEdges = true
+    // An edge-only restriction can reuse the endpoint checks made by a
+    // selected base row or a chained predicate. Direct descriptor queries
+    // and additional vertex restrictions still need their own checks.
+    @usableFromInline var rowValidatesEndpoints = false
     @usableFromInline let selection = EndpointSelection<Base>()
     // A chained edge predicate has already checked the previous view's endpoints.
     // Keep that pair for this lookup without caching across calls.
@@ -245,7 +249,7 @@ extension FilteredGraphView: IncidenceGraph {
         @usableFromInline
         var inputs: Inputs?
         @usableFromInline
-        let vertexOk: (Base.VertexDescriptor) -> Bool
+        var vertexOk: ((Base.VertexDescriptor) -> Bool)?
         @usableFromInline
         let edgeOk: (Base.EdgeDescriptor) -> Bool
 
@@ -278,7 +282,7 @@ extension FilteredGraphView: IncidenceGraph {
             @usableFromInline
             let edgeOk: (Base.EdgeDescriptor) -> Bool
             @usableFromInline
-            let vertexOk: (Base.VertexDescriptor) -> Bool
+            let vertexOk: ((Base.VertexDescriptor) -> Bool)?
 
             @inlinable
             internal init(_ edges: OutgoingEdges) {
@@ -303,9 +307,9 @@ extension FilteredGraphView: IncidenceGraph {
             public mutating func next() -> Base.EdgeDescriptor? {
                 while !cancellation.hasRunOut, let e = prefix?(position) ?? retained?.next() ?? baseIterator?.next() {
                     position += 1
-                    guard !cancellation.hasRunOut, edgeOk(e), !cancellation.hasRunOut,
-                        let d = base.destination(of: e), !cancellation.hasRunOut, vertexOk(d), !cancellation.hasRunOut
-                    else { continue }
+                    guard !cancellation.hasRunOut, edgeOk(e), !cancellation.hasRunOut else { continue }
+                    guard let vertexOk else { return e }
+                    guard let d = base.destination(of: e), !cancellation.hasRunOut, vertexOk(d), !cancellation.hasRunOut else { continue }
                     return e
                 }
                 return nil
@@ -316,6 +320,7 @@ extension FilteredGraphView: IncidenceGraph {
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
         var row = OutgoingEdges(base: base, vertex: vertex, vertexOk: includeVertex, edgeOk: includeEdge)
         row.includesSource = !cancellation.hasRunOut && includeVertex(vertex)
+        if rowValidatesEndpoints { row.vertexOk = nil }
         row.inputs = inputs
         return row
     }
@@ -363,6 +368,7 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
             edgeOk: includeEdge
         )
         row.includesSource = !cancellation.hasRunOut && includeVertex(vertex)
+        if rowValidatesEndpoints { row.vertexOk = nil }
         row.inputs = inputs
         row.incoming = true
         return row
@@ -592,7 +598,9 @@ extension IncidenceGraph {
     /// - Returns: A `FilteredGraphView` with only the specified edges
     @inlinable
     public func filterEdges(where predicate: @escaping (EdgeDescriptor) -> Bool) -> FilteredGraphView<Self> {
-        filtered(includeEdge: predicate)
+        var view = filtered(includeEdge: predicate)
+        view.rowValidatesEndpoints = view.selection.readPair != nil
+        return view
     }
 }
 
@@ -616,7 +624,9 @@ extension FilteredGraphView {
     /// Tests only edges visible in this view and keeps the original base graph.
     @inlinable
     public func filterEdges(where predicate: @escaping (EdgeDescriptor) -> Bool) -> FilteredGraphView<Base> {
-        chaining(vertices: includeVertex, edges: predicate)
+        var view = chaining(vertices: includeVertex, edges: predicate)
+        view.rowValidatesEndpoints = true
+        return view
     }
 
     /// Returns a further filtered view of this filtered graph.
@@ -720,6 +730,7 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
                     includeEdge: includeEdge
                 )
                 checked.inputs = view.inputs
+                checked.rowValidatesEndpoints = view.rowValidatesEndpoints
                 return incoming ? Array(checked.incomingEdges(of: vertex)) : Array(checked.outgoingEdges(of: vertex))
             }
             return incoming ? Array(view.incomingEdges(of: vertex)) : Array(view.outgoingEdges(of: vertex))

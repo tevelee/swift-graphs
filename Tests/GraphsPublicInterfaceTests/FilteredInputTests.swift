@@ -761,3 +761,70 @@ extension FilteredInputTests {
         #expect(input.reads == 2)
     }
 }
+
+extension FilteredInputTests {
+    @Test func nestedEdgeFiltersCheckEachVisibleIncidenceOncePerDirection() throws {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let inner = input.undirected()
+            .orderingOutgoingEdges { index($0) > index($1) }
+            .filterEdges { edge in
+                checked.append(index(edge))
+                return edge.base != 1
+            }
+        try inner.withTaskCancellation { graph in
+            let outer = graph.filterEdges { $0.base != 2 }
+            #expect(outer.exposesBothIncidences)
+            #expect(checked.sorted() == Array(0 ..< 8))
+            checked.removeAll()
+            #expect(outer.incomingEdges(of: 0).map(index) == [1, 7, 6])
+            #expect(checked == [1, 3, 7, 4, 6])
+            #expect(outer.outgoingEdges(of: 0).map(index) == [7, 6, 0])
+            #expect(input.reads == 4)
+            #expect(outer.destination(of: Step(base: 1, flipped: false)) == nil)
+        }
+    }
+}
+
+extension FilteredInputTests {
+    @Test(arguments: [true, false])
+    func vertexRulesAddedAfterEdgeFiltersStillCheckBothEnds(combined: Bool) throws {
+        let input = SinglePass()
+        let inner = input.undirected().filterEdges { $0.base != 1 }
+        try inner.withTaskCancellation { graph in
+            let edges = graph.filterEdges { $0.base != 2 }
+            let restricted = combined ? edges.filtered(includeVertex: { $0 == 0 }) : edges.filterVertices { $0 == 0 }
+            #expect(restricted.outDegree(of: 1) == 0)
+            #expect(restricted.inDegree(of: 1) == 0)
+            #expect(input.reads == 0)
+            #expect(restricted.exposesBothIncidences)
+            #expect(restricted.outgoingEdges(of: 0).map(index) == [6, 7])
+            #expect(restricted.incomingEdges(of: 0).map(index) == [7, 6])
+            #expect(restricted.destination(of: Step(base: 0, flipped: false)) == nil)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func cancellationInsideTheOuterEdgeRuleDiscardsItsMatch(incoming: Bool) async {
+        await Task {
+            let input = SinglePass()
+            let inner = input.undirected().filterEdges { _ in true }
+            var calls = 0
+            let result: Void? = try? inner.withTaskCancellation { graph in
+                let outer = graph.filterEdges { _ in
+                    calls += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return true
+                }
+                if incoming {
+                    #expect(Array(outer.incomingEdges(of: 0)).isEmpty)
+                } else {
+                    #expect(Array(outer.outgoingEdges(of: 0)).isEmpty)
+                }
+            }
+            #expect(result == nil)
+            #expect(calls == 1)
+            #expect(input.reads == 1)
+        }.value
+    }
+}
