@@ -753,7 +753,7 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
                 return incoming ? Array(checked.incomingEdges(of: vertex)) : Array(checked.outgoingEdges(of: vertex))
             }
             return incoming ? Array(view.incomingEdges(of: vertex)) : Array(view.outgoingEdges(of: vertex))
-        }
+        }.streaming(view, at: vertex)
     }
 }
 

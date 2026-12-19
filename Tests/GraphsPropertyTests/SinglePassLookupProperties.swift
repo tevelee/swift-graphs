@@ -14,14 +14,25 @@ struct SinglePassLookupProperties {
         let outgoing: [AnyIterator<Int>]
         let incoming: [AnyIterator<Int>]
 
-        init(_ spec: GraphSpec) {
+        init(_ spec: GraphSpec, onPull: ((Int) -> Void)? = nil) {
             arcs = spec.arcs
             func rows(_ endpoint: KeyPath<Arc, Int>) -> [AnyIterator<Int>] {
                 spec.vertices.map { vertex in
                     AnyIterator(spec.arcs.indices.filter { spec.arcs[$0][keyPath: endpoint] == vertex }.makeIterator())
                 }
             }
-            outgoing = rows(\.source)
+            let sources = rows(\.source)
+            if let onPull {
+                outgoing = sources.map { row in
+                    AnyIterator {
+                        guard let edge = row.next() else { return nil }
+                        onPull(edge)
+                        return edge
+                    }
+                }
+            } else {
+                outgoing = sources
+            }
             incoming = rows(\.target)
         }
 
@@ -53,6 +64,26 @@ struct SinglePassLookupProperties {
         let choices = [[], [0], [3], [1, 4], [2, 0]]
         for spec in SmallGraphs.upTo(2, loops: true, choices: choices) {
             guard check(spec) else { return }
+        }
+    }
+
+    @Test func partialListingStopsAtTheFirstInternalEdge() {
+        everyGraph(SmallGraphs.multi, "memoized listing prefix") { spec in
+            let order = Array(spec.vertices.reversed())
+            let edges = order.flatMap { vertex in spec.arcs.indices.filter { spec.arcs[$0].source == vertex } }
+            var visited: [Int] = []
+            let input = Rows(spec) { visited.append($0) }
+            let graph = input.induced(by: order).orderingOutgoingEdges(by: >).memoized()
+            var iterator = graph.edges().makeIterator()
+            if iterator.next() != edges.first { return "first incidence" }
+            if !visited.elementsEqual(edges.prefix(1)) { return "read past first incidence" }
+            for vertex in order {
+                let row = edges.filter { spec.arcs[$0].source == vertex }
+                if !graph.outgoingEdges(of: vertex).elementsEqual(row.reversed()) { return "sorted row" }
+            }
+            if !IteratorSequence(iterator).elementsEqual(edges.dropFirst()) { return "resumed listing" }
+            if visited != edges { return "revisited source" }
+            return nil
         }
     }
 

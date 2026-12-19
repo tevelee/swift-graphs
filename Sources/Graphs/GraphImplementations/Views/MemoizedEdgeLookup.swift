@@ -189,7 +189,7 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
                 return Array(view.checkedView().outgoingEdges(of: vertex))
             }
             return Array(view.outgoingEdges(of: vertex))
-        }
+        }.streaming(view, at: vertex)
     }
 
     private func retainingInput(at vertex: VertexDescriptor) -> Self {
@@ -218,12 +218,7 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
     private func replay<G: FilterInput>(_ filter: G, at vertex: VertexDescriptor) -> (() -> (Int) -> EdgeDescriptor?)? {
         guard let key = vertex as? G.VertexDescriptor else { return nil }
         let view = filter.lookupView.retainingInput(at: key)
-        // Each scan requests consecutive positions starting at zero. Only
-        // the underlying input needs a buffer, so stream the visible edges.
-        let start: () -> (Int) -> G.EdgeDescriptor? = {
-            var iterator = view.outgoingEdges(of: key).makeIterator()
-            return { _ in iterator.next() }
-        }
+        let start = { streamIncidences(view.outgoingEdges(of: key)) }
         return (start as Any) as? () -> (Int) -> EdgeDescriptor?
     }
 }

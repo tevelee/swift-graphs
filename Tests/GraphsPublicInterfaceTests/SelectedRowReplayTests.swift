@@ -8,17 +8,48 @@ struct SelectedRowReplayTests {
 
         let arcs = [(0, 1), (0, 2), (0, 1), (1, 2), (2, 3), (0, 4)]
         var opened: [Int] = []
+        var pulled: [Int] = []
 
         func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
             defer { opened.append(vertex) }
             let row = opened.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].0 == vertex }
-            return AnyIterator(row.makeIterator())
+            var iterator = row.makeIterator()
+            return AnyIterator {
+                guard let edge = iterator.next() else { return nil }
+                self.pulled.append(edge)
+                return edge
+            }
         }
 
         func edges() -> [Int] { Array(arcs.indices.reversed()) }
         func outDegree(of vertex: Int) -> Int { arcs.count { $0.0 == vertex } }
         func source(of edge: Int) -> Int? { arcs[edge].0 }
         func destination(of edge: Int) -> Int? { arcs[edge].1 }
+    }
+
+    @Test(arguments: [false, true])
+    func listingResumesAfterAnInterleavedLookup(sorted: Bool) {
+        let input = Input()
+        let selection = input.induced(by: [0, 1, 2])
+
+        func check<G: IncidenceGraph & EdgeListGraph & EdgeLookupGraph>(_ graph: G)
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+            let cached = graph.memoized()
+            var listing = cached.edges().makeIterator()
+            #expect(listing.next() == 0)
+            #expect(input.pulled == [0])
+            #expect(Array(cached.edges().prefix(2)) == [0, 1])
+            #expect(input.pulled == [0, 1])
+            #expect(cached.edge(from: 0, to: 1) == (sorted ? 2 : 0))
+            if !sorted { #expect(input.pulled == [0, 1]) }
+            #expect(cached.outgoingEdges(of: 0) == (sorted ? [2, 1, 0] : [0, 1, 2]))
+            #expect(Array(IteratorSequence(listing)) == [1, 2, 3])
+            #expect(cached.edgeCount == 4)
+            #expect(input.opened == [0, 1, 2])
+            #expect(input.pulled == [0, 1, 2, 5, 3, 4])
+        }
+
+        if sorted { check(selection.orderingOutgoingEdges(by: >)) } else { check(selection) }
     }
 
     @Test(arguments: [false, true])

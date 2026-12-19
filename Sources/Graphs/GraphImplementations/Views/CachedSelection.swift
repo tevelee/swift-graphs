@@ -84,7 +84,18 @@ extension MemoizedGraph {
     func selectedEdges() -> Base.Edges? where Base: EdgeListGraph {
         guard cache.capacity != 0, base is any SelectedRowListing else { return nil }
         let inputs = FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>()
-        inputs.row = { listingRow(at: $0) }
+        inputs.prefix = { vertex, _, _ in
+            if cache.keepsListing || cache.outgoing[vertex] == nil {
+                let revision = cache.revision
+                if let reader = pendingProjection(at: vertex, incoming: false),
+                    let next = reader.startListing?(cache.cancellation)
+                {
+                    cache.retainInput(reader, at: vertex, revision: revision)
+                    return next
+                }
+            }
+            return streamIncidences(listingRow(at: vertex))
+        }
         return base.selectedEdges(using: inputs)
     }
 

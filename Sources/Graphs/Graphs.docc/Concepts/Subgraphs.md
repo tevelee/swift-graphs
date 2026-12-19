@@ -188,6 +188,8 @@ order. Use `acyclicView()` on the selection when you need one.
   For internal edges alone, `graph.induced(by: vertices).memoized()` shares
   rows across traversal, endpoint lookup, edge listing and counting. Sorting
   the outgoing rows before memoizing preserves the original listing order.
+  On a lazy directed input, a partial listing can stop inside a row.
+  Traversal can finish the row while the listing is paused.
   After eviction or invalidation the source must supply the row again.
 - **Symmetry.** A filtered undirected graph can require an additional scan
   to determine symmetry. For a plain undirected view, expanding k supplied
