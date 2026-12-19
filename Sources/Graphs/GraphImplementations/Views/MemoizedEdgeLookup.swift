@@ -3,6 +3,8 @@
 protocol RowLookup: Graph where VertexDescriptor: Hashable {
     static var needsPrefix: Bool { get }
     func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>
+    // The other direction has a separate producer and may have its own sort.
+    func independentReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>?
     static var usesIncomingRow: Bool { get }
     static var isLazy: Bool { get }
 }
@@ -43,10 +45,19 @@ func sortsOutgoingRows<G: Graph>(_ type: G.Type) -> Bool {
     return !order.isLazy && !order.usesIncomingRow
 }
 
-func directedRowReader<G: Graph>(_ graph: G, at vertex: G.VertexDescriptor) -> IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>?
+// Lookup follows its original tie order through reversal. Traversal and
+// sorting request a specific direction in the current view instead.
+func directedRowReader<G: Graph>(
+    _ graph: G,
+    at vertex: G.VertexDescriptor,
+    incoming: Bool? = nil
+) -> IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>?
 where G.VertexDescriptor: Hashable {
     func open<View: RowLookup>(_ view: View) -> IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>? {
         guard let key = vertex as? View.VertexDescriptor else { return nil }
+        if let incoming, incoming != View.usesIncomingRow {
+            return view.independentReader(at: key) as? IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>
+        }
         return view.directedReader(at: key) as? IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>
     }
     guard let view = graph as? any RowLookup else { return nil }
@@ -68,6 +79,10 @@ extension ForwardingLookup {
         base.directedReader(at: vertex)
     }
 
+    func independentReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        base.independentReader(at: vertex)
+    }
+
     static var usesIncomingRow: Bool { Base.usesIncomingRow }
     static var isLazy: Bool { Base.isLazy }
 }
@@ -80,6 +95,11 @@ extension DAGView: ForwardingLookup, RowLookup where Base: RowLookup {}
 extension MemoizedGraph: ForwardingLookup, RowLookup where Base: RowLookup {
     func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         snapshotReader(at: vertex, fixedIncoming: Base.usesIncomingRow, makeReader: base.directedReader)
+    }
+
+    func independentReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        // Read this direction through the inner cache, which owns its cursor.
+        nil
     }
 }
 
