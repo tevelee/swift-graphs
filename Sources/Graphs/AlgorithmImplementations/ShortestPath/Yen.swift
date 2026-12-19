@@ -6,6 +6,9 @@
     /// by excluding edges from previous paths. Weights must be nonnegative. Every returned
     /// path is vertex-simple, and parallel edges can distinguish paths with the same vertices.
     ///
+    /// The ranking retains outgoing edges as it reads them when the graph may be
+    /// single-pass. Sharing this input across spur searches takes up to O(V + E) space.
+    ///
     /// - Complexity: O(K * V * (E + V log V)) where K is the number of paths, V is the number of vertices, and E is the number of edges
     public struct Yen<
         Graph: IncidenceGraph,
@@ -153,6 +156,7 @@
         @usableFromInline
         struct Ranking {
             @usableFromInline let cancellation = GraphCancellation(Graph.self)
+            @usableFromInline let rows = SearchRows<Graph>.forReopening()
             @usableFromInline var result: [Path<Vertex, Edge>] = []
             @usableFromInline var candidates = PriorityQueue<PriorityItem>()
             @usableFromInline var seen: Set<[Edge]> = []
@@ -170,7 +174,7 @@
         ) -> Path<Vertex, Edge>? {
             guard !ranking.cancellation.hasRunOut, source != destination else { return nil }
             guard let previous = ranking.result.last else {
-                guard let first = shortestPath(from: source, to: destination, in: graph, observation: observation) else { return nil }
+                guard let first = initialPath(from: source, to: destination, in: graph, rows: ranking.rows, observation: observation) else { return nil }
                 ranking.result.append(first)
                 ranking.seen.insert(first.edges)
                 return first
@@ -185,19 +189,22 @@
                 // Only paths sharing the exact root edges can forbid their next edge.
                 // Parallel edges can produce distinct paths with identical vertex lists.
                 let removed = Set(matchingPrefix.map { $0.edges[index] })
-                let view = graph.filtered(
-                    includeVertex: { [rootVertices] in !rootVertices.contains($0) },
-                    includeEdge: { !removed.contains($0) }
-                )
+                // Replay the original edges. Each spur has its own exclusions,
+                // including parallel edges with the same endpoints.
+                var configuration = WeightedSearchConfiguration(weight)
+                configuration.rows = ranking.rows
+                configuration.allows = { [rootVertices] _, to in !rootVertices.contains(to) }
                 // Seed the spur with its prefix cost so floating-point weights accumulate
                 // in the same order as the edges of the complete path.
-                let iterator = Dijkstra<FilteredGraphView<Graph>, EdgeWeight>.Iterator(
-                    graph: view,
-                    source: spur,
-                    configuration: .init(view.costFromBase(weight)),
-                    initialDistance: rootCost
-                )
-                if let match = IteratorSequence(iterator).first(where: { $0.currentVertex == destination }) {
+                if let match = configuration.firstGoal(
+                    from: spur,
+                    until: { $0 == destination },
+                    in: graph,
+                    skippingSettledDestinations: false,
+                    observation: nil,
+                    initialDistance: rootCost,
+                    includingEdge: { !removed.contains($0) }
+                ) {
                     guard !ranking.cancellation.hasRunOut else { return nil }
                     let steps = graph.predecessorPath(to: destination, predecessor: match.predecessorEdge(of:)) { (vertex: $0, edge: $1) }
                     guard !ranking.cancellation.hasRunOut else { return nil }
@@ -236,7 +243,20 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Path<Vertex, Edge>? {
-            guard let first = graph.shortestPath(from: source, to: destination, using: .dijkstra(weight: weight)), !graph.hasRunOut else { return nil }
+            initialPath(from: source, to: destination, in: graph, rows: nil, observation: observation)
+        }
+
+        @inlinable
+        func initialPath(
+            from source: Vertex,
+            to destination: Vertex,
+            in graph: Graph,
+            rows: SearchRows<Graph>?,
+            observation: AlgorithmObservation<Event>?
+        ) -> Path<Vertex, Edge>? {
+            var search = DijkstraSearch(weight: weight)
+            search.rows = rows
+            guard let first = graph.shortestPath(from: source, to: destination, using: search), !graph.hasRunOut else { return nil }
             observation?.receive(.pathFound(first))
             return graph.hasRunOut ? nil : first
         }

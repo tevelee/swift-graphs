@@ -48,5 +48,18 @@
             #expect(input.allPaths(from: 0, to: 4, using: strategy).map(\.edges) == [[1, 3, 4]])
             #expect(arrivals == [2, 3])
         }
+
+        @Test(arguments: [false, true])
+        func spurSearchesRetainInputAndReconsiderExclusions(bounded: Bool) {
+            let input = Input()
+            let cost = CostDefinition<Input, UInt>.edge { $0 == 0 ? 5 : 1 }
+            let paths =
+                bounded
+                ? input.kShortestPaths(from: 0, to: 4, k: 3, using: .yen(weight: cost))
+                : Array(input.allPaths(from: 0, to: 4, using: .yen(weight: cost)))
+            #expect(paths.map(\.edges) == [[1, 3, 4], [0, 2, 4]])
+            #expect(input.opened.sorted() == [0, 1, 2, 3])
+            #expect(input.pulled.sorted() == [0, 1, 2, 3, 4])
+        }
     }
 #endif

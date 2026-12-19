@@ -176,6 +176,7 @@
             skippingSettledDestinations: Bool,
             observation: AlgorithmObservation<DijkstraSearch<G, EdgeWeight>.Event>?,
             expandingGoal: Bool = true,
+            includingEdge: (G.EdgeDescriptor) -> Bool = { _ in true },
             until isGoal: (G.VertexDescriptor) -> Bool = { _ in true }
         ) -> G.VertexDescriptor? {
             let cancellation = configuration.cancellation
@@ -191,6 +192,7 @@
                 func scan(_ edges: some Sequence<G.EdgeDescriptor>) {
                     for edge in edges {
                         guard !cancellation.hasRunOut else { return }
+                        guard includingEdge(edge) else { continue }
                         observation?.receive(.edgeExamined(edge))
                         guard !cancellation.hasRunOut else { return }
                         guard let next = graph.destination(of: edge) else { continue }
@@ -230,14 +232,17 @@
             until isGoal: (G.VertexDescriptor) -> Bool,
             in graph: G,
             skippingSettledDestinations: Bool,
-            observation: AlgorithmObservation<DijkstraSearch<G, EdgeWeight>.Event>?
+            observation: AlgorithmObservation<DijkstraSearch<G, EdgeWeight>.Event>?,
+            initialDistance: EdgeWeight.Distance = .zero,
+            includingEdge: (G.EdgeDescriptor) -> Bool = { _ in true }
         ) -> Dijkstra<G, EdgeWeight>.Result? {
-            var state = WeightedSearchState(graph: graph, source: source, configuration: self, initialDistance: .zero)
+            var state = WeightedSearchState(graph: graph, source: source, configuration: self, initialDistance: initialDistance)
             guard
                 let goal = state.next(
                     skippingSettledDestinations: skippingSettledDestinations,
                     observation: observation,
                     expandingGoal: observation != nil,
+                    includingEdge: includingEdge,
                     until: isGoal
                 )
             else { return nil }
