@@ -66,6 +66,8 @@ class APIDiffTests(unittest.TestCase):
                 #endif
             """)
             results = compare(base, pr, configurations=CONFIGURATIONS)
+            for package in (base, pr):
+                self.assertFalse((package / ".build/debug/index/store").exists())
             for trait, (name, _) in CONFIGURATIONS.items():
                 edits, warnings, _ = results[name]
                 problems = check(trait, edits, warnings, [], set())

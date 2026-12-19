@@ -19,7 +19,7 @@ run_client() {
     mkdir "$root/Client"
     cp "$here"/Client/Package*.swift "$root/Client/"
     cp -R "$here/Client/Sources" "$root/Client/"
-    swift run --package-path "$root/Client" Client | tee "$results/$CLIENT_TRAITS-$1.log"
+    swift run --disable-index-store --package-path "$root/Client" Client | tee "$results/$CLIENT_TRAITS-$1.log"
 }
 run_client release "$1"
 run_client candidate "$2"

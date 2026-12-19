@@ -19,7 +19,7 @@ TRAITS = {"default": ("Default", []), "full": ("All", ["--enable-all-traits"])}
 def snapshot(package, output, traits=None):
     """Extract the test job's existing module, or build a specified configuration."""
     if traits is not None:
-        subprocess.run(["swift", "build", "--target", "Graphs", *traits], cwd=package,
+        subprocess.run(["swift", "build", "--target", "Graphs", "--disable-index-store", *traits], cwd=package,
                        stdout=sys.stderr, check=True)
     build_dir = (package / ".build/debug").resolve()
     flags = ["-I", build_dir / "Modules",
