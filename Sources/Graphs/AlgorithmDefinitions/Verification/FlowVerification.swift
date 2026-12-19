@@ -12,54 +12,82 @@
             to sink: Vertex,
             capacity: CostDefinition<G, Flow>
         ) throws {
+            let cancellation = GraphCancellation(G.self)
+            try cancellation.check()
             let vertices = Set(graph.vertices())
+            try cancellation.check()
             guard source != sink, vertices.contains(source), vertices.contains(sink) else { throw VerificationError.invalidTerminals }
             guard sourceSideVertices.contains(source), sinkSideVertices.contains(sink),
                 sourceSideVertices.isDisjoint(with: sinkSideVertices), sourceSideVertices.union(sinkSideVertices) == vertices
             else { throw VerificationError.invalidCut }
 
-            var capacities: [Edge: Flow] = [:]
-            var crossings: [Edge: Int] = [:]
-            var cutCapacity = Flow.zero
-            for edge in graph.edges() {
-                guard let a = graph.source(of: edge), let b = graph.destination(of: edge), vertices.contains(a), vertices.contains(b)
-                else { throw VerificationError.invalidFlow }
-                let limit = capacity.costToExplore(edge, graph)
-                guard limit >= .zero else { throw VerificationError.invalidCapacity }
-                capacities[edge] = try sum(capacities[edge, default: .zero], limit)
-                if sourceSideVertices.contains(a), sinkSideVertices.contains(b) {
-                    cutCapacity = try sum(cutCapacity, limit)
-                    crossings[edge, default: 0] += 1
-                }
+            func readEndpoints(_ edge: Edge) throws -> Arc {
+                try cancellation.check()
+                let a = graph.source(of: edge)
+                try cancellation.check()
+                guard let a else { throw VerificationError.invalidFlow }
+                let b = graph.destination(of: edge)
+                try cancellation.check()
+                guard let b, vertices.contains(a), vertices.contains(b) else { throw VerificationError.invalidFlow }
+                return (a, b, .zero, 0)
             }
-            if graph.hasRunOut { throw CancellationError() }
-            try verifyBalances(in: graph, vertices: vertices, from: source, to: sink, capacities: capacities)
-            for edge in minCutEdges { crossings[edge, default: 0] -= 1 }
-            guard cutCapacity == flowValue, crossings.values.allSatisfy({ $0 == 0 }) else { throw VerificationError.invalidCut }
+
+            var arcs: [Edge: Arc] = [:]
+            var cutCapacity = Flow.zero
+            var crossingCount = 0
+            for edge in graph.edges() {
+                var arc = try arcs[edge] ?? readEndpoints(edge)
+                try cancellation.check()
+                let limit = capacity.costToExplore(edge, graph)
+                try cancellation.check()
+                guard limit >= .zero else { throw VerificationError.invalidCapacity }
+                arc.capacity = try sum(arc.capacity, limit)
+                if sourceSideVertices.contains(arc.source), sinkSideVertices.contains(arc.destination) {
+                    cutCapacity = try sum(cutCapacity, limit)
+                    arc.crossings += 1
+                    crossingCount += 1
+                }
+                arcs[edge] = arc
+            }
+            try cancellation.check()
+            try verifyBalances(vertices: vertices, from: source, to: sink, arcs: arcs, cancellation: cancellation)
+
+            // Equal lengths and a successful removal for each occurrence prove multiset equality.
+            guard cutCapacity == flowValue, crossingCount == minCutEdges.count else { throw VerificationError.invalidCut }
+            for edge in minCutEdges {
+                try cancellation.check()
+                guard let count = arcs[edge]?.crossings, count > 0 else { throw VerificationError.invalidCut }
+                arcs[edge]?.crossings -= 1
+            }
+            try cancellation.check()
         }
 
+        private typealias Arc = (source: Vertex, destination: Vertex, capacity: Flow, crossings: Int)
+
         private func verifyBalances(
-            in graph: some IncidenceGraph<Vertex, Edge>,
             vertices: Set<Vertex>,
             from source: Vertex,
             to sink: Vertex,
-            capacities: [Edge: Flow]
+            arcs: [Edge: Arc],
+            cancellation: GraphCancellation
         ) throws {
-            guard flowValue >= .zero, edgeFlows.count == capacities.count, residualCapacities.count == capacities.count
+            guard flowValue >= .zero, edgeFlows.count == arcs.count, residualCapacities.count == arcs.count
             else { throw VerificationError.invalidFlow }
             // Balance the terminals with a fictitious sink-to-source edge. This also handles unsigned flows.
             var incoming = [source: flowValue]
             var outgoing = [sink: flowValue]
-            for (edge, limit) in capacities {
-                guard let a = graph.source(of: edge), let b = graph.destination(of: edge), let sent = edgeFlows[edge]
-                else { throw VerificationError.invalidFlow }
-                guard sent >= .zero, sent <= limit, residualCapacities[edge] == limit - sent else { throw VerificationError.invalidCapacity }
-                outgoing[a] = try sum(outgoing[a, default: .zero], sent)
-                incoming[b] = try sum(incoming[b, default: .zero], sent)
+            for (edge, arc) in arcs {
+                try cancellation.check()
+                guard let sent = edgeFlows[edge] else { throw VerificationError.invalidFlow }
+                guard sent >= .zero, sent <= arc.capacity, residualCapacities[edge] == arc.capacity - sent else { throw VerificationError.invalidCapacity }
+                outgoing[arc.source] = try sum(outgoing[arc.source, default: .zero], sent)
+                incoming[arc.destination] = try sum(incoming[arc.destination, default: .zero], sent)
             }
-            for vertex in vertices where incoming[vertex, default: .zero] != outgoing[vertex, default: .zero] {
-                throw VerificationError.invalidFlow
+            for vertex in vertices {
+                try cancellation.check()
+                guard incoming[vertex, default: .zero] == outgoing[vertex, default: .zero] else { throw VerificationError.invalidFlow }
             }
+            try cancellation.check()
         }
 
         private func sum(_ lhs: Flow, _ rhs: Flow) throws -> Flow {
