@@ -16,18 +16,32 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Only a completed search can certify every tie, especially across zero-cost edges.
     func savedPaths<W>(
         from source: VertexDescriptor,
-        listing: [VertexDescriptor]?,
-        recording labels: OptimalPredecessors<Self, W>?
-    )
-        -> ShortestPathsWithAllPredecessors<VertexDescriptor, EdgeDescriptor, W>
-    {
-        guard var labels, !hasRunOut else {
-            return .init(source: source, distances: [:], predecessors: [:], isComplete: false)
-        }
+        sharing shared: SearchRows<Self>?,
+        recording collect: (SearchRows<Self>?) -> OptimalPredecessors<Self, W>?
+    ) -> ShortestPathsWithAllPredecessors<VertexDescriptor, EdgeDescriptor, W> {
+        typealias Result = ShortestPathsWithAllPredecessors<VertexDescriptor, EdgeDescriptor, W>
+        let cancellation = GraphCancellation(Self.self)
+        let incomplete = Result(source: source, distances: [:], predecessors: [:], isComplete: false)
+        // Shared searches already own their input. Only standalone results
+        // with hashable edges can be queried as predecessor subgraphs.
+        let savesInput = shared == nil && EdgeDescriptor.self is any Hashable.Type
+        let rows = savesInput ? SearchRows<Self>.forReopening() : nil
+        guard var labels = collect(shared ?? rows), !cancellation.hasRunOut else { return incomplete }
         labels.predecessors[source] = nil
+        let listing = savesInput ? cancellation.collected(vertices()) : shared?.vertices
+        guard !cancellation.hasRunOut else { return incomplete }
         var distances = infiniteDistances(listing: listing, as: W.self)
-        for (vertex, cost) in labels.costs.values { distances[vertex] = .finite(cost) }
-        return .init(source: source, distances: distances, predecessors: labels.predecessors, isComplete: !hasRunOut)
+        var outgoing: [VertexDescriptor: [EdgeDescriptor]] = [:]
+        for (vertex, cost) in labels.costs.values {
+            guard !cancellation.hasRunOut else { return incomplete }
+            distances[vertex] = .finite(cost)
+            // A completed full-source search expanded every finite label.
+            if let rows { outgoing[vertex] = rows.prefix(self, vertex).values }
+        }
+        var result = Result(source: source, distances: distances, predecessors: labels.predecessors)
+        if savesInput { result.listing = listing }
+        if rows != nil { result.outgoing = outgoing }
+        return cancellation.hasRunOut ? incomplete : result
     }
 }
 
@@ -125,7 +139,9 @@ extension AllPredecessors: SingleSourceAllShortestPathsAlgorithm where Graph: Ve
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> ShortestPathsWithAllPredecessors<Graph.VertexDescriptor, Graph.EdgeDescriptor, Int> {
-        graph.savedPaths(from: source, listing: rows?.vertices, recording: collect(graph, rows, source, nil, observation))
+        graph.savedPaths(from: source, sharing: rows) { input in
+            collect(graph, input, source, nil, observation)
+        }
     }
 }
 

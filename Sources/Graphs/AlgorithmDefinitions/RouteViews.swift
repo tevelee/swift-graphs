@@ -38,6 +38,10 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
     /// in the visited region without enumerating paths. Zero-cost cycles remain
     /// visible except at the source, which has no saved incoming edges. The view
     /// may include edges that occur only on walks with repeated vertices.
+    ///
+    /// Built-in searches keep the vertex listing and single-pass outgoing rows
+    /// available to this view. For manually constructed results the original
+    /// graph must still supply those inputs.
     public func predecessorSubgraph<G: IncidenceGraph<Vertex, Edge>>(to destination: Vertex, in graph: G) -> FilteredGraphView<G>? {
         guard isComplete, case .finite = distances[destination] else { return nil }
         var vertices: Set<Vertex> = [destination]
@@ -53,6 +57,13 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
             }
         }
         guard vertices.contains(source) else { return nil }
-        return FilteredGraphView(base: graph, includeVertex: vertices.contains, includeEdge: edges.contains)
+        var view = FilteredGraphView(base: graph, includeVertex: vertices.contains, includeEdge: edges.contains)
+        if let listing {
+            let inputs = FilteredGraphView<G>.Inputs()
+            inputs.vertices = listing
+            if let outgoing { inputs.row = { (outgoing[$0] ?? []).lazy.map(unchangedIncidence) } }
+            view.inputs = inputs
+        }
+        return view
     }
 }
