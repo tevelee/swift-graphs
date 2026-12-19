@@ -739,22 +739,28 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
         )
     }
 
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+    // A cache entry needs one vertex. A saved search shares prefixes
+    // across reached vertices, including both directions of a split pair.
+    func sharingPairedRows(at vertex: VertexDescriptor? = nil) -> Self {
+        guard inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil else { return self }
         var view = self
-        if inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil {
-            // Keep the prefix local to this cache entry. Neither cancelling a
-            // predicate nor hiding a vertex should force the rest of the row.
-            view.inputs = Inputs()
-            if Base.self is any ReversibleIncidenceRows.Type {
-                view.retainPrefixes(singleRow: true) { $0.opposite }
-            } else {
-                let read = base.reader(at: vertex)
-                view.inputs?.paired = .init(
-                    outgoing: { _, policy in read(false, policy).lazy.map(unchangedIncidence) },
-                    incoming: { _, policy in read(true, policy).lazy.map(unchangedIncidence) }
-                )
-            }
+        view.inputs = Inputs()
+        if Base.self is any ReversibleIncidenceRows.Type {
+            view.retainPrefixes(singleRow: vertex != nil) { $0.opposite }
+        } else if let vertex {
+            let read = base.reader(at: vertex)
+            view.inputs?.paired = .init(
+                outgoing: { _, policy in read(false, policy).lazy.map(unchangedIncidence) },
+                incoming: { _, policy in read(true, policy).lazy.map(unchangedIncidence) }
+            )
+        } else {
+            view.inputs?.paired = base.sharedRows()
         }
+        return view
+    }
+
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        let view = sharingPairedRows(at: vertex)
         return .init(lookup: view.matchingEdge(at: vertex)) { incoming, cancellation in
             if cancellation.enabled && !view.cancellation.enabled {
                 let checked = view.checkedView()

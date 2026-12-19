@@ -1,0 +1,106 @@
+import Graphs
+import Testing
+
+struct PairedPredecessorTests {
+    private final class Input: BidirectionalGraph, VertexListGraph, EdgeListGraph {
+        let arcs = [(0, 1), (0, 1), (2, 1), (0, 2), (1, 3), (3, 2), (4, 5)]
+        var opened: [String] = []
+        func vertices() -> Range<Int> { 0 ..< 6 }
+        func edges() -> Range<Int> { arcs.indices }
+        func source(of edge: Int) -> Int? { arcs[edge].0 }
+        func destination(of edge: Int) -> Int? { arcs[edge].1 }
+
+        func outgoingEdges(of vertex: Int) -> [Int] {
+            let key = "out \(vertex)"
+            defer { opened.append(key) }
+            return opened.contains(key) ? [] : arcs.indices.filter { arcs[$0].0 == vertex }
+        }
+
+        func incomingEdges(of vertex: Int) -> [Int] {
+            let key = "in \(vertex)"
+            defer { opened.append(key) }
+            return opened.contains(key) ? [] : arcs.indices.reversed().filter { arcs[$0].1 == vertex }
+        }
+    }
+
+    private typealias Edge = UndirectedGraphView<Input>.EdgeDescriptor
+
+    @Test(arguments: ["plain", "filtered", "selected"])
+    func discoveryLimitStopsInsideTheFirstRow(mode: String) {
+        let input = Input()
+        let links = input.undirected()
+        var examined: [Int] = []
+        func check<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int, G.EdgeDescriptor == Edge {
+            let saved = graph.shortestPaths(from: 0, using: .bfs().stoppingAfterDiscovering(2).recordingAllPredecessors())
+            #expect(!saved.isComplete)
+            #expect(saved.predecessors.isEmpty && saved.distances.isEmpty)
+            #expect(input.opened == ["out 0"])
+        }
+        switch mode {
+            case "filtered":
+                check(
+                    links.filterEdges {
+                        examined.append($0.base)
+                        return true
+                    }
+                )
+                #expect(Set(examined) == [0])
+            case "selected": check(links.induced(by: 0 ..< 6))
+            default: check(links)
+        }
+    }
+
+    @Test func reversingASortedSelectionKeepsItsIncomingSort() throws {
+        let input = Input()
+        let graph = input.undirected().induced(by: [1, 3, 2, 0, 5, 4]).orderingOutgoingEdges { $0.base < $1.base }.reversed()
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        #expect(paths.incomingEdges(of: 3).map(\.base) == [4, 5])
+        #expect(paths.edges().map(\.base) == [4, 5, 0, 1, 3])
+        #expect(paths.edgeCount == 5)
+        #expect(input.opened.count == 8)
+    }
+
+    @Test func directionalFiltersKeepTheVisibleIncomingOrientation() throws {
+        let input = Input()
+        let graph = input.undirected().filterEdges { !$0.flipped }
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        #expect(paths.incomingEdges(of: 3).map(\.base) == [4])
+        #expect(paths.reversed().reachableVertices(from: 3) == [0, 1, 3])
+        #expect(paths.edges().map(\.base) == [0, 1, 4])
+        #expect(input.opened.count == 8)
+    }
+
+    @Test(arguments: ["plain", "ordered", "selected", "sorted", "filtered", "reversed", "bounded"])
+    func reverseTravelUsesTheSavedDirections(mode: String) throws {
+        let input = Input()
+        let links = input.undirected()
+        func check<G: BidirectionalGraph & VertexListGraph & EdgeListGraph>(_ graph: G) throws
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == Edge {
+            let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+            let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+            #expect(paths.incomingEdges(of: 3).map(\.base) == [5, 4])
+            #expect(paths.inDegree(of: 3) == 2)
+            #expect(paths.reversed().reachableVertices(from: 3) == [0, 1, 2, 3])
+            #expect(paths.filterVertices { $0 != 2 }.reversed().reachableVertices(from: 3) == [0, 1, 3])
+            let other = try #require(saved.predecessorSubgraph(to: 1, in: graph))
+            #expect(other.reversed().outgoingEdges(of: 1).map(\.base) == [1, 0])
+            #expect(other.outgoingEdges(of: 0).map(\.base) == (mode == "sorted" || mode == "ordered" ? [1, 0] : [0, 1]))
+            if mode == "selected" || mode == "sorted" {
+                #expect(paths.edges().map(\.base) == [4, 5, 0, 1, 3])
+                #expect(paths.edgeCount == 5)
+            }
+            #expect(input.opened.sorted() == (0 ..< 4).flatMap { ["in \($0)", "out \($0)"] }.sorted())
+        }
+        switch mode {
+            case "ordered": try check(links.orderingOutgoingEdges { $0.base > $1.base })
+            case "selected": try check(links.induced(by: [1, 3, 2, 0, 5, 4]))
+            case "sorted": try check(links.induced(by: [1, 3, 2, 0, 5, 4]).orderingOutgoingEdges { $0.base > $1.base })
+            case "filtered": try check(links.filterEdges { $0.base != 2 })
+            case "reversed": try check(links.reversed())
+            case "bounded": try check(links.memoized(capacity: 1))
+            default: try check(links)
+        }
+    }
+}

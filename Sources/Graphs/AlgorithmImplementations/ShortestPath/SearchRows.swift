@@ -82,6 +82,21 @@ final class SearchRows<G: IncidenceGraph> {
     func edges(of vertex: G.VertexDescriptor, in graph: G, cancellation: GraphCancellation) -> Edges {
         Edges(cancellation.hasRunOut ? nil : prefix(graph, vertex), cancellation: cancellation)
     }
+
+    init(paired: PairedSearchInput<G.VertexDescriptor, G.EdgeDescriptor>) where G.VertexDescriptor: Hashable {
+        vertices = []
+        typealias Prefix = IncidencePrefix<G.OutgoingEdges.Iterator>
+        var rows: [G.VertexDescriptor: Prefix] = [:]
+        prefix = { _, vertex in
+            if let row = rows[vertex] { return row }
+            let row = Prefix(projected: paired.outgoing(vertex))
+            rows[vertex] = row
+            return row
+        }
+        // A split pair needs both orientations before projection. Going
+        // through the base edge list can open the same selected rows again.
+        listing = paired.listing ?? { (rows[$0]?.values ?? []).lazy.map(unchangedIncidence) }
+    }
 }
 
 extension SearchRows where G.VertexDescriptor: Hashable {

@@ -18,9 +18,16 @@ final class IncidencePrefix<Iterator: IteratorProtocol> {
         }
     }
 
+    // A view that shares its raw cursor across directions may supply a
+    // different iterator after its predicates have been applied.
+    @usableFromInline var projected: AnyIterator<Iterator.Element>?
+
+    init(projected: AnyIterator<Iterator.Element>) { self.projected = projected }
+
     @inlinable func element(at index: Int) -> Iterator.Element? {
         if index < values.count { return values[index] }
-        guard let edge = iterator?.next() else {
+        guard let edge = iterator?.next() ?? projected?.next() else {
+            projected = nil
             iterator = nil
             return nil
         }

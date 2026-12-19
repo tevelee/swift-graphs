@@ -40,8 +40,9 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
     /// may include edges that occur only on walks with repeated vertices.
     ///
     /// Built-in searches keep the vertex listing and single-pass outgoing rows
-    /// available to this view. For manually constructed results the original
-    /// graph must still supply those inputs.
+    /// available to this view. When an undirected view shares a single-pass
+    /// input between directions, the result also preserves its incoming order.
+    /// For manually constructed results the original graph must supply those inputs.
     public func predecessorSubgraph<G: IncidenceGraph<Vertex, Edge>>(to destination: Vertex, in graph: G) -> FilteredGraphView<G>? {
         guard isComplete, case .finite = distances[destination] else { return nil }
         var vertices: Set<Vertex> = [destination]
@@ -62,9 +63,30 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
             let inputs = FilteredGraphView<G>.Inputs()
             inputs.vertices = listing
             inputs.selectedIncidences = selectedIncidences
-            if let outgoing { inputs.row = { (outgoing[$0] ?? []).lazy.map(unchangedIncidence) } }
+            if let outgoing {
+                let read = { (vertex: Vertex) in (outgoing[vertex] ?? []).lazy.map(unchangedIncidence) }
+                if let incoming {
+                    inputs.paired = .init(
+                        outgoing: { vertex, _ in read(vertex) },
+                        incoming: { vertex, _ in (incoming[vertex] ?? []).lazy.map(unchangedIncidence) }
+                    )
+                } else if let type = G.self as? any ReversibleIncidenceRows.Type, let opposite = reverseOrientation(type) {
+                    inputs.paired = .init(
+                        opposite: opposite,
+                        outgoing: { vertex, _ in read(vertex) },
+                        incoming: { vertex, _ in (outgoing[vertex] ?? []).lazy.map(opposite) }
+                    )
+                } else {
+                    inputs.row = read
+                }
+            }
             view.inputs = inputs
         }
         return view
+    }
+
+    private func reverseOrientation<G: ReversibleIncidenceRows>(_ type: G.Type) -> ((Edge) -> Edge)? {
+        let opposite: (G.EdgeDescriptor) -> G.EdgeDescriptor = { $0.opposite }
+        return (opposite as Any) as? (Edge) -> Edge
     }
 }
