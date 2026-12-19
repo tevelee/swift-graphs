@@ -8,6 +8,10 @@ extension FilteredGraphView: RepeatableOutgoingRows where Base: RepeatableOutgoi
 extension CacheInOutEdges: RepeatableOutgoingRows {}
 extension StorageBackedAdjacencyList: RepeatableOutgoingRows where EdgeStore: RepeatableOutgoingRows {}
 
+#if !GRAPHS_USES_TRAITS || GRAPHS_GRID_GRAPH
+    extension GridGraph: RepeatableOutgoingRows {}
+#endif
+
 // Each iterator has its own input. Share only the incidence sequences, so
 // costs, policies, work limits and observations still belong to each search.
 @usableFromInline
@@ -50,6 +54,15 @@ final class SearchRows<G: IncidenceGraph> {
     @inlinable
     func edges(of vertex: G.VertexDescriptor, in graph: G, cancellation: GraphCancellation) -> Edges {
         Edges(cancellation.hasRunOut ? nil : prefix(graph, vertex), cancellation: cancellation)
+    }
+}
+
+extension SearchRows where G.VertexDescriptor: Hashable {
+    // A vertex can be expanded under several labels in the same iterator.
+    // Retain the input only when the graph cannot promise a fresh row.
+    @usableFromInline
+    static func forReopening() -> SearchRows? {
+        needsReplay ? SearchRows([]) : nil
     }
 }
 

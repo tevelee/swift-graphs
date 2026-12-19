@@ -98,7 +98,7 @@
         ) -> AlgorithmResults<ParetoRoute<G.VertexDescriptor, G.EdgeDescriptor, Output>, Event> {
             AlgorithmResults { observation in
                 let cancellation = GraphCancellation(G.self)
-                let rows = SearchRows<G>.needsReplay ? SearchRows<G>([]) : nil
+                let rows = SearchRows<G>.forReopening()
                 var queue = HeapFrontier<Label, C>()
                 var accepted: [G.VertexDescriptor: [C]] = [:]
                 var history: [Label] = []
