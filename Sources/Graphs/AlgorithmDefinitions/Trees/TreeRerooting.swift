@@ -72,8 +72,8 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
     /// - Complexity: O(V) expected time and space for fixed-width counts.
     public func distanceSums<Count: BinaryInteger>(as type: Count.Type = Int.self) -> [VertexDescriptor: Count] {
         typealias Summary = (size: Int, sum: Count)
-        let totals = rerootedValues(
-            initial: { _ -> Summary in (1, .zero) },
+        let totals: [VertexDescriptor: Summary] = rerootedValues(
+            initial: { _ in (1, .zero) },
             combining: { lhs, rhs in (lhs.size + rhs.size, lhs.sum + rhs.sum) },
             across: { branch, _ in (branch.size, branch.sum + Count(branch.size)) }
         )

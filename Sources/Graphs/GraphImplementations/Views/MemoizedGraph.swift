@@ -225,7 +225,7 @@ extension MemoizedGraph: IncidenceGraph {
     func loadOutgoingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
         let revision = cache.revision
         let reader = pendingProjection(at: vertex, incoming: false)
-        let edges =
+        let edges: OutgoingEdges =
             cache.readBinary?(self, vertex)
             ?? reader?(false, cache.cancellation) ?? cache.oppositeRow(cache.incoming[vertex]?.edges)
             ?? (cache.cancellation.enabled || !cache.interrupted.isEmpty ? independentRow(at: vertex, incoming: false) : nil)
@@ -272,7 +272,7 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
         }
         let revision = cache.revision
         let reader = pendingProjection(at: vertex, incoming: true)
-        let edges =
+        let edges: IncomingEdges =
             reader?(true, cache.cancellation) ?? cache.oppositeRow(cache.outgoing[vertex]?.edges)
             ?? (cache.cancellation.enabled || !cache.interrupted.isEmpty ? independentRow(at: vertex, incoming: true) : nil)
             ?? Array(base.incomingEdges(of: vertex))
