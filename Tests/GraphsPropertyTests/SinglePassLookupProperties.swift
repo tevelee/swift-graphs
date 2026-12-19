@@ -177,3 +177,28 @@ struct SinglePassLookupProperties {
         return true
     }
 }
+
+extension SinglePassLookupProperties {
+    @Test func nestedListingsReadOnlyTheirVisiblePrefix() {
+        everyGraph(SmallGraphs.multi, "nested listing prefix") { spec in
+            let order = Array(spec.vertices.reversed())
+            let edges = order.flatMap { vertex in spec.arcs.indices.filter { spec.arcs[$0].source == vertex } }
+            var pulls: [Int] = []
+            let input = Rows(spec) { pulls.append($0) }
+            let inner = input.induced(by: order).memoized(capacity: 1)
+            let graph = inner.memoized().memoized()
+            var listing = graph.edges().makeIterator()
+            for (offset, edge) in edges.enumerated() {
+                if listing.next() != edge { return "missing edge at \(offset)" }
+                if !pulls.elementsEqual(edges.prefix(offset + 1)) { return "read past edge \(offset)" }
+            }
+            if listing.next() != nil { return "extra edge" }
+            for vertex in order {
+                let row = edges.filter { spec.arcs[$0].source == vertex }
+                if graph.outgoingEdges(of: vertex) != row { return "lost row at \(vertex)" }
+            }
+            if pulls != edges { return "opened a source twice" }
+            return nil
+        }
+    }
+}

@@ -192,3 +192,27 @@ struct SelectedRowReplayTests {
         #expect(input.opened.isEmpty)
     }
 }
+
+extension SelectedRowReplayTests {
+    @Test(arguments: [false, true])
+    func nestedListingKeepsItsCursorAfterInnerEviction(evict: Bool) {
+        let input = Input()
+        let inner = input.induced(by: [0, 1, 2]).memoized(capacity: 1)
+        let outer = inner.memoized()
+        var iterator = outer.edges().makeIterator()
+        #expect(iterator.next() == 0)
+        #expect(input.pulled == [0])
+        if evict {
+            #expect(inner.outgoingEdges(of: 2).isEmpty)
+        } else {
+            #expect(inner.edge(from: 0, to: 1) == 0)
+        }
+        #expect(outer.edge(from: 0, to: 2) == 1)
+        #expect(input.pulled == (evict ? [0, 4, 1] : [0, 1]))
+        #expect(iterator.next() == 1)
+        #expect(outer.outgoingEdges(of: 0) == [0, 1, 2])
+        #expect(iterator.next() == 2)
+        #expect(input.opened == (evict ? [0, 2] : [0]))
+        #expect(input.pulled == (evict ? [0, 4, 1, 2, 5] : [0, 1, 2, 5]))
+    }
+}

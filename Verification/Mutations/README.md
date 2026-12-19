@@ -35,6 +35,7 @@ The working tree and the distributed library never contain the switches.
 | Return a valid but smaller matching | The verifier rejects a matching with an augmenting path. |
 | Reopen selected rows after counting tree edges | The root still reaches both children when each outgoing row can be read only once. |
 | Leave traversal directions unchanged after reversing a selection | The listing stays in selection order while traversal swaps incoming and outgoing rows. |
+| Drain the inner row before returning its first selected edge | A paused listing shares its prefix with lookup and resumes even after inner eviction. |
 | Return a vertex whose predicate cancelled | Both live and retained listings end before that vertex. |
 | Publish an interrupted transition | Streaming and memoized rows discard the step that cancelled. |
 | Reopen an expanded row for endpoint lookup | Lookup and traversal share one read and return the first parallel step to the requested state. |

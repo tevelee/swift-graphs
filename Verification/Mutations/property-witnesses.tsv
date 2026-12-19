@@ -21,6 +21,7 @@ reopen-cycle-selection	selectedCyclesMatchReachability	-
 nonmaximum-matching	hopcroftKarpMatchingsCarryAKonigCover	9Z/pA7iElDRplH7dXcuKk1t3bfy7vA/B2HPY0ctjOLk=
 reopen-tree-selection	selectedTreesMatchReachability	-
 reverse-selected-listing	reversingSelectedRowsKeepsTheOriginalListing	-
+eager-nested-selection	nestedListingsReadOnlyTheirVisiblePrefix	-
 interrupted-vertex	interruptedViewsReturnOnlyCompletedMatches	-
 interrupted-transition	interruptedViewsReturnOnlyCompletedMatches	-
 reopen-expanded-row	expandedLookupMatchesEveryTransitionTable	-
