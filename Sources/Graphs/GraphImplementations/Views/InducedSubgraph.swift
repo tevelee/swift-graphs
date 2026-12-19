@@ -130,11 +130,12 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
                         if missing.isEmpty { return }
                     }
                 }
+                guard !cancellation.hasRunOut else { return }
                 selected.removeAll(where: missing.contains)
             }
             intersect(listed)
         }
-        return InducedSubgraph(base: self, selected: selected)
+        return InducedSubgraph(base: self, selected: cancellation.hasRunOut ? [] : selected)
     }
 }
 
