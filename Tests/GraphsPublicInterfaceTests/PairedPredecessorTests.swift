@@ -50,6 +50,39 @@ struct PairedPredecessorTests {
         }
     }
 
+    @Test(arguments: ["filterThenSelect", "selectThenFilter", "reverseInside", "reverseOutside", "nested", "checked"])
+    func discoveryStopsAtTheFirstVisibleEdgeThroughNestedSelections(mode: String) throws {
+        let input = Input()
+        let links = input.undirected()
+        var examined: [Int] = []
+        let filtered = links.filterEdges {
+            examined.append($0.base)
+            return $0.base != 0
+        }
+        let selected = links.induced(by: 0 ..< 6)
+        func check<G: IncidenceGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int, G.EdgeDescriptor == Edge {
+            let saved = graph.shortestPaths(from: 0, using: .bfs().stoppingAfterDiscovering(2).recordingAllPredecessors())
+            #expect(!saved.isComplete)
+            #expect(saved.predecessors.isEmpty && saved.distances.isEmpty)
+            #expect(input.opened == ["out 0"])
+            #expect(Set(examined) == [0, 1])
+        }
+        switch mode {
+            case "filterThenSelect": check(filtered.induced(by: 0 ..< 6))
+            case "selectThenFilter":
+                check(
+                    selected.filterEdges {
+                        examined.append($0.base)
+                        return $0.base != 0
+                    }
+                )
+            case "reverseInside": check(filtered.reversed().induced(by: 0 ..< 6))
+            case "reverseOutside": check(filtered.induced(by: 0 ..< 6).reversed())
+            case "checked": try filtered.induced(by: 0 ..< 6).withTaskCancellation { check($0) }
+            default: check(filtered.induced(by: 0 ..< 6).induced(by: [0, 1, 2]))
+        }
+    }
+
     @Test func reversingASortedSelectionKeepsItsIncomingSort() throws {
         let input = Input()
         let graph = input.undirected().induced(by: [1, 3, 2, 0, 5, 4]).orderingOutgoingEdges { $0.base < $1.base }.reversed()

@@ -17,16 +17,7 @@ struct PairedSearchInput<Vertex: Hashable, Edge> {
         func shared<S: PairedIncidenceSource>(_ source: S) -> SharedIncidenceRows<Vertex, Edge>? {
             source.sharedRows() as? SharedIncidenceRows<Vertex, Edge>
         }
-        func filtered<F: PairedSearchFilter>(_ filter: F) -> Self? {
-            filter.searchInput() as? Self
-        }
-        func stream<F: FilterInput>(_ source: F) -> Self? {
-            guard let filter = source.lookupView as? any PairedSearchFilter else { return nil }
-            return filtered(filter)
-        }
-        // A sort before reversal affects the incoming order. A lookup
-        // through just its underlying filter would discard that ordering.
-        if (G.self as? any RowLookup.Type)?.isLazy != false, let source = graph as? any FilterInput, let input = stream(source) {
+        if let input = Self.streaming(graph) {
             self = input
         } else if let selection = graph as? any SelectedRowListing, let order = selected(selection), let read = order.incoming {
             outgoing = { AnyIterator(order.outgoing($0, cancellation).makeIterator()) }
@@ -38,6 +29,20 @@ struct PairedSearchInput<Vertex: Hashable, Edge> {
         } else {
             return nil
         }
+    }
+
+    // A sort before reversal affects the incoming order. A lookup
+    // through just its underlying filter would discard that ordering.
+    fileprivate static func streaming<G: Graph>(_ graph: G) -> Self? {
+        func filtered<F: PairedSearchFilter>(_ filter: F) -> Self? {
+            filter.searchInput() as? Self
+        }
+        func stream<F: FilterInput>(_ source: F) -> Self? {
+            guard let filter = source.lookupView as? any PairedSearchFilter else { return nil }
+            return filtered(filter)
+        }
+        guard (G.self as? any RowLookup.Type)?.isLazy != false, let source = graph as? any FilterInput else { return nil }
+        return stream(source)
     }
 
     init(outgoing: @escaping (Vertex) -> AnyIterator<Edge>, incoming: @escaping (Vertex) -> [Edge]) {
@@ -52,6 +57,21 @@ private protocol PairedSearchFilter: PairedIncidenceSource {
 
 extension FilteredGraphView: PairedSearchFilter where Base: PairedIncidenceSource {
     fileprivate func searchInput() -> PairedSearchInput<VertexDescriptor, EdgeDescriptor> {
+        // A selection can enclose another lazy filter. Pass its outgoing
+        // cursor through this predicate instead of collecting the entire
+        // inner row. The original opposite order still belongs to the base.
+        if inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil,
+            let inner = PairedSearchInput<VertexDescriptor, EdgeDescriptor>.streaming(base)
+        {
+            var view = self
+            view.inputs = Inputs()
+            view.inputs?.prefix = { vertex, _, _ in
+                let row = IncidencePrefix(inner.outgoing(vertex))
+                return row.element
+            }
+            return .init(outgoing: { AnyIterator(view.outgoingEdges(of: $0).makeIterator()) }, incoming: inner.incoming)
+        }
+
         // A discovery limit may stop in the middle of a row. Buffer the raw
         // prefix on a query-local copy before applying directional predicates.
         let view = sharingPairedRows()
