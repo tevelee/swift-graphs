@@ -303,11 +303,22 @@ extension FilteredGraphView: IncidenceGraph {
                 vertexOk = edges.vertexOk
             }
 
+            // Endpoint lookup needs the same input order and cursor as traversal,
+            // but checks the candidate's visibility and endpoints together.
+            @inlinable
+            mutating func nextInput() -> Base.EdgeDescriptor? {
+                guard !cancellation.hasRunOut,
+                    let edge = prefix?(position) ?? retained?.next() ?? baseIterator?.next(),
+                    !cancellation.hasRunOut
+                else { return nil }
+                position += 1
+                return edge
+            }
+
             @inlinable
             public mutating func next() -> Base.EdgeDescriptor? {
-                while !cancellation.hasRunOut, let e = prefix?(position) ?? retained?.next() ?? baseIterator?.next() {
-                    position += 1
-                    guard !cancellation.hasRunOut, edgeOk(e), !cancellation.hasRunOut else { continue }
+                while let e = nextInput() {
+                    guard edgeOk(e), !cancellation.hasRunOut else { continue }
                     guard let vertexOk else { return e }
                     guard let d = base.destination(of: e), !cancellation.hasRunOut, vertexOk(d), !cancellation.hasRunOut else { continue }
                     return e

@@ -75,3 +75,19 @@ extension SplitPrefixTests {
         #expect(star.incoming == 2)
     }
 }
+
+extension SplitPrefixTests {
+    @Test func lookupSharesThePrefixWithTraversalAndStopsAtTheFirstMatch() {
+        let star = Star()
+        let split = star.undirected().filterEdges { !$0.flipped }
+        #expect(!split.exposesBothIncidences)
+        #expect(split.edge(from: 0, to: 1)?.base == 1)
+        #expect(split.edge(from: 0, to: 1)?.base == 1)
+        #expect(star.pulls == 1)
+        #expect(star.incoming == 0)
+        #expect(split.outgoingEdges(of: 0).map(\.base) == [1, 2])
+        #expect(split.edge(from: 0, to: 2)?.base == 2)
+        #expect(star.pulls == 2)
+        #expect(star.incoming == 1)
+    }
+}

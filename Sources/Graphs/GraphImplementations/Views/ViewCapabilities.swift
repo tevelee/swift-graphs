@@ -16,14 +16,26 @@ extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equata
             includeVertex(destination), !cancellation.hasRunOut
         else { return nil }
 
-        // Scan the base row once. Asking the filtered view for each destination
-        // would apply the same edge predicate again after the iterator accepted it.
-        for edge in base.outgoingEdges(of: source) {
-            guard !cancellation.hasRunOut else { return nil }
-            guard let pair = checkedEndpoints(of: edge, including: { _ in true }) else { continue }
-            if pair.source == source, pair.destination == destination { return edge }
+        // Check the candidate and both endpoints together. Iterating the
+        // filtered row first would evaluate each edge predicate twice.
+        func firstMatch(_ next: () -> EdgeDescriptor?) -> EdgeDescriptor? {
+            while !cancellation.hasRunOut, let edge = next() {
+                guard let pair = checkedEndpoints(of: edge, including: { _ in true }) else { continue }
+                if pair.source == source, !cancellation.hasRunOut, pair.destination == destination {
+                    return cancellation.hasRunOut ? nil : edge
+                }
+            }
+            return nil
         }
-        return nil
+
+        if let inputs, inputs.row != nil || inputs.prefix != nil || inputs.paired != nil {
+            var row = OutgoingEdges(base: base, vertex: source, vertexOk: includeVertex, edgeOk: includeEdge)
+            row.inputs = inputs
+            var iterator = row.makeIterator()
+            return firstMatch { iterator.nextInput() }
+        }
+        var iterator = base.outgoingEdges(of: source).makeIterator()
+        return firstMatch { iterator.next() }
     }
 }
 

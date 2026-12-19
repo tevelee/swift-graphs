@@ -249,6 +249,10 @@ extension FilteredInputTests {
                 #expect(view.incomingEdges(of: vertex).map(index) == expected, "mask \(mask)")
                 #expect(view.inDegree(of: vertex) == expected.count)
                 #expect(view.outgoingEdges(of: vertex).map(index) == rows[vertex].filter(keep))
+                for target in rows.indices {
+                    let first = rows[vertex].first { keep($0) && rows[target].contains($0 ^ 1) }
+                    #expect(view.edge(from: vertex, to: target).map(index) == first, "mask \(mask)")
+                }
             }
             #expect(input.reads == 4)
 
@@ -880,5 +884,58 @@ extension FilteredInputTests {
         #expect(cached.outgoingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
         #expect(comparisons > 1)
         #expect(input.reads == 2)
+    }
+}
+
+extension FilteredInputTests {
+    @Test func lookupReplaysTheOrderedRowAndChecksEachCandidateOnce() {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let view = input.undirected().orderingOutgoingEdges { index($0) > index($1) }.filterEdges { edge in
+            checked.append(index(edge))
+            return edge.base != 2
+        }
+        let copy = view
+        #expect(view.exposesBothIncidences)
+        checked.removeAll()
+        #expect(copy.edge(from: 0, to: 1).map(index) == 2)
+        #expect(checked == [7, 6, 5, 2])
+        checked.removeAll()
+        #expect(copy.filterEdges { $0.base != 1 }.edge(from: 0, to: 1).map(index) == 0)
+        #expect(checked == [7, 6, 5, 2, 0])
+        #expect(copy.edge(from: 0, to: 0).map(index) == 7)
+        #expect(input.reads == 4)
+    }
+
+    @Test func lookupUsesRetainedRowsOnAnUndirectedGraphWithoutAnOppositeMapping() {
+        let roads = Roads()
+        let view = roads.filterEdges { _ in true }
+        #expect(view.exposesBothIncidences)
+        #expect(view.edge(from: 1, to: 2) == 2)
+        #expect(view.edge(from: 1, to: 0) == 1)
+        #expect(view.edge(from: 1, to: 1) == nil)
+        #expect(roads.opened == [0, 1, 2, 3])
+    }
+}
+
+extension FilteredInputTests {
+    @Test func aCancelledLookupStopsInsideTheRetainedRow() async {
+        await Task {
+            let input = SinglePass()
+            let finished: Void? = try? input.undirected().withTaskCancellation { graph in
+                let view = graph.filterEdges { _ in true }
+                #expect(view.exposesBothIncidences)
+                var checked: [Int] = []
+                let query = view.filterEdges { edge in
+                    checked.append(index(edge))
+                    if edge.base == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                    return edge.base != 0
+                }
+                #expect(query.edge(from: 0, to: 1) == nil)
+                #expect(checked == [0, 2])
+                #expect(input.reads == 4)
+            }
+            #expect(finished == nil)
+        }.value
     }
 }
