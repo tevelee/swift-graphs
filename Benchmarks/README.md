@@ -408,6 +408,18 @@ visits a disjoint range and then the original range, forcing every request
 to miss. Both cycles restore the starting keys and their order of last use.
 Setup and checksum verification run outside the timed interval.
 
+## Memoized rows
+
+`Memoization/Rows` uses rings of 8 and 512 vertices with two parallel edges
+and a loop at each vertex. The unbounded and sorted hit cases read 8,192
+cached degrees. The sorted fill case starts with an empty cache and reads
+each row once. The filtered count case applies a new filter to the warm
+selection and checks how many directed edges remain.
+
+The sorted selection removes three reverse incidences, leaving 6V − 3
+directed edges. Removing the six incidences from another source leaves
+6V − 9. Each sample checks its result outside the timed interval.
+
 ## Baselines and regression detection
 
 Save local baselines with the same compiler, build configuration and machine.
