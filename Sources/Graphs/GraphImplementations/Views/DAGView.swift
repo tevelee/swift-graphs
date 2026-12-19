@@ -30,15 +30,27 @@ public struct DAGView<Base: IncidenceGraph & VertexListGraph>: TopologicallyOrde
     }
 }
 
+// A custom strategy can supply an order saved from another graph. Only
+// compare scans when the strategy actually traverses this view's base.
+private protocol ScansTopologicalInput {}
+#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    extension Kahn: ScansTopologicalInput {}
+    extension DFSTopologicalSort: ScansTopologicalInput {}
+#endif
+extension ObservedAlgorithm: ScansTopologicalInput where Base: ScansTopologicalInput {}
+
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Sorts once and checks that every edge points forward in the supplied order.
     /// Returns nil for a cycle, an incomplete or invalid order, or an interrupted sort.
+    /// Sorting, validation and subsequent queries need repeatable vertices and outgoing edges.
+    /// For single-pass input with hashable descriptors, call `snapshot()` before building the view.
     /// Validation takes O(V + E) time and O(V) space in addition to the chosen sort.
     public func acyclicView(using algorithm: some TopologicalSortAlgorithm<Self>) -> DAGView<Self>? {
         guard !hasRunOut else { return nil }
         let result = topologicalSort(using: algorithm)
         let order = result.sortedVertices
-        guard result.isValid, respectsTopologicalOrder(order) else { return nil }
+        let expected = algorithm is any ScansTopologicalInput ? result.scannedIncidences : nil
+        guard result.isValid, respectsTopologicalOrder(order, expectedIncidences: expected) else { return nil }
         return hasRunOut ? nil : DAGView(base: self, topologicalOrder: order)
     }
 
@@ -46,6 +58,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         /// Returns a directed acyclic view with Kahn's order, or nil for a cycle or interruption.
         /// Takes O(V + E) time and auxiliary space, including the sort.
         /// Validation reads the vertices and outgoing edges again after sorting.
+        /// For single-pass input with hashable descriptors, use `snapshot().acyclicView()`.
         public func acyclicView() -> DAGView<Self>? {
             acyclicView(using: .kahn())
         }

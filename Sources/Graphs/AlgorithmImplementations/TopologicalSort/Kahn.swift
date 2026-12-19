@@ -113,6 +113,7 @@
             let cycle = state.remainingCycle()
             var result = TopologicalSortResult(sortedVertices: state.order, hasCycle: state.incomplete, cycleVertices: cycle)
             if result.isValid, !state.cancellation.hasRunOut {
+                result.scannedIncidences = state.scannedIncidences
                 result.generationPlan = .fifo(vertices: state.vertices, ends: ends)
             }
             return result
@@ -164,6 +165,7 @@
         }
 
         @usableFromInline struct Generations {
+            @usableFromInline let scannedIncidences: Int
             @usableFromInline let graph: Graph
             @usableFromInline let observation: AlgorithmObservation<Event>?
             @usableFromInline let vertices: [Vertex]
@@ -178,6 +180,7 @@
                 self.observation = observation
                 let vertices: [Vertex] = cancellation.hasRunOut ? [] : Array(graph.vertices())
                 self.vertices = vertices
+                var scanned = 0
                 var degrees = DictionaryPropertyMap<Vertex, Int>(Dictionary(minimumCapacity: vertices.count), defaultValue: 0)
                 var rows: [Vertex: Row] = [:]
                 for vertex in vertices {
@@ -186,6 +189,7 @@
                     var edges = graph.outgoingEdges(of: vertex).makeIterator()
                     while !cancellation.hasRunOut, let edge = edges.next() {
                         guard !cancellation.hasRunOut else { break }
+                        scanned += 1
                         observation?.receive(.edgeExamined(edge))
                         guard !cancellation.hasRunOut else { break }
                         let target = graph.destination(of: edge)
@@ -199,6 +203,7 @@
                 order = cancellation.hasRunOut ? [] : vertices.filter { degrees[$0] == 0 }
                 order.reserveCapacity(vertices.count)
                 inDegree = degrees
+                scannedIncidences = scanned
             }
 
             @inlinable static func release(
@@ -247,6 +252,7 @@
                 }
                 var result = TopologicalSortResult(sortedVertices: order, hasCycle: incomplete, cycleVertices: remainingCycle())
                 if result.isValid, !cancellation.hasRunOut {
+                    result.scannedIncidences = scannedIncidences
                     result.generationPlan = .levels(vertices: vertices, levels: vertices.map { levels[$0] })
                 }
                 return result
