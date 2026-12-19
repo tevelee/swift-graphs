@@ -128,6 +128,12 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
     static var isLazy: Bool { false }
     static var usesIncomingRow: Bool { false }
 
+    static var sortsBothDirections: Bool {
+        // A later selection may need to replay a sorted array on either side.
+        guard let order = Base.self as? any RowLookup.Type else { return false }
+        return !order.isLazy && (order.usesIncomingRow || order.sortsBothDirections)
+    }
+
     func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         sortedReader(at: vertex, using: nil, keepsListing: false)
     }

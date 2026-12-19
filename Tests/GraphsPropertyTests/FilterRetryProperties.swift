@@ -4,10 +4,11 @@ import Testing
 struct FilterRetryProperties {
     private enum Fee: EdgeProperty { static let defaultValue = 0 }
     private enum Toll: VertexProperty { static let defaultValue = 0 }
+    private enum Direction { case incoming, outgoing }
     private enum Read {
         case incoming, outgoing, lookup, reversedLookup
 
-        var readsIncoming: Bool { self == .incoming || self == .reversedLookup }
+        var direction: Direction { self == .incoming || self == .reversedLookup ? .incoming : .outgoing }
     }
 
     /// The hub hands out the same iterator even after cancellation. Validation
@@ -67,9 +68,9 @@ struct FilterRetryProperties {
             try $0.filterEdges(where: $0.keep).induced(by: 0 ... 4).withTaskCancellation { $0.filterEdges { _ in true } }
         }
 
-        try await check("sort", descending: true) { try $0.filtered().orderingOutgoingEdges(by: >) }
-        try await check("sort then induce", descending: true) { try $0.filtered().orderingOutgoingEdges(by: >).induced(by: 0 ... 4) }
-        try await check("induce then sort", descending: true) { try $0.filtered().induced(by: 0 ... 4).orderingOutgoingEdges(by: >) }
+        try await check("sort", descending: .outgoing) { try $0.filtered().orderingOutgoingEdges(by: >) }
+        try await check("sort then induce", descending: .outgoing) { try $0.filtered().orderingOutgoingEdges(by: >).induced(by: 0 ... 4) }
+        try await check("induce then sort", descending: .outgoing) { try $0.filtered().induced(by: 0 ... 4).orderingOutgoingEdges(by: >) }
 
         func unused<G>(_ descriptor: Int, _ graph: G) -> Int {
             Issue.record("Reading incidences should not compute a property")
@@ -79,7 +80,7 @@ struct FilterRetryProperties {
         try await check("vertex property") { try $0.filtered().withVertexProperty(for: Toll.self, unused) }
         try await check("edge property then induce") { try $0.filtered().withEdgeProperty(for: Fee.self, unused).induced(by: 0 ... 4) }
         try await check("vertex property then induce") { try $0.filtered().withVertexProperty(for: Toll.self, unused).induced(by: 0 ... 4) }
-        try await check("edge property then sort and induce", descending: true) {
+        try await check("edge property then sort and induce", descending: .outgoing) {
             try $0.filtered().withEdgeProperty(for: Fee.self, unused).orderingOutgoingEdges(by: >).induced(by: 0 ... 4)
         }
         try await check("both properties") { try $0.filtered().withVertexProperty(for: Toll.self, unused).withEdgeProperty(for: Fee.self, unused) }
@@ -92,21 +93,31 @@ struct FilterRetryProperties {
         }
 
         try await check("reverse", reads: [.incoming, .outgoing, .reversedLookup], reversed: true) { try $0.filtered().reversed() }
-        try await check("reverse then sort", descending: true, reversed: true) { try $0.filtered().reversed().orderingOutgoingEdges(by: >) }
-        try await check("induce before reversal", descending: true, reversed: true) {
+        try await check("reverse then sort", descending: .outgoing, reversed: true) { try $0.filtered().reversed().orderingOutgoingEdges(by: >) }
+        try await check("induce before reversal", descending: .outgoing, reversed: true) {
             try $0.filtered().induced(by: 0 ... 4).reversed().orderingOutgoingEdges(by: >)
         }
-        try await check("induce after reversal", descending: true, reversed: true) {
+        try await check("induce after reversal", descending: .outgoing, reversed: true) {
             try $0.filtered().reversed().induced(by: 0 ... 4).orderingOutgoingEdges(by: >)
         }
-        try await check("memoize after reversal", descending: true, reversed: true) {
+        try await check("memoize after reversal", descending: .outgoing, reversed: true) {
             try $0.filtered().reversed().memoized().orderingOutgoingEdges(by: >)
         }
-        try await check("sort both ways", descending: true, reversed: true) {
+        try await check("sort both ways", descending: .outgoing, reversed: true) {
             try $0.filtered().orderingOutgoingEdges(by: <).reversed().orderingOutgoingEdges(by: >)
         }
-        try await check("induce after reversed sort", descending: true, reversed: true) {
+        try await check("induce after reversed sort", descending: .outgoing, reversed: true) {
             try $0.filtered().reversed().orderingOutgoingEdges(by: >).induced(by: 0 ... 4)
+        }
+
+        try await check("induce after both sorts", descending: .incoming, reversed: true) {
+            try $0.filtered().orderingOutgoingEdges(by: >).reversed().orderingOutgoingEdges(by: <).induced(by: 0 ... 4)
+        }
+        try await check("retain after both sorts", descending: .incoming, reversed: true) {
+            try $0.filtered().orderingOutgoingEdges(by: >).reversed().orderingOutgoingEdges(by: <).retainingEdges(0 ..< 4)
+        }
+        try await check("filter after both sorts", descending: .incoming, reversed: true) {
+            try $0.filtered().orderingOutgoingEdges(by: >).reversed().orderingOutgoingEdges(by: <).filterEdges { _ in true }
         }
     }
 
@@ -114,16 +125,16 @@ struct FilterRetryProperties {
     private func check<G: BidirectionalGraph & EdgeLookupGraph>(
         _ name: String,
         reads: [Read] = [.incoming, .outgoing, .lookup],
-        descending: Bool = false,
+        descending: Direction? = nil,
         reversed: Bool = false,
         view: (Star) throws -> G
     ) async throws where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
         for read in reads {
             for mask in 0 ..< 16 {
                 var expected = (0 ..< 4).filter { mask & (1 << $0) != 0 }
-                if !read.readsIncoming && descending { expected.reverse() }
+                if read.direction == descending { expected.reverse() }
                 for stop in 0 ..< 4 {
-                    let input = Star(inward: read.readsIncoming != reversed, mask: mask)
+                    let input = Star(inward: (read.direction == .incoming) != reversed, mask: mask)
                     let graph = try view(input).memoized(capacity: 1)
                     input.stop = stop
                     let interrupted = await Task { @MainActor in
@@ -137,7 +148,7 @@ struct FilterRetryProperties {
                         return Task.isCancelled && empty
                     }.value
                     input.stop = nil
-                    let actual = read.readsIncoming ? graph.incomingEdges(of: 0) : graph.outgoingEdges(of: 0)
+                    let actual = read.direction == .incoming ? graph.incomingEdges(of: 0) : graph.outgoingEdges(of: 0)
                     if !interrupted || actual != expected || input.opens != 1 {
                         Issue.record(
                             "\(name), \(read), mask \(mask), stop \(stop), stopped \(interrupted), expected \(expected), got \(actual), opens \(input.opens)"

@@ -7,6 +7,7 @@ protocol RowLookup: Graph where VertexDescriptor: Hashable {
     func independentReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>?
     static var usesIncomingRow: Bool { get }
     static var isLazy: Bool { get }
+    static var sortsBothDirections: Bool { get }
 }
 
 // A cancellation boundary can sit on either side of the predicate.
@@ -34,6 +35,7 @@ extension FilterLookup {
     }
     static var usesIncomingRow: Bool { false }
     static var isLazy: Bool { true }
+    static var sortsBothDirections: Bool { false }
 }
 
 extension FilteredGraphView: FilterInput, FilterLookup, RowLookup where VertexDescriptor: Hashable {
@@ -42,7 +44,7 @@ extension FilteredGraphView: FilterInput, FilterLookup, RowLookup where VertexDe
 
 func sortsOutgoingRows<G: Graph>(_ type: G.Type) -> Bool {
     guard let order = type as? any RowLookup.Type else { return false }
-    return !order.isLazy && !order.usesIncomingRow
+    return !order.isLazy && (!order.usesIncomingRow || order.sortsBothDirections)
 }
 
 // Lookup follows its original tie order through reversal. Traversal and
@@ -85,6 +87,7 @@ extension ForwardingLookup {
 
     static var usesIncomingRow: Bool { Base.usesIncomingRow }
     static var isLazy: Bool { Base.isLazy }
+    static var sortsBothDirections: Bool { Base.sortsBothDirections }
 }
 
 extension ComputedEdgePropertyGraph: ForwardingLookup, RowLookup where Base: RowLookup {}
@@ -190,7 +193,7 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
             view.inputs = Inputs()
             if cancellation.enabled, let filtered = base as? any FilterInput, let start = replay(filtered, at: vertex) {
                 view.inputs?.prefix = { _, _, _ in start() }
-            } else if sortsOutgoingRows(Base.self), let read = directedRowReader(base, at: vertex) {
+            } else if sortsOutgoingRows(Base.self), let read = directedRowReader(base, at: vertex, incoming: false) {
                 // Both lookup and traversal can index the sorted array directly.
                 view.inputs?.prefix = { _, _, policy in
                     let row = read(false, policy)
