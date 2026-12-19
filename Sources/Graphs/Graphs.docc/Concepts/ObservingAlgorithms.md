@@ -222,14 +222,31 @@ For one goal, use `graph.shortestPath(from: start, to: goal, using: .dijkstra(we
 
 ### Break ties consistently
 
-When two routes have the same number of hops, BFS chooses the first one it discovers. Sort outgoing edges in a view to control that choice. With the roads above, alphabetical order places Bridge before Park.
+When two routes have the same number of hops, BFS chooses the first one it
+discovers. Here both routes to Market take two hops. Sorting destinations
+alphabetically puts Bridge before Park.
 
 ```swift
-let ordered = roads.orderingOutgoingEdges { $0.destination < $1.destination }
-let viaBridge = ordered.shortestPath(from: "Home", to: "Market")
+let crossings = WeightedGraph<String, UInt> {
+    ("Home", "Park", 1)
+    ("Home", "Bridge", 1)
+    ("Park", "Market", 1)
+    ("Bridge", "Market", 1)
+}
+
+let ordered = crossings.orderingOutgoingEdges { $0.destination < $1.destination }
+let routes = ordered.memoized(capacity: 128)
+let viaBridge = routes.shortestPath(from: "Home", to: "Market")
+let firstRoad = routes.edge(from: "Home", to: "Bridge")
+let returnRoad = routes.reversed().edge(from: "Bridge", to: "Home")
 ```
 
-The sort is stable and preserves parallel edges. A row of degree d costs O(d log d) per access. Use `ordered.memoized(capacity: 128)` to reuse sorted rows across searches.
+The sort is stable and preserves parallel edges. Sorting a row of degree d
+costs O(d log d). Traversal and endpoint lookup share the sorted row while
+it remains cached. A lookup can still scan up to d edges.
+
+Both lookups choose the same road. Reversing the view swaps the endpoints
+of the query while preserving Home’s original outgoing order.
 
 ## Lazy algorithms
 

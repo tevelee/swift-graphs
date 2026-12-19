@@ -939,3 +939,82 @@ extension FilteredInputTests {
         }.value
     }
 }
+
+extension FilteredInputTests {
+    enum FirstRead: CaseIterable, Sendable {
+        case lookup, incoming, outgoing
+    }
+
+    @Test(arguments: FirstRead.allCases)
+    func memoizedLookupUsesTheSortedOutgoingRow(first: FirstRead) {
+        let input = SinglePass()
+        var comparisons = 0
+        let graph = input.undirected().orderingOutgoingEdges { left, right in
+            comparisons += 1
+            return index(left) > index(right)
+        }.memoized(capacity: 1)
+        if first == .incoming { #expect(graph.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6]) }
+        if first == .outgoing { #expect(graph.outgoingEdges(of: 0).map(index) == [7, 6, 5, 2, 0]) }
+        #expect(graph.edge(from: 0, to: 1).map(index) == 5)
+        let count = comparisons
+        #expect(count > 0)
+        #expect(graph.edge(from: 0, to: 0).map(index) == 7)
+        #expect(graph.edge(from: 0, to: 2) == nil)
+        #expect(graph.outgoingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        #expect(graph.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        #expect(comparisons == count)
+        #expect(input.reads == 2)
+    }
+
+    @Test(arguments: FirstRead.allCases)
+    func memoizingAReversalPreservesTheOriginalLookupOrder(first: FirstRead) {
+        let input = SinglePass()
+        let sorted = input.undirected().orderingOutgoingEdges { index($0) > index($1) }
+        let graph = sorted.reversed().memoized()
+        if first == .incoming { #expect(graph.incomingEdges(of: 0).map(index) == [7, 6, 5, 2, 0]) }
+        if first == .outgoing { #expect(graph.outgoingEdges(of: 0).map(index) == [1, 3, 7, 4, 6]) }
+        #expect(graph.edge(from: 1, to: 0).map(index) == 5)
+        #expect(graph.edge(from: 0, to: 0).map(index) == 7)
+        #expect(graph.incomingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        #expect(graph.outgoingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        #expect(input.reads == 2)
+    }
+}
+
+extension FilteredInputTests {
+    @Test func computedPropertiesAndReversalKeepTheSortedLookupDirection() throws {
+        let input = SinglePass()
+        let sorted = input.undirected().orderingOutgoingEdges { index($0) > index($1) }
+        let cached = try sorted.reversed().withTaskCancellation { graph in
+            graph.withEdgeProperty(for: Fee.self) { _, _ in
+                Issue.record("Lookup does not require the computed property")
+                return 0
+            }.memoized().memoized()
+        }
+        #expect(cached.edge(from: 1, to: 0).map(index) == 5)
+        #expect(cached.incomingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        #expect(cached.outgoingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        #expect(input.reads == 2)
+    }
+
+    @MainActor
+    @Test func cancelledLookupRetriesTheFirstComparison() async throws {
+        let input = SinglePass()
+        var comparisons = 0
+        let cached = try input.undirected().withTaskCancellation { graph in
+            graph.orderingOutgoingEdges { left, right in
+                comparisons += 1
+                if comparisons == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                return index(left) > index(right)
+            }.memoized()
+        }
+        await Task { @MainActor in
+            #expect(cached.edge(from: 0, to: 1) == nil)
+        }.value
+        #expect(comparisons == 1)
+        #expect(cached.edge(from: 0, to: 1).map(index) == 5)
+        #expect(comparisons > 1)
+        #expect(cached.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        #expect(input.reads == 2)
+    }
+}
