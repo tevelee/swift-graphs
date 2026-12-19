@@ -49,10 +49,10 @@ extension MemoizedGraph: SelectedRowListing where Base: SelectedRowListing {
         guard !outgoing.isEmpty || !readers.isEmpty else { return original }
         let read = Rows.memoizing { vertex, policy in
             if let row = outgoing[vertex] { return row.edges }
-            if let original {
-                if let reader = readers[vertex] { return reader(false, policy) }
-                return policy.collected(original.outgoing(vertex, policy))
-            }
+            // Lookup can leave just a prefix, even when traversal and
+            // listing use the same order. Finish it before consulting the live cache.
+            if let reader = readers[vertex] { return reader(false, policy) }
+            if let original { return policy.collected(original.outgoing(vertex, policy)) }
             return policy.collected(outgoingEdges(of: vertex))
         }
         guard cache.keepsListing, let original else { return .init(listing: read, outgoing: read, incoming: nil) }
