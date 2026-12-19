@@ -427,6 +427,8 @@ extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedInc
         var rows: [VertexDescriptor: IncidencePrefix<Base.OutgoingEdges.Iterator>] = [:]
         inputs?.prefix = { [base, cancellation] vertex, incoming in
             let row = rows[vertex] ?? IncidencePrefix(base.outgoingEdges(of: vertex).makeIterator())
+            // Creating the iterator itself may have been interrupted.
+            guard !cancellation.hasRunOut else { return { _ in nil } }
             rows[vertex] = row
             return { index in
                 let edge = row.element(at: index)

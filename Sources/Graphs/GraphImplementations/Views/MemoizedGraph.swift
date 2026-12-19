@@ -50,6 +50,18 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             return reverse(type, edges)
         }
 
+        // A cancelled filter or sort can already have consumed single-pass
+        // input. Keep its reader for retry, never the incomplete result.
+        // A callback may have invalidated or filled the entry in the meantime.
+        @usableFromInline
+        func retainForRetry(_ reader: IncidenceReader<Base.EdgeDescriptor>?, at vertex: Base.VertexDescriptor, revision: UInt) {
+            guard let reader, revision == self.revision, capacity != 0,
+                pending[vertex] == nil, outgoing[vertex] == nil, incoming[vertex] == nil
+            else { return }
+            touch(vertex)
+            pending[vertex] = reader
+        }
+
         // All representations of one vertex age together. Unbounded caches skip bookkeeping.
         @usableFromInline
         func touch(_ vertex: Base.VertexDescriptor) {
@@ -130,7 +142,10 @@ extension MemoizedGraph: IncidenceGraph {
         let revision = cache.revision
         let reader = pendingProjection(at: vertex)
         let edges = reader?(false, GraphCancellation(Base.self)) ?? cache.oppositeRow(cache.incoming[vertex]) ?? Array(base.outgoingEdges(of: vertex))
-        guard !base.hasRunOut else { return [] }
+        guard !base.hasRunOut else {
+            cache.retainForRetry(reader, at: vertex, revision: revision)
+            return []
+        }
         if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
             cache.outgoing[vertex] = edges
@@ -170,7 +185,10 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
         let revision = cache.revision
         let reader = pendingProjection(at: vertex)
         let edges = reader?(true, GraphCancellation(Base.self)) ?? cache.oppositeRow(cache.outgoing[vertex]) ?? Array(base.incomingEdges(of: vertex))
-        guard !base.hasRunOut else { return [] }
+        guard !base.hasRunOut else {
+            cache.retainForRetry(reader, at: vertex, revision: revision)
+            return []
+        }
         if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
             cache.incoming[vertex] = edges
