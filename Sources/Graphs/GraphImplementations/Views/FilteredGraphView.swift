@@ -8,7 +8,7 @@ final class FilteredGraphInputs<Vertex, Edge> {
     var edges: [Edge]?
     @usableFromInline var row: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
     @usableFromInline var paired: SharedIncidenceRows<Vertex, Edge>?
-    @usableFromInline var prefix: ((Vertex, Bool) -> (Int) -> Edge?)?
+    @usableFromInline var prefix: ((Vertex, Bool, GraphCancellation) -> (Int) -> Edge?)?
     @usableFromInline init() {}
 }
 
@@ -288,7 +288,7 @@ extension FilteredGraphView: IncidenceGraph {
             internal init(_ edges: OutgoingEdges) {
                 if edges.includesSource && !cancellation.hasRunOut {
                     if let prefix = edges.inputs?.prefix {
-                        self.prefix = prefix(edges.vertex, edges.incoming)
+                        self.prefix = prefix(edges.vertex, edges.incoming, cancellation)
                     } else if let rows = edges.inputs?.paired {
                         let row = edges.incoming ? rows.incoming : rows.outgoing
                         retained = row(edges.vertex, cancellation).makeIterator()
@@ -730,7 +730,15 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
         var view = self
         if inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil {
             view.inputs = Inputs()
-            view.retainPrefixes { $0 }
+            if sortsOutgoingRows(Base.self), let read = directedRowReader(base, at: vertex) {
+                // Both lookup and traversal can index the sorted array directly.
+                view.inputs?.prefix = { _, _, policy in
+                    let row = read(false, policy)
+                    return { index in index < row.count ? row[index] : nil }
+                }
+            } else {
+                view.retainPrefixes { $0 }
+            }
         }
         return .init(lookup: view.matchingEdge(at: vertex)) { _, cancellation in
             if cancellation.enabled && !view.cancellation.enabled {
@@ -743,7 +751,7 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
     // Replay the prefix seen so far. Only paired rows use the opposite orientation.
     private func retainPrefixes(opposite: @escaping (EdgeDescriptor) -> EdgeDescriptor) {
         var rows: [VertexDescriptor: IncidencePrefix<Base.OutgoingEdges.Iterator>] = [:]
-        inputs?.prefix = { [base, cancellation] vertex, incoming in
+        inputs?.prefix = { [base, cancellation] vertex, incoming, _ in
             let row = rows[vertex] ?? IncidencePrefix(base.outgoingEdges(of: vertex).makeIterator())
             // Creating the iterator itself may have been interrupted.
             guard !cancellation.hasRunOut else { return { _ in nil } }

@@ -11,21 +11,30 @@ protocol FilterLookup: RowLookup {
     associatedtype Base: IncidenceGraph
 }
 extension FilterLookup {
-    static var needsPrefix: Bool { !(Base.OutgoingEdges.self is any Collection.Type) }
+    static var needsPrefix: Bool {
+        // Sorting produces an array, but producing it again may consume a
+        // single-pass source. Keep that array even through forwarding views.
+        !(Base.OutgoingEdges.self is any Collection.Type) || sortsOutgoingRows(Base.self)
+    }
     static var usesIncomingRow: Bool { false }
     static var isLazy: Bool { true }
 }
 
 extension FilteredGraphView: FilterLookup, RowLookup where VertexDescriptor: Hashable {}
 
-extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
-    static var needsPrefix: Bool { false }
-    func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
-        .init { _, _ in outgoingEdges(of: vertex) }
-    }
+func sortsOutgoingRows<G: Graph>(_ type: G.Type) -> Bool {
+    guard let order = type as? any RowLookup.Type else { return false }
+    return !order.isLazy && !order.usesIncomingRow
+}
 
-    static var isLazy: Bool { false }
-    static var usesIncomingRow: Bool { false }
+func directedRowReader<G: Graph>(_ graph: G, at vertex: G.VertexDescriptor) -> IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>?
+where G.VertexDescriptor: Hashable {
+    func open<View: RowLookup>(_ view: View) -> IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>? {
+        guard let key = vertex as? View.VertexDescriptor else { return nil }
+        return view.directedReader(at: key) as? IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>
+    }
+    guard let view = graph as? any RowLookup else { return nil }
+    return open(view)
 }
 
 extension ReversedGraphView: ForwardingLookup, RowLookup where Base: RowLookup {

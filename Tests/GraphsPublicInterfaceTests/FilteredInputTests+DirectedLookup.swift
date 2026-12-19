@@ -216,3 +216,71 @@ extension FilteredInputTests {
         #expect(input.reads == 1)
     }
 }
+
+extension FilteredInputTests {
+    @Test func sortedFilterKeepsTheLoopAfterLookup() {
+        let input = SinglePass()
+        var comparisons = 0
+        let graph = input.orderingOutgoingEdges { left, right in
+            comparisons += 1
+            return left > right
+        }.filterEdges { $0 == 3 }.memoized()
+
+        #expect(graph.edge(from: 0, to: 0) == 3)
+        let count = comparisons
+        #expect(count > 0)
+        #expect(graph.outgoingEdges(of: 0) == [3])
+        #expect(graph.edge(from: 0, to: 0) == 3)
+        #expect(comparisons == count)
+        #expect(input.reads == 1)
+    }
+}
+
+extension FilteredInputTests {
+    @MainActor
+    @Test(arguments: [false, true])
+    func interruptedDirectedSortRestartsFromTheOriginalRow(filter: Bool) async throws {
+        let input = SinglePass()
+        var comparisons = 0
+        let ordered = try input.withTaskCancellation { base in
+            base.orderingOutgoingEdges { left, right in
+                comparisons += 1
+                if comparisons == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                return left > right
+            }
+        }
+        @MainActor
+        func exercise<G: EdgeLookupGraph & IncidenceGraph>(_ graph: G) async where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+            await Task { @MainActor in
+                #expect(graph.edge(from: 0, to: 1) == nil)
+            }.value
+            #expect(comparisons == 1)
+            #expect(graph.edge(from: 0, to: 1) == 1)
+            #expect(Array(graph.outgoingEdges(of: 0)) == [3, 1, 0])
+            #expect(input.reads == 1)
+        }
+        if filter { await exercise(ordered.filterEdges { _ in true }.memoized()) } else { await exercise(ordered.memoized()) }
+    }
+}
+
+extension FilteredInputTests {
+    @MainActor
+    @Test func cancellingTheFilterBeforeSortingPreservesTheUncheckedSuffix() async throws {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let graph = try input.withTaskCancellation { base in
+            base.filterEdges { edge in
+                checked.append(edge)
+                if checked.count == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                return edge != 1
+            }.orderingOutgoingEdges(by: >).memoized()
+        }
+        await Task { @MainActor in
+            #expect(graph.edge(from: 0, to: 0) == nil)
+        }.value
+        #expect(checked == [0, 1])
+        #expect(graph.outgoingEdges(of: 0) == [3, 0])
+        #expect(graph.edge(from: 0, to: 1) == 0)
+        #expect(input.reads == 1)
+    }
+}

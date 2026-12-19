@@ -50,7 +50,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             lookup = MemoizedEdgeLookup(Base.self, capacity: capacity, projectsRows: paired)
             if paired {
                 capture = .paired
-            } else if let lookup, lookup.isLazy {
+            } else if let lookup, lookup.isLazy || lookup.cancellation.enabled {
                 capture = lookup.usesIncomingRow ? .incoming : .outgoing
             } else {
                 capture = .none
@@ -114,13 +114,8 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             guard let key = vertex as? G.VertexDescriptor else { return nil }
             return graph.reader(at: key) as? IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>
         }
-        func directed<G: RowLookup>(_ graph: G) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-            guard let key = vertex as? G.VertexDescriptor else { return nil }
-            return graph.directedReader(at: key) as? IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>
-        }
         if let view = base as? any PairedIncidenceSource { return open(view) }
-        guard let view = base as? any RowLookup else { return nil }
-        return directed(view)
+        return directedRowReader(base, at: vertex)
     }
 
     /// Creates a memoized wrapper around `base`.
