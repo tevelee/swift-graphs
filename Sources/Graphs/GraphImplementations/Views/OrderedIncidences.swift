@@ -205,6 +205,22 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
 extension OrderedIncidences: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {
     static var hasSeparateListing: Bool { true }
 
+    // Resolve the paired source once for this cache. The typed reader avoids
+    // casting a graph, vertex and reader for every row of the selection.
+    static var cachedSelectionReader: SelectionReader<Self> {
+        func open<G: SelectedRowListing & PairedIncidenceSource>(_ type: G.Type) -> SelectionReader<Self>? {
+            let read: SelectionReader<OrderedIncidences<G>> = { graph, vertex in
+                let input = graph.base.selectedReader(at: vertex) ?? graph.base.reader(at: vertex)
+                return graph.sortedReader(at: vertex, using: input, keepsListing: true)
+            }
+            return (read as Any) as? SelectionReader<Self>
+        }
+        guard let source = Base.self as? any (SelectedRowListing & PairedIncidenceSource).Type,
+            let read = open(source)
+        else { return readSelection }
+        return read
+    }
+
     // Row traversal follows every stable sort. Edge enumeration keeps the
     // original selection order and never has to invoke the comparator.
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? {
