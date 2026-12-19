@@ -29,6 +29,29 @@ struct ExhaustiveSinglePassTreeChecks {
         }
     }
 
+    @Test func selectedTreesMatchReachability() {
+        let graphs = SmallGraphs.multi + SmallGraphs.simple.filter { $0.vertexCount == (SmallGraphs.full ? 4 : 3) }
+        everyGraph(graphs, "induced isTree") { spec in
+            let order = Array(spec.vertices.reversed())
+            let hasTreeEdgeCount = spec.arcs.count == order.count - 1
+            for undirected in [false, true] {
+                let connected = undirected ? spec.weakComponents.count == 1 : spec.reaches.contains { $0.allSatisfy { $0 } }
+                let expected = order.isEmpty || (hasTreeEdgeCount && connected)
+                for strategy in Strategy.allCases {
+                    let graph = Input(spec, order: order, counting: true)
+                    let actual =
+                        undirected
+                        ? strategy.check(graph.undirected().induced(by: order))
+                        : strategy.check(graph.induced(by: order).orderingOutgoingEdges(by: >))
+                    var context: String { "\(strategy), \(order), undirected=\(undirected)" }
+                    if actual != expected { return "\(context) returned \(actual), expected \(expected)" }
+                    if let repeated = graph.repeated { return "\(context) reopened \(repeated)" }
+                }
+            }
+            return nil
+        }
+    }
+
     private enum Strategy: CaseIterable {
         case standard, dfs, bfs, singlePass
 

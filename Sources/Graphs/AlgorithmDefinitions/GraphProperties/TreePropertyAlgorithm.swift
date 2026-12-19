@@ -17,6 +17,9 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     /// Checks for an undirected tree or a directed tree pointing away from its unique root.
     /// The empty graph is also accepted.
     ///
+    /// When an induced subgraph lists edges through its outgoing rows, the
+    /// built-in checks reuse those rows for traversal, even on single-pass inputs.
+    ///
     /// - Returns: `true` if the graph is a tree, `false` otherwise
     @inlinable
     public func isTree() -> Bool {
@@ -62,6 +65,11 @@ extension TreePropertyAlgorithm {
 }
 
 extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable {
+    @usableFromInline
+    var treeSelection: MemoizedGraph<Self>? {
+        self is any SelectedRowListing ? memoized() : nil
+    }
+
     /// Preserve the inputs needed to find the root. Graphs with independent counts
     /// can reject an edge count mismatch without opening either listing.
     @inlinable
@@ -69,22 +77,29 @@ extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDesc
         observing: Bool,
         checked: (Int, Int) -> Void,
         mismatch: (Int, Int) -> Void,
-        fromRoot: (VertexDescriptor, Int) -> Bool
+        fromRoot: (VertexDescriptor, Int, MemoizedGraph<Self>?) -> Bool
     ) -> Bool {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return false }
+        let selection = treeSelection
+        // A filter inspecting opposite incidences saves the listing it walks.
+        // Let it do that before counting vertices consumes a single-pass source.
+        lazy var undirected = selection?.isUndirected ?? isUndirected
+        if !(Self.self is any IndependentListCounts.Type) {
+            _ = undirected
+            guard !cancellation.hasRunOut else { return false }
+        }
         let (listing, count) = countedVertices()
         guard !cancellation.hasRunOut else { return false }
         guard count > 0 else { return true }
 
         let expected = count - 1
         // A stored count mismatch needs no incidence or orientation lookup.
-        lazy var undirected = isUndirected
         let actual: Int
         let buffered: [EdgeDescriptor]?
         if listing == nil || undirected {
             guard !cancellation.hasRunOut else { return false }
-            actual = edgeCount
+            actual = selection?.edgeCount ?? edgeCount
             buffered = nil
         } else {
             guard !cancellation.hasRunOut else { return false }
@@ -92,7 +107,7 @@ extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDesc
             // size of an oversized input, but no more descriptors need to be kept.
             var saved: [EdgeDescriptor] = []
             var seen = 0
-            for edge in edges() {
+            for edge in selection?.edges() ?? edges() {
                 guard !cancellation.hasRunOut else { return false }
                 seen += 1
                 if seen <= expected {
@@ -133,6 +148,6 @@ extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDesc
             return nil
         }
         guard let root = listing.map(findRoot) ?? findRoot(vertices()) else { return false }
-        return fromRoot(root, count)
+        return fromRoot(root, count, selection)
     }
 }

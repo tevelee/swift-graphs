@@ -59,19 +59,30 @@ public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListG
     }
 
     @usableFromInline
+    enum RootedSearch {
+        case dfs, bfs
+
+        @inlinable
+        func reachedCount<G: IncidenceGraph>(in graph: G, from root: G.VertexDescriptor) -> Int where G.VertexDescriptor: Hashable {
+            // Unrestricted DFS and BFS yield each reachable vertex once.
+            switch self {
+                case .dfs: graph.search(from: root, using: .dfs()).reduce(0) { count, _ in count + 1 }
+                case .bfs: graph.search(from: root, using: .bfs()).reduce(0) { count, _ in count + 1 }
+            }
+        }
+    }
+
+    @usableFromInline
     enum Checks {
-        case rooted((Graph, Graph.VertexDescriptor) -> Int)
+        case rooted(RootedSearch)
         case separate(any ConnectedPropertyAlgorithm<Graph>, any CyclicPropertyAlgorithm<Graph>)
     }
 
     @usableFromInline let checks: Checks
 
     @inlinable
-    init(rooted search: some SearchAlgorithm<Graph>) {
-        // Unrestricted DFS and BFS yield each reachable vertex once.
-        checks = .rooted { graph, root in
-            graph.search(from: root, using: search).reduce(0) { count, _ in count + 1 }
-        }
+    init(rooted search: RootedSearch) {
+        checks = .rooted(search)
     }
 
     /// Creates a new composite tree property algorithm.
@@ -102,13 +113,16 @@ public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListG
             observing: observation != nil,
             checked: { observation?.receive(.edgeCountChecked(.init(expected: $0, actual: $1))) },
             mismatch: { observation?.receive(.edgeCountMismatchDetected(.init(expected: $0, actual: $1))) },
-            fromRoot: { root, count in isTree(in: graph, from: root, count: count, observation: observation) }
+            fromRoot: { root, count, selection in
+                isTree(in: graph, selection: selection, from: root, count: count, observation: observation)
+            }
         )
     }
 
     @inlinable
     func isTree(
         in graph: Graph,
+        selection: MemoizedGraph<Graph>?,
         from root: Graph.VertexDescriptor,
         count: Int,
         observation: AlgorithmObservation<Event>?
@@ -117,8 +131,9 @@ public struct CompositeTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListG
         guard !graph.hasRunOut else { return false }
         let connected: Bool
         switch checks {
-            case .rooted(let reachedCount):
-                connected = reachedCount(graph, root) == count
+            case .rooted(let search):
+                let reached = selection.map { search.reachedCount(in: $0, from: root) } ?? search.reachedCount(in: graph, from: root)
+                connected = reached == count
             case .separate(let connectivity, _):
                 connected = graph.isConnected(using: connectivity)
         }

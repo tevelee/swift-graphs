@@ -191,3 +191,96 @@ struct SinglePassTreeTests {
         }
     }
 }
+
+extension SinglePassTreeTests {
+    @Test(arguments: Strategy.allCases)
+    func inducedTreeSharesRowsWithTheEdgeCount(strategy: Strategy) {
+        let input = Input([(2, 0), (2, 3), (2, 1), (3, 0)], counting: true, size: 4)
+        #expect(strategy.check(input.induced(by: [0, 1, 2])))
+        #expect(input.rows.sorted() == [0, 1, 2])
+        #expect(input.scans == 0)
+    }
+
+    @Test(arguments: Strategy.allCases)
+    func inducedLinksKeepBothDirections(strategy: Strategy) {
+        let input = Input([(0, 1), (2, 1)], counting: true)
+        #expect(strategy.check(input.undirected().induced(by: [0, 1, 2])))
+        #expect(input.rows.sorted() == [0, 1, 2])
+        #expect(input.reverseRows.sorted() == [0, 1, 2])
+    }
+
+    @Test func traversalUsesTheSelectedOrderAfterCounting() {
+        let input = Input([(2, 0), (2, 1)], counting: true)
+        let graph = input.induced(by: [0, 1, 2]).orderingOutgoingEdges(by: >)
+        var vertices: [Int] = []
+        var edges: [Int] = []
+
+        func check<G: IncidenceGraph & VertexListGraph & EdgeListGraph>(_ source: G) -> Bool
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+            let strategy = DFSTreePropertyAlgorithm<G>.singlePass().observing { event in
+                switch event {
+                    case .vertexDiscovered(let vertex): vertices.append(vertex)
+                    case .edgeExamined(let edge): edges.append(edge)
+                    default: break
+                }
+            }
+            return source.isTree(using: strategy)
+        }
+        #expect(check(graph))
+        #expect(vertices == [2, 1, 0])
+        #expect(edges == [1, 0])
+        #expect(input.rows == [0, 1, 2])
+    }
+
+    private final class Links: UndirectedIncidenceGraph, VertexListGraph, EdgeListGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = SimpleEdge<Int>
+        var listings = 0
+        var rows: [Int] = []
+
+        var vertexCount: Int { 3 }
+        func vertices() -> AnyIterator<Int> {
+            listings += 1
+            return AnyIterator((0 ..< (listings == 1 ? 3 : 0)).makeIterator())
+        }
+
+        func edges() -> [EdgeDescriptor] { [.init(source: 0, destination: 1), .init(source: 1, destination: 2)] }
+        func edgeIdentity(of edge: EdgeDescriptor) -> Int { min(edge.source, edge.destination) }
+        func source(of edge: EdgeDescriptor) -> Int? { edge.source }
+        func destination(of edge: EdgeDescriptor) -> Int? { edge.destination }
+        func outgoingEdges(of vertex: Int) -> [EdgeDescriptor] {
+            defer { rows.append(vertex) }
+            guard !rows.contains(vertex) else { return [] }
+            return (0 ..< 3).filter { abs($0 - vertex) == 1 }.map { .init(source: vertex, destination: $0) }
+        }
+    }
+
+    @Test(arguments: Strategy.allCases, [false, true])
+    func filteredTreeSharesTheSymmetryScan(strategy: Strategy, split: Bool) {
+        let input = Links()
+        let selected = input.filterEdges { !split || $0.source > $0.destination }
+        #expect(strategy.check(selected))
+        #expect(input.listings == 1)
+        #expect(input.rows.sorted() == [0, 1, 2])
+    }
+}
+
+extension SinglePassTreeTests {
+    @Test(arguments: Strategy.allCases)
+    func interruptedEdgeCountStopsBeforeTheNextSelectedRow(strategy: Strategy) async {
+        await Task {
+            let input = Input([(0, 1), (1, 2)], counting: true)
+            let selection = input.induced(by: [0, 1, 2]).filterEdges { _ in
+                withUnsafeCurrentTask { $0?.cancel() }
+                return true
+            }
+            let answer = try? selection.withTaskCancellation { graph in
+                let result = strategy.check(graph)
+                #expect(!result)
+                return result
+            }
+            #expect(answer == nil)
+            #expect(input.rows == [0])
+        }.value
+    }
+}

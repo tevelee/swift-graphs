@@ -81,22 +81,25 @@ public struct DFSTreePropertyAlgorithm<Graph: IncidenceGraph & VertexListGraph &
             observing: observation != nil,
             checked: { observation?.receive(.edgeCountChecked(.init(expected: $0, actual: $1))) },
             mismatch: { observation?.receive(.edgeCountMismatchDetected(.init(expected: $0, actual: $1))) },
-            fromRoot: { root, count in isTree(in: graph, from: root, count: count, observation: observation) }
+            fromRoot: { root, count, selection in
+                if let selection { return isTree(in: selection, from: root, count: count, observation: observation) }
+                return isTree(in: graph, from: root, count: count, observation: observation)
+            }
         )
     }
 
     @inlinable
-    func isTree(
-        in graph: Graph,
+    func isTree<Input: IncidenceGraph>(
+        in graph: Input,
         from root: Graph.VertexDescriptor,
         count: Int,
         observation: AlgorithmObservation<Event>?
-    ) -> Bool {
+    ) -> Bool where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
         // Single DFS pass to check both connectivity and acyclicity
         var hasCycle = false
         var verticesVisited = 0
 
-        let treeObservation = AlgorithmObservation<DepthFirstSearch<Graph>.Event> { event in
+        let treeObservation = AlgorithmObservation<DepthFirstSearch<Input>.Event> { event in
             switch event {
                 case .vertexDiscovered(let vertex):
                     verticesVisited += 1
