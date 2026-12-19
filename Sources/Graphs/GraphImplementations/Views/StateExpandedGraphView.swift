@@ -161,7 +161,7 @@ public struct StateExpandedGraphView<Base: IncidenceGraph, State>: IncidenceGrap
 
     /// Counts allowed steps by scanning the base vertex's outgoing edges.
     @inlinable public func outDegree(of vertex: VertexDescriptor) -> Int {
-        outgoingEdges(of: vertex).reduce(0) { count, _ in count + 1 }
+        GraphCancellation(Base.self).readCount(outgoingEdges(of: vertex).count) ?? 0
     }
 
     /// Reuses a cost on the original edge. For state-dependent costs, use

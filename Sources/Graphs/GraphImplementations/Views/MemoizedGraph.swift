@@ -301,7 +301,7 @@ extension MemoizedGraph: EdgeListGraph where Base: EdgeListGraph {
     public func edges() -> Base.Edges { selectedEdges() ?? base.edges() }
 
     @inlinable
-    public var edgeCount: Int { selectedEdges()?.reduce(0) { count, _ in count + 1 } ?? base.edgeCount }
+    public var edgeCount: Int { cache.cancellation.readCount(selectedEdges()?.count ?? base.edgeCount) ?? 0 }
 }
 
 // MARK: - AdjacencyGraph

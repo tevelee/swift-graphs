@@ -80,4 +80,42 @@ struct CountCancellationTests {
             #expect(input.reads == Array(reads.prefix(stop)))
         }.value
     }
+
+    enum Scan: CaseIterable, Sendable {
+        case vertices, edges, outgoing, incoming, induced, memoized, transitions
+    }
+
+    @Test(arguments: Scan.allCases, 0 ... 4)
+    func interruptedScansDiscardTheAcceptedPrefix(scan: Scan, stop: Int) async {
+        for mask in 0 ..< 16 {
+            await Task {
+                let input = InlineGraph(vertices: 0 ..< 4) { vertex in vertex == 0 ? [0, 1, 2, 3] : [] }
+                var calls = 0
+                func keep(_ vertex: Int) -> Bool {
+                    calls += 1
+                    if calls == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                    return mask & (1 << vertex) != 0
+                }
+                var count = -1
+                let result = try? input.indexingIncomingEdges().withTaskCancellation { view in
+                    let filtered = view.filterEdges { keep($0.destination) }
+                    switch scan {
+                        case .vertices: count = view.filterVertices(where: keep).vertexCount
+                        case .edges: count = filtered.edgeCount
+                        case .outgoing: count = filtered.outDegree(of: 0)
+                        case .incoming: count = view.reversed().filterEdges { keep($0.destination) }.inDegree(of: 0)
+                        case .induced: count = filtered.induced(by: 0 ..< 4).edgeCount
+                        case .memoized: count = view.induced(by: 0 ..< 4).filterEdges { keep($0.destination) }.memoized().edgeCount
+                        case .transitions:
+                            let expanded = view.expanded(initialState: 0) { _, edge in keep(edge.destination) ? 0 : nil }
+                            count = expanded.outDegree(of: expanded.start(at: 0))
+                    }
+                    return count
+                }
+                #expect(count == (stop == 0 ? mask.nonzeroBitCount : 0), "Mask \(mask)")
+                #expect(result == (stop == 0 ? mask.nonzeroBitCount : nil), "Mask \(mask)")
+                if stop > 0 { #expect(calls == stop) }
+            }.value
+        }
+    }
 }

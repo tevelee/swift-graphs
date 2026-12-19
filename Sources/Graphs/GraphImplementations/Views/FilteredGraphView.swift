@@ -121,7 +121,7 @@ extension FilteredGraphView: VertexListGraph where Base: VertexListGraph {
     }
 
     @inlinable
-    public var vertexCount: Int { vertices().reduce(0) { acc, _ in acc + 1 } }
+    public var vertexCount: Int { cancellation.readCount(vertices().count) ?? 0 }
 }
 
 extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
@@ -190,8 +190,7 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
     }
 
     public var edgeCount: Int {
-        if let pairs = pairCounts(exhaustive: true) { return pairs.edgeCount }
-        return edges().reduce(0) { count, _ in count + 1 }
+        cancellation.readCount(pairCounts(exhaustive: true)?.edgeCount ?? edges().count) ?? 0
     }
 }
 
@@ -363,7 +362,7 @@ extension FilteredGraphView: IncidenceGraph {
 
     @inlinable
     public func outDegree(of vertex: VertexDescriptor) -> Int {
-        outgoingEdges(of: vertex).count
+        cancellation.readCount(outgoingEdges(of: vertex).count) ?? 0
     }
 }
 
@@ -384,7 +383,7 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
     }
 
     @inlinable
-    public func inDegree(of vertex: VertexDescriptor) -> Int { incomingEdges(of: vertex).count }
+    public func inDegree(of vertex: VertexDescriptor) -> Int { cancellation.readCount(incomingEdges(of: vertex).count) ?? 0 }
 }
 
 // Edge-only graphs can list many representatives ending at the same vertex.

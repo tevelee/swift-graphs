@@ -235,7 +235,7 @@ extension InducedSubgraph: EdgeListGraph {
     public func edges() -> Edges { Edges(vertices: vertices(), view: view) }
 
     /// Counts internal edges by scanning the selected incidence rows.
-    public var edgeCount: Int { edges().count }
+    public var edgeCount: Int { GraphCancellation(Base.self).readCount(edges().count) ?? 0 }
 }
 
 extension InducedSubgraph: UndirectedIncidenceGraph where Base: UndirectedIncidenceGraph {
