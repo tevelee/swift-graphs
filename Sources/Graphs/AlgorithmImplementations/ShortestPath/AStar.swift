@@ -178,7 +178,8 @@
         /// Provides sequential access to A* search results, yielding one vertex
         /// at a time in the order they are processed by the algorithm.
         /// With an admissible but inconsistent heuristic, a cheaper route can cause
-        /// the iterator to yield a previously examined vertex again.
+        /// the iterator to yield a previously examined vertex again. The iterator
+        /// retains single-pass outgoing edges and reevaluates costs on every expansion.
         public struct Iterator {
             @usableFromInline
             let graph: Graph
@@ -192,6 +193,8 @@
             let calculateTotalCost: (GScore, HScore) -> FScore
             @usableFromInline
             let observation: AlgorithmObservation<Event>?
+            @usableFromInline
+            let rows = SearchRows<Graph>.forReopening()
             @usableFromInline
             var queue = PriorityQueue<PriorityItem>()
             @usableFromInline
@@ -275,23 +278,30 @@
                 guard !cancellation.hasRunOut else { return }
 
                 let currentG = labels.distance(to: current)
-                for edge in graph.outgoingEdges(of: current) {
-                    guard !cancellation.hasRunOut else { return }
-                    observation?.receive(.edgeExamined(edge))
-                    guard !cancellation.hasRunOut else { return }
-
-                    guard let neighbor = graph.destination(of: edge) else { continue }
-
-                    if let newCost = configuration.relax(from: current, at: currentG, via: edge, to: neighbor, in: graph, updating: &labels) {
-                        // An admissible but inconsistent heuristic can expand a vertex before its best g-score is known.
-                        // Reopen it so this improvement can reach its successors.
-                        enqueue(neighbor, at: .finite(newCost))
+                @inline(__always) func scan(_ edges: some Sequence<Edge>) {
+                    for edge in edges {
                         guard !cancellation.hasRunOut else { return }
-                        observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: newCost)))
-                    } else {
+                        observation?.receive(.edgeExamined(edge))
                         guard !cancellation.hasRunOut else { return }
-                        observation?.receive(.edgeNotRelaxed(edge))
+
+                        guard let neighbor = graph.destination(of: edge) else { continue }
+
+                        if let newCost = configuration.relax(from: current, at: currentG, via: edge, to: neighbor, in: graph, updating: &labels) {
+                            // An admissible but inconsistent heuristic can expand a vertex before its best g-score is known.
+                            // Reopen it so this improvement can reach its successors.
+                            enqueue(neighbor, at: .finite(newCost))
+                            guard !cancellation.hasRunOut else { return }
+                            observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: newCost)))
+                        } else {
+                            guard !cancellation.hasRunOut else { return }
+                            observation?.receive(.edgeNotRelaxed(edge))
+                        }
                     }
+                }
+                if let rows {
+                    scan(rows.edges(of: current, in: graph, cancellation: cancellation))
+                } else {
+                    scan(graph.outgoingEdges(of: current))
                 }
 
                 guard !cancellation.hasRunOut else { return }

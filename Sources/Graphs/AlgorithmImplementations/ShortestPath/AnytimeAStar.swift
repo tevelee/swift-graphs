@@ -24,6 +24,7 @@
 
     /// ARA* expands each vertex at most once per inflated pass. Improvements
     /// to closed vertices enter INCONS and are merged into OPEN on refinement.
+    /// Single-pass outgoing edges remain available during later passes.
     public struct AnytimeRepairingAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
     where G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
         public typealias Graph = G
@@ -41,7 +42,8 @@
     }
 
     /// Anytime weighted A* with immediate reopening. Each pass reuses the pending frontier
-    /// and best known distances. Observers receive expanded vertices. Use a finite graph
+    /// and best known distances. Each iterator retains single-pass outgoing edges
+    /// across expansions. Observers receive expanded vertices. Use a finite graph
     /// with stable estimates and costs. Unrepresentable route costs are skipped.
     public struct AnytimeAStar<G: IncidenceGraph, W: NonnegativeWeight>: AnytimePathAlgorithm
     where G.VertexDescriptor: Hashable, W.Distance: FixedWidthInteger {
@@ -84,6 +86,7 @@
         ) -> AlgorithmResults<PathSolution<G.VertexDescriptor, G.EdgeDescriptor, Distance>, Event> {
             AlgorithmResults { observation in
                 let cancellation = GraphCancellation(G.self)
+                let rows = SearchRows<G>.forReopening()
                 var closed = Set<G.VertexDescriptor>()
                 var inconsistent = Set<Int>()
                 var factor = inflation
@@ -160,12 +163,19 @@
                         if repairing && factor > 1 { closed.insert(label.vertex) }
                         observation?.receive(.vertexExamined(label.vertex))
                         guard !cancellation.hasRunOut else { return nil }
-                        for edge in graph.outgoingEdges(of: label.vertex) {
-                            guard !cancellation.hasRunOut else { return nil }
-                            guard let next = graph.destination(of: edge), !cancellation.hasRunOut,
-                                case .finite(let cost) = Cost.finite(label.cost).addingNonnegative(weight.costToExplore(edge, graph).distance)
-                            else { continue }
-                            offer(next, cost, (index, edge))
+                        @inline(__always) func expand(_ edges: some Sequence<G.EdgeDescriptor>) {
+                            for edge in edges {
+                                guard !cancellation.hasRunOut else { return }
+                                guard let next = graph.destination(of: edge), !cancellation.hasRunOut,
+                                    case .finite(let cost) = Cost.finite(label.cost).addingNonnegative(weight.costToExplore(edge, graph).distance)
+                                else { continue }
+                                offer(next, cost, (index, edge))
+                            }
+                        }
+                        if let rows {
+                            expand(rows.edges(of: label.vertex, in: graph, cancellation: cancellation))
+                        } else {
+                            expand(graph.outgoingEdges(of: label.vertex))
                         }
                     }
                     return nil
