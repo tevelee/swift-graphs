@@ -1,0 +1,34 @@
+import Graphs
+
+func composedViews() {
+    typealias Roads = WeightedGraph<Int, Int>
+    let roads = Roads {
+        (0, 1, 5)
+        (1, 0, 9)
+        (0, 1, 2)
+        (0, 2, 1)
+        (0, 3, 3)
+    }
+    let view = roads.undirected()
+        .filterEdges { roads[$0.base] > 1 }
+        .induced(by: [0, 1, 2])
+        .reversed()
+        .orderingOutgoingEdges { roads[$0.base] < roads[$1.base] }
+        .memoized(capacity: 1)
+
+    func check<G: BidirectionalGraph & EdgeLookupGraph & UndirectedIncidenceGraph>(_ graph: G)
+    where G.VertexDescriptor == Int, G.EdgeIdentity == Roads.EdgeDescriptor {
+        let first = graph.edge(from: 0, to: 1)!
+        precondition(graph.source(of: first) == 0 && graph.destination(of: first) == 1)
+        let outgoing = graph.outgoingEdges(of: 0).map { graph.edgeIdentity(of: $0) }
+        let incoming = graph.incomingEdges(of: 1).map { graph.edgeIdentity(of: $0) }
+        precondition(outgoing.map { roads[$0] } == [2, 5, 9])
+        precondition(graph.edgeIdentity(of: first) == outgoing.first)
+        precondition(incoming.count == outgoing.count && Set(incoming) == Set(outgoing))
+    }
+
+    check(view)
+    view.invalidate()
+    check(view)
+    print("Verified \(#function)")
+}

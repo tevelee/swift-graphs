@@ -28,6 +28,12 @@ The [custom binary graph](Client/Sources/Client/CustomGraph.swift) supplies
 left and right edges separately. An in-order traversal through a cancellable
 view checks that a right-only root still comes before its descendants.
 
+[Composed views](Client/Sources/Client/ComposedViews.swift) checks whether
+a generic caller can still look up an edge and read both incidence rows after
+filtering, inducing, reversing, ordering and memoizing an undirected view.
+The caller uses the original road weights to verify lookup order and matches
+parallel and reciprocal edges by identity before and after cache invalidation.
+
 [Observed routes](Client/Sources/Client/ObservedRoutes.swift) passes observed
 BFS through a generic function in every configuration. It checks when
 multi-source visits start and which root owns each route. With Pathfinding

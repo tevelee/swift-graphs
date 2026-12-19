@@ -179,6 +179,7 @@ dagAndDeepeningFactories()
 goalFactories()
 graphProperties()
 inducedCuts()
+composedViews()
 visitProperties()
 derivedProperties()
 
