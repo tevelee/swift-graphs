@@ -182,8 +182,8 @@
     "id": "eager-nested-selection",
     "family": "Graph views",
     "file": "GraphImplementations/Views/SharedIncidenceRows.swift",
-    "before": "reader.startListing = { snapshot.startListing($0) }",
-    "after": "reader.startListing = { FAULT ? nil : snapshot.startListing($0) }",
+    "before": "reader.order = .init(read: nil) { snapshot.startListing($0) }",
+    "after": "reader.order = .init(read: nil) { FAULT ? nil : snapshot.startListing($0) }",
     "tests": ["GraphsPublicInterfaceTests.SelectedRowReplayTests/nestedListingKeepsItsCursorAfterInnerEviction(evict:)"]
   },
   {

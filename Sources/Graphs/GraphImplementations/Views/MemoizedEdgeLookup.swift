@@ -138,15 +138,17 @@ struct MemoizedEdgeLookup {
     @usableFromInline let cancellation: GraphCancellation
 
     @usableFromInline
-    init?<G: Graph>(_ type: G.Type, capacity: Int?, projectsRows: Bool) {
+    init?<G: IncidenceGraph>(_ type: G.Type, capacity: Int?, projectsRows: Bool, binary: inout BinaryRowReader<G>?)
+    where G.VertexDescriptor: Hashable {
         guard capacity != 0 else { return nil }
-        if type is any LeftFirstBinaryRows.Type {
+        guard let order = type as? any RowLookup.Type else {
+            guard let reader = binaryRowReader(for: type) else { return nil }
+            binary = reader
             usesIncomingRow = false
             isLazy = false
             cancellation = GraphCancellation(type)
             return
         }
-        guard let order = type as? any RowLookup.Type else { return nil }
         if order.isLazy && !projectsRows {
             guard order.needsPrefix, !(type is any PairedIncidenceSource.Type) else { return nil }
         }

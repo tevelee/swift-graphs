@@ -174,7 +174,7 @@ extension MemoizedGraph {
             snapshot.read(vertex, fixedIncoming ?? incoming, cancellation)
         }
         if fixedIncoming != true, !cache.keepsListing {
-            reader.startListing = { snapshot.startListing($0) }
+            reader.order = .init(read: nil) { snapshot.startListing($0) }
         }
         return reader
     }
@@ -435,13 +435,34 @@ struct IncidenceReader<Vertex: Hashable, Edge> {
     // both directions. The caller supplies the other endpoint.
     @usableFromInline let lookup: IncidenceLookup<Vertex, Edge>?
     @usableFromInline let read: (Bool, GraphCancellation) -> [Edge]
-    // Each iterator walks its own visible prefix over the same raw cursor.
-    var startListing: ((GraphCancellation) -> ((Int) -> Edge?)?)?
+    // Only selected rows need listing callbacks. Keep ordinary readers small
+    // because every slot of the pending-row dictionary stores a reader.
+    @usableFromInline
+    final class Listing {
+        typealias Read = (GraphCancellation) -> LazyMapSequence<[Edge], Edge>
+        typealias Start = (GraphCancellation) -> ((Int) -> Edge?)?
 
-    func streaming<Base>(_ view: FilteredGraphView<Base>, at vertex: Vertex) -> Self
+        let read: Read?
+        let start: Start?
+
+        init(read: Read?, start: Start?) {
+            self.read = read
+            self.start = start
+        }
+    }
+
+    @usableFromInline var order: Listing?
+    var listing: Listing.Read? { order?.read }
+    var startListing: Listing.Start? { order?.start }
+
+    func streaming<Base>(
+        _ view: FilteredGraphView<Base>,
+        at vertex: Vertex,
+        listing: Listing.Read? = nil
+    ) -> Self
     where Base.VertexDescriptor == Vertex, Base.EdgeDescriptor == Edge {
         var reader = self
-        reader.startListing = { policy in
+        reader.order = Listing(read: listing) { policy in
             if policy.enabled && !view.cancellation.enabled {
                 return streamIncidences(view.checkedView().outgoingEdges(of: vertex))
             }
@@ -450,15 +471,11 @@ struct IncidenceReader<Vertex: Hashable, Edge> {
         return reader
     }
 
-    @usableFromInline let listing: ((GraphCancellation) -> LazyMapSequence<[Edge], Edge>)?
-
     @inlinable init(
         lookup: IncidenceLookup<Vertex, Edge>? = nil,
-        listing: ((GraphCancellation) -> LazyMapSequence<[Edge], Edge>)? = nil,
         read: @escaping (Bool, GraphCancellation) -> [Edge]
     ) {
         self.lookup = lookup
-        self.listing = listing
         self.read = read
     }
 

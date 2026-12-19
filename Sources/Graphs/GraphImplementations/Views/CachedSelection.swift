@@ -19,7 +19,7 @@ func selectionReader<G: IncidenceGraph>(for type: G.Type) -> SelectionReader<G>?
         // generic function types even when the opened type is G.
         return (read as Any) as? SelectionReader<G>
     }
-    guard let source = type as? any SelectedRowListing.Type, sortsOutgoingRows(type) else { return nil }
+    guard let source = type as? any SelectedRowListing.Type, source.hasSeparateListing else { return nil }
     return open(source)
 }
 
