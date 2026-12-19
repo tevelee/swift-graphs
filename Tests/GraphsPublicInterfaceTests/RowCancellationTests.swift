@@ -112,8 +112,8 @@ struct RowCancellationTests {
         #expect(distances.next()?.source == 0)
         #expect(graph.listings == 1)
         #expect(paths.next()?.source == 0)
-        // The saved row also lists the graph to label unreachable vertices.
-        #expect(graph.listings == 3)
+        // Each iterator opens just one listing, including the saved row.
+        #expect(graph.listings == 2)
     }
 
     @Test func anExpansionLimitAppliesToEachRowIndependently() {

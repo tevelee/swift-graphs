@@ -182,6 +182,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
     @usableFromInline
     let shouldTraverse: ((TraversalCandidate) -> Bool)?
 
+    @usableFromInline var rows: SearchRows<Graph>?
     @usableFromInline var discoveryLimit: Int?
     @usableFromInline var expansions = SearchBudget()
 
@@ -231,6 +232,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                 (earlier?(candidate) ?? true) && predicate(candidate)
             }
         )
+        copy.rows = rows
         copy.discoveryLimit = discoveryLimit
         copy.expansions = expansions
         return copy
@@ -245,6 +247,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         let combined = self.observation.map { $0.followed(by: observation) } ?? observation
         let empty = discoveryLimit == 0 || expansions.remaining == 0
         var iterator = Iterator(graph: graph, source: source, observation: empty ? nil : combined, shouldTraverse: shouldTraverse)
+        iterator.rows = rows
         iterator.discoveryLimit = discoveryLimit
         iterator.expansions = expansions
         return iterator
@@ -266,6 +269,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         @usableFromInline var pendingOrigins: Deque<Vertex>?
         @usableFromInline var origins: [Vertex: Vertex]?
         @usableFromInline var discoveries = Discoveries()
+        @usableFromInline var rows: SearchRows<Graph>?
         @usableFromInline var discoveryLimit: Int?
         @usableFromInline var expansions = SearchBudget()
 
@@ -404,16 +408,21 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         }
 
         @inlinable mutating func expand(_ current: Vertex, from origin: Vertex, recordingTies: Bool, onNextLevelEdge: (Vertex, Vertex, Edge) -> Void) {
+            let cancellation = GraphCancellation(Graph.self)
             observation?.receive(.vertexExamined(current))
+            guard !cancellation.hasRunOut else { return }
 
             var currentDiscovery = discoveries.vertices[current]!
             let nextDepth = currentDiscovery.depth + 1
-            if discoveryLimit == nil || discoveryCount != discoveryLimit {
-                expansion: for edge in graph.outgoingEdges(of: current) {
+            func scan(_ edges: some Sequence<Edge>) {
+                for edge in edges {
+                    guard !cancellation.hasRunOut else { return }
                     observation?.receive(.edgeExamined(edge))
+                    guard !cancellation.hasRunOut else { return }
 
                     guard let destination = graph.destination(of: edge) else { continue }
 
+                    guard !cancellation.hasRunOut else { return }
                     let destinationColor: Color = discoveries.vertices[destination]?.color ?? .white
 
                     if destinationColor == .white || (recordingTies && discoveries.vertices[destination]?.depth == nextDepth) {
@@ -426,29 +435,42 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                                     context: Result(source: origin, currentVertex: current, discoveries: discoveries)
                                 )
                             ) ?? true
+                        guard !cancellation.hasRunOut else { return }
                         if allowed { onNextLevelEdge(current, destination, edge) } else if destinationColor == .white { continue }
                     }
+                    guard !cancellation.hasRunOut else { return }
                     switch destinationColor {
                         case .white:
                             // Tree edge - first time discovering this vertex
                             recordDiscovery(destination, from: origin)
                             discoveries.vertices[destination] = Discovery(depth: nextDepth, predecessor: edge)
                             observation?.receive(.vertexDiscovered(destination))
+                            guard !cancellation.hasRunOut else { return }
                             queue.enqueue(destination)
                             observation?.receive(.treeEdgeTraversed(edge))
-                            if let discoveryLimit, discoveryCount == discoveryLimit { break expansion }
+                            if let discoveryLimit, discoveryCount == discoveryLimit { return }
                         case .gray:
                             // Non-tree edge to an in-progress vertex
                             observation?.receive(.grayTargetEdgeTraversed(edge))
+                            guard !cancellation.hasRunOut else { return }
                             observation?.receive(.nonTreeEdgeTraversed(edge))
                         case .black:
                             // Non-tree edge to a finished vertex
                             observation?.receive(.blackTargetEdgeTraversed(edge))
+                            guard !cancellation.hasRunOut else { return }
                             observation?.receive(.nonTreeEdgeTraversed(edge))
                     }
                 }
             }
 
+            if discoveryLimit == nil || discoveryCount != discoveryLimit {
+                if let rows, SearchRows<Graph>.needsReplay {
+                    scan(rows.edges(of: current, in: graph, cancellation: cancellation))
+                } else {
+                    scan(graph.outgoingEdges(of: current))
+                }
+            }
+            guard !cancellation.hasRunOut else { return }
             currentDiscovery.color = .black
             discoveries.vertices[current] = currentDiscovery
             observation?.receive(.vertexFinished(current))

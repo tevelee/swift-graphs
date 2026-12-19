@@ -42,6 +42,7 @@
 
         /// The cost definition for edge weights.
         public var weight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
+        @usableFromInline var rows: SearchRows<Graph>?
         @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
 
         /// Creates a new Dijkstra shortest path algorithm.
@@ -52,6 +53,8 @@
             self.configuration = .init(weight)
         }
     }
+
+    extension DijkstraSearch: ReplayingRowStrategy, RowListingStrategy, StreamingRowStrategy where Graph.VertexDescriptor: Hashable {}
 
     extension DijkstraSearch: SearchAlgorithm where Graph.VertexDescriptor: Hashable {
         /// Performs a Dijkstra search from the source vertex.

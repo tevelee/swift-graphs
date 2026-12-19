@@ -48,7 +48,7 @@
                     return cancellation.hasRunOut ? nil : (time, path)
                 }
                 queue.relax(
-                    from: vertex,
+                    along: graph.outgoingEdges(of: vertex),
                     in: graph,
                     distances: &times,
                     cancellation: cancellation,

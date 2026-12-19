@@ -5,6 +5,18 @@ protocol RowListingStrategy {
     func sharingListing(_ vertices: [RowVertex]) -> Self
 }
 
+// A sparse distance row does not need the names of unreachable vertices.
+// Signed strategies still need the complete listing for their relaxation bounds.
+protocol StreamingRowStrategy {
+    func sharingIncidences() -> Self
+}
+
+extension ObservedAlgorithm: StreamingRowStrategy where Base: StreamingRowStrategy {
+    func sharingIncidences() -> Self {
+        .init(base: base.sharingIncidences(), observation: observation)
+    }
+}
+
 extension ObservedAlgorithm: RowListingStrategy where Base: RowListingStrategy {
     func sharingListing(_ vertices: [Base.RowVertex]) -> Self {
         .init(base: base.sharingListing(vertices), observation: observation)
@@ -25,12 +37,14 @@ func rowListingBinding<Strategy, Vertex>(for strategy: Strategy, of _: Vertex.Ty
 struct RowSources<G: VertexListGraph, Strategy, Row>: Sequence {
     let graph: G
     let strategy: Strategy
+    let sparse: Bool
     let row: (Strategy, G.VertexDescriptor) -> Row
 
     @usableFromInline
-    init(_ graph: G, using strategy: Strategy, row: @escaping (Strategy, G.VertexDescriptor) -> Row) {
+    init(_ graph: G, using strategy: Strategy, sparse: Bool = false, row: @escaping (Strategy, G.VertexDescriptor) -> Row) {
         self.graph = graph
         self.strategy = strategy
+        self.sparse = sparse
         self.row = row
     }
 
@@ -47,7 +61,10 @@ struct RowSources<G: VertexListGraph, Strategy, Row>: Sequence {
         mutating func next() -> Row? {
             guard !cancellation.hasRunOut else { return nil }
             if sources == nil && listing == nil {
-                if let bind = rowListingBinding(for: strategy, of: Vertex.self) {
+                if rows.sparse, let streaming = strategy as? any StreamingRowStrategy, let shared = streaming.sharingIncidences() as? Strategy {
+                    strategy = shared
+                    sources = rows.graph.vertices().makeIterator()
+                } else if let bind = rowListingBinding(for: strategy, of: Vertex.self) {
                     let vertices = cancellation.collected(rows.graph.vertices())
                     strategy = bind(vertices)
                     listing = vertices.makeIterator()

@@ -30,6 +30,7 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
         }
     }
 
+    @usableFromInline var rows: SearchRows<Graph>?
     @usableFromInline var policy: TraversalPolicy?
     @usableFromInline var discoveryLimit: Int?
     @usableFromInline var expansions = SearchBudget()
@@ -101,6 +102,7 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
             observation: observation,
             shouldTraverse: policy?.allowsCandidate
         )
+        search.rows = rows
         search.discoveryLimit = discoveryLimit
         search.expansions = expansions
         return search
@@ -108,3 +110,5 @@ public struct BFSSearch<Graph: IncidenceGraph>: SearchAlgorithm where Graph.Vert
 }
 
 extension BFSSearch: AlgorithmObserving {}
+
+extension BFSSearch: ReplayingRowStrategy {}

@@ -37,7 +37,7 @@
         /// Enqueue strict improvements only. Equal predecessors can be recorded even after settlement.
         @inlinable
         mutating func relax<G: IncidenceGraph, Map: MutablePropertyMap<Vertex, Distance?>>(
-            from vertex: Vertex,
+            along edges: @autoclosure () -> some Sequence<G.EdgeDescriptor>,
             in graph: G,
             distances: inout Map,
             cancellation: GraphCancellation,
@@ -48,7 +48,7 @@
             unchanged: (G.EdgeDescriptor, Vertex, Bool) -> Void
         ) where G.VertexDescriptor == Vertex {
             guard !cancellation.hasRunOut else { return }
-            for edge in graph.outgoingEdges(of: vertex) {
+            for edge in edges() {
                 guard !cancellation.hasRunOut else { return }
                 examining(edge)
                 guard !cancellation.hasRunOut else { return }

@@ -185,10 +185,11 @@ extension SettledSearch where SearchedGraph: VertexListGraph {
     /// Saves only final visits. Vertices beyond a budget retain infinite distances.
     func savedPaths<Weight: AdditiveArithmetic & Comparable>(
         from source: Element.Vertex,
+        listing: [Element.Vertex]? = nil,
         distance: (Element.SettledDistance) -> Weight,
         exhausted: (Iterator) -> Bool = { _ in true }
     ) -> SingleSourceShortestPaths<Element.Vertex, Element.Edge, Weight> {
-        var distances = Dictionary(uniqueKeysWithValues: searchedGraph.vertices().lazy.map { ($0, Cost<Weight>.infinite) })
+        var distances = searchedGraph.infiniteDistances(listing: listing, as: Weight.self)
         var predecessors: [Element.Vertex: Element.Edge?] = [:]
         var iterator = makeIterator()
         while let visit = iterator.next() {
