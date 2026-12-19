@@ -65,6 +65,7 @@
                 guard
                     let entry = frontier.advance(
                         in: graph,
+                        rows: search.strategy.rows,
                         distances: &costs,
                         weight: { weight.costToExplore($0, graph) },
                         observation: observation,
@@ -142,7 +143,7 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> SingleSourceShortestPaths<Graph.VertexDescriptor, Graph.EdgeDescriptor, Int> {
-            search(from: source, in: graph, observation: observation).savedPaths(from: source, distance: { $0 })
+            search(from: source, in: graph, observation: observation).savedPaths(from: source, listing: rows?.vertices, distance: { $0 })
         }
     }
 #endif

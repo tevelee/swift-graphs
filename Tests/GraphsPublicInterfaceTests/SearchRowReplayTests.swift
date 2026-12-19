@@ -133,6 +133,76 @@ struct SearchRowReplayTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        @Test func uniformCostRows() {
+            check(UniformCostSearchAlgorithm<Input, Nonnegative<Int>>(weight: .uniform(Nonnegative(1))))
+        }
+
+        @Test func boundedRows() {
+            check(DialShortestDistances<Input>.dial(maximumEdgeWeight: 3, weight: .uniform(1)))
+            check(DialShortestDistances<Input>.zeroOneBFS(weight: .uniform(1)))
+        }
+
+        @Test func uniformCostReplaySkipsOnlyCostsIntoSettledVertices() {
+            let graph = Input()
+            var examined: [Int] = []
+            var priced: [Int] = []
+            let strategy = UniformCostSearchAlgorithm<Input, Nonnegative<Int>>(
+                weight: .edge {
+                    priced.append($0)
+                    return Nonnegative(1)
+                }
+            ).observing(.edgeExamined) { examined.append($0) }
+            var rows = graph.distanceRows(using: strategy).makeIterator()
+            #expect(rows.next()?.distances[2] == 2)
+            #expect(rows.next()?.distances[0] == 2)
+            #expect(examined == [0, 1, 2, 3, 4, 1, 2, 3, 4, 0])
+            #expect(priced == [0, 1, 2, 3, 1, 2, 3, 4])
+            #expect(graph.pulled == [0, 1, 2, 3, 4])
+        }
+
+        @Test(arguments: [false, true])
+        func boundedReplayUsesCurrentBinaryCosts(deque: Bool) {
+            let graph = Input()
+            var free = 2
+            let costs = CostDefinition<Input, Int>.edge { $0 == free ? 0 : 1 }
+            let strategy: DialShortestDistances<Input> = deque ? .zeroOneBFS(weight: costs) : .dial(maximumEdgeWeight: 1, weight: costs)
+            var rows = graph.shortestPathRows(using: strategy).makeIterator()
+            #expect(rows.next()?.path(to: 2, in: graph)?.edges == [0, 2])
+            free = 1
+            #expect(rows.next()?.path(to: 2, in: graph)?.edges == [1])
+            #expect(graph.pulled == [0, 1, 2, 3, 4])
+        }
+
+        @Test(arguments: [false, true])
+        func cancellationDuringReplayDiscardsOnlyTheCurrentRow(saved: Bool) async {
+            await Task {
+                let graph = Input()
+                var priced: [Int] = []
+                var lateEvents = 0
+                let completed: Void? = try? graph.withTaskCancellation { view in
+                    let cost: (Int) -> Int = { edge in
+                        if edge == 1 && priced.contains(edge) { withUnsafeCurrentTask { $0?.cancel() } }
+                        priced.append(edge)
+                        return 1
+                    }
+                    if saved {
+                        let strategy = UniformCostSearchAlgorithm<CancellableGraphView<Input>, Nonnegative<Int>>(
+                            weight: .edge { Nonnegative(cost($0)) }
+                        ).observing { _ in if Task.isCancelled { lateEvents += 1 } }
+                        #expect(view.shortestPathRows(using: strategy).compactMap(\.source) == [0])
+                    } else {
+                        let strategy = DialShortestDistances<CancellableGraphView<Input>>.zeroOneBFS(weight: .edge(cost))
+                            .observing { _ in if Task.isCancelled { lateEvents += 1 } }
+                        #expect(view.distanceRows(using: strategy).map(\.source) == [0])
+                    }
+                }
+                #expect(completed == nil)
+                #expect(priced == (saved ? [0, 1, 2, 3, 1] : [0, 1, 2, 3, 4, 1]))
+                #expect(graph.pulled == [0, 1, 2, 3, 4])
+                #expect(lateEvents == 0)
+            }.value
+        }
+
         @Test func dijkstraRows() {
             check(DijkstraSearch<Input, Nonnegative<Int>>(weight: .uniform(Nonnegative(1))))
         }

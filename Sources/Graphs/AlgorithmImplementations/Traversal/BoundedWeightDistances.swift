@@ -34,6 +34,7 @@
         public let weight: CostDefinition<Graph, Int>
 
         @usableFromInline let useDeque: Bool
+        @usableFromInline var rows: SearchRows<Graph>?
 
         @usableFromInline init(binaryWeight: CostDefinition<Graph, Int>) {
             maximumEdgeWeight = 1
@@ -74,6 +75,7 @@
             frontier.insert(source, at: 0)
             while frontier.advance(
                 in: graph,
+                rows: rows,
                 distances: &distances,
                 weight: { weight.costToExplore($0, graph) },
                 observation: observation,
@@ -82,6 +84,8 @@
             return frontier.finish(in: &distances, cancellation: frontier.cancellation)
         }
     }
+
+    extension DialShortestDistances: ReplayingRowStrategy, RowListingStrategy, StreamingRowStrategy where Graph.VertexDescriptor: Hashable {}
 
     extension DialShortestDistances.Event: VertexExaminedEvent, EdgeRelaxedEvent {
         @inlinable

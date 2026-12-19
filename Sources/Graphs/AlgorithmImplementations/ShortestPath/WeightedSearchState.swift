@@ -81,6 +81,7 @@
 
         @usableFromInline let cancellation = GraphCancellation(G.self)
         @usableFromInline var expansions = SearchBudget()
+        @usableFromInline var rows: SearchRows<G>?
 
         /// Check the step before reading its weight and the accumulated distance before computing a priority.
         @inlinable
@@ -187,22 +188,29 @@
 
                 observation?.receive(.vertexExamined(item.vertex))
                 guard !cancellation.hasRunOut else { return nil }
-                for edge in graph.outgoingEdges(of: item.vertex) {
-                    guard !cancellation.hasRunOut else { return nil }
-                    observation?.receive(.edgeExamined(edge))
-                    guard !cancellation.hasRunOut else { return nil }
-                    guard let next = graph.destination(of: edge) else { continue }
-                    if skippingSettledDestinations && settled.contains(next) { continue }
+                func scan(_ edges: some Sequence<G.EdgeDescriptor>) {
+                    for edge in edges {
+                        guard !cancellation.hasRunOut else { return }
+                        observation?.receive(.edgeExamined(edge))
+                        guard !cancellation.hasRunOut else { return }
+                        guard let next = graph.destination(of: edge) else { continue }
+                        if skippingSettledDestinations && settled.contains(next) { continue }
 
-                    if let value = configuration.relax(from: item.vertex, at: item.cost, via: edge, to: next, in: graph, updating: &labels) {
-                        let origin = origins?[item.vertex] ?? source
-                        origins?[next] = origin
-                        queue.enqueue(.init(vertex: next, cost: .finite(value)))
-                        observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value)))
-                    } else {
-                        guard !cancellation.hasRunOut else { return nil }
-                        observation?.receive(.edgeNotRelaxed(edge))
+                        if let value = configuration.relax(from: item.vertex, at: item.cost, via: edge, to: next, in: graph, updating: &labels) {
+                            let origin = origins?[item.vertex] ?? source
+                            origins?[next] = origin
+                            queue.enqueue(.init(vertex: next, cost: .finite(value)))
+                            observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: value)))
+                        } else {
+                            guard !cancellation.hasRunOut else { return }
+                            observation?.receive(.edgeNotRelaxed(edge))
+                        }
                     }
+                }
+                if let rows = configuration.rows, SearchRows<G>.needsReplay {
+                    scan(rows.edges(of: item.vertex, in: graph, cancellation: cancellation))
+                } else {
+                    scan(graph.outgoingEdges(of: item.vertex))
                 }
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.vertexFinished(item.vertex))

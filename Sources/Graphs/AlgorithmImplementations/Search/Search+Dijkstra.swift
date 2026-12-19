@@ -42,8 +42,11 @@
 
         /// The cost definition for edge weights.
         public var weight: CostDefinition<Graph, EdgeWeight> { configuration.weight }
-        @usableFromInline var rows: SearchRows<Graph>?
         @usableFromInline var configuration: WeightedSearchConfiguration<Graph, EdgeWeight>
+        @inlinable var rows: SearchRows<Graph>? {
+            get { configuration.rows }
+            set { configuration.rows = newValue }
+        }
 
         /// Creates a new Dijkstra shortest path algorithm.
         ///
