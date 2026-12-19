@@ -128,3 +128,9 @@ extension SelectedEdges: PairedIncidenceSource where Base: PairedIncidenceSource
         view.sharedRows()
     }
 }
+
+extension SelectedEdges: FilterLookup, RowLookup where VertexDescriptor: Hashable {
+    func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        view.directedReader(at: vertex)
+    }
+}

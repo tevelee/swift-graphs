@@ -118,16 +118,12 @@ extension BipartiteGraphView: ForwardingIncidenceRows, PairedIncidenceSource whe
 extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource {
     func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         if cache.sharesRows { return reversibleReader(at: vertex) }
-        lazy var snapshot = capture(only: vertex, source: nil)
-        func lookup(_ target: VertexDescriptor, _ cancellation: GraphCancellation) -> EdgeDescriptor? {
-            snapshot.lookup(target, cancellation)
-        }
-        return .init(lookup: lookup) { incoming, cancellation in snapshot.read(vertex, incoming, cancellation) }
+        return snapshotReader(at: vertex, makeReader: base.reader)
     }
 
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        let rows = cache.projectsRows ? nil : base.sharedRows()
-        let read = capture(only: nil, source: rows).read
+        let rows = cache.capture == .paired ? nil : base.sharedRows()
+        let read = capture(only: nil, source: rows, makeReader: base.reader).read
         return .init(
             opposite: rows?.opposite,
             outgoing: { read($0, false, $1).lazy.map(unchangedIncidence) },
@@ -135,11 +131,27 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
         )
     }
 
+}
+
+extension MemoizedGraph {
+    func snapshotReader(
+        at vertex: VertexDescriptor,
+        fixedIncoming: Bool? = nil,
+        makeReader: @escaping (VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>
+    ) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        lazy var snapshot = capture(only: vertex, source: nil, makeReader: makeReader)
+        func lookup(_ target: VertexDescriptor, _ cancellation: GraphCancellation) -> EdgeDescriptor? {
+            snapshot.lookup(target, cancellation)
+        }
+        return .init(lookup: lookup) { incoming, cancellation in snapshot.read(vertex, fixedIncoming ?? incoming, cancellation) }
+    }
+
     // A pending reader can outlive the cancellation scope that warmed it.
     // Keep the snapshot, but take the policy from each call.
     private func capture(
         only vertex: VertexDescriptor?,
-        source rows: SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>?
+        source rows: SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>?,
+        makeReader: @escaping (VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>
     ) -> (
         read: (VertexDescriptor, Bool, GraphCancellation) -> [EdgeDescriptor],
         lookup: (VertexDescriptor, GraphCancellation) -> EdgeDescriptor?
@@ -166,14 +178,14 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
             else { return nil }
             if let row = cache.incoming[vertex] { incoming[vertex] = row }
             if let row = cache.outgoing[vertex] { outgoing[vertex] = row }
-            if cache.projectsRows { pending[vertex] = cache.pending[vertex] }
+            if cache.capture == .paired { pending[vertex] = cache.pending[vertex] }
             return hit
         }
 
         func projectionForSnapshot(_ vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
             if let reader = pending[vertex] { return reader }
             if cache.revision == revision, let reader = cache.pending[vertex] { return reader }
-            return base.reader(at: vertex)
+            return makeReader(vertex)
         }
 
         // An outer cache may keep this vertex after the inner cache evicts
@@ -210,21 +222,20 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
                     return []
                 }
                 if isIncoming { incoming[vertex] = values } else { outgoing[vertex] = values }
-                pending[vertex] = incoming[vertex] == nil || outgoing[vertex] == nil ? reader : nil
+                pending[vertex] = cache.capture == .paired && (incoming[vertex] == nil || outgoing[vertex] == nil) ? reader : nil
             }
             guard !cancellation.hasRunOut else { return [] }
             if cache.revision == revision && cache.capacity != 0 {
                 cache.touch(vertex)
-                if cache.projectsRows {
+                if cache.capture == .paired {
                     // After eviction, restore both the evaluated direction and
                     // whatever the other direction still needs.
                     if let row = incoming[vertex] { cache.incoming[vertex] = row }
                     if let row = outgoing[vertex] { cache.outgoing[vertex] = row }
                     cache.pending[vertex] = pending[vertex]
-                } else if isIncoming {
-                    cache.incoming[vertex] = values
                 } else {
-                    cache.outgoing[vertex] = values
+                    if isIncoming { cache.incoming[vertex] = values } else { cache.outgoing[vertex] = values }
+                    if rows == nil { cache.pending[vertex] = nil }
                 }
             }
             return values
@@ -252,6 +263,18 @@ struct IncidenceReader<Vertex, Edge> {
 
     @inlinable func callAsFunction(_ incoming: Bool, _ cancellation: GraphCancellation) -> [Edge] {
         read(incoming, cancellation)
+    }
+}
+
+// A paired view can derive both orientations from the same input.
+// For independent rows only the direction used by lookup needs a cursor.
+@usableFromInline
+enum IncidenceCapture {
+    case none, outgoing, incoming, paired
+
+    @inlinable
+    func includes(incoming: Bool) -> Bool {
+        self == .paired || self == (incoming ? .incoming : .outgoing)
     }
 }
 
