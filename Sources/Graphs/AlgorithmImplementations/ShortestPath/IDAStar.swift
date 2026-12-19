@@ -2,12 +2,16 @@
     extension ShortestPathAlgorithm {
         /// Iteratively deepens a depth-first search by estimated total cost.
         /// Supply a nonnegative admissible estimate, zero at every matching goal.
+        /// The search can read a vertex's outgoing edges several times. For
+        /// single-pass input, call `memoized()` on the graph before searching.
         public static func idaStar<G, W>(weight: CostDefinition<G, W>, heuristic: Heuristic<G, W.Distance>) -> Self where Self == IDAStar<G, W> {
             .init(weight: weight, heuristic: heuristic)
         }
     }
 
     /// IDA* on a finite graph. Keeps only the current simple path and its outgoing iterators.
+    /// Each visit requires a fresh sequence of outgoing edges, including when
+    /// another branch reaches the same vertex within one cost limit.
     /// Observers see each visit, including revisits in later contours.
     public struct IDAStar<G: IncidenceGraph, W: NonnegativeWeight>: ShortestPathUntilAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G

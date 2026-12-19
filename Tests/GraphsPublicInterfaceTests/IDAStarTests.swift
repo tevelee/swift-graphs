@@ -43,6 +43,24 @@
         #expect(path?.edges.map(\.destination) == [2, 3])
     }
 
+    @Test func memoizedInputSuppliesSinglePassEdgesAcrossCostLimits() {
+        var opened: [Int] = []
+        let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
+            defer { opened.append(vertex) }
+            guard !opened.contains(vertex), vertex < 2 else { return [] }
+            return [vertex + 1]
+        }.memoized()
+        var visits: [Int] = []
+        let path = graph.shortestPath(
+            from: 0,
+            to: 2,
+            using: .idaStar(weight: .unit, heuristic: .uniform(0)).observing(.vertexExamined) { visits.append($0) }
+        )
+        #expect(path?.vertices == [0, 1, 2])
+        #expect(visits == [0, 0, 1, 0, 1, 2])
+        #expect(opened == [0, 1])
+    }
+
     @Test func iterativeDeepeningCancellationIsOptIn() async {
         await Task {
             let graph = InlineGraph(edges: [(0, 1), (1, 2)])
