@@ -416,7 +416,7 @@ extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedInc
         if usesSelectedRows && retainSelectedRows() { return }
         if let shared = base as? any PairedIncidenceSource, let rows = capture(shared) {
             if let opposite = rows.opposite, base is any PairedEdgeList, !(Base.OutgoingEdges.self is any Collection.Type) {
-                retainPrefixes(opposite: opposite)
+                retainPrefixes(singleRow: false, opposite: opposite)
             } else {
                 inputs?.paired = rows
             }
@@ -726,7 +726,7 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
             // predicate nor hiding a vertex should force the rest of the row.
             view.inputs = Inputs()
             if Base.self is any ReversibleIncidenceRows.Type {
-                view.retainPrefixes { $0.opposite }
+                view.retainPrefixes(singleRow: true) { $0.opposite }
             } else {
                 let read = base.reader(at: vertex)
                 view.inputs?.paired = .init(
@@ -759,7 +759,7 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
                     return { index in index < row.count ? row[index] : nil }
                 }
             } else {
-                view.retainPrefixes { $0 }
+                view.retainPrefixes(singleRow: true) { $0 }
             }
         }
         return .init(lookup: view.matchingEdge(at: vertex)) { _, cancellation in
@@ -771,8 +771,8 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
     }
 
     // Replay the prefix seen so far. Only paired rows use the opposite orientation.
-    private func retainPrefixes(opposite: @escaping (EdgeDescriptor) -> EdgeDescriptor) {
-        var rows: [VertexDescriptor: IncidencePrefix<Base.OutgoingEdges.Iterator>] = [:]
+    private func retainPrefixes(singleRow: Bool, opposite: @escaping (EdgeDescriptor) -> EdgeDescriptor) {
+        var rows = IncidencePrefixes<VertexDescriptor, Base.OutgoingEdges.Iterator>(singleRow: singleRow)
         inputs?.prefix = { [base, cancellation] vertex, incoming, _ in
             let row = rows[vertex] ?? IncidencePrefix(base.outgoingEdges(of: vertex).makeIterator())
             // Creating the iterator itself may have been interrupted.
