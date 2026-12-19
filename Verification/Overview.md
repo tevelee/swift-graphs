@@ -28,6 +28,11 @@ Keep both the smallest witness and the growing family. No random seed is needed.
   and edge. Eager Dijkstra writes at most once per improvement plus the source, then reads
   at most once per edge and queued entry, including stale entries. Revisit these ceilings
   when changing strategies. Observed DFS can batch examinations and bounded DFS can reopen vertices.
+- **Chained filters.** The [operation tests](../Tests/GraphsTests/Complexity/FilteredOperationCountTests.swift)
+  bound vertex predicate calls per candidate in a chain of filters over one base graph.
+  Each rule can check both endpoints. Opening a row can also check its origin, and
+  lookup can check both requested endpoints before opening a row. These are regression
+  budgets for the built-in views.
 - **Saving all predecessors.** On an inline graph with a finite label for every
   listed vertex, finalizing a saved row needs at most one hash per listed vertex
   plus one for the source. The [row probes](../Tests/GraphsTests/Complexity/RowReplayOperationCountTests.swift)

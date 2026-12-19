@@ -109,7 +109,7 @@ extension FilteredGraphView where Base: SelectedRowListing {
         // Each supplied row has passed this filter. Decide symmetry on those
         // incidences before collapsing pairs, including when a filter splits a loop.
         var visible = base.filterEdges { _ in true }
-        visible.rowValidatesEndpoints = true
+        visible.remainingVertexRule = nil
         visible.filtersEdges = filtersEdges
         visible.inputs = rows
         return visible.projectedListing() ?? Edges(baseEdges: base.edges(reading: rows), predicate: { _ in true })

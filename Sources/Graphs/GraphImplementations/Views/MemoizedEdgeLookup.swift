@@ -166,7 +166,7 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
             includeEdge: includeEdge
         )
         checked.inputs = inputs
-        checked.rowValidatesEndpoints = rowValidatesEndpoints
+        checked.remainingVertexRule = remainingVertexRule
         checked.retainedEndpoints = retainedEndpoints
         return checked
     }

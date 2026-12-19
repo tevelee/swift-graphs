@@ -48,6 +48,14 @@
     "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/memoizedFilterLookupSharesItsInput(first:reverse:)"]
   },
   {
+    "id": "repeat-vertex-rules",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/FilteredGraphView.swift",
+    "before": "checkedEndpoints(of: edge, including: remainingVertexRule ?? { _ in true })",
+    "after": "checkedEndpoints(of: edge, including: FAULT ? includeVertex : (remainingVertexRule ?? { _ in true }))",
+    "tests": ["GraphsTests.FilteredOperationCountTests/vertexChecksGrowLinearlyWithFilterDepth(depth:combined:)"]
+  },
+  {
     "id": "unflipped-incoming",
     "family": "Graph views",
     "file": "GraphImplementations/Views/FilteredGraphView.swift",

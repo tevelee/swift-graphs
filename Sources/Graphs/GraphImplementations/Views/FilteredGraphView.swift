@@ -45,10 +45,9 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     // An induced view must reject excluded queries before calling a
     // user-supplied vertex predicate. Only edge-only filters can be fused.
     @usableFromInline var filtersOnlyEdges = false
-    // An edge-only restriction can reuse the endpoint checks made by a
-    // selected base row or a chained predicate. Direct descriptor queries
-    // and additional vertex restrictions still need their own checks.
-    @usableFromInline var rowValidatesEndpoints = false
+    // A row still needs the full vertex predicate at its origin. At the
+    // other end, the edge predicate may already have checked earlier rules.
+    @usableFromInline var remainingVertexRule: ((VertexDescriptor) -> Bool)?
     @usableFromInline let selection = EndpointSelection<Base>()
     // A chained edge predicate has already checked the previous view's endpoints.
     // Keep that pair for this lookup without caching across calls.
@@ -70,6 +69,7 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
     ) {
         self.base = base
         self.includeVertex = includeVertex
+        remainingVertexRule = includeVertex
         self.includeEdge = includeEdge
         inputs = Base.self is any UndirectedIncidenceGraph.Type ? Inputs() : nil
     }
@@ -328,13 +328,16 @@ extension FilteredGraphView: IncidenceGraph {
     public func outgoingEdges(of vertex: VertexDescriptor) -> OutgoingEdges {
         var row = OutgoingEdges(base: base, vertex: vertex, vertexOk: includeVertex, edgeOk: includeEdge)
         row.includesSource = !cancellation.hasRunOut && includeVertex(vertex)
-        if rowValidatesEndpoints { row.vertexOk = nil }
+        row.vertexOk = remainingVertexRule
         row.inputs = inputs
         return row
     }
     @inlinable
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
-        checkedEndpoints(of: edge, including: includeVertex)
+        // Each retained pair has passed every vertex rule up to the
+        // previous edge filter. Checking the whole chain again here
+        // would turn a single endpoint query into quadratic work.
+        checkedEndpoints(of: edge, including: remainingVertexRule ?? { _ in true })
     }
 
     @inlinable
@@ -376,7 +379,7 @@ extension FilteredGraphView: BidirectionalGraph where Base: BidirectionalGraph {
             edgeOk: includeEdge
         )
         row.includesSource = !cancellation.hasRunOut && includeVertex(vertex)
-        if rowValidatesEndpoints { row.vertexOk = nil }
+        row.vertexOk = remainingVertexRule
         row.inputs = inputs
         row.incoming = true
         return row
@@ -631,63 +634,7 @@ extension IncidenceGraph {
     public func filterEdges(where predicate: @escaping (EdgeDescriptor) -> Bool) -> FilteredGraphView<Self> {
         var view = filtered(includeEdge: predicate)
         view.filtersOnlyEdges = true
-        view.rowValidatesEndpoints = view.selection.readPair != nil
-        return view
-    }
-}
-
-// MARK: - Chaining Support for FilteredGraphView
-
-extension FilteredGraphView {
-    /// Combines vertex predicates while keeping the original base graph.
-    @inlinable
-    public func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> FilteredGraphView<Base> {
-        var view = FilteredGraphView(
-            base: base,
-            includeVertex: { self.includeVertex($0) && !self.cancellation.hasRunOut && predicate($0) },
-            includeEdge: includeEdge
-        )
-        view.filtersEdges = filtersEdges
-        view.retainedEndpoints = retainedEndpoints
-        view.inputs = inputs
-        return view
-    }
-
-    /// Tests only edges visible in this view and keeps the original base graph.
-    @inlinable
-    public func filterEdges(where predicate: @escaping (EdgeDescriptor) -> Bool) -> FilteredGraphView<Base> {
-        var view = chaining(vertices: includeVertex, edges: predicate)
-        view.filtersOnlyEdges = filtersOnlyEdges
-        view.rowValidatesEndpoints = true
-        return view
-    }
-
-    /// Returns a further filtered view of this filtered graph.
-    ///
-    /// - Parameters:
-    ///   - includeVertex: Additional vertex predicate (combined with existing)
-    ///   - includeEdge: Additional predicate evaluated only on edges visible in this view.
-    /// - Returns: A `FilteredGraphView` with combined filtering
-    @inlinable
-    public func filtered(
-        includeVertex: @escaping (VertexDescriptor) -> Bool = { _ in true },
-        includeEdge: @escaping (EdgeDescriptor) -> Bool = { _ in true }
-    ) -> FilteredGraphView<Base> {
-        chaining(vertices: { self.includeVertex($0) && !self.cancellation.hasRunOut && includeVertex($0) }, edges: includeEdge)
-    }
-
-    @inlinable
-    func chaining(
-        vertices: @escaping (VertexDescriptor) -> Bool,
-        edges: @escaping (EdgeDescriptor) -> Bool
-    ) -> FilteredGraphView<Base> {
-        func retained(_ edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
-            guard let pair = visibleEndpoints(of: edge), edges(edge), !cancellation.hasRunOut else { return nil }
-            return pair
-        }
-        var view = FilteredGraphView(base: base, includeVertex: vertices, includeEdge: { retained($0) != nil })
-        view.retainedEndpoints = retained
-        view.inputs = inputs
+        if view.selection.readPair != nil { view.remainingVertexRule = nil }
         return view
     }
 }

@@ -110,7 +110,7 @@ extension OrderedIncidences: PairedSearchOrder where Base: PairedIncidenceSource
         // An unfiltered view needs the same raw prefix, with no additional
         // endpoint checks or vertex predicate.
         var raw = reverse.filtered()
-        raw.rowValidatesEndpoints = true
+        raw.remainingVertexRule = nil
         let input = Input.streaming(reverse) ?? raw.searchInput()
         let cancellation = GraphCancellation(Base.self)
         return .init(

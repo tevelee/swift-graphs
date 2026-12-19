@@ -352,7 +352,7 @@ extension InducedSubgraph {
     func edges(reading inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>) -> Edges {
         var listing = edges()
         // The supplied rows have already passed the selection's endpoint checks.
-        listing.view.rowValidatesEndpoints = true
+        listing.view.remainingVertexRule = nil
         listing.view.inputs = inputs
         return listing
     }

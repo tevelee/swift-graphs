@@ -69,3 +69,27 @@ import Testing
     #expect(visible.incomingEdges(of: 1).map { roads[$0] } == [3])
     #expect(reads == [2, 3])
 }
+
+@Test(arguments: 1 ... 9)
+func chainedEndpointChecksStopAtTheCancellingRule(stop: Int) async {
+    await Task {
+        let input = InlineGraph(edges: [(0, 1)])
+        var calls = 0
+        func keep() -> Bool {
+            calls += 1
+            if calls == stop { withUnsafeCurrentTask { $0?.cancel() } }
+            return true
+        }
+        let completed = try? input.withTaskCancellation { graph in
+            let view = graph.filterVertices { _ in keep() }.filterEdges { _ in keep() }
+                .filtered(includeVertex: { _ in keep() }, includeEdge: { _ in keep() })
+                .filterVertices { _ in keep() }
+            let target = view.destination(of: SimpleEdge(source: 0, destination: 1))
+            #expect(target == (stop <= 8 ? nil : 1))
+            return true
+        }
+        // Three vertex rules on two endpoints, plus two edge rules.
+        #expect(completed == (stop <= 8 ? nil : true))
+        #expect(calls == min(stop, 8))
+    }.value
+}
