@@ -758,10 +758,22 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
     // A directed lookup only reads the original source's outgoing row.
     // The other direction has an independent producer, even after reversal.
     func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        let view = retainingInput(at: vertex)
+        return .init(lookup: view.matchingEdge(at: vertex)) { _, cancellation in
+            if cancellation.enabled && !view.cancellation.enabled {
+                return Array(view.checkedView().outgoingEdges(of: vertex))
+            }
+            return Array(view.outgoingEdges(of: vertex))
+        }
+    }
+
+    private func retainingInput(at vertex: VertexDescriptor) -> Self {
         var view = self
         if inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil {
             view.inputs = Inputs()
-            if sortsOutgoingRows(Base.self), let read = directedRowReader(base, at: vertex) {
+            if cancellation.enabled, let filtered = base as? any FilterInput, let start = replay(filtered, at: vertex) {
+                view.inputs?.prefix = { _, _, _ in start() }
+            } else if sortsOutgoingRows(Base.self), let read = directedRowReader(base, at: vertex) {
                 // Both lookup and traversal can index the sorted array directly.
                 view.inputs?.prefix = { _, _, policy in
                     let row = read(false, policy)
@@ -771,12 +783,22 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
                 view.retainPrefixes(singleRow: true) { $0 }
             }
         }
-        return .init(lookup: view.matchingEdge(at: vertex)) { _, cancellation in
-            if cancellation.enabled && !view.cancellation.enabled {
-                return Array(view.checkedView().outgoingEdges(of: vertex))
-            }
-            return Array(view.outgoingEdges(of: vertex))
+        return view
+    }
+
+    // An interrupted inner predicate ends its iterator before the outer
+    // filter sees the edge. Restart that iterator over the original prefix
+    // on each scan, without pulling the suffix for a successful lookup.
+    private func replay<G: FilterInput>(_ filter: G, at vertex: VertexDescriptor) -> (() -> (Int) -> EdgeDescriptor?)? {
+        guard let key = vertex as? G.VertexDescriptor else { return nil }
+        let view = filter.lookupView.retainingInput(at: key)
+        // Each scan requests consecutive positions starting at zero. Only
+        // the underlying input needs a buffer, so stream the visible edges.
+        let start: () -> (Int) -> G.EdgeDescriptor? = {
+            var iterator = view.outgoingEdges(of: key).makeIterator()
+            return { _ in iterator.next() }
         }
+        return (start as Any) as? () -> (Int) -> EdgeDescriptor?
     }
 
     // Replay the prefix seen so far. Only paired rows use the opposite orientation.
