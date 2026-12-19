@@ -28,22 +28,23 @@ public struct VertexOrdering<Vertex: Hashable> {
     /// The vertices in the computed order.
     public let orderedVertices: [Vertex]
 
-    /// The position of each vertex in the ordering (0-based index).
+    /// The first zero-based position of each vertex in the ordering.
     public let vertexPositions: [Vertex: Int]
 
     /// Creates a new vertex ordering result.
     ///
-    /// - Parameter orderedVertices: The vertices in the computed order
+    /// - Parameter orderedVertices: The vertices in the computed order. Repeated
+    ///   vertices keep their places in the array and share their first position in the index.
     @inlinable
     public init(orderedVertices: [Vertex]) {
         self.orderedVertices = orderedVertices
-        self.vertexPositions = Dictionary(uniqueKeysWithValues: zip(orderedVertices, orderedVertices.indices))
+        self.vertexPositions = Dictionary(zip(orderedVertices, orderedVertices.indices), uniquingKeysWith: { first, _ in first })
     }
 
     /// Get the position of a vertex in the ordering.
     ///
     /// - Parameter vertex: The vertex to look up
-    /// - Returns: The 0-based position of the vertex, or nil if not found
+    /// - Returns: The first zero-based position of the vertex, or nil if not found
     @inlinable
     public func position(of vertex: Vertex) -> Int? {
         vertexPositions[vertex]

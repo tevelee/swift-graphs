@@ -4,6 +4,21 @@ import Testing
 struct OrderingCustomizationTests {
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+        private struct RepeatedOrder: VertexOrderingAlgorithm {
+            func orderVertices(in graph: KeyedGraph<Int, Int, Int>, observation: AlgorithmObservation<Int>?) -> [Int] {
+                [2, 0, 2, 1]
+            }
+        }
+
+        @Test func aCustomOrderKeepsThePositionsItReturned() {
+            let graph = KeyedGraph<Int, Int, Int>(vertices: 0 ..< 3) { $0 }
+            let order = graph.orderVertices(using: RepeatedOrder())
+            #expect(order.orderedVertices == [2, 0, 2, 1])
+            #expect(order.position(of: 2) == 0)
+            #expect(order.vertex(at: 2) == 2)
+            #expect(order.position(of: 1) == 3)
+        }
+
         @Test func sortAndBreakSaturationTies() {
             var graph = AdjacencyList()
             let a = graph.addVertex()
