@@ -64,3 +64,38 @@ struct CompositionCancellationProperties {
         }.value
     }
 }
+
+extension CompositionCancellationProperties {
+    // The left factor opts in. A predicate in the ordinary right factor
+    // can cancel the task while the product is reading its last degree.
+    @Test func strongDegreeDiscardsAnInterruptedFilterCount() async {
+        for mask in 0 ..< 16 {
+            for stop in 1 ... 5 {
+                let (degree, cancelled) = await Task {
+                    let left = InlineGraph(edges: [(0, 1), (0, 2)])
+                    let star = InlineGraph(edges: (0 ..< 4).map { (0, $0) })
+                    var calls = 0
+                    let right = star.filterEdges { edge in
+                        calls += 1
+                        if calls == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                        return mask & (1 << edge.destination) != 0
+                    }
+                    var result = -1
+                    do {
+                        try left.withTaskCancellation { view in
+                            result = view.strongProduct(with: right).outDegree(of: .init(0, 0))
+                        }
+                        return (result, false)
+                    } catch {
+                        return (result, error is CancellationError)
+                    }
+                }.value
+                let expected = stop <= 4 ? 0 : 2 + 3 * mask.nonzeroBitCount
+                if degree != expected || cancelled != (stop <= 4) {
+                    Issue.record("Mask \(mask), stop \(stop), degree \(degree), expected \(expected), cancelled \(cancelled)")
+                    return
+                }
+            }
+        }
+    }
+}

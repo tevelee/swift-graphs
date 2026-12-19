@@ -1,10 +1,18 @@
 [
   {
+    "id": "cancelled-count",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/Cancellation.swift",
+    "before": "return hasRunOut ? nil : count",
+    "after": "return hasRunOut && !FAULT ? nil : count",
+    "tests": ["GraphsPublicInterfaceTests.CountCancellationTests/countsDiscardTheCancellingReadAndSkipLaterGetters(stop:)"]
+  },
+  {
     "id": "eager-tensor-row",
     "family": "Graph views",
     "file": "GraphImplementations/Views/TensorProductGraph.swift",
     "before": "rightOutgoing = nil",
-    "after": "rightOutgoing = FAULT && !cancellation.hasRunOut ? product.right.outgoingEdges(of: vertex.second) : nil",
+    "after": "rightOutgoing = FAULT && !product.cancellation.hasRunOut ? product.right.outgoingEdges(of: vertex.second) : nil",
     "tests": ["GraphsPublicInterfaceTests.ProductRowTests/anEmptyTensorRowLeavesTheOtherFactorAvailable"]
   },
   {
