@@ -70,6 +70,17 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             return reverse(type, edges)
         }
 
+        // A lookup can come directly from this graph or through a new
+        // snapshot. Both advance the same endpoint prefix and recency order.
+        @inlinable
+        func lookupEndpoints(at vertex: Base.VertexDescriptor, incoming isIncoming: Bool) -> RowEndpoints<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+            guard let hit = isIncoming ? incoming[vertex] : outgoing[vertex] else { return nil }
+            if capacity != nil { touch(vertex) }
+            return hit.endpoints { row in
+                if isIncoming { incoming[vertex] = row } else { outgoing[vertex] = row }
+            }
+        }
+
         // A lookup or a cancelled query may have read only a prefix.
         // Retain the reader, never an incomplete result.
         // A callback may have invalidated or filled the entry in the meantime.
@@ -314,11 +325,7 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
             guard !cancellation.hasRunOut else { return nil }
             let vertex = lookup.usesIncomingRow ? destination : source
             let target = lookup.usesIncomingRow ? source : destination
-            if let hit = lookup.usesIncomingRow ? cache.incoming[vertex] : cache.outgoing[vertex] {
-                if cache.capacity != nil { cache.touch(vertex) }
-                let endpoints = hit.endpoints { row in
-                    if lookup.usesIncomingRow { cache.incoming[vertex] = row } else { cache.outgoing[vertex] = row }
-                }
+            if let endpoints = cache.lookupEndpoints(at: vertex, incoming: lookup.usesIncomingRow) {
                 if lookup.usesIncomingRow {
                     return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.source)
                 }
