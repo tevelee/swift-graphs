@@ -61,6 +61,35 @@
             #expect(graph.opened.sorted() == [0, 1, 2, 3, 4])
         }
 
+        @Test(arguments: ["kahn", "dfs", "priority", "supplied"])
+        func sortedReductionKeepsOriginalListing(method: String) throws {
+            let input = Input([(0, 1), (0, 2), (0, 1), (1, 2), (2, 3), (0, 4)])
+            var comparisons = 0
+            let graph = input.induced(by: [2, 0, 4, 3, 1]).orderingOutgoingEdges {
+                comparisons += 1
+                return $0 > $1
+            }
+            var examined: [Int] = []
+            let result: FilteredGraphView<OrderedIncidences<InducedSubgraph<Input>>>?
+            switch method {
+                case "dfs":
+                    result = graph.transitiveReduction(using: .dfs().observing(.edgeExamined) { examined.append($0) })
+                    #expect(examined == [4, 5, 2, 1, 0, 3])
+                case "priority": result = graph.transitiveReduction(using: .kahn().prioritizing(by: >))
+                case "supplied": result = TopologicalSortResult(sortedVertices: [0, 1, 2, 3, 4]).transitiveReduction(in: graph)
+                default: result = graph.transitiveReduction()
+            }
+            let reduced = try #require(result)
+            let work = comparisons
+            #expect(Array(reduced.outgoingEdges(of: 0)) == [5, 2])
+            #expect(Array(reduced.edges()) == [4, 2, 5, 3])
+            #expect(reduced.edgeCount == 4)
+            #expect(Array(reduced.filterVertices { $0 != 4 }.edges()) == [4, 2, 3])
+            #expect(comparisons == work)
+            #expect(input.listings == 1)
+            #expect(input.opened.sorted() == [0, 1, 2, 3, 4])
+        }
+
         private struct SuppliedOrder: TopologicalSortAlgorithm {
             func topologicalSort(in graph: Input, observation: AlgorithmObservation<Never>?) -> TopologicalSortResult<Int> {
                 TopologicalSortResult(sortedVertices: [0, 1, 2, 3, 4])

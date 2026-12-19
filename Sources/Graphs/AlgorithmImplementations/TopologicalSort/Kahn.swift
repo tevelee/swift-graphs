@@ -110,11 +110,11 @@
         }
 
         @inlinable
-        func topologicalSort(
-            in graph: Graph,
+        func topologicalSort<Input: IncidenceGraph & VertexListGraph>(
+            in graph: Input,
             observation: AlgorithmObservation<Event>?,
             retaining: (Vertex, Edge) -> Void
-        ) -> TopologicalSortResult<Vertex> {
+        ) -> TopologicalSortResult<Vertex> where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
             var state = Generations(graph: graph, observation: observation, retaining: retaining)
             if let priority { return state.prioritized(by: priority) }
             var ends: [Int] = []
@@ -175,19 +175,19 @@
             @inlinable init() {}
         }
 
-        @usableFromInline struct Generations {
+        @usableFromInline struct Generations<Input: IncidenceGraph & VertexListGraph> where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
             @usableFromInline let scannedIncidences: Int
-            @usableFromInline let graph: Graph
+            @usableFromInline let graph: Input
             @usableFromInline let observation: AlgorithmObservation<Event>?
             @usableFromInline let vertices: [Vertex]
             @usableFromInline let rows: Rows
-            @usableFromInline let cancellation = GraphCancellation(Graph.self)
+            @usableFromInline let cancellation = GraphCancellation(Input.self)
             @usableFromInline var order: [Vertex]
             @usableFromInline var inDegree: DictionaryPropertyMap<Vertex, Int>
             @usableFromInline var next = 0
 
             @inlinable init(
-                graph: Graph,
+                graph: Input,
                 observation: AlgorithmObservation<Event>?,
                 retainingEdges: Bool = false,
                 retaining: (Vertex, Edge) -> Void = { _, _ in }

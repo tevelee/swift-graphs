@@ -11,7 +11,7 @@
         /// }
         /// ```
         ///
-        /// Of several parallel edges, the first one listed stays. Parallel edges with equal descriptors, as in an
+        /// Of several parallel edges, the first in outgoing order stays. Parallel edges with equal descriptors, as in an
         /// ``InlineGraph`` with repeated edges, cannot be told apart and stay together.
         ///
         /// The view keeps single-pass vertex listings and outgoing rows available.
@@ -43,14 +43,15 @@
         func reductionWithRetainedInput(using algorithm: some TopologicalSortAlgorithm<Self>) -> FilteredGraphView<Self>? {
             typealias Order = TopologicalSortResult<VertexDescriptor>
             typealias Rows = [VertexDescriptor: [EdgeDescriptor]]
-            func scan<Sort: ScansTopologicalInput>(_ sort: Sort) -> (Order, Rows)? {
+            typealias Scan = (Order, Rows?, MemoizedGraph<Self>?)
+            func scan<Sort: ScansTopologicalInput>(_ sort: Sort) -> Scan? {
                 guard let graph = self as? Sort.Graph else { return nil }
-                return sort.reductionInput(in: graph) as? (Order, Rows)
+                return sort.reductionInput(in: graph) as? Scan
             }
             if !(Self.self is any RepeatableIncidenceRows.Type),
-                let sort = algorithm as? any ScansTopologicalInput, let (order, rows) = scan(sort)
+                let sort = algorithm as? any ScansTopologicalInput, let (order, rows, cached) = scan(sort)
             {
-                return reduced(using: order, listing: order.originalListing, rows: rows)
+                return reduced(using: order, listing: order.originalListing, rows: rows, cached: cached)
             }
             let order = topologicalSort(using: algorithm)
             let listing = algorithm is any ScansTopologicalInput ? order.originalListing : nil
@@ -61,7 +62,8 @@
         func reduced(
             using order: TopologicalSortResult<VertexDescriptor>,
             listing: [VertexDescriptor]? = nil,
-            rows: [VertexDescriptor: [EdgeDescriptor]]? = nil
+            rows: [VertexDescriptor: [EdgeDescriptor]]? = nil,
+            cached: MemoizedGraph<Self>? = nil
         ) -> FilteredGraphView<Self>? {
             let cancellation = GraphCancellation(Self.self)
             guard order.isValid, !cancellation.hasRunOut else { return nil }
@@ -71,10 +73,12 @@
             var input = filterEdges { _ in true }
             let inputs = FilteredGraphView<Self>.Inputs()
             inputs.vertices = listing ?? cancellation.collected(vertices())
+            var selection: MemoizedGraph<Self>?
             if let rows {
                 inputs.row = { (rows[$0] ?? []).lazy.map(unchangedIncidence) }
             } else if !(Self.self is any RepeatableIncidenceRows.Type) {
-                let cached = memoized()
+                let cached = cached ?? memoized()
+                if cached.cache.keepsListing { selection = cached }
                 inputs.row = { cached.outgoingEdges(of: $0).lazy.map(unchangedIncidence) }
             }
             input.inputs = inputs
@@ -82,6 +86,15 @@
             guard input.respectsTopologicalOrder(order.sortedVertices, expectedIncidences: order.scannedIncidences),
                 let implied = input.impliedEdges(using: order)
             else { return nil }
+            if let selection {
+                var original: [EdgeDescriptor] = []
+                for vertex in cancellation.elements(inputs.vertices ?? []) {
+                    guard let listing = selection.cache.pending[vertex]?.listing else { return nil }
+                    original.append(contentsOf: cancellation.elements(listing(cancellation)))
+                }
+                guard !cancellation.hasRunOut else { return nil }
+                inputs.edges = original
+            }
             var result = filterEdges { !implied.contains($0) }
             result.inputs = inputs
             return result
@@ -121,12 +134,23 @@
     }
 
     extension ScansTopologicalInput {
-        fileprivate func reductionInput(in graph: Graph) -> (TopologicalSortResult<Graph.VertexDescriptor>, [Graph.VertexDescriptor: [Graph.EdgeDescriptor]]) {
+        fileprivate func reductionInput(
+            in graph: Graph
+        ) -> (
+            TopologicalSortResult<Graph.VertexDescriptor>, [Graph.VertexDescriptor: [Graph.EdgeDescriptor]]?, MemoizedGraph<Graph>?
+        ) {
+            // The sort sees traversal order. The same reader can also supply
+            // the unsorted edge listing without reopening the selection.
+            if selectionReader(for: Graph.self) != nil {
+                let cached = graph.memoized()
+                let order = topologicalSort(in: cached, observation: nil, retaining: { _, _ in })
+                return (order, nil, cached)
+            }
             var rows: [Graph.VertexDescriptor: [Graph.EdgeDescriptor]] = [:]
             let order = topologicalSort(in: graph, observation: nil) { vertex, edge in
                 rows[vertex, default: []].append(edge)
             }
-            return (order, rows)
+            return (order, rows, nil)
         }
     }
 
