@@ -41,7 +41,6 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline var incoming: [Base.VertexDescriptor: Row] = [:]
         @usableFromInline var adjacent: [Base.VertexDescriptor: [Base.VertexDescriptor]] = [:]
         @usableFromInline var binary: [Base.VertexDescriptor: (left: Base.EdgeDescriptor?, right: Base.EdgeDescriptor?)] = [:]
-        @usableFromInline let readBinary: BinaryRowReader<Base>?
         @usableFromInline let capacity: Int?
         @usableFromInline let cancellation: GraphCancellation
         @usableFromInline let capture: IncidenceCapture
@@ -52,12 +51,15 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline let sharesRows = Base.self is any ReversibleIncidenceRows.Type
         @usableFromInline let lookup: MemoizedEdgeLookup?
         @usableFromInline var recency: BoundedCache<Base.VertexDescriptor, Void>?
+        @usableFromInline let readBinary: BinaryRowReader<Base>?
 
         @inlinable init(capacity: Int? = nil) {
             if let capacity { recency = BoundedCache(capacity: capacity) }
             let paired = needsIncidenceCapture(Base.self)
             readSelection = capacity == 0 ? nil : selectionReader(for: Base.self)
-            lookup = MemoizedEdgeLookup(Base.self, capacity: capacity, projectsRows: paired || readSelection != nil)
+            var binary: BinaryRowReader<Base>?
+            lookup = MemoizedEdgeLookup(Base.self, capacity: capacity, projectsRows: paired || readSelection != nil, binary: &binary)
+            readBinary = binary
             cancellation = lookup?.cancellation ?? GraphCancellation(Base.self)
             if paired {
                 capture = .paired
@@ -68,7 +70,6 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             } else {
                 capture = .none
             }
-            readBinary = lookup == nil ? nil : binaryRowReader(for: Base.self)
             self.capacity = capacity
         }
 

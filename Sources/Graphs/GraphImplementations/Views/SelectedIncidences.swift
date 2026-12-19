@@ -189,11 +189,7 @@ extension FilteredGraphView: SelectedRowListing where Base: SelectedRowListing {
         }
         let sorted = traversal.rowReader(at: vertex)
         let original = listing.directedReader(at: vertex)
-        return Reader(
-            lookup: sorted.lookup,
-            listing: { original(false, $0).lazy.map(unchangedIncidence) },
-            read: sorted.read
-        ).streaming(listing, at: vertex)
+        return sorted.streaming(listing, at: vertex) { original(false, $0).lazy.map(unchangedIncidence) }
     }
 
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? {
@@ -237,11 +233,13 @@ extension ReversedGraphView: ForwardingSelectedRows, SelectedRowListing where Ba
 
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
         let original = base.selectedReader(at: vertex) ?? base.reader(at: vertex)
-        var reversed = IncidenceReader<VertexDescriptor, EdgeDescriptor>(
-            lookup: original.lookup,
-            listing: original.listing ?? { original(false, $0).lazy.map(unchangedIncidence) }
-        ) { incoming, policy in original(!incoming, policy) }
-        reversed.startListing = original.startListing
+        var reversed = IncidenceReader<VertexDescriptor, EdgeDescriptor>(lookup: original.lookup) { incoming, policy in
+            original(!incoming, policy)
+        }
+        reversed.order = .init(
+            read: original.listing ?? { original(false, $0).lazy.map(unchangedIncidence) },
+            start: original.startListing
+        )
         return reversed
     }
 }

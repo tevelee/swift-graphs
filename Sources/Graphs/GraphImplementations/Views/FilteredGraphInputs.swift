@@ -5,7 +5,10 @@ final class FilteredGraphInputs<Vertex, Edge> {
     @usableFromInline var vertices: [Vertex]?
     var edges: [Edge]?
     // Unlike an edge list, a saved traversal can contain both orientations.
-    var selection: Selection?
+    // A saved route creates one cursor per iteration. Ordinary row filters
+    // need no storage for its vertex and edge iterators.
+    var makeSelection: (() -> Selection)?
+    var selection: Selection? { makeSelection?() }
 
     // Keep an independent cursor per iteration. A prefix of the listing
     // need only touch the rows that supply it.

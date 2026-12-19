@@ -178,7 +178,7 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
         } else {
             listing = nil
         }
-        var reader = IncidenceReader<VertexDescriptor, EdgeDescriptor>(listing: listing) { incoming, policy in
+        var reader = IncidenceReader<VertexDescriptor, EdgeDescriptor> { incoming, policy in
             guard !policy.hasRunOut else { return [] }
             if incoming, keepsListing { return input?(true, policy) ?? [] }
             if let ordered { return ordered }
@@ -190,7 +190,7 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
             return values
         }
         if keepsListing {
-            reader.startListing = { policy in
+            reader.order = .init(read: listing) { policy in
                 // After a complete read, use the saved listing. Before it,
                 // open the same cursor the first sort will consume.
                 guard original == nil else { return nil }

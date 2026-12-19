@@ -83,7 +83,9 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
                 // share the arrays already retained for traversal.
                 if selectedIncidences != nil || incoming != nil || G.self is any SelectedRowListing.Type {
                     let original = selectedIncidences ?? outgoing
-                    inputs.selection = .init(vertices: listing.makeIterator(), row: { original[$0] ?? [] }, cancellation: cancellation)
+                    inputs.makeSelection = {
+                        .init(vertices: listing.makeIterator(), row: { original[$0] ?? [] }, cancellation: cancellation)
+                    }
                     if selectedIncidences != nil {
                         inputs.listing = { (original[$0] ?? []).lazy.map(unchangedIncidence) }
                     }
