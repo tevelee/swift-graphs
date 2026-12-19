@@ -82,6 +82,113 @@ final class SearchRows<G: IncidenceGraph> {
     func edges(of vertex: G.VertexDescriptor, in graph: G, cancellation: GraphCancellation) -> Edges {
         Edges(cancellation.hasRunOut ? nil : prefix(graph, vertex), cancellation: cancellation)
     }
+
+    // Only shared directions need an incoming row for tied predecessors.
+    private(set) var incoming: ((G.VertexDescriptor, [G.EdgeDescriptor]) -> [G.EdgeDescriptor])?
+
+    private init(outgoing: @escaping (G.VertexDescriptor) -> AnyIterator<G.EdgeDescriptor>) where G.VertexDescriptor: Hashable {
+        vertices = []
+        typealias Prefix = IncidencePrefix<G.OutgoingEdges.Iterator>
+        var rows: [G.VertexDescriptor: Prefix] = [:]
+        prefix = { _, vertex in
+            if let row = rows[vertex] { return row }
+            let row = Prefix(projected: outgoing(vertex))
+            rows[vertex] = row
+            return row
+        }
+    }
+}
+
+// Filtering preserves an existing edge listing. A new induced subgraph
+// defines its own listing instead, even when it uses a filter internally.
+private protocol ListingFilter: IncidenceGraph, FilterInput where FilterBase: SelectedRowListing {}
+extension FilteredGraphView: ListingFilter where Base: SelectedRowListing {}
+extension SelectedEdges: ListingFilter where Base: SelectedRowListing {}
+extension DAGView: ListingFilter where Base: ListingFilter {}
+extension BipartiteGraphView: ListingFilter where Base: ListingFilter {}
+extension CancellableGraphView: ListingFilter where Base: ListingFilter {}
+extension ComputedEdgePropertyGraph: ListingFilter where Base: ListingFilter {}
+extension ComputedVertexPropertyGraph: ListingFilter where Base: ListingFilter {}
+
+// A saved view may already own the only copy of the original listing.
+// Sorting and caching affect traversal without changing that listing.
+private protocol SavedListing: Graph {
+    typealias Read = (VertexDescriptor) -> [EdgeDescriptor]
+    func savedListing(sorted: Bool) -> Read?
+}
+
+private func originalRows<G: Graph>(in graph: G, sorted: Bool) -> ((G.VertexDescriptor) -> [G.EdgeDescriptor])? {
+    typealias Read = (G.VertexDescriptor) -> [G.EdgeDescriptor]
+    func open<S: SavedListing>(_ source: S) -> Read? {
+        guard let read = source.savedListing(sorted: sorted) else { return nil }
+        return (read as Any) as? Read
+    }
+    guard let source = graph as? any SavedListing else { return nil }
+    return open(source)
+}
+
+extension FilteredGraphView: SavedListing {
+    fileprivate func savedListing(sorted: Bool) -> Read? {
+        guard let selection = inputs?.selection else { return originalRows(in: base, sorted: sorted) }
+        return sorted || inputs?.listing != nil ? selection.row : nil
+    }
+}
+
+extension SavedListing where Self: ForwardingFilterInputs, Base: SavedListing {
+    fileprivate func savedListing(sorted: Bool) -> Read? { base.savedListing(sorted: sorted) }
+}
+extension ComputedEdgePropertyGraph: SavedListing where Base: SavedListing {}
+extension ComputedVertexPropertyGraph: SavedListing where Base: SavedListing {}
+extension BipartiteGraphView: SavedListing where Base: SavedListing {}
+extension DAGView: SavedListing where Base: SavedListing {}
+
+extension OrderedIncidences: SavedListing where Base: SavedListing {
+    fileprivate func savedListing(sorted: Bool) -> Read? { base.savedListing(sorted: true) }
+}
+extension MemoizedGraph: SavedListing where Base: SavedListing {
+    fileprivate func savedListing(sorted: Bool) -> Read? { base.savedListing(sorted: sorted) }
+}
+extension CancellableGraphView: SavedListing where Base: SavedListing {
+    fileprivate func savedListing(sorted: Bool) -> Read? { base.savedListing(sorted: sorted) }
+}
+
+extension SearchRows where G.VertexDescriptor: Hashable {
+    static func saving(_ graph: G) -> SearchRows<G> {
+        func filtered<F: ListingFilter>(_ filter: F) -> SearchRows<G>? {
+            var view = filter.lookupView
+            guard view.inputs?.row == nil, view.inputs?.paired == nil, view.inputs?.prefix == nil,
+                let order = view.base.orderedSelection()
+            else { return nil }
+
+            // Only the input to the predicate needs sorting. A discovery
+            // limit can stop the filter before the end of that sorted row.
+            let policy = GraphCancellation(F.self)
+            view.inputs = .init()
+            view.inputs?.row = { order.outgoing($0, policy) }
+            let rows = SearchRows<F>(outgoing: { AnyIterator(view.outgoingEdges(of: $0).makeIterator()) })
+            // The predecessor view selects its winners by descriptor, so
+            // neither original order needs to run the predicate again.
+            rows.listing = { order.listing($0, policy) }
+            if let read = order.incoming {
+                rows.incoming = { vertex, _ in policy.collected(read(vertex, policy)) }
+            }
+            return rows as? SearchRows<G>
+        }
+        let rows: SearchRows<G>
+        if let source = graph as? any ListingFilter, let selected = filtered(source) {
+            rows = selected
+        } else if let paired = PairedSearchInput(graph) {
+            rows = SearchRows(outgoing: paired.outgoing)
+            rows.incoming = paired.incoming
+            rows.listing = paired.listing
+        } else {
+            rows = SearchRows([], preservingSelection: true)
+        }
+        if let read = originalRows(in: graph, sorted: false) {
+            rows.listing = { read($0).lazy.map(unchangedIncidence) }
+        }
+        return rows
+    }
 }
 
 extension SearchRows where G.VertexDescriptor: Hashable {

@@ -94,8 +94,9 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ShortestPathsWithAllPredecessors<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
-            let labels = algorithm(in: graph).collect(from: source, rows: rows, matching: { _ in false }, observation: observation)
-            return graph.savedPaths(from: source, listing: rows?.vertices, recording: labels)
+            graph.savedPaths(from: source, sharing: rows) { input in
+                algorithm(in: graph).collect(from: source, rows: input, matching: { _ in false }, observation: observation)
+            }
         }
     }
 

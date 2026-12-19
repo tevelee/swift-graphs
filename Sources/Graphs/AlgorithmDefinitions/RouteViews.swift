@@ -38,6 +38,11 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
     /// in the visited region without enumerating paths. Zero-cost cycles remain
     /// visible except at the source, which has no saved incoming edges. The view
     /// may include edges that occur only on walks with repeated vertices.
+    ///
+    /// Built-in searches keep the vertex listing and single-pass outgoing rows
+    /// available to this view. When an undirected view shares a single-pass
+    /// input between directions, the result also preserves its incoming order.
+    /// For manually constructed results the original graph must supply those inputs.
     public func predecessorSubgraph<G: IncidenceGraph<Vertex, Edge>>(to destination: Vertex, in graph: G) -> FilteredGraphView<G>? {
         guard isComplete, case .finite = distances[destination] else { return nil }
         var vertices: Set<Vertex> = [destination]
@@ -53,6 +58,44 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
             }
         }
         guard vertices.contains(source) else { return nil }
-        return FilteredGraphView(base: graph, includeVertex: vertices.contains, includeEdge: edges.contains)
+        var view = FilteredGraphView(base: graph, includeVertex: vertices.contains, includeEdge: edges.contains)
+        if let listing {
+            let inputs = FilteredGraphView<G>.Inputs()
+            inputs.vertices = listing
+            if let outgoing {
+                let read = { (vertex: Vertex) in (outgoing[vertex] ?? []).lazy.map(unchangedIncidence) }
+                if let incoming {
+                    inputs.paired = .init(
+                        outgoing: { vertex, _ in read(vertex) },
+                        incoming: { vertex, _ in (incoming[vertex] ?? []).lazy.map(unchangedIncidence) }
+                    )
+                } else if let type = G.self as? any PairedIncidenceSource.Type, type.canFlipSavedRows, let opposite = reverseOrientation(type) {
+                    inputs.paired = .init(
+                        opposite: opposite,
+                        outgoing: { vertex, _ in read(vertex) },
+                        incoming: { vertex, _ in (outgoing[vertex] ?? []).lazy.map(opposite) }
+                    )
+                } else {
+                    inputs.row = read
+                }
+                // Enumeration follows the original rows, even when a later
+                // search sorts or filters this view again. Ordinary selections
+                // share the arrays already retained for traversal.
+                if selectedIncidences != nil || incoming != nil || G.self is any SelectedRowListing.Type {
+                    let original = selectedIncidences ?? outgoing
+                    inputs.selection = .init(vertices: listing.makeIterator(), row: { original[$0] ?? [] }, cancellation: cancellation)
+                    if selectedIncidences != nil {
+                        inputs.listing = { (original[$0] ?? []).lazy.map(unchangedIncidence) }
+                    }
+                }
+            }
+            view.inputs = inputs
+        }
+        return view
+    }
+
+    private func reverseOrientation<G: PairedIncidenceSource>(_ type: G.Type) -> ((Edge) -> Edge)? {
+        let opposite: (G.EdgeDescriptor) -> G.EdgeDescriptor = { $0.opposite }
+        return (opposite as Any) as? (Edge) -> Edge
     }
 }

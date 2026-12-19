@@ -10,6 +10,12 @@ extension IncomingFilter where Self: FilterInput, FilterBase: BidirectionalGraph
         let filter = lookupView
         var result = filter.base.reversed().filtered(includeVertex: filter.includeVertex, includeEdge: filter.includeEdge)
         result.rowValidatesEndpoints = filter.rowValidatesEndpoints
+        // A saved selection or a symmetry check may already own the only
+        // copy of both directions. Reverse the readers with the base.
+        result.inputs?.paired = filter.inputs?.paired?.reversed()
+        if let read = filter.inputs?.prefix {
+            result.inputs?.prefix = { vertex, incoming, policy in read(vertex, !incoming, policy) }
+        }
         return result
     }
 }

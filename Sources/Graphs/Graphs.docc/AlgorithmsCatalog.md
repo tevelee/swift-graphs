@@ -272,6 +272,14 @@ let alternatives = saved.allPaths(to: "School", in: roads)
 
 For a single destination, passing `.backtrackingDijkstra(weight: cost)` to `allShortestPaths(from:to:using:)` uses the same predecessor recording as `.dijkstra(weight: cost).recordingAllPredecessors()`. Use `shortestPathSequence(from:to:using:)` to consume just a prefix of the alternatives.
 
+To inspect the alternatives together, call `saved.predecessorSubgraph(to: "Park", in: roads)`.
+For hashable edge descriptors, built-in searches keep the vertex listing and any
+single-pass outgoing rows for these views. You can query another destination
+without rerunning the search. On an induced subgraph, sorting outgoing edges
+changes traversal order. The original edge listing survives even if you run
+another search on the saved view. A zero-cost cycle can appear in the view even
+though each individual route visits a vertex at most once.
+
 Keep the original graph unchanged. The first predecessor chain gives one path. To find all routes, the result follows every optimal incoming edge and skips vertices already on that branch. This matters when zero-cost edges form a cycle. Enumerating all paths can take exponential time.
 
 An interrupted search has `isComplete == false` and empty maps. A completed search reports `.infinite` for listed vertices it could not reach under the chosen traversal rules and cost limit.

@@ -3,6 +3,94 @@ import Testing
 @testable import Graphs
 
 struct RowReplayOperationCountTests {
+    @Test(arguments: [4, 16, 64])
+    func aSavedSelectionListsOnlyTheRequestedPrefix(size: Int) throws {
+        let input = GraphFamily.chain.make(size: size).graph
+        let graph = input.induced(by: 0 ... size)
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        #expect(saved.selectedIncidences == nil)
+        let paths = try #require(saved.predecessorSubgraph(to: size, in: graph))
+        let rows = input.rows
+        let sources = input.sources.count
+        let destinations = input.destinations.count
+        var first = paths.edges().makeIterator()
+        var second = paths.edges().makeIterator()
+        #expect(first.next() == 0)
+        #expect(first.next() == 1)
+        #expect(second.next() == 0)
+        #expect(input.rows == rows)
+        #expect(input.sources.dropFirst(sources).allSatisfy { $0 == 0 || $0 == 1 })
+        #expect(input.destinations.dropFirst(destinations).allSatisfy { $0 == 0 || $0 == 1 })
+    }
+
+    @Test(arguments: [4, 16, 64])
+    func pairedListingsReuseSavedRowsUnlessOrderChanges(size: Int) throws {
+        let input = GraphFamily.chain.make(size: size).graph
+        let links = input.undirected()
+        func check<G: VertexListGraph & BidirectionalGraph>(_ graph: G) throws
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == UndirectedGraphView<CountedGraph>.EdgeDescriptor {
+            let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+            #expect(saved.selectedIncidences == nil)
+            let paths = try #require(saved.predecessorSubgraph(to: size, in: graph))
+            #expect(!paths.isUndirected)
+            #expect(paths.reversed().reachableVertices(from: size) == Set(0 ... size))
+        }
+        try check(links.filterEdges { !$0.flipped })
+        try check(links.induced(by: 0 ... size))
+        #expect(input.rows.count == 2 * (size + 1))
+        #expect(input.incomingRows.count == 2 * (size + 1))
+    }
+
+    @Test(arguments: [4, 16, 64])
+    func uniquePredecessorsDoNotRetainOtherIncomingCandidates(size: Int) throws {
+        // Every vertex has a direct route and many longer alternatives.
+        let input = GraphFamily.dense.make(size: size).graph
+        let graph = input.undirected().filterEdges { !$0.flipped }
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let incoming = try #require(saved.incoming)
+        let retained = incoming.values.reduce(0) { $0 + $1.count }
+        #expect(retained == size - 1)
+        let paths = try #require(saved.predecessorSubgraph(to: size - 1, in: graph))
+        #expect(paths.incomingEdges(of: size - 1).map(\.base) == [size - 1])
+        #expect(input.rows.count == size)
+        #expect(input.incomingRows.count == size)
+    }
+
+    @Test(arguments: [8, 64, 512])
+    func savingFullyReachedLabelsHashesEachListedVertexOnce(size: Int) {
+        final class Counter { var hashes = 0 }
+        struct Key: Hashable {
+            let id: Int
+            let counter: Counter
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+            func hash(into hasher: inout Hasher) {
+                counter.hashes += 1
+                hasher.combine(id)
+            }
+        }
+
+        let counter = Counter()
+        let keys = (0 ..< size).map { Key(id: $0, counter: counter) }
+        let graph = InlineGraph(vertices: keys) { _ -> [Key] in [] }
+        var labels = OptimalPredecessors<InlineGraph<Key, SimpleEdge<Key>>, Int>(source: keys[0])
+        for key in keys { labels.costs[key] = key.id }
+        // Isolate finalizing the row from the work of the search. Allow one
+        // membership check per vertex and one removal for the source.
+        let saved = graph.savedPaths(from: keys[0], sharing: nil) { _ in
+            counter.hashes = 0
+            return labels
+        }
+        let hashes = counter.hashes
+        #expect(hashes <= size + 1)
+        #expect(keys.allSatisfy { saved.distance(to: $0) == .finite($0.id) })
+    }
+
+    @Test func aForeignStartCannotStandInForAnUnreachableVertex() {
+        let graph = InlineGraph(vertices: [1]) { _ -> [Int] in [] }
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        #expect(saved.distances == [0: .finite(0), 1: .infinite])
+    }
+
     @Test func snapshotSearchesCanReopenRowsWithoutAReplayBuffer() {
         typealias Snapshot = IncidenceSnapshot<Int, Int>
         #expect(!SearchRows<Snapshot>.needsReplay)

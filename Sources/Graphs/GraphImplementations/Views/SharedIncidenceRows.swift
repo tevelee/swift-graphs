@@ -25,6 +25,10 @@ struct SharedIncidenceRows<Vertex, Edge> {
     @usableFromInline let outgoing: Read
     @usableFromInline let incoming: Read
 
+    func reversed() -> Self {
+        .init(opposite: opposite, outgoing: incoming, incoming: outgoing)
+    }
+
     // A copy may replay a row under a different cancellation policy. Cache
     // completed values only, and check the caller before opening the source.
     static func memoizing(_ read: @escaping (Vertex, GraphCancellation) -> [Edge]) -> Read where Vertex: Hashable {
@@ -50,6 +54,9 @@ protocol PairedIncidenceSource: BidirectionalGraph, UndirectedIncidenceGraph whe
     // Let an existing filter combine its predicates with a vertex restriction.
     // Always building another view would recheck every visible incidence.
     var filtersOnlyEdges: Bool { get }
+    // A saved path result owns complete rows. Live caches may also need
+    // to recover an interrupted lookup before the row is complete.
+    static var canFlipSavedRows: Bool { get }
     associatedtype RestrictedRows: PairedIncidenceSource
     where RestrictedRows.VertexDescriptor == VertexDescriptor, RestrictedRows.EdgeDescriptor == EdgeDescriptor
     func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> RestrictedRows
@@ -61,6 +68,7 @@ protocol PairedIncidenceSource: BidirectionalGraph, UndirectedIncidenceGraph whe
 
 extension PairedIncidenceSource {
     var filtersOnlyEdges: Bool { false }
+    static var canFlipSavedRows: Bool { Self.self is any ReversibleIncidenceRows.Type }
 
     fileprivate func reversibleReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         var original: [EdgeDescriptor]?
@@ -99,8 +107,7 @@ extension ReversedGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
     }
 
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        let rows = base.sharedRows()
-        return .init(opposite: rows.opposite, outgoing: rows.incoming, incoming: rows.outgoing)
+        base.sharedRows().reversed()
     }
 }
 

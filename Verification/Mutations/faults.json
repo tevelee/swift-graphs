@@ -24,6 +24,30 @@
     "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/memoizedFilterLookupSharesItsInput(first:reverse:)"]
   },
   {
+    "id": "discard-predecessor-rows",
+    "family": "Shortest paths",
+    "file": "AlgorithmDefinitions/RouteViews.swift",
+    "before": "if let outgoing {",
+    "after": "if !FAULT, let outgoing {",
+    "tests": ["GraphsPublicInterfaceTests.SinglePassPredecessorTests/breadthFirstViewsKeepParallelEdgesAndListingOrder"]
+  },
+  {
+    "id": "discard-saved-order",
+    "family": "Shortest paths",
+    "file": "AlgorithmDefinitions/RouteViews.swift",
+    "before": "let original = selectedIncidences ?? outgoing",
+    "after": "let original = FAULT ? outgoing : (selectedIncidences ?? outgoing)",
+    "tests": ["GraphsPublicInterfaceTests.PairedPredecessorTests/aSecondSearchKeepsAllThreeOrdersOnSavedRoads(cached:)"]
+  },
+  {
+    "id": "discard-reversed-input",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/IndependentFilterRows.swift",
+    "before": "result.inputs?.paired = filter.inputs?.paired?.reversed()",
+    "after": "if !FAULT { result.inputs?.paired = filter.inputs?.paired?.reversed() }",
+    "tests": ["GraphsPublicInterfaceTests.PairedPredecessorTests/anotherSearchCanSaveTheReversedPaths(mode:)"]
+  },
+  {
     "id": "tentative-label",
     "family": "Shortest paths",
     "file": "AlgorithmImplementations/ShortestPath/DistanceFrontier.swift",

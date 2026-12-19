@@ -49,6 +49,13 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     /// False if a budget or cancellation interrupted collection. Both maps are then empty.
     public let isComplete: Bool
 
+    // Value storage keeps saved routes sendable without retaining the graph or its iterators.
+    var listing: [Vertex]?
+    var outgoing: [Vertex: [Edge]]?
+    var incoming: [Vertex: [Edge]]?
+    // A second search can request the original listing one row at a time.
+    var selectedIncidences: [Vertex: [Edge]]?
+
     /// Creates a saved result. For each reached non-root vertex, the first incoming
     /// edge must belong to a predecessor tree rooted at the source.
     public init(source: Vertex, distances: [Vertex: Cost<Weight>], predecessors: [Vertex: [Edge]], isComplete: Bool = true) {
