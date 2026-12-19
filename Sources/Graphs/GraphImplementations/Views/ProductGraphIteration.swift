@@ -124,6 +124,24 @@ enum ProductDirection {
             case .incoming: graph.source(of: edge)
         }
     }
+
+    /// A saved incidence can lose its endpoint. Continue with the remaining
+    /// edges, stopping immediately if the factor cancels the traversal.
+    @inlinable @inline(__always)
+    func nextNeighbor<G: IncidenceGraph, I: IteratorProtocol>(
+        from row: inout I?,
+        in graph: borrowing G,
+        cancellation: GraphCancellation
+    ) -> G.VertexDescriptor? where I.Element == G.EdgeDescriptor {
+        while !cancellation.hasRunOut, let edge = row?.next() {
+            guard !cancellation.hasRunOut else { return nil }
+            if let vertex = neighbor(of: edge, in: graph), !cancellation.hasRunOut {
+                return vertex
+            }
+        }
+        row = nil
+        return nil
+    }
 }
 
 /// Visits simultaneous moves in left-major order. A removed edge has no
@@ -149,9 +167,7 @@ struct TensorProductCursor<Left: Sequence, Right: Sequence, A: Hashable> {
     ) -> Pair<A, H.VertexDescriptor>? where H.EdgeDescriptor == Right.Element, H.VertexDescriptor: Hashable {
         while !cancellation.hasRunOut, right?.knownEmpty == false {
             if current == nil {
-                guard let edge = left?.next(), !cancellation.hasRunOut else { return nil }
-                guard let vertex = direction.neighbor(of: edge, in: leftGraph) else { continue }
-                guard !cancellation.hasRunOut else { return nil }
+                guard let vertex = direction.nextNeighbor(from: &left, in: leftGraph, cancellation: cancellation) else { return nil }
                 current = vertex
                 right?.restart()
             }
@@ -234,11 +250,9 @@ struct StrongProductCursor<Left: Sequence, Right: Sequence, A: Hashable, B: Hash
         guard !cancellation.hasRunOut else { return nil }
         if phase == .replay { return neighbors.next() }
         if phase == .left {
-            while !cancellation.hasRunOut, let edge = left?.next() {
-                if !cancellation.hasRunOut, let neighbor = direction.neighbor(of: edge, in: leftGraph), !cancellation.hasRunOut {
-                    if bufferNeighbors { neighbors.appendLeft(neighbor) }
-                    return Pair(neighbor, vertex.second)
-                }
+            if let neighbor = direction.nextNeighbor(from: &left, in: leftGraph, cancellation: cancellation) {
+                if bufferNeighbors { neighbors.appendLeft(neighbor) }
+                return Pair(neighbor, vertex.second)
             }
             if right == nil {
                 guard !cancellation.hasRunOut else { return nil }
@@ -249,11 +263,9 @@ struct StrongProductCursor<Left: Sequence, Right: Sequence, A: Hashable, B: Hash
             phase = .right
         }
         if phase == .right {
-            while !cancellation.hasRunOut, let edge = right?.next() {
-                if !cancellation.hasRunOut, let neighbor = direction.neighbor(of: edge, in: rightGraph), !cancellation.hasRunOut {
-                    if bufferNeighbors && neighbors.first != nil { neighbors.right.append(neighbor) }
-                    return Pair(vertex.first, neighbor)
-                }
+            if let neighbor = direction.nextNeighbor(from: &right, in: rightGraph, cancellation: cancellation) {
+                if bufferNeighbors && neighbors.first != nil { neighbors.right.append(neighbor) }
+                return Pair(vertex.first, neighbor)
             }
             guard !cancellation.hasRunOut else { return nil }
             if bufferNeighbors {

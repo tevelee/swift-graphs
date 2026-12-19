@@ -19,8 +19,8 @@
 /// the same row. Reversing the view changes which direction reads that
 /// row. Independent incoming and outgoing sequences stay separate.
 ///
-/// Once traversal finishes that filtered row, lookup records endpoints
-/// as it visits them. Later queries still scan in row order, but skip
+/// Once a filtered or sorted row is cached, lookup records endpoints as
+/// it visits them. Later queries still scan in row order, but skip
 /// endpoint reads already completed. This uses up to O(d) extra space
 /// for a queried row of degree d, released with the row.
 ///
@@ -79,10 +79,21 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             return reverse(type, edges)
         }
 
+        // A lookup can come directly from this graph or through a new
+        // snapshot. Both advance the same endpoint prefix and recency order.
+        @inlinable
+        func lookupEndpoints(at vertex: Base.VertexDescriptor, incoming isIncoming: Bool) -> RowEndpoints<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+            guard let hit = isIncoming ? incoming[vertex] : outgoing[vertex] else { return nil }
+            if capacity != nil { touch(vertex) }
+            return hit.endpoints { row in
+                if isIncoming { incoming[vertex] = row } else { outgoing[vertex] = row }
+            }
+        }
+
         // A lookup or a cancelled query may have read only a prefix.
         // Retain the reader, never an incomplete result.
         // A callback may have invalidated or filled the entry in the meantime.
-        @usableFromInline
+        @inlinable
         func retainInput(_ reader: IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>?, at vertex: Base.VertexDescriptor, revision: UInt) {
             guard let reader, revision == self.revision, capacity != 0 else { return }
             if pending[vertex] != nil {
@@ -122,8 +133,20 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         return cache.pending[vertex] ?? projection(at: vertex)
     }
 
-    @usableFromInline
+    // Keep the concrete filter visible to the optimizer across both a cold
+    // lookup and a cold traversal. Paired views still share both directions.
+    @inlinable
     func projection(at vertex: Base.VertexDescriptor) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+        func open<G: ArrayRowFilter>(_ graph: G) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+            guard let key = vertex as? G.VertexDescriptor, let reader = graph.arrayReader(at: key) else { return nil }
+            return reader as? IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>
+        }
+        if cache.capture == .outgoing, let view = base as? any ArrayRowFilter, let reader = open(view) { return reader }
+        return projectedReader(at: vertex)
+    }
+
+    @usableFromInline
+    func projectedReader(at vertex: Base.VertexDescriptor) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
         func open<G: PairedIncidenceSource>(_ graph: G) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
             guard let key = vertex as? G.VertexDescriptor else { return nil }
             return graph.reader(at: key) as? IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>
@@ -318,20 +341,13 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
     @inlinable
     func rowEdge(from source: VertexDescriptor, to destination: VertexDescriptor, using lookup: MemoizedEdgeLookup) -> EdgeDescriptor? {
         let cancellation = lookup.cancellation
-        if lookup.isLazy {
-            guard !cancellation.hasRunOut else { return nil }
-            let vertex = lookup.usesIncomingRow ? destination : source
-            let target = lookup.usesIncomingRow ? source : destination
-            if let hit = lookup.usesIncomingRow ? cache.incoming[vertex] : cache.outgoing[vertex] {
-                if cache.capacity != nil { cache.touch(vertex) }
-                let endpoints = hit.endpoints { row in
-                    if lookup.usesIncomingRow { cache.incoming[vertex] = row } else { cache.outgoing[vertex] = row }
-                }
-                if lookup.usesIncomingRow {
-                    return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.source)
-                }
-                return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.destination)
-            }
+        guard !cancellation.hasRunOut else { return nil }
+        let vertex = lookup.usesIncomingRow ? destination : source
+        let target = lookup.usesIncomingRow ? source : destination
+        let endpoints: RowEndpoints<VertexDescriptor, EdgeDescriptor>
+        if let hit = cache.lookupEndpoints(at: vertex, incoming: lookup.usesIncomingRow) {
+            endpoints = hit
+        } else if lookup.isLazy {
             if let find = cache.pending[vertex]?.lookup {
                 if cache.capacity != nil { cache.touch(vertex) }
                 let match = find(target, cancellation)
@@ -344,37 +360,33 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
             let edge = find(target, cancellation)
             cache.retainInput(reader, at: vertex, revision: revision)
             return cancellation.hasRunOut ? nil : edge
+        } else {
+            // Sorting materializes the entire row, but only the prefix up
+            // to the first match needs endpoint reads.
+            let revision = cache.revision
+            guard let edges = orderedRow(at: vertex, incoming: lookup.usesIncomingRow), !cancellation.hasRunOut else { return nil }
+            endpoints = RowEndpoints(edges)
+            // A callback may have invalidated the cache during the sort.
+            if revision == cache.revision {
+                if lookup.usesIncomingRow { cache.incoming[vertex] = .queried(endpoints) } else { cache.outgoing[vertex] = .queried(endpoints) }
+            }
         }
         if lookup.usesIncomingRow {
-            // A reversed view swaps the query endpoints, not the tie rule.
-            // Look up the original source's ordered row through this cache.
-            func row<G: BidirectionalGraph>(_ graph: G) -> [EdgeDescriptor]? {
-                guard let vertex = destination as? G.VertexDescriptor else { return nil }
-                return graph.incomingEdges(of: vertex) as? [EdgeDescriptor]
-            }
-            guard let graph = self as? any BidirectionalGraph, let edges = row(graph) else { return nil }
-            return firstMatch(in: edges, at: source, cancellation: cancellation, endpoint: base.source)
+            return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.source)
         }
-        return firstMatch(in: outgoingEdges(of: source), at: destination, cancellation: cancellation, endpoint: base.destination)
+        return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.destination)
     }
 
-}
-
-extension MemoizedGraph {
     @inlinable
-    func firstMatch(
-        in edges: [EdgeDescriptor],
-        at target: VertexDescriptor,
-        cancellation: GraphCancellation,
-        endpoint: (EdgeDescriptor) -> VertexDescriptor?
-    ) -> EdgeDescriptor? {
-        for edge in edges {
-            guard !cancellation.hasRunOut else { return nil }
-            if let vertex = endpoint(edge), !cancellation.hasRunOut, vertex == target {
-                return cancellation.hasRunOut ? nil : edge
-            }
+    func orderedRow(at vertex: VertexDescriptor, incoming: Bool) -> [EdgeDescriptor]? {
+        guard incoming else { return outgoingEdges(of: vertex) }
+        // Reversal swaps the query endpoints while preserving the original tie order.
+        func row<G: BidirectionalGraph>(_ graph: G) -> [EdgeDescriptor]? {
+            guard let key = vertex as? G.VertexDescriptor else { return nil }
+            return graph.incomingEdges(of: key) as? [EdgeDescriptor]
         }
-        return nil
+        guard let graph = self as? any BidirectionalGraph else { return nil }
+        return row(graph)
     }
 }
 
@@ -444,4 +456,43 @@ extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
 
     /// Returns the cached right position, loading both on a miss.
     public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { binaryEdges(of: vertex).right }
+}
+
+// An array already holds the whole row. Retain it once, even when the
+// producer is single-pass, and evaluate predicates only up to the match.
+@usableFromInline
+protocol ArrayRowFilter: IncidenceGraph where VertexDescriptor: Hashable {
+    func arrayReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>?
+}
+
+extension FilteredGraphView: ArrayRowFilter where VertexDescriptor: Hashable, Base.OutgoingEdges == [Base.EdgeDescriptor] {
+    @usableFromInline
+    func orderedInput(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        sortsOutgoingRows(Base.self) ? directedRowReader(base, at: vertex) : nil
+    }
+
+    @inlinable
+    func arrayReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        guard inputs == nil, !cancellation.enabled else { return nil }
+        var view = self
+        view.inputs = Inputs()
+        if let read = orderedInput(at: vertex) {
+            // Preserve the reader across a cancelled sort and retry.
+            view.inputs?.prefix = { _, _, policy in
+                let row = read(false, policy)
+                return { index in index < row.count ? row[index] : nil }
+            }
+        } else {
+            var saved: [EdgeDescriptor]?
+            view.inputs?.prefix = { vertex, _, _ in
+                let row = saved ?? base.outgoingEdges(of: vertex)
+                saved = row
+                return { index in index < row.count ? row[index] : nil }
+            }
+        }
+        return .init(lookup: view.matchingEdge(at: vertex)) { _, cancellation in
+            if cancellation.enabled { return Array(view.checkedView().outgoingEdges(of: vertex)) }
+            return Array(view.outgoingEdges(of: vertex))
+        }
+    }
 }

@@ -138,6 +138,14 @@ Use `graph.bipartition(using: .bfs())` or `graph.bipartition(using: .dfs())` to 
 
 For matching, pass the strategy through to `graph.bipartiteView(using: .dfs())`. When the data already assigns each vertex a role, use `graph.bipartiteView { isWorker($0) ? .left : .right }`. The view validates the proposed sides and lets you use the original descriptors with the matching result.
 
+A custom strategy can report sides saved from a previous run. For example,
+a new edge between two vertices on the left invalidates the old assignment.
+`bipartiteView(using:)` checks that every listed vertex, including each isolate,
+appears exactly once and that every edge crosses between sides. It preserves
+the proposed order within each side. Built-in BFS and DFS check edges as they
+color. A custom strategy needs to leave the graph readable for validation.
+Use `snapshot()` first for single-pass inputs with hashable edge descriptors.
+
 ### Search Algorithms
 
 ``SearchAlgorithm`` produces a lazy sequence. For example, `.bfs()` selects ``BFSSearch``, which returns a ``BreadthFirstSearch`` sequence. Inspect each visit and stop when you have enough information.

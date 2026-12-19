@@ -90,3 +90,35 @@ struct ArrayRowTests {
         }
     }
 #endif
+
+extension ArrayRowTests {
+    @Test(arguments: [false, true], [false, true])
+    func nestedLookupRefreshesTheInnerRow(reverse: Bool, missing: Bool) {
+        let input = Input()
+        let inner = input.filtered().memoized(capacity: 2)
+        #expect(inner.outgoingEdges(of: 1) == [0, 1])
+        #expect(inner.outgoingEdges(of: 2) == [2])
+
+        let target = missing ? 1 : 0
+        let match = reverse ? inner.reversed().memoized().edge(from: target, to: 1) : inner.memoized().edge(from: 1, to: target)
+        #expect(match == (missing ? nil : 0))
+
+        // The lookup read vertex 1 most recently. Adding 0 must evict 2.
+        #expect(inner.outgoingEdges(of: 0).isEmpty)
+        #expect(inner.outgoingEdges(of: 1) == [0, 1])
+        #expect(!input.reopened)
+    }
+
+    @Test func nestedLookupKeepsBothOrientationsOfTheInnerVertex() {
+        let input = Input()
+        let inner = input.undirected().filterEdges { !$0.flipped }.memoized(capacity: 2)
+        #expect(inner.outgoingEdges(of: 2).map(\.base) == [2])
+        #expect(inner.incomingEdges(of: 2).map(\.base) == [1])
+        _ = inner.outDegree(of: 0)
+        #expect(inner.memoized().edge(from: 2, to: 0)?.base == 2)
+        _ = inner.outDegree(of: 1)
+        #expect(inner.incomingEdges(of: 2).map(\.base) == [1])
+        #expect(inner.outgoingEdges(of: 2).map(\.base) == [2])
+        #expect(!input.reopened)
+    }
+}

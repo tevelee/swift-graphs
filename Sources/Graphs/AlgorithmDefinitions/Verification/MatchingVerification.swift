@@ -4,6 +4,7 @@
         ///
         /// The returned minimum cover explains shortages on either side. Left vertices outside the
         /// cover compete for exactly the right vertices in it, and conversely. Edge direction is ignored.
+        /// Each vertex must occur once in the vertex list and once across the two partitions.
         /// This checks cardinality only, even when the matching came from a weighted assignment.
         /// - Complexity: O(V + E) expected time and space.
         @discardableResult
@@ -12,21 +13,18 @@
             let cancellation = GraphCancellation(G.self)
 
             // An interrupted listing or missing endpoint is not evidence against the certificate.
-            try cancellation.check()
-            let left = Set(graph.leftPartition())
-            try cancellation.check()
-            let right = Set(graph.rightPartition())
-            try cancellation.check()
-            let vertices = Set(graph.vertices())
-            try cancellation.check()
+            let left = try Self.distinctVertices(graph.leftPartition(), cancellation: cancellation)
+            let right = try Self.distinctVertices(graph.rightPartition(), cancellation: cancellation)
+            let vertices = try Self.distinctVertices(graph.vertices(), cancellation: cancellation)
             guard left == matchedLeftVertices.union(unmatchedLeftVertices),
                 right == matchedRightVertices.union(unmatchedRightVertices),
-                left.isDisjoint(with: right), left.union(right) == vertices
+                left.count + right.count == vertices.count, left.union(right) == vertices
             else { throw VerificationError.invalidMatching }
 
             var missing = Set(matchingEdges)
             guard missing.count == matchingSize else { throw VerificationError.invalidMatching }
-            var neighbors: [Vertex: [Vertex]] = [:]
+            // Each selected pair needs a row for a distinct left vertex.
+            var neighbors = [Vertex: [Vertex]](minimumCapacity: matchingSize)
             for vertex in vertices {
                 try cancellation.check()
                 let onLeft = left.contains(vertex)
@@ -60,6 +58,7 @@
             }
             try cancellation.check()
             let cover = left.subtracting(reachedLeft).union(reachedRight)
+            try cancellation.check()
             guard cover.count == matchingSize else { throw VerificationError.augmentingPath }
             return cover
         }

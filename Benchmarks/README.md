@@ -176,6 +176,10 @@ budget settles every reachable vertex. With one destination the heap then holds
 - On a 2,000-edge path, increase the cost of the first or last edge, query,
   restore the cost and query again. D* Lite and LPA* start with a primed
   planner. Dijkstra computes both distances from scratch.
+- The parallel-edge cases time planner creation and the first distance query
+  over 128 alternatives, with the cheapest edge inserted last.
+- The clique cases use an isolated endpoint to make both planners settle
+  all 32 vertices of a complete directed graph with unit costs.
 - Pareto paths use 32 or 128 branches with opposing costs. Compare requesting
   the first route with collecting all nondominated routes at each width.
 
