@@ -9,6 +9,7 @@ final class FilteredGraphInputs<Vertex, Edge> {
     @usableFromInline var row: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
     @usableFromInline var paired: SharedIncidenceRows<Vertex, Edge>?
     @usableFromInline var prefix: ((Vertex, Bool, GraphCancellation) -> (Int) -> Edge?)?
+    var listing: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
     @usableFromInline init() {}
 }
 
@@ -396,12 +397,23 @@ private protocol IndexedOppositeIncidences: UndirectedIncidenceGraph {
     func retainRows()
 }
 
+extension FilteredGraphView: SelectedEndpoints {
+    func prepareSelectedPairs() -> Bool {
+        if !filtersEdges && base.prepareIncidencePairs() { return true }
+        // Keep only the rows visited by the narrower selection. A subsequent
+        // traversal must still see them even if the input was single-pass.
+        (self as? any IndexedOppositeIncidences)?.retainRows()
+        return false
+    }
+}
+
 extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedIncidenceGraph, VertexDescriptor: Hashable {
     fileprivate func retainRows() {
         guard inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil else { return }
         func capture<G: PairedIncidenceSource>(_ graph: G) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>? {
             graph.sharedRows() as? SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
         }
+        if usesSelectedRows && retainSelectedRows() { return }
         if let shared = base as? any PairedIncidenceSource, let rows = capture(shared) {
             if let opposite = rows.opposite, base is any PairedEdgeList, !(Base.OutgoingEdges.self is any Collection.Type) {
                 retainPrefixes(opposite: opposite)
@@ -437,20 +449,17 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
 
     /// Whether the filter keeps or hides the two incidences of each edge together.
-    /// A vertex-only restriction preserves symmetry without enumerating the graph.
+    /// A vertex-only restriction preserves known symmetry without enumerating the graph.
+    /// When a selection may have split a pair, check only the rows that remain visible.
     /// An arbitrary edge predicate requires a vertex list or edge list to verify symmetry.
     public var exposesBothIncidences: Bool {
         guard !cancellation.hasRunOut else { return false }
-        if !filtersEdges && base.exposesBothIncidences { return true }
+        if !filtersEdges && (usesSelectedRows ? base.prepareIncidencePairs() : base.exposesBothIncidences) { return !cancellation.hasRunOut }
         let symmetric: Bool
         if let counts = pairCounts() {
             symmetric = counts.symmetric
         } else {
-            var pairs = IncidencePairs<EdgeDescriptor, EdgeIdentity>()
-            let listed = visitIncidences { edge in
-                pairs.insert(edge, identity: edgeIdentity(of: edge))
-            }
-            symmetric = listed && pairs.complete
+            symmetric = hasCompletePairs(in: visitIncidences)
         }
         guard !cancellation.hasRunOut else { return false }
         // A split makes the next undirected view read both directions. Even when
@@ -495,9 +504,10 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
         }
         if let list = base as? any VertexListGraph, let vertices = vertices(list) {
             (self as? any IndexedOppositeIncidences)?.retainRows()
+            let view = inListingOrder
             for vertex in vertices {
                 guard !base.hasRunOut else { return false }
-                for edge in outgoingEdges(of: vertex) { visit(edge) }
+                for edge in view.outgoingEdges(of: vertex) { visit(edge) }
             }
             return true
         }
@@ -550,6 +560,11 @@ private protocol FilteredIncidences {
 
 extension FilteredGraphView: FilteredIncidences where Base: UndirectedIncidenceGraph {
     fileprivate func projectedEdges() -> [EdgeDescriptor]? {
+        guard !cancellation.hasRunOut else { return [] }
+        if usesSelectedRows {
+            if !filtersEdges && base.prepareIncidencePairs() { return nil }
+            return projectEdges(in: visitIncidences)
+        }
         let symmetric = exposesBothIncidences
         guard !cancellation.hasRunOut else { return [] }
         if symmetric == base.exposesBothIncidences { return nil }

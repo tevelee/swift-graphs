@@ -185,6 +185,7 @@ extension MemoizedGraph {
         func projectionForSnapshot(_ vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
             if let reader = pending[vertex] { return reader }
             if cache.revision == revision, let reader = cache.pending[vertex] { return reader }
+            if let reader = cache.readSelection?(base, vertex) { return reader }
             return makeReader(vertex)
         }
 
@@ -225,7 +226,8 @@ extension MemoizedGraph {
                     return []
                 }
                 if isIncoming { incoming[vertex] = row } else { outgoing[vertex] = row }
-                pending[vertex] = cache.capture == .paired && (incoming[vertex] == nil || outgoing[vertex] == nil) ? reader : nil
+                let missingDirection = cache.capture == .paired && (incoming[vertex] == nil || outgoing[vertex] == nil)
+                pending[vertex] = cache.keepsListing || missingDirection ? reader : nil
             }
             guard !cancellation.hasRunOut else { return [] }
             if cache.revision == revision && cache.capacity != 0 {
@@ -238,7 +240,7 @@ extension MemoizedGraph {
                     cache.pending[vertex] = pending[vertex]
                 } else {
                     if isIncoming { cache.incoming[vertex] = row } else { cache.outgoing[vertex] = row }
-                    if rows == nil { cache.pending[vertex] = nil }
+                    if rows == nil { cache.pending[vertex] = pending[vertex] }
                 }
             }
             return row.edges
@@ -356,12 +358,15 @@ struct IncidenceReader<Vertex: Hashable, Edge> {
     // both directions. The caller supplies the other endpoint.
     @usableFromInline let lookup: IncidenceLookup<Vertex, Edge>?
     @usableFromInline let read: (Bool, GraphCancellation) -> [Edge]
+    let listing: ((GraphCancellation) -> LazyMapSequence<[Edge], Edge>)?
 
     init(
         lookup: IncidenceLookup<Vertex, Edge>? = nil,
+        listing: ((GraphCancellation) -> LazyMapSequence<[Edge], Edge>)? = nil,
         read: @escaping (Bool, GraphCancellation) -> [Edge]
     ) {
         self.lookup = lookup
+        self.listing = listing
         self.read = read
     }
 

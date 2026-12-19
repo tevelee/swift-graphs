@@ -26,6 +26,7 @@ let benchmarks: @Sendable () -> Void = {
     registerRoutingBenchmarks()
     registerDijkstraMemoizationBenchmarks()
     registerBoundedMemoizationBenchmarks()
+    registerMemoizedRowBenchmarks()
     registerAllPairsBenchmarks()
     registerMinimumCostFlowBenchmarks()
     registerMatchingBenchmarks()

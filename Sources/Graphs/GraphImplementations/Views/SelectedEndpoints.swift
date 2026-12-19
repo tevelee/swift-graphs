@@ -1,6 +1,9 @@
 // A selection must validate both endpoints before returning either one.
 // Asking a previous selection for them separately doubles the work at each layer.
 protocol SelectedEndpoints: IncidenceGraph {
+    // Prepare for a narrower symmetry check. Return true when every pair is
+    // known to survive and no check is needed.
+    func prepareSelectedPairs() -> Bool
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)?
 }
 
@@ -53,10 +56,24 @@ struct EndpointSelection<Base: IncidenceGraph>: Sendable {
     }
 }
 
-extension FilteredGraphView: SelectedEndpoints {}
-extension InducedSubgraph: SelectedEndpoints {}
+extension IncidenceGraph {
+    // Asking a filter for its exact symmetry can consume a vertex list or rows
+    // outside a narrower selection. Only consult the original graph directly.
+    func prepareIncidencePairs() -> Bool {
+        (self as? any SelectedEndpoints)?.prepareSelectedPairs() ?? isUndirected
+    }
+}
+
+extension InducedSubgraph: SelectedEndpoints {
+    func prepareSelectedPairs() -> Bool { base.prepareIncidencePairs() }
+}
+extension SelectedEdges {
+    func prepareSelectedPairs() -> Bool { base.prepareIncidencePairs() }
+}
 
 extension ReversedGraphView: SelectedEndpoints where Base: BidirectionalGraph & SelectedEndpoints {
+    func prepareSelectedPairs() -> Bool { base.prepareSelectedPairs() }
+
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
         guard let pair = base.visibleEndpoints(of: edge) else { return nil }
         return (pair.destination, pair.source)
@@ -64,6 +81,8 @@ extension ReversedGraphView: SelectedEndpoints where Base: BidirectionalGraph & 
 }
 
 extension UndirectedGraphView: SelectedEndpoints where Base: SelectedEndpoints {
+    func prepareSelectedPairs() -> Bool { true }
+
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
         guard let pair = base.visibleEndpoints(of: edge.base) else { return nil }
         return edge.flipped ? (pair.destination, pair.source) : pair
@@ -77,6 +96,8 @@ private protocol ForwardingEndpoints: SelectedEndpoints {
 }
 
 extension ForwardingEndpoints {
+    func prepareSelectedPairs() -> Bool { base.prepareSelectedPairs() }
+
     func visibleEndpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
         base.visibleEndpoints(of: edge)
     }

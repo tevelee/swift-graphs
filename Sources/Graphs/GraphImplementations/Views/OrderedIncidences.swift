@@ -129,32 +129,84 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
     static var usesIncomingRow: Bool { false }
 
     func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
-        var input: IncidenceReader<VertexDescriptor, EdgeDescriptor>?
+        sortedReader(at: vertex, using: nil, keepsListing: false)
+    }
+
+    private func sortedReader(
+        at vertex: VertexDescriptor,
+        using source: IncidenceReader<VertexDescriptor, EdgeDescriptor>?,
+        keepsListing: Bool
+    ) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        var input = source
         var original: [EdgeDescriptor]?
         var ordered: [EdgeDescriptor]?
-        return .init { _, cancellation in
-            guard !cancellation.hasRunOut else { return [] }
-            if let ordered { return ordered }
-            var edges: [EdgeDescriptor]
-            if let original {
-                edges = original
-            } else {
-                // A filter can stop before it has consumed the whole input.
-                // Keep its cursor until it returns a complete row.
-                if cancellation.enabled, let order = Base.self as? any RowLookup.Type, !order.usesIncomingRow {
-                    input = input ?? directedRowReader(base, at: vertex)
-                }
-                edges = input?(false, cancellation) ?? cancellation.collected(base.outgoingEdges(of: vertex))
-                guard !cancellation.hasRunOut else { return [] }
-                input = nil
-                // Only an interruptible sort needs the original row for retry.
-                if cancellation.enabled { original = edges }
+        func row(_ policy: GraphCancellation) -> [EdgeDescriptor] {
+            guard !policy.hasRunOut else { return [] }
+            if let original { return original }
+            // A filter can stop partway through its input. Keep the cursor
+            // until it returns a complete row, even across a cancelled sort.
+            if input == nil, policy.enabled, let order = Base.self as? any RowLookup.Type, !order.usesIncomingRow {
+                input = directedRowReader(base, at: vertex)
             }
-            sort(&edges, cancellation)
-            guard !cancellation.hasRunOut else { return [] }
-            ordered = edges
-            original = nil
-            return edges
+            let values = input?(false, policy) ?? policy.collected(base.outgoingEdges(of: vertex))
+            guard !policy.hasRunOut else { return [] }
+            if keepsListing || policy.enabled { original = values }
+            if !keepsListing { input = nil }
+            return values
         }
+
+        let listing: ((GraphCancellation) -> LazyMapSequence<[EdgeDescriptor], EdgeDescriptor>)?
+        if keepsListing {
+            listing = source?.listing ?? { row($0).lazy.map(unchangedIncidence) }
+        } else {
+            listing = nil
+        }
+        return .init(listing: listing) { incoming, policy in
+            guard !policy.hasRunOut else { return [] }
+            if incoming, keepsListing { return input?(true, policy) ?? [] }
+            if let ordered { return ordered }
+            var values = row(policy)
+            sort(&values, policy)
+            guard !policy.hasRunOut else { return [] }
+            ordered = values
+            if !keepsListing { original = nil }
+            return values
+        }
+    }
+}
+
+extension OrderedIncidences: SelectedRowListing where Base: SelectedRowListing {
+    // Row traversal follows every stable sort. Edge enumeration keeps the
+    // original selection order and never has to invoke the comparator.
+    func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? {
+        typealias Rows = SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
+        func shared<G: PairedIncidenceSource>(_ source: G) -> Rows? {
+            source.sharedRows() as? Rows
+        }
+        let previous = base.orderedSelection()
+        let paired = previous == nil ? (base as? any PairedIncidenceSource).flatMap { shared($0) } : nil
+        let read =
+            previous?.outgoing ?? paired?.outgoing
+            ?? Rows.memoizing { vertex, policy in
+                policy.collected(base.outgoingEdges(of: vertex))
+            }
+        let sorted = Rows.memoizing { vertex, policy in
+            var values = policy.collected(read(vertex, policy))
+            sort(&values, policy)
+            return values
+        }
+        return .init(listing: previous?.listing ?? read, outgoing: sorted, incoming: previous?.incoming ?? paired?.incoming)
+    }
+
+    // A cache entry owns a single vertex. Avoid building a dictionary of
+    // selected rows, or capturing all the entries of an inner cache.
+    func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        typealias Reader = IncidenceReader<VertexDescriptor, EdgeDescriptor>
+        func paired<G: PairedIncidenceSource>(_ source: G) -> Reader? {
+            guard let key = vertex as? G.VertexDescriptor else { return nil }
+            return source.reader(at: key) as? Reader
+        }
+        let input = base.selectedReader(at: vertex) ?? (base as? any PairedIncidenceSource).flatMap { paired($0) }
+        return sortedReader(at: vertex, using: input, keepsListing: true)
     }
 }
