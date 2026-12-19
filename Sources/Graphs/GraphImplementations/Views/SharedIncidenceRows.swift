@@ -170,7 +170,13 @@ extension MemoizedGraph {
         let lookup = IncidenceLookup<VertexDescriptor, EdgeDescriptor> { _, target, cancellation, _ in
             .answer(snapshot.lookup(target, cancellation))
         }
-        return .init(lookup: lookup) { incoming, cancellation in snapshot.read(vertex, fixedIncoming ?? incoming, cancellation) }
+        var reader = IncidenceReader<VertexDescriptor, EdgeDescriptor>(lookup: lookup) { incoming, cancellation in
+            snapshot.read(vertex, fixedIncoming ?? incoming, cancellation)
+        }
+        if fixedIncoming != true, !cache.keepsListing {
+            reader.startListing = { snapshot.startListing($0) }
+        }
+        return reader
     }
 
     // A pending reader can outlive the cancellation scope that warmed it.
@@ -181,7 +187,8 @@ extension MemoizedGraph {
         makeReader: @escaping (VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>
     ) -> (
         read: (VertexDescriptor, Bool, GraphCancellation) -> [EdgeDescriptor],
-        lookup: (VertexDescriptor, GraphCancellation) -> EdgeDescriptor?
+        lookup: (VertexDescriptor, GraphCancellation) -> EdgeDescriptor?,
+        startListing: (GraphCancellation) -> ((Int) -> EdgeDescriptor?)?
     ) {
         // Whole-graph snapshots retain all previously read rows. A single
         // vertex acquires its rows on first use, when we know whether the
@@ -213,6 +220,21 @@ extension MemoizedGraph {
             if cache.revision == revision, let reader = cache.pending[vertex] { return reader }
             if let reader = cache.readSelection?(base, vertex) { return reader }
             return makeReader(vertex)
+        }
+
+        // Listing must share the same prefix as lookup and traversal. Keep
+        // the cursor in the snapshot even if the inner cache evicts this row.
+        func startListing(_ cancellation: GraphCancellation) -> ((Int) -> EdgeDescriptor?)? {
+            guard let vertex, !cancellation.hasRunOut else { return nil }
+            if let hit = retained(vertex, incoming: false) {
+                if cache.revision == revision, cache.outgoing[vertex] != nil { cache.touch(vertex) }
+                return streamIncidences(hit.edges)
+            }
+            let reader = projectionForSnapshot(vertex)
+            guard let next = reader.startListing?(cancellation) else { return nil }
+            pending[vertex] = reader
+            cache.retainInput(reader, at: vertex, revision: revision)
+            return next
         }
 
         // An outer cache may keep this vertex after the inner cache evicts
@@ -271,7 +293,7 @@ extension MemoizedGraph {
             }
             return row.edges
         }
-        return (read, lookup)
+        return (read, lookup, startListing)
     }
 }
 

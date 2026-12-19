@@ -179,6 +179,14 @@
     "tests": ["GraphsPublicInterfaceTests.SinglePassTreeTests/reversalSwapsTraversalButPreservesTheListing(listFirst:)"]
   },
   {
+    "id": "eager-nested-selection",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/SharedIncidenceRows.swift",
+    "before": "reader.startListing = { snapshot.startListing($0) }",
+    "after": "reader.startListing = { FAULT ? nil : snapshot.startListing($0) }",
+    "tests": ["GraphsPublicInterfaceTests.SelectedRowReplayTests/nestedListingKeepsItsCursorAfterInnerEviction(evict:)"]
+  },
+  {
     "id": "interrupted-vertex",
     "family": "Graph views",
     "file": "GraphImplementations/Views/FilteredGraphView.swift",
