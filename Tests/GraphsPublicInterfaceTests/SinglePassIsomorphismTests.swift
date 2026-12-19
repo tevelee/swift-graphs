@@ -10,6 +10,7 @@
             let rows: [[Int]]
             let arcs: [(Int, Int)]
             let repeatListing: Bool
+            var listing: [Int]?
             var listings = 0
             var reads: [Int] = []
 
@@ -22,7 +23,7 @@
 
             func vertices() -> [Int] {
                 listings += 1
-                return repeatListing || listings == 1 ? Array(rows.indices) : []
+                return repeatListing || listings == 1 ? listing ?? Array(rows.indices) : []
             }
             func edges() -> Range<Int> { arcs.indices }
             func outgoingEdges(of vertex: Int) -> [Int] {
@@ -31,6 +32,22 @@
             }
             func source(of edge: Int) -> Int? { arcs[edge].0 }
             func destination(of edge: Int) -> Int? { arcs[edge].1 }
+        }
+
+        @Test(arguments: [false, true])
+        func repeatedVerticesCannotFormABijection(repeatSource: Bool) {
+            func check(_ strategy: some IsomorphismAlgorithm<Input>) {
+                let left = Input([[], [], []])
+                let right = Input([[], [], []])
+                let repeated = repeatSource ? left : right
+                repeated.listing = [0, 1, 1]
+                #expect(left.findIsomorphism(to: right, using: strategy) == nil)
+                #expect(left.listings == 1 && right.listings == 1)
+                #expect(left.reads.isEmpty && right.reads.isEmpty)
+            }
+            check(.vf2())
+            check(.weisfeilerLehman())
+            check(.enhancedWeisfeilerLehman())
         }
 
         @Test(arguments: [false, true])

@@ -39,14 +39,21 @@
         // Refinement reports edges in incidence order, including interleaved parallel edges.
         var observedRows: [[G.EdgeDescriptor]] = []
 
-        init(_ graph: G, vertices: [Vertex], keepingEdges: Bool, observingRows: Bool) {
+        static func positions(of vertices: [Vertex], cancellation: GraphCancellation) -> [Vertex: Int]? {
+            var positions: [Vertex: Int] = Dictionary(minimumCapacity: vertices.count)
+            for (offset, vertex) in vertices.enumerated() {
+                guard !cancellation.hasRunOut, positions.updateValue(offset, forKey: vertex) == nil else { return nil }
+            }
+            return cancellation.hasRunOut ? nil : positions
+        }
+
+        init(_ graph: G, vertices: [Vertex], positions: [Vertex: Int], keepingEdges: Bool, observingRows: Bool) {
             if observingRows { observedRows = Array(repeating: [], count: vertices.count) }
             if keepingEdges { bundles = Array(repeating: [:], count: vertices.count) }
             self.vertices = vertices
             incoming = Array(repeating: [:], count: vertices.count)
             outgoing = incoming
             degrees = Array(repeating: Degree(), count: vertices.count)
-            let positions = VertexOrdering(orderedVertices: vertices).vertexPositions
             for (source, vertex) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { return }
                 cancellation.forEach(graph.outgoingEdges(of: vertex)) { edge in
@@ -149,11 +156,15 @@
             refinementObservation: AlgorithmObservation<WeisfeilerLehmanIsomorphism<G>.Event>?
         ) -> [Vertex: Vertex]? {
             let (leftVertices, rightVertices) = vertices
+            // Validate both sides of the bijection before consuming either graph's rows.
+            let cancellation = GraphCancellation(G.self)
+            guard let sources = IndexedIncidence<G>.positions(of: leftVertices, cancellation: cancellation),
+                let targets = IndexedIncidence<G>.positions(of: rightVertices, cancellation: cancellation)
+            else { return nil }
             let observingRows = refinementObservation != nil && iterations > 0
-            let left = IndexedIncidence(first, vertices: leftVertices, keepingEdges: rules.edge != nil, observingRows: observingRows)
-            let cancellation = left.cancellation
+            let left = IndexedIncidence(first, vertices: leftVertices, positions: sources, keepingEdges: rules.edge != nil, observingRows: observingRows)
             guard !cancellation.hasRunOut else { return nil }
-            let right = IndexedIncidence(second, vertices: rightVertices, keepingEdges: rules.edge != nil, observingRows: observingRows)
+            let right = IndexedIncidence(second, vertices: rightVertices, positions: targets, keepingEdges: rules.edge != nil, observingRows: observingRows)
             guard !cancellation.hasRunOut else { return nil }
             if rules.vertex == nil, rules.edge == nil, observation == nil, refinementObservation == nil, left.outgoing == right.outgoing {
                 return Dictionary(uniqueKeysWithValues: zip(leftVertices, rightVertices))
