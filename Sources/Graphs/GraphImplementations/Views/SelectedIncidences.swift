@@ -258,7 +258,8 @@ extension ReversedGraphView: ForwardingSelectedRows, SelectedRowListing where Ba
     }
 
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
-        var original =
+        typealias Reader = IncidenceReader<VertexDescriptor, EdgeDescriptor>
+        var original: Reader =
             base.selectedReader(at: vertex) ?? base.pairedRowReader(at: vertex)
             ?? directedRowReader(base, at: vertex, incoming: false) ?? base.filtered().directedReader(at: vertex)
         if !Base.capturesBothDirections, !(base is any PairedIncidenceSource) {
@@ -267,7 +268,7 @@ extension ReversedGraphView: ForwardingSelectedRows, SelectedRowListing where Ba
                 ?? .init { _, policy in policy.collected(base.incomingEdges(of: vertex)) }
             original = original.withIncoming(incoming)
         }
-        var reversed = IncidenceReader<VertexDescriptor, EdgeDescriptor>(lookup: original.lookup) { incoming, policy in
+        var reversed = Reader(lookup: original.lookup) { incoming, policy in
             original(!incoming, policy)
         }
         reversed.order = .init(
