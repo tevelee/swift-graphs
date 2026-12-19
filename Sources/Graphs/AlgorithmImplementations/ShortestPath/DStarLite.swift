@@ -291,6 +291,11 @@
                     } else {
                         first = previous
                     }
+                    // Crossing an edge adds a hop and cannot lower the cost. An
+                    // offer already as good as this rank neither uses the invalidated
+                    // label nor improves through the new one. Reverse floating-point
+                    // sums still need the precision check on losing alternatives.
+                    if priority.rank.hops > 0, !checksPrecision, let current = lookahead[previous], current.rank <= priority.rank { continue }
                     update(previous, in: rows)
                     if needsForwardSearch { return }
                 }
