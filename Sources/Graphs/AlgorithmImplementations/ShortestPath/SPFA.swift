@@ -5,7 +5,9 @@
     ///
     /// SPFA is a queue-based optimization of Bellman-Ford. Instead of iterating over all edges V-1 times,
     /// it maintains a FIFO queue of vertices whose distances were updated, relaxing only their outgoing edges.
-    /// Average case O(E), worst case O(VE). Handles negative weights and detects negative cycles.
+    /// Each reachable row is read once. Repeated examinations reuse the edges and destinations
+    /// but still evaluate the weight and send events in queue order.
+    /// Average case O(V + E), worst case O(VE + V). Uses O(V + E) auxiliary space.
     public struct SPFA<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
@@ -97,8 +99,48 @@
             shortestPathsFromSource(source, listing: nil, observation: observation)
         }
 
+        // A row iterator shares topology across sources. A standalone search only
+        // needs it until the queue drains. Never share labels, weights or events.
+        @usableFromInline
+        final class Listing {
+            @usableFromInline let vertices: [Vertex]?
+            @usableFromInline var ranges: [Vertex: Range<Int>] = [:]
+            @usableFromInline var arcs: [(edge: Edge, destination: Vertex)] = []
+
+            @inlinable init(_ vertices: [Vertex]? = nil) { self.vertices = vertices }
+
+            @inlinable
+            func examine(
+                from vertex: Vertex,
+                in graph: Graph,
+                cancellation: GraphCancellation,
+                visit: (Edge, Vertex) -> Bool
+            ) {
+                if let range = ranges[vertex] {
+                    for index in range {
+                        guard !cancellation.hasRunOut else { return }
+                        let arc = arcs[index]
+                        guard visit(arc.edge, arc.destination) else { return }
+                    }
+                    return
+                }
+
+                // Deliver events as the row arrives, so interruption never pulls its suffix.
+                let start = arcs.count
+                var edges = graph.outgoingEdges(of: vertex).makeIterator()
+                while !cancellation.hasRunOut, let edge = edges.next() {
+                    guard !cancellation.hasRunOut else { return }
+                    guard let destination = graph.destination(of: edge) else { continue }
+                    guard !cancellation.hasRunOut else { return }
+                    arcs.append((edge, destination))
+                    guard visit(edge, destination) else { return }
+                }
+                if !cancellation.hasRunOut { ranges[vertex] = start ..< arcs.count }
+            }
+        }
+
         @inlinable
-        func shortestPathsFromSource(_ source: Vertex, listing: [Vertex]?, observation: AlgorithmObservation<Event>?) -> Result {
+        func shortestPathsFromSource(_ source: Vertex, listing: Listing?, observation: AlgorithmObservation<Event>?) -> Result {
             var labels = RelaxationLabels<Vertex, Weight>()
             var predecessors: [Vertex: Edge?] = [:]
 
@@ -106,66 +148,71 @@
             func initialize(_ vertex: Vertex) {
                 labels.costs[vertex] = .infinite
             }
-            if let listing {
-                cancellation.forEach(listing, initialize)
-            } else {
-                cancellation.forEach(graph.vertices(), initialize)
+            if let vertices = listing?.vertices {
+                labels.costs.reserveCapacity(vertices.count)
+                cancellation.forEach(vertices, initialize)
+            } else if !cancellation.hasRunOut {
+                let vertices = graph.vertices()
+                labels.costs.reserveCapacity(vertices.underestimatedCount)
+                cancellation.forEach(vertices, initialize)
             }
+            let vertexCount = labels.costs.count
             labels.costs[source] = .finite(.zero)
 
             var queue: Deque<Vertex> = []
-            var inQueue = Set<Vertex>()
-            var enqueueCount = DictionaryPropertyMap<Vertex, Int>(defaultValue: 0)
+            var enqueues = DictionaryPropertyMap<Vertex, (pending: Bool, count: Int)>(Dictionary(minimumCapacity: vertexCount), defaultValue: (false, 0))
+            predecessors.reserveCapacity(vertexCount)
 
             queue.enqueue(source)
-            inQueue.insert(source)
-            enqueueCount[source] = 1
+            enqueues[source] = (true, 1)
 
-            let vertexCount = listing?.count ?? graph.vertexCount
-
-            while let vertex = queue.dequeue() {
-                inQueue.remove(vertex)
+            let rows = listing ?? Listing()
+            var hasNegativeCycle = false
+            while !cancellation.hasRunOut, let vertex = queue.dequeue() {
+                enqueues[vertex].pending = false
+                guard !cancellation.hasRunOut else { break }
                 observation?.receive(.vertexExamined(vertex))
+                guard !cancellation.hasRunOut, var start = labels.distance(to: vertex) else { break }
 
-                for edge in graph.outgoingEdges(of: vertex) {
-                    guard let destinationVertex = graph.destination(of: edge) else {
-                        continue
-                    }
-
+                rows.examine(from: vertex, in: graph, cancellation: cancellation) { edge, destination in
                     observation?.receive(.edgeExamined(edge))
-
+                    guard !cancellation.hasRunOut else { return false }
                     let weight = edgeWeight.costToExplore(edge, graph)
-                    if let candidate = labels.improvement(from: vertex, to: destinationVertex, weight: weight) {
-                        labels.record(candidate, at: destinationVertex)
-                        predecessors[destinationVertex] = edge
-                        if case .finite(let cost) = candidate.cost {
-                            observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
-                        }
-
-                        if inQueue.insert(destinationVertex).inserted {
-                            queue.enqueue(destinationVertex)
-                            let count = enqueueCount[destinationVertex] + 1
-                            enqueueCount[destinationVertex] = count
-
-                            if count > vertexCount {
-                                observation?.receive(.negativeCycleDetected(destinationVertex))
-                                return Result(
-                                    distances: labels.costs,
-                                    predecessors: predecessors,
-                                    hasNegativeCycle: true
-                                )
-                            }
-                        }
-                    } else {
-                        observation?.receive(.edgeNotRelaxed(edge))
+                    guard !cancellation.hasRunOut else { return false }
+                    guard let candidate = labels.improvement(startingAt: start, to: destination, weight: weight) else {
+                        if !cancellation.hasRunOut { observation?.receive(.edgeNotRelaxed(edge)) }
+                        return true
                     }
+
+                    // A negative self-loop changes the starting cost for later edges in this row.
+                    if destination == vertex { start = candidate }
+                    labels.record(candidate, at: destination)
+                    predecessors[destination] = edge
+                    guard !cancellation.hasRunOut else { return false }
+                    if case .finite(let cost) = candidate.cost {
+                        observation?.receive(.edgeRelaxed(.init(edge: edge, newCost: cost)))
+                    }
+                    guard !cancellation.hasRunOut else { return false }
+                    let state = enqueues[destination]
+                    if !state.pending {
+                        queue.enqueue(destination)
+                        let count = state.count + 1
+                        enqueues[destination] = (true, count)
+                        if count > vertexCount && !cancellation.hasRunOut {
+                            observation?.receive(.negativeCycleDetected(destination))
+                            hasNegativeCycle = true
+                            return false
+                        }
+                    }
+                    return true
                 }
+                if hasNegativeCycle { break }
             }
 
             return Result(
                 distances: labels.costs,
                 predecessors: predecessors,
-                hasNegativeCycle: false
+                hasNegativeCycle: hasNegativeCycle
             )
         }
 

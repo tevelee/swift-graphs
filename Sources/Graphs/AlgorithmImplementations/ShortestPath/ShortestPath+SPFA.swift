@@ -57,9 +57,10 @@
     ///
     /// This struct wraps the core SPFA algorithm to provide a SingleSourceShortestPathAlgorithm interface,
     /// making it easy to compute shortest paths from a single source in graphs with negative weights.
-    /// SPFA is a queue-based optimization of Bellman-Ford with average case O(E) complexity.
+    /// SPFA is a queue-based optimization of Bellman-Ford. Rows from the same iterator share
+    /// outgoing edges as they are reached, even when the input can only be read once.
     ///
-    /// - Complexity: Average case O(E), worst case O(VE)
+    /// - Complexity: Average case O(V + E), worst case O(VE + V), using O(V + E) space.
     public struct SPFAShortestPath<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
@@ -72,7 +73,7 @@
 
         /// The cost definition for edge weights.
         public let weight: CostDefinition<Graph, Weight>
-        @usableFromInline var listing: [Graph.VertexDescriptor]?
+        @usableFromInline var listing: SPFA<Graph, Weight>.Listing?
 
         /// Creates a new SPFA shortest path algorithm.
         ///
@@ -115,7 +116,7 @@
     extension SPFAShortestPath: RowListingStrategy {
         func sharingListing(_ vertices: [Graph.VertexDescriptor]) -> Self {
             var copy = self
-            copy.listing = vertices
+            copy.listing = .init(vertices)
             return copy
         }
     }
