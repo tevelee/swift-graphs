@@ -39,6 +39,41 @@ import Testing
         #expect(path?.edges == graph.longestPath(from: 0, to: 2, weight: .value)?.edges)
     }
 
+    @Test(arguments: [false, true])
+    func cancellingAnExaminedDAGEdgeSkipsItsCost(shortest: Bool) async {
+        await Task {
+            let input = InlineGraph(edges: [(0, 1), (1, 2), (0, 2)])
+            var events = 0
+            var costs = 0
+            func run<G: IncidenceGraph>(_ graph: G) -> [Int]? where G.VertexDescriptor == Int {
+                let algorithm = DAGPaths<G, Int>(
+                    weight: .edge { _ in
+                        costs += 1
+                        return 1
+                    }
+                ).observing(.edgeExamined) { _ in
+                    events += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+                if shortest { return graph.shortestPath(from: 0, to: 2, using: algorithm)?.vertices }
+                return graph.longestPath(from: 0, to: 2, using: algorithm)?.vertices
+            }
+
+            let completed = try? input.withTaskCancellation { graph in
+                #expect(run(graph) == nil)
+                return true
+            }
+            #expect(completed == nil)
+            #expect(events == 1 && costs == 0)
+
+            // The same observer on an ordinary graph does not opt into cancellation.
+            events = 0
+            costs = 0
+            #expect(run(input) == (shortest ? [0, 2] : [0, 1, 2]))
+            #expect(events == 3 && costs == 3)
+        }.value
+    }
+
     @Test func dagOrdersOutOfRangePrefixesWithoutWrapping() {
         let graph = WeightedGraph<Int, Int8> {
             (0, 1, 125)

@@ -51,10 +51,14 @@
             preferring better: (RelaxationDistance<Weight>, RelaxationDistance<Weight>) -> Bool
         ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
             guard let region = RouteRegion(in: graph, from: source, to: destination), !region.order.isEmpty else { return nil }
+            let cancellation = GraphCancellation(G.self)
             var labels = DAGPathLabels<G.VertexDescriptor, G.EdgeDescriptor, Weight>()
             let finished = region.propagate(in: graph) { vertex, edge, next in
                 observation?.receive(.edgeExamined(edge))
-                labels.relax(edge, from: vertex, to: next, weight: weight.costToExplore(edge, graph), preferring: better)
+                guard !cancellation.hasRunOut else { return }
+                let cost = weight.costToExplore(edge, graph)
+                guard !cancellation.hasRunOut else { return }
+                labels.relax(edge, from: vertex, to: next, weight: cost, preferring: better)
             }
             return finished ? labels.path(to: destination) : nil
         }
