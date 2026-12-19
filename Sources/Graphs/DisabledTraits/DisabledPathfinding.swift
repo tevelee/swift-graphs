@@ -31,6 +31,9 @@
         @_disfavoredOverload
         public static func yen<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W.Distance> { disabledTrait() }
+        @_disfavoredOverload
+        public static func yen<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, G.Payload>, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     extension DisabledAlgorithm: ShortestPathSequenceAlgorithm
@@ -68,30 +71,52 @@
             maximumEdgeWeight: Int,
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
+        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.Payload == Int { disabledTrait() }
         public static func zeroOneBFS<G: IncidenceGraph>(
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.Payload == Int { disabledTrait() }
         public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func bellmanFord<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic { disabledTrait() }
         public static func spfa<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func spfa<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic { disabledTrait() }
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
+        public static func uniformCostSearch<Graph: EdgeValuedGraph>() -> Self
+        where
+            Self == DisabledAlgorithm<Graph, Graph.Payload>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        { disabledTrait() }
         public static func dijkstra<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func aStar<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>,
             heuristic: Heuristic<Graph, Weight.Distance>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph: EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload>) -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func aStar<Graph, Weight: NonnegativeWeight, HScore, FScore: Comparable>(
             weight: CostDefinition<Graph, Weight>,
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight.Distance, HScore) -> FScore
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph: EdgeValuedGraph, HScore, FScore: Comparable>(
+            heuristic: Heuristic<Graph, HScore>,
+            calculateTotalCost: @escaping (Graph.Payload, HScore) -> FScore
+        ) -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
@@ -99,26 +124,46 @@
         public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func bellmanFord<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic { disabledTrait() }
         public static func spfa<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func spfa<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic { disabledTrait() }
         @_disfavoredOverload
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
         @_disfavoredOverload
+        public static func uniformCostSearch<Graph: EdgeValuedGraph>() -> Self
+        where
+            Self == DisabledAlgorithm<Graph, Graph.Payload>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        { disabledTrait() }
+        @_disfavoredOverload
         public static func zeroOneBFS<G: IncidenceGraph>(
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
+        @_disfavoredOverload
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.Payload == Int { disabledTrait() }
         @_disfavoredOverload
         public static func dijkstra<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
         @_disfavoredOverload
+        public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
+        @_disfavoredOverload
         public static func dial<Graph>(
             maximumEdgeWeight: Int,
             weight: CostDefinition<Graph, Int>
         ) -> Self where Self == DisabledAlgorithm<Graph, Int> { disabledTrait() }
+        @_disfavoredOverload
+        public static func dial<Graph: EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
+        where Self == DisabledAlgorithm<Graph, Int>, Graph.Payload == Int { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
@@ -127,33 +172,57 @@
             maximumEdgeWeight: Int,
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
+        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.Payload == Int { disabledTrait() }
         public static func zeroOneBFS<G: IncidenceGraph>(
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.Payload == Int { disabledTrait() }
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
+        public static func uniformCostSearch<Graph: EdgeValuedGraph>() -> Self
+        where
+            Self == DisabledAlgorithm<Graph, Graph.Payload>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        { disabledTrait() }
         public static func dijkstra<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func aStar<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>,
             heuristic: Heuristic<Graph, Weight.Distance>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph: EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload>) -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func aStar<Graph, Weight: NonnegativeWeight, HScore, FScore: Comparable>(
             weight: CostDefinition<Graph, Weight>,
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight.Distance, HScore) -> FScore
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph: EdgeValuedGraph, HScore, FScore: Comparable>(
+            heuristic: Heuristic<Graph, HScore>,
+            calculateTotalCost: @escaping (Graph.Payload, HScore) -> FScore
+        ) -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func bellmanFord<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func bellmanFord<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic { disabledTrait() }
         public static func spfa<Graph, Weight: AdditiveArithmetic>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func spfa<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic { disabledTrait() }
         public static func bidirectionalDijkstra<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func bidirectionalDijkstra<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Nonnegative<Graph.Payload>>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
@@ -161,22 +230,40 @@
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
+        public static func uniformCostSearch<Graph: EdgeValuedGraph>() -> Self
+        where
+            Self == DisabledAlgorithm<Graph, Graph.Payload>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        { disabledTrait() }
         public static func dial<G: IncidenceGraph>(
             maximumEdgeWeight: Int,
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
+        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.Payload == Int { disabledTrait() }
         public static func zeroOneBFS<G: IncidenceGraph>(
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.Payload == Int { disabledTrait() }
         public static func dijkstra<Graph: IncidenceGraph & VertexListGraph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance>, Graph.VertexDescriptor: Hashable { disabledTrait() }
+        public static func dijkstra<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
+        where
+            Self == DisabledAlgorithm<Graph, Graph.Payload>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        { disabledTrait() }
         public static func bellmanFord<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func bellmanFord<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
         public static func spfa<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func spfa<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
@@ -184,6 +271,8 @@
         public static func yen<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func yen<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Pathfinding\" trait of swift-graphs in Package.swift.")
@@ -193,32 +282,62 @@
         ) -> DisabledAlgorithm<Graph, Weight> where Self == RepeatedSingleSource<DisabledAlgorithm<Graph, Weight>>, Graph.VertexDescriptor: Hashable {
             disabledTrait()
         }
+        public static func bellmanFord<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> DisabledAlgorithm<Graph, Graph.Payload>
+        where
+            Self == RepeatedSingleSource<DisabledAlgorithm<Graph, Graph.Payload>>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        { disabledTrait() }
         public static func spfa<Graph: IncidenceGraph & VertexListGraph, Weight: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<Graph, Weight>
         ) -> DisabledAlgorithm<Graph, Weight> where Self == RepeatedSingleSource<DisabledAlgorithm<Graph, Weight>>, Graph.VertexDescriptor: Hashable {
             disabledTrait()
         }
+        public static func spfa<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> DisabledAlgorithm<Graph, Graph.Payload>
+        where
+            Self == RepeatedSingleSource<DisabledAlgorithm<Graph, Graph.Payload>>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        { disabledTrait() }
         public static func uniformCostSearch<Graph: IncidenceGraph & VertexListGraph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> DisabledAlgorithm<Graph, Weight.Distance>
         where Self == RepeatedSingleSource<DisabledAlgorithm<Graph, Weight.Distance>>, Graph.VertexDescriptor: Hashable { disabledTrait() }
+        public static func uniformCostSearch<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> DisabledAlgorithm<Graph, Graph.Payload>
+        where
+            Self == RepeatedSingleSource<DisabledAlgorithm<Graph, Graph.Payload>>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        { disabledTrait() }
         public static func dial<G: IncidenceGraph & VertexListGraph>(
             maximumEdgeWeight: Int,
             weight: CostDefinition<G, Int>
         ) -> DisabledAlgorithm<G, Int> where Self == RepeatedSingleSource<DisabledAlgorithm<G, Int>>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func dial<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> DisabledAlgorithm<G, Int>
+        where Self == RepeatedSingleSource<DisabledAlgorithm<G, Int>>, G.VertexDescriptor: Hashable, G.Payload == Int { disabledTrait() }
         public static func zeroOneBFS<G: IncidenceGraph & VertexListGraph>(
             weight: CostDefinition<G, Int>
         ) -> DisabledAlgorithm<G, Int> where Self == RepeatedSingleSource<DisabledAlgorithm<G, Int>>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func zeroOneBFS<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> DisabledAlgorithm<G, Int>
+        where Self == RepeatedSingleSource<DisabledAlgorithm<G, Int>>, G.VertexDescriptor: Hashable, G.Payload == Int { disabledTrait() }
         public static func dijkstra<Graph: IncidenceGraph & VertexListGraph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> DisabledAlgorithm<Graph, Weight.Distance>
         where Self == RepeatedSingleSource<DisabledAlgorithm<Graph, Weight.Distance>>, Graph.VertexDescriptor: Hashable { disabledTrait() }
+        public static func dijkstra<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> DisabledAlgorithm<Graph, Graph.Payload>
+        where
+            Self == RepeatedSingleSource<DisabledAlgorithm<Graph, Graph.Payload>>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        { disabledTrait() }
         public static func floydWarshall<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func floydWarshall<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
         public static func johnson<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func johnson<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
     }
 
     /// Estimates the remaining distance for A*.
@@ -260,14 +379,24 @@
     extension AllShortestPathsAlgorithm {
         public static func backtrackingDijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W.Distance>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func backtrackingDijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func dial<G: IncidenceGraph>(maximumEdgeWeight: Int, weight: CostDefinition<G, Int>) -> Self
         where Self == DisabledAlgorithm<G, Int>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.VertexDescriptor: Hashable, G.Payload == Int { disabledTrait() }
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self
         where Self == DisabledAlgorithm<G, Int>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.VertexDescriptor: Hashable, G.Payload == Int { disabledTrait() }
         public static func uniformCostSearch<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W.Distance>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func uniformCostSearch<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W.Distance>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func dijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     // MARK: - Searches
@@ -319,24 +448,37 @@
             maximumEdgeWeight: Int,
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledSearch<G, Int> { disabledTrait() }
+        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
+        where Self == DisabledSearch<G, Int>, G.Payload == Int { disabledTrait() }
         public static func zeroOneBFS<G: IncidenceGraph>(
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledSearch<G, Int> { disabledTrait() }
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self where Self == DisabledSearch<G, Int>, G.Payload == Int { disabledTrait() }
         public static func dijkstra<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledSearch<Graph, Weight.Distance> { disabledTrait() }
+        public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledSearch<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func aStar<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>,
             heuristic: Heuristic<Graph, Weight.Distance>
         ) -> Self where Self == DisabledSearch<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph: EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload>) -> Self
+        where Self == DisabledSearch<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func aStar<Graph, Weight: NonnegativeWeight, HScore, FScore: Comparable>(
             weight: CostDefinition<Graph, Weight>,
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight.Distance, HScore) -> FScore
         ) -> Self where Self == DisabledSearch<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph: EdgeValuedGraph, HScore, FScore: Comparable>(
+            heuristic: Heuristic<Graph, HScore>,
+            calculateTotalCost: @escaping (Graph.Payload, HScore) -> FScore
+        ) -> Self where Self == DisabledSearch<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledSearch<Graph, Weight.Distance> { disabledTrait() }
+        public static func uniformCostSearch<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledSearch<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     extension DisabledAlgorithm: SearchTreeAlgorithm where Graph: IncidenceGraph, Graph.VertexDescriptor: Hashable {
@@ -353,24 +495,38 @@
             maximumEdgeWeight: Int,
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
+        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.Payload == Int { disabledTrait() }
         public static func zeroOneBFS<G: IncidenceGraph>(
             weight: CostDefinition<G, Int>
         ) -> Self where Self == DisabledAlgorithm<G, Int> { disabledTrait() }
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, Int>, G.Payload == Int { disabledTrait() }
         public static func dijkstra<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func aStar<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>,
             heuristic: Heuristic<Graph, Weight.Distance>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph: EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload>) -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func aStar<Graph, Weight: NonnegativeWeight, HScore, FScore: Comparable>(
             weight: CostDefinition<Graph, Weight>,
             heuristic: Heuristic<Graph, HScore>,
             calculateTotalCost: @escaping (Weight.Distance, HScore) -> FScore
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func aStar<Graph: EdgeValuedGraph, HScore, FScore: Comparable>(
+            heuristic: Heuristic<Graph, HScore>,
+            calculateTotalCost: @escaping (Graph.Payload, HScore) -> FScore
+        ) -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
         public static func uniformCostSearch<Graph, Weight: NonnegativeWeight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight.Distance> { disabledTrait() }
+        public static func uniformCostSearch<Graph: EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     // MARK: - Graphs

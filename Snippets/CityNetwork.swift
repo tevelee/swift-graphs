@@ -62,8 +62,8 @@
     }
 
     // Reuse a search or preprocess the network
-    let fromSF = roads.shortestPaths(from: "SF", using: .dijkstra(weight: miles))
-    let distances = roads.shortestDistances(from: "SF", using: .dijkstra(weight: miles))
+    let fromSF = roads.shortestPaths(from: "SF", using: .dijkstra())
+    let distances = roads.shortestDistances(from: "SF", using: .dijkstra())
     if let trip = fromSF.path(to: "Phoenix", in: roads) {
         print(trip.vertices)  // ["SF", "LA", "San Diego", "Phoenix"]
     }

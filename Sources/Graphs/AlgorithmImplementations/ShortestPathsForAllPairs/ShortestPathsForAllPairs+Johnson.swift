@@ -11,5 +11,12 @@
             Johnson(weight: weight)
         }
 
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @inlinable
+        public static func johnson<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Johnson<Graph, Graph.Payload>
+        where Self == Johnson<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
+            Johnson(weight: .value)
+        }
+
     }
 #endif

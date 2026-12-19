@@ -7,6 +7,12 @@
         public static func idaStar<G, W>(weight: CostDefinition<G, W>, heuristic: Heuristic<G, W.Distance>) -> Self where Self == IDAStar<G, W> {
             .init(weight: weight, heuristic: heuristic)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        public static func idaStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>) -> Self
+        where Self == IDAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .nonnegative(.value), heuristic: heuristic)
+        }
     }
 
     /// IDA* on a finite graph. Keeps only the current simple path and its outgoing iterators.

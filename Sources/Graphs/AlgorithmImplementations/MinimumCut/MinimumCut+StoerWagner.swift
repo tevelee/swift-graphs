@@ -10,6 +10,13 @@
         ) -> Self where Self == StoerWagner<Graph, Weight>, Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
             .init(edgeWeight: weight)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @inlinable
+        public static func stoerWagner<Graph: EdgeListGraph & IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
+        where Self == StoerWagner<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.EdgeDescriptor: Hashable {
+            .init(edgeWeight: .value)
+        }
     }
 
     extension StoerWagner: MinimumCutAlgorithm {

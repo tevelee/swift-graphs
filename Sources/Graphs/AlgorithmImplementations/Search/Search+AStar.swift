@@ -16,6 +16,15 @@
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: calculateTotalCost)
         }
 
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @inlinable
+        public static func aStar<Graph: EdgeValuedGraph, HScore, FScore>(
+            heuristic: Heuristic<Graph, HScore>,
+            calculateTotalCost: @escaping (Graph.Payload, HScore) -> FScore
+        ) -> Self where Self == AStarSearch<Graph, Nonnegative<Graph.Payload>, HScore, FScore>, Graph.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .nonnegative(.value), heuristic: heuristic, calculateTotalCost: calculateTotalCost)
+        }
+
         /// Creates an A* search algorithm with simple addition for cost calculation.
         ///
         /// - Parameters:
@@ -28,6 +37,13 @@
             heuristic: Heuristic<Graph, EdgeWeight.Distance>
         ) -> Self where Self == AStarSearch<Graph, EdgeWeight, EdgeWeight.Distance, EdgeWeight.Distance> {
             .init(weight: weight, heuristic: heuristic, calculateTotalCost: aStarPriority)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @inlinable
+        public static func aStar<Graph: EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload>) -> Self
+        where Self == AStarSearch<Graph, Nonnegative<Graph.Payload>, Graph.Payload, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .nonnegative(.value), heuristic: heuristic, calculateTotalCost: aStarPriority)
         }
 
     }

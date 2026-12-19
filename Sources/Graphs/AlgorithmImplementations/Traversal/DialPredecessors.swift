@@ -39,9 +39,21 @@
         where Self == AllPredecessors<G, DialShortestDistances<G>.Event>, G.VertexDescriptor: Hashable {
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> DialShortestDistances<G>
+        where Self == AllPredecessors<G, DialShortestDistances<G>.Event>, G.VertexDescriptor: Hashable, G.Payload == Int {
+            .init(maximumEdgeWeight: maximumEdgeWeight, weight: .value)
+        }
         /// Configures a binary deque before selecting `recordingAllPredecessors()`.
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> DialShortestDistances<G>
         where Self == AllPredecessors<G, DialShortestDistances<G>.Event>, G.VertexDescriptor: Hashable { .init(binaryWeight: weight) }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> DialShortestDistances<G>
+        where Self == AllPredecessors<G, DialShortestDistances<G>.Event>, G.VertexDescriptor: Hashable, G.Payload == Int {
+            .init(binaryWeight: .value)
+        }
     }
 
 #endif

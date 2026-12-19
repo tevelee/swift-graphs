@@ -6,12 +6,23 @@
         where Self == DialShortestDistances<Graph> {
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @inlinable
+        public static func dial<Graph: EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self where Self == DialShortestDistances<Graph>, Graph.Payload == Int {
+            .init(maximumEdgeWeight: maximumEdgeWeight, weight: .value)
+        }
     }
 
     extension ShortestDistancesAlgorithm {
         /// Uses a deque for costs restricted to zero and one.
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self where Self == DialShortestDistances<G> {
             .init(binaryWeight: weight)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self where Self == DialShortestDistances<G>, G.Payload == Int {
+            .init(binaryWeight: .value)
         }
     }
 

@@ -7,6 +7,14 @@
         where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
+        @inlinable
+        public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
+        where Self == DijkstraSearch<Graph, Nonnegative<Graph.Payload>>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .nonnegative(.value))
+        }
     }
 
     extension ShortestPathAlgorithm where Self: ShortestDistanceAlgorithm {
@@ -20,6 +28,14 @@
             weight: CostDefinition<Graph, EdgeWeight>
         ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
+        @inlinable
+        public static func dijkstra<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DijkstraSearch<Graph, Nonnegative<Graph.Payload>>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .nonnegative(.value))
         }
     }
 
@@ -77,6 +93,16 @@
         where Self == RepeatedSingleSource<DijkstraSearch<G, W>>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        public static func dijkstra<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> DijkstraSearch<G, Nonnegative<G.Payload>>
+        where
+            Self == RepeatedSingleSource<DijkstraSearch<G, Nonnegative<G.Payload>>>,
+            G.VertexDescriptor: Hashable,
+            G.Payload: AdditiveArithmetic & Comparable
+        {
+            .init(weight: .nonnegative(.value))
+        }
     }
 
     extension SingleSourceShortestPathAlgorithm {
@@ -87,6 +113,14 @@
             weight: CostDefinition<Graph, EdgeWeight>
         ) -> Self where Self == DijkstraSearch<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
+        @inlinable
+        public static func dijkstra<Graph: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
+        where Self == DijkstraSearch<Graph, Nonnegative<Graph.Payload>>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .nonnegative(.value))
         }
     }
 
@@ -128,6 +162,14 @@
         public static func dijkstra<Graph, EdgeWeight: NonnegativeWeight>(weight: CostDefinition<Graph, EdgeWeight>) -> Self
         where Self == DijkstraSearch<Graph, EdgeWeight> {
             .init(weight: weight)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
+        @inlinable
+        public static func dijkstra<Graph: EdgeValuedGraph>() -> Self
+        where Self == DijkstraSearch<Graph, Nonnegative<Graph.Payload>>, Graph.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .nonnegative(.value))
         }
     }
 

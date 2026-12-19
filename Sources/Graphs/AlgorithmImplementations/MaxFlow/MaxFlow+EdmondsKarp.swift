@@ -11,6 +11,12 @@
             .init(capacity: capacity)
         }
 
+        /// Uses each edge's stored value as the capacity, the same as passing `capacity: .value`.
+        @inlinable
+        public static func edmondsKarp<Graph: EdgeValuedGraph>() -> Self where Self == EdmondsKarp<Graph, Graph.Payload> {
+            .init(capacity: .value)
+        }
+
     }
 
     extension EdmondsKarp: MaxFlowAlgorithm {}

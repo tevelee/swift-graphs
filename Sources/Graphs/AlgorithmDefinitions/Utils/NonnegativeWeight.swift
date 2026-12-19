@@ -12,6 +12,9 @@
 /// graph.shortestPath(from: home, to: office, using: .bellmanFord(weight: .property(\.minutes)))
 /// ```
 ///
+/// On a graph that stores one numeric value per edge, such as a `WeightedGraph`, a strategy called without `weight:` reads that
+/// value and marks it for you: `.dijkstra()` is `.dijkstra(weight: .nonnegative(.value))`.
+///
 /// A numeric type of your own can conform without further code. Conform it only if it cannot represent a value below `.zero`,
 /// because the strategies do not check again.
 public protocol NonnegativeWeight {

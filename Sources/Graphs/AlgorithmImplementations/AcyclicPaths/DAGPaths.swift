@@ -70,6 +70,13 @@
         @inlinable
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @inlinable
+        public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DAGPaths<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .value)
+        }
     }
 
     extension LongestPathAlgorithm {
@@ -78,5 +85,13 @@
         @inlinable
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DAGPaths<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        @inlinable
+        public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DAGPaths<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .value)
+        }
     }
 #endif

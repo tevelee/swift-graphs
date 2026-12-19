@@ -137,6 +137,13 @@
         where Self == Yen<G, W>, G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable {
             .init(weight: weight)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
+        public static func yen<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == Yen<G, Nonnegative<G.Payload>>, G.VertexDescriptor: Hashable, G.EdgeDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .nonnegative(.value))
+        }
     }
 
     extension Yen: AllPathsAlgorithm {

@@ -387,12 +387,12 @@ let ranked = roads.allPaths(from: "SF", to: "Denver", using: .yen(weight: miles)
 let viaVegas = ranked.first { !$0.vertices.contains("LA") }
 ```
 
-For several trips from San Francisco, save the search result and reconstruct each path. For repeated queries between different cities, build a contraction hierarchy once.
+For several trips from San Francisco, save the search result and reconstruct each path. For repeated queries between different cities, build a contraction hierarchy once. A strategy called without `weight:` reads the stored edge value, so `.dijkstra()` here is `.dijkstra(weight: miles)`.
 
 ```swift
 // Reuse a search or preprocess the network
-let fromSF = roads.shortestPaths(from: "SF", using: .dijkstra(weight: miles))
-let distances = roads.shortestDistances(from: "SF", using: .dijkstra(weight: miles))
+let fromSF = roads.shortestPaths(from: "SF", using: .dijkstra())
+let distances = roads.shortestDistances(from: "SF", using: .dijkstra())
 if let trip = fromSF.path(to: "Phoenix", in: roads) {
     print(trip.vertices)  // ["SF", "LA", "San Diego", "Phoenix"]
 }

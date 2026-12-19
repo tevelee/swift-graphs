@@ -10,6 +10,9 @@ extension KeyedGraph: EdgeValuedGraph {
 }
 extension CostDefinition where Graph: EdgeValuedGraph, Cost == Graph.Payload {
     /// Uses the entire stored value, for example `.dijkstra(weight: .value)` for unsigned distances.
+    ///
+    /// A strategy called without `weight:` or `capacity:` reads this value, so `.bellmanFord()` is `.bellmanFord(weight: .value)`.
+    /// Strategies that need a ``NonnegativeWeight`` read `.nonnegative(.value)` instead.
     public static var value: Self { .init { edge, graph in graph[edge] } }
 }
 

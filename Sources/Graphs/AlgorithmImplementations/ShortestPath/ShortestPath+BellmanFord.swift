@@ -10,6 +10,13 @@
         ) -> Self where Self == BellmanFordShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @inlinable
+        public static func bellmanFord<Graph: IncidenceGraph & EdgeListGraph & VertexListGraph & EdgeValuedGraph>() -> Self
+        where Self == BellmanFordShortestPath<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic {
+            .init(weight: .value)
+        }
     }
 
     extension ShortestDistanceAlgorithm where Self: ShortestDistancesAlgorithm {
@@ -20,6 +27,13 @@
         ) -> Self where Self == BellmanFordShortestPath<G, W>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph & EdgeValuedGraph>() -> Self
+        where Self == BellmanFordShortestPath<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .value)
+        }
     }
 
     extension ShortestDistancesAlgorithm {
@@ -28,6 +42,13 @@
         public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph, W: AdditiveArithmetic & Comparable>(
             weight: CostDefinition<G, W>
         ) -> Self where Self == BellmanFordShortestPath<G, W>, G.VertexDescriptor: Hashable { .init(weight: weight) }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph & EdgeValuedGraph>() -> Self
+        where Self == BellmanFordShortestPath<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .value)
+        }
     }
 
     extension ShortestPathsForAllPairsAlgorithm {
@@ -36,6 +57,12 @@
             weight: CostDefinition<G, W>
         ) -> BellmanFordShortestPath<G, W> where Self == RepeatedSingleSource<BellmanFordShortestPath<G, W>>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        public static func bellmanFord<G: IncidenceGraph & VertexListGraph & EdgeListGraph & EdgeValuedGraph>() -> BellmanFordShortestPath<G, G.Payload>
+        where Self == RepeatedSingleSource<BellmanFordShortestPath<G, G.Payload>>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .value)
         }
     }
 
@@ -54,6 +81,13 @@
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == BellmanFordShortestPath<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @inlinable
+        public static func bellmanFord<Graph: IncidenceGraph & EdgeListGraph & VertexListGraph & EdgeValuedGraph>() -> Self
+        where Self == BellmanFordShortestPath<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable, Graph.Payload: AdditiveArithmetic {
+            .init(weight: .value)
         }
     }
 
