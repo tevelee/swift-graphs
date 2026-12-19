@@ -307,6 +307,14 @@ SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark 
   cannot establish that the entire graph is acyclic.
 
 
+## Counting minimum-hop routes
+
+`Traversal/ShortestPathCount` compares a 4,000-edge chain with a graph
+where 3,999 intermediate vertices each have two parallel edges to the goal.
+Both use the default integer count. Each benchmark checks the expected
+answer before timing the query. The chain has one route and the wide graph
+has 7,998.
+
 ## Bounded memoization
 
 ```sh

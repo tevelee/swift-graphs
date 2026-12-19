@@ -258,7 +258,9 @@ let trips = routes.allShortestPaths(from: depot, to: school)
 let count = routes.shortestPathCount(from: depot, to: school, using: .bfs())
 ```
 
-BFS combines all routes that reach a vertex at the same depth. Use endpoint rules such as `allowing` or `excluding`, a `withinHops` limit, or `filterEdges` on the graph. The single-candidate form of `allowingTraversal` returns a ``ContextualBFSSearch``. It keeps one predecessor per vertex and origin, so `shortestPathCount` and `recordingAllPredecessors()` are unavailable.
+BFS combines all routes that reach a vertex at the same depth. If the count at the destination exceeds the requested integer range, the result is `nil`. Overflow on a branch that contributes no shortest path to the destination has no effect.
+
+Use endpoint rules such as `allowing` or `excluding`, a `withinHops` limit, or `filterEdges` on the graph. The single-candidate form of `allowingTraversal` returns a ``ContextualBFSSearch``. It keeps one predecessor per vertex and origin, so `shortestPathCount` and `recordingAllPredecessors()` are unavailable.
 
 Suppose a route must visit the station before reaching the school. Two paths might meet at the same junction, and only one has visited the station. Use `expanded(initialState:transition:)` to track whether the route has visited the station. Then ordinary BFS can keep both arrivals distinct and count every shortest route.
 
@@ -1468,7 +1470,7 @@ let many = wiring.pathCount(from: "in", to: "out", as: Double.self)
 ```
 
 Routes are counted without being listed. The result is zero when the destination is unreachable and `nil` when a route
-can go around a cycle.
+can go around a cycle or the count exceeds the requested fixed-width integer range.
 
 - **Time Complexity:** O(V + E)
 

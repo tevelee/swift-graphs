@@ -13,7 +13,7 @@
         /// Only the vertices on a route matter. A cycle elsewhere has no effect, and a lazy graph needs no vertex list.
         ///
         /// - Returns: The number of routes, zero when the destination is unreachable, or `nil` when a route can
-        ///   go around a cycle and there is no finite number.
+        ///   go around a cycle, a fixed-width integer cannot represent the result, or the query is cancelled.
         /// - Complexity: O(V + E) over the part of the graph reachable from the source.
         @inlinable
         public func pathCount<Count: Numeric>(
@@ -22,12 +22,9 @@
             as type: Count.Type = Int.self
         ) -> Count? {
             guard let region = RouteRegion(in: self, from: source, to: destination) else { return nil }
-            var counts = DictionaryPropertyMap<VertexDescriptor, Count>(defaultValue: 0)
-            counts[source] = 1
-            let finished = region.propagate(in: self) { vertex, _, next in
-                counts[next] += counts[vertex]
+            return countRoutes(from: source, to: destination, as: type) { add in
+                region.propagate(in: self) { vertex, _, next in add(vertex, next) }
             }
-            return finished ? counts[destination] : nil
         }
     }
 #endif

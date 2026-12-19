@@ -1,6 +1,7 @@
 extension BFSSearch {
     /// Visits every permitted edge between consecutive levels, stopping before
     /// expanding the first matching layer. An interrupted layer cannot certify ties.
+    @inlinable
     func closestGoals(
         from source: Graph.VertexDescriptor,
         in graph: Graph,
@@ -38,6 +39,8 @@ extension BFSSearch {
 
 extension BFSSearch: ShortestPathCountAlgorithm {
     /// Accumulates counts from the previous level, including parallel edges.
+    /// Returns nil for an incomplete search or a result outside the requested integer range.
+    @inlinable
     public func shortestPathCount<Count: Numeric>(
         from source: Graph.VertexDescriptor,
         to destination: Graph.VertexDescriptor,
@@ -45,22 +48,21 @@ extension BFSSearch: ShortestPathCountAlgorithm {
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> Count? {
-        var counts: [Graph.VertexDescriptor: Count] = [source: 1]
-        let goals = closestGoals(
-            from: source,
-            in: graph,
-            matching: { $0 == destination },
-            observation: observation,
-            onNextLevelEdge: { from, to, _ in
-                counts[to, default: 0] += counts[from, default: 0]
-            }
-        )
-        return goals == nil ? nil : counts[destination, default: 0]
+        countRoutes(from: source, to: destination, as: type) { add in
+            closestGoals(
+                from: source,
+                in: graph,
+                matching: { $0 == destination },
+                observation: observation,
+                onNextLevelEdge: { from, to, _ in add(from, to) }
+            ) != nil
+        }
     }
 }
 
 extension ShortestPathCountAlgorithm where Self: SearchAlgorithm & TraversalAlgorithm {
     /// Counts routes with the fewest permitted steps.
+    @inlinable
     public static func bfs<G: IncidenceGraph>() -> Self
     where Self == BFSSearch<G>, G.VertexDescriptor: Hashable { .init() }
 }

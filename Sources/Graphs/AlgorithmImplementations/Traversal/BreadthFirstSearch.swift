@@ -353,6 +353,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
         /// The queue holds one complete layer at each boundary. An interrupted
         /// expansion cannot establish every predecessor of the next layer.
+        @inlinable
         mutating func closestGoals(
             matching condition: ((Vertex) -> Bool)?,
             onVisit: (Result) -> Void,
