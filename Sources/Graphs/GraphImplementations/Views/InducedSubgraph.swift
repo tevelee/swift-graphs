@@ -328,11 +328,13 @@ extension InducedSubgraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph
 
 extension InducedSubgraph: PairedIncidenceSource where Base: PairedIncidenceSource {
     func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
-        view.reader(at: vertex)
+        if base.filtersOnlyEdges { return base.filterVertices(where: selected.contains).reader(at: vertex) }
+        return view.reader(at: vertex)
     }
 
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        view.sharedRows()
+        if base.filtersOnlyEdges { return base.filterVertices(where: selected.contains).sharedRows() }
+        return view.sharedRows()
     }
 }
 
