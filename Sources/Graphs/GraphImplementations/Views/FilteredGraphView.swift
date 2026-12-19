@@ -720,9 +720,9 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
                     includeEdge: includeEdge
                 )
                 checked.inputs = view.inputs
-                return incoming ? cancellation.collected(checked.incomingEdges(of: vertex)) : cancellation.collected(checked.outgoingEdges(of: vertex))
+                return incoming ? Array(checked.incomingEdges(of: vertex)) : Array(checked.outgoingEdges(of: vertex))
             }
-            return incoming ? cancellation.collected(view.incomingEdges(of: vertex)) : cancellation.collected(view.outgoingEdges(of: vertex))
+            return incoming ? Array(view.incomingEdges(of: vertex)) : Array(view.outgoingEdges(of: vertex))
         }
     }
 }

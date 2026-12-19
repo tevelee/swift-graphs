@@ -28,14 +28,20 @@ struct SharedIncidenceRows<Vertex, Edge> {
     // A copy may replay a row under a different cancellation policy. Cache
     // completed values only, and check the caller before opening the source.
     static func memoizing(_ read: @escaping (Vertex, GraphCancellation) -> [Edge]) -> Read where Vertex: Hashable {
+        let values = cachedValues(read)
+        return { values($0, $1).lazy.map(unchangedIncidence) }
+    }
+
+    fileprivate static func cachedValues(_ read: @escaping (Vertex, GraphCancellation) -> [Edge]) -> (Vertex, GraphCancellation) -> [Edge]
+    where Vertex: Hashable {
         var saved: [Vertex: [Edge]] = [:]
         return { vertex, cancellation in
-            guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
-            if let hit = saved[vertex] { return hit.lazy.map(unchangedIncidence) }
+            guard !cancellation.hasRunOut else { return [] }
+            if let hit = saved[vertex] { return hit }
             let values = read(vertex, cancellation)
-            guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
+            guard !cancellation.hasRunOut else { return [] }
             saved[vertex] = values
-            return values.lazy.map(unchangedIncidence)
+            return values
         }
     }
 }
@@ -65,10 +71,15 @@ extension UndirectedGraphView: PairedIncidenceSource where VertexDescriptor: Has
 
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
         let opposite: (EdgeDescriptor) -> EdgeDescriptor = { .init(base: $0.base, flipped: !$0.flipped) }
-        let row = SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>.memoizing { vertex, cancellation in
-            cancellation.collected(outgoingEdges(of: vertex))
+        let row = SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>.cachedValues { vertex, cancellation in
+            if cancellation.enabled { return Array(CancellableGraphView(base: self).outgoingEdges(of: vertex)) }
+            return Array(outgoingEdges(of: vertex))
         }
-        return .init(opposite: opposite, outgoing: row, incoming: { row($0, $1).map(opposite) })
+        return .init(
+            opposite: opposite,
+            outgoing: { row($0, $1).lazy.map(unchangedIncidence) },
+            incoming: { row($0, $1).lazy.map(opposite) }
+        )
     }
 }
 

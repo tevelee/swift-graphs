@@ -738,3 +738,26 @@ extension FilteredInputTests {
         #expect(input.reads == 4)
     }
 }
+
+extension FilteredInputTests {
+    @MainActor
+    @Test func anInterruptedOuterFilterDoesNotPublishAPartialInnerRow() async {
+        let input = SinglePass()
+        var calls = 0
+        let inner = input.undirected().orderingOutgoingEdges { index($0) > index($1) }.filterEdges { _ in
+            calls += 1
+            if calls == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+            return true
+        }
+        await Task { @MainActor in
+            let result: Void? = try? inner.withTaskCancellation { graph in
+                _ = graph.filterEdges { _ in true }.exposesBothIncidences
+            }
+            #expect(result == nil)
+        }.value
+        #expect(calls == 2)
+        #expect(inner.outgoingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        #expect(inner.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        #expect(input.reads == 2)
+    }
+}

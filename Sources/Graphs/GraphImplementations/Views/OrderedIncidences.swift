@@ -82,7 +82,13 @@ extension OrderedIncidences: PairedIncidenceSource where Base: PairedIncidenceSo
         // Sorting changes only the outgoing order. Never derive the incoming
         // row from that permutation, or save an interrupted sort.
         let sorted = SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>.memoizing { vertex, cancellation in
-            cancellation.sorted(rows.outgoing(vertex, cancellation), by: precedes)
+            let original = rows.outgoing(vertex, cancellation)
+            guard cancellation.enabled else { return original.sorted(by: precedes) }
+            return
+                (try? original.sorted {
+                    if cancellation.hasRunOut { throw CancellationError() }
+                    return precedes($0, $1)
+                }) ?? []
         }
         return .init(outgoing: sorted, incoming: rows.incoming)
     }
