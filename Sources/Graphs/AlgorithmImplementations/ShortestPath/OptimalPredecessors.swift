@@ -26,13 +26,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         // with hashable edges can be queried as predecessor subgraphs.
         let savesInput = shared == nil && EdgeDescriptor.self is any Hashable.Type
         let replay = savesInput && SearchRows<Self>.needsReplay
-        let paired = replay ? PairedSearchInput(self) : nil
-        let rows: SearchRows<Self>?
-        if let paired {
-            rows = SearchRows(paired: paired)
-        } else {
-            rows = replay ? SearchRows([], preservingSelection: true) : nil
-        }
+        let rows = replay ? SearchRows.saving(self) : nil
         guard var labels = collect(shared ?? rows), !cancellation.hasRunOut else { return incomplete }
         labels.predecessors[source] = nil
         let listing = savesInput ? cancellation.collected(vertices()) : shared?.vertices
@@ -58,7 +52,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         var result = Result(source: source, distances: distances, predecessors: labels.predecessors)
         if savesInput { result.listing = listing }
         if rows != nil { result.outgoing = outgoing }
-        if let read = paired?.incoming {
+        if let read = rows?.incoming {
             // Only ties can put discovery order at odds with incoming order.
             // A unique winner already gives the entire visible incoming row.
             var incoming = labels.predecessors

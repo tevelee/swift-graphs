@@ -215,7 +215,7 @@ struct PairedPredecessorTests {
         #expect(input.opened.count == 8)
     }
 
-    @Test(arguments: ["plain", "ordered", "selected", "selectedReversed", "sorted", "filtered", "reversed", "bounded"])
+    @Test(arguments: ["plain", "ordered", "selected", "selectedReversed", "sorted", "sortedFiltered", "filtered", "reversed", "bounded"])
     func reverseTravelUsesTheSavedDirections(mode: String) throws {
         let input = Input()
         let links = input.undirected()
@@ -229,8 +229,8 @@ struct PairedPredecessorTests {
             #expect(paths.filterVertices { $0 != 2 }.reversed().reachableVertices(from: 3) == [0, 1, 3])
             let other = try #require(saved.predecessorSubgraph(to: 1, in: graph))
             #expect(other.reversed().outgoingEdges(of: 1).map(\.base) == [1, 0])
-            #expect(other.outgoingEdges(of: 0).map(\.base) == (mode == "sorted" || mode == "ordered" ? [1, 0] : [0, 1]))
-            if mode == "selected" || mode == "selectedReversed" || mode == "sorted" {
+            #expect(other.outgoingEdges(of: 0).map(\.base) == (["sorted", "sortedFiltered", "ordered"].contains(mode) ? [1, 0] : [0, 1]))
+            if ["selected", "selectedReversed", "sorted", "sortedFiltered"].contains(mode) {
                 #expect(paths.edges().map(\.base) == [4, 5, 0, 1, 3])
                 #expect(paths.edgeCount == 5)
             }
@@ -241,6 +241,9 @@ struct PairedPredecessorTests {
             case "selected": try check(links.induced(by: [1, 3, 2, 0, 5, 4]))
             case "selectedReversed": try check(links.induced(by: [1, 3, 2, 0, 5, 4]).reversed())
             case "sorted": try check(links.induced(by: [1, 3, 2, 0, 5, 4]).orderingOutgoingEdges { $0.base > $1.base })
+            case "sortedFiltered":
+                let sorted = links.induced(by: [1, 3, 2, 0, 5, 4]).orderingOutgoingEdges { $0.base > $1.base }
+                try check(sorted.filterEdges { $0.base != 2 })
             case "filtered": try check(links.filterEdges { $0.base != 2 })
             case "reversed": try check(links.reversed())
             case "bounded": try check(links.memoized(capacity: 1))

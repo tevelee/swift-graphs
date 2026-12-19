@@ -64,6 +64,31 @@ struct SinglePassPredecessorTests {
         #expect(input.opened.sorted() == [0, 1, 2, 3, 4])
     }
 
+    @Test func aDiscoveryLimitStopsFilteringAfterTheFirstVisibleSortedEdge() {
+        let input = Input()
+        var inspected: [Int] = []
+        let graph = input.induced(by: 0 ... 5).orderingOutgoingEdges(by: >).filterEdges { edge in
+            inspected.append(edge)
+            return edge != 3
+        }
+        let saved = graph.shortestPaths(from: 0, using: .bfs().stoppingAfterDiscovering(2).recordingAllPredecessors())
+        #expect(!saved.isComplete)
+        #expect(inspected.prefix(2) == [3, 2])
+        #expect(inspected.allSatisfy { $0 == 3 || $0 == 2 })
+        #expect(input.opened == [0])
+    }
+
+    @Test func aFilterAfterSortingKeepsTheOriginalPredecessorListing() throws {
+        let input = Input()
+        let graph = input.induced(by: 0 ... 5).orderingOutgoingEdges(by: >).filterEdges { $0 != 3 }
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let view = try #require(saved.predecessorSubgraph(to: 2, in: graph))
+        #expect(Array(view.outgoingEdges(of: 0)) == [2, 0])
+        #expect(Array(view.edges()) == [0, 2])
+        #expect(Array(view.memoized().edges()) == [0, 2])
+        #expect(input.opened.sorted() == [0, 1, 2, 3])
+    }
+
     @Test func sortedPredecessorsListParallelRoadsInOriginalOrder() throws {
         struct Roads: UndirectedIncidenceGraph, VertexListGraph {
             func vertices() -> [Int] { [0, 1] }
