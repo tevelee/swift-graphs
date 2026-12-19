@@ -141,7 +141,7 @@ extension MemoizedGraph {
     ) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         lazy var snapshot = capture(only: vertex, source: nil, makeReader: makeReader)
         let lookup = IncidenceLookup<VertexDescriptor, EdgeDescriptor> { _, target, cancellation, _ in
-            snapshot.lookup(target, cancellation)
+            .answer(snapshot.lookup(target, cancellation))
         }
         return .init(lookup: lookup) { incoming, cancellation in snapshot.read(vertex, fixedIncoming ?? incoming, cancellation) }
     }
@@ -330,10 +330,18 @@ final class RowEndpoints<Vertex: Equatable, Edge> {
 final class IncidenceLookup<Vertex: Hashable, Edge> {
     @usableFromInline var matches: [Vertex: Edge] = [:]
     @usableFromInline var complete = false
-    @usableFromInline typealias Candidate = (Vertex, Edge, inout [Vertex: Edge]) -> Bool
-    @usableFromInline let resolve: (IncidenceLookup, Vertex, GraphCancellation, Candidate) -> Edge?
+    // A hidden endpoint, interrupted scan or nested reader can return nil
+    // without proving that this row has been exhausted.
+    @usableFromInline
+    enum Result {
+        case answer(Edge?)
+        case exhausted
+    }
 
-    init(_ resolve: @escaping (IncidenceLookup, Vertex, GraphCancellation, Candidate) -> Edge?) {
+    @usableFromInline typealias Candidate = (Vertex, Edge) -> Bool
+    @usableFromInline let resolve: (IncidenceLookup, Vertex, GraphCancellation, Candidate) -> Result
+
+    @inlinable init(_ resolve: @escaping (IncidenceLookup, Vertex, GraphCancellation, Candidate) -> Result) {
         self.resolve = resolve
     }
 
@@ -345,15 +353,26 @@ final class IncidenceLookup<Vertex: Hashable, Edge> {
         } else if complete {
             return nil
         }
-        // Keep hashing and equality in the specialized caller. A scan may
-        // cross a type-erased view boundary before it reaches this row.
-        return resolve(self, target, cancellation) { other, edge, candidates in
+        // Only a completed miss needs an index of every visible destination.
+        // Keep ordinary candidates in row order until then. When cancellation
+        // is enabled hashing itself can stop the scan at the current edge.
+        var pending: [(Vertex, Edge)] = []
+        var candidates: [Vertex: Edge] = [:]
+        let result = resolve(self, target, cancellation) { other, edge in
             if other == target { return true }
-            // Either comparison or hashing can cancel during the lookup.
-            if !cancellation.hasRunOut, candidates[other] == nil, !cancellation.hasRunOut {
+            if !cancellation.enabled {
+                if pending.last?.0 != other { pending.append((other, edge)) }
+            } else if !cancellation.hasRunOut, candidates[other] == nil, !cancellation.hasRunOut {
                 candidates[other] = edge
             }
             return false
+        }
+        switch result {
+            case .answer(let edge): return edge
+            case .exhausted:
+                matches = cancellation.enabled ? candidates : Dictionary(pending, uniquingKeysWith: { first, _ in first })
+                complete = true
+                return nil
         }
     }
 }
@@ -367,7 +386,7 @@ struct IncidenceReader<Vertex: Hashable, Edge> {
     @usableFromInline let lookup: IncidenceLookup<Vertex, Edge>?
     @usableFromInline let read: (Bool, GraphCancellation) -> [Edge]
 
-    init(
+    @inlinable init(
         lookup: IncidenceLookup<Vertex, Edge>? = nil,
         read: @escaping (Bool, GraphCancellation) -> [Edge]
     ) {

@@ -300,6 +300,50 @@ extension FilteredInputTests {
 }
 
 extension FilteredInputTests {
+    private final class ArrayInput: IncidenceGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+
+        var reads = 0
+        func source(of edge: Int) -> Int? { 0 }
+        func destination(of edge: Int) -> Int? { edge % 2 + 1 }
+        func outgoingEdges(of vertex: Int) -> [Int] {
+            guard vertex == 0 else { return [] }
+            reads += 1
+            return reads == 1 ? [2, 1, 0, 3] : []
+        }
+    }
+
+    @Test func arrayInputIsRetainedWithoutEvaluatingTheSuffix() {
+        let input = ArrayInput()
+        var checked: [Int] = []
+        let graph = input.filterEdges { edge in
+            checked.append(edge)
+            return true
+        }.memoized()
+        #expect(graph.edge(from: 0, to: 1) == 2)
+        #expect(checked == [2])
+        #expect(graph.edge(from: 0, to: 3) == nil)
+        #expect(graph.edge(from: 0, to: 2) == 1)
+        #expect(graph.outgoingEdges(of: 0) == [2, 1, 0, 3])
+        #expect(input.reads == 1)
+    }
+
+    @Test func aSuccessfulLookupSkipsHashingUnrequestedDestinations() {
+        let vertices = (0 ... 4).map { _ in LookupVertex() }
+        let input = LazyIncidenceGraph { (source: LookupVertex) in
+            source === vertices[0] ? [vertices[1], vertices[1], vertices[2], vertices[1], vertices[3]] : []
+        }
+        let graph = input.filterEdges { _ in true }.memoized()
+        #expect(graph.edge(from: vertices[0], to: vertices[3])?.destination === vertices[3])
+        #expect(vertices[1].hashes == 0)
+        #expect(vertices[2].hashes == 0)
+        #expect(graph.edge(from: vertices[0], to: vertices[4]) == nil)
+        #expect(graph.edge(from: vertices[0], to: vertices[2])?.destination === vertices[2])
+    }
+}
+
+extension FilteredInputTests {
     private final class LookupVertex: Hashable {
         var hashes = 0
         var onCompare: (() -> Void)?
