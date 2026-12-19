@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
     /// Closeness centrality algorithm implementation.
     ///
     /// Closeness centrality measures how close a vertex is to all other vertices in the graph.
@@ -67,7 +69,8 @@
         ) -> CentralityResult<Graph.VertexDescriptor> {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
-            let vertices = Array(graph.vertices())
+            let index = graph.centralityIndex()
+            let vertices = index.descriptors
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             let count = vertices.count
             var closeness: [Graph.VertexDescriptor: Double] = [:]
@@ -75,7 +78,7 @@
                 if let vertex = vertices.first { closeness[vertex] = 0 }
                 return CentralityResult(values: closeness)
             }
-            var search = CentralitySearch(graph, vertices: vertices)
+            var search = CentralitySearch(graph, index: index)
             for (i, source) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 observation?.receive(.vertexExamined(source))

@@ -87,6 +87,8 @@
 
             for vertex in graph.vertices() {
                 guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+                guard degree[vertex] == nil else { continue }
+                guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 observation?.receive(.vertexExamined(vertex))
                 guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
                 let deg = graph.outDegree(of: vertex)

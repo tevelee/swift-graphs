@@ -1,4 +1,18 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import OrderedCollections
+
+    extension VertexListGraph where VertexDescriptor: Hashable {
+        // Scores, observations and row offsets all use the same first-encounter order.
+        @usableFromInline
+        func centralityIndex() -> DescriptorIndex<VertexDescriptor> {
+            let cancellation = GraphCancellation(Self.self)
+            guard cancellation.enabled else { return vertexIndex() }
+            var descriptors: OrderedSet<VertexDescriptor> = []
+            cancellation.forEach(vertices()) { descriptors.append($0) }
+            return DescriptorIndex(descriptors: descriptors)
+        }
+    }
+
     /// One row per listed vertex. Parallel edges and self-loops retain
     /// their positions for repeated searches and power iterations.
     @usableFromInline
@@ -13,8 +27,8 @@
         }
 
         @inlinable
-        init<G: IncidenceGraph>(_ graph: G, vertices: [G.VertexDescriptor]) where G.VertexDescriptor: Hashable {
-            let indices = VertexOrdering(orderedVertices: vertices).vertexPositions
+        init<G: IncidenceGraph>(_ graph: G, index: DescriptorIndex<G.VertexDescriptor>) where G.VertexDescriptor: Hashable {
+            let vertices = index.descriptors
             var starts = [0]
             starts.reserveCapacity(vertices.count + 1)
             let cancellation = GraphCancellation(G.self)
@@ -23,8 +37,8 @@
                 if cancellation.hasRunOut { break }
                 for edge in graph.outgoingEdges(of: vertex) {
                     if cancellation.hasRunOut { break }
-                    if let target = graph.destination(of: edge), let index = indices[target] {
-                        targets.append(index)
+                    if let target = graph.destination(of: edge), let position = index[target] {
+                        targets.append(position)
                     }
                 }
                 starts.append(targets.count)
@@ -42,10 +56,10 @@
         @usableFromInline var order: [Int] = []
 
         @inlinable
-        init<G: IncidenceGraph>(_ graph: G, vertices: [G.VertexDescriptor]) where G.VertexDescriptor: Hashable {
-            rows = CentralityRows(graph, vertices: vertices)
+        init<G: IncidenceGraph>(_ graph: G, index: DescriptorIndex<G.VertexDescriptor>) where G.VertexDescriptor: Hashable {
+            rows = CentralityRows(graph, index: index)
             cancellation = GraphCancellation(G.self)
-            distances = .indexed(count: vertices.count, repeating: nil)
+            distances = .indexed(count: index.descriptors.count, repeating: nil)
         }
 
         @inlinable

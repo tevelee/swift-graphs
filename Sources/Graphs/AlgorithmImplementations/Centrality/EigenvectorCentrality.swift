@@ -136,28 +136,27 @@
 
         /// Cache positive incoming strengths once, keeping parallel incidences separate.
         @inlinable
-        func incomingRows(_ vertices: [Graph.VertexDescriptor]) -> (rows: CentralityRows, weights: [Double], safeSteps: Int)? {
+        func incomingRows(_ index: DescriptorIndex<Graph.VertexDescriptor>) -> (rows: CentralityRows, weights: [Double], safeSteps: Int)? {
             let cancellation = GraphCancellation(Graph.self)
             guard !cancellation.hasRunOut else { return nil }
             guard let strength else {
-                return (CentralityRows(graph.reversed(), vertices: vertices), [], 1 - Double.leastNormalMagnitude.exponent)
+                return (CentralityRows(graph.reversed(), index: index), [], 1 - Double.leastNormalMagnitude.exponent)
             }
-            let indices = VertexOrdering(orderedVertices: vertices).vertexPositions
             var offsets = [0]
             var neighbors: [Int] = []
             var weights: [Double] = []
             var smallest = Double.infinity
             var largest = 0.0
-            for vertex in vertices {
+            for vertex in index.descriptors {
                 guard !cancellation.hasRunOut else { return nil }
                 for edge in graph.incomingEdges(of: vertex) {
                     guard !cancellation.hasRunOut else { return nil }
-                    guard let source = graph.source(of: edge), let index = indices[source] else { continue }
+                    guard let source = graph.source(of: edge), let position = index[source] else { continue }
                     guard !cancellation.hasRunOut else { return nil }
                     let value = strength.strength(of: edge, in: graph)
                     guard !cancellation.hasRunOut else { return nil }
                     guard value > 0 else { continue }
-                    neighbors.append(index)
+                    neighbors.append(position)
                     weights.append(value)
                     smallest = min(smallest, value)
                     largest = max(largest, value)
@@ -185,7 +184,8 @@
             let cancellation = GraphCancellation(Graph.self)
             let interrupted = CentralityResult<Graph.VertexDescriptor>(values: [:])
             guard !cancellation.hasRunOut else { return interrupted }
-            let vertices = Array(graph.vertices())
+            let index = graph.centralityIndex()
+            let vertices = index.descriptors
             guard !cancellation.hasRunOut else { return interrupted }
             var scores = Array(repeating: 1.0, count: vertices.count)
             func values(_ vector: [Double]) -> [Graph.VertexDescriptor: Double] {
@@ -193,7 +193,7 @@
             }
             guard vertices.count > 1, maxIterations > 0 else { return CentralityResult(values: values(scores)) }
             observation?.receive(.iterationStarted(0))
-            guard let (rows, weights, safeSteps) = incomingRows(vertices), !cancellation.hasRunOut else { return interrupted }
+            guard let (rows, weights, safeSteps) = incomingRows(index), !cancellation.hasRunOut else { return interrupted }
             var next = Array(repeating: 0.0, count: vertices.count)
             var power = EigenvectorIteration(safeSteps: safeSteps)
             for iteration in 0 ..< maxIterations {
