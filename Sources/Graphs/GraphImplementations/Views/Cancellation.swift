@@ -84,6 +84,16 @@ struct GraphCancellation: Sendable {
         return hasRunOut ? nil : count
     }
 
+    /// A cancelled second read also discards the first contribution.
+    @inlinable func combinedCount(
+        _ left: @autoclosure () -> Int,
+        _ right: @autoclosure () -> Int,
+        _ combine: (Int, Int) -> Int
+    ) -> Int {
+        guard let a = readCount(left()), let b = readCount(right()) else { return 0 }
+        return combine(a, b)
+    }
+
     func check() throws {
         if enabled { try Task.checkCancellation() }
     }

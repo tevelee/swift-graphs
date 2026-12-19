@@ -253,7 +253,7 @@ extension UndirectedGraphView: IncidenceGraph {
 
     @inlinable
     public func outDegree(of vertex: VertexDescriptor) -> Int {
-        base.outDegree(of: vertex) + (paired ? 0 : base.inDegree(of: vertex))
+        GraphCancellation(Self.self).combinedCount(base.outDegree(of: vertex), paired ? 0 : base.inDegree(of: vertex), +)
     }
 }
 

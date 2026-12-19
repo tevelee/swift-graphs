@@ -1,5 +1,6 @@
 fault	property	seed
 cancelled-count	strongDegreeDiscardsAnInterruptedFilterCount	-
+partial-undirected-degree	undirectedDegreesKeepOnlyCompleteCounts	-
 eager-tensor-row	tensorRowsMatchEverySurvivingPair	-
 repeat-empty-tensor	tensorRowsMatchEverySurvivingPair	-
 parallel-incidence	incomingRowsKeepEveryOriginalEdge	-

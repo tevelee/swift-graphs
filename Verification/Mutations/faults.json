@@ -8,6 +8,14 @@
     "tests": ["GraphsPublicInterfaceTests.CountCancellationTests/countsDiscardTheCancellingReadAndSkipLaterGetters(stop:)"]
   },
   {
+    "id": "partial-undirected-degree",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/UndirectedGraphView.swift",
+    "before": "GraphCancellation(Self.self).combinedCount(base.outDegree(of: vertex), paired ? 0 : base.inDegree(of: vertex), +)",
+    "after": "FAULT ? base.outDegree(of: vertex) + (paired ? 0 : base.inDegree(of: vertex)) : GraphCancellation(Self.self).combinedCount(base.outDegree(of: vertex), paired ? 0 : base.inDegree(of: vertex), +)",
+    "tests": ["GraphsPublicInterfaceTests.CountCancellationTests/undirectedRowsDiscardBothPartsAfterCancellation(stop:incoming:)"]
+  },
+  {
     "id": "eager-tensor-row",
     "family": "Graph views",
     "file": "GraphImplementations/Views/TensorProductGraph.swift",

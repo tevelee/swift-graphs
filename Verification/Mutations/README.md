@@ -14,6 +14,7 @@ The working tree and the distributed library never contain the switches.
 | Fault | Evidence to require |
 | --- | --- |
 | Return a count that cancelled while reading a filter | The product discards the entire degree, including earlier contributions. |
+| Keep the first half of a cancelled undirected degree | Neither direction reports a partial count when reading the other end cancels. |
 | Open the right tensor row before finding a left move | An empty product row leaves the single-pass right input available to a later pair. |
 | Read another left neighbor after finding no right endpoints | A complete empty scan needs only the first usable left move. |
 | Drop a parallel incidence while indexing incoming edges | Reverse traversal retains each distinct edge. |

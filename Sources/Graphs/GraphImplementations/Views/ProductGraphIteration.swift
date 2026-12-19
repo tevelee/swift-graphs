@@ -1,13 +1,4 @@
 extension GraphCancellation {
-    @inlinable func combinedCount(
-        _ left: @autoclosure () -> Int,
-        _ right: @autoclosure () -> Int,
-        _ combine: (Int, Int) -> Int
-    ) -> Int {
-        guard let a = readCount(left()), let b = readCount(right()) else { return 0 }
-        return combine(a, b)
-    }
-
     /// Each undirected edge contributes two outgoing incidences, including a loop.
     /// Checking whether both are visible can itself invoke a filter.
     @inlinable func productStepCount<G: EdgeListGraph & IncidenceGraph>(_ factor: G) -> Int? {

@@ -41,6 +41,30 @@ struct CountCancellationTests {
         }.value
     }
 
+    @Test(arguments: 1 ... 4, [false, true])
+    func undirectedRowsDiscardBothPartsAfterCancellation(stop: Int, incoming: Bool) async {
+        await Task {
+            let input = Loop(stop: stop)
+            let result = try? input.withTaskCancellation { view in
+                let graph = view.undirected()
+                _ = input.read("before")
+                let count = incoming ? graph.inDegree(of: 0) : graph.outDegree(of: 0)
+                #expect(count == (stop <= 3 ? 0 : 2))
+                return count
+            }
+            #expect(result == (stop <= 3 ? nil : 2))
+            #expect(input.reads == Array(["before", "out", "in"].prefix(stop)))
+        }.value
+    }
+
+    @Test func ordinaryUndirectedDegreeFinishesBothReads() async {
+        await Task {
+            let input = Loop(stop: 1)
+            #expect(input.undirected().outDegree(of: 0) == 2)
+            #expect(input.reads == ["out", "in"])
+        }.value
+    }
+
     @Test(arguments: 1 ... 3, [false, true])
     func totalDegreeDiscardsBothPartsAfterCancellation(stop: Int, reversed: Bool) async {
         await Task {
