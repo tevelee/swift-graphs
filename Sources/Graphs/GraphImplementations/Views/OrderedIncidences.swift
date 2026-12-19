@@ -113,8 +113,8 @@ extension OrderedIncidences: PairedIncidenceSource where Base: PairedIncidenceSo
         return .init(outgoing: sorted, incoming: rows.incoming)
     }
 
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
-        let read = base.reader(at: vertex)
+    func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        let read = base.reader(at: vertex, needsLookup: false)
         return .init { incoming, cancellation in
             var edges = read(incoming, cancellation)
             if !incoming { sort(&edges, cancellation) }
@@ -227,7 +227,9 @@ extension OrderedIncidences: ForwardingSelectedRows, SelectedRowListing where Ba
     // A cache entry owns a single vertex. Avoid building a dictionary of
     // selected rows, or capturing all the entries of an inner cache.
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
-        let input = base.selectedReader(at: vertex) ?? base.pairedRowReader(at: vertex)
+        // Sorting must read the entire row before it can return a match.
+        // Leave the unsorted filter's lookup index unallocated.
+        let input = base.selectedReader(at: vertex) ?? base.pairedRowReader(at: vertex, needsLookup: false)
         return sortedReader(at: vertex, using: input, keepsListing: true)
     }
 }

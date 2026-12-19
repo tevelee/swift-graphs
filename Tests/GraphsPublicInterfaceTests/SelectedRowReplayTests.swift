@@ -168,6 +168,22 @@ struct SelectedRowReplayTests {
         #expect(cached.edgeCount == 3)
     }
 
+    @Test func sortedPairedRowsPreserveAnEarlierListingWhenRefilled() {
+        var base = KeyedGraph<Int, Int, Int>(vertices: 0 ... 2, key: { $0 })
+        base.addEdge(from: 0, to: 1, value: 0)
+        base.addEdge(from: 0, to: 2, value: 1)
+        base.addEdge(from: 0, to: 1, value: 2)
+        let selection = base.undirected().induced(by: [0, 1, 2])
+        let first = selection.orderingOutgoingEdges { base[$0.base] > base[$1.base] }
+        let cached = first.orderingOutgoingEdges { _, _ in false }.memoized()
+        for _ in 0 ..< 2 {
+            #expect(cached.outgoingEdges(of: 0).map { base[$0.base] } == [2, 1, 0])
+            #expect(cached.incomingEdges(of: 0).map { base[$0.base] } == [0, 1, 2])
+            #expect(cached.edges().map { base[$0.base] } == [0, 1, 2])
+            cached.invalidate()
+        }
+    }
+
     @Test func aFilteredPairedListingDoesNotRunTheOutgoingSort() {
         var base = KeyedGraph<Int, Int, Int>(vertices: 0 ... 2, key: { $0 })
         base.addEdge(from: 0, to: 1, value: 0)

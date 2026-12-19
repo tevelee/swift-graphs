@@ -128,8 +128,8 @@ extension SelectedEdges: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
 }
 
 extension SelectedEdges: PairedIncidenceSource where Base: PairedIncidenceSource {
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
-        view.reader(at: vertex)
+    func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        view.reader(at: vertex, needsLookup: needsLookup)
     }
 
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
