@@ -34,6 +34,21 @@ import Testing
             #expect(outcomes == forward)
         }
 
+        @Test func staleOffersDoNotSpendAnotherExpansionOrReopenTheRow() {
+            let arcs = [(0, 1), (0, 1), (0, 2), (2, 1), (1, 3)]
+            let costs: [UInt] = [9, 7, 1, 2, 10]
+            let graph = CountedGraph(vertices: 4, arcs: arcs)
+            let search = DijkstraSearch(weight: graph.weight { costs[$0] })
+                .skippingSettledDestinations()
+                .stoppingAfterExpanding(4)
+            let visits = Array(graph.search(from: 0, using: search))
+            // Both stale offers to 1 cost less than the best route to 3.
+            #expect(visits.map(\.currentVertex) == [0, 2, 1, 3])
+            #expect(visits.last?.distance(to: 3) == .finite(13))
+            #expect(graph.rows == [0, 2, 1, 3])
+            #expect(graph.costs == [0, 1, 2, 3, 4])
+        }
+
         // A single goal query has no use for tentative labels beyond the goal.
         // This is a work budget for unobserved queries. A search iterator still
         // expands the vertex so that it can resume and publish a complete visit.
