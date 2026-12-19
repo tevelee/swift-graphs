@@ -125,6 +125,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
 | `Centrality.swift`      | Centrality measures                 | Degree, PageRank, Betweenness, Closeness |
 | `Complement.swift` | Complement graph queries | First missing ordered pair and all missing pairs |
+| `FilteredRows.swift` | Filtered undirected views | Symmetry checks and incoming row replay with and without cancellation |
 | `Storage.swift`         | Edge-storage backend comparison     | Dijkstra, BFS, insertion and bulk construction |
 
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
@@ -196,6 +197,22 @@ seeding the returned dictionary. Compare each workload with itself across revisi
 The final depths of 16,383 and 8,192 are checked after timing. The
 [operation counts](../Verification/Overview.md#deterministic-work-bounds) cover row
 reads and updates independently of machine speed.
+
+### Filtered incidence rows
+
+Each sample checks whether a fresh edge filter exposes both incidences, then
+sums the incoming degrees. The 8,192 loops contribute 16,384 incidences.
+Widths of 8 and 128 loops per vertex vary the number of rows while keeping
+the total work in edges fixed.
+
+Compare `direct` with `nested` to see the cost of ordering and filtering
+the underlying rows. Both run inside a Swift task. Compare each with its
+`-cancellable` variant to measure the cost of enabling cancellation when
+the task runs to completion.
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'FilteredRows/.*'
+```
 
 ### Storage controls
 
