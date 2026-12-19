@@ -32,6 +32,27 @@ struct OrderingCustomizationTests {
     #endif
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        @Test func aTieBreakerCannotOverrideALighterParallelLink() {
+            let links = WeightedGraph<Int, Int> {
+                (0, 1, 0)
+                (0, 1, -1)
+            }.undirected()
+            typealias Edge = UndirectedGraphView<WeightedGraph<Int, Int>>.EdgeDescriptor
+            func prefer(_ a: Edge, _ b: Edge) -> Bool {
+                #expect(links[a] == links[b])
+                return links[a] > links[b]
+            }
+            let forests = [
+                links.minimumSpanningForest(using: .kruskal(weight: .value).breakingTies(by: prefer)),
+                links.minimumSpanningForest(using: .prim(weight: .value).breakingTies(by: prefer)),
+                links.minimumSpanningForest(using: .boruvka(weight: .value).breakingTies(by: prefer)),
+            ]
+            for forest in forests {
+                #expect(forest.edges().map { links[$0] } == [-1])
+                #expect(forest.totalWeight == -1)
+            }
+        }
+
         @Test func spanningEdgePriorities() throws {
             let graph = InlineGraph(edges: [(0, 1), (0, 2), (1, 2)])
             let cost = CostDefinition<InlineGraph<Int, SimpleEdge<Int>>, Int>.uniform(4)
