@@ -218,6 +218,20 @@ extension FilteredInputTests {
 }
 
 extension FilteredInputTests {
+    @Test func missingDestinationIndexesTheFirstSortedParallelEdge() {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let graph = input.orderingOutgoingEdges(by: >).filterEdges { edge in
+            checked.append(edge)
+            return true
+        }.memoized()
+        #expect(graph.edge(from: 0, to: 2) == nil)
+        #expect(graph.edge(from: 0, to: 1) == 1)
+        #expect(graph.edge(from: 0, to: 0) == 3)
+        #expect(checked == [3, 1, 0])
+        #expect(input.reads == 1)
+    }
+
     @Test func sortedFilterKeepsTheLoopAfterLookup() {
         let input = SinglePass()
         var comparisons = 0

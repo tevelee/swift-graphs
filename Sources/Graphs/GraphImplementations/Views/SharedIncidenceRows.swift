@@ -140,7 +140,7 @@ extension MemoizedGraph {
         makeReader: @escaping (VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>
     ) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         lazy var snapshot = capture(only: vertex, source: nil, makeReader: makeReader)
-        let lookup = IncidenceLookup<VertexDescriptor, EdgeDescriptor> { _, target, cancellation in
+        let lookup = IncidenceLookup<VertexDescriptor, EdgeDescriptor> { _, target, cancellation, _ in
             snapshot.lookup(target, cancellation)
         }
         return .init(lookup: lookup) { incoming, cancellation in snapshot.read(vertex, fixedIncoming ?? incoming, cancellation) }
@@ -330,9 +330,10 @@ final class RowEndpoints<Vertex: Equatable, Edge> {
 final class IncidenceLookup<Vertex: Hashable, Edge> {
     @usableFromInline var matches: [Vertex: Edge] = [:]
     @usableFromInline var complete = false
-    @usableFromInline let resolve: (IncidenceLookup, Vertex, GraphCancellation) -> Edge?
+    @usableFromInline typealias Candidate = (Vertex, Edge, inout [Vertex: Edge]) -> Bool
+    @usableFromInline let resolve: (IncidenceLookup, Vertex, GraphCancellation, Candidate) -> Edge?
 
-    init(_ resolve: @escaping (IncidenceLookup, Vertex, GraphCancellation) -> Edge?) {
+    init(_ resolve: @escaping (IncidenceLookup, Vertex, GraphCancellation, Candidate) -> Edge?) {
         self.resolve = resolve
     }
 
@@ -344,7 +345,16 @@ final class IncidenceLookup<Vertex: Hashable, Edge> {
         } else if complete {
             return nil
         }
-        return resolve(self, target, cancellation)
+        // Keep hashing and equality in the specialized caller. A scan may
+        // cross a type-erased view boundary before it reaches this row.
+        return resolve(self, target, cancellation) { other, edge, candidates in
+            if other == target { return true }
+            // Either comparison or hashing can cancel during the lookup.
+            if !cancellation.hasRunOut, candidates[other] == nil, !cancellation.hasRunOut {
+                candidates[other] = edge
+            }
+            return false
+        }
     }
 }
 

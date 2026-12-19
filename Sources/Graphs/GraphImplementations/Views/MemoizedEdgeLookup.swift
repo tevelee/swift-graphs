@@ -99,19 +99,14 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
     }
 
     func matchingEdge(at vertex: VertexDescriptor) -> IncidenceLookup<VertexDescriptor, EdgeDescriptor> {
-        IncidenceLookup { [self] index, destination, cancellation in
+        IncidenceLookup { [self] index, destination, cancellation, check in
             if index.complete {
                 guard includeVertex(vertex), !cancellation.hasRunOut, includeVertex(destination), !cancellation.hasRunOut else { return nil }
                 return index.matches[destination]
             }
             var candidates: [VertexDescriptor: EdgeDescriptor] = [:]
             func accepts(_ other: VertexDescriptor, _ edge: EdgeDescriptor) -> Bool {
-                if other == destination { return true }
-                // Both equality and hashing can cancel before the next index operation.
-                if !cancellation.hasRunOut, candidates[other] == nil, !cancellation.hasRunOut {
-                    candidates[other] = edge
-                }
-                return false
+                check(other, edge, &candidates)
             }
             // Cancellation can be enabled outside the filter on any one query.
             let match: EdgeDescriptor?
