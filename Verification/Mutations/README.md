@@ -4,7 +4,7 @@ Run `Verification/Mutations/run --output detection.json` from the repository roo
 The [workflow](../../.github/workflows/mutations.yml) keeps a report per revision for 30 days.
 Compare the same fault IDs across runs. Adding a new ID changes the denominator.
 
-The [catalog](faults.json) describes ten deliberate changes to the library.
+The [catalog](faults.json) describes twelve deliberate changes to the library.
 The runner copies the Swift package to temporary storage and builds all the switches once.
 A control run requires every selected test to pass. Each subsequent process enables exactly one switch.
 A named Swift Testing failure in the test report detects a fault. A passing run means it survived.
@@ -23,6 +23,17 @@ The working tree and the distributed library never contain the switches.
 | Return a vertex whose predicate cancelled | Both live and retained listings end before that vertex. |
 | Publish an interrupted transition | Streaming and memoized rows discard the step that cancelled. |
 | Let an invalidated read refill a property map | A miss invalidated during its own lookup cannot evict a completed entry. |
+| Ignore backward arcs in a minimum-cost flow search | Reassign a job when keeping the first assignment would cost more. |
+| Push up to the original demand on every path | A second path carries only the remaining demand. |
+
+The [assignment check](../../Tests/GraphsPropertyTests/MinimumCostFlowProperties.swift)
+tries every two-by-two matrix with unit costs from −1 through 2. One unit costs
+the cheapest entry. Two units cost the cheaper of the two complete assignments.
+For 1.5 units, averaging those solutions gives the optimum. In half-units the
+capacities and demand are integers, so an integral optimum exists. Any three
+half-units must include two on distinct workers and distinct jobs. Those two
+form a complete assignment, and the third costs at least the cheapest entry.
+The check accepts any assignment tied for the lowest cost.
 
 The [view checks](../../Tests/GraphsPropertyTests/CompositionCancellationProperties.swift)
 enumerate every acceptance mask on four inputs. They cancel before iteration,

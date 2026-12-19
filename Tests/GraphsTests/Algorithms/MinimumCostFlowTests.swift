@@ -119,8 +119,9 @@
             verifyFlowConservation(graph: graph, result: result, source: s, sink: t)
         }
 
-        @Test func demandLessThanMaxFlow_stopsAtDemand() {
-            // Same graph as above. Demand = 3 → should route along cheap path only.
+        @Test(arguments: [(3.0, 6.0), (4.5, 15.0)])
+        func demandLessThanMaxFlow_stopsAtDemand(_ demand: Double, expectedCost: Double) {
+            // Three cheap units cost six. The next 1.5 units cost nine more.
             var graph = AdjacencyList()
             let s = graph.addVertex { $0.label = "s" }
             let t = graph.addVertex { $0.label = "t" }
@@ -149,11 +150,11 @@
                 to: t,
                 capacity: .property(\.weight),
                 unitCost: .property(\.unitCost),
-                demand: 3.0
+                demand: demand
             )
 
-            #expect(result.flowValue == 3.0)
-            #expect(result.totalCost == 6.0)  // 3 units × 2 cost per unit
+            #expect(result.flowValue == demand)
+            #expect(result.totalCost == expectedCost)
             #expect(result.isFeasible)
             verifyFlowConservation(graph: graph, result: result, source: s, sink: t)
         }

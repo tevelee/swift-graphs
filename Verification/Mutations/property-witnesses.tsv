@@ -9,3 +9,5 @@ nonmaximum-matching	hopcroftKarpMatchingsCarryAKonigCover	9Z/pA7iElDRplH7dXcuKk1
 interrupted-vertex	interruptedViewsReturnOnlyCompletedMatches	-
 interrupted-transition	interruptedViewsReturnOnlyCompletedMatches	-
 invalidated-read	nestedReadsMatchKeyVersions	-
+forward-only-flow	twoJobFlowsMatchTheCheapestAssignments	-
+excess-flow	twoJobFlowsMatchTheCheapestAssignments	-
