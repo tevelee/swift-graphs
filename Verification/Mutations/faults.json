@@ -163,6 +163,14 @@
     "tests": ["GraphsPublicInterfaceTests.SinglePassTreeTests/inducedTreeSharesRowsWithTheEdgeCount(strategy:)"]
   },
   {
+    "id": "reverse-selected-listing",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/SelectedIncidences.swift",
+    "before": "original(!incoming, policy)",
+    "after": "original(FAULT ? incoming : !incoming, policy)",
+    "tests": ["GraphsPublicInterfaceTests.SinglePassTreeTests/reversalSwapsTraversalButPreservesTheListing(listFirst:)"]
+  },
+  {
     "id": "interrupted-vertex",
     "family": "Graph views",
     "file": "GraphImplementations/Views/FilteredGraphView.swift",

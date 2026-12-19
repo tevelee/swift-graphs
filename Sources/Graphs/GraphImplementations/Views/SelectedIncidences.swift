@@ -221,3 +221,27 @@ extension FilteredGraphView: SelectedRowListing where Base: SelectedRowListing {
         )
     }
 }
+
+// Reversal leaves the selection's edge listing alone. Only paired views
+// derive both traversal directions from the rows used by that listing.
+extension ReversedGraphView: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing & PairedIncidenceSource {
+    static var hasSeparateListing: Bool { true }
+
+    func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? {
+        if let order = base.orderedSelection(), let incoming = order.incoming {
+            return .init(listing: order.listing, outgoing: incoming, incoming: order.outgoing)
+        }
+        let rows = base.sharedRows()
+        return .init(listing: rows.outgoing, outgoing: rows.incoming, incoming: rows.outgoing)
+    }
+
+    func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        let original = base.selectedReader(at: vertex) ?? base.reader(at: vertex)
+        var reversed = IncidenceReader<VertexDescriptor, EdgeDescriptor>(
+            lookup: original.lookup,
+            listing: original.listing ?? { original(false, $0).lazy.map(unchangedIncidence) }
+        ) { incoming, policy in original(!incoming, policy) }
+        reversed.startListing = original.startListing
+        return reversed
+    }
+}
