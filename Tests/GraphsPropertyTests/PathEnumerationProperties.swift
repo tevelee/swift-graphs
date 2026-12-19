@@ -8,6 +8,36 @@
     /// A route is a sequence of edges, so parallel edges give different routes through the same vertices.
     @Suite(.replaySeed)
     struct PathEnumerationProperties {
+        #if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
+            @Test func paretoLabelsMatchNondominatedLooplessRoutes() async {
+                let graphs = GraphGen.graph(edges: 0 ... 12, weights: 0 ... 4)
+                await propertyCheck(count: iterations, input: graphs, GraphGen.vertex, GraphGen.vertex) { spec, a, b in
+                    let source = a % spec.vertexCount
+                    let target = b % spec.vertexCount
+                    let graph = SinglePassGraph(spec)
+                    // Opposing costs make it possible to keep several labels at a merge.
+                    let time = CostDefinition<SinglePassGraph, UInt>.edge { UInt(spec.arcs[$0].weight) }
+                    let fare = CostDefinition<SinglePassGraph, UInt>.edge { UInt(4 - spec.arcs[$0].weight) }
+                    let paths = Array(graph.paretoPaths(from: source, to: target, using: .multiObjectiveDijkstra(minimizing: time, fare)))
+                    let routes = source == target ? [[]] : spec.looplessRoutes(from: source, to: target)
+                    func costs(_ edges: [Int]) -> [UInt] {
+                        let total = edges.reduce(0) { $0 + spec.arcs[$1].weight }
+                        return [UInt(total), UInt(4 * edges.count - total)]
+                    }
+                    let vectors = Set(routes.map(costs))
+                    let expected = vectors.filter { candidate in
+                        !vectors.contains { $0 != candidate && $0[0] <= candidate[0] && $0[1] <= candidate[1] }
+                    }
+                    #expect(!graph.reopened)
+                    #expect(paths.map(\.costs) == expected.sorted { $0.lexicographicallyPrecedes($1) })
+                    for path in paths {
+                        #expect(routes.contains(path.path.edges))
+                        #expect(costs(path.path.edges) == path.costs)
+                    }
+                }
+            }
+        #endif
+
         /// Yen's routes cost exactly as much as the cheapest `k` loopless routes.
         @Test func yenReturnsTheCheapestLooplessRoutes() async {
             let graphs = GraphGen.graph(edges: 0 ... 12)
