@@ -89,7 +89,7 @@
             weight: CostDefinition<Self, Weight>
         ) -> FilteredGraphView<Self>? {
             var strategy = DAGPaths<Self, Weight>(weight: weight)
-            strategy.rows = SearchRows<Self>.forReopening()
+            if SearchRows<Self>.needsReplay { strategy.rows = SearchRows([], preservingSelection: true) }
             guard let row = strategy.criticalLabels(from: source, in: self),
                 row[destination] != nil
             else { return nil }
@@ -110,9 +110,17 @@
                 }
             }
             var result = FilteredGraphView(base: self, includeVertex: vertices.contains, includeEdge: edges.contains)
-            if strategy.rows != nil {
+            if let rows = strategy.rows {
                 let inputs = FilteredGraphView<Self>.Inputs()
                 inputs.row = { (retained[$0] ?? []).lazy.map(unchangedIncidence) }
+                if let listing = rows.listing {
+                    var original: [EdgeDescriptor] = []
+                    for vertex in cancellation.elements(self.vertices()) where vertices.contains(vertex) {
+                        original.append(contentsOf: cancellation.elements(listing(vertex)))
+                    }
+                    guard !cancellation.hasRunOut else { return nil }
+                    inputs.edges = original
+                }
                 result.inputs = inputs
             }
             return result

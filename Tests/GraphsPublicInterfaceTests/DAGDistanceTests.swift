@@ -40,6 +40,28 @@ import Testing
             #expect(costs == Array(0 ... 7))
         }
 
+        @Test func sortedCriticalPathsKeepSelectionOrder() throws {
+            let input = SinglePass()
+            var comparisons = 0
+            let dag = input.induced(by: [2, 0, 3, 1, 5, 4]).orderingOutgoingEdges {
+                comparisons += 1
+                return $0 > $1
+            }
+            let critical = try #require(
+                dag.longestPathSubgraph(from: 0, to: 3, weight: .init { edge, _ in input.arcs[edge].2 })
+            )
+            let work = comparisons
+            #expect(Array(critical.outgoingEdges(of: 0)) == [3, 2, 1])
+            #expect(critical.edge(from: 0, to: 2) == 3)
+            #expect(Array(critical.edges()) == [7, 1, 2, 3, 6])
+            #expect(critical.edgeCount == 5)
+            let branch = critical.filterVertices { $0 != 1 }
+            #expect(Array(branch.edges()) == [7, 1, 3])
+            #expect(branch.pathCounts(from: 0)?[3] == 2)
+            #expect(comparisons == work)
+            #expect(input.opened == [0, 1, 2, 3, 4])
+        }
+
         @Test func directAndStrategyQueriesShareSignedRows() throws {
             let graph = WeightedGraph<Int, Int>(vertices: [0, 1, 2, 3, 4]) {
                 (0, 1, -2)

@@ -6,6 +6,8 @@ final class IncidencePrefix<Iterator: IteratorProtocol> {
 
     @inlinable init(_ iterator: Iterator) { self.iterator = iterator }
 
+    init(values: [Iterator.Element]) { self.values = values }
+
     // A provider can return an array just once. Retain its existing storage
     // instead of copying each descriptor into a second buffer.
     @inlinable init<Edges: Sequence>(edges: Edges) where Edges.Iterator == Iterator {
