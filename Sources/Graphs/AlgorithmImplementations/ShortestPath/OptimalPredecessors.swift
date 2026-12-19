@@ -59,8 +59,10 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         if savesInput { result.listing = listing }
         if rows != nil { result.outgoing = outgoing }
         if let read = paired?.incoming {
-            var incoming: [VertexDescriptor: [EdgeDescriptor]] = [:]
-            for vertex in cancellation.elements(labels.predecessors.keys) {
+            // Only ties can put discovery order at odds with incoming order.
+            // A unique winner already gives the entire visible incoming row.
+            var incoming = labels.predecessors
+            for (vertex, winners) in cancellation.elements(labels.predecessors) where winners.count > 1 {
                 incoming[vertex] = read(vertex)
             }
             result.incoming = incoming

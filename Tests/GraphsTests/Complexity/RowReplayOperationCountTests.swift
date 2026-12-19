@@ -3,6 +3,21 @@ import Testing
 @testable import Graphs
 
 struct RowReplayOperationCountTests {
+    @Test(arguments: [4, 16, 64])
+    func uniquePredecessorsDoNotRetainOtherIncomingCandidates(size: Int) throws {
+        // Every vertex has a direct route and many longer alternatives.
+        let input = GraphFamily.dense.make(size: size).graph
+        let graph = input.undirected().filterEdges { !$0.flipped }
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let incoming = try #require(saved.incoming)
+        let retained = incoming.values.reduce(0) { $0 + $1.count }
+        #expect(retained == size - 1)
+        let paths = try #require(saved.predecessorSubgraph(to: size - 1, in: graph))
+        #expect(paths.incomingEdges(of: size - 1).map(\.base) == [size - 1])
+        #expect(input.rows.count == size)
+        #expect(input.incomingRows.count == size)
+    }
+
     @Test(arguments: [8, 64, 512])
     func savingFullyReachedLabelsHashesEachListedVertexOnce(size: Int) {
         final class Counter { var hashes = 0 }
