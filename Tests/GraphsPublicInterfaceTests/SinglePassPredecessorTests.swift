@@ -42,6 +42,61 @@ struct SinglePassPredecessorTests {
         try check(graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors()), in: graph, cycles: false)
     }
 
+    @Test func sortedPredecessorsKeepBothOrdersAcrossDestinations() throws {
+        let input = Input()
+        var comparisons = 0
+        let graph = input.induced(by: [2, 0, 3, 1, 5, 4]).orderingOutgoingEdges {
+            comparisons += 1
+            return $0 > $1
+        }
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let work = comparisons
+        let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        #expect(Array(paths.outgoingEdges(of: 0)) == [2, 1, 0])
+        #expect(paths.edge(from: 0, to: 2) == 2)
+        #expect(Array(paths.edges()) == [5, 0, 1, 2, 4])
+        #expect(paths.edgeCount == 5)
+        let other = try #require(saved.predecessorSubgraph(to: 2, in: graph))
+        #expect(Array(other.edges()) == [0, 2])
+        #expect(Array(other.outgoingEdges(of: 0)) == [2, 0])
+        #expect(comparisons == work)
+        #expect(input.listings == 1)
+        #expect(input.opened.sorted() == [0, 1, 2, 3, 4])
+    }
+
+    @Test func sortedPredecessorsListParallelRoadsInOriginalOrder() throws {
+        struct Roads: UndirectedIncidenceGraph, VertexListGraph {
+            func vertices() -> [Int] { [0, 1] }
+            var vertexCount: Int { 2 }
+            func outgoingEdges(of vertex: Int) -> [Int] { [vertex, vertex + 2] }
+            func outDegree(of vertex: Int) -> Int { 2 }
+            func source(of edge: Int) -> Int? { edge % 2 }
+            func destination(of edge: Int) -> Int? { 1 - edge % 2 }
+            func edgeIdentity(of edge: Int) -> Int { edge / 2 }
+        }
+        let graph = Roads().induced(by: [1, 0]).orderingOutgoingEdges(by: >)
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let paths = try #require(saved.predecessorSubgraph(to: 1, in: graph))
+        #expect(Array(paths.outgoingEdges(of: 0)) == [2, 0])
+        #expect(Array(paths.edges()) == [0, 2])
+        #expect(!paths.exposesBothIncidences)
+    }
+
+    @Test func sortedPredecessorsDoNotDoublePairedEdges() throws {
+        var base = KeyedGraph<Int, Int, Int>(vertices: 0 ... 2, key: { $0 })
+        base.addEdge(from: 0, to: 1, value: 0)
+        base.addEdge(from: 0, to: 2, value: 1)
+        base.addEdge(from: 0, to: 1, value: 2)
+        let graph = base.undirected().induced(by: [0, 1, 2]).orderingOutgoingEdges { base[$0.base] > base[$1.base] }
+        for (start, end) in [(0, 1), (1, 0)] {
+            let saved = graph.shortestPaths(from: start, using: .bfs().recordingAllPredecessors())
+            let paths = try #require(saved.predecessorSubgraph(to: end, in: graph))
+            #expect(paths.outgoingEdges(of: start).map { base[$0.base] } == [2, 0])
+            #expect(paths.edges().map { base[$0.base] } == [0, 2])
+            #expect(paths.edgeCount == 2)
+        }
+    }
+
     @Test func hopBoundaryDoesNotReopenExaminedRows() throws {
         let graph = Input()
         let saved = graph.shortestPaths(from: 0, using: .bfs().withinHops(1).recordingAllPredecessors())

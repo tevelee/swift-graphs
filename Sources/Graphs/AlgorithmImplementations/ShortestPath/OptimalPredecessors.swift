@@ -25,7 +25,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         // Shared searches already own their input. Only standalone results
         // with hashable edges can be queried as predecessor subgraphs.
         let savesInput = shared == nil && EdgeDescriptor.self is any Hashable.Type
-        let rows = savesInput ? SearchRows<Self>.forReopening() : nil
+        let rows = savesInput && SearchRows<Self>.needsReplay ? SearchRows<Self>([], preservingSelection: true) : nil
         guard var labels = collect(shared ?? rows), !cancellation.hasRunOut else { return incomplete }
         labels.predecessors[source] = nil
         let listing = savesInput ? cancellation.collected(vertices()) : shared?.vertices
@@ -51,6 +51,13 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         var result = Result(source: source, distances: distances, predecessors: labels.predecessors)
         if savesInput { result.listing = listing }
         if rows != nil { result.outgoing = outgoing }
+        if let listing, let original = rows?.listing {
+            var edges: [EdgeDescriptor] = []
+            for vertex in cancellation.elements(listing) where finite[vertex] != nil {
+                edges.append(contentsOf: cancellation.elements(original(vertex)))
+            }
+            result.selectedIncidences = edges
+        }
         return cancellation.hasRunOut ? incomplete : result
     }
 }

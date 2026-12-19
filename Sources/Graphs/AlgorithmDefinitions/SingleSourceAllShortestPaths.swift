@@ -52,6 +52,7 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     // Value storage keeps saved routes sendable without retaining the graph or its iterators.
     var listing: [Vertex]?
     var outgoing: [Vertex: [Edge]]?
+    var selectedIncidences: [Edge]?
 
     /// Creates a saved result. For each reached non-root vertex, the first incoming
     /// edge must belong to a predecessor tree rooted at the source.

@@ -61,6 +61,7 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
         if let listing {
             let inputs = FilteredGraphView<G>.Inputs()
             inputs.vertices = listing
+            inputs.selectedIncidences = selectedIncidences
             if let outgoing { inputs.row = { (outgoing[$0] ?? []).lazy.map(unchangedIncidence) } }
             view.inputs = inputs
         }
