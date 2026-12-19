@@ -1,15 +1,4 @@
-// Copies, narrower filters and reversed rows share raw inputs, never visibility decisions.
-// A row created before the symmetry check consults the same storage at iteration time.
-@usableFromInline
-final class FilteredGraphInputs<Vertex, Edge> {
-    @usableFromInline var vertices: [Vertex]?
-    var edges: [Edge]?
-
-    // A provider can hand out a collection only once. Keep the collection
-    // itself so an early symmetry decision need not materialize its suffix.
-    private var vertexListing: (any Collection)?
-    private var edgeListing: (any Sequence)?
-
+extension FilteredGraphInputs {
     @usableFromInline
     func suppliedVertices<G: VertexListGraph>(_ graph: G) -> G.Vertices {
         if let listing = vertexListing as? G.Vertices { return listing }
@@ -28,11 +17,6 @@ final class FilteredGraphInputs<Vertex, Edge> {
         }
         return listing
     }
-
-    @usableFromInline var row: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
-    @usableFromInline var paired: SharedIncidenceRows<Vertex, Edge>?
-    @usableFromInline var prefix: ((Vertex, Bool, GraphCancellation) -> (Int) -> Edge?)?
-    @usableFromInline init() {}
 }
 
 // Mapping a stored edge to its forward incidence preserves repeatability.
