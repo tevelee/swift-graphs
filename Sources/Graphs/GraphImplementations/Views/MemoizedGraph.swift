@@ -17,8 +17,8 @@
 /// the same row. Reversing the view changes which direction reads that
 /// row. Independent incoming and outgoing sequences stay separate.
 ///
-/// Once traversal finishes that filtered row, lookup records endpoints
-/// as it visits them. Later queries still scan in row order, but skip
+/// Once a filtered or sorted row is cached, lookup records endpoints as
+/// it visits them. Later queries still scan in row order, but skip
 /// endpoint reads already completed. This uses up to O(d) extra space
 /// for a queried row of degree d, released with the row.
 ///
@@ -321,16 +321,13 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
     @inlinable
     func rowEdge(from source: VertexDescriptor, to destination: VertexDescriptor, using lookup: MemoizedEdgeLookup) -> EdgeDescriptor? {
         let cancellation = lookup.cancellation
-        if lookup.isLazy {
-            guard !cancellation.hasRunOut else { return nil }
-            let vertex = lookup.usesIncomingRow ? destination : source
-            let target = lookup.usesIncomingRow ? source : destination
-            if let endpoints = cache.lookupEndpoints(at: vertex, incoming: lookup.usesIncomingRow) {
-                if lookup.usesIncomingRow {
-                    return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.source)
-                }
-                return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.destination)
-            }
+        guard !cancellation.hasRunOut else { return nil }
+        let vertex = lookup.usesIncomingRow ? destination : source
+        let target = lookup.usesIncomingRow ? source : destination
+        let endpoints: RowEndpoints<VertexDescriptor, EdgeDescriptor>
+        if let hit = cache.lookupEndpoints(at: vertex, incoming: lookup.usesIncomingRow) {
+            endpoints = hit
+        } else if lookup.isLazy {
             if let find = cache.pending[vertex]?.lookup {
                 if cache.capacity != nil { cache.touch(vertex) }
                 let match = find(target, cancellation)
@@ -343,37 +340,33 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
             let edge = find(target, cancellation)
             cache.retainInput(reader, at: vertex, revision: revision)
             return cancellation.hasRunOut ? nil : edge
+        } else {
+            // Sorting materializes the entire row, but only the prefix up
+            // to the first match needs endpoint reads.
+            let revision = cache.revision
+            guard let edges = orderedRow(at: vertex, incoming: lookup.usesIncomingRow), !cancellation.hasRunOut else { return nil }
+            endpoints = RowEndpoints(edges)
+            // A callback may have invalidated the cache during the sort.
+            if revision == cache.revision {
+                if lookup.usesIncomingRow { cache.incoming[vertex] = .queried(endpoints) } else { cache.outgoing[vertex] = .queried(endpoints) }
+            }
         }
         if lookup.usesIncomingRow {
-            // A reversed view swaps the query endpoints, not the tie rule.
-            // Look up the original source's ordered row through this cache.
-            func row<G: BidirectionalGraph>(_ graph: G) -> [EdgeDescriptor]? {
-                guard let vertex = destination as? G.VertexDescriptor else { return nil }
-                return graph.incomingEdges(of: vertex) as? [EdgeDescriptor]
-            }
-            guard let graph = self as? any BidirectionalGraph, let edges = row(graph) else { return nil }
-            return firstMatch(in: edges, at: source, cancellation: cancellation, endpoint: base.source)
+            return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.source)
         }
-        return firstMatch(in: outgoingEdges(of: source), at: destination, cancellation: cancellation, endpoint: base.destination)
+        return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.destination)
     }
 
-}
-
-extension MemoizedGraph {
     @inlinable
-    func firstMatch(
-        in edges: [EdgeDescriptor],
-        at target: VertexDescriptor,
-        cancellation: GraphCancellation,
-        endpoint: (EdgeDescriptor) -> VertexDescriptor?
-    ) -> EdgeDescriptor? {
-        for edge in edges {
-            guard !cancellation.hasRunOut else { return nil }
-            if let vertex = endpoint(edge), !cancellation.hasRunOut, vertex == target {
-                return cancellation.hasRunOut ? nil : edge
-            }
+    func orderedRow(at vertex: VertexDescriptor, incoming: Bool) -> [EdgeDescriptor]? {
+        guard incoming else { return outgoingEdges(of: vertex) }
+        // Reversal swaps the query endpoints while preserving the original tie order.
+        func row<G: BidirectionalGraph>(_ graph: G) -> [EdgeDescriptor]? {
+            guard let key = vertex as? G.VertexDescriptor else { return nil }
+            return graph.incomingEdges(of: key) as? [EdgeDescriptor]
         }
-        return nil
+        guard let graph = self as? any BidirectionalGraph else { return nil }
+        return row(graph)
     }
 }
 
