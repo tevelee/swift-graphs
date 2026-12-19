@@ -12,12 +12,13 @@ extension CancellableGraphView: TaskCancellableGraph {
 /// A product may have two ordinary factors. Propagate its decision through each view.
 @usableFromInline
 protocol TaskCancellationView: TaskCancellableGraph {
-    associatedtype Base: TaskCancellableGraph
-    var base: Base { get }
+    // Swift 5 can reuse a less visible Base witness from another view protocol.
+    associatedtype CancellationBase: TaskCancellableGraph
+    var base: CancellationBase { get }
 }
 
 extension TaskCancellationView {
-    @inlinable static var checksTaskCancellation: Bool { Base.checksTaskCancellation }
+    @inlinable static var checksTaskCancellation: Bool { CancellationBase.checksTaskCancellation }
 }
 
 @usableFromInline
