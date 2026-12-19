@@ -133,17 +133,23 @@ public struct StateExpandedGraphView<Base: IncidenceGraph, State>: IncidenceGrap
                 guard !checkIterator || !Task.isCancelled else { return nil }
                 while let edge = row.next() {
                     guard !checkIterator || !Task.isCancelled else { return nil }
-                    let target = steps.view.base.destination(of: edge)
+                    if let step = steps.view.step(from: steps.vertex, along: edge, checkCallbacks: checkCallbacks) { return step }
                     guard !checkCallbacks || !Task.isCancelled else { return nil }
-                    guard let next = target else { continue }
-                    let result = steps.view.transition(steps.vertex.state, edge)
-                    guard !checkCallbacks || !Task.isCancelled else { return nil }
-                    guard let state = result else { continue }
-                    return EdgeDescriptor(edge: edge, source: steps.vertex, destination: VertexDescriptor(vertex: next, state: state))
                 }
                 return nil
             }
         }
+    }
+
+    @inlinable @inline(__always)
+    func step(from vertex: VertexDescriptor, along edge: Base.EdgeDescriptor, checkCallbacks: Bool) -> EdgeDescriptor? {
+        let target = base.destination(of: edge)
+        guard !checkCallbacks || !Task.isCancelled else { return nil }
+        guard let next = target else { return nil }
+        let result = transition(vertex.state, edge)
+        guard !checkCallbacks || !Task.isCancelled else { return nil }
+        guard let state = result else { return nil }
+        return EdgeDescriptor(edge: edge, source: vertex, destination: VertexDescriptor(vertex: next, state: state))
     }
 
     /// Reads the stored source without running the transition again.

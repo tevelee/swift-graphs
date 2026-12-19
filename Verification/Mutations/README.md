@@ -24,6 +24,7 @@ The working tree and the distributed library never contain the switches.
 | Return a valid but smaller matching | The verifier rejects a matching with an augmenting path. |
 | Return a vertex whose predicate cancelled | Both live and retained listings end before that vertex. |
 | Publish an interrupted transition | Streaming and memoized rows discard the step that cancelled. |
+| Reopen an expanded row for endpoint lookup | Lookup and traversal share one read and return the first parallel step to the requested state. |
 | Forget an interrupted incoming filter | Retrying returns every selected edge in input order after opening the source once. |
 | Skip replay of the filter beneath a selection | Retry recovers the original prefix even if lookup caused the interruption. |
 | Discard the filter input when sorting a reversed row | Sorting after cancellation includes earlier matches in the requested order. |
