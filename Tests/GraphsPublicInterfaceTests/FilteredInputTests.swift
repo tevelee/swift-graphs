@@ -412,3 +412,47 @@ extension FilteredInputTests {
         }.value
     }
 }
+
+extension FilteredInputTests {
+    @Test(arguments: [false, true], [nil, 1] as [Int?])
+    func memoizedRowsRecoverEitherOrientation(incomingFirst: Bool, capacity: Int?) {
+        let input = SinglePass()
+        let base = input.undirected()
+        let graph = capacity.map { base.memoized(capacity: $0) } ?? base.memoized()
+        let copy = graph
+        let expected = [0, 2, 6, 5, 7]
+        let opposite = expected.map { $0 ^ 1 }
+        if incomingFirst {
+            #expect(graph.incomingEdges(of: 0).map(index) == opposite)
+            #expect(copy.outgoingEdges(of: 0).map(index) == expected)
+        } else {
+            #expect(graph.outgoingEdges(of: 0).map(index) == expected)
+            #expect(copy.incomingEdges(of: 0).map(index) == opposite)
+        }
+        #expect(graph.outDegree(of: 0) == 5)
+        #expect(graph.inDegree(of: 0) == 5)
+        #expect(input.reads == 2)
+    }
+
+    @Test func memoizedRowsPreserveDirectionalChoices() {
+        let input = SinglePass()
+        let ordered = input.undirected().memoized().orderingOutgoingEdges { index($0) > index($1) }.memoized()
+        #expect(ordered.outgoingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        #expect(ordered.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        #expect(input.reads == 2)
+
+        let split = SinglePass().undirected().memoized().filterEdges { !$0.flipped }.memoized()
+        #expect(split.incomingEdges(of: 0).map(index) == [4, 6])
+        #expect(split.outgoingEdges(of: 0).map(index) == [0, 2, 6])
+    }
+
+    @Test func memoizedOppositeSurvivesReversalAndCancellationWrapping() throws {
+        let input = SinglePass()
+        try input.undirected().reversed().withTaskCancellation { base in
+            let graph = base.memoized(capacity: 1)
+            #expect(graph.outgoingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+            #expect(graph.incomingEdges(of: 0).map(index) == [0, 2, 6, 5, 7])
+            #expect(input.reads == 2)
+        }
+    }
+}
