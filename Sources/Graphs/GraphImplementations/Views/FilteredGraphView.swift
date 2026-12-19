@@ -380,7 +380,7 @@ final class IncidencePrefix<Iterator: IteratorProtocol> {
     // A provider can return an array just once. Retain its existing storage
     // instead of copying each descriptor into a second buffer.
     @inlinable init<Edges: Sequence>(edges: Edges) where Edges.Iterator == Iterator {
-        if Edges.self == [Iterator.Element].self, let stored = edges as? [Iterator.Element] {
+        if let stored = edges as? [Iterator.Element] {
             values = stored
         } else {
             iterator = edges.makeIterator()
