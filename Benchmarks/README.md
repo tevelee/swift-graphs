@@ -294,6 +294,9 @@ SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark 
   --benchmark-build-configuration release --time-units microseconds --filter 'Results/.*'
 ```
 
+- `DFSPaths` counts the edges in the first two or all 1,024 simple routes
+  through ten diamonds. The iterator backtracks through shared vertices
+  without retaining the returned paths.
 - `FirstPath` reconstructs a single 4,096-edge route across 2,048 diamonds.
   Compare rows that save one incoming edge per vertex with rows that keep every
   tie. Both fixtures check the route length before timing it.
