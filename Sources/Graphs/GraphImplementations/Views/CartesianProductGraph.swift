@@ -102,7 +102,7 @@ extension CartesianProductGraph: IncidenceGraph {
             self.vertex = vertex
             self.product = product
             leftOutgoing = cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
-            rightOutgoing = cancellation.hasRunOut ? nil : product.right.outgoingEdges(of: vertex.second)
+            rightOutgoing = nil
         }
 
         /// Creates an iterator over outgoing edges from this vertex.
@@ -144,6 +144,11 @@ extension CartesianProductGraph: IncidenceGraph {
                 if leftIter != nil {
                     if let next = ProductDirection.outgoing.nextNeighbor(from: &leftIter, in: product.left, cancellation: cancellation) {
                         return SimpleEdge(source: vertex, destination: Pair(next, vertex.second))
+                    }
+                    if rightIter == nil {
+                        guard !cancellation.hasRunOut else { return nil }
+                        let row = product.right.outgoingEdges(of: vertex.second)
+                        rightIter = cancellation.hasRunOut ? nil : row.makeIterator()
                     }
                 }
                 guard let next = ProductDirection.outgoing.nextNeighbor(from: &rightIter, in: product.right, cancellation: cancellation) else {
@@ -199,7 +204,7 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
             self.vertex = vertex
             self.product = product
             leftIncoming = cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
-            rightIncoming = cancellation.hasRunOut ? nil : product.right.incomingEdges(of: vertex.second)
+            rightIncoming = nil
         }
 
         /// Creates an iterator over incoming edges to this vertex.
@@ -241,6 +246,11 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
                 if leftIter != nil {
                     if let next = ProductDirection.incoming.nextNeighbor(from: &leftIter, in: product.left, cancellation: cancellation) {
                         return SimpleEdge(source: Pair(next, vertex.second), destination: vertex)
+                    }
+                    if rightIter == nil {
+                        guard !cancellation.hasRunOut else { return nil }
+                        let row = product.right.incomingEdges(of: vertex.second)
+                        rightIter = cancellation.hasRunOut ? nil : row.makeIterator()
                     }
                 }
                 guard let next = ProductDirection.incoming.nextNeighbor(from: &rightIter, in: product.right, cancellation: cancellation) else {
