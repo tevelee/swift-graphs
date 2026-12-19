@@ -415,11 +415,8 @@ extension FilteredGraphView: SelectedEndpoints {
 extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedIncidenceGraph, VertexDescriptor: Hashable {
     fileprivate func retainRows() {
         guard inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil else { return }
-        func capture<G: PairedIncidenceSource>(_ graph: G) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>? {
-            graph.sharedRows() as? SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
-        }
         if usesSelectedRows && retainSelectedRows() { return }
-        if let shared = base as? any PairedIncidenceSource, let rows = capture(shared) {
+        if let rows = base.pairedRows() {
             if let opposite = rows.opposite, base is any PairedEdgeList, !(Base.OutgoingEdges.self is any Collection.Type) {
                 retainPrefixes(singleRow: false, opposite: opposite)
             } else {

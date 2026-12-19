@@ -179,6 +179,31 @@ struct SinglePassLookupProperties {
 }
 
 extension SinglePassLookupProperties {
+    @Test func reversedSelectionsListOriginalRowsOnce() {
+        everyGraph(SmallGraphs.multi, "reversed selection") { spec in
+            let order = Array(spec.vertices.reversed())
+            let edges = order.flatMap { vertex in spec.arcs.indices.filter { spec.arcs[$0].source == vertex } }
+            for listFirst in [false, true] {
+                let input = SinglePassGraph(spec)
+                let graph = input.induced(by: order).orderingOutgoingEdges(by: >).reversed().memoized()
+                if listFirst && Array(graph.edges()) != edges { return "initial listing" }
+                for vertex in order {
+                    let incoming = spec.arcs.indices.filter { spec.arcs[$0].source == vertex }.reversed()
+                    let outgoing = spec.arcs.indices.filter { spec.arcs[$0].target == vertex }
+                    for source in order {
+                        let first = incoming.first { spec.arcs[$0].target == source }
+                        if graph.edge(from: source, to: vertex) != first { return "lookup from \(source) to \(vertex)" }
+                    }
+                    if graph.outgoingEdges(of: vertex) != outgoing { return "outgoing row at \(vertex)" }
+                    if !graph.incomingEdges(of: vertex).elementsEqual(incoming) { return "incoming row at \(vertex)" }
+                }
+                if graph.edgeCount != edges.count || Array(graph.edges()) != edges { return "listing after traversal" }
+                if input.reopened { return "reopened an input" }
+            }
+            return nil
+        }
+    }
+
     @Test func nestedListingsReadOnlyTheirVisiblePrefix() {
         everyGraph(SmallGraphs.multi, "nested listing prefix") { spec in
             let order = Array(spec.vertices.reversed())
