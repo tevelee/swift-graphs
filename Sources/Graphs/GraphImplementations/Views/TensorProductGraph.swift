@@ -3,7 +3,9 @@
 /// Two vertices (u₁,v₁) and (u₂,v₂) are connected by a directed edge iff
 /// u₁→u₂ ∈ G AND v₁→v₂ ∈ H (both components must move simultaneously).
 ///
-/// Edges are computed on demand. An incidence iterator buffers a non-collection right-factor row as it consumes it.
+/// An incidence iterator requests the right row only after finding a left neighbor.
+/// It buffers a non-collection right row as it consumes it. To reuse single-pass
+/// rows across product vertices, memoize the factors before forming the product.
 /// Vertex count = G.vertexCount × H.vertexCount.
 /// Edge count   = G.edgeCount × H.edgeCount.
 public struct TensorProductGraph<G: IncidenceGraph, H: IncidenceGraph>: Graph
@@ -102,7 +104,7 @@ extension TensorProductGraph: IncidenceGraph {
         @inline(__always) @inlinable init(vertex: VertexDescriptor, product: TensorProductGraph<G, H>) {
             self.vertex = vertex
             self.product = product
-            rightOutgoing = cancellation.hasRunOut ? nil : product.right.outgoingEdges(of: vertex.second)
+            rightOutgoing = nil
             leftOutgoing = cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
         }
 
@@ -153,7 +155,9 @@ extension TensorProductGraph: IncidenceGraph {
                         cancellation: cancellation,
                         leftGraph: product.left,
                         rightGraph: product.right,
-                        direction: .outgoing
+                        direction: .outgoing,
+                        rightVertex: vertex.second,
+                        rightRow: { $0.outgoingEdges(of: $1) }
                     )
                 else { return nil }
                 return SimpleEdge(source: vertex, destination: pair)
@@ -208,7 +212,7 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
         @inline(__always) @inlinable init(vertex: VertexDescriptor, product: TensorProductGraph<G, H>) {
             self.vertex = vertex
             self.product = product
-            rightIncoming = cancellation.hasRunOut ? nil : product.right.incomingEdges(of: vertex.second)
+            rightIncoming = nil
             leftIncoming = cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
         }
 
@@ -259,7 +263,9 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
                         cancellation: cancellation,
                         leftGraph: product.left,
                         rightGraph: product.right,
-                        direction: .incoming
+                        direction: .incoming,
+                        rightVertex: vertex.second,
+                        rightRow: { $0.incomingEdges(of: $1) }
                     )
                 else { return nil }
                 return SimpleEdge(source: pair, destination: vertex)

@@ -32,6 +32,39 @@ struct ProductRowTests {
         func incomingEdges(of vertex: Int) -> [Int] { vertex == 1 ? [0] : [] }
     }
 
+    @Test func anEmptyTensorRowLeavesTheOtherFactorAvailable() {
+        final class Once: BidirectionalGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            var outgoing: [Int] = []
+            var incoming: [Int] = []
+
+            func outgoingEdges(of vertex: Int) -> [Int] {
+                outgoing.append(vertex)
+                return outgoing == [0] ? [0, 1] : []
+            }
+            func incomingEdges(of vertex: Int) -> [Int] {
+                incoming.append(vertex)
+                return incoming == [1] ? [1, 0] : []
+            }
+            func source(of edge: Int) -> Int? { 0 }
+            func destination(of edge: Int) -> Int? { 1 }
+        }
+
+        let right = Once()
+        let product = ListedOnce().tensorProduct(with: right)
+        #expect(Array(product.outgoingEdges(of: .init(2, 0))).isEmpty)
+        #expect(Array(product.incomingEdges(of: .init(2, 1))).isEmpty)
+        #expect(right.outgoing.isEmpty && right.incoming.isEmpty)
+
+        let out = product.outgoingEdges(of: .init(0, 0))
+        let inward = product.incomingEdges(of: .init(1, 1))
+        #expect(right.outgoing.isEmpty && right.incoming.isEmpty)
+        #expect(out.map(\.destination) == [Pair(1, 1), Pair(1, 1)])
+        #expect(inward.map(\.source) == [Pair(0, 0), Pair(0, 0)])
+        #expect(right.outgoing == [0] && right.incoming == [1])
+    }
+
     @Test func lexicographicCountsReuseTheRightVertexList() {
         let right = ListedOnce()
         let product = star().lexicographicProduct(with: right)

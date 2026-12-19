@@ -163,12 +163,21 @@ struct TensorProductCursor<Left: Sequence, Right: Sequence, A: Hashable> {
         cancellation: GraphCancellation,
         leftGraph: borrowing G,
         rightGraph: borrowing H,
-        direction: ProductDirection
+        direction: ProductDirection,
+        rightVertex: H.VertexDescriptor,
+        rightRow: (borrowing H, H.VertexDescriptor) -> Right
     ) -> Pair<A, H.VertexDescriptor>? where H.EdgeDescriptor == Right.Element, H.VertexDescriptor: Hashable {
-        while !cancellation.hasRunOut, right?.knownEmpty == false {
+        while !cancellation.hasRunOut, right?.knownEmpty != true {
             if current == nil {
                 guard let vertex = direction.nextNeighbor(from: &left, in: leftGraph, cancellation: cancellation) else { return nil }
                 current = vertex
+                // An empty left row must not consume a single-pass right
+                // row that a different product vertex may still need.
+                if right == nil {
+                    let row = rightRow(rightGraph, rightVertex)
+                    guard !cancellation.hasRunOut else { return nil }
+                    right = ProductEdgeRow(row)
+                }
                 right?.restart()
             }
             guard !cancellation.hasRunOut else { return nil }
@@ -274,7 +283,14 @@ struct StrongProductCursor<Left: Sequence, Right: Sequence, A: Hashable, B: Hash
             }
             phase = .tensor
         }
-        return tensor.next(cancellation: cancellation, leftGraph: leftGraph, rightGraph: rightGraph, direction: direction)
+        return tensor.next(
+            cancellation: cancellation,
+            leftGraph: leftGraph,
+            rightGraph: rightGraph,
+            direction: direction,
+            rightVertex: vertex.second,
+            rightRow: rightRow
+        )
     }
 }
 
