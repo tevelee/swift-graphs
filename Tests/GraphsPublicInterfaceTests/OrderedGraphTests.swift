@@ -133,3 +133,39 @@ struct OrderedGraphTests {
         }
     #endif
 }
+
+extension OrderedGraphTests {
+    @MainActor
+    @Test(arguments: [false, true])
+    func validatedViewsKeepTheInterruptedIncomingRow(acyclic: Bool) async throws {
+        let input = FilteredInputTests.SinglePass()
+        var interrupt = false
+        let graph = try input.withTaskCancellation { base in
+            base.filterEdges { edge in
+                if interrupt && edge == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                return edge == 0 || edge == 1
+            }
+        }
+        @MainActor func exercise<G: BidirectionalGraph>(_ view: G) async
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+            let cache = view.memoized(capacity: 1)
+            let reads = input.reads
+            interrupt = true
+            await Task { @MainActor in
+                #expect(cache.incomingEdges(of: 1).isEmpty)
+                #expect(Task.isCancelled)
+            }.value
+            interrupt = false
+            #expect(cache.incomingEdges(of: 1) == [0, 1])
+            #expect(input.reads == reads + 1)
+        }
+
+        if acyclic {
+            let dag = try #require(graph.acyclicView(using: Order(vertices: [0, 1])))
+            await exercise(dag)
+        } else {
+            let bipartite = try #require(graph.bipartiteView(partition: { $0 == 0 ? .left : .right }))
+            await exercise(bipartite)
+        }
+    }
+}
