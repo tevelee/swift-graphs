@@ -17,6 +17,11 @@
 /// the same row. Reversing the view changes which direction reads that
 /// row. Independent incoming and outgoing sequences stay separate.
 ///
+/// Once traversal finishes that filtered row, lookup records endpoints
+/// as it visits them. Later queries still scan in row order, but skip
+/// endpoint reads already completed. This uses up to O(d) extra space
+/// for a queried row of degree d, released with the row.
+///
 /// The cache uses reference storage so copies of the wrapper share the same warm cache.
 /// The cache is **not** thread-safe; use a single instance per execution context.
 public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: Hashable {
@@ -27,8 +32,9 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
     final class Cache {
         // A base reader can invalidate through another copy before it returns.
         @usableFromInline var revision: UInt = 0
-        @usableFromInline var outgoing: [Base.VertexDescriptor: [Base.EdgeDescriptor]] = [:]
-        @usableFromInline var incoming: [Base.VertexDescriptor: [Base.EdgeDescriptor]] = [:]
+        @usableFromInline typealias Row = CachedRow<Base.VertexDescriptor, Base.EdgeDescriptor>
+        @usableFromInline var outgoing: [Base.VertexDescriptor: Row] = [:]
+        @usableFromInline var incoming: [Base.VertexDescriptor: Row] = [:]
         @usableFromInline var adjacent: [Base.VertexDescriptor: [Base.VertexDescriptor]] = [:]
         @usableFromInline var binary: [Base.VertexDescriptor: (left: Base.EdgeDescriptor?, right: Base.EdgeDescriptor?)] = [:]
         @usableFromInline let capacity: Int?
@@ -160,18 +166,18 @@ extension MemoizedGraph: IncidenceGraph {
         if base.hasRunOut { return [] }
         if let hit = cache.outgoing[vertex] {
             cache.touch(vertex)
-            return hit
+            return hit.edges
         }
         let revision = cache.revision
         let reader = pendingProjection(at: vertex, incoming: false)
-        let edges = reader?(false, GraphCancellation(Base.self)) ?? cache.oppositeRow(cache.incoming[vertex]) ?? Array(base.outgoingEdges(of: vertex))
+        let edges = reader?(false, GraphCancellation(Base.self)) ?? cache.oppositeRow(cache.incoming[vertex]?.edges) ?? Array(base.outgoingEdges(of: vertex))
         guard !base.hasRunOut else {
             cache.retainInput(reader, at: vertex, revision: revision)
             return []
         }
         if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
-            cache.outgoing[vertex] = edges
+            cache.outgoing[vertex] = .plain(edges)
             if let reader { cache.pending[vertex] = cache.capture == .paired && cache.incoming[vertex] == nil ? reader : nil }
         }
         return edges
@@ -203,18 +209,18 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
         if base.hasRunOut { return [] }
         if let hit = cache.incoming[vertex] {
             cache.touch(vertex)
-            return hit
+            return hit.edges
         }
         let revision = cache.revision
         let reader = pendingProjection(at: vertex, incoming: true)
-        let edges = reader?(true, GraphCancellation(Base.self)) ?? cache.oppositeRow(cache.outgoing[vertex]) ?? Array(base.incomingEdges(of: vertex))
+        let edges = reader?(true, GraphCancellation(Base.self)) ?? cache.oppositeRow(cache.outgoing[vertex]?.edges) ?? Array(base.incomingEdges(of: vertex))
         guard !base.hasRunOut else {
             cache.retainInput(reader, at: vertex, revision: revision)
             return []
         }
         if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
-            cache.incoming[vertex] = edges
+            cache.incoming[vertex] = .plain(edges)
             if let reader { cache.pending[vertex] = cache.capture == .paired && cache.outgoing[vertex] == nil ? reader : nil }
         }
         return edges
@@ -303,10 +309,13 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
             let target = lookup.usesIncomingRow ? source : destination
             if let hit = lookup.usesIncomingRow ? cache.incoming[vertex] : cache.outgoing[vertex] {
                 if cache.capacity != nil { cache.touch(vertex) }
-                if lookup.usesIncomingRow {
-                    return firstMatch(in: hit, at: target, cancellation: cancellation, endpoint: base.source)
+                let endpoints = hit.endpoints { row in
+                    if lookup.usesIncomingRow { cache.incoming[vertex] = row } else { cache.outgoing[vertex] = row }
                 }
-                return firstMatch(in: hit, at: target, cancellation: cancellation, endpoint: base.destination)
+                if lookup.usesIncomingRow {
+                    return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.source)
+                }
+                return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.destination)
             }
             if let find = cache.pending[vertex]?.lookup {
                 if cache.capacity != nil { cache.touch(vertex) }

@@ -169,7 +169,7 @@ extension MemoizedGraph {
         var pending = snapshot(cache.pending)
         let revision = cache.revision
 
-        func retained(_ vertex: VertexDescriptor, incoming isIncoming: Bool) -> [EdgeDescriptor]? {
+        func retained(_ vertex: VertexDescriptor, incoming isIncoming: Bool) -> Cache.Row? {
             if let saved = isIncoming ? incoming[vertex] : outgoing[vertex] { return saved }
             // Another reader may have warmed this direction after the snapshot.
             // Retain that hit too, before a bounded cache can evict it.
@@ -193,7 +193,10 @@ extension MemoizedGraph {
         func lookup(_ target: VertexDescriptor, _ cancellation: GraphCancellation) -> EdgeDescriptor? {
             guard let vertex, !cancellation.hasRunOut else { return nil }
             if let order = cache.lookup, let hit = retained(vertex, incoming: order.usesIncomingRow) {
-                return firstMatch(in: hit, at: target, cancellation: cancellation, endpoint: order.usesIncomingRow ? base.source : base.destination)
+                let endpoints = hit.endpoints { row in
+                    if order.usesIncomingRow { incoming[vertex] = row } else { outgoing[vertex] = row }
+                }
+                return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: order.usesIncomingRow ? base.source : base.destination)
             }
             let reader = projectionForSnapshot(vertex)
             let edge = reader.lookup?(target, cancellation)
@@ -204,24 +207,24 @@ extension MemoizedGraph {
 
         func read(_ vertex: VertexDescriptor, _ isIncoming: Bool, _ cancellation: GraphCancellation) -> [EdgeDescriptor] {
             guard !cancellation.hasRunOut else { return [] }
-            let values: [EdgeDescriptor]
+            let row: Cache.Row
             if let hit = retained(vertex, incoming: isIncoming) {
-                values = hit
+                row = hit
             } else if let rows {
                 if let opposite = rows.opposite, let other = retained(vertex, incoming: !isIncoming) {
-                    values = other.map(opposite)
+                    row = .plain(other.edges.map(opposite))
                 } else {
-                    values = Array(isIncoming ? rows.incoming(vertex, cancellation) : rows.outgoing(vertex, cancellation))
+                    row = .plain(Array(isIncoming ? rows.incoming(vertex, cancellation) : rows.outgoing(vertex, cancellation)))
                 }
             } else {
                 let reader = projectionForSnapshot(vertex)
-                values = reader(isIncoming, cancellation)
+                row = .plain(reader(isIncoming, cancellation))
                 guard !cancellation.hasRunOut else {
                     pending[vertex] = reader
                     cache.retainInput(reader, at: vertex, revision: revision)
                     return []
                 }
-                if isIncoming { incoming[vertex] = values } else { outgoing[vertex] = values }
+                if isIncoming { incoming[vertex] = row } else { outgoing[vertex] = row }
                 pending[vertex] = cache.capture == .paired && (incoming[vertex] == nil || outgoing[vertex] == nil) ? reader : nil
             }
             guard !cancellation.hasRunOut else { return [] }
@@ -234,13 +237,89 @@ extension MemoizedGraph {
                     if let row = outgoing[vertex] { cache.outgoing[vertex] = row }
                     cache.pending[vertex] = pending[vertex]
                 } else {
-                    if isIncoming { cache.incoming[vertex] = values } else { cache.outgoing[vertex] = values }
+                    if isIncoming { cache.incoming[vertex] = row } else { cache.outgoing[vertex] = row }
                     if rows == nil { cache.pending[vertex] = nil }
                 }
             }
-            return values
+            return row.edges
         }
         return (read, lookup)
+    }
+}
+
+// Traversal retains only the original array. The first lookup adds
+// endpoint storage to this entry, with the same lifetime as the row.
+@usableFromInline
+enum CachedRow<Vertex: Equatable, Edge> {
+    case plain([Edge])
+    case queried(RowEndpoints<Vertex, Edge>)
+
+    @inlinable var edges: [Edge] {
+        switch self {
+            case .plain(let edges): return edges
+            case .queried(let endpoints): return endpoints.row
+        }
+    }
+
+    @inlinable
+    func endpoints(install: (Self) -> Void) -> RowEndpoints<Vertex, Edge> {
+        switch self {
+            case .plain(let edges):
+                let endpoints = RowEndpoints<Vertex, Edge>(edges)
+                install(.queried(endpoints))
+                return endpoints
+            case .queried(let endpoints):
+                return endpoints
+        }
+    }
+}
+
+// A materialized row has already checked membership. Keep endpoints in
+// row order so earlier parallel edges always win, even after a later match.
+@usableFromInline
+final class RowEndpoints<Vertex: Equatable, Edge> {
+    @usableFromInline let row: [Edge]
+    @usableFromInline var values: [Vertex?] = []
+
+    @inlinable init(_ row: [Edge]) { self.row = row }
+
+    @inlinable @inline(__always)
+    func firstMatch(
+        at target: Vertex,
+        cancellation: GraphCancellation,
+        endpoint: (Edge) -> Vertex?
+    ) -> Edge? {
+        let known = values
+        if !cancellation.enabled {
+            if let position = known.firstIndex(of: target) { return row[position] }
+        } else {
+            for position in known.indices {
+                guard !cancellation.hasRunOut else { return nil }
+                if known[position] == target { return cancellation.hasRunOut ? nil : row[position] }
+            }
+        }
+        let start = known.count
+        if start == row.count { return nil }
+        // A callback can query this same row. Publish only completed reads
+        // and leave a prefix extended by a nested query intact.
+        var pending: [Vertex?] = []
+        pending.reserveCapacity(min(16, row.count - start))
+        defer {
+            if values.count == start {
+                if start == 0 { values = pending } else { values.append(contentsOf: pending) }
+            }
+        }
+        for position in start ..< row.count {
+            guard !cancellation.hasRunOut else { return nil }
+            let edge = row[position]
+            let vertex = endpoint(edge)
+            guard !cancellation.hasRunOut else { return nil }
+            let found = vertex == target
+            guard !cancellation.hasRunOut else { return nil }
+            pending.append(vertex)
+            if found { return edge }
+        }
+        return nil
     }
 }
 

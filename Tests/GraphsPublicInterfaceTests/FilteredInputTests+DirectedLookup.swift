@@ -113,3 +113,106 @@ extension FilteredInputTests {
         #expect(input.reads == 1)
     }
 }
+
+extension FilteredInputTests {
+    @Test(arguments: [false, true])
+    func completedRowResumesEndpointChecksInOrder(reverse: Bool) {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let filtered = input.filterEdges { edge in
+            checked.append(edge)
+            return true
+        }
+        func exercise<G: EdgeLookupGraph & BidirectionalGraph>(_ graph: G) where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+            let row = reverse ? Array(graph.incomingEdges(of: 0)) : Array(graph.outgoingEdges(of: 0))
+            #expect(row == [0, 1, 3])
+            checked.removeAll()
+            let copy = graph
+            #expect(graph.edge(from: reverse ? 1 : 0, to: reverse ? 0 : 1) == 0)
+            #expect(checked == [0])
+            #expect(copy.edge(from: 0, to: 0) == 3)
+            #expect(checked == [0, 1, 3])
+            for target in 1 ... 9 {
+                let edge = graph.edge(from: reverse ? target : 0, to: reverse ? 0 : target)
+                #expect(edge == (target == 1 ? 0 : nil))
+            }
+            #expect(checked == [0, 1, 3])
+            #expect(input.reads == 1)
+        }
+        if reverse { exercise(filtered.reversed().memoized(capacity: 1)) } else { exercise(filtered.memoized(capacity: 1)) }
+    }
+
+    @MainActor
+    @Test func cancelledEndpointCheckRetriesOnlyTheInterruptedCandidate() async throws {
+        let input = SinglePass()
+        var checked: [Int] = []
+        var interrupt = false
+        let graph = try input.withTaskCancellation { base in
+            base.filterEdges { edge in
+                checked.append(edge)
+                if interrupt && edge == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                return true
+            }.memoized()
+        }
+        #expect(graph.outgoingEdges(of: 0) == [0, 1, 3])
+        checked.removeAll()
+        interrupt = true
+        await Task { @MainActor in
+            #expect(graph.edge(from: 0, to: 0) == nil)
+        }.value
+        #expect(checked == [0, 1])
+        interrupt = false
+        #expect(graph.edge(from: 0, to: 0) == 3)
+        #expect(graph.edge(from: 0, to: 1) == 0)
+        #expect(checked == [0, 1, 1, 3])
+        #expect(input.reads == 1)
+    }
+}
+
+extension FilteredInputTests {
+    @Test func nestedLookupResumesCheckedEndpointsAfterInnerEviction() {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let inner = input.filterEdges { edge in
+            checked.append(edge)
+            return true
+        }.memoized(capacity: 1)
+        #expect(inner.outgoingEdges(of: 0) == [0, 1, 3])
+        checked.removeAll()
+        #expect(inner.edge(from: 0, to: 1) == 0)
+        #expect(checked == [0])
+        let outer = inner.reversed().memoized()
+        #expect(outer.edge(from: 1, to: 0) == 0)
+        #expect(checked == [0])
+        _ = inner.outDegree(of: 1)
+        checked.removeAll()
+        #expect(outer.edge(from: 0, to: 0) == 3)
+        #expect(outer.edge(from: 1, to: 0) == 0)
+        #expect(checked == [1, 3])
+        #expect(input.reads == 2)
+    }
+}
+
+extension FilteredInputTests {
+    @Test func nestedEndpointCheckCannotOverwriteALongerPrefix() {
+        let input = SinglePass()
+        var onCheck: (() -> Void)?
+        var checked: [Int] = []
+        let graph = input.filterEdges { edge in
+            checked.append(edge)
+            onCheck?()
+            return true
+        }.memoized()
+        #expect(graph.outgoingEdges(of: 0) == [0, 1, 3])
+        checked.removeAll()
+        onCheck = {
+            onCheck = nil
+            #expect(graph.edge(from: 0, to: 0) == 3)
+        }
+        #expect(graph.edge(from: 0, to: 1) == 0)
+        #expect(graph.edge(from: 0, to: 0) == 3)
+        #expect(graph.edge(from: 0, to: 2) == nil)
+        #expect(checked == [0, 0, 1, 3])
+        #expect(input.reads == 1)
+    }
+}
