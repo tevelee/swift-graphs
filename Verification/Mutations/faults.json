@@ -270,8 +270,8 @@
     "id": "forget-neighbor-row",
     "family": "Graph views",
     "file": "GraphImplementations/Views/MemoizedGraph.swift",
-    "before": "if projectsAdjacency {",
-    "after": "if !FAULT && projectsAdjacency {",
+    "before": "if !cache.projectsAdjacency, let graph =",
+    "after": "if FAULT || !cache.projectsAdjacency, let graph =",
     "tests": ["GraphsPublicInterfaceTests.DerivedAdjacencyCacheTests/aRetainedRowOutlivesTheInnerCache(neighborsFirst:invalidate:)"]
   },
   {

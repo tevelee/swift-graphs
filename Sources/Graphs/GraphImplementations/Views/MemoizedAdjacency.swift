@@ -3,7 +3,7 @@
 @usableFromInline
 protocol CachedAdjacency: AdjacencyGraph {
     static var derivesNeighbors: Bool { get }
-    func canReuseNeighbors(of vertex: VertexDescriptor, checked: Bool) -> Bool
+    func retainedNeighbors(of vertex: VertexDescriptor, checked: Bool) -> [VertexDescriptor]?
 }
 
 @usableFromInline
@@ -14,8 +14,8 @@ protocol ForwardingAdjacency: CachedAdjacency {
 
 extension ForwardingAdjacency {
     @inlinable static var derivesNeighbors: Bool { AdjacencyBase.derivesNeighbors }
-    @inlinable func canReuseNeighbors(of vertex: VertexDescriptor, checked: Bool) -> Bool {
-        base.canReuseNeighbors(of: vertex, checked: checked)
+    @inlinable func retainedNeighbors(of vertex: VertexDescriptor, checked: Bool) -> [VertexDescriptor]? {
+        base.retainedNeighbors(of: vertex, checked: checked)
     }
 }
 
@@ -45,24 +45,13 @@ extension MemoizedGraph: CachedAdjacency {
         (Base.self as? any CachedAdjacency.Type)?.derivesNeighbors ?? !(Base.self is any AdjacencyGraph.Type)
     }
 
-    @inlinable func canReuseNeighbors(of vertex: VertexDescriptor, checked: Bool) -> Bool {
+    @inlinable func retainedNeighbors(of vertex: VertexDescriptor, checked: Bool) -> [VertexDescriptor]? {
         // An unchecked inner cache may return a completed projection but
         // must not start resolving endpoints on behalf of a checked caller.
-        cache.adjacent[vertex] != nil || ((!checked || cache.cancellation.enabled) && cache.outgoing[vertex] != nil)
-    }
-}
-
-extension MemoizedGraph {
-    @inlinable var projectsAdjacency: Bool {
-        (Base.self as? any CachedAdjacency.Type)?.derivesNeighbors == true
-    }
-
-    @inlinable func innerRetainsNeighbors(of vertex: VertexDescriptor) -> Bool {
-        func retained<G: CachedAdjacency>(_ inner: G) -> Bool {
-            guard let key = vertex as? G.VertexDescriptor else { return false }
-            return inner.canReuseNeighbors(of: key, checked: cache.cancellation.enabled)
-        }
-        guard let inner = base as? any CachedAdjacency else { return false }
-        return retained(inner)
+        if let hit = cache.neighbors(of: vertex) { return hit }
+        guard !checked || cache.cancellation.enabled, let row = cache.outgoing[vertex] else { return nil }
+        // Looking up a destination can itself read another cached vertex.
+        cache.refresh(vertex)
+        return resolveNeighbors(in: row.edges, of: vertex, revision: cache.revision)
     }
 }
