@@ -151,18 +151,24 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
         var input = source
         var original: [EdgeDescriptor]?
         var ordered: [EdgeDescriptor]?
+        func prepareInput() {
+            if input == nil {
+                input = directedRowReader(base, at: vertex, incoming: false)
+            }
+        }
+
         func row(_ policy: GraphCancellation) -> [EdgeDescriptor] {
             guard !policy.hasRunOut else { return [] }
             if let original { return original }
             // A filter can stop partway through its input. Keep the cursor
             // until it returns a complete row, even across a cancelled sort.
-            if input == nil, policy.enabled {
-                input = directedRowReader(base, at: vertex, incoming: false)
-            }
+            if policy.enabled { prepareInput() }
             let values = input?(false, policy) ?? policy.collected(base.outgoingEdges(of: vertex))
             guard !policy.hasRunOut else { return [] }
             if keepsListing || policy.enabled { original = values }
-            if !keepsListing { input = nil }
+            // Only a supplied reader can own a paired direction or an
+            // earlier ordering. Release a temporary directed prefix.
+            if source == nil { input = nil }
             return values
         }
 
@@ -172,7 +178,7 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
         } else {
             listing = nil
         }
-        return .init(listing: listing) { incoming, policy in
+        var reader = IncidenceReader<VertexDescriptor, EdgeDescriptor>(listing: listing) { incoming, policy in
             guard !policy.hasRunOut else { return [] }
             if incoming, keepsListing { return input?(true, policy) ?? [] }
             if let ordered { return ordered }
@@ -183,10 +189,20 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
             if !keepsListing { original = nil }
             return values
         }
+        if keepsListing {
+            reader.startListing = { policy in
+                // After a complete read, use the saved listing. Before it,
+                // open the same cursor the first sort will consume.
+                guard original == nil else { return nil }
+                prepareInput()
+                return input?.startListing?(policy)
+            }
+        }
+        return reader
     }
 }
 
-extension OrderedIncidences: SelectedRowListing where Base: SelectedRowListing {
+extension OrderedIncidences: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {
     // Row traversal follows every stable sort. Edge enumeration keeps the
     // original selection order and never has to invoke the comparator.
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? {

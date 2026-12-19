@@ -12,8 +12,10 @@
 /// If the source rows may be single-pass, composing filters, selections,
 /// reversals and outgoing orderings keeps the input needed for the other
 /// direction until both have been evaluated or the entry expires.
-/// A sorted induced subgraph also keeps its original row for edge listing
-/// until the vertex is evicted or the cache is invalidated.
+/// Listing or counting edges of an induced subgraph uses the cached rows.
+/// Even after sorting, listing keeps the original selection order until the
+/// vertex is evicted or the cache is invalidated. Independent edge lists
+/// still come from the base graph.
 /// A filtered endpoint lookup can stop at its first match. With a
 /// single-pass input, a later traversal replays the prefix and resumes
 /// the same row. Reversing the view changes which direction reads that
@@ -297,10 +299,10 @@ extension MemoizedGraph: EdgeListGraph where Base: EdgeListGraph {
     public typealias Edges = Base.Edges
 
     @inlinable
-    public func edges() -> Base.Edges { base.edges() }
+    public func edges() -> Base.Edges { selectedEdges() ?? base.edges() }
 
     @inlinable
-    public var edgeCount: Int { base.edgeCount }
+    public var edgeCount: Int { selectedEdges()?.reduce(0) { count, _ in count + 1 } ?? base.edgeCount }
 }
 
 // MARK: - AdjacencyGraph
@@ -438,7 +440,7 @@ extension MemoizedGraph: UndirectedIncidenceGraph where Base: UndirectedIncidenc
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
 
     @inlinable
-    public var exposesBothIncidences: Bool { base.exposesBothIncidences }
+    public var exposesBothIncidences: Bool { selectionSymmetry() }
 }
 
 extension MemoizedGraph: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}

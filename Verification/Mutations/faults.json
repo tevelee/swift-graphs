@@ -99,6 +99,22 @@
     "tests": ["GraphsPublicInterfaceTests.bfsResumesOnlyWhenNeeded", "GraphsPublicInterfaceTests.observedDijkstraResumesWithItsTentativeDistances"]
   },
   {
+    "id": "reopen-selected-rows",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedGraph.swift",
+    "before": "selectedEdges() ?? base.edges()",
+    "after": "FAULT ? base.edges() : (selectedEdges() ?? base.edges())",
+    "tests": ["GraphsPublicInterfaceTests.SelectedRowReplayTests/sortedTraversalLeavesTheOriginalListingOrder"]
+  },
+  {
+    "id": "drain-selected-row",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/CachedSelection.swift",
+    "before": "if cache.keepsListing || cache.outgoing[vertex] == nil {",
+    "after": "if !FAULT && (cache.keepsListing || cache.outgoing[vertex] == nil) {",
+    "tests": ["GraphsPublicInterfaceTests.SelectedRowReplayTests/listingResumesAfterAnInterleavedLookup(sorted:)"]
+  },
+  {
     "id": "nonmaximum-matching",
     "family": "Matching",
     "file": "AlgorithmImplementations/Matching/HopcroftKarp.swift",

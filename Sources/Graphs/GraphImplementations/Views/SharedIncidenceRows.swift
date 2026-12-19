@@ -402,6 +402,21 @@ struct IncidenceReader<Vertex: Hashable, Edge> {
     // both directions. The caller supplies the other endpoint.
     @usableFromInline let lookup: IncidenceLookup<Vertex, Edge>?
     @usableFromInline let read: (Bool, GraphCancellation) -> [Edge]
+    // Each iterator walks its own visible prefix over the same raw cursor.
+    var startListing: ((GraphCancellation) -> ((Int) -> Edge?)?)?
+
+    func streaming<Base>(_ view: FilteredGraphView<Base>, at vertex: Vertex) -> Self
+    where Base.VertexDescriptor == Vertex, Base.EdgeDescriptor == Edge {
+        var reader = self
+        reader.startListing = { policy in
+            if policy.enabled && !view.cancellation.enabled {
+                return streamIncidences(view.checkedView().outgoingEdges(of: vertex))
+            }
+            return streamIncidences(view.outgoingEdges(of: vertex))
+        }
+        return reader
+    }
+
     @usableFromInline let listing: ((GraphCancellation) -> LazyMapSequence<[Edge], Edge>)?
 
     @inlinable init(

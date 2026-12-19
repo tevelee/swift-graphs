@@ -25,6 +25,8 @@ The working tree and the distributed library never contain the switches.
 | Keep only the first predecessor on tied longest paths | The critical subgraph includes every optimal edge and counts all tied routes. |
 | Omit an isolated vertex when writing JSON | The decoded vertex list includes the isolate. |
 | Restart an incremental search | Observers see each expansion once across requests. |
+| Reopen the original rows when listing a memoized induced subgraph | Listing keeps selection order while traversal and endpoint lookup use sorted rows. |
+| Drain a selected row on its first listing request | One visible edge takes one pull when the first incidence is internal. Traversal and a paused iterator share the remaining input. |
 | Return a valid but smaller matching | The verifier rejects a matching with an augmenting path. |
 | Return a vertex whose predicate cancelled | Both live and retained listings end before that vertex. |
 | Publish an interrupted transition | Streaming and memoized rows discard the step that cancelled. |

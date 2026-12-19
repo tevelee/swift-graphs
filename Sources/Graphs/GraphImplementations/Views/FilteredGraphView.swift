@@ -180,6 +180,9 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
         } else if let selection = inputs?.selection {
             return Edges(selection: selection, predicate: { visibleEndpoints(of: $0) != nil })
         }
+        if let inputs, inputs.row != nil, !sortsOutgoingRows(Base.self), let listing = base.selectedEdges(using: inputs) {
+            return Edges(baseEdges: listing, predicate: { visibleEndpoints(of: $0) != nil })
+        }
         return Edges(baseEdges: inputs?.suppliedEdges(base) ?? base.edges(), predicate: { visibleEndpoints(of: $0) != nil })
     }
 
@@ -763,7 +766,7 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
                 return incoming ? Array(checked.incomingEdges(of: vertex)) : Array(checked.outgoingEdges(of: vertex))
             }
             return incoming ? Array(view.incomingEdges(of: vertex)) : Array(view.outgoingEdges(of: vertex))
-        }
+        }.streaming(view, at: vertex)
     }
 }
 

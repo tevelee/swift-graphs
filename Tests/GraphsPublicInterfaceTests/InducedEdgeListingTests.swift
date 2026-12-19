@@ -74,6 +74,34 @@ struct InducedEdgeListingTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func memoizedSelectionKeepsTheSamePairsAcrossQueries(checkPairsFirst: Bool) {
+        for mask in 0 ..< 256 {
+            let input = Roads(mask)
+            let selection = [1, 0, 2]
+            let cached = input.induced(by: selection).memoized()
+            let incidences = selection.flatMap { vertex in
+                input.visible.filter { Roads.ends[$0] == vertex }
+            }
+            let paired = incidences.allSatisfy { incidences.contains($0 ^ 1) }
+            var seen: Set<Int> = []
+            let expected = paired ? incidences.filter { seen.insert($0 / 2).inserted } : incidences
+            if checkPairsFirst {
+                #expect(cached.exposesBothIncidences == paired)
+            } else {
+                _ = cached.outgoingEdges(of: 1)
+            }
+            let listed = Array(cached.edges())
+            let symmetric = cached.exposesBothIncidences
+            let count = cached.edgeCount
+            let rows = selection.flatMap { cached.outgoingEdges(of: $0) }
+            if listed != expected || symmetric != paired || count != expected.count || rows != incidences || input.opened.sorted() != selection.sorted() {
+                Issue.record("Mask \(mask), expected \(expected), got \(listed), symmetric \(symmetric), rows \(rows), opened \(input.opened)")
+                return
+            }
+        }
+    }
+
     @Test func eachSelectedRowSuppliesBothSymmetryAndEnumeration() {
         for mask in 0 ..< 256 {
             for selection in [[1, 0, 2], [0, 1], [1, 3], [3, 2, 1]] {

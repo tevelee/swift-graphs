@@ -165,35 +165,36 @@ private enum InducedEdgeScan<Edge> {
     case projected([Edge])
 }
 
-private protocol InducedIncidences: UndirectedIncidenceGraph {
-    func edgeScan() -> InducedEdgeScan<EdgeDescriptor>
+private protocol InducedIncidences: Sequence {
+    func edgeScan() -> InducedEdgeScan<Element>
 }
 
 extension InducedSubgraph: EdgeListGraph {
     /// A fresh scan of the selected rows, retaining each symmetric edge once.
     public struct Edges: Sequence {
-        fileprivate let graph: InducedSubgraph
+        fileprivate let vertices: [VertexDescriptor]
+        fileprivate var view: FilteredGraphView<Base>
 
         /// Starts an independent scan in selected vertex order.
-        public func makeIterator() -> Iterator { Iterator(graph) }
+        public func makeIterator() -> Iterator { Iterator(self) }
 
         /// Visits internal edges in selected vertex order.
         public struct Iterator: IteratorProtocol {
-            private let graph: InducedSubgraph
+            private let view: FilteredGraphView<Base>
             private var vertices: IndexingIterator<[VertexDescriptor]>
             private var row: FilteredGraphView<Base>.OutgoingEdges.Iterator?
             private let accept: ((EdgeDescriptor) -> Bool)?
             private var projected: IndexingIterator<[EdgeDescriptor]>?
             private let cancellation = GraphCancellation(Base.self)
 
-            fileprivate init(_ graph: InducedSubgraph) {
-                self.graph = graph
-                vertices = graph.vertices().makeIterator()
+            fileprivate init(_ edges: Edges) {
+                view = edges.view
+                vertices = edges.vertices.makeIterator()
                 func prepare<G: InducedIncidences>(_ selection: G) -> InducedEdgeScan<EdgeDescriptor>? {
                     selection.edgeScan() as? InducedEdgeScan<EdgeDescriptor>
                 }
                 let scan: InducedEdgeScan<EdgeDescriptor>?
-                if !cancellation.hasRunOut, let paired = graph as? any InducedIncidences {
+                if !cancellation.hasRunOut, let paired = edges as? any InducedIncidences {
                     scan = prepare(paired)
                 } else {
                     scan = nil
@@ -218,7 +219,7 @@ extension InducedSubgraph: EdgeListGraph {
                         if accept?(edge) ?? true { return cancellation.hasRunOut ? nil : edge }
                     } else {
                         guard let vertex = vertices.next() else { return nil }
-                        row = graph.outgoingEdges(of: vertex).makeIterator()
+                        row = view.outgoingEdges(of: vertex).makeIterator()
                     }
                 }
                 return nil
@@ -231,7 +232,7 @@ extension InducedSubgraph: EdgeListGraph {
     /// When a filter can split pairs, the iterator buffers the internal incidences
     /// to decide whether every pair survives without reopening any selected row.
     /// Use a memoized base for separate passes over single-pass rows.
-    public func edges() -> Edges { Edges(graph: self) }
+    public func edges() -> Edges { Edges(vertices: vertices(), view: view) }
 
     /// Counts internal edges by scanning the selected incidence rows.
     public var edgeCount: Int { edges().count }
@@ -246,26 +247,27 @@ extension InducedSubgraph: UndirectedIncidenceGraph where Base: UndirectedIncide
     public var exposesBothIncidences: Bool {
         guard !hasRunOut else { return false }
         if base.prepareIncidencePairs() { return !hasRunOut }
-        return hasCompletePairs(in: visitSelectedRows)
+        return hasCompletePairs(in: edges().visitSelectedRows)
     }
 
-    private func visitSelectedRows(_ visit: (EdgeDescriptor) -> Void) -> Bool {
+}
+
+extension InducedSubgraph.Edges: InducedIncidences where Base: UndirectedIncidenceGraph {
+    fileprivate func visitSelectedRows(_ visit: (Base.EdgeDescriptor) -> Void) -> Bool {
         let cancellation = GraphCancellation(Base.self)
-        for vertex in selected {
+        for vertex in vertices {
             guard !cancellation.hasRunOut else { return false }
-            for edge in outgoingEdges(of: vertex) { visit(edge) }
+            for edge in view.outgoingEdges(of: vertex) { visit(edge) }
         }
         return !cancellation.hasRunOut
     }
-}
 
-extension InducedSubgraph: InducedIncidences where Base: UndirectedIncidenceGraph {
-    fileprivate func edgeScan() -> InducedEdgeScan<EdgeDescriptor> {
-        if base.prepareIncidencePairs() {
-            var pairs = IncidencePairs<EdgeDescriptor, Base.EdgeIdentity>()
-            return .paired { pairs.insert($0, identity: edgeIdentity(of: $0)) }
+    fileprivate func edgeScan() -> InducedEdgeScan<Base.EdgeDescriptor> {
+        if view.base.prepareIncidencePairs() {
+            var pairs = IncidencePairs<Base.EdgeDescriptor, Base.EdgeIdentity>()
+            return .paired { pairs.insert($0, identity: view.base.edgeIdentity(of: $0)) }
         }
-        return .projected(projectEdges(in: visitSelectedRows))
+        return .projected(view.base.projectEdges(in: visitSelectedRows))
     }
 }
 
@@ -344,4 +346,14 @@ extension InducedSubgraph: PairedIncidenceSource where Base: PairedIncidenceSour
 
 extension InducedSubgraph: FilterInput, FilterLookup, RowLookup {
     var lookupView: FilteredGraphView<Base> { view }
+}
+
+extension InducedSubgraph {
+    func edges(reading inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>) -> Edges {
+        var listing = edges()
+        // The supplied rows have already passed the selection's endpoint checks.
+        listing.view.rowValidatesEndpoints = true
+        listing.view.inputs = inputs
+        return listing
+    }
 }

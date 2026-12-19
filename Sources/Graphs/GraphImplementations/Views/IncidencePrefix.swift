@@ -1,3 +1,10 @@
+// Each scan requests consecutive positions starting at zero. The
+// underlying input owns the buffer, so stream the visible edges.
+func streamIncidences<Row: Sequence>(_ row: Row) -> (Int) -> Row.Element? {
+    var iterator = row.makeIterator()
+    return { _ in iterator.next() }
+}
+
 // A cursor at the front of the buffer advances the producer for all readers.
 @usableFromInline
 final class IncidencePrefix<Iterator: IteratorProtocol> {

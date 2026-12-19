@@ -1,0 +1,145 @@
+import Graphs
+import Testing
+
+struct SelectedRowReplayTests {
+    private final class Input: IncidenceGraph, EdgeListGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+
+        let arcs = [(0, 1), (0, 2), (0, 1), (1, 2), (2, 3), (0, 4)]
+        var opened: [Int] = []
+        var pulled: [Int] = []
+
+        func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
+            defer { opened.append(vertex) }
+            let row = opened.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].0 == vertex }
+            var iterator = row.makeIterator()
+            return AnyIterator {
+                guard let edge = iterator.next() else { return nil }
+                self.pulled.append(edge)
+                return edge
+            }
+        }
+
+        func edges() -> [Int] { Array(arcs.indices.reversed()) }
+        func outDegree(of vertex: Int) -> Int { arcs.count { $0.0 == vertex } }
+        func source(of edge: Int) -> Int? { arcs[edge].0 }
+        func destination(of edge: Int) -> Int? { arcs[edge].1 }
+    }
+
+    @Test(arguments: [false, true])
+    func listingResumesAfterAnInterleavedLookup(sorted: Bool) {
+        let input = Input()
+        let selection = input.induced(by: [0, 1, 2])
+
+        func check<G: IncidenceGraph & EdgeListGraph & EdgeLookupGraph>(_ graph: G)
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+            let cached = graph.memoized()
+            var listing = cached.edges().makeIterator()
+            #expect(listing.next() == 0)
+            #expect(input.pulled == [0])
+            #expect(Array(cached.edges().prefix(2)) == [0, 1])
+            #expect(input.pulled == [0, 1])
+            #expect(cached.edge(from: 0, to: 1) == (sorted ? 2 : 0))
+            if !sorted { #expect(input.pulled == [0, 1]) }
+            #expect(cached.outgoingEdges(of: 0) == (sorted ? [2, 1, 0] : [0, 1, 2]))
+            #expect(Array(IteratorSequence(listing)) == [1, 2, 3])
+            #expect(cached.edgeCount == 4)
+            #expect(input.opened == [0, 1, 2])
+            #expect(input.pulled == [0, 1, 2, 5, 3, 4])
+        }
+
+        if sorted { check(selection.orderingOutgoingEdges(by: >)) } else { check(selection) }
+    }
+
+    @Test(arguments: [false, true])
+    func listingUsesTheSameRowsAsTraversal(listFirst: Bool) {
+        let input = Input()
+        let cached = input.induced(by: [2, 0, 3, 1]).memoized()
+        let listing = cached.edges()
+        #expect(input.opened.isEmpty)
+        if listFirst {
+            #expect(Array(listing.prefix(1)) == [4])
+            #expect(input.opened == [2])
+        } else {
+            #expect(cached.edge(from: 0, to: 1) == 0)
+        }
+        #expect(Array(listing) == [4, 0, 1, 2, 3])
+        #expect(cached.edgeCount == 5)
+        #expect(cached.outgoingEdges(of: 0) == [0, 1, 2])
+        #expect(cached.reachableVertices(from: 0) == [0, 1, 2, 3])
+        #expect(input.opened.sorted() == [0, 1, 2, 3])
+    }
+
+    @Test func sortedTraversalLeavesTheOriginalListingOrder() {
+        let input = Input()
+        var comparisons = 0
+        let cached = input.induced(by: [1, 0, 2]).orderingOutgoingEdges {
+            comparisons += 1
+            return $0 > $1
+        }.memoized()
+        #expect(Array(cached.edges()) == [3, 0, 1, 2])
+        #expect(comparisons == 0)
+        #expect(cached.outgoingEdges(of: 0) == [2, 1, 0])
+        #expect(Array(cached.edges()) == [3, 0, 1, 2])
+        #expect(input.opened == [1, 0, 2])
+    }
+
+    @Test(arguments: [false, true])
+    func listingAfterEvictionOrInvalidationReadsTheSourceAgain(invalidate: Bool) {
+        let input = Input()
+        let cached = input.induced(by: [0, 1, 2]).orderingOutgoingEdges(by: >).memoized(capacity: 1)
+        let listing = cached.edges()
+        #expect(cached.outgoingEdges(of: 0) == [2, 1, 0])
+        if invalidate {
+            cached.invalidate()
+        } else {
+            _ = cached.outgoingEdges(of: 2)
+        }
+        // The supplier returns an empty row after its first read.
+        #expect(Array(listing) == [3])
+        #expect(input.opened.filter { $0 == 0 }.count == 2)
+    }
+
+    @Test func checkedListingKeepsTheUnsortedInputAfterLookup() throws {
+        let input = Input()
+        let graph = input.induced(by: [1, 0, 2]).orderingOutgoingEdges(by: >)
+        try graph.withTaskCancellation { checked in
+            let cached = checked.memoized()
+            #expect(cached.edge(from: 0, to: 1) == 2)
+            #expect(Array(cached.edges()) == [3, 0, 1, 2])
+            #expect(cached.edgeCount == 4)
+            #expect(input.opened.sorted() == [0, 1, 2])
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func pairedListingsKeepTheFirstOrientationInSelectionOrder(listFirst: Bool) {
+        var base = KeyedGraph<Int, Int, Int>(vertices: 0 ... 2, key: { $0 })
+        base.addEdge(from: 0, to: 1, value: 0)
+        base.addEdge(from: 0, to: 2, value: 1)
+        base.addEdge(from: 0, to: 1, value: 2)
+        let selection = base.undirected().induced(by: [0, 1, 2])
+        var comparisons = 0
+        let cached = selection.orderingOutgoingEdges {
+            comparisons += 1
+            return base[$0.base] > base[$1.base]
+        }.memoized()
+        if listFirst {
+            #expect(cached.edges().map { base[$0.base] } == [0, 1, 2])
+            #expect(comparisons == 0)
+        }
+        #expect(cached.outgoingEdges(of: 0).map { base[$0.base] } == [2, 1, 0])
+        #expect(cached.incomingEdges(of: 0).map { base[$0.base] } == [0, 1, 2])
+        #expect(Array(cached.edges()) == Array(selection.edges()))
+        #expect(cached.edgeCount == 3)
+    }
+
+    @Test func aSeparateEdgeListKeepsItsOwnOrder() {
+        let input = Input()
+        let cached = input.memoized()
+        #expect(cached.edges() == [5, 4, 3, 2, 1, 0])
+        #expect(cached.edgeCount == 6)
+        #expect(input.opened.isEmpty)
+    }
+}

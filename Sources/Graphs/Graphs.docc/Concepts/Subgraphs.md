@@ -184,7 +184,13 @@ order. Use `acyclicView()` on the selection when you need one.
   pairs, the iterator buffers the internal incidences to decide whether
   to emit every direction or just one per occurrence. This takes O(m)
   extra space for m internal incidences. If the base supplies single-pass
-  rows, use `memoized()` before selection to support separate queries.
+  rows, use `memoized()` before selection to share them with cut queries.
+  For internal edges alone, `graph.induced(by: vertices).memoized()` shares
+  rows across traversal, endpoint lookup, edge listing and counting. Sorting
+  the outgoing rows before memoizing preserves the original listing order.
+  On a lazy directed input, a partial listing can stop inside a row.
+  Traversal can finish the row while the listing is paused.
+  After eviction or invalidation the source must supply the row again.
 - **Symmetry.** A filtered undirected graph can require an additional scan
   to determine symmetry. For a plain undirected view, expanding k supplied
   descriptors into both orientations takes expected O(k) time and space.
