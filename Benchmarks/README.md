@@ -427,6 +427,22 @@ visits a disjoint range and then the original range, forcing every request
 to miss. Both cycles restore the starting keys and their order of last use.
 Setup and checksum verification run outside the timed interval.
 
+## Derived adjacency
+
+`Memoization/Adjacency` starts with an empty unbounded cache. The nested
+cases add an inner cache that holds just one vertex. Each sample visits
+128 vertices in order, first asking for neighbors and then repeating the
+same requests or reading the out-degrees. The second pass starts after
+the inner cache has evicted every row except the last.
+
+Rows have 4 or 256 outgoing edges to four destinations. A repeatable
+edge provider lets both passes finish even when a cache reads a row
+twice. Setup and result checks run outside the timed interval.
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Memoization/Adjacency/.*'
+```
+
 ## Memoized rows
 
 `Memoization/Rows` uses rings of 8 and 512 vertices with two parallel edges
