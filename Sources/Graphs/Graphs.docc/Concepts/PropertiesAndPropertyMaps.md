@@ -91,6 +91,9 @@ For one unit per edge, use `.unit`. It supplies `UInt(1)`. For varying costs, ch
 | A separate map | `.map(fares)` | `.nonnegative(.map(fares))` |
 
 For example, `routes.shortestPath(from: a, to: b, weight: .edge(\.minutes))` uses Dijkstra when `minutes` is a `UInt`.
+When the cost is the numeric edge value of a keyed graph, leave the reader out. `streets.shortestDistances(from: "G", using: .dijkstra())` reads `.value`.
+Strategies that need nonnegative weights mark the value with `.nonnegative(.value)`, whether it is signed or unsigned. Every strategy that takes `weight:` or `capacity:` has this form.
+Graph-level helpers keep the label, because `shortestPath(from:to:)` without it counts steps.
 The field readers accept closures too. For signed data, you guarantee that every cost is zero or greater. Reading a negative cost traps, and an unread negative edge can invalidate the answer.
 To validate when writing, store ``Nonnegative`` values and use the plain `.edge`, `.value` or `.property` reader.
 For negative costs, use Bellman–Ford on a graph with vertex and edge lists.
