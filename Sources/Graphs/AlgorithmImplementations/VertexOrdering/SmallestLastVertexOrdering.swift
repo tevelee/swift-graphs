@@ -62,7 +62,9 @@
         @inlinable
         public func orderVertices(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> [Graph.VertexDescriptor] {
             if Graph.self is any StoredIncidences.Type {
-                return orderRows(in: graph, observation: observation)
+                // Both directions are already stored. Calling the removal loop
+                // directly lets a client specialize it for the concrete graph.
+                return orderPreparedRows(in: graph, observation: observation)
             }
             // Counting a degree may consume the very row needed at removal.
             return orderRows(in: graph.memoized(), observation: observation)
