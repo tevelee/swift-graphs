@@ -10,6 +10,13 @@
         ) -> Self where Self == Kruskal<Graph, Weight>, Graph.VertexDescriptor: Hashable {
             .init(edgeWeight: weight)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @inlinable
+        public static func kruskal<Graph: EdgeListGraph & IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
+        where Self == Kruskal<Graph, Graph.Payload>, Graph.VertexDescriptor: Hashable {
+            .init(edgeWeight: .value)
+        }
     }
 
     extension Kruskal: MinimumSpanningForestAlgorithm {}

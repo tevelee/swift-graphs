@@ -29,9 +29,19 @@
             .init(weight: weight, maximize: true)
         }
 
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        public static func widest<G: EdgeValuedGraph>() -> Self where Self == BottleneckPath<G, G.Payload> {
+            .init(weight: .value, maximize: true)
+        }
+
         /// Minimizes the largest edge cost along a path. Signed values are supported.
         public static func minimax<G, W>(weight: CostDefinition<G, W>) -> Self where Self == BottleneckPath<G, W> {
             .init(weight: weight, maximize: false)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        public static func minimax<G: EdgeValuedGraph>() -> Self where Self == BottleneckPath<G, G.Payload> {
+            .init(weight: .value, maximize: false)
         }
     }
 

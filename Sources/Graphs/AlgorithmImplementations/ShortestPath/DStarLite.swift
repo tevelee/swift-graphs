@@ -6,6 +6,12 @@
         where Self == DStarLite<G, W> {
             .init(weight: weight, heuristic: heuristic)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        public static func dStarLite<G: EdgeValuedGraph>(heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> G.Payload)? = nil) -> Self
+        where Self == DStarLite<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .nonnegative(.value), heuristic: heuristic)
+        }
     }
 
     /// A reverse incremental search. Observers receive vertices whose distances are repaired.

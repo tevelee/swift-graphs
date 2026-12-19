@@ -12,21 +12,34 @@ struct AlgorithmCompletionTests {
             client("shortestPath(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             """
+            aStar(heuristic: Heuristic<EdgeValuedGraph & IncidenceGraph, AdditiveArithmetic & Comparable>) → ShortestPathAlgorithm
+            aStar(heuristic: Heuristic<EdgeValuedGraph & IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → ShortestPathAlgorithm
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic & Comparable>) → ShortestPathAlgorithm
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → ShortestPathAlgorithm
+            bellmanFord() → ShortestPathAlgorithm
             bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestPathAlgorithm
             bfs() → ShortestPathAlgorithm
             bidirectionalBFS() → ShortestPathAlgorithm
+            bidirectionalDijkstra() → ShortestPathAlgorithm
             bidirectionalDijkstra(weight: CostDefinition<BidirectionalGraph, NonnegativeWeight>) → ShortestPathAlgorithm
+            dag() → ShortestPathAlgorithm
             dag(weight: CostDefinition<IncidenceGraph, AdditiveArithmetic & Comparable>) → ShortestPathAlgorithm
+            dial(maximumEdgeWeight: Int) → ShortestPathAlgorithm
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → ShortestPathAlgorithm
+            dijkstra() → ShortestPathAlgorithm
             dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → ShortestPathAlgorithm
+            idaStar(heuristic: Heuristic<EdgeValuedGraph & IncidenceGraph, AdditiveArithmetic & Comparable>) → ShortestPathAlgorithm
             idaStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic & Comparable>) → ShortestPathAlgorithm
+            minimax() → ShortestPathAlgorithm
             minimax(weight: CostDefinition<IncidenceGraph, Comparable>) → ShortestPathAlgorithm
+            spfa() → ShortestPathAlgorithm
             spfa(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestPathAlgorithm
             timeDependentDijkstra(departingAt: Comparable, arrival: (IncidenceGraph.EdgeDescriptor, Comparable) -> Comparable?) → ShortestPathAlgorithm
+            uniformCostSearch() → ShortestPathAlgorithm
             uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → ShortestPathAlgorithm
+            widest() → ShortestPathAlgorithm
             widest(weight: CostDefinition<IncidenceGraph, Comparable>) → ShortestPathAlgorithm
+            zeroOneBFS() → ShortestPathAlgorithm
             zeroOneBFS(weight: CostDefinition<IncidenceGraph, Int>) → ShortestPathAlgorithm
             """
         }
@@ -37,14 +50,22 @@ struct AlgorithmCompletionTests {
             client("shortestDistance(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             """
+            aStar(heuristic: Heuristic<EdgeValuedGraph & IncidenceGraph, AdditiveArithmetic & Comparable>) → ShortestDistanceAlgorithm
+            aStar(heuristic: Heuristic<EdgeValuedGraph & IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → ShortestDistanceAlgorithm
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic & Comparable>) → ShortestDistanceAlgorithm
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → ShortestDistanceAlgorithm
+            bellmanFord() → ShortestDistanceAlgorithm
             bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestDistanceAlgorithm
             bfs() → ShortestDistanceAlgorithm
+            dial(maximumEdgeWeight: Int) → ShortestDistanceAlgorithm
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → ShortestDistanceAlgorithm
+            dijkstra() → ShortestDistanceAlgorithm
             dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → ShortestDistanceAlgorithm
+            spfa() → ShortestDistanceAlgorithm
             spfa(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestDistanceAlgorithm
+            uniformCostSearch() → ShortestDistanceAlgorithm
             uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → ShortestDistanceAlgorithm
+            zeroOneBFS() → ShortestDistanceAlgorithm
             zeroOneBFS(weight: CostDefinition<IncidenceGraph, Int>) → ShortestDistanceAlgorithm
             """
         }
@@ -55,13 +76,20 @@ struct AlgorithmCompletionTests {
             client("shortestDistances(from: 0, using: .1️⃣)")
         } matches: {
             """
+            bellmanFord() → ShortestDistancesAlgorithm
             bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestDistancesAlgorithm
             bfs() → ShortestDistancesAlgorithm
+            dag() → ShortestDistancesAlgorithm
             dag(weight: CostDefinition<TopologicallyOrderedGraph, AdditiveArithmetic & Comparable>) → ShortestDistancesAlgorithm
+            dial(maximumEdgeWeight: Int) → ShortestDistancesAlgorithm
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → ShortestDistancesAlgorithm
+            dijkstra() → ShortestDistancesAlgorithm
             dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → ShortestDistancesAlgorithm
+            spfa() → ShortestDistancesAlgorithm
             spfa(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestDistancesAlgorithm
+            uniformCostSearch() → ShortestDistancesAlgorithm
             uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → ShortestDistancesAlgorithm
+            zeroOneBFS() → ShortestDistancesAlgorithm
             zeroOneBFS(weight: CostDefinition<IncidenceGraph, Int>) → ShortestDistancesAlgorithm
             """
         }
@@ -72,17 +100,28 @@ struct AlgorithmCompletionTests {
             client("shortestPaths(from: 0, using: .1️⃣)")
         } matches: {
             """
+            backtrackingDijkstra() → SingleSourceAllShortestPathsAlgorithm
             backtrackingDijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → SingleSourceAllShortestPathsAlgorithm
+            bellmanFord() → SingleSourceShortestPathAlgorithm
             bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → SingleSourceShortestPathAlgorithm
             bfs() → BFSSearch<IncidenceGraph> // AllShortestPathsAlgorithm (Graphs)
             bfs() → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
+            dial(maximumEdgeWeight: Int) → DialShortestDistances<EdgeValuedGraph & IncidenceGraph> // AllShortestPathsAlgorithm (Graphs)
+            dial(maximumEdgeWeight: Int) → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph & VertexListGraph, Int>) → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → DialShortestDistances<IncidenceGraph> // AllShortestPathsAlgorithm (Graphs)
+            dijkstra() → DijkstraSearch<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>> // AllShortestPathsAlgorithm (Graphs)
+            dijkstra() → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
             dijkstra(weight: CostDefinition<IncidenceGraph & VertexListGraph, NonnegativeWeight>) → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
             dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → DijkstraSearch<IncidenceGraph, NonnegativeWeight> // AllShortestPathsAlgorithm (Graphs)
+            spfa() → SingleSourceShortestPathAlgorithm
             spfa(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → SingleSourceShortestPathAlgorithm
+            uniformCostSearch() → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
+            uniformCostSearch() → UniformCostSearchAlgorithm<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>> // AllShortestPathsAlgorithm (Graphs)
             uniformCostSearch(weight: CostDefinition<IncidenceGraph & VertexListGraph, NonnegativeWeight>) → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
             uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → UniformCostSearchAlgorithm<IncidenceGraph, NonnegativeWeight> // AllShortestPathsAlgorithm (Graphs)
+            zeroOneBFS() → DialShortestDistances<EdgeValuedGraph & IncidenceGraph> // AllShortestPathsAlgorithm (Graphs)
+            zeroOneBFS() → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
             zeroOneBFS(weight: CostDefinition<IncidenceGraph & VertexListGraph, Int>) → SingleSourceShortestPathAlgorithm // SingleSourceShortestPathAlgorithm (Graphs)
             zeroOneBFS(weight: CostDefinition<IncidenceGraph, Int>) → DialShortestDistances<IncidenceGraph> // AllShortestPathsAlgorithm (Graphs)
             """
@@ -94,14 +133,22 @@ struct AlgorithmCompletionTests {
             client("shortestPathsForAllPairs(using: .1️⃣)")
         } matches: {
             """
+            bellmanFord() → BellmanFordShortestPath<EdgeListGraph & EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
             bellmanFord(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → BellmanFordShortestPath<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
             bfs() → BFSSearch<IncidenceGraph & VertexListGraph>
+            dial(maximumEdgeWeight: Int) → DialShortestDistances<EdgeValuedGraph & IncidenceGraph & VertexListGraph>
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph & VertexListGraph, Int>) → DialShortestDistances<IncidenceGraph & VertexListGraph>
+            dijkstra() → DijkstraSearch<EdgeValuedGraph & IncidenceGraph & VertexListGraph, Nonnegative<AdditiveArithmetic & Comparable>>
             dijkstra(weight: CostDefinition<IncidenceGraph & VertexListGraph, NonnegativeWeight>) → DijkstraSearch<IncidenceGraph & VertexListGraph, NonnegativeWeight>
+            floydWarshall() → ShortestPathsForAllPairsAlgorithm
             floydWarshall(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → ShortestPathsForAllPairsAlgorithm
+            johnson() → Johnson<EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
             johnson(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → Johnson<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
+            spfa() → SPFAShortestPath<EdgeValuedGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
             spfa(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → SPFAShortestPath<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>
+            uniformCostSearch() → UniformCostSearchAlgorithm<EdgeValuedGraph & IncidenceGraph & VertexListGraph, Nonnegative<AdditiveArithmetic & Comparable>>
             uniformCostSearch(weight: CostDefinition<IncidenceGraph & VertexListGraph, NonnegativeWeight>) → UniformCostSearchAlgorithm<IncidenceGraph & VertexListGraph, NonnegativeWeight>
+            zeroOneBFS() → DialShortestDistances<EdgeValuedGraph & IncidenceGraph & VertexListGraph>
             zeroOneBFS(weight: CostDefinition<IncidenceGraph & VertexListGraph, Int>) → DialShortestDistances<IncidenceGraph & VertexListGraph>
             """
         }
@@ -112,11 +159,16 @@ struct AlgorithmCompletionTests {
             client("allShortestPaths(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             """
+            backtrackingDijkstra() → AllShortestPathsAlgorithm
             backtrackingDijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → AllShortestPathsAlgorithm
             bfs() → BFSSearch<IncidenceGraph>
+            dial(maximumEdgeWeight: Int) → DialShortestDistances<EdgeValuedGraph & IncidenceGraph>
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → DialShortestDistances<IncidenceGraph>
+            dijkstra() → DijkstraSearch<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>>
             dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → DijkstraSearch<IncidenceGraph, NonnegativeWeight>
+            uniformCostSearch() → UniformCostSearchAlgorithm<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>>
             uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → UniformCostSearchAlgorithm<IncidenceGraph, NonnegativeWeight>
+            zeroOneBFS() → DialShortestDistances<EdgeValuedGraph & IncidenceGraph>
             zeroOneBFS(weight: CostDefinition<IncidenceGraph, Int>) → DialShortestDistances<IncidenceGraph>
             """
         }
@@ -137,6 +189,7 @@ struct AlgorithmCompletionTests {
             client("longestPath(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             """
+            dag() → LongestPathAlgorithm
             dag(weight: CostDefinition<IncidenceGraph, AdditiveArithmetic & Comparable>) → LongestPathAlgorithm
             """
         }
@@ -147,16 +200,22 @@ struct AlgorithmCompletionTests {
             client("search(from: 0, using: .1️⃣)")
         } matches: {
             """
+            aStar(heuristic: Heuristic<EdgeValuedGraph & IncidenceGraph, AdditiveArithmetic & Comparable>) → SearchAlgorithm
+            aStar(heuristic: Heuristic<EdgeValuedGraph & IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → SearchAlgorithm
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic & Comparable>) → SearchAlgorithm
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → SearchAlgorithm
             bfs() → SearchAlgorithm
             dfs() → SearchAlgorithm
             dfs(order: DFSOrder<IncidenceGraph>) → SearchAlgorithm
+            dial(maximumEdgeWeight: Int) → SearchAlgorithm
             dial(maximumEdgeWeight: Int, weight: CostDefinition<IncidenceGraph, Int>) → SearchAlgorithm
+            dijkstra() → SearchAlgorithm
             dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → SearchAlgorithm
             iterativelyDeepeningDFS() → SearchAlgorithm
             iterativelyDeepeningDFS(maxDepth: UInt?) → SearchAlgorithm
+            uniformCostSearch() → SearchAlgorithm
             uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → SearchAlgorithm
+            zeroOneBFS() → SearchAlgorithm
             zeroOneBFS(weight: CostDefinition<IncidenceGraph, Int>) → SearchAlgorithm
             """
         }
@@ -167,15 +226,19 @@ struct AlgorithmCompletionTests {
             client("traverse(from: 0, using: .1️⃣)")
         } matches: {
             """
+            aStar(heuristic: Heuristic<EdgeValuedGraph & IncidenceGraph, AdditiveArithmetic & Comparable>) → AStarSearch<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>, AdditiveArithmetic & Comparable, AdditiveArithmetic & Comparable>
+            aStar(heuristic: Heuristic<EdgeValuedGraph & IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → AStarSearch<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>, AdditiveArithmetic, Comparable>
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic & Comparable>) → AStarSearch<IncidenceGraph, NonnegativeWeight, AdditiveArithmetic & Comparable, AdditiveArithmetic & Comparable>
             aStar(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>, heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic>, calculateTotalCost: (AdditiveArithmetic & Comparable, AdditiveArithmetic) -> Comparable) → AStarSearch<IncidenceGraph, NonnegativeWeight, AdditiveArithmetic, Comparable>
             bestFirst(heuristic: Heuristic<IncidenceGraph, AdditiveArithmetic & Comparable>) → TraversalAlgorithm
             bfs() → TraversalAlgorithm
             dfs() → TraversalAlgorithm
             dfs(order: DFSOrder<IncidenceGraph>) → TraversalAlgorithm
+            dijkstra() → DijkstraSearch<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>>
             dijkstra(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → DijkstraSearch<IncidenceGraph, NonnegativeWeight>
             iterativelyDeepeningDFS() → TraversalAlgorithm
             iterativelyDeepeningDFS(maxDepth: UInt?) → TraversalAlgorithm
+            uniformCostSearch() → UniformCostSearchAlgorithm<EdgeValuedGraph & IncidenceGraph, Nonnegative<AdditiveArithmetic & Comparable>>
             uniformCostSearch(weight: CostDefinition<IncidenceGraph, NonnegativeWeight>) → UniformCostSearchAlgorithm<IncidenceGraph, NonnegativeWeight>
             """
         }
@@ -186,8 +249,12 @@ struct AlgorithmCompletionTests {
             client("minimumSpanningTree(using: .1️⃣)")
         } matches: {
             """
+            boruvka() → MinimumSpanningTreeAlgorithm
             boruvka(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningTreeAlgorithm
+            kruskal() → MinimumSpanningTreeAlgorithm
             kruskal(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningTreeAlgorithm
+            prim() → MinimumSpanningTreeAlgorithm
+            prim(startVertex: Hashable) → MinimumSpanningTreeAlgorithm
             prim(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningTreeAlgorithm
             prim(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>, startVertex: Hashable) → MinimumSpanningTreeAlgorithm
             """
@@ -199,8 +266,12 @@ struct AlgorithmCompletionTests {
             client("minimumSpanningForest(using: .1️⃣)")
         } matches: {
             """
+            boruvka() → MinimumSpanningForestAlgorithm
             boruvka(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningForestAlgorithm
+            kruskal() → MinimumSpanningForestAlgorithm
             kruskal(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningForestAlgorithm
+            prim() → MinimumSpanningForestAlgorithm
+            prim(startVertex: Hashable) → MinimumSpanningForestAlgorithm
             prim(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MinimumSpanningForestAlgorithm
             prim(weight: CostDefinition<IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>, startVertex: Hashable) → MinimumSpanningForestAlgorithm
             """
@@ -305,6 +376,7 @@ struct AlgorithmCompletionTests {
             client("minimumCut(using: .1️⃣)")
         } matches: {
             """
+            stoerWagner() → MinimumCutAlgorithm
             stoerWagner(weight: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, Comparable & Numeric>) → MinimumCutAlgorithm
             """
         }
@@ -315,8 +387,11 @@ struct AlgorithmCompletionTests {
             client("maximumFlow(from: 0, to: 1, using: .1️⃣)")
         } matches: {
             """
+            dinic() → MaxFlowAlgorithm
             dinic(capacity: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaxFlowAlgorithm
+            edmondsKarp() → MaxFlowAlgorithm
             edmondsKarp(capacity: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaxFlowAlgorithm
+            fordFulkerson() → MaxFlowAlgorithm
             fordFulkerson(capacity: CostDefinition<EdgeListGraph & IncidenceGraph & VertexListGraph, AdditiveArithmetic & Comparable>) → MaxFlowAlgorithm
             """
         }

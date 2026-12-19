@@ -11,6 +11,12 @@
             .init(capacity: capacity)
         }
 
+        /// Uses each edge's stored value as the capacity, the same as passing `capacity: .value`.
+        @inlinable
+        public static func dinic<Graph: EdgeValuedGraph>() -> Self where Self == Dinic<Graph, Graph.Payload> {
+            .init(capacity: .value)
+        }
+
     }
 
     extension Dinic: MaxFlowAlgorithm {}

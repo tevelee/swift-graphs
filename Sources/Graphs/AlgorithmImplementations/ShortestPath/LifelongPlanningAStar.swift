@@ -6,6 +6,12 @@
         where Self == LifelongPlanningAStar<G, W> {
             .init(weight: weight, heuristic: heuristic)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        public static func lpaStar<G: EdgeValuedGraph>(heuristic: ((G.VertexDescriptor, G.VertexDescriptor) -> G.Payload)? = nil) -> Self
+        where Self == LifelongPlanningAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
+            .init(weight: .nonnegative(.value), heuristic: heuristic)
+        }
     }
 
     /// Forward incremental search. Floating-point distances use a zero heuristic.

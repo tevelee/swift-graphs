@@ -7,11 +7,25 @@
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
+        where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable, G.Payload == Int {
+            .init(maximumEdgeWeight: maximumEdgeWeight, weight: .value)
+        }
+
         /// Uses a deque when every edge costs zero or one.
         @_disfavoredOverload
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self
         where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable {
             .init(binaryWeight: weight)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable, G.Payload == Int {
+            .init(binaryWeight: .value)
         }
     }
 
@@ -23,11 +37,25 @@
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
+        where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable, G.Payload == Int {
+            .init(maximumEdgeWeight: maximumEdgeWeight, weight: .value)
+        }
+
         /// Uses a deque when every edge costs zero or one.
         @_disfavoredOverload
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self
         where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable {
             .init(binaryWeight: weight)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable, G.Payload == Int {
+            .init(binaryWeight: .value)
         }
     }
 
@@ -39,11 +67,25 @@
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        public static func dial<G: IncidenceGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
+        where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable, G.Payload == Int {
+            .init(maximumEdgeWeight: maximumEdgeWeight, weight: .value)
+        }
+
         /// Uses a deque when every edge costs zero or one.
         @_disfavoredOverload
         public static func zeroOneBFS<G: IncidenceGraph>(weight: CostDefinition<G, Int>) -> Self
         where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable {
             .init(binaryWeight: weight)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable, G.Payload == Int {
+            .init(binaryWeight: .value)
         }
     }
 
@@ -55,11 +97,25 @@
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        public static func dial<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self
+        where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable, G.Payload == Int {
+            .init(maximumEdgeWeight: maximumEdgeWeight, weight: .value)
+        }
+
         /// Uses a deque when every edge costs zero or one.
         @_disfavoredOverload
         public static func zeroOneBFS<G: IncidenceGraph & VertexListGraph>(weight: CostDefinition<G, Int>) -> Self
         where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable {
             .init(binaryWeight: weight)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        public static func zeroOneBFS<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> Self
+        where Self == DialShortestDistances<G>, G.VertexDescriptor: Hashable, G.Payload == Int {
+            .init(binaryWeight: .value)
         }
     }
 
@@ -71,11 +127,25 @@
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: weight)
         }
 
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        public static func dial<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>(maximumEdgeWeight: Int) -> DialShortestDistances<G>
+        where Self == RepeatedSingleSource<DialShortestDistances<G>>, G.VertexDescriptor: Hashable, G.Payload == Int {
+            .init(maximumEdgeWeight: maximumEdgeWeight, weight: .value)
+        }
+
         /// Uses a deque when every edge costs zero or one.
         @_disfavoredOverload
         public static func zeroOneBFS<G: IncidenceGraph & VertexListGraph>(weight: CostDefinition<G, Int>) -> DialShortestDistances<G>
         where Self == RepeatedSingleSource<DialShortestDistances<G>>, G.VertexDescriptor: Hashable {
             .init(binaryWeight: weight)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
+        public static func zeroOneBFS<G: IncidenceGraph & VertexListGraph & EdgeValuedGraph>() -> DialShortestDistances<G>
+        where Self == RepeatedSingleSource<DialShortestDistances<G>>, G.VertexDescriptor: Hashable, G.Payload == Int {
+            .init(binaryWeight: .value)
         }
     }
 #endif

@@ -17,6 +17,17 @@
         {
             DijkstraSearch<Graph, EdgeWeight>(weight: weight).recordingAllPredecessors()
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @inlinable
+        public static func backtrackingDijkstra<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where
+            Self == BacktrackingDijkstraAllShortestPathsAlgorithm<Graph, Nonnegative<Graph.Payload>>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        {
+            DijkstraSearch<Graph, Nonnegative<Graph.Payload>>(weight: .nonnegative(.value)).recordingAllPredecessors()
+        }
     }
 
     /// An all shortest paths algorithm based on backtracking Dijkstra.
@@ -115,6 +126,16 @@
         public static func dijkstra<G: IncidenceGraph, W: NonnegativeWeight>(weight: CostDefinition<G, W>) -> DijkstraSearch<G, W>
         where Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, W>, G.VertexDescriptor: Hashable {
             .init(weight: weight)
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        public static func dijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> DijkstraSearch<G, Nonnegative<G.Payload>>
+        where
+            Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, Nonnegative<G.Payload>>,
+            G.VertexDescriptor: Hashable,
+            G.Payload: AdditiveArithmetic & Comparable
+        {
+            .init(weight: .nonnegative(.value))
         }
     }
 #endif

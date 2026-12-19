@@ -83,12 +83,15 @@
         public static func dinic<Graph, Flow>(
             capacity: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        public static func dinic<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
         public static func edmondsKarp<Graph, Flow>(
             capacity: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        public static func edmondsKarp<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
         public static func fordFulkerson<Graph, Flow>(
             capacity: CostDefinition<Graph, Flow>
         ) -> Self where Self == DisabledAlgorithm<Graph, Flow> { disabledTrait() }
+        public static func fordFulkerson<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
@@ -153,6 +156,7 @@
         public static func stoerWagner<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func stoerWagner<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")
@@ -160,16 +164,21 @@
         public static func boruvka<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func boruvka<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
         public static func kruskal<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func kruskal<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
         public static func prim<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func prim<Graph: EdgeValuedGraph>() -> Self where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
         public static func prim<Graph, Weight>(
             weight: CostDefinition<Graph, Weight>,
             startVertex: Graph.VertexDescriptor
         ) -> Self where Self == DisabledAlgorithm<Graph, Weight> { disabledTrait() }
+        public static func prim<Graph: EdgeValuedGraph>(startVertex: Graph.VertexDescriptor) -> Self
+        where Self == DisabledAlgorithm<Graph, Graph.Payload> { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Optimization\" trait of swift-graphs in Package.swift.")

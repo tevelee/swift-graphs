@@ -10,6 +10,13 @@
             precondition(initialInflation >= 1)
             return .init(weight: weight, heuristic: heuristic, inflation: initialInflation)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        public static func anytimeAStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>, initialInflation: Int = 3) -> Self
+        where Self == AnytimeAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
+            precondition(initialInflation >= 1)
+            return .init(weight: .nonnegative(.value), heuristic: heuristic, inflation: initialInflation)
+        }
     }
 
     extension AnytimePathAlgorithm {
@@ -19,6 +26,13 @@
         where Self == AnytimeRepairingAStar<G, W> {
             precondition(initialInflation >= 1)
             return .init(search: .init(weight: weight, heuristic: heuristic, inflation: initialInflation))
+        }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        public static func araStar<G: EdgeValuedGraph>(heuristic: Heuristic<G, G.Payload>, initialInflation: Int = 3) -> Self
+        where Self == AnytimeRepairingAStar<G, Nonnegative<G.Payload>>, G.Payload: AdditiveArithmetic & Comparable {
+            precondition(initialInflation >= 1)
+            return .init(search: .init(weight: .nonnegative(.value), heuristic: heuristic, inflation: initialInflation))
         }
     }
 

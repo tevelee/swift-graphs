@@ -133,18 +133,24 @@
     extension ShortestPathAlgorithm {
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension LongestPathAlgorithm {
         public static func dag<G: IncidenceGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func dag<G: IncidenceGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")
     extension ShortestDistancesAlgorithm {
         public static func dag<G: TopologicallyOrderedGraph, W: AdditiveArithmetic & Comparable>(weight: CostDefinition<G, W>) -> Self
         where Self == DisabledAlgorithm<G, W>, G.VertexDescriptor: Hashable { disabledTrait() }
+        public static func dag<G: TopologicallyOrderedGraph & EdgeValuedGraph>() -> Self
+        where Self == DisabledAlgorithm<G, G.Payload>, G.VertexDescriptor: Hashable, G.Payload: AdditiveArithmetic & Comparable { disabledTrait() }
     }
 
     @available(*, unavailable, message: "Enable the \"Connectivity\" trait of swift-graphs in Package.swift.")

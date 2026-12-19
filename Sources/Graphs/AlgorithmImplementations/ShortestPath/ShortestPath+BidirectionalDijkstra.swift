@@ -10,6 +10,17 @@
         ) -> Self where Self == BidirectionalDijkstraShortestPath<Graph, EdgeWeight>, Graph.VertexDescriptor: Hashable {
             .init(weight: weight)
         }
+
+        /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @inlinable
+        public static func bidirectionalDijkstra<Graph: IncidenceGraph & BidirectionalGraph & EdgeValuedGraph>() -> Self
+        where
+            Self == BidirectionalDijkstraShortestPath<Graph, Nonnegative<Graph.Payload>>,
+            Graph.VertexDescriptor: Hashable,
+            Graph.Payload: AdditiveArithmetic & Comparable
+        {
+            .init(weight: .nonnegative(.value))
+        }
     }
 
     /// A bidirectional Dijkstra shortest path algorithm implementation for the ShortestPathAlgorithm protocol.
