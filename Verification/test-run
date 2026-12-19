@@ -5,6 +5,7 @@ fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 mkdir "$fixture/Verification" "$fixture/Fuzzing"
 cp "$(dirname "$0")/run" "$fixture/Verification/"
+cp "$(dirname "$0")/verify" "$fixture/launcher"
 cd "$fixture"
 unset GRAPHS_PROPERTY_TESTS
 export PATH="$fixture:$PATH"
@@ -25,3 +26,22 @@ if Verification/run --runner unknown 2>/dev/null; then exit 1; fi
 if Verification/run --runner properties --profile invalid 2>/dev/null; then exit 1; fi
 printf '%s\n' '#!/bin/sh' 'exit 9' >swift
 if Verification/run --profile quick; then exit 1; else test "$?" = 9; fi
+
+# Run the real verifier launcher against a fake SwiftPM and its built executable.
+mv Verification/verify Verification/GraphVerifier
+mv launcher Verification/verify
+cat > swift <<'STUB'
+#!/bin/sh
+if [ "$*" = "build --show-bin-path" ]; then pwd; else echo "$*" >&2; fi
+STUB
+build="build -Xswiftc -warnings-as-errors"
+for option in --list --list-cases --help -h; do
+    test "$(Verification/run --runner verifier "$option" 2>&1)" = "$build --product GraphVerifier
+GraphVerifier $option"
+done
+test "$(Verification/run --profile ci --list 2>&1)" = "$build --product GraphVerifier
+GraphVerifier --profile ci --list"
+test "$(Verification/run --replay 'cases/a b.json' 2>&1)" = "$build
+GraphVerifier --replay cases/a b.json"
+test "$(Verification/run --only --list 2>&1)" = "$build
+GraphVerifier --only --list"
