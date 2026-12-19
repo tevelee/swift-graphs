@@ -3,21 +3,31 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Includes isolated vertices and accepts either orientation of each edge.
     /// - Complexity: O(V + E) expected time and O(V) space.
     public func verifyBipartition(left: some Sequence<VertexDescriptor>, right: some Sequence<VertexDescriptor>) throws {
+        let cancellation = GraphCancellation(Self.self)
         var sides: [VertexDescriptor: BipartitePartition] = [:]
-        for vertex in left {
-            guard sides.updateValue(.left, forKey: vertex) == nil else { throw VerificationError.invalidPartition }
+        func record(_ input: some Sequence<VertexDescriptor>, on side: BipartitePartition) throws {
+            for vertex in cancellation.elements(input) {
+                guard sides.updateValue(side, forKey: vertex) == nil else { throw VerificationError.invalidPartition }
+            }
+            try cancellation.check()
         }
-        for vertex in right {
-            guard sides.updateValue(.right, forKey: vertex) == nil else { throw VerificationError.invalidPartition }
-        }
-        guard sides.count == vertexCount else { throw VerificationError.invalidPartition }
+        try record(left, on: .left)
+        try record(right, on: .right)
+
+        // Counting a filtered view separately can exhaust its only vertex listing.
+        var listed = 0
         for vertex in vertices() {
+            try cancellation.check()
             guard let side = sides[vertex] else { throw VerificationError.invalidPartition }
+            listed += 1
             for edge in outgoingEdges(of: vertex) {
-                guard let next = destination(of: edge), sides[next] == side.opposite else { throw VerificationError.invalidPartition }
+                let next = destination(of: edge)
+                try cancellation.check()
+                guard let next, sides[next] == side.opposite else { throw VerificationError.invalidPartition }
             }
         }
-        if hasRunOut { throw CancellationError() }
+        try cancellation.check()
+        guard sides.count == listed else { throw VerificationError.invalidPartition }
     }
 
     /// Checks an odd cycle ignoring edge direction. List each vertex once, with implicit closure.
@@ -29,18 +39,20 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 
     func respectsTopologicalOrder(_ order: [VertexDescriptor]) -> Bool {
-        guard !hasRunOut, order.count == vertexCount else { return false }
+        guard !hasRunOut else { return false }
         var rank = [VertexDescriptor: Int](minimumCapacity: order.count)
         for (index, vertex) in order.enumerated() {
             guard !hasRunOut, rank.updateValue(index, forKey: vertex) == nil else { return false }
         }
+        var listed = 0
         for vertex in vertices() {
             guard !hasRunOut, let start = rank[vertex] else { return false }
+            listed += 1
             for edge in outgoingEdges(of: vertex) {
                 guard !hasRunOut, let next = destination(of: edge), let end = rank[next], start < end else { return false }
             }
         }
-        return !hasRunOut
+        return !hasRunOut && listed == order.count
     }
 
     fileprivate func verifyCycle(_ cycle: [VertexDescriptor], ignoringDirection: Bool) throws {
