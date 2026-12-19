@@ -24,6 +24,14 @@
     "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/memoizedFilterLookupSharesItsInput(first:reverse:)"]
   },
   {
+    "id": "discard-predecessor-rows",
+    "family": "Shortest paths",
+    "file": "AlgorithmDefinitions/RouteViews.swift",
+    "before": "if let outgoing { inputs.row",
+    "after": "if !FAULT, let outgoing { inputs.row",
+    "tests": ["GraphsPublicInterfaceTests.SinglePassPredecessorTests/breadthFirstViewsKeepParallelEdgesAndListingOrder"]
+  },
+  {
     "id": "tentative-label",
     "family": "Shortest paths",
     "file": "AlgorithmImplementations/ShortestPath/DistanceFrontier.swift",

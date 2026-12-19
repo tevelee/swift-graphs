@@ -346,6 +346,42 @@ struct ExhaustiveRepresentationChecks {
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     @Suite(.replaySeed)
     struct ExhaustivePathChecks {
+        @Test func predecessorViewsMatchOptimalWalks() {
+            everyGraph(SmallGraphs.weighted + SmallGraphs.multi, "predecessor subgraphs") { spec in
+                for source in spec.vertices {
+                    let distance = spec.distances(from: source)
+                    // An optimal walk can use only edges that preserve the best
+                    // distance. The source has no incoming predecessor, even at cost zero.
+                    let optimal = spec.arcs.indices.filter { index in
+                        let arc = spec.arcs[index]
+                        guard arc.target != source, let cost = distance[arc.source] else { return false }
+                        return cost + arc.weight == distance[arc.target]
+                    }
+                    let reaches = GraphSpec(vertexCount: spec.vertexCount, arcs: optimal.map { spec.arcs[$0] }).reaches
+                    let graph = SinglePassGraph(spec)
+                    let cost = CostDefinition<SinglePassGraph, UInt> { edge, _ in UInt(spec.arcs[edge].weight) }
+                    let saved = graph.shortestPaths(from: source, using: .dijkstra(weight: cost).recordingAllPredecessors())
+                    for target in spec.vertices {
+                        let query = "from \(source) to \(target)"
+                        let result = saved.predecessorSubgraph(to: target, in: graph)
+                        guard distance[target] != nil else {
+                            if result != nil { return "unreachable view \(query)" }
+                            continue
+                        }
+                        guard let view = result else { return "missing view \(query)" }
+                        let vertices = spec.vertices.reversed().filter { distance[$0] != nil && reaches[$0][target] }
+                        if Array(view.vertices()) != vertices { return "wrong vertices \(query)" }
+                        for vertex in vertices {
+                            let edges = optimal.filter { spec.arcs[$0].source == vertex && reaches[spec.arcs[$0].target][target] }
+                            if Array(view.outgoingEdges(of: vertex)) != edges { return "wrong row at \(vertex) \(query)" }
+                        }
+                    }
+                    if graph.reopened { return "reopened an input from \(source)" }
+                }
+                return nil
+            }
+        }
+
         @Test func distancesMatchTheReference() {
             everyGraph(SmallGraphs.weighted + SmallGraphs.multi, "distances") { spec in
                 let built = Built(spec)

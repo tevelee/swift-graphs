@@ -16,6 +16,7 @@ The working tree and the distributed library never contain the switches.
 | Drop a parallel incidence while indexing incoming edges | Reverse traversal retains each distinct edge. |
 | Drop the prefix consumed by a successful lookup | A later traversal still sees the first parallel occurrence without reopening the row. |
 | Keep the outgoing orientation on incoming replay | Each incoming incidence points toward the queried vertex, including both ends of a loop. |
+| Discard the outgoing rows of a saved predecessor subgraph | Every optimal edge leading to the requested target stays visible without reopening the source. |
 | Publish tentative costs on interruption | Only settled distances and predecessors remain. |
 | Stop at a cost limit before a zero-cost continuation | A free edge can still reach another vertex. |
 | Keep a stale predecessor after a cheaper relaxation | The saved route and its cost agree. |
