@@ -40,30 +40,43 @@
     }
 
     extension BidirectionalGraph where VertexDescriptor: Hashable {
-        private func landmarkTable<W: NonnegativeWeight>(
-            at landmark: VertexDescriptor,
+        // A build owns one input shared by every landmark and both directions.
+        // Keep only the distance tables once preprocessing finishes.
+        private func landmarkReader<W: NonnegativeWeight>(
             weight: CostDefinition<Self, W>
-        ) -> LandmarkIndex<Self, W.Distance>.Table? {
-            guard !hasRunOut else { return nil }
-            let forward = shortestDistances(from: landmark, using: .dijkstra(weight: weight))
-            guard !hasRunOut else { return nil }
-            let reverse = ReversedGraphView(base: self)
-            let reverseWeight: CostDefinition<ReversedGraphView<Self>, W> = weight.lifted(through: \.base)
-            let backward = reverse.shortestDistances(from: landmark, using: .dijkstra(weight: reverseWeight))
-            guard !hasRunOut else { return nil }
-            return .init(landmark: landmark, forward: forward, backward: backward, ceiling: backward.values.max() ?? .zero)
+        ) -> (VertexDescriptor) -> LandmarkIndex<Self, W.Distance>.Table? {
+            func reader<Input: BidirectionalGraph>(
+                _ graph: Input,
+                weight: CostDefinition<Input, W>
+            ) -> (VertexDescriptor) -> LandmarkIndex<Self, W.Distance>.Table? where Input.VertexDescriptor == VertexDescriptor {
+                let reverse = ReversedGraphView(base: graph)
+                let reverseWeight: CostDefinition<ReversedGraphView<Input>, W> = weight.lifted(through: \.base)
+                return { landmark in
+                    guard !graph.hasRunOut else { return nil }
+                    let forward = graph.shortestDistances(from: landmark, using: .dijkstra(weight: weight))
+                    guard !graph.hasRunOut else { return nil }
+                    let backward = reverse.shortestDistances(from: landmark, using: .dijkstra(weight: reverseWeight))
+                    guard !graph.hasRunOut else { return nil }
+                    return .init(landmark: landmark, forward: forward, backward: backward, ceiling: backward.values.max() ?? .zero)
+                }
+            }
+
+            if Self.self is any RepeatableIncidenceRows.Type { return reader(self, weight: weight) }
+            return reader(memoized(), weight: weight.lifted(through: \.base))
         }
 
         /// Precomputes two Dijkstra distance maps per distinct landmark on a finite graph.
-        /// Space is O(landmarks × vertices). A cancelled build discards partial bounds.
+        /// The index uses O(landmarks × vertices) space. A build may temporarily retain
+        /// O(V + E) input for single-pass rows. Cancellation discards partial bounds.
         public func landmarks<W: NonnegativeWeight>(
             _ landmarks: some Sequence<VertexDescriptor>,
             weight: CostDefinition<Self, W>
         ) -> LandmarkIndex<Self, W.Distance> {
+            let read = landmarkReader(weight: weight)
             var tables: [LandmarkIndex<Self, W.Distance>.Table] = []
             var seen = Set<VertexDescriptor>()
             GraphCancellation(Self.self).forEach(landmarks) { landmark in
-                guard seen.insert(landmark).inserted, let table = landmarkTable(at: landmark, weight: weight) else { return }
+                guard seen.insert(landmark).inserted, let table = read(landmark) else { return }
                 tables.append(table)
             }
             return LandmarkIndex(tables: hasRunOut ? [] : tables)
@@ -76,6 +89,7 @@
         /// direction. Uncovered vertices come first, ties follow vertex iteration order.
         /// Each selected landmark requires just one forward and one reverse search.
         /// Selection reads the vertex list once, stopping as soon as the choices are known.
+        /// Preprocessing may retain O(V + E) input to share single-pass rows across searches.
         public func landmarks<W: NonnegativeWeight>(count: Int, weight: CostDefinition<Self, W>) -> LandmarkIndex<Self, W.Distance> {
             precondition(count >= 0)
             let cancellation = GraphCancellation(Self.self)
@@ -83,6 +97,7 @@
             var input = cancellation.elements(vertices()).makeIterator()
             var seen = Set<VertexDescriptor>()
             var candidates: [(vertex: VertexDescriptor, nearest: Cost<W.Distance>)] = []
+            let read = landmarkReader(weight: weight)
             var tables: [LandmarkIndex<Self, W.Distance>.Table] = []
 
             func nextLandmark() -> VertexDescriptor? {
@@ -111,7 +126,7 @@
                 return candidates.remove(at: best).vertex
             }
 
-            while tables.count < count, !cancellation.hasRunOut, let next = nextLandmark(), let table = landmarkTable(at: next, weight: weight) {
+            while tables.count < count, !cancellation.hasRunOut, let next = nextLandmark(), let table = read(next) {
                 tables.append(table)
             }
             return LandmarkIndex(tables: hasRunOut ? [] : tables)

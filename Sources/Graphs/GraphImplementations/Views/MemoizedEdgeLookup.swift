@@ -14,7 +14,7 @@ extension FilterLookup {
     static var needsPrefix: Bool {
         // Sorting produces an array, but producing it again may consume a
         // single-pass source. Keep that array even through forwarding views.
-        !(Base.OutgoingEdges.self is any Collection.Type) || sortsOutgoingRows(Base.self)
+        !(Base.self is any RepeatableIncidenceRows.Type) || !(Base.OutgoingEdges.self is any Collection.Type) || sortsOutgoingRows(Base.self)
     }
     static var usesIncomingRow: Bool { false }
     static var isLazy: Bool { true }

@@ -1,0 +1,88 @@
+import Graphs
+import Testing
+
+struct ArrayRowTests {
+    // Each array supports repeated iteration. Requesting it from the graph
+    // a second time consumes a different (empty) batch.
+    final class Input: BidirectionalGraph, VertexListGraph {
+        let edges = [(1, 0), (1, 2), (2, 0)]
+        private var outgoing: Set<Int> = []
+        private var incoming: Set<Int> = []
+        private(set) var reopened = false
+
+        var vertexCount: Int { 3 }
+        func vertices() -> [Int] { [0, 1, 2] }
+        func source(of edge: Int) -> Int? { edges[edge].0 }
+        func destination(of edge: Int) -> Int? { edges[edge].1 }
+
+        func outgoingEdges(of v: Int) -> [Int] {
+            guard outgoing.insert(v).inserted else {
+                reopened = true
+                return []
+            }
+            return edges.indices.filter { edges[$0].0 == v }
+        }
+
+        func incomingEdges(of v: Int) -> [Int] {
+            guard incoming.insert(v).inserted else {
+                reopened = true
+                return []
+            }
+            return edges.indices.filter { edges[$0].1 == v }
+        }
+    }
+
+    @Test func aFilteredLookupLeavesTheOriginalEdgesForTraversal() {
+        let input = Input()
+        let graph = input.filterEdges { $0 != 2 }.memoized()
+        #expect(graph.edge(from: 1, to: 0) == 0)
+        #expect(graph.edge(from: 1, to: 2) == 1)
+        #expect(graph.outgoingEdges(of: 1) == [0, 1])
+        #expect(!input.reopened)
+    }
+
+    @Test(arguments: [false, true])
+    func filteringOneDirectionKeepsTheOppositeInput(incomingFirst: Bool) {
+        let input = Input()
+        let graph = input.undirected().filterEdges { !$0.flipped }.memoized()
+        if incomingFirst { #expect(graph.incomingEdges(of: 2).map(\.base) == [1]) }
+        #expect(graph.outgoingEdges(of: 2).map(\.base) == [2])
+        #expect(graph.incomingEdges(of: 2).map(\.base) == [1])
+        #expect(!input.reopened)
+    }
+}
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
+    extension ArrayRowTests {
+        @Test func aLaterLandmarkCannotHideTheCheaperRoute() {
+            // 1 → 0 costs 6. The route 1 → 2 → 0 costs 2 + 1.
+            let weight = CostDefinition<Input, UInt>.edge { [6, 2, 1][$0] }
+            let input = Input()
+            let index = input.landmarks([0, 2, 1, 2], weight: weight)
+            #expect(index.landmarks == [0, 2, 1])
+            #expect(!input.reopened)
+
+            // Supply a fresh pass over the same graph for the query.
+            let network = Input()
+            let estimate = index.heuristic(to: 0)
+            #expect(estimate.estimatedCost(2, network) == 1)
+            let path = network.shortestPath(from: 1, to: 0, using: .aStar(weight: weight, heuristic: estimate))
+            #expect(path?.vertices == [1, 2, 0])
+        }
+
+        @Test func bothDirectionsShareSinglePassInputDuringSelection() {
+            let input = Input()
+            let network = input.undirected().filterEdges { $0.base != 0 }
+            let index = network.landmarks(count: 3, weight: .unit)
+            #expect(index.landmarks == [0, 1, 2])
+            #expect(!input.reopened)
+            for goal in 0 ..< 3 {
+                let h = index.heuristic(to: goal)
+                let distances = [[0, 2, 1], [2, 0, 1], [1, 1, 0]]
+                for vertex in 0 ..< 3 {
+                    #expect(h.estimatedCost(vertex, network) == UInt(distances[vertex][goal]))
+                }
+            }
+        }
+    }
+#endif
