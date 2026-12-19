@@ -29,6 +29,15 @@ The working tree and the distributed library never contain the switches.
 | Let an invalidated read refill a property map | A miss invalidated during its own lookup cannot evict a completed entry. |
 | Ignore backward arcs in a minimum-cost flow search | Reassign a job when keeping the first assignment would cost more. |
 | Push up to the original demand on every path | A second path carries only the remaining demand. |
+| Keep a planner override after restoration | Both planners can use the original edge again. |
+| Accumulate rounded costs backward in D* Lite | The distance matches the sum in travel order. |
+
+The [planner checks](../../Tests/GraphsPropertyTests/PlannerProperties.swift)
+enumerate loopless routes after each batch of edits, retaining the original
+edge IDs. The restoration example shrinks to one zero-cost edge changed to
+one and restored before the next query. The rounding example shrinks to
+three edges costing 0.1, 0.2 and 2 in travel order. Forward addition gives
+2.3, while starting at the goal gives 2.3000000000000003.
 
 The [assignment check](../../Tests/GraphsPropertyTests/MinimumCostFlowProperties.swift)
 tries every two-by-two matrix with unit costs from −1 through 2. One unit costs

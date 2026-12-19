@@ -15,3 +15,5 @@ discard-incoming-sort	interruptedFiltersRetryTheWholeRow	-
 invalidated-read	nestedReadsMatchKeyVersions	-
 forward-only-flow	twoJobFlowsMatchTheCheapestAssignments	-
 excess-flow	twoJobFlowsMatchTheCheapestAssignments	-
+stale-planner-override	informedRepairsMatchLooplessRoutes	3SH1FejHkHAbqtB4MU3BT+9zXsJ0XISHsCJ1UGv5gAY=
+rounded-reverse-route	floatingRepairsMatchTravelOrder	E5aMGYdYtJrmEL8Z9A+ZhBuz/Z2JikI1MrrfWn9UID8=
