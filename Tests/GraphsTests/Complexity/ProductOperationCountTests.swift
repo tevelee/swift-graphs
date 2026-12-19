@@ -81,6 +81,22 @@ extension ProductOperationCountTests {
         func destination(of edge: EdgeDescriptor) -> Int? { edge.destination }
     }
 
+    @Test func memoizedFactorsShareSinglePassRowsAcrossProductVertices() {
+        let left = SinglePass([1])
+        let right = SinglePass([2])
+        let product = left.memoized().cartesianProduct(with: right.memoized())
+        let first = [Pair(1, 0), Pair(0, 2)]
+        #expect(product.outgoingEdges(of: .init(0, 0)).map(\.destination) == first)
+        #expect(product.incomingEdges(of: .init(0, 0)).map(\.source) == first)
+
+        for vertex in first {
+            #expect(product.outgoingEdges(of: vertex).map(\.destination).contains(.init(1, 2)))
+            #expect(product.incomingEdges(of: vertex).map(\.source).contains(.init(1, 2)))
+        }
+        #expect(left.outgoing.consumedOnce && right.outgoing.consumedOnce)
+        #expect(left.incoming.consumedOnce && right.incoming.consumedOnce)
+    }
+
     @Test func strongProductRetainsEveryMoveFromSinglePassRows() {
         let left = SinglePass([1, 1, 0])
         let right = SinglePass([2, 3])
