@@ -133,8 +133,9 @@ public struct StateExpandedGraphView<Base: IncidenceGraph, State>: IncidenceGrap
                 guard !checkIterator || !Task.isCancelled else { return nil }
                 while let edge = row.next() {
                     guard !checkIterator || !Task.isCancelled else { return nil }
-                    if let step = steps.view.step(from: steps.vertex, along: edge, checkCallbacks: checkCallbacks) { return step }
+                    let step = steps.view.step(from: steps.vertex, along: edge, checkCallbacks: checkCallbacks)
                     guard !checkCallbacks || !Task.isCancelled else { return nil }
+                    if let step { return step }
                 }
                 return nil
             }
@@ -146,9 +147,9 @@ public struct StateExpandedGraphView<Base: IncidenceGraph, State>: IncidenceGrap
         let target = base.destination(of: edge)
         guard !checkCallbacks || !Task.isCancelled else { return nil }
         guard let next = target else { return nil }
-        let result = transition(vertex.state, edge)
-        guard !checkCallbacks || !Task.isCancelled else { return nil }
-        guard let state = result else { return nil }
+        // Both readers check cancellation after this callback, including
+        // when it rejects the edge and the iterator must stop before pulling again.
+        guard let state = transition(vertex.state, edge) else { return nil }
         return EdgeDescriptor(edge: edge, source: vertex, destination: VertexDescriptor(vertex: next, state: state))
     }
 

@@ -198,8 +198,8 @@
     "id": "interrupted-transition",
     "family": "Graph views",
     "file": "GraphImplementations/Views/StateExpandedGraphView.swift",
-    "before": "guard !checkCallbacks || !Task.isCancelled else { return nil }\n        guard let state = result",
-    "after": "guard !checkCallbacks || FAULT || !Task.isCancelled else { return nil }\n        guard let state = result",
+    "before": "guard !checkCallbacks || !Task.isCancelled else { return nil }\n                    if let step { return step }",
+    "after": "guard !checkCallbacks || FAULT || !Task.isCancelled else { return nil }\n                    if let step { return step }",
     "tests": ["GraphsPublicInterfaceTests.IncidenceCancellationTests/expansionStopsAtTheInterruptedStep(_:buffered:)"]
   },
   {
