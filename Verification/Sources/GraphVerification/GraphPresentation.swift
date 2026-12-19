@@ -107,7 +107,7 @@ private func implementation(_ operation: GraphOperation, _ issue: Issue, root: U
             spec = ("ShortestPath/ContractionHierarchyQuery", "public func shortestDistance(", "Trace the upward search on this ordered pair.")
         case ("path/hierarchy", "path costs differ"):
             spec = (
-                "ShortestPath/ContractionHierarchyPreprocessing", "func cheapestOriginalEdge(",
+                "ShortestPath/ContractionHierarchyPreprocessing", "func cheapestArc(",
                 "Compare original edge identities and costs during shortcut unpacking."
             )
         case ("components/dfsDirected", "incorrect component partition"):

@@ -556,19 +556,21 @@ let ch = graph.contractionHierarchy(weight: .nonnegative(.property(\.weight)))
 let path1 = ch.shortestPath(from: a, to: b)
 let path2 = ch.shortestPath(from: c, to: d)
 
-// Custom contraction order (optional — edge-difference heuristic used by default)
+// Alternatively, use a rank table prepared in advance. Lower ranks go first.
 let ch2 = graph.contractionHierarchy(
     weight: .nonnegative(.property(\.weight)),
-    vertexRank: { vertex in graph.outDegree(of: vertex) }  // Lower ranks are contracted first
+    vertexRank: { rank[$0, default: 0] }
 )
 ```
 
-The graph method calls `ContractionHierarchy.prepare(graph:weight:vertexRank:)`. Rebuild after changing edges or costs. When the vertex and distance types are codable, save `ch.snapshot()` and use `ContractionHierarchy.restore(from:graph:weight:)` with the same graph, descriptors and costs.
+The graph method calls `ContractionHierarchy.prepare(graph:weight:vertexRank:)`. Preparation reads the vertex list and each outgoing row once. It evaluates the cost of each non-loop incidence once and retains the original edges for path reconstruction. Queries use that data, so rebuild after changing edges or costs.
+
+When the vertex and distance types are codable, save `ch.snapshot()` to preserve the contraction order and shortcuts. To recover the original edges, `ContractionHierarchy.restore(from:graph:weight:)` needs a fresh pass over the same graph with matching descriptors and costs.
 
 **Characteristics:**
-- **Preprocessing:** O(V log V + E) (amortised)
-- **Query Time:** O(V log V) in the augmented graph (much faster in practice)
-- **Space Complexity:** O(V + E) for shortcuts
+- **Preprocessing:** Depends on contraction order and the work of finding alternative routes before adding shortcuts.
+- **Query Time:** Depends on the edges and shortcuts examined in both directions. Use `shortestDistance(from:to:)` to skip path reconstruction.
+- **Space Complexity:** O(V + E + S) for S shortcuts
 - **Requirements:** Non-negative weights, bidirectional graph
 - **Optimal:** Yes (exact shortest path)
 

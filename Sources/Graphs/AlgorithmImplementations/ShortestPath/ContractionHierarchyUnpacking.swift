@@ -12,7 +12,7 @@
             fwdPred: [Vertex: CHEdge],
             bwdPred: [Vertex: CHEdge]
         ) -> Path<Vertex, Edge>? {
-            var edges: [Edge] = []
+            var edges: [Int] = []
 
             // Forward half: source → meetingVertex
             buildForwardEdges(to: meetingVertex, from: source, pred: fwdPred, into: &edges)
@@ -25,8 +25,10 @@
             var vertices = [source]
             var positions = [source: 0]
             var route: [Edge] = []
-            for edge in edges {
-                guard let next = graph.destination(of: edge) else { return nil }
+            for offset in edges {
+                let arc = input.arcs[offset]
+                guard arc.source == vertices.last, !input.cancellation.hasRunOut else { return nil }
+                let next = arc.target
                 if let index = positions[next] {
                     while route.count > index {
                         positions[vertices.removeLast()] = nil
@@ -35,7 +37,7 @@
                 } else {
                     positions[next] = vertices.count
                     vertices.append(next)
-                    route.append(edge)
+                    route.append(arc.edge)
                 }
             }
             guard vertices.last == destination else { return nil }
@@ -49,7 +51,7 @@
             to current: Vertex,
             from source: Vertex,
             pred: [Vertex: CHEdge],
-            into result: inout [Edge]
+            into result: inout [Int]
         ) {
             // Collect the forward chain by walking back from meetingVertex to source
             var chain: [CHEdge] = []
@@ -59,8 +61,7 @@
                 chain.append(chEdge)
                 switch chEdge {
                     case .original(let e):
-                        guard let prev = graph.source(of: e) else { return }
-                        v = prev
+                        v = input.arcs[e].source
                     case .shortcut(let from, _):
                         v = from
                 }
@@ -83,7 +84,7 @@
             from current: Vertex,
             to destination: Vertex,
             pred: [Vertex: CHEdge],
-            into result: inout [Edge]
+            into result: inout [Int]
         ) {
             var v = current
             while v != destination {
@@ -91,8 +92,7 @@
                 switch chEdge {
                     case .original(let e):
                         result.append(e)
-                        guard let next = graph.destination(of: e) else { return }
-                        v = next
+                        v = input.arcs[e].target
                     case .shortcut(_, let sc):
                         // sc.target is the next vertex in the path toward destination
                         unpackShortcutEdge(from: v, to: sc.target, via: sc.via, into: &result)
@@ -105,13 +105,13 @@
 
         /// Expands shortcut halves in travel order. Each nested shortcut was created
         /// before either endpoint was contracted, so its intermediate vertex has lower rank.
-        private func unpackShortcutEdge(from u: Vertex, to w: Vertex, via: Vertex, into result: inout [Edge]) {
+        private func unpackShortcutEdge(from u: Vertex, to w: Vertex, via: Vertex, into result: inout [Int]) {
             var segments = [(via, w), (u, via)]
-            while let (source, target) = segments.popLast() {
+            while !input.cancellation.hasRunOut, let (source, target) = segments.popLast() {
                 if let shortcut = shortcutLookup[Pair(source, target)] {
                     segments.append((shortcut.via, target))
                     segments.append((source, shortcut.via))
-                } else if let edge = cheapestOriginalEdge(from: source, to: target) {
+                } else if let edge = input.cheapestArc(from: source, to: target) {
                     result.append(edge)
                 }
             }

@@ -6,7 +6,7 @@
 
         /// An edge in the augmented graph: either an original edge or a virtual shortcut.
         enum CHEdge {
-            case original(Edge)
+            case original(Int)
             case shortcut(from: Vertex, Shortcut)
         }
 
@@ -29,8 +29,9 @@
         /// Runs upward-restricted bidirectional Dijkstra on the augmented graph, then unpacks
         /// any shortcut edges into original graph edges before returning.
         ///
-        /// - Complexity: Much faster than vanilla Dijkstra on large sparse graphs.
-        ///   Typical query time is O(k log k) where k is a small fraction of the graph.
+        /// - Complexity: The search examines upward routes in both directions. Each
+        ///   improvement adds a priority queue entry. Unpacking also scans the stored
+        ///   outgoing rows to choose the cheapest original edges for shortcut segments.
         /// - Returns: The shortest path in terms of original graph edges, or `nil` if unreachable.
         public func shortestPath(from source: Vertex, to destination: Vertex) -> Path<Vertex, Edge>? {
             guard source != destination else {
@@ -78,7 +79,7 @@
             queue.enqueue(.init(cost: .zero, vertex: destination, isForward: false))
             var best: (vertex: Vertex, cost: Weight)?
 
-            while let item = queue.dequeue() {
+            while !input.cancellation.hasRunOut, let item = queue.dequeue() {
                 if let best, item.cost >= best.cost { break }
                 let vertex = item.vertex
                 // Only strict improvements enter the queue, so discarding stale entries
@@ -97,7 +98,7 @@
                     expand(item, costs: &backwardCosts, predecessors: &backward, queue: &queue)
                 }
             }
-            return best
+            return input.cancellation.hasRunOut ? nil : best
         }
 
         private func expand(
@@ -119,17 +120,17 @@
             }
 
             if item.isForward {
-                for edge in graph.outgoingEdges(of: vertex) {
-                    guard let next = graph.destination(of: edge) else { continue }
-                    relax(next, weight: weight.costToExplore(edge, graph).distance, edge: .original(edge))
+                for index in input.outgoing[vertex, default: []] {
+                    let arc = input.arcs[index]
+                    relax(arc.target, weight: arc.cost, edge: .original(index))
                 }
                 for shortcut in shortcuts[vertex, default: []] {
                     relax(shortcut.target, weight: shortcut.weight, edge: .shortcut(from: vertex, shortcut))
                 }
             } else {
-                for edge in graph.incomingEdges(of: vertex) {
-                    guard let next = graph.source(of: edge) else { continue }
-                    relax(next, weight: weight.costToExplore(edge, graph).distance, edge: .original(edge))
+                for index in input.incoming[vertex, default: []] {
+                    let arc = input.arcs[index]
+                    relax(arc.source, weight: arc.cost, edge: .original(index))
                 }
                 for shortcut in shortcutsByTarget[vertex, default: []] {
                     relax(

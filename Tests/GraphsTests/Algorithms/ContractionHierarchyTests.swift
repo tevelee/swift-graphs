@@ -132,8 +132,7 @@
         @Test func structCanBeInitializedWithKnownData() {
             let (g, a, b, _) = makeLinearGraph()
             let ch = ContractionHierarchy<G, Nonnegative<Double>>(
-                graph: g,
-                weight: .nonnegative(.uniform(1.0)),
+                input: .init(graph: g, weight: .nonnegative(.uniform(1.0))),
                 vertexLevel: [a: 0, b: 1],
                 shortcuts: [:],
                 shortcutsByTarget: [:],
@@ -168,8 +167,7 @@
                 excluding: b,
                 maxCost: 2.0,
                 hopLimit: 5,
-                in: g,
-                weight: .nonnegative(.property(\.weight)),
+                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
                 additionalEdges: [:]
             )
             #expect(result[c] == nil)  // no witness within cost 2
@@ -191,8 +189,7 @@
                 excluding: b,
                 maxCost: 3.0,
                 hopLimit: 5,
-                in: g,
-                weight: .nonnegative(.property(\.weight)),
+                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
                 additionalEdges: [:]
             )
             #expect(result[c] == 3.0)
@@ -211,8 +208,7 @@
                 excluding: v[4],
                 maxCost: 3,
                 hopLimit: 2,
-                in: graph,
-                weight: .nonnegative(.property(\.weight)),
+                in: .init(graph: graph, weight: .nonnegative(.property(\.weight))),
                 additionalEdges: [:]
             )
             #expect(costs[v[2]] == 0)
@@ -237,8 +233,7 @@
                 excluding: b,
                 maxCost: 100.0,
                 hopLimit: 1,
-                in: g,
-                weight: .nonnegative(.property(\.weight)),
+                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
                 additionalEdges: [:]
             )
             #expect(result[c] == nil)
@@ -262,8 +257,7 @@
                 excluding: b,
                 maxCost: 2.0,
                 hopLimit: 5,
-                in: g,
-                weight: .nonnegative(.property(\.weight)),
+                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
                 additionalEdges: [a: [fakeShortcut]]
             )
             #expect(result[c] == 2.0)
@@ -281,8 +275,7 @@
 
             ContractionHierarchy<G, Nonnegative<Double>>.contractVertex(
                 b,
-                in: g,
-                weight: .nonnegative(.property(\.weight)),
+                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
                 contractedVertices: [],
                 shortcuts: &shortcuts,
                 shortcutsByTarget: &shortcutsByTarget,
@@ -291,8 +284,7 @@
 
             let importance = ContractionHierarchy<G, Nonnegative<Double>>.evaluateContraction(
                 of: b,
-                in: g,
-                weight: .nonnegative(.property(\.weight)),
+                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
                 contractedVertices: [],
                 shortcuts: [:],
                 shortcutsByTarget: [:]
@@ -317,8 +309,7 @@
 
             ContractionHierarchy<G, Nonnegative<Double>>.contractVertex(
                 b,
-                in: g,
-                weight: .nonnegative(.property(\.weight)),
+                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
                 contractedVertices: [],
                 shortcuts: &shortcuts,
                 shortcutsByTarget: &shortcutsByTarget,

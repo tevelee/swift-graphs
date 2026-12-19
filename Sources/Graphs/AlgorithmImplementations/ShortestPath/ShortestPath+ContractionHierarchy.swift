@@ -8,8 +8,8 @@
         /// Call this once, then use the returned hierarchy for many queries.
         ///
         /// - Parameters:
-        ///   - weight: Edge weight function. All weights must be non-negative.
-        ///   - vertexRank: Optional contraction order override. When `nil`, the edge-difference
+        ///   - weight: Nonnegative cost evaluated once per outgoing incidence except self-loops.
+        ///   - vertexRank: Optional rank evaluated once per vertex. When `nil`, the edge-difference
         ///     heuristic determines order. When provided, vertices are contracted in ascending rank order.
         /// - Returns: A `ContractionHierarchy` ready for `shortestPath(from:to:)` queries.
         @inlinable
