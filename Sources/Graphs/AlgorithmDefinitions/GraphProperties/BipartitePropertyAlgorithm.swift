@@ -7,7 +7,9 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     public func isBipartite(
         using algorithm: some BipartitePropertyAlgorithm<Self>
     ) -> Bool {
-        algorithm.isBipartite(in: self, observation: nil)
+        guard !hasRunOut else { return false }
+        let valid = algorithm.isBipartite(in: self, observation: nil)
+        return valid && !hasRunOut
     }
 }
 
@@ -89,17 +91,22 @@ extension ObservedAlgorithm: BipartitionAlgorithm where Base: BipartitionAlgorit
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
-    /// Returns both sides in discovery order, or nil if any edge joins vertices on the same side.
+    /// Collects the strategy's assignments in discovery order, or nil on conflict or interruption.
+    /// The strategy supplies the vertex domain. To validate a proposed partition against
+    /// a graph with a vertex list, use `bipartiteView(using:)`.
     @inlinable
     public func bipartition(using algorithm: some BipartitionAlgorithm<Self>) -> (left: [VertexDescriptor], right: [VertexDescriptor])? {
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return nil }
         var left: [VertexDescriptor] = []
         var right: [VertexDescriptor] = []
         let valid = algorithm.color(in: self, observation: nil) { vertex, side in
+            guard !cancellation.hasRunOut else { return }
             switch side {
                 case .left: left.append(vertex)
                 case .right: right.append(vertex)
             }
         }
-        return valid ? (left, right) : nil
+        return valid && !cancellation.hasRunOut ? (left, right) : nil
     }
 }
