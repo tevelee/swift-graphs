@@ -30,15 +30,6 @@ public struct DAGView<Base: IncidenceGraph & VertexListGraph>: TopologicallyOrde
     }
 }
 
-// A custom strategy can supply an order saved from another graph. Only
-// compare scans when the strategy actually traverses this view's base.
-private protocol ScansTopologicalInput {}
-#if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
-    extension Kahn: ScansTopologicalInput {}
-    extension DFSTopologicalSort: ScansTopologicalInput {}
-#endif
-extension ObservedAlgorithm: ScansTopologicalInput where Base: ScansTopologicalInput {}
-
 extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable {
     /// Sorts once and checks that every edge points forward in the supplied order.
     /// Returns nil for a cycle, an incomplete or invalid order, or an interrupted sort.

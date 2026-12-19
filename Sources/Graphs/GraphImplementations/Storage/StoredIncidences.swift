@@ -7,7 +7,7 @@ extension CacheInOutEdges: StoredIncidences {}
 extension StorageBackedAdjacencyList: StoredIncidences where EdgeStore: StoredIncidences {}
 extension KeyedGraph: StoredIncidences {}
 
-#if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS || GRAPHS_ADVANCED
+#if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS || GRAPHS_ADVANCED || GRAPHS_CONNECTIVITY
     // These graphs can hand an algorithm their existing vertex index and rows.
     // Cached edges alone say nothing about a caller-supplied vertex store.
     @usableFromInline

@@ -99,6 +99,15 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> TopologicalSortResult<Graph.VertexDescriptor> {
+            topologicalSort(in: graph, observation: observation, retaining: { _, _ in })
+        }
+
+        @inlinable
+        func topologicalSort(
+            in graph: Graph,
+            observation: AlgorithmObservation<Event>?,
+            retaining: (Vertex, Edge) -> Void
+        ) -> TopologicalSortResult<Vertex> {
             let tracking = observation.map { downstream in
                 AlgorithmObservation<DepthFirstSearch<Graph>.Event> { event in
                     switch event {
@@ -139,6 +148,7 @@
                             cycle = path[start...].map(\.vertex)
                         },
                         onCrossEdge: { time in active[active.count - 1].crossTargets.append(Int(time)) },
+                        onIncidence: retaining,
                         until: { _ in
                             scanned += 1
                             return cancellation.hasRunOut
@@ -201,6 +211,8 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    extension DFSTopologicalSort: ScansTopologicalInput {}
+
     extension DFSTopologicalSort.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
         @inlinable
         public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {

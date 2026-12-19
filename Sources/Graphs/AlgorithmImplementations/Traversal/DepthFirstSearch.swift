@@ -393,6 +393,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             onBackEdge: (Vertex, [DFSFrame]) -> Void = { _, _ in },
             // A cross edge leads to a completed subtree. Pass the target discovery time.
             onCrossEdge: (UInt) -> Void = { _ in },
+            onIncidence: (Vertex, Edge) -> Void = { _, _ in },
             until stop: (Edge) -> Bool = { _ in false },
             untilBackEdge: (Vertex, Edge) -> Bool = { _, _ in false },
             allowing: (Vertex, Vertex, Edge) -> Bool
@@ -416,6 +417,7 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                 }
                 // Internal consumers may stop at an incidence before descending or
                 // resuming the parent. Event observers still see adjacency batches.
+                onIncidence(vertex, edge)
                 if stop(edge) || cancellation.hasRunOut { return nil }
                 guard let destination = graph.destination(of: edge) else { continue }
                 guard !cancellation.hasRunOut else { return nil }
