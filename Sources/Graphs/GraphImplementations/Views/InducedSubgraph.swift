@@ -288,8 +288,6 @@ extension InducedSubgraph: PairedIncidenceSource where Base: PairedIncidenceSour
     }
 }
 
-extension InducedSubgraph: FilterLookup, RowLookup {
-    func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
-        view.directedReader(at: vertex)
-    }
+extension InducedSubgraph: FilterInput, FilterLookup, RowLookup {
+    var lookupView: FilteredGraphView<Base> { view }
 }

@@ -134,8 +134,6 @@ extension SelectedEdges: PairedIncidenceSource where Base: PairedIncidenceSource
     }
 }
 
-extension SelectedEdges: FilterLookup, RowLookup where VertexDescriptor: Hashable {
-    func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
-        view.directedReader(at: vertex)
-    }
+extension SelectedEdges: FilterInput, FilterLookup, RowLookup where VertexDescriptor: Hashable {
+    var lookupView: FilteredGraphView<Base> { view }
 }

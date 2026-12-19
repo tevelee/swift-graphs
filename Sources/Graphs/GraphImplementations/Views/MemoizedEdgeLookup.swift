@@ -7,20 +7,36 @@ protocol RowLookup: Graph where VertexDescriptor: Hashable {
     static var isLazy: Bool { get }
 }
 
-protocol FilterLookup: RowLookup {
-    associatedtype Base: IncidenceGraph
+// A cancellation boundary can sit on either side of the predicate.
+// Keep access to the filter without changing which view owns edge lookup.
+protocol FilterInput: Graph where VertexDescriptor: Hashable {
+    associatedtype FilterBase: IncidenceGraph where FilterBase.VertexDescriptor == VertexDescriptor, FilterBase.EdgeDescriptor == EdgeDescriptor
+    var lookupView: FilteredGraphView<FilterBase> { get }
 }
+
+extension CancellableGraphView: FilterInput where Base: FilterInput {
+    var lookupView: FilteredGraphView<CancellableGraphView<Base.FilterBase>> { base.lookupView.checkedView() }
+}
+
+protocol FilterLookup: RowLookup, FilterInput {}
 extension FilterLookup {
+    func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        lookupView.directedReader(at: vertex)
+    }
+
     static var needsPrefix: Bool {
         // Sorting produces an array, but producing it again may consume a
         // single-pass source. Keep that array even through forwarding views.
-        !(Base.self is any RepeatableIncidenceRows.Type) || !(Base.OutgoingEdges.self is any Collection.Type) || sortsOutgoingRows(Base.self)
+        !(FilterBase.self is any RepeatableIncidenceRows.Type) || !(FilterBase.OutgoingEdges.self is any Collection.Type)
+            || sortsOutgoingRows(FilterBase.self)
     }
     static var usesIncomingRow: Bool { false }
     static var isLazy: Bool { true }
 }
 
-extension FilteredGraphView: FilterLookup, RowLookup where VertexDescriptor: Hashable {}
+extension FilteredGraphView: FilterInput, FilterLookup, RowLookup where VertexDescriptor: Hashable {
+    var lookupView: Self { self }
+}
 
 func sortsOutgoingRows<G: Graph>(_ type: G.Type) -> Bool {
     guard let order = type as? any RowLookup.Type else { return false }
