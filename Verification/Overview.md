@@ -46,7 +46,10 @@ Keep both the smallest witness and the growing family. No random seed is needed.
 - **DAG propagation.** With the order already supplied, a caller-owned map needs one
   order pass, one read per vertex and one read and write per edge. Returning a dictionary
   adds a seed pass. Path counts and shortest distances visit the entire order but only
-  open outgoing rows for reachable vertices. Run `swift test --filter DAGOperationCount`
+  open outgoing rows for reachable vertices. For a single-pass source, building a
+  longest-path subgraph and counting its paths together open each reachable row
+  once and evaluate each outgoing edge cost once. A chain of k diamonds has
+  2ᵏ tied paths with unit costs. Run `swift test --filter DAGOperationCount`
   to check the counts on chains, stars, parallel edges, diamonds and disconnected graphs.
 
 The probes measure calls across the graph, sequence, property map and cost interfaces.

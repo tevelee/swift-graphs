@@ -89,19 +89,54 @@ struct DAGOperationCountTests {
             #expect(graph.visits.count <= 2 * graph.base.adjacency.count)
         }
 
-        @Test func seedingAStoredOrderDoesNotRehashEarlierLabels() throws {
-            final class Counter { var hashes = 0 }
-            struct Key: Hashable {
-                let id: Int
-                let counter: Counter
+        private final class Counter { var hashes = 0 }
+        private struct Key: Hashable {
+            let id: Int
+            let counter: Counter
 
-                static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
-                func hash(into hasher: inout Hasher) {
-                    counter.hashes += 1
-                    hasher.combine(id)
-                }
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+            func hash(into hasher: inout Hasher) {
+                counter.hashes += 1
+                hasher.combine(id)
             }
+        }
 
+        @Test(arguments: [false, true])
+        func criticalEdgesUpdateOneLabelPerIncidence(tied: Bool) throws {
+            let counter = Counter()
+            let source = Key(id: 0, counter: counter)
+            let target = Key(id: 1, counter: counter)
+            let size = 64
+            var graph = KeyedGraph<Key, Int, Int>(vertices: 0 ..< 2) { Key(id: $0, counter: counter) }
+            for index in 0 ..< size { graph.addEdge(from: source, to: target, value: index) }
+            let dag = try #require(graph.acyclicView())
+
+            // Compare updates to an existing label, excluding insertion and reconstruction.
+            var labels = [target: 0]
+            counter.hashes = 0
+            for _ in 1 ..< size - 1 { labels[target, default: 0] += 1 }
+            let budget = counter.hashes
+
+            var costs = 0
+            var hashes = 0
+            let critical = try #require(
+                dag.longestPathSubgraph(
+                    from: source,
+                    to: target,
+                    weight: .init { _, _ in
+                        if costs == 1 { counter.hashes = 0 }
+                        hashes = counter.hashes
+                        costs += 1
+                        return tied ? 1 : costs
+                    }
+                )
+            )
+            #expect(costs == size)
+            #expect(hashes <= budget)
+            #expect(critical.edgeCount == (tied ? size : 1))
+        }
+
+        @Test func seedingAStoredOrderDoesNotRehashEarlierLabels() throws {
             let counter = Counter()
             let graph = KeyedGraph<Key, Int, Int>(vertices: 0 ..< 256) { Key(id: $0, counter: counter) }
             let dag = try #require(graph.acyclicView())
@@ -123,6 +158,31 @@ struct DAGOperationCountTests {
             )
             #expect(labels?.count == reserved.count + 1)
             #expect(hashes <= budget)
+        }
+
+        @Test(arguments: families, [1, 8, 16])
+        func countingCriticalPathsReusesTheDistancePass(_ family: GraphFamily, size: Int) throws {
+            let (base, reached) = family.make(size: size)
+            let graph = Ordered(base)
+            let target = reached.upperBound - 1
+            var costs: [Int] = []
+            let critical = try #require(
+                graph.longestPathSubgraph(
+                    from: 0,
+                    to: target,
+                    weight: .init { edge, _ in
+                        costs.append(edge)
+                        return 1
+                    }
+                )
+            )
+            graph.checkPass(rows: reached)
+            let expected = family == .diamonds ? 1 << size : (family == .parallel ? size : 1)
+            #expect(critical.pathCounts(from: 0)?[target] == expected)
+            #expect(base.rows == Array(reached))
+            let consumedOnce = base.sequences.allSatisfy(\.consumedOnce)
+            #expect(consumedOnce)
+            #expect(costs == reached.flatMap { base.adjacency[$0] })
         }
 
         @Test(arguments: families, [1, 8, 16])

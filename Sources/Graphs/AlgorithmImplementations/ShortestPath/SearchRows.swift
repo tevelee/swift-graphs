@@ -23,7 +23,9 @@ final class SearchRows<G: IncidenceGraph> {
     @usableFromInline let vertices: [G.VertexDescriptor]
     @usableFromInline let prefix: (G, G.VertexDescriptor) -> IncidencePrefix<G.OutgoingEdges.Iterator>
 
-    init(_ vertices: [G.VertexDescriptor]) where G.VertexDescriptor: Hashable {
+    private(set) var listing: ((G.VertexDescriptor) -> LazyMapSequence<[G.EdgeDescriptor], G.EdgeDescriptor>)?
+
+    init(_ vertices: [G.VertexDescriptor], preservingSelection: Bool = false) where G.VertexDescriptor: Hashable {
         self.vertices = vertices
         typealias Prefix = IncidencePrefix<G.OutgoingEdges.Iterator>
         var rows: [G.VertexDescriptor: Prefix] = [:]
@@ -35,7 +37,21 @@ final class SearchRows<G: IncidenceGraph> {
         }
 
         // Select the representation once. Lazy views need only their iterator.
-        if G.OutgoingEdges.self == [G.EdgeDescriptor].self {
+        if preservingSelection, let read = selectionReader(for: G.self) {
+            // A sort must drain the row anyway. Keep its original order for
+            // edge enumeration without ever requesting an unreached row.
+            let cancellation = GraphCancellation(G.self)
+            var readers: [G.VertexDescriptor: IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>] = [:]
+            func sorted(_ graph: G, _ vertex: G.VertexDescriptor) -> Prefix {
+                guard let reader = read(graph, vertex) else { return Prefix(edges: graph.outgoingEdges(of: vertex)) }
+                readers[vertex] = reader
+                return Prefix(values: reader(false, cancellation))
+            }
+            prefix = { graph, vertex in cached(vertex, sorted(graph, vertex)) }
+            listing = { vertex in
+                readers[vertex]?.listing?(cancellation) ?? (rows[vertex]?.values ?? []).lazy.map(unchangedIncidence)
+            }
+        } else if G.OutgoingEdges.self == [G.EdgeDescriptor].self {
             prefix = { graph, vertex in cached(vertex, Prefix(edges: graph.outgoingEdges(of: vertex))) }
         } else {
             prefix = { graph, vertex in cached(vertex, Prefix(graph.outgoingEdges(of: vertex).makeIterator())) }
