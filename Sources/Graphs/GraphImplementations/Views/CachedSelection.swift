@@ -15,7 +15,9 @@ where G.VertexDescriptor: Hashable
 func selectionReader<G: IncidenceGraph>(for type: G.Type) -> SelectionReader<G>? where G.VertexDescriptor: Hashable {
     func open<S: SelectedRowListing>(_ source: S.Type) -> SelectionReader<G>? {
         let read: SelectionReader<S> = readSelection
-        return read as? SelectionReader<G>
+        // Swift 6.0 and 6.1 diagnose a direct cast between the two
+        // generic function types even when the opened type is G.
+        return (read as Any) as? SelectionReader<G>
     }
     guard let source = type as? any SelectedRowListing.Type, type is any UndirectedIncidenceGraph.Type,
         !(type is any PairedEdgeList.Type), sortsOutgoingRows(type)
