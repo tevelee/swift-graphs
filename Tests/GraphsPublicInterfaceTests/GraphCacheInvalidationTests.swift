@@ -244,3 +244,30 @@ extension GraphCacheInvalidationTests {
         #expect(input.reads == [1, 2, 3, 2, 2])
     }
 }
+
+extension GraphCacheInvalidationTests {
+    @Test(arguments: Expiration.allCases)
+    func completedLookupExpiresWithItsRow(_ expiration: Expiration) throws {
+        let input = Chain()
+        var onCheck: (() -> Void)?
+        let graph = try input.withTaskCancellation { base in
+            base.filterEdges { _ in
+                onCheck?()
+                return true
+            }.memoized(capacity: expiration == .disabled ? 0 : 1)
+        }
+        let copy = graph
+        #expect(graph.outgoingEdges(of: 1) == [1])
+        if expiration == .duringRead { onCheck = { copy.invalidate() } }
+        #expect(graph.edge(from: 1, to: 2) == 1)
+        onCheck = nil
+        if expiration == .invalidate { copy.invalidate() }
+        if expiration == .evict { #expect(copy.outDegree(of: 2) == 1) }
+        #expect(copy.edge(from: 1, to: 2) == 1)
+        switch expiration {
+            case .disabled: #expect(input.reads == [1, 1, 1])
+            case .evict: #expect(input.reads == [1, 2, 1])
+            case .invalidate, .duringRead: #expect(input.reads == [1, 1])
+        }
+    }
+}
