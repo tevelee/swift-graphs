@@ -17,6 +17,33 @@ struct ProductRowTests {
         return graph
     }
 
+    private final class ListedOnce: BidirectionalGraph, VertexListGraph, EdgeListGraph {
+        private(set) var listings = 0
+
+        func vertices() -> [Int] {
+            listings += 1
+            return listings == 1 ? [0, 1, 2] : []
+        }
+
+        func edges() -> [Int] { [0] }
+        func source(of edge: Int) -> Int? { 0 }
+        func destination(of edge: Int) -> Int? { 1 }
+        func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [0] : [] }
+        func incomingEdges(of vertex: Int) -> [Int] { vertex == 1 ? [0] : [] }
+    }
+
+    @Test func lexicographicCountsReuseTheRightVertexList() {
+        let right = ListedOnce()
+        let product = star().lexicographicProduct(with: right)
+        #expect(product.vertexCount == Array(product.vertices()).count)
+        #expect(product.edgeCount == Array(product.edges()).count)
+        let origin = Pair(0, 0)
+        let target = Pair(0, 1)
+        #expect(product.outDegree(of: origin) == Array(product.outgoingEdges(of: origin)).count)
+        #expect(product.inDegree(of: target) == Array(product.incomingEdges(of: target)).count)
+        #expect(right.listings == 1)
+    }
+
     @Test func savedRowsSkipRemovedEdgesInBothFactors() {
         var graph = star()
         let outgoing = graph.outgoingEdges(of: 0)

@@ -78,7 +78,7 @@ extension LexicographicProductGraph: VertexListGraph where G: VertexListGraph {
     }
 
     /// The total number of vertices, equal to |V(G)| × |V(H)|.
-    @inlinable public var vertexCount: Int { left.vertexCount * right.vertexCount }
+    @inlinable public var vertexCount: Int { left.vertexCount * rightVertices.count }
 }
 
 // MARK: - IncidenceGraph
@@ -230,7 +230,7 @@ extension LexicographicProductGraph: IncidenceGraph {
 
     /// The out-degree equals G.outDegree(u) × H.vertexCount + H.outDegree(v).
     @inlinable public func outDegree(of vertex: VertexDescriptor) -> Int {
-        left.outDegree(of: vertex.first) * right.vertexCount + right.outDegree(of: vertex.second)
+        left.outDegree(of: vertex.first) * rightVertices.count + right.outDegree(of: vertex.second)
     }
 }
 
@@ -374,7 +374,7 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
 
     /// The in-degree equals G.inDegree(u) × H.vertexCount + H.inDegree(v).
     @inlinable public func inDegree(of vertex: VertexDescriptor) -> Int {
-        left.inDegree(of: vertex.first) * right.vertexCount + right.inDegree(of: vertex.second)
+        left.inDegree(of: vertex.first) * rightVertices.count + right.inDegree(of: vertex.second)
     }
 }
 
@@ -441,7 +441,7 @@ extension LexicographicProductGraph: EdgeListGraph where G: EdgeListGraph & Vert
 
     /// Counting E as directed steps, the total number of edges equals |E(G)| × |V(H)|² + |V(G)| × |E(H)|.
     @inlinable public var edgeCount: Int {
-        let hv = right.vertexCount
+        let hv = rightVertices.count
         return left.productStepCount * hv * hv + left.vertexCount * right.productStepCount
     }
 }
