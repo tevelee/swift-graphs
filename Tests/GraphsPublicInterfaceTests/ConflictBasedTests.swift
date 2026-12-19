@@ -15,4 +15,52 @@
         #expect(corridor.agentSchedules(for: [(0, 0)], using: .conflictBasedSearch(maximumSteps: 0)) == [[0]])
         #expect(corridor.agentSchedules(for: [], using: .conflictBasedSearch(maximumSteps: 0))?.isEmpty == true)
     }
+
+    @Test func cancelledSchedulesStopBeforeTheNextRuleOrWait() async {
+        func schedule(stoppingAt stop: Int) async -> (calls: [String], routes: [[Int]]?) {
+            await Task {
+                var calls: [String] = []
+                func record(_ event: String) {
+                    calls.append(event)
+                    if calls.count == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+                let graph = LazyIncidenceGraph { (v: Int) -> [Int] in
+                    record("row \(v)")
+                    return [[2], [2], [3, 4], [], []][v]
+                }
+                var routes: [[Int]]?
+                do {
+                    try graph.withTaskCancellation { view in
+                        routes = view.agentSchedules(
+                            for: [(0, 3), (1, 4)],
+                            using: .conflictBasedSearch(maximumSteps: 3)
+                                .allowingMove { _, _, _, _ in
+                                    record("first rule")
+                                    return true
+                                }
+                                .allowingMove { _, from, to, _ in
+                                    record(from == to ? "wait" : "move")
+                                    return true
+                                }
+                                .observing { _ in record("plan") }
+                        )
+                    }
+                    #expect(stop > calls.count)
+                } catch is CancellationError {
+                    #expect(stop == calls.count)
+                } catch {
+                    Issue.record(error)
+                }
+                return (calls, routes)
+            }.value
+        }
+
+        let control = await schedule(stoppingAt: .max)
+        #expect(control.routes?.map(\.count).sorted() == [3, 4])
+        for index in control.calls.indices {
+            let interrupted = await schedule(stoppingAt: index + 1)
+            #expect(interrupted.routes == nil)
+            #expect(interrupted.calls == Array(control.calls[...index]))
+        }
+    }
 #endif
