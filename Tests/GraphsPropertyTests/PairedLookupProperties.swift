@@ -37,11 +37,15 @@ extension SinglePassLookupProperties {
     private typealias Incidence = (id: Int, source: Int, target: Int)
     private func id(_ edge: Edge) -> Int { 2 * edge.base + (edge.flipped ? 1 : 0) }
 
-    @Test func pairedLookupsKeepBothSinglePassRows() {
-        let incidences = Links.links.flatMap { edge -> [Incidence] in
+    private var incidences: [Incidence] {
+        Links.links.flatMap { edge -> [Incidence] in
             let (u, v) = Links.ends[edge]
             return [(2 * edge, u, v), (2 * edge + 1, v, u)]
         }
+    }
+
+    @Test func pairedLookupsKeepBothSinglePassRows() {
+        let incidences = self.incidences
         for mask in 0 ..< 256 {
             for subset in 0 ..< 8 {
                 let vertices = (0 ..< 3).filter { subset & (1 << $0) != 0 }
@@ -50,6 +54,61 @@ extension SinglePassLookupProperties {
                 }
                 for source in 0 ..< 3 {
                     guard checkRow(source, vertices: vertices, mask: mask, visible: visible) else { return }
+                }
+            }
+        }
+    }
+
+    // Three vertices leave only one possible intermediate for a shortest
+    // unweighted route. Choose the visible arcs directly, including repeats.
+    @Test func reversedPredecessorViewsRetainEveryShortestRoute() {
+        for mask in 0 ..< 256 {
+            let visible = incidences.filter { mask & (1 << $0.id) != 0 }
+            func arcs(_ from: Int, _ to: Int) -> [Incidence] {
+                visible.filter { $0.source == from && $0.target == to }
+            }
+            for target in 0 ..< 3 {
+                let input = Links()
+                let graph = input.undirected().filterEdges { mask & (1 << id($0)) != 0 }
+                    .induced(by: 0 ..< 3).orderingOutgoingEdges { id($0) > id($1) }.reversed()
+                let saved = graph.shortestPaths(from: target, using: .bfs().recordingAllPredecessors())
+                for source in 0 ..< 3 {
+                    let context = "mask \(mask), \(source) to \(target)"
+                    var expected: [Incidence] = []
+                    if source != target {
+                        expected = arcs(source, target)
+                        if expected.isEmpty {
+                            let via = 3 - source - target
+                            let first = arcs(source, via)
+                            let last = arcs(via, target)
+                            if !first.isEmpty && !last.isEmpty { expected = first + last }
+                        }
+                    }
+                    let paths = saved.predecessorSubgraph(to: source, in: graph)
+                    if source != target && expected.isEmpty {
+                        if paths != nil { Issue.record("Unexpected route for \(context)") }
+                        continue
+                    }
+                    guard let reverse = paths?.reversed() else {
+                        Issue.record("Missing reverse route for \(context)")
+                        return
+                    }
+                    let back = reverse.shortestPaths(from: source, using: .bfs().recordingAllPredecessors())
+                    guard let result = back.predecessorSubgraph(to: target, in: reverse), !input.reopened else {
+                        Issue.record("Could not replay \(context), reopened \(input.reopened)")
+                        return
+                    }
+                    for vertex in 0 ..< 3 {
+                        let outgoing = expected.filter { $0.source == vertex }.map(\.id).sorted(by: >)
+                        let incoming = expected.filter { $0.target == vertex }.map(\.id)
+                        let order = incoming.filter { !$0.isMultiple(of: 2) } + incoming.filter { $0.isMultiple(of: 2) }
+                        guard result.outgoingEdges(of: vertex).map(id) == outgoing,
+                            result.incomingEdges(of: vertex).map(id) == order, !input.reopened
+                        else {
+                            Issue.record("Wrong saved row at \(vertex) for \(context)")
+                            return
+                        }
+                    }
                 }
             }
         }
