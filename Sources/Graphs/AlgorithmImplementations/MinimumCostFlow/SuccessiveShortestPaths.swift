@@ -183,6 +183,7 @@
             for edge in network.originals {
                 guard !cancellation.hasRunOut else { break }
                 costs.append(unitCost.costToExplore(edge, graph))
+                guard !cancellation.hasRunOut else { break }
                 edgeFlows[edge] = .zero
             }
             var totalFlow = Value.zero
@@ -203,6 +204,7 @@
                 )
                 network.augment(path.arcs, by: amount) { edge, _, forward in
                     let flow = ResidualNetwork<Vertex, Edge, Value>.record(amount, forward: forward, in: &edgeFlows[edge, default: .zero])
+                    guard !cancellation.hasRunOut else { return }
                     observation?.receive(.flowUpdated(.init(edge: edge, flow: flow)))
                 }
                 guard !cancellation.hasRunOut else { break }

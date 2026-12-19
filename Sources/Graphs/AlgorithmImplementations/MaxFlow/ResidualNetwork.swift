@@ -20,30 +20,49 @@
             sink: Vertex,
             capacityCost: CostDefinition<G, Flow>
         ) where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-            cancellation = GraphCancellation(G.self)
-            // Keep both terminals addressable without opening either input.
-            guard !cancellation.hasRunOut else {
-                vertices = source == sink ? [source] : [source, sink]
+            let cancellation = GraphCancellation(G.self)
+            self.cancellation = cancellation
+            var vertices = cancellation.collected(graph.vertices())
+            let listedCount = vertices.count
+            var indices: [Vertex: Int]
+            if cancellation.enabled {
+                // Growing the dictionary can rehash a whole prefix after one key cancels.
+                // Reserve room for the listing and up to two unlisted terminals.
+                indices = Dictionary(minimumCapacity: listedCount + 2)
+                for (index, vertex) in vertices.enumerated() {
+                    guard !cancellation.hasRunOut else { break }
+                    indices[vertex] = index
+                }
+            } else {
+                indices = VertexOrdering(orderedVertices: vertices).vertexPositions
+            }
+
+            // Include isolated terminals supplied by the caller without adding them to the listing.
+            func position(of terminal: Vertex) -> Int? {
+                guard !cancellation.hasRunOut else { return nil }
+                if let index = indices[terminal] { return index }
+                guard !cancellation.hasRunOut else { return nil }
+                let index = vertices.count
+                indices[terminal] = index
+                vertices.append(terminal)
+                return index
+            }
+            guard let start = position(of: source), let end = position(of: sink), !cancellation.hasRunOut else {
+                // Keep both terminals addressable without any further hashing or comparisons.
+                self.vertices = [source, sink]
                 listedVertexCount = 0
                 self.source = 0
-                self.sink = vertices.count - 1
-                outgoing = Array(repeating: [], count: vertices.count)
+                self.sink = 1
+                outgoing = [[], []]
                 destination = []
                 originals = []
                 capacity = []
                 return
             }
-            var vertices = Array(graph.vertices())
-            var indices = VertexOrdering(orderedVertices: vertices).vertexPositions
-            // Keep isolated terminals addressable even when supplied by a caller.
-            listedVertexCount = vertices.count
-            for terminal in [source, sink] where indices[terminal] == nil {
-                indices[terminal] = vertices.count
-                vertices.append(terminal)
-            }
             self.vertices = vertices
-            self.source = indices[source]!
-            self.sink = indices[sink]!
+            listedVertexCount = listedCount
+            self.source = start
+            self.sink = end
             var outgoing = Array(repeating: [Int](), count: vertices.count)
             var destination: [Int] = []
             var originals: [Edge] = []
@@ -52,8 +71,8 @@
             var edges = cancellation.hasRunOut ? nil : graph.edges().makeIterator()
             while !cancellation.hasRunOut, let edge = edges?.next() {
                 guard !cancellation.hasRunOut else { break }
-                guard let start = graph.source(of: edge), let from = indices[start], !cancellation.hasRunOut,
-                    let end = graph.destination(of: edge), let to = indices[end]
+                guard let start = graph.source(of: edge), !cancellation.hasRunOut, let from = indices[start],
+                    !cancellation.hasRunOut, let end = graph.destination(of: edge), !cancellation.hasRunOut, let to = indices[end]
                 else { continue }
                 guard !cancellation.hasRunOut else { break }
                 let forward = capacity.count
@@ -202,6 +221,7 @@
             pathFound: (([Edge], Flow) -> Void)?,
             updated: ((Edge, Flow) -> Void)?
         ) -> Flow {
+            let cancellation = self.cancellation
             let aggregate = updated != nil && hasParallelEdges()
             var observed: [Edge: Flow] = [:]
             var total = Flow.zero
@@ -213,11 +233,9 @@
                 pathFound?(path.arcs.map { originals[$0 / 2] }, path.bottleneck)
                 augment(path.arcs, by: path.bottleneck) { edge, flow, forward in
                     guard let updated else { return }
-                    if aggregate {
-                        updated(edge, Self.record(path.bottleneck, forward: forward, in: &observed[edge, default: .zero]))
-                    } else {
-                        updated(edge, flow)
-                    }
+                    let value = aggregate ? Self.record(path.bottleneck, forward: forward, in: &observed[edge, default: .zero]) : flow
+                    guard !cancellation.hasRunOut else { return }
+                    updated(edge, value)
                 }
                 total += path.bottleneck
             }
@@ -271,6 +289,7 @@
                 guard !cancellation.hasRunOut else { return interrupted() }
                 let forward = 2 * index
                 flows[edge, default: .zero] += capacity[forward + 1]
+                guard !cancellation.hasRunOut else { return interrupted() }
                 residuals[edge, default: .zero] += capacity[forward]
                 if reachable[destination[forward + 1]] && !reachable[destination[forward]] { crossing.append(edge) }
             }
@@ -285,6 +304,7 @@
                     sinkSide.insert(vertex)
                 }
             }
+            guard !cancellation.hasRunOut else { return interrupted() }
             return .init(
                 flowValue: total,
                 edgeFlows: flows,
