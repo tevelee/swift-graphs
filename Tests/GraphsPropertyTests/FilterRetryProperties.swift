@@ -122,11 +122,61 @@ struct FilterRetryProperties {
     }
 
     @MainActor
+    @Test func interruptedRowsSurviveInnerEviction() async throws {
+        // Reading a leaf evicts the hub only from the inner cache.
+        try await check(
+            "nested",
+            betweenReads: { _ = $0.outDegree(of: 1) },
+            view: {
+                try $0.filtered().memoized(capacity: 1)
+            }
+        )
+        try await check(
+            "nested then induced",
+            betweenReads: { _ = $0.base.outDegree(of: 1) },
+            view: {
+                try $0.filtered().memoized(capacity: 1).induced(by: 0 ... 4)
+            }
+        )
+        try await check(
+            "nested then retained",
+            betweenReads: { _ = $0.base.outDegree(of: 1) },
+            view: {
+                try $0.filtered().memoized(capacity: 1).retainingEdges(0 ..< 4)
+            }
+        )
+        try await check(
+            "cancel after cache",
+            betweenReads: { _ = $0.base.outDegree(of: 1) },
+            view: {
+                try $0.filterEdges(where: $0.keep).memoized(capacity: 1).withTaskCancellation { $0 }
+            }
+        )
+        try await check(
+            "cancel after cache then filter",
+            betweenReads: { _ = $0.base.base.outDegree(of: 1) },
+            view: {
+                try $0.filterEdges(where: $0.keep).memoized(capacity: 1).withTaskCancellation { $0.filterEdges { _ in true } }
+            }
+        )
+        try await check(
+            "nested then reversed sort",
+            descending: .outgoing,
+            reversed: true,
+            betweenReads: { _ = $0.base.base.outDegree(of: 1) },
+            view: {
+                try $0.filtered().memoized(capacity: 1).reversed().orderingOutgoingEdges(by: >)
+            }
+        )
+    }
+
+    @MainActor
     private func check<G: BidirectionalGraph & EdgeLookupGraph>(
         _ name: String,
         reads: [Read] = [.incoming, .outgoing, .lookup],
         descending: Direction? = nil,
         reversed: Bool = false,
+        betweenReads: (G) -> Void = { _ in },
         view: (Star) throws -> G
     ) async throws where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
         for read in reads {
@@ -148,6 +198,7 @@ struct FilterRetryProperties {
                         return Task.isCancelled && empty
                     }.value
                     input.stop = nil
+                    betweenReads(graph.base)
                     let actual = read.direction == .incoming ? graph.incomingEdges(of: 0) : graph.outgoingEdges(of: 0)
                     if !interrupted || actual != expected || input.opens != 1 {
                         Issue.record(

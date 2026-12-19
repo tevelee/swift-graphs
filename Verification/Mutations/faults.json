@@ -87,7 +87,7 @@
     "family": "Graph views",
     "file": "GraphImplementations/Views/MemoizedEdgeLookup.swift",
     "before": "if cancellation.enabled, let filtered = base as? any FilterInput, let start = replay(filtered, at: vertex) {",
-    "after": "if !FAULT, cancellation.enabled, let filtered = base as? any FilterInput, let start = replay(filtered, at: vertex) {",
+    "after": "if FAULT { view.retainPrefixes(singleRow: true) { $0 } } else if cancellation.enabled, let filtered = base as? any FilterInput, let start = replay(filtered, at: vertex) {",
     "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/interruptedFilterUnderSelectionKeepsTheOriginalInput(lookup:cancelOutside:)"]
   },
   {
@@ -105,6 +105,14 @@
     "before": "directedRowReader(base, at: vertex, incoming: true)",
     "after": "FAULT ? nil : directedRowReader(base, at: vertex, incoming: true)",
     "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/retryIncomingAfterOrderingBothDirections(cancelDuringSort:)"]
+  },
+  {
+    "id": "forget-inner-cursor",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedEdgeLookup.swift",
+    "before": "guard cache.capture != .paired else { return nil }",
+    "after": "guard !FAULT, cache.capture != .paired else { return nil }",
+    "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/interruptedRowOutlivesInnerEviction(reverse:warmLookup:)"]
   },
   {
     "id": "invalidated-read",

@@ -26,6 +26,7 @@ The working tree and the distributed library never contain the switches.
 | Skip replay of the filter beneath a selection | Retry recovers the original prefix even if lookup caused the interruption. |
 | Discard the filter input when sorting a reversed row | Sorting after cancellation includes earlier matches in the requested order. |
 | Forget a sort before reversal | An incoming retry preserves the earlier sort and never runs the outer comparator. |
+| Leave an interrupted row only in the inner cache | Evicting a vertex from the inner cache leaves the original input available to the outer retry. |
 | Let an invalidated read refill a property map | A miss invalidated during its own lookup cannot evict a completed entry. |
 | Ignore backward arcs in a minimum-cost flow search | Reassign a job when keeping the first assignment would cost more. |
 | Push up to the original demand on every path | A second path carries only the remaining demand. |

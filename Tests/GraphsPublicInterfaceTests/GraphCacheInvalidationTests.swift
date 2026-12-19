@@ -351,3 +351,30 @@ extension GraphCacheInvalidationTests {
         #expect(input.reads == (expiration == .evict ? [1, 2, 1] : [1, 1]))
     }
 }
+
+extension GraphCacheInvalidationTests {
+    @MainActor
+    @Test func aRetriedOuterRowCannotRefillAnInvalidatedInnerCache() async throws {
+        let base = Chain()
+        var interrupt = true
+        let inner = try base.withTaskCancellation { graph in
+            graph.filterEdges { _ in
+                if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
+                return true
+            }.memoized(capacity: 1)
+        }
+        let outer = inner.memoized()
+        await Task { @MainActor in
+            #expect(outer.incomingEdges(of: 1).isEmpty)
+            #expect(Task.isCancelled)
+        }.value
+        interrupt = false
+        inner.invalidate()
+        #expect(inner.incomingEdges(of: 2) == [1])
+        #expect(outer.incomingEdges(of: 1) == [0])
+        #expect(inner.incomingEdges(of: 2) == [1])
+        #expect(base.reads == [1, 2])
+        #expect(inner.incomingEdges(of: 1) == [0])
+        #expect(base.reads == [1, 2, 1])
+    }
+}
