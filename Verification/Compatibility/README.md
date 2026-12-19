@@ -40,6 +40,13 @@ an observed BFS. The default build also names
 the observed BFS and Dijkstra distance types directly. Full compares the
 last anytime A* solution with the Dijkstra row.
 
+[Observed flows](Client/Sources/Client/ObservedFlows.swift) uses the Full client
+to pass all three maximum flow strategies through a generic helper. It checks
+that a caller-owned property map agrees with the result on every edge, including
+an unused edge. A minimum-cost flow on the same network reroutes half a unit.
+The client checks the flow on the original edge and the running cost after
+each augmentation.
+
 Each reviewed function ends with `print("Verified \(#function)")` after its assertions. A review counts only when that function finishes on **both** packages for every configuration named in the review. A Full-only call cannot cover the default build. CI reuses the Swift 6.3 client logs from the same workflow run. The report lists the functions that completed on both sides for each configuration.
 
 The Swift 6.3 comparison collects symbol graph changes and API digester diagnostics for Core, default and Full. Download the `release-api-comparison` artifact for all additions, changes, removals and diagnostics. Added overloads can affect inference even when the digester is silent. Add the relevant downstream expression to the client.
