@@ -3,6 +3,7 @@
 @usableFromInline
 protocol RepeatableOutgoingRows {}
 extension InlineGraph: RepeatableOutgoingRows {}
+extension IncidenceSnapshot: RepeatableOutgoingRows {}
 extension IndexedRootedTree: RepeatableOutgoingRows {}
 extension DAGView: RepeatableOutgoingRows where Base: RepeatableOutgoingRows {}
 extension KeyedGraph: RepeatableOutgoingRows {}
