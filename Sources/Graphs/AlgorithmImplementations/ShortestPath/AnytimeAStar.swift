@@ -163,7 +163,7 @@
                         if repairing && factor > 1 { closed.insert(label.vertex) }
                         observation?.receive(.vertexExamined(label.vertex))
                         guard !cancellation.hasRunOut else { return nil }
-                        func expand(_ edges: some Sequence<G.EdgeDescriptor>) {
+                        @inline(__always) func expand(_ edges: some Sequence<G.EdgeDescriptor>) {
                             for edge in edges {
                                 guard !cancellation.hasRunOut else { return }
                                 guard let next = graph.destination(of: edge), !cancellation.hasRunOut,

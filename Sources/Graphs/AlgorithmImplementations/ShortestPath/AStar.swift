@@ -278,7 +278,7 @@
                 guard !cancellation.hasRunOut else { return }
 
                 let currentG = labels.distance(to: current)
-                func scan(_ edges: some Sequence<Edge>) {
+                @inline(__always) func scan(_ edges: some Sequence<Edge>) {
                     for edge in edges {
                         guard !cancellation.hasRunOut else { return }
                         observation?.receive(.edgeExamined(edge))
