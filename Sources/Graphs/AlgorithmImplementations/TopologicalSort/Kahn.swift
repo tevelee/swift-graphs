@@ -106,7 +106,16 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> TopologicalSortResult<Graph.VertexDescriptor> {
-            var state = Generations(graph: graph, observation: observation)
+            topologicalSort(in: graph, observation: observation, retaining: { _, _ in })
+        }
+
+        @inlinable
+        func topologicalSort<Input: IncidenceGraph & VertexListGraph>(
+            in graph: Input,
+            observation: AlgorithmObservation<Event>?,
+            retaining: (Vertex, Edge) -> Void
+        ) -> TopologicalSortResult<Vertex> where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
+            var state = Generations(graph: graph, observation: observation, retaining: retaining)
             if let priority { return state.prioritized(by: priority) }
             var ends: [Int] = []
             while let range = state.advance() { ends.append(range.upperBound) }
@@ -166,18 +175,23 @@
             @inlinable init() {}
         }
 
-        @usableFromInline struct Generations {
+        @usableFromInline struct Generations<Input: IncidenceGraph & VertexListGraph> where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
             @usableFromInline let scannedIncidences: Int
-            @usableFromInline let graph: Graph
+            @usableFromInline let graph: Input
             @usableFromInline let observation: AlgorithmObservation<Event>?
             @usableFromInline let vertices: [Vertex]
             @usableFromInline let rows: Rows
-            @usableFromInline let cancellation = GraphCancellation(Graph.self)
+            @usableFromInline let cancellation = GraphCancellation(Input.self)
             @usableFromInline var order: [Vertex]
             @usableFromInline var inDegree: DictionaryPropertyMap<Vertex, Int>
             @usableFromInline var next = 0
 
-            @inlinable init(graph: Graph, observation: AlgorithmObservation<Event>?, retainingEdges: Bool = false) {
+            @inlinable init(
+                graph: Input,
+                observation: AlgorithmObservation<Event>?,
+                retainingEdges: Bool = false,
+                retaining: (Vertex, Edge) -> Void = { _, _ in }
+            ) {
                 self.graph = graph
                 self.observation = observation
                 let vertices: [Vertex] = cancellation.hasRunOut ? [] : Array(graph.vertices())
@@ -190,6 +204,8 @@
                     let start = rows.targets.count
                     var edges = graph.outgoingEdges(of: vertex).makeIterator()
                     while !cancellation.hasRunOut, let edge = edges.next() {
+                        guard !cancellation.hasRunOut else { break }
+                        retaining(vertex, edge)
                         guard !cancellation.hasRunOut else { break }
                         scanned += 1
                         observation?.receive(.edgeExamined(edge))
@@ -306,6 +322,8 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    extension Kahn: ScansTopologicalInput {}
+
     extension Kahn.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
         @inlinable
         public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {

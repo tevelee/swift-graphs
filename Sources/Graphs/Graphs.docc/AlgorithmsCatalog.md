@@ -1463,7 +1463,14 @@ a cycle, in which case you can reduce its `condensation()`.
 
 - **Time Complexity:** O(V × (V + E)) in the worst case
 
-Both operations accept `using: .kahn()` or `using: .dfs()`. When you need the order as well, keep it and reuse it with the original graph. DFS and both Kahn variants keep O(V) scheduling information. Reading the batches takes O(V) time without reopening the vertex list or outgoing edges. Transitive reduction still reads the original edges to identify redundant dependencies.
+Both operations accept `using: .kahn()` or `using: .dfs()`. If the graph supplies its vertices or outgoing edges
+only once, call `transitiveReduction()` directly. Both built-in sorts preserve that input for the reduced view,
+including isolated vertices and the original order of each row. This can take O(V + E) space.
+
+If you also need a separate topological order, use a repeatable graph or call `snapshot()` first. DFS and both
+Kahn variants keep O(V) scheduling information. Reading the batches takes O(V) time without reopening the vertex
+list or outgoing edges. Reducing a saved order reads the graph again and returns `nil` if the order is invalid or
+the graph can no longer supply the original inputs.
 
 ```swift
 let order = modules.topologicalSort(using: .kahn())

@@ -126,3 +126,27 @@ extension TopologicalSortAlgorithm {
         topologicalSort(in: graph, observation: nil)
     }
 }
+
+// Built-in sorts can retain their input for a subsequent operation on the
+// same graph. Custom strategies may return a previously computed order.
+@usableFromInline
+protocol ScansTopologicalInput: TopologicalSortAlgorithm where Graph: VertexListGraph {
+    func topologicalSort<Input: IncidenceGraph & VertexListGraph>(
+        in graph: Input,
+        observation: AlgorithmObservation<Event>?,
+        retaining: (Graph.VertexDescriptor, Graph.EdgeDescriptor) -> Void
+    ) -> TopologicalSortResult<Graph.VertexDescriptor>
+    where Input.VertexDescriptor == Graph.VertexDescriptor, Input.EdgeDescriptor == Graph.EdgeDescriptor
+}
+
+extension ObservedAlgorithm: ScansTopologicalInput where Base: ScansTopologicalInput {
+    @usableFromInline
+    func topologicalSort<Input: IncidenceGraph & VertexListGraph>(
+        in graph: Input,
+        observation: AlgorithmObservation<Event>?,
+        retaining: (Base.Graph.VertexDescriptor, Base.Graph.EdgeDescriptor) -> Void
+    ) -> TopologicalSortResult<Base.Graph.VertexDescriptor>
+    where Input.VertexDescriptor == Base.Graph.VertexDescriptor, Input.EdgeDescriptor == Base.Graph.EdgeDescriptor {
+        base.topologicalSort(in: graph, observation: combinedObservation(observation), retaining: retaining)
+    }
+}

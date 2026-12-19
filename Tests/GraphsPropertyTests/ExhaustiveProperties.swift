@@ -162,6 +162,42 @@ struct ExhaustiveRepresentationChecks {
             }
         }
 
+        @Test func reductionRetainsOnlyCoverEdgesAfterOneRead() {
+            everyGraph(SmallGraphs.simple + SmallGraphs.multi, "single-pass reduction") { spec in
+                let reaches = spec.reaches
+                for dfs in [false, true] {
+                    var opened: Set<Int> = []
+                    var repeated: Int?
+                    let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
+                        guard opened.insert(vertex).inserted else {
+                            repeated = vertex
+                            return []
+                        }
+                        return spec.outNeighbors(vertex)
+                    }.withVertices(spec.vertices)
+                    let result = dfs ? graph.transitiveReduction(using: .dfs()) : graph.transitiveReduction()
+                    let name = dfs ? "DFS" : "Kahn"
+                    if spec.hasDirectedCycle {
+                        if result != nil { return "\(name) accepted a cycle" }
+                        continue
+                    }
+                    guard let reduced = result else { return "\(name) rejected a DAG" }
+                    for source in spec.vertices {
+                        // A cover has no intermediate vertex. Equal parallel descriptors stay together.
+                        let expected = spec.outNeighbors(source).filter { target in
+                            !spec.vertices.contains { middle in
+                                middle != source && middle != target && reaches[source][middle] && reaches[middle][target]
+                            }
+                        }
+                        let actual = reduced.outgoingEdges(of: source).map(\.destination)
+                        if let repeated { return "\(name) reopened row \(repeated)" }
+                        if actual != expected { return "\(name) row \(source): \(actual) ≠ \(expected)" }
+                    }
+                }
+                return nil
+            }
+        }
+
         @Test func cyclesAndOrdersMatchReachability() {
             everyGraph(SmallGraphs.simple + SmallGraphs.multi, "cycles and orders") { spec in
                 let built = Built(spec)

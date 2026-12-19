@@ -33,6 +33,107 @@
             func outDegree(of v: Int) -> Int { links.filter { $0.0 == v }.count }
         }
 
+        @Test(arguments: ["default", "priority", "dfs", "observedDFS", "observedKahn", "saved"])
+        func reductionReplaysItsInputInOriginalOrder(method: String) throws {
+            let graph = Input([(0, 3), (0, 2), (0, 1), (0, 1), (1, 2), (2, 3)], listing: [2, 0, 4, 3, 1])
+            var examined: [Int] = []
+            let result: FilteredGraphView<Input>?
+            switch method {
+                case "default": result = graph.transitiveReduction()
+                case "priority": result = graph.transitiveReduction(using: .kahn().prioritizing(by: >))
+                case "dfs": result = graph.transitiveReduction(using: .dfs())
+                case "observedDFS":
+                    result = graph.transitiveReduction(using: .dfs().observing(.edgeExamined) { examined.append($0) })
+                    #expect(examined == [5, 0, 1, 2, 3, 4])
+                case "observedKahn":
+                    result = graph.transitiveReduction(using: .kahn().observing(.edgeExamined) { examined.append($0) })
+                    #expect(examined == [5, 0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 5])
+                default: result = TopologicalSortResult(sortedVertices: [0, 1, 2, 3, 4]).transitiveReduction(in: graph)
+            }
+            let reduced = try #require(result)
+            #expect(Array(reduced.vertices()) == graph.listing)
+            #expect(Array(reduced.outgoingEdges(of: 0)) == [2])
+            #expect(reduced.destination(of: 0) == nil)
+            #expect(reduced.edge(from: 0, to: 1) == 2)
+            #expect(reduced.reachableVertices(from: 0) == [0, 1, 2, 3])
+            #expect(Array(reduced.filterEdges { $0 != 4 }.outgoingEdges(of: 0)) == [2])
+            #expect(graph.listings == 1)
+            #expect(graph.opened.sorted() == [0, 1, 2, 3, 4])
+        }
+
+        @Test(arguments: ["kahn", "dfs", "priority", "supplied"])
+        func sortedReductionKeepsOriginalListing(method: String) throws {
+            let input = Input([(0, 1), (0, 2), (0, 1), (1, 2), (2, 3), (0, 4)])
+            var comparisons = 0
+            let graph = input.induced(by: [2, 0, 4, 3, 1]).orderingOutgoingEdges {
+                comparisons += 1
+                return $0 > $1
+            }
+            var examined: [Int] = []
+            let result: FilteredGraphView<OrderedIncidences<InducedSubgraph<Input>>>?
+            switch method {
+                case "dfs":
+                    result = graph.transitiveReduction(using: .dfs().observing(.edgeExamined) { examined.append($0) })
+                    #expect(examined == [4, 5, 2, 1, 0, 3])
+                case "priority": result = graph.transitiveReduction(using: .kahn().prioritizing(by: >))
+                case "supplied": result = TopologicalSortResult(sortedVertices: [0, 1, 2, 3, 4]).transitiveReduction(in: graph)
+                default: result = graph.transitiveReduction()
+            }
+            let reduced = try #require(result)
+            let work = comparisons
+            #expect(Array(reduced.outgoingEdges(of: 0)) == [5, 2])
+            #expect(Array(reduced.edges()) == [4, 2, 5, 3])
+            #expect(reduced.edgeCount == 4)
+            #expect(Array(reduced.filterVertices { $0 != 4 }.edges()) == [4, 2, 3])
+            #expect(comparisons == work)
+            #expect(input.listings == 1)
+            #expect(input.opened.sorted() == [0, 1, 2, 3, 4])
+        }
+
+        private struct SuppliedOrder: TopologicalSortAlgorithm {
+            func topologicalSort(in graph: Input, observation: AlgorithmObservation<Never>?) -> TopologicalSortResult<Int> {
+                TopologicalSortResult(sortedVertices: [0, 1, 2, 3, 4])
+            }
+        }
+
+        @Test func suppliedOrderCanLeaveTheOnlyReadToTheReduction() throws {
+            let graph = Input([(0, 2), (0, 1), (1, 2)])
+            let reduced = try #require(graph.transitiveReduction(using: SuppliedOrder()))
+            #expect(Array(reduced.outgoingEdges(of: 0)) == [1])
+            #expect(reduced.reachableVertices(from: 0) == [0, 1, 2])
+            #expect(graph.listings == 1 && graph.opened == graph.listing)
+        }
+
+        @Test func aConsumedListingCannotProduceAnEmptyReduction() {
+            let graph = Input([(0, 2), (0, 1), (1, 2)])
+            let order = graph.topologicalSort(using: .kahn())
+            #expect(order.transitiveReduction(in: graph) == nil)
+        }
+
+        @Test func reductionRejectsAnInvalidOrderBeforeReturningAView() {
+            for order in [[0, 1], [0, 1, 1], [1, 0, 2], [0, 1, 3]] {
+                let graph = Input([(0, 1), (1, 2)], listing: [0, 1, 2])
+                #expect(TopologicalSortResult(sortedVertices: order).transitiveReduction(in: graph) == nil)
+            }
+        }
+
+        @Test func cancellationCannotPublishAPartiallyReducedView() async {
+            await Task {
+                let graph = Input([(0, 2), (0, 1), (1, 2)])
+                let result = try? graph.withTaskCancellation { view in
+                    let reduced = view.transitiveReduction(
+                        using: .dfs().observing(.edgeExamined) { _ in
+                            withUnsafeCurrentTask { $0?.cancel() }
+                        }
+                    )
+                    #expect(reduced == nil)
+                    return true
+                }
+                #expect(result == nil)
+                #expect(graph.opened == [0])
+            }.value
+        }
+
         @Test(arguments: [false, true])
         func scheduleKeepsParallelEdgesAndEventOrder(priority: Bool) {
             let graph = Input()

@@ -56,6 +56,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         try verifyCycle(vertices, ignoringDirection: true)
     }
 
+    @usableFromInline
     func respectsTopologicalOrder(_ order: [VertexDescriptor], expectedIncidences: Int? = nil) -> Bool {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return false }

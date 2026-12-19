@@ -99,8 +99,17 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> TopologicalSortResult<Graph.VertexDescriptor> {
+            topologicalSort(in: graph, observation: observation, retaining: { _, _ in })
+        }
+
+        @inlinable
+        func topologicalSort<Input: IncidenceGraph & VertexListGraph>(
+            in graph: Input,
+            observation: AlgorithmObservation<Event>?,
+            retaining: (Vertex, Edge) -> Void
+        ) -> TopologicalSortResult<Vertex> where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
             let tracking = observation.map { downstream in
-                AlgorithmObservation<DepthFirstSearch<Graph>.Event> { event in
+                AlgorithmObservation<DepthFirstSearch<Input>.Event> { event in
                     switch event {
                         case .vertexDiscovered(let vertex): downstream.receive(.vertexDiscovered(vertex))
                         case .edgeExamined(let edge): downstream.receive(.edgeExamined(edge))
@@ -114,8 +123,8 @@
                 }
             }
 
-            let cancellation = GraphCancellation(Graph.self)
-            var forest = DepthFirstSearch<Graph>.Forest(graph: graph, observation: tracking)
+            let cancellation = GraphCancellation(Input.self)
+            var forest = DepthFirstSearch<Input>.Forest(graph: graph, observation: tracking)
             var vertices: [Vertex] = []
             var order: [Vertex] = []
             var active: [Dependencies] = []
@@ -139,6 +148,7 @@
                             cycle = path[start...].map(\.vertex)
                         },
                         onCrossEdge: { time in active[active.count - 1].crossTargets.append(Int(time)) },
+                        onIncidence: retaining,
                         until: { _ in
                             scanned += 1
                             return cancellation.hasRunOut
@@ -168,12 +178,12 @@
             return result
         }
 
-        @inlinable func generationPlan(
+        @inlinable func generationPlan<Input: IncidenceGraph>(
             for vertices: [Vertex],
             finished: [Dependencies],
-            forest: DepthFirstSearch<Graph>.Forest,
+            forest: DepthFirstSearch<Input>.Forest,
             cancellation: GraphCancellation
-        ) -> TopologicalSortResult<Vertex>.GenerationPlan? {
+        ) -> TopologicalSortResult<Vertex>.GenerationPlan? where Input.VertexDescriptor == Vertex {
             // The DFS clock advances twice per vertex. Discovery times index a
             // dense table and let cross edges refer to an already finished subtree.
             var levels = [Int](repeating: 0, count: Int(forest.time) + 1)
@@ -201,6 +211,8 @@
 #endif
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    extension DFSTopologicalSort: ScansTopologicalInput {}
+
     extension DFSTopologicalSort.Event: VertexDiscoveredEvent, EdgeExaminedEvent {
         @inlinable
         public static func discoveredVertex(from event: Self) -> Graph.VertexDescriptor? {
