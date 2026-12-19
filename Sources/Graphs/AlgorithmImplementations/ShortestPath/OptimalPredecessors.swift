@@ -16,6 +16,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Only a completed search can certify every tie, especially across zero-cost edges.
     func savedPaths<W>(
         from source: VertexDescriptor,
+        listing: [VertexDescriptor]?,
         recording labels: OptimalPredecessors<Self, W>?
     )
         -> ShortestPathsWithAllPredecessors<VertexDescriptor, EdgeDescriptor, W>
@@ -24,8 +25,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             return .init(source: source, distances: [:], predecessors: [:], isComplete: false)
         }
         labels.predecessors[source] = nil
-        var distances = labels.costs.values.mapValues(Cost.finite)
-        for vertex in vertices() where distances[vertex] == nil { distances[vertex] = .infinite }
+        var distances = infiniteDistances(listing: listing, as: W.self)
+        for (vertex, cost) in labels.costs.values { distances[vertex] = .finite(cost) }
         return .init(source: source, distances: distances, predecessors: labels.predecessors, isComplete: !hasRunOut)
     }
 }
@@ -95,7 +96,8 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
 public struct AllPredecessors<Graph: IncidenceGraph, Event>: AllShortestPathsUntilAlgorithm where Graph.VertexDescriptor: Hashable {
     public typealias Weight = Int
     @usableFromInline typealias Vertex = Graph.VertexDescriptor
-    @usableFromInline let collect: (Graph, Vertex, ((Vertex) -> Bool)?, AlgorithmObservation<Event>?) -> OptimalPredecessors<Graph, Int>?
+    var rows: SearchRows<Graph>?
+    @usableFromInline let collect: (Graph, SearchRows<Graph>?, Vertex, ((Vertex) -> Bool)?, AlgorithmObservation<Event>?) -> OptimalPredecessors<Graph, Int>?
 
     /// Enumerates vertex-simple paths to every matching goal on the closest level.
     @inlinable public func allShortestPaths(
@@ -104,7 +106,7 @@ public struct AllPredecessors<Graph: IncidenceGraph, Event>: AllShortestPathsUnt
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] {
-        guard let labels = collect(graph, source, condition, observation) else { return [] }
+        guard let labels = collect(graph, nil, source, condition, observation) else { return [] }
         var paths: [Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>] = []
         for goal in labels.goals {
             if graph.hasRunOut { break }
@@ -114,6 +116,8 @@ public struct AllPredecessors<Graph: IncidenceGraph, Event>: AllShortestPathsUnt
     }
 }
 
+extension AllPredecessors: ReplayingRowStrategy {}
+
 extension AllPredecessors: SingleSourceAllShortestPathsAlgorithm where Graph: VertexListGraph {
     /// Retains every optimal edge without walking the predecessor branches.
     public func shortestPaths(
@@ -121,7 +125,7 @@ extension AllPredecessors: SingleSourceAllShortestPathsAlgorithm where Graph: Ve
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
     ) -> ShortestPathsWithAllPredecessors<Graph.VertexDescriptor, Graph.EdgeDescriptor, Int> {
-        graph.savedPaths(from: source, recording: collect(graph, source, nil, observation))
+        graph.savedPaths(from: source, listing: rows?.vertices, recording: collect(graph, rows, source, nil, observation))
     }
 }
 
@@ -133,7 +137,7 @@ extension AllPredecessors: ShortestPathSequenceAlgorithm {
         in graph: Graph
     ) -> AlgorithmResults<Path<Graph.VertexDescriptor, Graph.EdgeDescriptor>, Event> {
         AlgorithmResults { observation in
-            guard let labels = collect(graph, source, { $0 == destination }, observation), !labels.goals.isEmpty else { return AnyIterator { nil } }
+            guard let labels = collect(graph, nil, source, { $0 == destination }, observation), !labels.goals.isEmpty else { return AnyIterator { nil } }
             var paths = graph.predecessorPaths(from: source, to: destination, predecessors: labels.predecessors)
             return AnyIterator { paths.next() }
         }

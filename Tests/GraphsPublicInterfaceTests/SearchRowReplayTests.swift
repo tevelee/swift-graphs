@@ -3,7 +3,12 @@ import Testing
 
 struct SearchRowReplayTests {
     private final class Input: IncidenceGraph, VertexListGraph {
-        let edges = [(0, 1), (1, 2), (1, 2), (1, 3), (2, 0)]
+        let edges: [(Int, Int)]
+
+        init(_ edges: [(Int, Int)] = [(0, 1), (1, 2), (1, 2), (1, 3), (2, 0)]) {
+            self.edges = edges
+        }
+
         var opened: [Int] = []
         var pulled: [Int] = []
         var listings = 0
@@ -220,5 +225,68 @@ struct SearchRowReplayTests {
             #expect(events == [0, 1, 2, 3, 4, 1, 2, 3, 4, 0])
             #expect(graph.pulled == [0, 1, 2, 3, 4])
         }
+    #endif
+
+    #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+        private func checkBetweenness<A: SingleSourceAllShortestPathsAlgorithm>(_ strategy: A) where A.Graph == Input {
+            let graph = Input()
+            let scores = graph.centrality(using: .betweenness(using: strategy).unnormalized())
+            // 0 lies between 2 and both 1 and 3. Vertex 1 also connects 0 to 2 and 3.
+            #expect(scores.values == [0: 2, 1: 3, 2: 1, 3: 0, 4: 0])
+            #expect(graph.listings == 1)
+            #expect(graph.opened.sorted() == [0, 1, 2, 3, 4])
+            #expect(graph.pulled.sorted() == Array(graph.edges.indices))
+        }
+
+        @Test func betweennessReplaysPredecessorEdgesForEachSource() {
+            var examined: [Int] = []
+            let search = BFSSearch<Input>().recordingAllPredecessors().observing(.edgeExamined) { examined.append($0) }
+            checkBetweenness(search)
+            #expect(examined == [0, 1, 2, 3, 4, 1, 2, 3, 4, 0, 4, 0, 1, 2, 3])
+        }
+
+        @Test func interruptedPredecessorReplayDiscardsEarlierScores() async {
+            await Task {
+                let input = Input()
+                var examined: [Int] = []
+                let completed: Void? = try? input.withTaskCancellation { graph in
+                    let search = BFSSearch<CancellableGraphView<Input>>().recordingAllPredecessors().observing(.edgeExamined) { edge in
+                        examined.append(edge)
+                        if examined.count == 6 { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                    #expect(graph.centrality(using: .betweenness(using: search)).values.isEmpty)
+                }
+                #expect(completed == nil)
+                #expect(examined == [0, 1, 2, 3, 4, 1])
+                #expect(input.opened == [0, 1, 2, 3])
+            }.value
+        }
+
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            @Test func filteredTiesKeepTheirMultiplicityAndRecomputeCosts() {
+                let input = Input([(0, 1), (1, 2), (1, 2), (1, 3), (2, 4), (3, 4), (1, 4)])
+                let graph = input.filterEdges { $0 != 6 }
+                var priced: [Int] = []
+                let weight = CostDefinition<FilteredGraphView<Input>, Nonnegative<Int>>.edge { edge in
+                    priced.append(edge)
+                    return Nonnegative(1)
+                }
+                let search = DijkstraSearch(weight: weight).recordingAllPredecessors()
+                let result = graph.centrality(using: .betweenness(using: search).unnormalized())
+                // From either 0 or 1 to 4, two of three tied paths go through 2.
+                #expect(result.values == [0: 0, 1: 3, 2: 4.0 / 3.0, 3: 2.0 / 3.0, 4: 0])
+                #expect(input.opened.sorted() == [0, 1, 2, 3, 4])
+                #expect(input.pulled.sorted() == Array(input.edges.indices))
+                #expect(priced.sorted() == [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5, 5, 5])
+            }
+
+            @Test func weightedBetweennessReplaysPredecessorEdges() {
+                let weight = CostDefinition<Input, Nonnegative<Int>>.uniform(Nonnegative(1))
+                checkBetweenness(DijkstraSearch(weight: weight).recordingAllPredecessors())
+                checkBetweenness(UniformCostSearchAlgorithm(weight: weight).recordingAllPredecessors())
+                checkBetweenness(DialShortestDistances<Input>.dial(maximumEdgeWeight: 3, weight: .uniform(1)).recordingAllPredecessors())
+                checkBetweenness(DialShortestDistances<Input>.zeroOneBFS(weight: .uniform(1)).recordingAllPredecessors())
+            }
+        #endif
     #endif
 }

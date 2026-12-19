@@ -2,7 +2,7 @@
     extension DialShortestDistances where Graph.VertexDescriptor: Hashable {
         /// Completes the minimum-cost level so that later zero-cost arrivals are included.
         public func recordingAllPredecessors() -> AllPredecessors<Graph, Event> {
-            AllPredecessors { graph, source, condition, observation in
+            AllPredecessors { graph, rows, source, condition, observation in
                 var frontier = BoundedFrontier<Graph.VertexDescriptor>(
                     maximum: maximumEdgeWeight,
                     useDeque: useDeque,
@@ -14,6 +14,7 @@
                 while !graph.hasRunOut,
                     let (vertex, distance) = frontier.advance(
                         in: graph,
+                        rows: rows,
                         distances: &labels.costs,
                         weight: { weight.costToExplore($0, graph) },
                         observation: observation,

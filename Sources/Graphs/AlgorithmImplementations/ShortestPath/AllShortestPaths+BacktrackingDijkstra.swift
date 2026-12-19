@@ -29,6 +29,7 @@
     {
         /// The type in which weights add up to the distance of a route.
         public typealias Weight = EdgeWeight.Distance
+        var rows: SearchRows<Graph>?
 
         /// The event type for observing algorithm progress.
         public typealias Event = BacktrackingDijkstra<Graph, EdgeWeight>.Event
@@ -84,7 +85,7 @@
         }
     }
 
-    extension BacktrackingDijkstraAllShortestPathsAlgorithm: AlgorithmObserving {}
+    extension BacktrackingDijkstraAllShortestPathsAlgorithm: AlgorithmObserving, ReplayingRowStrategy {}
 
     extension BacktrackingDijkstraAllShortestPathsAlgorithm: SingleSourceAllShortestPathsAlgorithm where Graph: VertexListGraph {
         /// Collects all final labels and tied predecessors, without emitting path-found events.
@@ -93,8 +94,8 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> ShortestPathsWithAllPredecessors<Graph.VertexDescriptor, Graph.EdgeDescriptor, Weight> {
-            let labels = algorithm(in: graph).collect(from: source, matching: { _ in false }, observation: observation)
-            return graph.savedPaths(from: source, recording: labels)
+            let labels = algorithm(in: graph).collect(from: source, rows: rows, matching: { _ in false }, observation: observation)
+            return graph.savedPaths(from: source, listing: rows?.vertices, recording: labels)
         }
     }
 
