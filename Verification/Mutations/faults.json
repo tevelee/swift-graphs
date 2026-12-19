@@ -83,6 +83,14 @@
     "tests": ["GraphsPublicInterfaceTests.SelectedRowReplayTests/listingResumesAfterAnInterleavedLookup(sorted:)"]
   },
   {
+    "id": "forget-filtered-listing",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/SelectedIncidences.swift",
+    "before": "static var hasSeparateListing: Bool { Base.hasSeparateListing }",
+    "after": "static var hasSeparateListing: Bool { !FAULT && Base.hasSeparateListing }",
+    "tests": ["GraphsPublicInterfaceTests.SelectedRowReplayTests/filteringBeforeMemoizationKeepsBothOrders(sorted:listFirst:)"]
+  },
+  {
     "id": "nonmaximum-matching",
     "family": "Matching",
     "file": "AlgorithmImplementations/Matching/HopcroftKarp.swift",

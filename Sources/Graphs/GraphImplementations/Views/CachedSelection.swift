@@ -104,7 +104,7 @@ extension MemoizedGraph {
         guard cache.capacity != 0, let selection = base as? any SelectedRowListing else { return base.exposesBothIncidences }
         let cancellation = cache.cancellation
         guard !cancellation.hasRunOut else { return false }
-        if base.prepareIncidencePairs() { return !cancellation.hasRunOut }
+        if selection.keepsPairs { return !cancellation.hasRunOut }
         func check<G: SelectedRowListing>(_ graph: G) -> Bool {
             hasCompletePairs { visit in
                 for vertex in graph.vertices() {

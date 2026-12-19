@@ -141,6 +141,31 @@ struct InducedEdgeListingTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func aCachedFilterProjectsPairsAfterApplyingItsPredicate(sorted: Bool) {
+        for mask in 0 ..< 256 {
+            let input = Roads(255)
+            let selection = input.induced(by: [1, 0, 2])
+            func check<G: UndirectedIncidenceGraph & EdgeListGraph>(_ graph: G) -> Bool
+            where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+                let cached = graph.filterEdges { mask & (1 << $0) != 0 }.memoized()
+                let kept = [1, 3, 4, 5, 6, 0, 2, 7].filter { mask & (1 << $0) != 0 }
+                let paired = kept.allSatisfy { kept.contains($0 ^ 1) }
+                var seen: Set<Int> = []
+                let listing = paired ? kept.filter { seen.insert($0 / 2).inserted } : kept
+                let row = kept.filter { Roads.ends[$0] == 1 }
+                let actual = cached.outgoingEdges(of: 1)
+                return actual == (sorted ? Array(row.reversed()) : row)
+                    && Array(cached.edges()) == listing && cached.edgeCount == listing.count
+                    && cached.exposesBothIncidences == paired && input.opened == [1, 0, 2]
+            }
+            if !(sorted ? check(selection.orderingOutgoingEdges(by: >)) : check(selection)) {
+                Issue.record("Incorrect filtered selection at mask \(mask)")
+                return
+            }
+        }
+    }
+
     @Test(arguments: [0, 1, 4])
     func aFilteredSelectionSurvivesRowEviction(capacity: Int) {
         let input = Roads(255)

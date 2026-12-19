@@ -59,6 +59,17 @@ protocol PairedIncidenceSource: BidirectionalGraph, UndirectedIncidenceGraph whe
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
 }
 
+extension IncidenceGraph where VertexDescriptor: Hashable {
+    func pairedRowReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        func open<G: PairedIncidenceSource>(_ graph: G) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+            guard let key = vertex as? G.VertexDescriptor else { return nil }
+            return graph.reader(at: key) as? IncidenceReader<VertexDescriptor, EdgeDescriptor>
+        }
+        guard let paired = self as? any PairedIncidenceSource else { return nil }
+        return open(paired)
+    }
+}
+
 extension PairedIncidenceSource {
     var filtersOnlyEdges: Bool { false }
 

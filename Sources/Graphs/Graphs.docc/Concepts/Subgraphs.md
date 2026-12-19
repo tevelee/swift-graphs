@@ -188,6 +188,10 @@ order. Use `acyclicView()` on the selection when you need one.
   For internal edges alone, `graph.induced(by: vertices).memoized()` shares
   rows across traversal, endpoint lookup, edge listing and counting. Sorting
   the outgoing rows before memoizing preserves the original listing order.
+  You can also filter the selection before calling `memoized()`. When an
+  edge predicate splits a pair, the surviving incidences follow selection
+  order, including both orientations of any intact pairs. On single-pass
+  input, memoize before the first lookup if you also plan to list the edges.
   On a lazy directed input, a partial listing can stop inside a row.
   Traversal can finish the row while the listing is paused.
   After eviction or invalidation the source must supply the row again.
