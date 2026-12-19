@@ -61,3 +61,16 @@ struct DescriptorIndexTests {
     }
     #expect(order.position(of: 0) == nil)
 }
+
+@Test func orderingRetainsRepeatedVisitsAndIndexesTheirFirstPosition() {
+    let visits = [90, -8, 90, 41, 12, -8]
+    let order = VertexOrdering(orderedVertices: visits)
+    #expect(order.orderedVertices == visits)
+    #expect(order.vertexPositions == [90: 0, -8: 1, 41: 3, 12: 4])
+    for (position, vertex) in visits.enumerated() {
+        #expect(order.vertex(at: position) == vertex)
+        #expect(order.position(of: vertex) == visits.firstIndex(of: vertex))
+    }
+    #expect(order.position(of: 0) == nil)
+    #expect(order.vertex(at: visits.count) == nil)
+}
