@@ -14,15 +14,13 @@ where Base.VertexDescriptor: Hashable {
     let index: IndexedRootedTree<Base>
     private let upward: [VertexDescriptor: EdgeDescriptor]
 
-    init?(_ index: IndexedRootedTree<Base>) {
+    init?(_ index: IndexedRootedTree<Base>, upward: [VertexDescriptor: EdgeDescriptor]) {
         self.index = index
         let base = index.base
-        var upward: [VertexDescriptor: EdgeDescriptor] = [:]
         for vertex in index.vertices().dropFirst() {
             guard !base.hasRunOut, let parent = index.parent(of: vertex),
-                let edge = base.outgoingEdges(of: vertex).first(where: { base.destination(of: $0) == parent })
+                let edge = upward[vertex], base.destination(of: edge) == parent
             else { return nil }
-            upward[vertex] = edge
         }
         guard !base.hasRunOut else { return nil }
         self.upward = upward

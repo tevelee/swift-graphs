@@ -26,6 +26,8 @@ The working tree and the distributed library never contain the switches.
 | Publish an interrupted transition | Streaming and memoized rows discard the step that cancelled. |
 | Forget an interrupted incoming filter | Retrying returns every selected edge in input order after opening the source once. |
 | Skip replay of the filter beneath a selection | Retry recovers the original prefix even if lookup caused the interruption. |
+| Reopen the vertex list to find roots | Directed forests retain every root and isolate in listing order. |
+| Discard a return edge during DFS | Undirected indexes keep paths in both directions after consuming every row once. |
 | Discard the filter input when sorting a reversed row | Sorting after cancellation includes earlier matches in the requested order. |
 | Forget a sort before reversal | An incoming retry preserves the earlier sort and never runs the outer comparator. |
 | Leave an interrupted row only in the inner cache | Evicting a vertex from the inner cache leaves the original input available to the outer retry. |

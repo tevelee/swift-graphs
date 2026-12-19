@@ -12,6 +12,8 @@ interrupted-vertex	interruptedViewsReturnOnlyCompletedMatches	-
 interrupted-transition	interruptedViewsReturnOnlyCompletedMatches	-
 discard-interrupted-input	interruptedFiltersRetryTheWholeRow	-
 discard-inner-filter	interruptedFiltersRetryTheWholeRow	-
+relist-forest-roots	treeIndexesMatchComponentsAndReachability	-
+discard-return-edge	treeIndexesMatchComponentsAndReachability	-
 skip-reversed-filter	interruptedFiltersRetryTheWholeRow	-
 discard-incoming-sort	interruptedFiltersRetryTheWholeRow	-
 forget-inner-cursor	interruptedRowsSurviveInnerEviction	-

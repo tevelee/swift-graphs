@@ -107,6 +107,22 @@
     "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/interruptedFilterUnderSelectionKeepsTheOriginalInput(lookup:cancelOutside:)"]
   },
   {
+    "id": "relist-forest-roots",
+    "family": "Trees",
+    "file": "AlgorithmDefinitions/Trees/TreeIndexing.swift",
+    "before": "for vertex in listing {",
+    "after": "for vertex in (FAULT ? Array(vertices()) : listing) {",
+    "tests": ["GraphsPublicInterfaceTests.TreeIndexInputTests/directedForestKeepsRootOrderAndIsolates"]
+  },
+  {
+    "id": "discard-return-edge",
+    "family": "Trees",
+    "file": "AlgorithmDefinitions/Trees/TreeIndexing.swift",
+    "before": "onReturn(edge)",
+    "after": "if !FAULT { onReturn(edge) }",
+    "tests": ["GraphsPublicInterfaceTests.TreeIndexInputTests/reversePathsUseTheOriginalIncidences(forest:)"]
+  },
+  {
     "id": "skip-reversed-filter",
     "family": "Graph views",
     "file": "GraphImplementations/Views/OrderedIncidences.swift",
