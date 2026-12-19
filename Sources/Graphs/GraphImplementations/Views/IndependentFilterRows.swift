@@ -32,6 +32,18 @@ extension ReversedGraphView: FilterInput where Base: IncomingFilter {
     var lookupView: FilteredGraphView<Base.Input> { base.incomingFilter }
 }
 
+extension ReversedGraphView: IncomingFilter where Base: BidirectionalGraph & FilterInput {
+    var incomingFilter: FilteredGraphView<Base.FilterBase> { base.lookupView }
+}
+
+extension FilterInput {
+    // Open the filter at the row boundary, keeping descriptor casts out of the scan.
+    func filterReader<Vertex: Hashable, Edge>(at vertex: Vertex) -> IncidenceReader<Vertex, Edge>? {
+        guard let key = vertex as? VertexDescriptor else { return nil }
+        return lookupView.directedReader(at: key) as? IncidenceReader<Vertex, Edge>
+    }
+}
+
 extension MemoizedGraph {
     // The usual pending reader belongs to the direction used for endpoint
     // lookup. The other row only needs a cursor if its predicate cancels.
@@ -43,17 +55,9 @@ extension MemoizedGraph {
         else { return nil }
 
         typealias Reader = IncidenceReader<VertexDescriptor, EdgeDescriptor>
-        func open<F: FilterInput>(_ filter: F) -> Reader? {
-            guard let key = vertex as? F.VertexDescriptor else { return nil }
-            return filter.lookupView.directedReader(at: key) as? Reader
-        }
         func makeReader<G: BidirectionalGraph>(_ graph: G) -> Reader? {
-            if incoming {
-                guard let reversed = graph.reversed() as? any FilterInput else { return nil }
-                return open(reversed)
-            }
-            guard let filter = graph as? any FilterInput else { return nil }
-            return open(filter)
+            if incoming { return (graph.reversed() as? any FilterInput)?.filterReader(at: vertex) }
+            return (graph as? any FilterInput)?.filterReader(at: vertex)
         }
         guard let graph = base as? any BidirectionalGraph else { return nil }
         let revision = cache.revision
