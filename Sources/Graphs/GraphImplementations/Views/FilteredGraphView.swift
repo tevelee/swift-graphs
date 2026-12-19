@@ -704,9 +704,9 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
         return view
     }
 
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+    func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         let view = sharingPairedRows(at: vertex)
-        return .init(lookup: view.matchingEdge(at: vertex)) { incoming, cancellation in
+        return .init(lookup: needsLookup ? view.matchingEdge(at: vertex) : nil) { incoming, cancellation in
             if cancellation.enabled && !view.cancellation.enabled {
                 let checked = view.checkedView()
                 return incoming ? Array(checked.incomingEdges(of: vertex)) : Array(checked.outgoingEdges(of: vertex))

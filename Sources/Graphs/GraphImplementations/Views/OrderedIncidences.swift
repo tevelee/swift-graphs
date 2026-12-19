@@ -113,8 +113,8 @@ extension OrderedIncidences: PairedIncidenceSource where Base: PairedIncidenceSo
         return .init(outgoing: sorted, incoming: rows.incoming)
     }
 
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
-        let read = base.reader(at: vertex)
+    func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        let read = base.reader(at: vertex, needsLookup: false)
         return .init { incoming, cancellation in
             var edges = read(incoming, cancellation)
             if !incoming { sort(&edges, cancellation) }
@@ -205,22 +205,6 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
 extension OrderedIncidences: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {
     static var hasSeparateListing: Bool { true }
 
-    // Resolve the paired source once for this cache. The typed reader avoids
-    // casting a graph, vertex and reader for every row of the selection.
-    static var cachedSelectionReader: SelectionReader<Self> {
-        func open<G: SelectedRowListing & PairedIncidenceSource>(_ type: G.Type) -> SelectionReader<Self>? {
-            let read: SelectionReader<OrderedIncidences<G>> = { graph, vertex in
-                let input = graph.base.selectedReader(at: vertex) ?? graph.base.reader(at: vertex)
-                return graph.sortedReader(at: vertex, using: input, keepsListing: true)
-            }
-            return (read as Any) as? SelectionReader<Self>
-        }
-        guard let source = Base.self as? any (SelectedRowListing & PairedIncidenceSource).Type,
-            let read = open(source)
-        else { return readSelection }
-        return read
-    }
-
     // Row traversal follows every stable sort. Edge enumeration keeps the
     // original selection order and never has to invoke the comparator.
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? {
@@ -243,7 +227,9 @@ extension OrderedIncidences: ForwardingSelectedRows, SelectedRowListing where Ba
     // A cache entry owns a single vertex. Avoid building a dictionary of
     // selected rows, or capturing all the entries of an inner cache.
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
-        let input = base.selectedReader(at: vertex) ?? base.pairedRowReader(at: vertex)
+        // Sorting must read the entire row before it can return a match.
+        // Leave the unsorted filter's lookup index unallocated.
+        let input = base.selectedReader(at: vertex) ?? base.pairedRowReader(at: vertex, needsLookup: false)
         return sortedReader(at: vertex, using: input, keepsListing: true)
     }
 }

@@ -33,7 +33,6 @@ extension UndirectedIncidenceGraph {
 // These views enumerate edges in the original selection's vertex and row order.
 // An independent edge list or a reversed view may have a different order.
 protocol SelectedRowListing: IncidenceGraph, VertexListGraph, EdgeListGraph where VertexDescriptor: Hashable {
-    static var cachedSelectionReader: SelectionReader<Self> { get }
     static var hasSeparateListing: Bool { get }
     // A reversal can put the listing and the outgoing traversal on independent inputs.
     static var capturesBothDirections: Bool { get }

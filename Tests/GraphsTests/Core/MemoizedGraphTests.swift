@@ -24,6 +24,17 @@ struct MemoizedGraphTests {
 
     // MARK: - Memoization correctness
 
+    @Test func pairedTraversalCanOmitTheFilterLookupIndex() throws {
+        let base = InlineGraph<Int, SimpleEdge<Int>>(vertices: 0 ... 2) { vertex in vertex == 0 ? [1, 2] : [] }
+        let selection = base.indexingIncomingEdges().undirected().filterEdges { _ in true }.induced(by: [0, 1, 2])
+        let lookup = try #require(selection.pairedRowReader(at: 0))
+        let traversal = try #require(selection.pairedRowReader(at: 0, needsLookup: false))
+        #expect(lookup.lookup != nil)
+        #expect(traversal.lookup == nil)
+        #expect(traversal.startListing != nil)
+        #expect(traversal(false, GraphCancellation(type(of: selection))).map(\.base.destination) == [1, 2])
+    }
+
     @Test func outgoingEdgesMatchBase() {
         let counter = CallCounter()
         let base = countingLazyGraph(edges: [0: [1, 2], 1: [2], 2: []], counter: counter)

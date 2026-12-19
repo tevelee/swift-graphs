@@ -62,7 +62,7 @@ protocol PairedIncidenceSource: BidirectionalGraph, UndirectedIncidenceGraph whe
     func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> RestrictedRows
 
     /// Capture just one vertex. Each view projects its own direction on demand.
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>
+    func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
 }
 
@@ -75,10 +75,10 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         return capture(paired)
     }
 
-    func pairedRowReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+    func pairedRowReader(at vertex: VertexDescriptor, needsLookup: Bool = true) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
         func open<G: PairedIncidenceSource>(_ graph: G) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
             guard let key = vertex as? G.VertexDescriptor else { return nil }
-            return graph.reader(at: key) as? IncidenceReader<VertexDescriptor, EdgeDescriptor>
+            return graph.reader(at: key, needsLookup: needsLookup) as? IncidenceReader<VertexDescriptor, EdgeDescriptor>
         }
         guard let paired = self as? any PairedIncidenceSource else { return nil }
         return open(paired)
@@ -86,6 +86,10 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
 }
 
 extension PairedIncidenceSource {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        reader(at: vertex, needsLookup: true)
+    }
+
     var filtersOnlyEdges: Bool { false }
     static var canFlipSavedRows: Bool { Self.self is any ReversibleIncidenceRows.Type }
 
@@ -101,7 +105,7 @@ extension PairedIncidenceSource {
 }
 
 extension UndirectedGraphView: PairedIncidenceSource where VertexDescriptor: Hashable {
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+    func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         reversibleReader(at: vertex)
     }
 
@@ -120,8 +124,8 @@ extension UndirectedGraphView: PairedIncidenceSource where VertexDescriptor: Has
 }
 
 extension ReversedGraphView: PairedIncidenceSource where Base: PairedIncidenceSource {
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
-        let read = base.reader(at: vertex)
+    func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        let read = base.reader(at: vertex, needsLookup: needsLookup)
         return .init(lookup: read.lookup) { incoming, cancellation in read(!incoming, cancellation) }
     }
 
@@ -136,8 +140,8 @@ protocol ForwardingIncidenceRows: PairedIncidenceSource {
 }
 
 extension ForwardingIncidenceRows {
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
-        base.reader(at: vertex)
+    func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        base.reader(at: vertex, needsLookup: needsLookup)
     }
 
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
@@ -151,7 +155,7 @@ extension ComputedVertexPropertyGraph: ForwardingIncidenceRows, PairedIncidenceS
 extension BipartiteGraphView: ForwardingIncidenceRows, PairedIncidenceSource where Base: PairedIncidenceSource {}
 
 extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource {
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+    func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         if cache.sharesRows { return reversibleReader(at: vertex) }
         return snapshotReader(at: vertex, makeReader: base.reader)
     }

@@ -333,9 +333,9 @@ extension InducedSubgraph: PairedIncidenceSource where Base: PairedIncidenceSour
     // Restricting both endpoints keeps the order of the surviving pairs.
     static var canFlipSavedRows: Bool { Base.self is any ReversibleIncidenceRows.Type }
 
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
-        if base.filtersOnlyEdges { return base.filterVertices(where: selected.contains).reader(at: vertex) }
-        return view.reader(at: vertex)
+    func reader(at vertex: VertexDescriptor, needsLookup: Bool) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        if base.filtersOnlyEdges { return base.filterVertices(where: selected.contains).reader(at: vertex, needsLookup: needsLookup) }
+        return view.reader(at: vertex, needsLookup: needsLookup)
     }
 
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {

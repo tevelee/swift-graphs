@@ -1,6 +1,6 @@
 // Resolve selection forwarding once per cache. The function takes the
 // current graph and vertex, so it captures neither a row nor a cache.
-func readSelection<G: SelectedRowListing>(
+private func readSelection<G: SelectedRowListing>(
     _ graph: G,
     _ vertex: G.VertexDescriptor
 ) -> IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>? {
@@ -14,17 +14,13 @@ where G.VertexDescriptor: Hashable
 @usableFromInline
 func selectionReader<G: IncidenceGraph>(for type: G.Type) -> SelectionReader<G>? where G.VertexDescriptor: Hashable {
     func open<S: SelectedRowListing>(_ source: S.Type) -> SelectionReader<G>? {
-        let read = S.cachedSelectionReader
+        let read: SelectionReader<S> = readSelection
         // Swift 6.0 and 6.1 diagnose a direct cast between the two
         // generic function types even when the opened type is G.
         return (read as Any) as? SelectionReader<G>
     }
     guard let source = type as? any SelectedRowListing.Type, source.hasSeparateListing else { return nil }
     return open(source)
-}
-
-extension SelectedRowListing {
-    static var cachedSelectionReader: SelectionReader<Self> { readSelection }
 }
 
 extension MemoizedGraph: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {
