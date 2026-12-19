@@ -10,6 +10,8 @@
 
     /// Conflict-based search on a finite graph. Agents cannot share a vertex or swap
     /// positions in a single step. Each observation identifies an agent being replanned.
+    /// When a graph cannot promise repeatable outgoing edges, the search retains
+    /// the rows it visits for the duration of this query, using up to O(V + E) extra space.
     /// The constraint tree can grow exponentially with the number of conflicts.
     public struct ConflictBasedSearch<G: IncidenceGraph>: MultiAgentPathAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
@@ -65,7 +67,13 @@
             var cost: Int { routes.reduce(0) { $0 + $1.count - 1 } }
         }
 
-        private func route(_ trip: (from: Vertex, to: Vertex), agent: Int, in graph: G, bans: Set<Ban>) -> [Vertex]? {
+        private func route(
+            _ trip: (from: Vertex, to: Vertex),
+            agent: Int,
+            in graph: G,
+            rows: SearchRows<G>?,
+            bans: Set<Ban>
+        ) -> [Vertex]? {
             guard !cancellation.hasRunOut else { return nil }
             let start = State(vertex: trip.from, time: 0)
             guard rule?(agent, trip.from, trip.from, 0) != false, !cancellation.hasRunOut, !bans.contains(.occupy(start)) else { return nil }
@@ -96,8 +104,16 @@
                         edges.append(.init(source: state, destination: next))
                     }
                 }
-                for edge in graph.outgoingEdges(of: state.vertex) {
-                    if let v = graph.destination(of: edge), v != state.vertex { offer(v) }
+                func expand(_ outgoing: some Sequence<G.EdgeDescriptor>) {
+                    for edge in outgoing {
+                        guard !cancellation.hasRunOut else { return }
+                        if let v = graph.destination(of: edge), v != state.vertex { offer(v) }
+                    }
+                }
+                if let rows {
+                    expand(rows.edges(of: state.vertex, in: graph, cancellation: cancellation))
+                } else {
+                    expand(graph.outgoingEdges(of: state.vertex))
                 }
                 offer(state.vertex)
                 return cancellation.hasRunOut ? [] : edges
@@ -134,11 +150,13 @@
         /// Splits each conflict into two restrictions, repairing only the affected agent via BFS.
         public func agentSchedules(for trips: [(from: Vertex, to: Vertex)], in graph: G, observation: AlgorithmObservation<Event>?) -> [[Vertex]]? {
             guard Set(trips.map(\.from)).count == trips.count, Set(trips.map(\.to)).count == trips.count else { return nil }
+            // Ticks, agents and repaired plans share edges, but each checks its own moves.
+            let rows = SearchRows<G>.forReopening()
             var root = Plan(routes: [], bans: Array(repeating: [], count: trips.count))
             for agent in trips.indices {
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.planning(agent: agent))
-                guard let path = route(trips[agent], agent: agent, in: graph, bans: []) else { return nil }
+                guard let path = route(trips[agent], agent: agent, in: graph, rows: rows, bans: []) else { return nil }
                 root.routes.append(path)
             }
             var queue = HeapFrontier<Plan, Int>()
@@ -152,7 +170,7 @@
                     child.bans[agent].insert(ban)
                     guard visited.insert(child.bans).inserted else { continue }
                     observation?.receive(.planning(agent: agent))
-                    guard let path = route(trips[agent], agent: agent, in: graph, bans: child.bans[agent]) else { continue }
+                    guard let path = route(trips[agent], agent: agent, in: graph, rows: rows, bans: child.bans[agent]) else { continue }
                     child.routes[agent] = path
                     queue.insert(child, at: child.cost)
                 }
