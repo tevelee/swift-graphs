@@ -269,26 +269,13 @@
             // Linear: A↔B↔C (weights 1, 2). Contracting B should add A→C (3) and C→A (3).
             let (g, a, b, c) = makeLinearGraph()
 
-            var shortcuts: [G.VertexDescriptor: [ContractionHierarchy<G, Nonnegative<Double>>.Shortcut]] = [:]
-            var shortcutsByTarget: [G.VertexDescriptor: [ContractionHierarchy<G, Nonnegative<Double>>.IncomingShortcut]] = [:]
-            var shortcutLookup: [Pair<G.VertexDescriptor, G.VertexDescriptor>: ContractionHierarchy<G, Nonnegative<Double>>.Shortcut] = [:]
-
-            ContractionHierarchy<G, Nonnegative<Double>>.contractVertex(
-                b,
-                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
-                contractedVertices: [],
-                shortcuts: &shortcuts,
-                shortcutsByTarget: &shortcutsByTarget,
-                shortcutLookup: &shortcutLookup
-            )
-
-            let importance = ContractionHierarchy<G, Nonnegative<Double>>.evaluateContraction(
-                of: b,
-                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
-                contractedVertices: [],
-                shortcuts: [:],
-                shortcutsByTarget: [:]
-            )
+            typealias Hierarchy = ContractionHierarchy<G, Nonnegative<Double>>
+            let input = Hierarchy.Input(graph: g, weight: .nonnegative(.property(\.weight)))
+            var preparation = Hierarchy.Preparation(input: input)
+            let importance = preparation.evaluateContraction(of: b)
+            let retry = preparation.contract(b, ifImportanceAtMost: importance)
+            #expect(retry == nil)
+            let shortcutLookup = preparation.shortcutLookup
             #expect(importance == shortcutLookup.count - 4)
 
             // Should add A→C (weight 3, via B) and C→A (weight 3, via B)
@@ -298,23 +285,39 @@
             #expect(shortcutLookup[Pair(c, a)]?.via == b)
         }
 
+        @Test func deferredContractionDoesNotPublishShortcuts() throws {
+            let (g, a, b, c) = makeLinearGraph()
+            typealias Hierarchy = ContractionHierarchy<G, Nonnegative<Double>>
+            let input = Hierarchy.Input(graph: g, weight: .nonnegative(.property(\.weight)))
+            var preparation = Hierarchy.Preparation(input: input)
+            let entry = preparation.contract(b, ifImportanceAtMost: -3)
+            let deferred = try #require(entry)
+            #expect(deferred.vertex == b)
+            #expect(deferred.importance == -2)
+            #expect(preparation.vertexLevel.isEmpty)
+            #expect(preparation.shortcutLookup.isEmpty)
+            #expect(preparation.shortcuts.isEmpty)
+            #expect(preparation.shortcutsByTarget.isEmpty)
+
+            // Contract an endpoint before retrying. Neither old candidate is still needed.
+            preparation.contract(a)
+            let retry = preparation.contract(b, ifImportanceAtMost: deferred.importance)
+            #expect(retry == nil)
+            #expect(preparation.vertexLevel == [a: 0, b: 1])
+            #expect(preparation.shortcuts[c] == nil)
+            #expect(preparation.shortcutLookup.isEmpty)
+        }
+
         @Test func contractVertexSkipsWitnessedPairs() {
             // Triangle: A→B (4), B→C (1), A→C (2).
             // Contracting B: potential shortcut A→C via B costs 5. But direct A→C = 2 < 5 → witness found.
             let (g, a, b, c) = makeTriangleGraph()
 
-            var shortcuts: [G.VertexDescriptor: [ContractionHierarchy<G, Nonnegative<Double>>.Shortcut]] = [:]
-            var shortcutsByTarget: [G.VertexDescriptor: [ContractionHierarchy<G, Nonnegative<Double>>.IncomingShortcut]] = [:]
-            var shortcutLookup: [Pair<G.VertexDescriptor, G.VertexDescriptor>: ContractionHierarchy<G, Nonnegative<Double>>.Shortcut] = [:]
-
-            ContractionHierarchy<G, Nonnegative<Double>>.contractVertex(
-                b,
-                in: .init(graph: g, weight: .nonnegative(.property(\.weight))),
-                contractedVertices: [],
-                shortcuts: &shortcuts,
-                shortcutsByTarget: &shortcutsByTarget,
-                shortcutLookup: &shortcutLookup
-            )
+            typealias Hierarchy = ContractionHierarchy<G, Nonnegative<Double>>
+            let input = Hierarchy.Input(graph: g, weight: .nonnegative(.property(\.weight)))
+            var preparation = Hierarchy.Preparation(input: input)
+            preparation.contract(b)
+            let shortcutLookup = preparation.shortcutLookup
 
             // A→C and C→A already have direct edges cheaper than through B — no shortcuts needed
             #expect(shortcutLookup[Pair(a, c)] == nil)
