@@ -80,7 +80,7 @@
         @usableFromInline struct Dependencies {
             @usableFromInline let discovery: Int
             @usableFromInline let parent: Int?
-            @usableFromInline var crossTargets: [Int] = []
+            @usableFromInline var crossCount = 0
 
             @inlinable init(discovery: Int, parent: Int?) {
                 self.discovery = discovery
@@ -129,6 +129,10 @@
             var order: [Vertex] = []
             var active: [Dependencies] = []
             var finished: [Dependencies] = []
+            // Each active vertex owns a suffix while it is on top of the DFS
+            // stack. Move that suffix into finish order before its parent resumes.
+            var pendingTargets: [Int] = []
+            var crossTargets: [Int] = []
             var cycle: [Vertex] = []
             var scanned = 0
             guard !cancellation.hasRunOut else { return TopologicalSortResult(sortedVertices: []) }
@@ -147,7 +151,10 @@
                             guard cycle.isEmpty, let start = path.lastIndex(where: { $0.vertex == destination }) else { return }
                             cycle = path[start...].map(\.vertex)
                         },
-                        onCrossEdge: { time in active[active.count - 1].crossTargets.append(Int(time)) },
+                        onCrossEdge: { time in
+                            pendingTargets.append(Int(time))
+                            active[active.count - 1].crossCount += 1
+                        },
                         onIncidence: retaining,
                         until: { _ in
                             scanned += 1
@@ -161,7 +168,12 @@
                             active.append(Dependencies(discovery: Int(forest.time), parent: active.last?.discovery))
                         case .finished(let vertex):
                             order.append(vertex)
-                            finished.append(active.removeLast())
+                            let dependencies = active.removeLast()
+                            if dependencies.crossCount > 0 {
+                                crossTargets.append(contentsOf: pendingTargets.suffix(dependencies.crossCount))
+                                pendingTargets.removeLast(dependencies.crossCount)
+                            }
+                            finished.append(dependencies)
                     }
                 }
             }
@@ -174,29 +186,39 @@
             }
 
             result.scannedIncidences = scanned
-            result.generationPlan = generationPlan(for: vertices, finished: finished, forest: forest, cancellation: cancellation)
+            result.generationPlan = generationPlan(
+                for: vertices,
+                finished: finished,
+                crossTargets: crossTargets,
+                forest: forest,
+                cancellation: cancellation
+            )
             return result
         }
 
         @inlinable func generationPlan<Input: IncidenceGraph>(
             for vertices: [Vertex],
             finished: [Dependencies],
+            crossTargets: [Int],
             forest: DepthFirstSearch<Input>.Forest,
             cancellation: GraphCancellation
         ) -> TopologicalSortResult<Vertex>.GenerationPlan? where Input.VertexDescriptor == Vertex {
             // The DFS clock advances twice per vertex. Discovery times index a
             // dense table and let cross edges refer to an already finished subtree.
             var levels = [Int](repeating: 0, count: Int(forest.time) + 1)
+            var end = crossTargets.count
             for vertex in finished.reversed() {
                 guard !cancellation.hasRunOut else { return nil }
                 let index = vertex.discovery
                 if let parent = vertex.parent {
                     levels[index] = max(levels[index], levels[parent] + 1)
                 }
-                for target in vertex.crossTargets {
+                let start = end - vertex.crossCount
+                for target in crossTargets[start ..< end] {
                     guard !cancellation.hasRunOut else { return nil }
                     levels[target] = max(levels[target], levels[index] + 1)
                 }
+                end = start
             }
             var generations: [Int] = []
             generations.reserveCapacity(vertices.count)

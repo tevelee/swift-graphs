@@ -263,6 +263,20 @@
             #expect(observed.opened == graph.opened)
         }
 
+        @Test func nestedCrossEdgesKeepTheirOwnSourceGeneration() {
+            // Vertices 0, 1 and 2 finish first. Vertex 3 reaches 0 and 1
+            // on either side of the subtree at 4. A later root delays both sources.
+            let links = [(3, 0), (3, 4), (3, 1), (4, 2), (4, 5), (4, 2), (5, 6), (7, 3), (8, 7)]
+            let graph = Input(links, listing: Array(0 ... 8))
+            let result = graph.topologicalSort(using: .dfs())
+            let expected = [[8], [7], [3], [0, 1, 4], [2, 5], [6]]
+            #expect(result.generations(in: graph) == expected)
+            #expect(result.generationsResult(in: graph) == .generations(expected))
+            #expect(graph.listings == 1)
+            #expect(graph.opened == graph.listing)
+            #expect(graph.destinations.sorted() == Array(links.indices))
+        }
+
         @Test func everyDirectedTripleSchedulesExactlyTheReadyLayers() {
             for mask in 0 ..< 512 {
                 let links = (0 ..< 9).compactMap { mask & (1 << $0) == 0 ? nil : ($0 / 3, $0 % 3) }
