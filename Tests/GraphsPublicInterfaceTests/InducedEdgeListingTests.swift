@@ -353,4 +353,51 @@ struct InducedEdgeListingTests {
         #expect(edges.next() == 1)
         #expect(roads.opened == [1])
     }
+
+    @Test func aCachedRestrictionSkipsExcludedQueriesBeforeTheBasePredicate() {
+        var checked: [Int] = []
+        let graph = InlineGraph(edges: [(0, 1), (0, 2)]).indexingIncomingEdges().undirected().filterVertices {
+            checked.append($0)
+            return true
+        }.induced(by: [0, 1])
+        checked.removeAll()
+        let cached = graph.memoized()
+        #expect(cached.edge(from: 0, to: 2) == nil)
+        #expect(cached.edge(from: 2, to: 1) == nil)
+        #expect(cached.outgoingEdges(of: 2).isEmpty)
+        #expect(cached.incomingEdges(of: 2).isEmpty)
+        #expect(graph.orderingOutgoingEdges { _, _ in false }.memoized().outgoingEdges(of: 2).isEmpty)
+        #expect(checked.isEmpty)
+    }
+
+    @Test(arguments: [false, true])
+    func aCachedRestrictionChecksEachOrientationOnce(sorted: Bool) {
+        typealias Roads = UndirectedGraphView<IncomingEdgeIndex<InlineGraph<Int, SimpleEdge<Int>>>>
+        let graph: Roads = InlineGraph(vertices: 0 ..< 3) { vertex in
+            vertex == 0 ? [1, 2] : (vertex == 1 ? [0] : [])
+        }.indexingIncomingEdges().undirected()
+        var checked: [Bool] = []
+        let selected = graph.filterEdges { edge in
+            checked.append(edge.flipped)
+            return true
+        }.induced(by: [1, 0])
+
+        func exercise<G: BidirectionalGraph>(_ view: G) where G.VertexDescriptor == Int, G.EdgeDescriptor == Roads.EdgeDescriptor {
+            let saved = view.memoized()
+            #expect(saved.outgoingEdges(of: 0).map(\.flipped) == (sorted ? [true, false] : [false, true]))
+            #expect(checked == [false, false, true])
+            checked.removeAll()
+            #expect(saved.incomingEdges(of: 0).map(\.flipped) == [true, false])
+            #expect(checked == [true, true, false])
+            checked.removeAll()
+            #expect(saved.outDegree(of: 0) == 2)
+            #expect(saved.inDegree(of: 0) == 2)
+            #expect(checked.isEmpty)
+        }
+        if sorted {
+            exercise(selected.orderingOutgoingEdges { $0.flipped && !$1.flipped })
+        } else {
+            exercise(selected)
+        }
+    }
 }

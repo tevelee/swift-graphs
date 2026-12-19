@@ -55,6 +55,9 @@ public struct FilteredGraphView<Base: IncidenceGraph>: Graph {
 
     // A vertex restriction keeps or removes both orientations together.
     @usableFromInline var filtersEdges = true
+    // An induced view must reject excluded queries before calling a
+    // user-supplied vertex predicate. Only edge-only filters can be fused.
+    @usableFromInline var filtersOnlyEdges = false
     // An edge-only restriction can reuse the endpoint checks made by a
     // selected base row or a chained predicate. Direct descriptor queries
     // and additional vertex restrictions still need their own checks.
@@ -614,6 +617,7 @@ extension IncidenceGraph {
     @inlinable
     public func filterEdges(where predicate: @escaping (EdgeDescriptor) -> Bool) -> FilteredGraphView<Self> {
         var view = filtered(includeEdge: predicate)
+        view.filtersOnlyEdges = true
         view.rowValidatesEndpoints = view.selection.readPair != nil
         return view
     }
@@ -640,6 +644,7 @@ extension FilteredGraphView {
     @inlinable
     public func filterEdges(where predicate: @escaping (EdgeDescriptor) -> Bool) -> FilteredGraphView<Base> {
         var view = chaining(vertices: includeVertex, edges: predicate)
+        view.filtersOnlyEdges = filtersOnlyEdges
         view.rowValidatesEndpoints = true
         return view
     }
