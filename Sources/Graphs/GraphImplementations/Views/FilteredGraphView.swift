@@ -316,7 +316,16 @@ extension FilteredGraphView: IncidenceGraph {
 
             @inlinable
             public mutating func next() -> Base.EdgeDescriptor? {
-                nextIncidence()?.edge
+                // Only nested selections need to pass an endpoint between
+                // iterators. A plain row can return each descriptor directly.
+                if readSelected != nil { return nextSelectedEdge() }
+                while let e = nextInput() {
+                    guard edgeOk(e), !cancellation.hasRunOut else { continue }
+                    guard let vertexOk else { return e }
+                    guard let d = base.destination(of: e), !cancellation.hasRunOut, vertexOk(d), !cancellation.hasRunOut else { continue }
+                    return e
+                }
+                return nil
             }
         }
     }

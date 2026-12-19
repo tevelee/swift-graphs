@@ -4,7 +4,7 @@ extension FilteredGraphView {
     public func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> FilteredGraphView<Base> {
         var view = FilteredGraphView(
             base: base,
-            includeVertex: appending(predicate, to: includeVertex),
+            includeVertex: filtersOnlyEdges && !cancellation.enabled ? predicate : appending(predicate, to: includeVertex),
             includeEdge: includeEdge
         )
         view.filtersEdges = filtersEdges

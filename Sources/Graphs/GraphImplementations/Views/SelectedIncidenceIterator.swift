@@ -24,6 +24,12 @@ extension FilteredGraphView.OutgoingEdges.Iterator: SelectedIncidenceIterator {
         return reader(for: nested)
     }
 
+    // Keep the generic endpoint tuple off the stack for ordinary rows.
+    @usableFromInline
+    mutating func nextSelectedEdge() -> Base.EdgeDescriptor? {
+        nextIncidence()?.edge
+    }
+
     @inlinable
     mutating func nextIncidence() -> (edge: Base.EdgeDescriptor, other: Base.VertexDescriptor?)? {
         while !cancellation.hasRunOut {

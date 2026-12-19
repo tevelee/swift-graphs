@@ -22,6 +22,21 @@ struct NestedIncidenceTests {
         #expect(graph.induced(by: [0, 2]).outDegree(of: 0) == 1)
     }
 
+    @Test func aSortedPairedRowStillChecksEachVertexRestriction() {
+        let input = InlineGraph(edges: [(0, 1), (0, 2), (0, 3), (0, 1), (1, 0)]).indexingIncomingEdges().undirected()
+        let selection = input.filterEdges { !$0.flipped }
+            .filterVertices { $0 != 2 }
+            .filterVertices { $0 != 3 }
+        let cached = selection.orderingOutgoingEdges { $0.base.destination > $1.base.destination }.memoized()
+        for _ in 0 ..< 2 {
+            #expect(cached.outgoingEdges(of: 0).map(\.base.destination) == [1, 1])
+            #expect(cached.incomingEdges(of: 0).map(\.base.source) == [1])
+            #expect(cached.outgoingEdges(of: 2).isEmpty)
+            #expect(cached.edge(from: 0, to: 3) == nil)
+            cached.invalidate()
+        }
+    }
+
     @Test func reversedRowsCarryTheCorrectEndpoint() throws {
         let graph = WeightedGraph<Int, Int> {
             (0, 1, 3)
