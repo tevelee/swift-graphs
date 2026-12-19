@@ -68,6 +68,8 @@
     }
 
     /// A sequence that lazily finds all simple paths between two vertices using Depth-First Search.
+    /// When outgoing edges may be single-pass, the iterator retains edges as it reads
+    /// them so that distinct paths can share a suffix. This takes up to O(V + E) space.
     public struct DFSAllPaths<Graph: IncidenceGraph>: Sequence where Graph.VertexDescriptor: Hashable {
         public typealias Vertex = Graph.VertexDescriptor
         public typealias Edge = Graph.EdgeDescriptor
@@ -109,18 +111,27 @@
 
             @usableFromInline let cancellation = GraphCancellation(Graph.self)
 
-            // Stack holds the vertex and the iterator for its outgoing edges
+            @usableFromInline let rows = SearchRows<Graph>.forReopening()
+
+            // The path already stores each frame's vertex. Only the cursor is
+            // local to a visit. A different prefix can reach the same vertex.
             @usableFromInline
             struct StackFrame {
-                @usableFromInline
-                let vertex: Vertex
-                @usableFromInline
-                var edges: Graph.OutgoingEdges.Iterator
+                @usableFromInline var direct: Graph.OutgoingEdges.Iterator?
+                @usableFromInline var replay: SearchRows<Graph>.Edges?
 
                 @inlinable
-                init(vertex: Vertex, edges: Graph.OutgoingEdges.Iterator) {
-                    self.vertex = vertex
-                    self.edges = edges
+                init(_ vertex: Vertex, in graph: Graph, rows: SearchRows<Graph>?, cancellation: GraphCancellation) {
+                    if let rows {
+                        replay = rows.edges(of: vertex, in: graph, cancellation: cancellation)
+                    } else {
+                        direct = graph.outgoingEdges(of: vertex).makeIterator()
+                    }
+                }
+
+                @inlinable
+                mutating func next() -> Edge? {
+                    direct?.next() ?? replay?.next()
                 }
             }
 
@@ -145,8 +156,7 @@
                 // Every result, including a cycle back to the source, needs an edge.
                 if let maxLength, maxLength <= 0 { return }
                 guard !cancellation.hasRunOut else { return }
-                let edges = graph.outgoingEdges(of: source).makeIterator()
-                self.stack.append(StackFrame(vertex: source, edges: edges))
+                stack.append(StackFrame(source, in: graph, rows: rows, cancellation: cancellation))
                 self.visited.insert(source)
                 self.pathVertices.append(source)
             }
@@ -157,11 +167,10 @@
                     // Get reference to current frame to mutate iterator
                     let index = stack.count - 1
 
-                    guard let edge = stack[index].edges.next() else {
+                    guard let edge = stack[index].next() else {
                         // No more edges for this vertex, backtrack
-                        let popped = stack.removeLast()
-                        visited.remove(popped.vertex)
-                        pathVertices.removeLast()
+                        stack.removeLast()
+                        visited.remove(pathVertices.removeLast())
                         if !pathEdges.isEmpty {
                             pathEdges.removeLast()
                         }
@@ -173,7 +182,7 @@
                     let nextEdgeCount = pathEdges.count + 1
 
                     if neighbor != destination && (visited.contains(neighbor) || nextEdgeCount == maxLength) { continue }
-                    if let permits, !permits(.init(from: stack[index].vertex, to: neighbor, previousEdge: pathEdges.last, edge: edge, depth: nextEdgeCount)) {
+                    if let permits, !permits(.init(from: pathVertices[index], to: neighbor, previousEdge: pathEdges.last, edge: edge, depth: nextEdgeCount)) {
                         continue
                     }
                     guard !cancellation.hasRunOut else { break }
@@ -190,8 +199,7 @@
                     visited.insert(neighbor)
                     pathVertices.append(neighbor)
                     pathEdges.append(edge)
-                    let neighborEdges = graph.outgoingEdges(of: neighbor).makeIterator()
-                    stack.append(StackFrame(vertex: neighbor, edges: neighborEdges))
+                    stack.append(StackFrame(neighbor, in: graph, rows: rows, cancellation: cancellation))
                 }
 
                 stack.removeAll()

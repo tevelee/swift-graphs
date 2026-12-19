@@ -38,6 +38,19 @@
             }
         #endif
 
+        @Test func singlePassDFSUsesEveryLooplessRouteInInputOrder() async {
+            let graphs = GraphGen.graph(edges: 0 ... 12, weights: 0 ... 4)
+            await propertyCheck(count: iterations, input: graphs, GraphGen.vertex, GraphGen.vertex) { spec, a, b in
+                let source = a % spec.vertexCount
+                let target = b % spec.vertexCount
+                let routes = spec.looplessRoutes(from: source, to: target)
+                let input = SinglePassGraph(spec)
+                let paths = input.allPaths(from: source, to: target).map(\.edges)
+                #expect(paths == routes)
+                #expect(!input.reopened)
+            }
+        }
+
         /// Yen's routes cost exactly as much as the cheapest `k` loopless routes.
         @Test func yenReturnsTheCheapestLooplessRoutes() async {
             let graphs = GraphGen.graph(edges: 0 ... 12)
