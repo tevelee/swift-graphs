@@ -32,6 +32,7 @@ The working tree and the distributed library never contain the switches.
 | Drain a selected row on its first listing request | One visible edge takes one pull when the first incidence is internal. Traversal and a paused iterator share the remaining input. |
 | Lose the original listing when filtering sorted rows | Enumeration preserves selection order while traversal follows the comparator, even if a filter splits a pair. |
 | Reopen selected rows during directed cycle confirmation | Union-find reports the DFS back edge without reading beyond the closing incidence. |
+| Let a tie-breaker override the weight of a link | A cheaper parallel link wins even when the tie-breaker prefers the expensive link. |
 | Return a valid but smaller matching | The verifier rejects a matching with an augmenting path. |
 | Reopen selected rows after counting tree edges | The root still reaches both children when each outgoing row can be read only once. |
 | Leave traversal directions unchanged after reversing a selection | The listing stays in selection order while traversal swaps incoming and outgoing rows. |

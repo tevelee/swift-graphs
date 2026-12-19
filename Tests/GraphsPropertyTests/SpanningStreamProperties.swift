@@ -33,6 +33,33 @@
             return input.reopened ? "stream reopened a listing or row" : nil
         }
 
+        @Test func signedWeightsTakePrecedenceOverLinkOrder() {
+            let inputs = SmallGraphs.upTo(3, loops: false, choices: [[], [-1], [0], [1]])
+            everyGraph(inputs, "signed spanning forests") { spec in
+                let cost = CostDefinition<View, Int>.edge { spec.arcs[$0.base].weight }
+                func later(_ a: Edge, _ b: Edge) -> Bool { a.base > b.base }
+                let forests = [
+                    ("Prim", Input(spec).undirected().minimumSpanningForest(using: .prim(weight: cost).breakingTies(by: later))),
+                    ("Kruskal", Input(spec).undirected().minimumSpanningForest(using: .kruskal(weight: cost).breakingTies(by: later))),
+                    ("Borůvka", Input(spec).undirected().minimumSpanningForest(using: .boruvka(weight: cost).breakingTies(by: later))),
+                ]
+
+                // The cycle certificate sees a single strict order. A unit of weight
+                // outweighs the entire range of edge IDs, so later links win only ties.
+                var ranked = spec
+                for index in spec.arcs.indices {
+                    ranked.arcs[index].weight = spec.arcs[index].weight * spec.arcs.count - index
+                }
+                for (name, forest) in forests {
+                    let chosen = forest.edges().map(\.base)
+                    if let problem = Certificates.minimumForest(ranked, chosen: chosen) { return "\(name): \(problem)" }
+                    let total = chosen.reduce(0) { $0 + spec.arcs[$1].weight }
+                    if forest.totalWeight != total { return "\(name) reported the wrong signed total" }
+                }
+                return nil
+            }
+        }
+
         @Test func forestsAndStreamsAgreeOnSinglePassInputs() {
             everyGraph(SmallGraphs.weighted + SmallGraphs.multi, "single-pass spanning forests") { spec in
                 let cost = CostDefinition<View, Int>.edge { spec.arcs[$0.base].weight }
