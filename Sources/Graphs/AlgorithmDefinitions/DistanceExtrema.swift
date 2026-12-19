@@ -5,8 +5,9 @@
         public func eccentricity<D: Comparable>(of source: VertexDescriptor, using strategy: some ShortestDistancesAlgorithm<Self, D>) -> Cost<D>? {
             let listed = Array(vertices())
             guard !hasRunOut, listed.contains(source) else { return nil }
+            let prepared = rowListingBinding(for: strategy, of: VertexDescriptor.self)?(listed) ?? strategy
             var row = SparsePropertyMap<VertexDescriptor, D>()
-            guard shortestDistances(from: source, storingIn: &row, using: strategy), !hasRunOut, row[source] != nil else { return nil }
+            guard shortestDistances(from: source, storingIn: &row, using: prepared), !hasRunOut, row[source] != nil else { return nil }
             return maximumDistance(in: row.values, vertexCount: listed.count)
         }
 

@@ -2,6 +2,55 @@ import Graphs
 import Testing
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+        private final class Ring: IncidenceGraph, EdgeListGraph, VertexListGraph {
+            let vertexCount = 5
+            let edgeCount = 5
+            var listings = 0
+            var edgeListings = 0
+            var opened: [Int] = []
+
+            func vertices() -> AnyIterator<Int> {
+                listings += 1
+                return AnyIterator((listings == 1 ? [0, 1, 2, 3, 4] : []).makeIterator())
+            }
+            func edges() -> AnyIterator<Int> {
+                edgeListings += 1
+                return AnyIterator((edgeListings == 1 ? [0, 1, 2, 3, 4] : []).makeIterator())
+            }
+            func source(of edge: Int) -> Int? { edge }
+            func destination(of edge: Int) -> Int? { (edge + 1) % vertexCount }
+            func outDegree(of vertex: Int) -> Int { 1 }
+            func outgoingEdges(of vertex: Int) -> [Int] {
+                let repeated = opened.contains(vertex)
+                opened.append(vertex)
+                return repeated ? [] : [vertex]
+            }
+        }
+
+        @Test func distanceMeasuresReuseTheListingWithSignedStrategies() {
+            func check(_ strategy: some ShortestDistancesAlgorithm<Ring, Int>) {
+                let single = Ring()
+                #expect(single.eccentricity(of: 0, using: strategy) == .finite(4))
+                let all = Ring()
+                let result = all.eccentricities(using: strategy)
+                #expect(result.values.count == 5 && result.radius == .finite(4) && result.diameter == .finite(4))
+                let graph = Ring()
+                let scores = graph.centrality(using: .closeness(using: strategy))
+                #expect(scores.values.count == 5 && scores.values.values.allSatisfy { $0 == 0.4 })
+                for input in [single, all, graph] {
+                    #expect(input.listings == 1)
+                    #expect(input.edgeListings == 1 || input.opened == [0, 1, 2, 3, 4])
+                }
+            }
+
+            var examined = 0
+            check(SPFAShortestPath<Ring, Int>(weight: .uniform(1)).observing(.edgeExamined) { _ in examined += 1 })
+            #expect(examined == 55)
+            check(BellmanFordShortestPath<Ring, Int>(weight: .uniform(1)).distancesOnly())
+        }
+    #endif
+
     @Test func eccentricitiesListFilteredVerticesOnce() {
         let count = 100
         var checks = 0

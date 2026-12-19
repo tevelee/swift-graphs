@@ -11,6 +11,16 @@ extension ObservedAlgorithm: RowListingStrategy where Base: RowListingStrategy {
     }
 }
 
+// Open the strategy without requiring constrained existential casts.
+// Keep the listing lazy for strategies that stream one source at a time.
+func rowListingBinding<Strategy, Vertex>(for strategy: Strategy, of _: Vertex.Type) -> (([Vertex]) -> Strategy)? {
+    func prepare<S: RowListingStrategy>(_ value: S) -> (([Vertex]) -> Strategy)? {
+        value.sharingListing as? ([Vertex]) -> Strategy
+    }
+    guard let shared = strategy as? any RowListingStrategy else { return nil }
+    return prepare(shared)
+}
+
 @usableFromInline
 struct RowSources<G: VertexListGraph, Strategy, Row>: Sequence {
     let graph: G
@@ -37,11 +47,7 @@ struct RowSources<G: VertexListGraph, Strategy, Row>: Sequence {
         mutating func next() -> Row? {
             guard !cancellation.hasRunOut else { return nil }
             if sources == nil && listing == nil {
-                // Open the strategy without requiring constrained existential casts.
-                func prepare<S: RowListingStrategy>(_ value: S) -> (([Vertex]) -> Strategy)? {
-                    value.sharingListing as? ([Vertex]) -> Strategy
-                }
-                if let shared = strategy as? any RowListingStrategy, let bind = prepare(shared) {
+                if let bind = rowListingBinding(for: strategy, of: Vertex.self) {
                     let vertices = cancellation.collected(rows.graph.vertices())
                     strategy = bind(vertices)
                     listing = vertices.makeIterator()
