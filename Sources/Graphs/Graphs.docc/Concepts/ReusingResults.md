@@ -165,6 +165,24 @@ let connection = trips["Center"]["Airport"]
 
 Omit the inner cache if destinations rarely repeat. If you only need distances, return `.settledPaths()` from the closure and read `trips[origin][destination]` as a distance. If you need every pair, consider `shortestPathsForAllPairs(using:)`. For many different pairs on a stable road network, compare the cost of preprocessing a contraction hierarchy with retaining per-origin searches.
 
+## Find a stop on the way
+
+The closest charger to Home is at Cafe, two minutes away. Stopping there
+adds eight minutes to the trip to Office. Park is six minutes from Home
+but adds just one minute to the commute.
+
+Keep one search from Home and another from Office on the reversed graph.
+For each charger, add the two travel times and subtract the direct trip
+time. Skip a charger if either leg is missing. In this example you can
+reach Depot from Home, but there is no route from Depot to Office.
+
+Run `swift run RouteQueries` with Pathfinding enabled to compare the
+detours. The same example uses a reverse multi-source search to find the
+nearest charger for each driver and separate searches to choose a meeting
+point that minimizes the longest trip.
+
+@Snippet(path: "Graphs/Snippets/RouteQueries")
+
 ## Reuse a structural result
 
 A saved topological order can drive both a schedule and a critical path. For a fixed dependency graph, try several duration maps without sorting again. Recompute the order if the dependencies change.
@@ -214,6 +232,12 @@ cache has its own vertex limit. The outer view can retry a retained row even
 after a different query evicts the vertex from the inner cache. Invalidate
 both views when the underlying graph changes.
 
+For a memoized induced subgraph, listing edges and traversing a vertex
+share each retained outgoing row.
+Reading the first edge can leave a partially read row in the cache.
+A later lookup or traversal can continue from that input. Sorting outgoing
+edges changes traversal order while the listing keeps the selection order.
+
 ### What survives a timetable change?
 
 If a train takes longer but still runs, an arrival index can still describe the
@@ -242,13 +266,3 @@ search can immediately read the old fare.
 - ``BoundPaths``
 - ``MemoizedGraph``
 - ``MemoizedPropertyMap``
-
-## Find a stop on the way
-
-The closest charger adds eight minutes to a commute. A more distant charger adds only one.
-Search from home and backwards from the office, then add the two travel times for
-each candidate and subtract the direct travel time. Exclude stops missing either leg.
-The same example uses a cost limit and a lazy filter to find two nearby chargers, then
-combines one distance map per traveler to minimize the longest trip to a meeting.
-
-@Snippet(path: "Graphs/Snippets/RouteQueries")

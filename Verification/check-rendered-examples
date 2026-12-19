@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check self-contained Swift examples after DocC applies snippet visibility directives."""
+"""Check rendered article sections and standalone Swift examples."""
 
 import json
 import re
@@ -7,6 +7,35 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+
+def check_sections(archive):
+    # DocC can drop content after See Also without emitting a warning.
+    # Check the article body before relying on its rendered code listings.
+    pages = archive / "data/documentation/graphs"
+    missing = []
+    checked = 0
+    for article in sorted(Path("Sources/Graphs/Graphs.docc").rglob("*.md")):
+        source = article.read_text()
+        if source.startswith("# ``"):  # Symbol documentation has a different URL.
+            continue
+        page = json.loads((pages / f"{article.stem.lower()}.json").read_text())
+        headings = {
+            item["text"].replace("’", "'")
+            for section in page.get("primaryContentSections", [])
+            for item in section.get("content", [])
+            if item["type"] == "heading" and item["level"] == 2
+        }
+        prose = re.sub(r"^```.*?^```", "", source, flags=re.MULTILINE | re.DOTALL)
+        for title in re.findall(r"^## (.+)$", prose, re.MULTILINE):
+            if title in ("Topics", "See Also"):
+                continue
+            checked += 1
+            if title not in headings:
+                missing.append(f"{article}: missing rendered section '{title}'")
+    if missing:
+        sys.exit("\n".join(missing))
+    print(f"Checked {checked} article sections")
 
 
 def docc_listings(archive):
@@ -55,6 +84,7 @@ def check(examples, modules):
 
 
 archive, modules = map(Path, sys.argv[1:])
+check_sections(archive)
 docs_ok = check(docc_listings(archive), modules)
 readme_ok = check(readme_listings(), modules)
 if not (docs_ok and readme_ok):
