@@ -174,6 +174,10 @@ both routes. The forest query returns `nil` in this case. Use
   descriptors, orders siblings by the base vertex list and reads no adjacency
   rows to find routes. Query `distance(to:)` on the saved result for route cost.
 
+Both operations require the graph to list each vertex with a finite saved
+distance exactly once. If a reachable leaf is missing or a vertex appears
+twice among the reachable vertices, both operations return `nil`.
+
 The direct index uses the final predecessor for each vertex. A tentative route
 to C costing 9 can be superseded by one costing 5. Collecting every successful
 relaxation would keep both incoming edges. If the search was interrupted,
