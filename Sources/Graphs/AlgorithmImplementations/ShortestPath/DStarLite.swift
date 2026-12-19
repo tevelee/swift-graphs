@@ -95,7 +95,9 @@
         private var precision = ReverseSumPrecision()
         private let checksPrecision: Bool
         private var needsForwardSearch = false
-        private var forwardResult: (path: Path<Vertex, Edge>, cost: W.Distance)?
+        private typealias ForwardRoute = (path: Path<Vertex, Edge>, cost: W.Distance)
+        // A completed search can have no route. Cancellation leaves no entry.
+        private var forwardResult: (source: Vertex, route: ForwardRoute?)?
         private struct Key: Comparable {
             let estimate: Cost<W.Distance>
             let rank: Rank
@@ -167,7 +169,7 @@
         /// Repairs affected costs and follows the best successor at each step.
         public func path() -> Path<Vertex, Edge>? {
             guard distance() != nil else { return nil }
-            if needsForwardSearch { return forwardResult?.path }
+            if needsForwardSearch { return forwardResult?.route?.path }
             guard let hops = distances[start]?.hops else { return nil }
             var vertices = [start]
             var edges: [Edge] = []
@@ -185,9 +187,9 @@
 
         // Floating-point addition can round differently when edges are summed from
         // the goal. Accumulate in travel order, including for overridden costs.
-        private func forwardRoute<Input: IncidenceGraph<Vertex, Edge>>(in rows: Input) -> (path: Path<Vertex, Edge>, cost: W.Distance)? {
+        private func forwardRoute<Input: IncidenceGraph<Vertex, Edge>>(in rows: Input) -> ForwardRoute? {
             guard !cancellation.hasRunOut else { return nil }
-            if changed.isEmpty, let cached = forwardResult, cached.path.source == start { return cached }
+            if changed.isEmpty, let cached = forwardResult, cached.source == start { return cached.route }
             forwardResult = nil
             changed.removeAll()
             let open = rows.filterEdges { [overrides] in overrides[$0] != .infinite }
@@ -199,11 +201,13 @@
                 observation?.receive(.vertexExamined(visit.currentVertex))
                 if visit.currentVertex == goal {
                     guard !cancellation.hasRunOut, let path = visit.shortestPath(to: goal, in: open) else { return nil }
-                    forwardResult = (path, visit.currentDistance())
-                    break
+                    let route = (path, visit.currentDistance())
+                    forwardResult = (start, route)
+                    return route
                 }
             }
-            return forwardResult
+            if !cancellation.hasRunOut { forwardResult = (start, nil) }
+            return nil
         }
 
         private func key(_ vertex: Vertex, offer: Rank?) -> Key? {
