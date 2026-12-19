@@ -336,3 +336,38 @@ extension FilteredInputTests {
         #expect(checked == [vertices[2], vertices[1], vertices[1], vertices[3]])
     }
 }
+
+extension FilteredInputTests {
+    @Test(arguments: [false, true])
+    func nestedLookupSharesEndpointProgressWithTheInnerCache(reverse: Bool) {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let filtered = input.filterEdges { edge in
+            checked.append(edge)
+            return true
+        }
+        let inner = filtered.memoized(capacity: 2)
+        #expect(inner.outgoingEdges(of: 0) == [0, 1, 3])
+        checked.removeAll()
+        let match = reverse ? inner.reversed().memoized().edge(from: 1, to: 0) : inner.memoized().edge(from: 0, to: 1)
+        #expect(match == 0)
+        #expect(checked == [0])
+        #expect(inner.edge(from: 0, to: 0) == 3)
+        #expect(checked == [0, 1, 3])
+        #expect(input.reads == 1)
+    }
+
+    @Test(arguments: [false, true])
+    func retainedLookupCannotEvictANewerRow(invalidate: Bool) {
+        let input = SinglePass()
+        let inner = input.filtered().memoized(capacity: 1)
+        #expect(inner.outgoingEdges(of: 0) == [0, 1, 3])
+        let outer = inner.memoized()
+        #expect(outer.edge(from: 0, to: 1) == 0)
+        if invalidate { inner.invalidate() }
+        #expect(inner.outgoingEdges(of: 1) == [2])
+        #expect(outer.edge(from: 0, to: 0) == 3)
+        #expect(inner.outgoingEdges(of: 1) == [2])
+        #expect(input.reads == 2)
+    }
+}
