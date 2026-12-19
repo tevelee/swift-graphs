@@ -46,6 +46,77 @@ struct OrderedGraphTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+        private final class Input: IncidenceGraph, VertexListGraph {
+            let links = [(0, 1), (0, 1), (1, 2)]
+            let vertexCount = 4
+            var listings = 0
+            var opened: [Int] = []
+            var singlePassListing = false
+            var lost: Set<Int> = [0, 1, 2]
+
+            func vertices() -> [Int] {
+                listings += 1
+                return singlePassListing && listings > 1 ? [] : [2, 0, 3, 1]
+            }
+
+            func outgoingEdges(of vertex: Int) -> [Int] {
+                let repeated = opened.contains(vertex)
+                opened.append(vertex)
+                return links.indices.filter { links[$0].0 == vertex && !(repeated && lost.contains($0)) }
+            }
+
+            func outDegree(of vertex: Int) -> Int { links.filter { $0.0 == vertex }.count }
+            func source(of edge: Int) -> Int? { links[edge].0 }
+            func destination(of edge: Int) -> Int? { links[edge].1 }
+        }
+
+        @Test(arguments: [[0, 1, 2], [1]])
+        func validationRejectsLostIncidences(lost: [Int]) {
+            func input() -> Input {
+                let graph = Input()
+                graph.lost = Set(lost)
+                return graph
+            }
+            #expect(input().acyclicView() == nil)
+            #expect(input().acyclicView(using: .kahn().prioritizing(by: <)) == nil)
+            #expect(input().acyclicView(using: .dfs()) == nil)
+            var seen: [Int] = []
+            #expect(input().acyclicView(using: .dfs().observing(.edgeExamined) { seen.append($0) }) == nil)
+            #expect(seen.sorted() == [0, 1, 2])
+        }
+
+        @Test func aSnapshotKeepsSinglePassDependenciesForValidationAndQueries() throws {
+            let graph = Input()
+            graph.singlePassListing = true
+            let dag = try #require(graph.snapshot().acyclicView())
+            #expect(Array(dag.vertices()) == [2, 0, 3, 1])
+            #expect(Array(dag.outgoingEdges(of: 0)) == [0, 1])
+            #expect(dag.pathCounts(from: 0) == [0: 1, 1: 2, 2: 2, 3: 0])
+            #expect(dag.shortestDistances(from: 0, using: .dag(weight: .uniform(1))) == [0: 0, 1: 1, 2: 2])
+            #expect(graph.listings == 1)
+            #expect(graph.opened == [2, 0, 3, 1])
+        }
+
+        private struct SavedOrder<G: IncidenceGraph>: TopologicalSortAlgorithm where G.VertexDescriptor == Int {
+            typealias Graph = G
+            typealias Event = Never
+            let result: TopologicalSortResult<Int>
+
+            func topologicalSort(in graph: G, observation: AlgorithmObservation<Never>?) -> TopologicalSortResult<Int> {
+                result
+            }
+        }
+
+        @Test func standaloneOrderCanVerifyAnotherGraphWithFewerEdges() throws {
+            let graph = Input()
+            graph.lost = []
+            let result = graph.topologicalSort(using: .kahn())
+            let other = WeightedGraph<Int, Int>(vertices: [0, 1, 2, 3]) { (0, 2, 1) }
+            try result.verify(in: other)
+            let order = SavedOrder<WeightedGraph<Int, Int>>(result: result)
+            #expect(other.acyclicView(using: order)?.topologicalOrder == result.sortedVertices)
+        }
+
         @Test func diagnosesCyclesAndRetainsIsolates() throws {
             let empty = WeightedGraph<Int, Int>()
             #expect(empty.acyclicView()?.topologicalOrder.isEmpty == true)

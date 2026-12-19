@@ -121,6 +121,7 @@
             var active: [Dependencies] = []
             var finished: [Dependencies] = []
             var cycle: [Vertex] = []
+            var scanned = 0
             guard !cancellation.hasRunOut else { return TopologicalSortResult(sortedVertices: []) }
             let roots = graph.vertices()
             let count = roots.underestimatedCount
@@ -138,7 +139,10 @@
                             cycle = path[start...].map(\.vertex)
                         },
                         onCrossEdge: { time in active[active.count - 1].crossTargets.append(Int(time)) },
-                        until: { _ in cancellation.hasRunOut },
+                        until: { _ in
+                            scanned += 1
+                            return cancellation.hasRunOut
+                        },
                         allowing: { _, _, _ in true }
                     )
                 {
@@ -159,6 +163,7 @@
                 return result
             }
 
+            result.scannedIncidences = scanned
             result.generationPlan = generationPlan(for: vertices, finished: finished, forest: forest, cancellation: cancellation)
             return result
         }

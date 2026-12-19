@@ -38,20 +38,23 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         try verifyCycle(vertices, ignoringDirection: true)
     }
 
-    func respectsTopologicalOrder(_ order: [VertexDescriptor]) -> Bool {
+    func respectsTopologicalOrder(_ order: [VertexDescriptor], expectedIncidences: Int? = nil) -> Bool {
         guard !hasRunOut else { return false }
         var rank = [VertexDescriptor: Int](minimumCapacity: order.count)
         for (index, vertex) in order.enumerated() {
             guard !hasRunOut, rank.updateValue(index, forKey: vertex) == nil else { return false }
         }
         var listed = 0
+        var scanned = 0
         for vertex in vertices() {
             guard !hasRunOut, let start = rank[vertex] else { return false }
             listed += 1
             for edge in outgoingEdges(of: vertex) {
                 guard !hasRunOut, let next = destination(of: edge), let end = rank[next], start < end else { return false }
+                scanned += 1
             }
         }
+        if let expectedIncidences, scanned != expectedIncidences { return false }
         return !hasRunOut && listed == order.count
     }
 

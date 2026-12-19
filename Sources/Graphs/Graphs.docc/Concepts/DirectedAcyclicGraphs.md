@@ -49,6 +49,13 @@ takes O(V + E) time and O(V) auxiliary storage in addition to the sort.
 The view keeps the graph and the order, preserving descriptors, vertex
 enumeration and edge payloads.
 
+Sorting, validation and later queries each read the graph. If a provider
+can enumerate its vertices or outgoing edges only once, capture a directed
+snapshot first. With hashable vertex and edge descriptors, use
+`graph.snapshot().acyclicView()`. The snapshot keeps parallel edges and
+isolated vertices. Read edge payloads from the original graph using the
+retained descriptors.
+
 ## Navigate a tree from its root
 
 Every ``RootedTree`` is a ``DirectedAcyclicGraph``. Follow `children(of:)` from the

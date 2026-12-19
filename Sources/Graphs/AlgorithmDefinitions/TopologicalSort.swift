@@ -73,6 +73,10 @@ public struct TopologicalSortResult<Vertex: Hashable> {
     }
     @usableFromInline var generationPlan: GenerationPlan?
 
+    // A view validates the same graph immediately after sorting. A standalone
+    // order can also be verified on a different graph with fewer edges.
+    @usableFromInline var scannedIncidences: Int?
+
     /// Whether the graph contains a cycle (making topological sort impossible).
     public let hasCycle: Bool
 
