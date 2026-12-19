@@ -22,6 +22,7 @@
 
     /// A label-setting search in lexicographic order. Each vertex may have exponentially
     /// many nondominated labels. Equal vectors share a single label even on zero-cost cycles.
+    /// Each iterator retains single-pass outgoing edges for later labels at the same vertex.
     /// Observers receive the vertex of each accepted label. A sum that overflows is skipped.
     public struct MultiObjectiveDijkstra<G: IncidenceGraph, W: NonnegativeWeight>: ParetoRouteAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
@@ -67,7 +68,8 @@
     }
 
     /// Label-setting multi-objective Dijkstra with custom dominance and a total
-    /// order compatible with it. Observers see each accepted vertex.
+    /// order compatible with it. Observers see each accepted vertex. Each iterator
+    /// retains single-pass outgoing edges and extends each accepted label separately.
     public struct TypedMultiObjectiveDijkstra<G: IncidenceGraph, C: Comparable>: ParetoRouteAlgorithm where G.VertexDescriptor: Hashable {
         public typealias Graph = G
         public typealias Costs = C
@@ -96,6 +98,7 @@
         ) -> AlgorithmResults<ParetoRoute<G.VertexDescriptor, G.EdgeDescriptor, Output>, Event> {
             AlgorithmResults { observation in
                 let cancellation = GraphCancellation(G.self)
+                let rows = SearchRows<G>.needsReplay ? SearchRows<G>([]) : nil
                 var queue = HeapFrontier<Label, C>()
                 var accepted: [G.VertexDescriptor: [C]] = [:]
                 var history: [Label] = []
@@ -116,13 +119,20 @@
                         }
                         let parent = history.count
                         history.append(label)
-                        for edge in graph.outgoingEdges(of: vertex) {
-                            guard !cancellation.hasRunOut else { return nil }
-                            guard let next = graph.destination(of: edge) else { continue }
-                            guard !cancellation.hasRunOut else { return nil }
-                            guard let costs = extending(vector, edge) else { continue }
-                            guard !cancellation.hasRunOut else { return nil }
-                            queue.insert(Label(vertex: next, arrival: (parent, edge)), at: costs)
+                        func expand(_ edges: some Sequence<G.EdgeDescriptor>) {
+                            for edge in edges {
+                                guard !cancellation.hasRunOut else { return }
+                                guard let next = graph.destination(of: edge) else { continue }
+                                guard !cancellation.hasRunOut else { return }
+                                guard let costs = extending(vector, edge) else { continue }
+                                guard !cancellation.hasRunOut else { return }
+                                queue.insert(Label(vertex: next, arrival: (parent, edge)), at: costs)
+                            }
+                        }
+                        if let rows {
+                            expand(rows.edges(of: vertex, in: graph, cancellation: cancellation))
+                        } else {
+                            expand(graph.outgoingEdges(of: vertex))
                         }
                     }
                     return nil
