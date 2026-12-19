@@ -719,3 +719,22 @@ extension FilteredInputTests {
         #expect(input.reads == 2)
     }
 }
+
+extension FilteredInputTests {
+    @MainActor
+    @Test func aCancellableSymmetryCheckLeavesOrdinaryFilterCopiesUsable() async throws {
+        let input = SinglePass()
+        let filtered = input.undirected().filterEdges { _ in true }
+        let copy = filtered
+        try filtered.withTaskCancellation { graph in
+            #expect(graph.filterEdges { _ in true }.exposesBothIncidences)
+        }
+        #expect(input.reads == 4)
+        await Task { @MainActor in
+            withUnsafeCurrentTask { $0?.cancel() }
+            #expect(copy.outgoingEdges(of: 0).map(index) == [0, 2, 6, 5, 7])
+            #expect(copy.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        }.value
+        #expect(input.reads == 4)
+    }
+}

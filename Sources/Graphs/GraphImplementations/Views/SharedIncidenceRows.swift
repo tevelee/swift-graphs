@@ -18,16 +18,32 @@ extension BipartiteGraphView: ReversibleIncidenceRows where Base: ReversibleInci
 // UndirectedGraphView reads the same underlying rows in both directions.
 // Capture once, then orient each descriptor only when its iterator asks for it.
 // An arbitrary UndirectedIncidenceGraph need not share this order or storage.
+@usableFromInline
 struct SharedIncidenceRows<Vertex, Edge> {
+    @usableFromInline typealias Read = (Vertex, GraphCancellation) -> LazyMapSequence<[Edge], Edge>
     var opposite: ((Edge) -> Edge)?
-    let outgoing: (Vertex) -> LazyMapSequence<[Edge], Edge>
-    let incoming: (Vertex) -> LazyMapSequence<[Edge], Edge>
+    @usableFromInline let outgoing: Read
+    @usableFromInline let incoming: Read
+
+    // A copy may replay a row under a different cancellation policy. Cache
+    // completed values only, and check the caller before opening the source.
+    static func memoizing(_ read: @escaping (Vertex, GraphCancellation) -> [Edge]) -> Read where Vertex: Hashable {
+        var saved: [Vertex: [Edge]] = [:]
+        return { vertex, cancellation in
+            guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
+            if let hit = saved[vertex] { return hit.lazy.map(unchangedIncidence) }
+            let values = read(vertex, cancellation)
+            guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
+            saved[vertex] = values
+            return values.lazy.map(unchangedIncidence)
+        }
+    }
 }
 
 protocol PairedIncidenceSource: BidirectionalGraph, UndirectedIncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: OrientedIncidence {
     /// Capture just one vertex. Each view projects its own direction on demand.
     func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor>
-    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
+    func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
 }
 
 extension PairedIncidenceSource {
@@ -47,16 +63,12 @@ extension UndirectedGraphView: PairedIncidenceSource where VertexDescriptor: Has
         reversibleReader(at: vertex)
     }
 
-    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+    func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
         let opposite: (EdgeDescriptor) -> EdgeDescriptor = { .init(base: $0.base, flipped: !$0.flipped) }
-        // A cancellation wrapper may sit outside this view. Carry its opt-in
-        // down to the producer so a cancelled capture never populates the cache.
-        let row = cancellation.enabled ? CancellableGraphView(base: self).memoized().outgoingEdges : memoized().outgoingEdges
-        return .init(
-            opposite: opposite,
-            outgoing: { row($0).lazy.map(unchangedIncidence) },
-            incoming: { row($0).lazy.map(opposite) }
-        )
+        let row = SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>.memoizing { vertex, cancellation in
+            cancellation.collected(outgoingEdges(of: vertex))
+        }
+        return .init(opposite: opposite, outgoing: row, incoming: { row($0, $1).map(opposite) })
     }
 }
 
@@ -66,8 +78,8 @@ extension ReversedGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
         return { incoming, cancellation in read(!incoming, cancellation) }
     }
 
-    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        let rows = base.sharedRows(cancellation: cancellation)
+    func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        let rows = base.sharedRows()
         return .init(opposite: rows.opposite, outgoing: rows.incoming, incoming: rows.outgoing)
     }
 }
@@ -82,8 +94,8 @@ extension ForwardingIncidenceRows {
         base.reader(at: vertex)
     }
 
-    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        base.sharedRows(cancellation: cancellation)
+    func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        base.sharedRows()
     }
 }
 
@@ -99,13 +111,13 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
         return { incoming, cancellation in read(vertex, incoming, cancellation) }
     }
 
-    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        let rows = cache.projectsRows ? nil : base.sharedRows(cancellation: cancellation)
+    func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        let rows = cache.projectsRows ? nil : base.sharedRows()
         let read = capture(only: nil, source: rows)
         return .init(
             opposite: rows?.opposite,
-            outgoing: { read($0, false, cancellation).lazy.map(unchangedIncidence) },
-            incoming: { read($0, true, cancellation).lazy.map(unchangedIncidence) }
+            outgoing: { read($0, false, $1).lazy.map(unchangedIncidence) },
+            incoming: { read($0, true, $1).lazy.map(unchangedIncidence) }
         )
     }
 
@@ -156,7 +168,7 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
                 if let opposite = rows.opposite, let other = retained(vertex, incoming: !isIncoming) {
                     values = other.map(opposite)
                 } else {
-                    values = Array(isIncoming ? rows.incoming(vertex) : rows.outgoing(vertex))
+                    values = Array(isIncoming ? rows.incoming(vertex, cancellation) : rows.outgoing(vertex, cancellation))
                 }
             } else {
                 let reader = projectionForSnapshot(vertex)

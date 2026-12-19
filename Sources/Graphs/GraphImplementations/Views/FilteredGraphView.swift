@@ -7,7 +7,7 @@ final class FilteredGraphInputs<Vertex, Edge> {
     @usableFromInline var vertices: [Vertex]?
     var edges: [Edge]?
     @usableFromInline var row: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
-    @usableFromInline var incoming: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
+    @usableFromInline var paired: SharedIncidenceRows<Vertex, Edge>?
     @usableFromInline var prefix: ((Vertex, Bool) -> (Int) -> Edge?)?
     @usableFromInline init() {}
 }
@@ -285,7 +285,10 @@ extension FilteredGraphView: IncidenceGraph {
                 if edges.includesSource && !cancellation.hasRunOut {
                     if let prefix = edges.inputs?.prefix {
                         self.prefix = prefix(edges.vertex, edges.incoming)
-                    } else if let row = edges.incoming ? edges.inputs?.incoming : edges.inputs?.row {
+                    } else if let rows = edges.inputs?.paired {
+                        let row = edges.incoming ? rows.incoming : rows.outgoing
+                        retained = row(edges.vertex, cancellation).makeIterator()
+                    } else if !edges.incoming, let row = edges.inputs?.row {
                         retained = row(edges.vertex).makeIterator()
                     } else {
                         baseIterator = edges.base.outgoingEdges(of: edges.vertex).makeIterator()
@@ -396,16 +399,15 @@ private protocol IndexedOppositeIncidences: UndirectedIncidenceGraph {
 
 extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedIncidenceGraph, VertexDescriptor: Hashable {
     fileprivate func retainRows() {
-        guard inputs?.row == nil, inputs?.prefix == nil else { return }
+        guard inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil else { return }
         func capture<G: PairedIncidenceSource>(_ graph: G) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>? {
-            graph.sharedRows(cancellation: GraphCancellation(Base.self)) as? SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
+            graph.sharedRows() as? SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
         }
         if let shared = base as? any PairedIncidenceSource, let rows = capture(shared) {
             if let opposite = rows.opposite, base is any PairedEdgeList, !(Base.OutgoingEdges.self is any Collection.Type) {
                 retainPrefixes(opposite: opposite)
             } else {
-                inputs?.row = rows.outgoing
-                inputs?.incoming = rows.incoming
+                inputs?.paired = rows
             }
         } else if !(Base.OutgoingEdges.self is any Collection.Type) {
             let graph = base.memoized()
@@ -680,38 +682,35 @@ extension FilteredGraphView {
 }
 
 extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSource {
-    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        if inputs?.row == nil, inputs?.prefix == nil {
-            let rows = base.sharedRows(cancellation: cancellation)
-            inputs?.row = rows.outgoing
-            inputs?.incoming = rows.incoming
+    func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        if inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil {
+            inputs?.paired = base.sharedRows()
         }
         // An inner filter can split a pair. Evaluate it separately in each direction.
-        let graph = memoized()
+        typealias Rows = SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
         return .init(
-            outgoing: { graph.outgoingEdges(of: $0).lazy.map(unchangedIncidence) },
-            incoming: { graph.incomingEdges(of: $0).lazy.map(unchangedIncidence) }
+            outgoing: Rows.memoizing { vertex, cancellation in reader(at: vertex)(false, cancellation) },
+            incoming: Rows.memoizing { vertex, cancellation in reader(at: vertex)(true, cancellation) }
         )
     }
 
     func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
         var view = self
-        var read: IncidenceReader<EdgeDescriptor>?
-        if inputs?.row == nil, inputs?.prefix == nil {
+        if inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil {
             // Keep the prefix local to this cache entry. Neither cancelling a
             // predicate nor hiding a vertex should force the rest of the row.
             view.inputs = Inputs()
             if Base.self is any ReversibleIncidenceRows.Type {
                 view.retainPrefixes { $0.opposite }
             } else {
-                read = base.reader(at: vertex)
+                let read = base.reader(at: vertex)
+                view.inputs?.paired = .init(
+                    outgoing: { _, policy in read(false, policy).lazy.map(unchangedIncidence) },
+                    incoming: { _, policy in read(true, policy).lazy.map(unchangedIncidence) }
+                )
             }
         }
         return { incoming, cancellation in
-            if let read {
-                view.inputs?.row = { _ in read(false, cancellation).lazy.map(unchangedIncidence) }
-                view.inputs?.incoming = { _ in read(true, cancellation).lazy.map(unchangedIncidence) }
-            }
             // The caller can opt in outside the filter. Its iterator may reject
             // many incidences before producing even one element for the caller.
             if cancellation.enabled && !view.cancellation.enabled {

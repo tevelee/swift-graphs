@@ -278,7 +278,7 @@ extension InducedSubgraph: PairedIncidenceSource where Base: PairedIncidenceSour
         view.reader(at: vertex)
     }
 
-    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        view.sharedRows(cancellation: cancellation)
+    func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        view.sharedRows()
     }
 }

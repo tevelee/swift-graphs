@@ -77,22 +77,14 @@ extension OrderedIncidences: BipartiteGraph where Base: BipartiteGraph {
 }
 
 extension OrderedIncidences: PairedIncidenceSource where Base: PairedIncidenceSource {
-    func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        let rows = base.sharedRows(cancellation: cancellation)
+    func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
+        let rows = base.sharedRows()
         // Sorting changes only the outgoing order. Never derive the incoming
         // row from that permutation, or save an interrupted sort.
-        var sorted: [VertexDescriptor: [EdgeDescriptor]] = [:]
-        func row(_ vertex: VertexDescriptor) -> [EdgeDescriptor] {
-            if let hit = sorted[vertex] { return hit }
-            let values = try? rows.outgoing(vertex).sorted {
-                if cancellation.hasRunOut { throw CancellationError() }
-                return precedes($0, $1)
-            }
-            guard let values, !cancellation.hasRunOut else { return [] }
-            sorted[vertex] = values
-            return values
+        let sorted = SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>.memoizing { vertex, cancellation in
+            cancellation.sorted(rows.outgoing(vertex, cancellation), by: precedes)
         }
-        return .init(outgoing: { row($0).lazy.map(unchangedIncidence) }, incoming: rows.incoming)
+        return .init(outgoing: sorted, incoming: rows.incoming)
     }
 
     func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
