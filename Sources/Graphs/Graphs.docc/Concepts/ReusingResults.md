@@ -186,6 +186,13 @@ Graph and property map caches evict the least recently used vertex or key at cap
 
 Copies of a memoized graph share storage. Memoized maps and settled searches also share state. Keep them in one execution context and keep the graph, costs and policies stable while querying them. A cache hit skips the underlying reader and its observers.
 
+When filtering or ordering a single-pass undirected row, the cache can keep
+the original incidences for both directions. If cancellation interrupts a
+predicate or comparison, the next query runs it again from the beginning.
+Only the input survives that interruption. It counts toward the same vertex
+limit as a completed row. After eviction or invalidation, the source must
+be able to provide the row again.
+
 ### What survives a timetable change?
 
 If a train takes longer but still runs, an arrival index can still describe the

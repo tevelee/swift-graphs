@@ -104,3 +104,53 @@ extension GraphCacheInvalidationTests {
         #expect(input.reads == [1, 1, 1, 1, 1])
     }
 }
+
+extension GraphCacheInvalidationTests {
+    @MainActor
+    @Test func aCancelledSourceCannotLeaveAnEmptyIteratorForTheNextFilter() async throws {
+        let input = Chain()
+        let cached = try input.withTaskCancellation { graph in
+            graph.undirected().filterEdges { _ in true }.memoized()
+        }
+        input.onRead = { withUnsafeCurrentTask { $0?.cancel() } }
+        await Task { @MainActor in
+            #expect(cached.outgoingEdges(of: 1).isEmpty)
+        }.value
+        #expect(input.reads == [1])
+        input.onRead = nil
+        #expect(cached.incomingEdges(of: 1).map(\.base) == [1, 0])
+        #expect(cached.outgoingEdges(of: 1).map(\.base) == [1, 0])
+        #expect(input.reads == [1, 1, 1])
+    }
+
+    enum Expiration: CaseIterable, Sendable {
+        case duringRead, invalidate, evict, disabled
+    }
+
+    @MainActor
+    @Test(arguments: Expiration.allCases)
+    func interruptedInputExpiresWithItsEntry(_ expiration: Expiration) async throws {
+        let input = Chain()
+        var interrupt: (() -> Void)?
+        let cached = try input.withTaskCancellation { graph in
+            graph.undirected().filterEdges { _ in
+                interrupt?()
+                return true
+            }.memoized(capacity: expiration == .disabled ? 0 : 1)
+        }
+        let copy = cached
+        interrupt = {
+            if expiration == .duringRead { copy.invalidate() }
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
+        await Task { @MainActor in
+            #expect(cached.incomingEdges(of: 1).isEmpty)
+        }.value
+        interrupt = nil
+        #expect(input.reads == [1])
+        if expiration == .invalidate { copy.invalidate() }
+        if expiration == .evict { #expect(copy.outDegree(of: 2) == 2) }
+        #expect(cached.outgoingEdges(of: 1).map(\.base) == [1, 0])
+        #expect(input.reads == (expiration == .evict ? [1, 2, 2, 1, 1] : [1, 1, 1]))
+    }
+}

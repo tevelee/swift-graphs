@@ -184,7 +184,11 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
             } else {
                 let reader = projectionForSnapshot(vertex)
                 values = reader(isIncoming, cancellation)
-                guard !cancellation.hasRunOut else { return [] }
+                guard !cancellation.hasRunOut else {
+                    pending[vertex] = reader
+                    cache.retainForRetry(reader, at: vertex, revision: revision)
+                    return []
+                }
                 if isIncoming { incoming[vertex] = values } else { outgoing[vertex] = values }
                 pending[vertex] = incoming[vertex] == nil || outgoing[vertex] == nil ? reader : nil
             }

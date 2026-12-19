@@ -828,3 +828,57 @@ extension FilteredInputTests {
         }.value
     }
 }
+
+extension FilteredInputTests {
+    @MainActor
+    @Test(arguments: [false, true], 1 ... 5)
+    func cancellingTheFirstMemoizedPredicateKeepsTheInputForRetry(incoming: Bool, stop: Int) async throws {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let cached = try input.undirected().withTaskCancellation { graph in
+            graph.filterEdges { edge in
+                checked.append(index(edge))
+                if checked.count == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                return edge.base != 1
+            }.memoized(capacity: 1)
+        }
+        let copy = cached
+        await Task { @MainActor in
+            let edges = incoming ? cached.incomingEdges(of: 0) : cached.outgoingEdges(of: 0)
+            #expect(edges.isEmpty)
+        }.value
+        let outgoing = [0, 2, 6, 5, 7]
+        let arriving = [1, 3, 7, 4, 6]
+        let prefix = Array((incoming ? arriving : outgoing).prefix(stop))
+        #expect(checked == prefix)
+        #expect(input.reads == (stop <= 3 ? 1 : 2))
+        #expect(copy.outgoingEdges(of: 0).map(index) == [0, 6, 5, 7])
+        #expect(copy.incomingEdges(of: 0).map(index) == [1, 7, 4, 6])
+        #expect(checked == prefix + outgoing + arriving)
+        #expect(input.reads == 2)
+    }
+
+    @MainActor
+    @Test func cancellingTheFirstMemoizedSortKeepsTheUnsortedInput() async {
+        let input = SinglePass()
+        var comparisons = 0
+        let cached = input.undirected().orderingOutgoingEdges { left, right in
+            comparisons += 1
+            if comparisons == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+            return index(left) > index(right)
+        }.memoized()
+        await Task { @MainActor in
+            let result: Void? = try? cached.withTaskCancellation { graph in
+                _ = graph.filterEdges { _ in true }.exposesBothIncidences
+            }
+            #expect(result == nil)
+        }.value
+        #expect(comparisons == 1)
+        #expect(input.reads == 2)
+        #expect(cached.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        #expect(comparisons == 1)
+        #expect(cached.outgoingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        #expect(comparisons > 1)
+        #expect(input.reads == 2)
+    }
+}
