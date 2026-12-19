@@ -82,6 +82,28 @@ struct SelectedRowReplayTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func pairedListingsKeepTheFirstOrientationInSelectionOrder(listFirst: Bool) {
+        var base = KeyedGraph<Int, Int, Int>(vertices: 0 ... 2, key: { $0 })
+        base.addEdge(from: 0, to: 1, value: 0)
+        base.addEdge(from: 0, to: 2, value: 1)
+        base.addEdge(from: 0, to: 1, value: 2)
+        let selection = base.undirected().induced(by: [0, 1, 2])
+        var comparisons = 0
+        let cached = selection.orderingOutgoingEdges {
+            comparisons += 1
+            return base[$0.base] > base[$1.base]
+        }.memoized()
+        if listFirst {
+            #expect(cached.edges().map { base[$0.base] } == [0, 1, 2])
+            #expect(comparisons == 0)
+        }
+        #expect(cached.outgoingEdges(of: 0).map { base[$0.base] } == [2, 1, 0])
+        #expect(cached.incomingEdges(of: 0).map { base[$0.base] } == [0, 1, 2])
+        #expect(Array(cached.edges()) == Array(selection.edges()))
+        #expect(cached.edgeCount == 3)
+    }
+
     @Test func aSeparateEdgeListKeepsItsOwnOrder() {
         let input = Input()
         let cached = input.memoized()
