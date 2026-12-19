@@ -45,6 +45,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline let readSelection: SelectionReader<Base>?
         @inlinable var keepsListing: Bool { readSelection != nil }
         @usableFromInline var pending: [Base.VertexDescriptor: IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>] = [:]
+        @usableFromInline var interrupted: [Base.VertexDescriptor: IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>] = [:]
         @usableFromInline let sharesRows = Base.self is any ReversibleIncidenceRows.Type
         @usableFromInline let lookup: MemoizedEdgeLookup?
         @usableFromInline var recency: BoundedCache<Base.VertexDescriptor, Void>?
@@ -109,6 +110,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
                 adjacent[expired] = nil
                 binary[expired] = nil
                 if capture != .none { pending[expired] = nil }
+                if !interrupted.isEmpty { interrupted[expired] = nil }
             }
         }
     }
@@ -155,6 +157,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         cache.adjacent.removeAll()
         cache.binary.removeAll()
         cache.pending.removeAll()
+        cache.interrupted.removeAll()
         cache.recency?.removeAll()
     }
 }
@@ -185,7 +188,10 @@ extension MemoizedGraph: IncidenceGraph {
     func loadOutgoingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
         let revision = cache.revision
         let reader = pendingProjection(at: vertex, incoming: false)
-        let edges = reader?(false, cache.cancellation) ?? cache.oppositeRow(cache.incoming[vertex]?.edges) ?? Array(base.outgoingEdges(of: vertex))
+        let edges =
+            reader?(false, cache.cancellation) ?? cache.oppositeRow(cache.incoming[vertex]?.edges)
+            ?? (cache.cancellation.enabled ? independentRow(at: vertex, incoming: false) : nil)
+            ?? Array(base.outgoingEdges(of: vertex))
         guard !cache.cancellation.hasRunOut else {
             cache.retainInput(reader, at: vertex, revision: revision)
             return []
@@ -228,7 +234,10 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
         }
         let revision = cache.revision
         let reader = pendingProjection(at: vertex, incoming: true)
-        let edges = reader?(true, cache.cancellation) ?? cache.oppositeRow(cache.outgoing[vertex]?.edges) ?? Array(base.incomingEdges(of: vertex))
+        let edges =
+            reader?(true, cache.cancellation) ?? cache.oppositeRow(cache.outgoing[vertex]?.edges)
+            ?? (cache.cancellation.enabled ? independentRow(at: vertex, incoming: true) : nil)
+            ?? Array(base.incomingEdges(of: vertex))
         guard !cache.cancellation.hasRunOut else {
             cache.retainInput(reader, at: vertex, revision: revision)
             return []

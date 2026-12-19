@@ -322,3 +322,32 @@ extension GraphCacheInvalidationTests {
         }
     }
 }
+
+extension GraphCacheInvalidationTests {
+    @MainActor
+    @Test(arguments: Expiration.allCases)
+    func interruptedIncomingCursorExpiresWithItsVertex(_ expiration: Expiration) async throws {
+        let input = Chain()
+        var interrupt: (() -> Void)?
+        let cached = try input.withTaskCancellation { graph in
+            graph.filterEdges { _ in
+                interrupt?()
+                return true
+            }.memoized(capacity: expiration == .disabled ? 0 : 1)
+        }
+        let copy = cached
+        interrupt = {
+            if expiration == .duringRead { copy.invalidate() }
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
+        await Task { @MainActor in
+            #expect(cached.incomingEdges(of: 1).isEmpty)
+        }.value
+        interrupt = nil
+        #expect(input.reads == [1])
+        if expiration == .invalidate { copy.invalidate() }
+        if expiration == .evict { #expect(copy.outDegree(of: 2) == 1) }
+        #expect(cached.incomingEdges(of: 1) == [0])
+        #expect(input.reads == (expiration == .evict ? [1, 2, 1] : [1, 1]))
+    }
+}
