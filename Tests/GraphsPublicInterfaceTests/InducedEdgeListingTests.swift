@@ -71,6 +71,67 @@ struct InducedEdgeListingTests {
         }
     }
 
+    @Test(arguments: [0, 1, 4])
+    func aFilteredSelectionSurvivesRowEviction(capacity: Int) {
+        let input = Roads(255)
+        let selected = input.induced(by: [1, 0, 2]).memoized(capacity: capacity)
+        let view = selected.filterEdges { $0 < 6 }
+        #expect(view.exposesBothIncidences)
+        #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(view.edgeCount == 3)
+        #expect(Array(view.outgoingEdges(of: 1)) == [1, 3, 4, 5])
+        #expect(input.opened == [1, 0, 2])
+    }
+
+    @Test func sortingRowsPreservesTheSelectionListing() {
+        let input = Roads(255)
+        var comparisons = 0
+        let view = input.induced(by: [1, 0, 2]).orderingOutgoingEdges {
+            comparisons += 1
+            return $0 > $1
+        }.filterEdges { $0 < 6 }
+        #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(comparisons == 0)
+        #expect(Array(view.outgoingEdges(of: 1)) == [5, 4, 3, 1])
+        #expect(view.exposesBothIncidences)
+        #expect(view.edgeCount == 3)
+        #expect(input.opened == [1, 0, 2])
+    }
+
+    @Test func nestedViewsKeepRowsForANarrowerFilter() {
+        let input = Roads(127)
+        let view = input.induced(by: [1, 0, 2]).memoized().orderingOutgoingEdges(by: >).memoized(capacity: 1)
+            .filterVertices { $0 != 2 }
+        #expect(view.exposesBothIncidences)
+        #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(Array(view.outgoingEdges(of: 1)) == [5, 4, 3, 1])
+        let split = view.filterEdges { $0 != 3 }
+        #expect(!split.exposesBothIncidences)
+        #expect(Array(split.outgoingEdges(of: 1)) == [5, 4, 1])
+        #expect(split.edgeCount == 5)
+        #expect(input.opened == [1, 0])
+    }
+
+    @MainActor
+    @Test func anInterruptedSortKeepsTheOriginalListing() async throws {
+        let input = Roads(255)
+        var cancel = true
+        let view = try input.withTaskCancellation { graph in
+            graph.induced(by: [1, 0, 2]).orderingOutgoingEdges {
+                if cancel { withUnsafeCurrentTask { $0?.cancel() } }
+                return $0 > $1
+            }.filterEdges { $0 < 6 }
+        }
+        #expect(view.exposesBothIncidences)
+        await Task { @MainActor in
+            #expect(Array(view.outgoingEdges(of: 1)).isEmpty)
+        }.value
+        cancel = false
+        #expect(Array(view.outgoingEdges(of: 1)) == [5, 4, 3, 1])
+        #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(input.opened == [1, 0, 2])
+    }
+
     @Test func aVertexFilterKeepsKnownPairsLazy() {
         let input = Roads(255)
         let view = input.induced(by: [1, 0, 2]).filterVertices { $0 != 2 }

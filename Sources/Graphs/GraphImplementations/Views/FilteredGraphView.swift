@@ -15,6 +15,7 @@ final class FilteredGraphInputs<Vertex, Edge> {
     @usableFromInline var row: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
     @usableFromInline var paired: SharedIncidenceRows<Vertex, Edge>?
     @usableFromInline var prefix: ((Vertex, Bool, GraphCancellation) -> (Int) -> Edge?)?
+    var listing: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
     @usableFromInline init() {}
 }
 
@@ -408,6 +409,7 @@ extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedInc
         func capture<G: PairedIncidenceSource>(_ graph: G) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>? {
             graph.sharedRows() as? SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
         }
+        if usesSelectedRows && retainSelectedRows() { return }
         if let shared = base as? any PairedIncidenceSource, let rows = capture(shared) {
             if let opposite = rows.opposite, base is any PairedEdgeList, !(Base.OutgoingEdges.self is any Collection.Type) {
                 retainPrefixes(opposite: opposite)
@@ -498,9 +500,10 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
         }
         if let list = base as? any VertexListGraph, let vertices = vertices(list) {
             (self as? any IndexedOppositeIncidences)?.retainRows()
+            let view = inListingOrder
             for vertex in vertices {
                 guard !base.hasRunOut else { return false }
-                for edge in outgoingEdges(of: vertex) { visit(edge) }
+                for edge in view.outgoingEdges(of: vertex) { visit(edge) }
             }
             return true
         }

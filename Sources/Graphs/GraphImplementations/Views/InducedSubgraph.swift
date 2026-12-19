@@ -259,12 +259,6 @@ extension InducedSubgraph: UndirectedIncidenceGraph where Base: UndirectedIncide
     }
 }
 
-// These edge lists are derived from the very rows a filter checks for symmetry.
-// A paired edge list already supplies a representative and its exact opposite.
-extension FilteredGraphView where Base: UndirectedIncidenceGraph {
-    var usesSelectedRows: Bool { base is any InducedIncidences && !(base is any PairedEdgeList) }
-}
-
 extension InducedSubgraph: InducedIncidences where Base: UndirectedIncidenceGraph {
     fileprivate func edgeScan() -> InducedEdgeScan<EdgeDescriptor> {
         if base.prepareIncidencePairs() {
