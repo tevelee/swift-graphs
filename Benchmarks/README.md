@@ -242,7 +242,9 @@ SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark 
 
 Each factor has 64 outgoing edges at the center of a star. The tensor
 product emits 4,096 pairs. The strong product emits another 128 moves
-that change only one coordinate. Compare the two populated rows with
+that change only one coordinate. The streamed variants return single-pass
+iterators over the same stars. These exercise buffering and replay, while
+the array variants can revisit the original rows. Compare these with
 `Tensor/64-removed`, where none of the right edges has a destination.
 That scan can stop after one left move and a single pass over the right row.
 Each benchmark checks the sum of both destination coordinates.

@@ -253,10 +253,10 @@ struct StrongProductCursor<Left: Sequence, Right: Sequence, A: Hashable, B: Hash
         direction: ProductDirection,
         rightRow: (borrowing H, B) -> Right
     ) -> Pair<A, B>? {
-        // Each simultaneous move can go straight to the tensor cursor.
+        // A single-pass input already supplied the neighbors for every pair.
+        if phase == .replay { return cancellation.hasRunOut ? nil : neighbors.next() }
         if phase != .tensor {
             guard !cancellation.hasRunOut else { return nil }
-            if phase == .replay { return neighbors.next() }
             if phase == .left {
                 if let neighbor = direction.nextNeighbor(from: &left, in: leftGraph, cancellation: cancellation) {
                     if bufferNeighbors { neighbors.appendLeft(neighbor) }
@@ -271,7 +271,7 @@ struct StrongProductCursor<Left: Sequence, Right: Sequence, A: Hashable, B: Hash
                 phase = .right
             }
             if let neighbor = direction.nextNeighbor(from: &right, in: rightGraph, cancellation: cancellation) {
-                if bufferNeighbors && neighbors.first != nil { neighbors.right.append(neighbor) }
+                if bufferNeighbors && neighbors.current != nil { neighbors.right.append(neighbor) }
                 return Pair(vertex.first, neighbor)
             }
             guard !cancellation.hasRunOut else { return nil }
@@ -296,7 +296,7 @@ struct StrongProductCursor<Left: Sequence, Right: Sequence, A: Hashable, B: Hash
 /// first neighbor inline avoids allocating a buffer to answer a one-edge query.
 @usableFromInline
 struct ProductNeighbors<Left: Hashable, Right: Hashable> {
-    @usableFromInline var first: Left?
+    @usableFromInline var current: Left?
     @usableFromInline var left: [Left] = []
     @usableFromInline var right: [Right] = []
     @usableFromInline var leftIndex = 0
@@ -305,15 +305,16 @@ struct ProductNeighbors<Left: Hashable, Right: Hashable> {
     @inlinable init() {}
 
     @inlinable mutating func appendLeft(_ vertex: Left) {
-        if first == nil { first = vertex } else { left.append(vertex) }
+        if current == nil { current = vertex } else { left.append(vertex) }
     }
 
     @inlinable mutating func next() -> Pair<Left, Right>? {
-        guard let first, leftIndex <= left.count, rightIndex < right.count else { return nil }
-        let pair = Pair(leftIndex == 0 ? first : left[leftIndex - 1], right[rightIndex])
+        guard let current, rightIndex < right.count else { return nil }
+        let pair = Pair(current, right[rightIndex])
         rightIndex += 1
         if rightIndex == right.count {
             rightIndex = 0
+            self.current = leftIndex < left.count ? left[leftIndex] : nil
             leftIndex += 1
         }
         return pair

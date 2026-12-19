@@ -97,6 +97,22 @@ extension ProductOperationCountTests {
         #expect(left.incoming.consumedOnce && right.incoming.consumedOnce)
     }
 
+    @Test(arguments: [0, 1, 2, 7], [0, 1, 3, 8])
+    func strongProductAdvancesAfterEachCompleteRightRow(leftCount: Int, rightCount: Int) {
+        let x = Array(0 ..< leftCount)
+        let y = Array(0 ..< rightCount)
+        let left = SinglePass(x)
+        let right = SinglePass(y)
+        let product = left.strongProduct(with: right)
+        let singles = x.map { Pair($0, 0) } + y.map { Pair(0, $0) }
+        let simultaneous = x.flatMap { u in y.map { Pair(u, $0) } }
+        let origin = Pair(0, 0)
+        #expect(product.outgoingEdges(of: origin).map(\.destination) == singles + simultaneous)
+        #expect(product.incomingEdges(of: origin).map(\.source) == singles + simultaneous)
+        #expect(left.outgoing.consumedOnce && right.outgoing.consumedOnce)
+        #expect(left.incoming.consumedOnce && right.incoming.consumedOnce)
+    }
+
     @Test func strongProductRetainsEveryMoveFromSinglePassRows() {
         let left = SinglePass([1, 1, 0])
         let right = SinglePass([2, 3])
