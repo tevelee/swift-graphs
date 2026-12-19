@@ -155,6 +155,14 @@
     "tests": ["GraphsPublicInterfaceTests.MatchingVerificationTests/equalCoverProvesOptimalityAndExplainsShortage"]
   },
   {
+    "id": "reopen-tree-selection",
+    "family": "Tree properties",
+    "file": "AlgorithmDefinitions/GraphProperties/TreePropertyAlgorithm.swift",
+    "before": "self is any SelectedRowListing ? memoized() : nil",
+    "after": "self is any SelectedRowListing && !FAULT ? memoized() : nil",
+    "tests": ["GraphsPublicInterfaceTests.SinglePassTreeTests/inducedTreeSharesRowsWithTheEdgeCount(strategy:)"]
+  },
+  {
     "id": "interrupted-vertex",
     "family": "Graph views",
     "file": "GraphImplementations/Views/FilteredGraphView.swift",
