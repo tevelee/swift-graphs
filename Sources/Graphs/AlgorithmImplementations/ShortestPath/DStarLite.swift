@@ -73,6 +73,12 @@
             }
         }
 
+        // The best edge can change while the cost and hop count stay equal.
+        private struct Offer {
+            let rank: Rank
+            let successor: Edge?
+        }
+
         private var start: Vertex
         private let goal: Vertex
         private let graph: G
@@ -85,8 +91,7 @@
         private var overrides: [Edge: Cost<W.Distance>] = [:]
         private var changed: Set<Vertex> = []
         private var distances: [Vertex: Rank] = [:]
-        private var lookahead: [Vertex: Rank] = [:]
-        private var successor: [Vertex: Edge] = [:]
+        private var lookahead: [Vertex: Offer] = [:]
         private var precision = ReverseSumPrecision()
         private let checksPrecision: Bool
         private var needsForwardSearch = false
@@ -130,9 +135,7 @@
             guard heuristic != nil else { return }
             var pending = Set<Vertex>()
             while let entry = queue.pop() { pending.insert(entry.vertex) }
-            for v in pending {
-                if let priority = key(v) { queue.insert(v, at: priority) }
-            }
+            for v in pending { enqueueIfInconsistent(v, offer: lookahead[v]?.rank) }
         }
 
         /// Changes one directed edge, or blocks it with nil. Multiple edits are batched until the next query.
@@ -170,7 +173,8 @@
             var edges: [Edge] = []
             var vertex = start
             while vertex != goal {
-                guard edges.count < hops, !cancellation.hasRunOut, let edge = successor[vertex], let next = graph.destination(of: edge) else { return nil }
+                guard edges.count < hops, !cancellation.hasRunOut else { return nil }
+                guard let edge = lookahead[vertex]?.successor, let next = graph.destination(of: edge) else { return nil }
                 edges.append(edge)
                 vertices.append(next)
                 vertex = next
@@ -202,15 +206,14 @@
             return forwardResult
         }
 
-        private func key(_ vertex: Vertex) -> Key? {
-            guard let rank = inconsistentRank(vertex) else { return nil }
+        private func key(_ vertex: Vertex, offer: Rank?) -> Key? {
+            guard let rank = inconsistentRank(distances[vertex], offer) else { return nil }
             let estimate = heuristic?(start, vertex) ?? .zero
             precondition(estimate >= .zero)
             return Key(estimate: Cost.finite(rank.cost).addingNonnegative(estimate), rank: rank)
         }
-        private func inconsistentRank(_ vertex: Vertex) -> Rank? {
-            let old = distances[vertex]
-            let offer = lookahead[vertex]
+
+        private func inconsistentRank(_ old: Rank?, _ offer: Rank?) -> Rank? {
             guard old != offer else { return nil }
             if let old, let offer { return min(old, offer) }
             return old ?? offer
@@ -218,11 +221,11 @@
 
         private func update(_ vertex: Vertex, in rows: some IncidenceGraph<Vertex, Edge>) {
             guard !cancellation.hasRunOut else { return }
+            let offer: Offer?
             if vertex == goal {
-                lookahead[vertex] = Rank(cost: .zero, hops: 0)
+                offer = Offer(rank: Rank(cost: .zero, hops: 0), successor: nil)
             } else {
-                var best = Cost<Rank>.infinite
-                var bestEdge: Edge?
+                var best: Offer?
                 for edge in rows.outgoingEdges(of: vertex) {
                     // A buffered row can outlive cancellation in an endpoint or cost callback.
                     guard !cancellation.hasRunOut else { return }
@@ -238,15 +241,17 @@
                         }
                     }
                     let candidate = Rank(cost: total, hops: suffix.hops + 1)
-                    if .finite(candidate) < best {
-                        best = .finite(candidate)
-                        bestEdge = edge
-                    }
+                    if let best, best.rank <= candidate { continue }
+                    best = Offer(rank: candidate, successor: edge)
                 }
-                if case .finite(let rank) = best { lookahead[vertex] = rank } else { lookahead[vertex] = nil }
-                successor[vertex] = bestEdge
+                offer = best
             }
-            if let priority = key(vertex) { queue.insert(vertex, at: priority) }
+            lookahead[vertex] = offer
+            enqueueIfInconsistent(vertex, offer: offer?.rank)
+        }
+
+        private func enqueueIfInconsistent(_ vertex: Vertex, offer: Rank?) {
+            if let priority = key(vertex, offer: offer) { queue.insert(vertex, at: priority) }
         }
 
         private func repair<Input: BidirectionalGraph>(in rows: Input)
@@ -257,20 +262,22 @@
             }
             changed.removeAll()
             while !cancellation.hasRunOut, let (vertex, priority) = queue.pop() {
-                guard key(vertex) == priority else { continue }
-                if key(start) == nil, let bound = distances[start], Key(estimate: .finite(bound.cost), rank: bound) <= priority {
+                let offer = lookahead[vertex]?.rank
+                guard key(vertex, offer: offer) == priority else { continue }
+                if let bound = distances[start], lookahead[start]?.rank == bound, Key(estimate: .finite(bound.cost), rank: bound) <= priority {
                     queue.insert(vertex, at: priority)
                     break
                 }
                 observation?.receive(.vertexExamined(vertex))
                 if cancellation.hasRunOut { break }
-                if let offer = lookahead[vertex], offer == priority.rank {
+                if let offer, offer == priority.rank {
                     distances[vertex] = offer
                 } else {
-                    // Invalidate a too-cheap label before propagating the change backwards.
+                    // Invalidating this distance leaves the alternatives unchanged
+                    // unless a self-loop uses it. The predecessor pass handles that
+                    // loop before the next pop, which rejects any obsolete priority.
                     distances[vertex] = nil
-                    update(vertex, in: rows)
-                    if needsForwardSearch { return }
+                    enqueueIfInconsistent(vertex, offer: offer)
                 }
                 // Each update already considers every parallel edge. Keep the first
                 // predecessor inline so a single neighbor needs no set allocation.
@@ -284,6 +291,11 @@
                     } else {
                         first = previous
                     }
+                    // Crossing an edge adds a hop and cannot lower the cost. An
+                    // offer already as good as this rank neither uses the invalidated
+                    // label nor improves through the new one. Reverse floating-point
+                    // sums still need the precision check on losing alternatives.
+                    if priority.rank.hops > 0, !checksPrecision, let current = lookahead[previous], current.rank <= priority.rank { continue }
                     update(previous, in: rows)
                     if needsForwardSearch { return }
                 }
@@ -291,7 +303,6 @@
             if cancellation.hasRunOut {
                 distances.removeAll()
                 lookahead.removeAll()
-                successor.removeAll()
                 queue = .init()
                 changed = [goal]
             }
