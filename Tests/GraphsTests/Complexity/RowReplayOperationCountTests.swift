@@ -20,6 +20,27 @@ struct RowReplayOperationCountTests {
         #expect(retained.element(at: size) == nil)
     }
 
+    @Test func filteredSnapshotEvaluatesOnlyNewEdgesDuringReplay() {
+        let snapshot = GraphFamily.parallel.make(size: 8).graph.snapshot()
+        var examined: [Int] = []
+        let graph = snapshot.filterEdges { edge in
+            examined.append(edge)
+            return !edge.isMultiple(of: 2)
+        }
+        let rows = SearchRows<FilteredGraphView<IncidenceSnapshot<Int, Int>>>([])
+        let first = rows.prefix(graph, 0)
+        #expect(examined.isEmpty)
+        #expect(first.element(at: 0) == 1)
+        #expect(examined == [0, 1])
+
+        let second = rows.prefix(graph, 0)
+        #expect(second.element(at: 0) == 1)
+        #expect(examined == [0, 1])
+        #expect(second.element(at: 1) == 3)
+        #expect(first.element(at: 1) == 3)
+        #expect(examined == [0, 1, 2, 3])
+    }
+
     @Test func aStreamReadsOnlyTheRequestedPrefix() {
         let graph = GraphFamily.parallel.make(size: 8).graph
         let rows = SearchRows<CountedGraph>([])

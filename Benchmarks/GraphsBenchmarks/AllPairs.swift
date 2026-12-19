@@ -46,6 +46,18 @@ private func registerSnapshotRows() {
             snapshot(2048)
         }
 
+        Benchmark("SnapshotRows/BFSFirstFiltered/2048-d\(width)", configuration: configuration) { benchmark, graph in
+            // The same reachable pairs as BFSFirst, through a lazy row.
+            let filtered = graph.filterEdges { $0.destination > $0.source }
+            benchmark.startMeasurement()
+            var rows = filtered.distanceRows(using: .bfs()).makeIterator()
+            let first = rows.next()
+            benchmark.stopMeasurement()
+            precondition(first?.distances.count == 2048)
+        } setup: {
+            snapshot(2048)
+        }
+
         let expected = 96 * 97 / 2
         Benchmark("SnapshotRows/BFS/96-d\(width)", configuration: configuration) { benchmark, graph in
             benchmark.startMeasurement()

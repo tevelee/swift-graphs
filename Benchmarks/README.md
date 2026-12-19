@@ -284,9 +284,11 @@ and checks on the returned vertices and edge count.
 
 Each vertex links to the next one or eight vertices, stopping at the end of
 the graph. The snapshot and topological order are prepared before timing.
-`BFSFirst` reads one row on 2,048 vertices. BFS, Dijkstra and signed DAG
-distances read every row on 96 vertices and check the total of 4,656 reachable
-pairs. Compare allocation counts as well as time to catch extra edge copies.
+`BFSFirst` and `BFSFirstFiltered` read one row on 2,048 vertices. The filter
+keeps every edge so both searches reach the same vertices. Compare their
+allocation counts and timings to see the cost of the lazy filter. BFS,
+Dijkstra and signed DAG distances read every row on 96 vertices and check
+the total of 4,656 reachable pairs.
 
 ```sh
 SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'SnapshotRows/.*'

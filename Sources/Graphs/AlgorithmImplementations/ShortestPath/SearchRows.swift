@@ -20,12 +20,20 @@ final class SearchRows<G: IncidenceGraph> {
 
     init(_ vertices: [G.VertexDescriptor]) where G.VertexDescriptor: Hashable {
         self.vertices = vertices
-        var rows: [G.VertexDescriptor: IncidencePrefix<G.OutgoingEdges.Iterator>] = [:]
-        prefix = { graph, vertex in
+        typealias Prefix = IncidencePrefix<G.OutgoingEdges.Iterator>
+        var rows: [G.VertexDescriptor: Prefix] = [:]
+        @inline(__always) func cached(_ vertex: G.VertexDescriptor, _ make: @autoclosure () -> Prefix) -> Prefix {
             if let row = rows[vertex] { return row }
-            let row = IncidencePrefix(edges: graph.outgoingEdges(of: vertex))
+            let row = make()
             rows[vertex] = row
             return row
+        }
+
+        // Select the representation once. Lazy views need only their iterator.
+        if G.OutgoingEdges.self == [G.EdgeDescriptor].self {
+            prefix = { graph, vertex in cached(vertex, Prefix(edges: graph.outgoingEdges(of: vertex))) }
+        } else {
+            prefix = { graph, vertex in cached(vertex, Prefix(graph.outgoingEdges(of: vertex).makeIterator())) }
         }
     }
 
