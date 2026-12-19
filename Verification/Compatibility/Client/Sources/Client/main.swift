@@ -199,6 +199,7 @@ derivedProperties()
     }
 
     tourFactories()
+    observedFlows()
     print("Full client passed")
 #elseif CORE
     print("Core client passed")
