@@ -71,6 +71,18 @@ struct InducedEdgeListingTests {
         }
     }
 
+    @Test(arguments: [0, 1, 4])
+    func aFilteredSelectionSurvivesRowEviction(capacity: Int) {
+        let input = Roads(255)
+        let selected = input.induced(by: [1, 0, 2]).memoized(capacity: capacity)
+        let view = selected.filterEdges { $0 < 6 }
+        #expect(view.exposesBothIncidences)
+        #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(view.edgeCount == 3)
+        #expect(Array(view.outgoingEdges(of: 1)) == [1, 3, 4, 5])
+        #expect(input.opened == [1, 0, 2])
+    }
+
     @Test func aVertexFilterKeepsKnownPairsLazy() {
         let input = Roads(255)
         let view = input.induced(by: [1, 0, 2]).filterVertices { $0 != 2 }

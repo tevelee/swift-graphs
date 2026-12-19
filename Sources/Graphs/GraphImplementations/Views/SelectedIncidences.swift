@@ -29,3 +29,20 @@ extension UndirectedIncidenceGraph {
         return listed && !cancellation.hasRunOut && pairs.complete
     }
 }
+
+// These views enumerate edges in the original selection's vertex and row order.
+// An independent edge list or a reversed view may have a different order.
+protocol SelectedRowListing: IncidenceGraph where VertexDescriptor: Hashable {}
+
+extension InducedSubgraph: SelectedRowListing {}
+extension MemoizedGraph: SelectedRowListing where Base: SelectedRowListing {}
+extension ComputedEdgePropertyGraph: SelectedRowListing where Base: SelectedRowListing {}
+extension ComputedVertexPropertyGraph: SelectedRowListing where Base: SelectedRowListing {}
+extension CancellableGraphView: SelectedRowListing where Base: SelectedRowListing {}
+extension BipartiteGraphView: SelectedRowListing where Base: SelectedRowListing {}
+extension IncomingEdgeIndex: SelectedRowListing where Base: SelectedRowListing {}
+
+extension FilteredGraphView where Base: UndirectedIncidenceGraph {
+    // Explicit pairs already provide a representative and its exact opposite.
+    var usesSelectedRows: Bool { base is any SelectedRowListing && !(base is any PairedEdgeList) }
+}

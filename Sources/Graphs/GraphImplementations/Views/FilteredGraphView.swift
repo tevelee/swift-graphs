@@ -412,6 +412,15 @@ extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedInc
         func capture<G: PairedIncidenceSource>(_ graph: G) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>? {
             graph.sharedRows() as? SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
         }
+        // A bounded memoized view can evict a selected row during the scan.
+        // Keep a filter-owned copy even when the row itself is an array.
+        if usesSelectedRows, !(base is any PairedIncidenceSource), Base.OutgoingEdges.self is any Collection.Type {
+            let rows = SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>.memoizing { [base] vertex, policy in
+                policy.collected(base.outgoingEdges(of: vertex))
+            }
+            inputs?.row = { [cancellation] in rows($0, cancellation) }
+            return
+        }
         if let shared = base as? any PairedIncidenceSource, let rows = capture(shared) {
             if let opposite = rows.opposite, base is any PairedEdgeList, !(Base.OutgoingEdges.self is any Collection.Type) {
                 retainPrefixes(opposite: opposite)
