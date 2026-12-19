@@ -52,20 +52,32 @@ extension MemoizedGraph {
     // lookup. The other row only needs a cursor if a predicate or comparator cancels.
     @usableFromInline
     func independentRow(at vertex: VertexDescriptor, incoming: Bool) -> [EdgeDescriptor]? {
-        guard let lookup = cache.lookup, lookup.cancellation.enabled,
+        guard let lookup = cache.lookup,
             lookup.usesIncomingRow != incoming, cache.capture != .paired,
             !(Base.self is any UndirectedIncidenceGraph.Type)
         else { return nil }
 
         let revision = cache.revision
         let saved = cache.interrupted.isEmpty ? nil : cache.interrupted[vertex]
+        // A checked outer view may have interrupted this row even when
+        // the next call comes directly through an unchecked inner cache.
+        guard saved != nil || lookup.cancellation.enabled else { return nil }
         guard let reader = saved ?? directedRowReader(base, at: vertex, incoming: incoming) else { return nil }
-        let edges = reader(false, lookup.cancellation)
+        return readIndependent(reader, at: vertex, revision: revision, cancellation: lookup.cancellation)
+    }
+
+    func readIndependent(
+        _ reader: IncidenceReader<VertexDescriptor, EdgeDescriptor>,
+        at vertex: VertexDescriptor,
+        revision: UInt,
+        cancellation: GraphCancellation
+    ) -> [EdgeDescriptor] {
+        let edges = reader(false, cancellation)
         if revision == cache.revision {
-            if lookup.cancellation.hasRunOut {
+            if cancellation.hasRunOut {
                 cache.touch(vertex)
                 cache.interrupted[vertex] = reader
-            } else if saved != nil {
+            } else if !cache.interrupted.isEmpty {
                 cache.interrupted[vertex] = nil
             }
         }

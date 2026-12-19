@@ -190,7 +190,7 @@ extension MemoizedGraph: IncidenceGraph {
         let reader = pendingProjection(at: vertex, incoming: false)
         let edges =
             reader?(false, cache.cancellation) ?? cache.oppositeRow(cache.incoming[vertex]?.edges)
-            ?? (cache.cancellation.enabled ? independentRow(at: vertex, incoming: false) : nil)
+            ?? (cache.cancellation.enabled || !cache.interrupted.isEmpty ? independentRow(at: vertex, incoming: false) : nil)
             ?? Array(base.outgoingEdges(of: vertex))
         guard !cache.cancellation.hasRunOut else {
             cache.retainInput(reader, at: vertex, revision: revision)
@@ -236,7 +236,7 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
         let reader = pendingProjection(at: vertex, incoming: true)
         let edges =
             reader?(true, cache.cancellation) ?? cache.oppositeRow(cache.outgoing[vertex]?.edges)
-            ?? (cache.cancellation.enabled ? independentRow(at: vertex, incoming: true) : nil)
+            ?? (cache.cancellation.enabled || !cache.interrupted.isEmpty ? independentRow(at: vertex, incoming: true) : nil)
             ?? Array(base.incomingEdges(of: vertex))
         guard !cache.cancellation.hasRunOut else {
             cache.retainInput(reader, at: vertex, revision: revision)

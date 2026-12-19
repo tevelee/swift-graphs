@@ -101,8 +101,27 @@ extension MemoizedGraph: ForwardingLookup, RowLookup where Base: RowLookup {
     }
 
     func independentReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
-        // Read this direction through the inner cache, which owns its cursor.
-        nil
+        guard cache.capacity != 0 else { return base.independentReader(at: vertex) }
+        guard cache.capture != .paired else { return nil }
+        let incoming = !Base.usesIncomingRow
+        let revision = cache.revision
+        // Both caches keep the same cursor. Evicting this vertex from the
+        // inner cache must not discard the outer cache's interrupted input.
+        guard let reader = cache.interrupted[vertex] ?? base.independentReader(at: vertex) else { return nil }
+        return .init { [self] _, policy in
+            guard !policy.hasRunOut else { return [] }
+            if cache.revision == revision, let hit = incoming ? cache.incoming[vertex] : cache.outgoing[vertex] {
+                cache.touch(vertex)
+                return hit.edges
+            }
+            let edges = readIndependent(reader, at: vertex, revision: revision, cancellation: policy)
+            guard !policy.hasRunOut else { return [] }
+            if cache.revision == revision {
+                cache.touch(vertex)
+                if incoming { cache.incoming[vertex] = .plain(edges) } else { cache.outgoing[vertex] = .plain(edges) }
+            }
+            return edges
+        }
     }
 }
 
