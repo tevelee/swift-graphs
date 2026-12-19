@@ -76,7 +76,13 @@ extension MirroredBinaryForest: TopologicallyOrderedGraph where Base: Topologica
     public var topologicalOrder: Base.TopologicalOrder { base.topologicalOrder }
 }
 
-extension MirroredBinaryForest: EdgeLookupGraph where VertexDescriptor: Equatable {}
+extension MirroredBinaryForest: EdgeLookupGraph where VertexDescriptor: Equatable {
+    /// Returns the first matching outgoing edge while the query is active.
+    @inlinable
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        firstEdgeInView(from: source, to: destination)
+    }
+}
 extension MirroredBinaryForest: VertexPropertyGraph where Base: VertexPropertyGraph {
     /// Reads the original vertex properties.
     public subscript(vertex: VertexDescriptor) -> Base.VertexProperties { base[vertex] }

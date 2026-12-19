@@ -40,3 +40,110 @@ struct EdgeLookupTests {
         #endif
     }
 }
+
+extension EdgeLookupTests {
+    private final class Index: EdgeLookupGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        var reads = 0
+
+        func edge(from source: Int, to destination: Int) -> Int? {
+            reads += 1
+            withUnsafeCurrentTask { $0?.cancel() }
+            return 7
+        }
+    }
+
+    private func lookup<G: EdgeLookupGraph>(_ graph: G) -> Int? where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+        graph.edge(from: 0, to: 2)
+    }
+
+    @Test(arguments: [false, true])
+    func cancellingAnIndexedLookupDiscardsItsAnswer(alreadyCancelled: Bool) async {
+        await Task {
+            let index = Index()
+            let finished: Void? = try? index.withTaskCancellation { graph in
+                if alreadyCancelled { withUnsafeCurrentTask { $0?.cancel() } }
+                #expect(lookup(graph) == nil)
+                #expect(lookup(graph) == nil)
+            }
+            #expect(finished == nil)
+            #expect(index.reads == (alreadyCancelled ? 0 : 1))
+            #expect(lookup(index) == 7)
+        }.value
+    }
+
+    @Test(arguments: [0, 1, 2])
+    func cancellingADestinationStopsTheBufferedScan(stop: Int) async {
+        await Task {
+            let rows = FilteredLookupTests.Rows()
+            rows.cancelAt = stop
+            let finished: Void? = try? rows.withTaskCancellation { graph in
+                let ordered = graph.orderingOutgoingEdges(by: <)
+                #expect(lookup(ordered) == nil)
+                #expect(lookup(ordered) == nil)
+            }
+            #expect(finished == nil)
+            #expect(rows.destinations == Array(0 ... stop))
+            #expect(rows.opened == [0])
+            #expect(lookup(rows.orderingOutgoingEdges(by: <)) == 2)
+        }.value
+    }
+}
+
+extension EdgeLookupTests {
+    private final class Fork: BinaryIncidenceGraph, RootedForest {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        var checked: [Int] = []
+
+        func leftEdge(of vertex: Int) -> Int? { vertex == 0 ? 2 : nil }
+        func rightEdge(of vertex: Int) -> Int? { vertex == 0 ? 1 : nil }
+        func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [2, 1] : [] }
+        func outDegree(of vertex: Int) -> Int { vertex == 0 ? 2 : 0 }
+        func source(of edge: Int) -> Int? { 0 }
+        func destination(of edge: Int) -> Int? {
+            checked.append(edge)
+            withUnsafeCurrentTask { $0?.cancel() }
+            return edge
+        }
+    }
+
+    @Test func mirroredLookupStopsBeforeTheSecondChild() async {
+        await Task {
+            let tree = Fork()
+            let finished: Void? = try? tree.withTaskCancellation { graph in
+                #expect(lookup(graph.mirrored()) == nil)
+            }
+            #expect(finished == nil)
+            #expect(tree.checked == [1])
+        }.value
+    }
+
+    private struct State: Equatable {
+        static func == (_: Self, _: Self) -> Bool {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return true
+        }
+    }
+
+    @Test func expandedLookupDiscardsAnInterruptedEqualityCheck() async {
+        await Task {
+            let finished: Void? = try? Rows().withTaskCancellation { graph in
+                let view = graph.expanded(initialState: State()) { state, _ in state }
+                #expect(view.edge(from: view.start(at: 0), to: view.start(at: 2)) == nil)
+            }
+            #expect(finished == nil)
+        }.value
+    }
+
+    @Test(arguments: [false, true])
+    func selectedLookupChecksEachCandidateOnce(induced: Bool) throws {
+        let input = FilteredLookupTests.Rows()
+        try input.withTaskCancellation { graph in
+            let match = induced ? lookup(graph.induced(by: [0, 1, 2])) : lookup(graph.retainingEdges([0, 1, 2, 3]))
+            #expect(match == 2)
+            #expect(input.destinations == [0, 1, 2])
+        }
+    }
+}

@@ -171,7 +171,13 @@ extension StateExpandedGraphView.EdgeDescriptor: Equatable where Base.VertexDesc
 extension StateExpandedGraphView.EdgeDescriptor: Hashable where Base.VertexDescriptor: Hashable, Base.EdgeDescriptor: Hashable, State: Hashable {}
 extension StateExpandedGraphView.EdgeDescriptor: Sendable where Base.VertexDescriptor: Sendable, Base.EdgeDescriptor: Sendable, State: Sendable {}
 
-extension StateExpandedGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equatable, State: Equatable {}
+extension StateExpandedGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equatable, State: Equatable {
+    /// Returns the first matching outgoing edge while the query is active.
+    @inlinable
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        firstEdgeInView(from: source, to: destination)
+    }
+}
 extension StateExpandedGraphView: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 
 extension StateExpandedGraphView: VertexPropertyGraph where Base: VertexPropertyGraph {
