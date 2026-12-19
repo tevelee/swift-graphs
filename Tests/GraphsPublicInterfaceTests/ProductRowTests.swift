@@ -53,6 +53,9 @@ struct ProductRowTests {
 
         let right = Once()
         let product = ListedOnce().tensorProduct(with: right)
+        #expect(product.outDegree(of: .init(2, 0)) == 0)
+        #expect(product.inDegree(of: .init(2, 1)) == 0)
+        #expect(right.outgoing.isEmpty && right.incoming.isEmpty)
         #expect(Array(product.outgoingEdges(of: .init(2, 0))).isEmpty)
         #expect(Array(product.incomingEdges(of: .init(2, 1))).isEmpty)
         #expect(right.outgoing.isEmpty && right.incoming.isEmpty)
