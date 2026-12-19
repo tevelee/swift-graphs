@@ -142,5 +142,22 @@ typealias IncidenceReader<Edge> = (_ incoming: Bool, _ cancellation: GraphCancel
 
 @usableFromInline
 protocol ProjectedIncidenceRows: BidirectionalGraph {
+    associatedtype Base: ReversibleIncidenceRows
     func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor>
+}
+
+// A fresh collection iterator is cheaper than keeping an extra copy of
+// each original row. Both source directions must support repeated reads.
+private protocol RepeatableIncidenceRows {}
+extension UndirectedGraphView: RepeatableIncidenceRows where Base.OutgoingEdges: Collection, Base.IncomingEdges: Collection {}
+extension ReversedGraphView: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension MemoizedGraph: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension CancellableGraphView: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension ComputedEdgePropertyGraph: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension ComputedVertexPropertyGraph: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension BipartiteGraphView: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+
+extension ProjectedIncidenceRows {
+    @usableFromInline
+    static var needsCapture: Bool { !(Base.self is any RepeatableIncidenceRows.Type) }
 }
