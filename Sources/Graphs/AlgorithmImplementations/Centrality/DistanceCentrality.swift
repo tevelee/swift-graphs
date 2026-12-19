@@ -2,16 +2,17 @@
     extension ShortestDistancesAlgorithm where Graph: VertexListGraph, Graph.VertexDescriptor: Hashable {
         /// Retain the capacity of one row while visiting sources in vertex order.
         func forEachDistanceRow(
-            from sources: some Sequence<Graph.VertexDescriptor>,
+            from sources: [Graph.VertexDescriptor],
             in graph: Graph,
             observation: AlgorithmObservation<Event>?,
             visit: (Graph.VertexDescriptor, [Graph.VertexDescriptor: Distance]) -> Void
         ) -> Bool {
+            let strategy = rowListingBinding(for: self, of: Graph.VertexDescriptor.self)?(sources) ?? self
             var row = SparsePropertyMap<Graph.VertexDescriptor, Distance>()
             for source in sources {
                 if graph.hasRunOut { return false }
                 row.values.removeAll(keepingCapacity: true)
-                guard shortestDistances(from: source, in: graph, storingIn: &row, observation: observation),
+                guard strategy.shortestDistances(from: source, in: graph, storingIn: &row, observation: observation),
                     !graph.hasRunOut, row[source] != nil
                 else { return false }
                 visit(source, row.values)

@@ -16,9 +16,20 @@
 
         @inlinable
         func improvement(from source: Vertex, to destination: Vertex, weight: Weight) -> RelaxationDistance<Weight>? {
-            guard let start = distance(to: source), costs[destination] != nil else { return nil }
+            guard let start = distance(to: source) else { return nil }
+            return improvement(startingAt: start, to: destination, weight: weight)
+        }
+
+        @inlinable
+        func improvement(startingAt start: RelaxationDistance<Weight>, to destination: Vertex, weight: Weight) -> RelaxationDistance<Weight>? {
+            guard let cost = costs[destination] else { return nil }
             let candidate = start + RelaxationDistance(weight)
-            if let previous = distance(to: destination), previous <= candidate { return nil }
+            switch cost {
+                case .finite(let value):
+                    if RelaxationDistance(value) <= candidate { return nil }
+                case .infinite:
+                    if let previous = outOfRange[destination], previous <= candidate { return nil }
+            }
             return candidate
         }
 
