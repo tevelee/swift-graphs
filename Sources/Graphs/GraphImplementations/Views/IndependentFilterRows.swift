@@ -71,3 +71,33 @@ extension MemoizedGraph {
         return edges
     }
 }
+
+// Computing a property or validating the topology leaves both rows intact.
+// Forward the filter itself so a new selection can replay the raw input.
+protocol ForwardingFilterInputs: Graph {
+    associatedtype Base: Graph where Base.VertexDescriptor == VertexDescriptor, Base.EdgeDescriptor == EdgeDescriptor
+    var base: Base { get }
+}
+
+extension ForwardingFilterInputs where Base: FilterInput {
+    var lookupView: FilteredGraphView<Base.FilterBase> { base.lookupView }
+}
+
+extension ForwardingFilterInputs where Base: IncomingFilter {
+    var incomingFilter: FilteredGraphView<Base.Input> { base.incomingFilter }
+}
+
+extension ComputedEdgePropertyGraph: ForwardingFilterInputs {}
+extension ComputedVertexPropertyGraph: ForwardingFilterInputs {}
+extension BipartiteGraphView: ForwardingFilterInputs {}
+extension DAGView: ForwardingFilterInputs {}
+
+extension ComputedEdgePropertyGraph: FilterInput where Base: FilterInput {}
+extension ComputedVertexPropertyGraph: FilterInput where Base: FilterInput {}
+extension BipartiteGraphView: FilterInput where Base: FilterInput {}
+extension DAGView: FilterInput where Base: FilterInput {}
+
+extension ComputedEdgePropertyGraph: IncomingFilter where Base: IncomingFilter {}
+extension ComputedVertexPropertyGraph: IncomingFilter where Base: IncomingFilter {}
+extension BipartiteGraphView: IncomingFilter where Base: IncomingFilter {}
+extension DAGView: IncomingFilter where Base: IncomingFilter {}
