@@ -28,6 +28,12 @@ Keep both the smallest witness and the growing family. No random seed is needed.
   and edge. Eager Dijkstra writes at most once per improvement plus the source, then reads
   at most once per edge and queued entry, including stale entries. Revisit these ceilings
   when changing strategies. Observed DFS can batch examinations and bounded DFS can reopen vertices.
+- **Contraction hierarchies.** On a directed cycle of n ≥ 3 vertices, each contraction
+  needs one shortcut until just two vertices remain. With a supplied order, preparation
+  needs at most n − 2 distance additions. Automatic ordering adds n initial scores.
+  Run `swift test --filter HierarchyOperationCount` to catch repeated shortcut calculations.
+  The [routing benchmarks](../Benchmarks/GraphsBenchmarks/Routing.swift) time preparation,
+  restoration and repeated path queries separately.
 - **DAG propagation.** With the order already supplied, a caller-owned map needs one
   order pass, one read per vertex and one read and write per edge. Returning a dictionary
   adds a seed pass. Path counts and shortest distances visit the entire order but only

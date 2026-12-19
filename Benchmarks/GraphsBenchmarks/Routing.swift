@@ -37,8 +37,49 @@ func registerRoutingBenchmarks() {
         precondition(total == goals.reduce(0) { $0 + $1.x + $1.y })
     }
 
+    registerHierarchyBenchmarks(config)
     registerRepairBenchmarks(config)
     registerParetoBenchmarks(config)
+}
+
+private func registerHierarchyBenchmarks(_ config: Benchmark.Configuration) {
+    let n = 256
+    func cycle() -> WeightedGraph<Int, UInt> {
+        WeightedGraph { for v in 0 ..< n { (v, (v + 1) % n, 1) } }
+    }
+
+    Benchmark("Routing/ContractionHierarchy/prepare-cycle-256", configuration: config) { benchmark, graph in
+        let index = graph.contractionHierarchy(weight: .value)
+        benchmark.stopMeasurement()
+        precondition(index.shortestDistance(from: 0, to: n - 1) == UInt(n - 1))
+    } setup: {
+        cycle()
+    }
+    Benchmark("Routing/ContractionHierarchy/prepare-grid-12x12", configuration: config) { benchmark, grid in
+        let index = grid.contractionHierarchy(weight: .unit)
+        benchmark.stopMeasurement()
+        precondition(index.shortestDistance(from: .init(x: 0, y: 0), to: .init(x: 11, y: 11)) == 22)
+    } setup: {
+        GridGraph(width: 12, height: 12)
+    }
+    Benchmark("Routing/ContractionHierarchy/restore-cycle-256", configuration: config) { benchmark, fixture in
+        let (graph, snapshot) = fixture
+        let index = ContractionHierarchy.restore(from: snapshot, graph: graph, weight: .value)
+        benchmark.stopMeasurement()
+        precondition(index.shortestDistance(from: 0, to: n - 1) == UInt(n - 1))
+    } setup: { () -> (WeightedGraph<Int, UInt>, ContractionHierarchySnapshot<Int, UInt>) in
+        let graph = cycle()
+        return (graph, graph.contractionHierarchy(weight: .value).snapshot())
+    }
+    Benchmark("Routing/ContractionHierarchy/16-paths-cycle-256", configuration: config) { benchmark, index in
+        let paths = (0 ..< 16).map { index.shortestPath(from: $0, to: $0 + n / 2) }
+        benchmark.stopMeasurement()
+        for (start, path) in paths.enumerated() {
+            precondition(path?.vertices == Array(start ... (start + n / 2)))
+        }
+    } setup: {
+        cycle().contractionHierarchy(weight: .value)
+    }
 }
 
 private func registerRepairBenchmarks(_ config: Benchmark.Configuration) {

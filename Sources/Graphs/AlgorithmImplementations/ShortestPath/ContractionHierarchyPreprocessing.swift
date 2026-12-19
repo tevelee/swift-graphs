@@ -134,7 +134,7 @@
         ///   - source: Start vertex of the search.
         ///   - targets: The set of destination vertices to reach.
         ///   - excluded: The vertex currently being contracted — never relaxed through.
-        ///   - contractedVertices: Previously contracted vertices that the search must skip.
+        ///   - vertexLevel: Previously contracted vertices and their levels. Skip these vertices.
         ///   - maxCost: Prune any path costing more than this.
         ///   - hopLimit: Maximum number of edges to traverse.
         ///   - input: The original incidences and costs.
@@ -144,7 +144,7 @@
             from source: Vertex,
             to targets: Set<Vertex>,
             excluding excluded: Vertex,
-            contractedVertices: Set<Vertex> = [],
+            vertexLevel: [Vertex: Int] = [:],
             maxCost: Weight,
             hopLimit: Int,
             in input: Input,
@@ -161,7 +161,7 @@
                 let v = item.vertex
                 let d = item.cost
 
-                guard v != excluded, !contractedVertices.contains(v) else { continue }
+                guard v != excluded, vertexLevel[v] == nil else { continue }
                 // The queue visits prefixes in cost order. A later one can still
                 // improve a witness if it leaves more hops for the suffix.
                 guard d <= maxCost, item.hops < fewestHops[v, default: .max] else { continue }
@@ -176,7 +176,7 @@
 
                 let hops = item.hops + 1
                 func enqueue(_ next: Vertex, cost: @autoclosure () -> Weight) {
-                    guard next != excluded, !contractedVertices.contains(next), hops < fewestHops[next, default: .max],
+                    guard next != excluded, vertexLevel[next] == nil, hops < fewestHops[next, default: .max],
                         case .finite(let total) = Cost.finite(d).addingNonnegative(cost()), total <= maxCost
                     else { return }
                     queue.enqueue(.init(cost: total, vertex: next, hops: hops))
@@ -195,44 +195,6 @@
 
         // MARK: - Preprocessing Internals
 
-        /// Contracts vertex `v`: adds shortcut edges between all uncontracted predecessor/successor
-        /// pairs of `v` whenever contracting `v` would destroy a unique shortest path.
-        ///
-        /// - Parameters:
-        ///   - v: The vertex to contract.
-        ///   - input: The original incidences and costs.
-        ///   - contractedVertices: The set of vertices already contracted (excluded from searches).
-        ///   - shortcuts: Accumulated forward shortcuts (mutated in place).
-        ///   - shortcutsByTarget: Accumulated backward shortcuts (mutated in place).
-        ///   - shortcutLookup: (source, target) → best Shortcut map (mutated in place).
-        static func contractVertex(
-            _ v: Vertex,
-            in input: Input,
-            contractedVertices: Set<Vertex>,
-            shortcuts: inout [Vertex: [Shortcut]],
-            shortcutsByTarget: inout [Vertex: [IncomingShortcut]],
-            shortcutLookup: inout [Pair<Vertex, Vertex>: Shortcut]
-        ) {
-            // All witnesses must be searched before any new shortcuts are visible.
-            var pending: [(source: Vertex, shortcut: Shortcut)] = []
-            _ = evaluateContraction(
-                of: v,
-                in: input,
-                contractedVertices: contractedVertices,
-                shortcuts: shortcuts,
-                shortcutsByTarget: shortcutsByTarget
-            ) { source, shortcut in
-                if let existing = shortcutLookup[Pair(source, shortcut.target)], existing.weight <= shortcut.weight { return }
-                pending.append((source, shortcut))
-            }
-
-            for (source, sc) in pending {
-                shortcuts[source, default: []].append(sc)
-                shortcutLookup[Pair(source, sc.target)] = sc
-                shortcutsByTarget[sc.target, default: []].append(IncomingShortcut(source: source, weight: sc.weight, via: v))
-            }
-        }
-
         // A shortcut and its witness bound must both fit in the distance type.
         private static func shortcutCosts(from source: Vertex, incoming: Weight, successors: [Vertex: Weight]) -> [Vertex: Weight] {
             var costs: [Vertex: Weight] = [:]
@@ -244,64 +206,88 @@
             return costs
         }
 
-        /// Reports each necessary shortcut and returns the edge difference for contracting `v`.
-        ///
-        /// Lower importance = should be contracted sooner.
-        /// `importance = shortcuts_that_would_be_added − (in_degree + out_degree)` among uncontracted neighbors.
-        static func evaluateContraction(
-            of v: Vertex,
-            in input: Input,
-            contractedVertices: Set<Vertex>,
-            shortcuts: [Vertex: [Shortcut]],
-            shortcutsByTarget: [Vertex: [IncomingShortcut]],
-            requiredShortcut: (Vertex, Shortcut) -> Void = { _, _ in }
-        ) -> Int {
-            var predMap: [Vertex: Weight] = [:]
-            for index in input.incoming[v, default: []] {
-                let arc = input.arcs[index]
-                guard !contractedVertices.contains(arc.source) else { continue }
-                predMap[arc.source] = min(predMap[arc.source] ?? arc.cost, arc.cost)
-            }
-            for sc in shortcutsByTarget[v, default: []] {
-                guard !contractedVertices.contains(sc.source) else { continue }
-                predMap[sc.source] = predMap[sc.source].map { Swift.min($0, sc.weight) } ?? sc.weight
-            }
+        /// Mutable only while choosing the contraction order and adding shortcuts.
+        struct Preparation {
+            let input: Input
+            var shortcuts: [Vertex: [Shortcut]] = [:]
+            var shortcutsByTarget: [Vertex: [IncomingShortcut]] = [:]
+            var shortcutLookup: [Pair<Vertex, Vertex>: Shortcut] = [:]
+            var vertexLevel: [Vertex: Int] = [:]
 
-            var succMap: [Vertex: Weight] = [:]
-            for index in input.outgoing[v, default: []] {
-                let arc = input.arcs[index]
-                guard !contractedVertices.contains(arc.target) else { continue }
-                succMap[arc.target] = min(succMap[arc.target] ?? arc.cost, arc.cost)
-            }
-            for sc in shortcuts[v, default: []] {
-                guard !contractedVertices.contains(sc.target) else { continue }
-                succMap[sc.target] = succMap[sc.target].map { Swift.min($0, sc.weight) } ?? sc.weight
-            }
-
-            var shortcutsAdded = 0
-            for (u, uvWeight) in predMap {
-                let candidates = shortcutCosts(from: u, incoming: uvWeight, successors: succMap)
-                guard let maxCost = candidates.values.max() else { continue }
-                let witnesses = witnessSearch(
-                    from: u,
-                    to: Set(candidates.keys),
-                    excluding: v,
-                    contractedVertices: contractedVertices,
-                    maxCost: maxCost,
-                    hopLimit: 5,
-                    in: input,
-                    additionalEdges: shortcuts
-                )
-                for (w, shortcutCost) in candidates {
-                    let witnessed = witnesses[w].map { $0 <= shortcutCost } ?? false
-                    guard !witnessed else { continue }
-                    shortcutsAdded += 1
-                    requiredShortcut(u, Shortcut(target: w, weight: shortcutCost, via: v))
+            // The queue may have an old score. Defer a vertex whose importance
+            // increased, leaving both the order and all shortcut indexes untouched.
+            @discardableResult
+            mutating func contract(_ vertex: Vertex, ifImportanceAtMost limit: Int = .max) -> ImportanceEntry? {
+                var pending: [(source: Vertex, shortcut: Shortcut)] = []
+                let importance = evaluateContraction(of: vertex) { source, shortcut in
+                    pending.append((source, shortcut))
                 }
+                guard !input.cancellation.hasRunOut else { return nil }
+                guard importance <= limit else { return ImportanceEntry(importance: importance, vertex: vertex) }
+
+                // No witness search for this vertex can see another candidate from the same batch.
+                for (source, shortcut) in pending {
+                    let key = Pair(source, shortcut.target)
+                    if let existing = shortcutLookup[key], existing.weight <= shortcut.weight { continue }
+                    shortcuts[source, default: []].append(shortcut)
+                    shortcutLookup[key] = shortcut
+                    shortcutsByTarget[shortcut.target, default: []].append(IncomingShortcut(source: source, weight: shortcut.weight, via: vertex))
+                }
+                vertexLevel[vertex] = vertexLevel.count
+                return nil
             }
 
-            let edgesRemoved = predMap.count + succMap.count
-            return shortcutsAdded - edgesRemoved
+            // Importance is the number of shortcuts minus the number of edges removed.
+            // Initial queue scoring counts candidates without retaining them.
+            // At contraction time, keep the same candidates for insertion.
+            func evaluateContraction(of v: Vertex, requiredShortcut: (Vertex, Shortcut) -> Void = { _, _ in }) -> Int {
+                var predMap: [Vertex: Weight] = [:]
+                for index in input.incoming[v, default: []] {
+                    let arc = input.arcs[index]
+                    guard vertexLevel[arc.source] == nil else { continue }
+                    predMap[arc.source] = min(predMap[arc.source] ?? arc.cost, arc.cost)
+                }
+                for sc in shortcutsByTarget[v, default: []] {
+                    guard vertexLevel[sc.source] == nil else { continue }
+                    predMap[sc.source] = predMap[sc.source].map { Swift.min($0, sc.weight) } ?? sc.weight
+                }
+
+                var succMap: [Vertex: Weight] = [:]
+                for index in input.outgoing[v, default: []] {
+                    let arc = input.arcs[index]
+                    guard vertexLevel[arc.target] == nil else { continue }
+                    succMap[arc.target] = min(succMap[arc.target] ?? arc.cost, arc.cost)
+                }
+                for sc in shortcuts[v, default: []] {
+                    guard vertexLevel[sc.target] == nil else { continue }
+                    succMap[sc.target] = succMap[sc.target].map { Swift.min($0, sc.weight) } ?? sc.weight
+                }
+
+                var shortcutsAdded = 0
+                for (u, uvWeight) in predMap {
+                    let candidates = shortcutCosts(from: u, incoming: uvWeight, successors: succMap)
+                    guard let maxCost = candidates.values.max() else { continue }
+                    let witnesses = witnessSearch(
+                        from: u,
+                        to: Set(candidates.keys),
+                        excluding: v,
+                        vertexLevel: vertexLevel,
+                        maxCost: maxCost,
+                        hopLimit: 5,
+                        in: input,
+                        additionalEdges: shortcuts
+                    )
+                    for (w, shortcutCost) in candidates {
+                        let witnessed = witnesses[w].map { $0 <= shortcutCost } ?? false
+                        guard !witnessed else { continue }
+                        shortcutsAdded += 1
+                        requiredShortcut(u, Shortcut(target: w, weight: shortcutCost, via: v))
+                    }
+                }
+
+                let edgesRemoved = predMap.count + succMap.count
+                return shortcutsAdded - edgesRemoved
+            }
         }
 
         // MARK: - Public Factory
@@ -321,12 +307,7 @@
             vertexRank: ((Vertex) -> Int)? = nil
         ) -> ContractionHierarchy<G, EdgeWeight> {
             let input = Input(graph: graph, weight: weight)
-            var contractedVertices: Set<Vertex> = []
-            var shortcuts: [Vertex: [Shortcut]] = [:]
-            var shortcutsByTarget: [Vertex: [IncomingShortcut]] = [:]
-            var shortcutLookup: [Pair<Vertex, Vertex>: Shortcut] = [:]
-            var vertexLevel: [Vertex: Int] = [:]
-            var level = 0
+            var preparation = Preparation(input: input)
 
             if let vertexRank {
                 // User-provided order: contract in ascending rank
@@ -337,70 +318,31 @@
                 }
                 for (v, _) in input.cancellation.sorted(ranked, by: { $0.rank < $1.rank }) {
                     if input.cancellation.hasRunOut { break }
-                    contractVertex(
-                        v,
-                        in: input,
-                        contractedVertices: contractedVertices,
-                        shortcuts: &shortcuts,
-                        shortcutsByTarget: &shortcutsByTarget,
-                        shortcutLookup: &shortcutLookup
-                    )
-                    contractedVertices.insert(v)
-                    vertexLevel[v] = level
-                    level += 1
+                    preparation.contract(v)
                 }
             } else {
                 // Automatic: priority queue with lazy importance re-evaluation
                 var queue = PriorityQueue<ImportanceEntry>()
                 for v in input.vertices {
                     guard !input.cancellation.hasRunOut else { break }
-                    let imp = evaluateContraction(
-                        of: v,
-                        in: input,
-                        contractedVertices: contractedVertices,
-                        shortcuts: shortcuts,
-                        shortcutsByTarget: shortcutsByTarget
-                    )
+                    let imp = preparation.evaluateContraction(of: v)
                     queue.enqueue(ImportanceEntry(importance: imp, vertex: v))
                 }
 
                 while !input.cancellation.hasRunOut, let entry = queue.dequeue() {
-                    let v = entry.vertex
-                    guard !contractedVertices.contains(v) else { continue }
-
-                    // Lazy re-evaluation: recompute and re-insert if importance increased
-                    let currentImp = evaluateContraction(
-                        of: v,
-                        in: input,
-                        contractedVertices: contractedVertices,
-                        shortcuts: shortcuts,
-                        shortcutsByTarget: shortcutsByTarget
-                    )
-                    if currentImp > entry.importance {
-                        queue.enqueue(ImportanceEntry(importance: currentImp, vertex: v))
-                        continue
+                    guard preparation.vertexLevel[entry.vertex] == nil else { continue }
+                    if let deferred = preparation.contract(entry.vertex, ifImportanceAtMost: entry.importance) {
+                        queue.enqueue(deferred)
                     }
-
-                    contractVertex(
-                        v,
-                        in: input,
-                        contractedVertices: contractedVertices,
-                        shortcuts: &shortcuts,
-                        shortcutsByTarget: &shortcutsByTarget,
-                        shortcutLookup: &shortcutLookup
-                    )
-                    contractedVertices.insert(v)
-                    vertexLevel[v] = level
-                    level += 1
                 }
             }
 
             return ContractionHierarchy(
                 input: input,
-                vertexLevel: vertexLevel,
-                shortcuts: shortcuts,
-                shortcutsByTarget: shortcutsByTarget,
-                shortcutLookup: shortcutLookup
+                vertexLevel: preparation.vertexLevel,
+                shortcuts: preparation.shortcuts,
+                shortcutsByTarget: preparation.shortcutsByTarget,
+                shortcutLookup: preparation.shortcutLookup
             )
         }
     }
