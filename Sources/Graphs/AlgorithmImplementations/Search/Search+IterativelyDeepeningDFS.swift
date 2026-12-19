@@ -183,14 +183,24 @@ struct IterativeDeepeningPasses<Graph: IncidenceGraph> where Graph.VertexDescrip
         recordsResults: Bool
     ) {
         self.maxDepth = maxDepth
-        current = .init(graph: graph, source: source, observation: observation, shouldTraverse: shouldTraverse, depthLimit: 0, recordsResults: recordsResults)
+        current = .init(
+            graph: graph,
+            source: source,
+            observation: observation,
+            shouldTraverse: shouldTraverse,
+            depthBound: .init(0),
+            recordsResults: recordsResults
+        )
     }
 
     @inlinable
     mutating func advance() -> DFS.Forest.Step? {
         while true {
             if let step = current.advance() { return step }
-            guard current.forest.depthBound?.encounteredCutoff == true, depth < (maxDepth ?? .max) else { return nil }
+            guard !current.forest.cancellation.hasRunOut,
+                let bound = current.forest.depthBound, bound.encounteredCutoff,
+                depth < (maxDepth ?? .max)
+            else { return nil }
 
             depth += 1
             current = .init(
@@ -198,7 +208,7 @@ struct IterativeDeepeningPasses<Graph: IncidenceGraph> where Graph.VertexDescrip
                 source: current.source,
                 observation: current.forest.observation,
                 shouldTraverse: current.shouldTraverse,
-                depthLimit: depth,
+                depthBound: .init(depth, rows: bound.rows),
                 recordsResults: current.recordsResults
             )
         }

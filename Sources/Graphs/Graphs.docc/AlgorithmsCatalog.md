@@ -722,7 +722,7 @@ Ordinary DFS takes O(V + E) time. With reopening and a limit of *d*, a vertex ca
 
 ### Iteratively Deepening DFS
 
-**Best for:** Unknown depth, memory efficiency
+**Best for:** Exploring successively deeper levels when the target depth is unknown
 
 ```swift
 let result = graph.search(from: start, using: .iterativelyDeepeningDFS())
@@ -730,9 +730,11 @@ let result = graph.search(from: start, using: .iterativelyDeepeningDFS())
 
 Use `.iterativelyDeepeningDFS(maxDepth: 5)` to stop after the pass at depth five. The first pass examines the source at depth zero. Each pass increases the depth limit by one until the search encounters no cutoff or reaches the supplied limit. Earlier levels can be examined repeatedly.
 
+Iterative deepening and DFS with `.whenShallower` can revisit a vertex. For graphs whose outgoing edges may be read only once, each search iterator retains the edges it reads for those revisits. This can take O(E) extra space. Graphs with known repeatable rows, such as `InlineGraph`, read them again directly. Traversal policies and observers still run on each pass.
+
 **Use when:**
 - Don't know maximum depth
-- Need memory efficiency of DFS
+- Want depth-first traversal within each pass
 - Want completeness of BFS
 
 ## Connected Components
