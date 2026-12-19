@@ -97,6 +97,22 @@ extension ProductOperationCountTests {
         #expect(left.incoming.consumedOnce && right.incoming.consumedOnce)
     }
 
+    @Test(arguments: [0, 1, 2, 7], [0, 1, 3, 8])
+    func strongProductAdvancesAfterEachCompleteRightRow(leftCount: Int, rightCount: Int) {
+        let x = Array(0 ..< leftCount)
+        let y = Array(0 ..< rightCount)
+        let left = SinglePass(x)
+        let right = SinglePass(y)
+        let product = left.strongProduct(with: right)
+        let singles = x.map { Pair($0, 0) } + y.map { Pair(0, $0) }
+        let simultaneous = x.flatMap { u in y.map { Pair(u, $0) } }
+        let origin = Pair(0, 0)
+        #expect(product.outgoingEdges(of: origin).map(\.destination) == singles + simultaneous)
+        #expect(product.incomingEdges(of: origin).map(\.source) == singles + simultaneous)
+        #expect(left.outgoing.consumedOnce && right.outgoing.consumedOnce)
+        #expect(left.incoming.consumedOnce && right.incoming.consumedOnce)
+    }
+
     @Test func strongProductRetainsEveryMoveFromSinglePassRows() {
         let left = SinglePass([1, 1, 0])
         let right = SinglePass([2, 3])
@@ -224,5 +240,69 @@ extension ProductOperationCountTests {
         #expect(outward.next()?.destination == .init(0, 1))
         #expect(inward.next()?.source == .init(1, 0))
         #expect(right.rows == [0] && right.incomingRows == [1])
+    }
+}
+
+extension ProductOperationCountTests {
+    private final class Removed: BidirectionalGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        var checks = 0
+
+        func outgoingEdges(of vertex: Int) -> [Int] { [1, 2] }
+        func incomingEdges(of vertex: Int) -> [Int] { [1, 2] }
+        func source(of edge: Int) -> Int? {
+            checks += 1
+            return edge == 0 ? 0 : nil
+        }
+        func destination(of edge: Int) -> Int? {
+            checks += 1
+            return edge == 0 ? 1 : nil
+        }
+    }
+
+    @Test(arguments: [1, 8, 128])
+    func aTensorRowWithNoRemainingEndpointsStopsAfterOneLeftMove(size: Int) {
+        let left = GraphFamily.parallel.make(size: size).graph
+        let right = Removed()
+        let product = left.tensorProduct(with: right)
+        #expect(Array(product.outgoingEdges(of: .init(0, 0))).isEmpty)
+        #expect(Array(product.incomingEdges(of: .init(1, 1))).isEmpty)
+        #expect(left.sequences.first?.pulls == 1)
+        #expect(left.incomingSequences.first?.pulls == 1)
+        #expect(right.checks == 4)
+    }
+
+    @Test func theStrongProductStopsOnlyItsSimultaneousMoves() {
+        let left = GraphFamily.parallel.make(size: 16).graph
+        let right = Removed()
+        let tensorRow = left.outgoingEdges(of: 0)
+        let moves = StrongProductGraph<CountedGraph, Removed>.OutgoingEdges(
+            vertex: .init(0, 0),
+            leftOutgoing1: CountedSequence([0]),
+            rightOutgoing1: [0],
+            leftOutgoing2: tensorRow,
+            rightOutgoing2: [1, 2],
+            left: left,
+            right: right
+        )
+        #expect(moves.map(\.destination) == [Pair(1, 0), Pair(0, 1)])
+        #expect(tensorRow.pulls == 1)
+        #expect(right.checks == 3)
+    }
+
+    @Test func anEmptySuffixDoesNotProveTheWholeRightRowEmpty() {
+        let left = GraphFamily.parallel.make(size: 1).graph
+        let right = Removed()
+        let resumed = TensorProductGraph<CountedGraph, Removed>.OutgoingEdges.Iterator(
+            vertex: .init(0, 0),
+            leftIter: left.outgoingEdges(of: 0),
+            currentLeftDest: 1,
+            rightOutgoing: [0, 1],
+            rightIter: [1].makeIterator(),
+            left: left,
+            right: right
+        )
+        #expect(IteratorSequence(resumed).map(\.destination) == [Pair(1, 1)])
     }
 }

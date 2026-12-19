@@ -3,9 +3,12 @@
 /// Two vertices (u₁,v₁) and (u₂,v₂) are connected by a directed edge iff
 /// u₁→u₂ ∈ G AND v₁→v₂ ∈ H (both components must move simultaneously).
 ///
-/// Edges are computed on demand. An incidence iterator buffers a non-collection right-factor row as it consumes it.
+/// An incidence iterator requests the right row only after finding a left neighbor.
+/// It buffers a non-collection right row as it consumes it. Degree queries also
+/// skip the right factor when the left degree is zero. To reuse single-pass
+/// rows across product vertices, memoize the factors before forming the product.
 /// Vertex count = G.vertexCount × H.vertexCount.
-/// Edge count   = G.edgeCount × H.edgeCount.
+/// Edge count is the product of the outgoing incidence counts of both graphs.
 public struct TensorProductGraph<G: IncidenceGraph, H: IncidenceGraph>: Graph
 where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     /// The vertex descriptor is a pair of vertex descriptors from the two factor graphs.
@@ -102,7 +105,7 @@ extension TensorProductGraph: IncidenceGraph {
         @inline(__always) @inlinable init(vertex: VertexDescriptor, product: TensorProductGraph<G, H>) {
             self.vertex = vertex
             self.product = product
-            rightOutgoing = cancellation.hasRunOut ? nil : product.right.outgoingEdges(of: vertex.second)
+            rightOutgoing = nil
             leftOutgoing = cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
         }
 
@@ -153,7 +156,9 @@ extension TensorProductGraph: IncidenceGraph {
                         cancellation: cancellation,
                         leftGraph: product.left,
                         rightGraph: product.right,
-                        direction: .outgoing
+                        direction: .outgoing,
+                        rightVertex: vertex.second,
+                        rightRow: { $0.outgoingEdges(of: $1) }
                     )
                 else { return nil }
                 return SimpleEdge(source: vertex, destination: pair)
@@ -174,7 +179,8 @@ extension TensorProductGraph: IncidenceGraph {
 
     /// The out-degree of a product vertex equals G.outDegree(u) × H.outDegree(v).
     @inlinable public func outDegree(of vertex: VertexDescriptor) -> Int {
-        left.outDegree(of: vertex.first) * right.outDegree(of: vertex.second)
+        let degree = left.outDegree(of: vertex.first)
+        return degree == 0 ? 0 : degree * right.outDegree(of: vertex.second)
     }
 }
 
@@ -208,7 +214,7 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
         @inline(__always) @inlinable init(vertex: VertexDescriptor, product: TensorProductGraph<G, H>) {
             self.vertex = vertex
             self.product = product
-            rightIncoming = cancellation.hasRunOut ? nil : product.right.incomingEdges(of: vertex.second)
+            rightIncoming = nil
             leftIncoming = cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
         }
 
@@ -259,7 +265,9 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
                         cancellation: cancellation,
                         leftGraph: product.left,
                         rightGraph: product.right,
-                        direction: .incoming
+                        direction: .incoming,
+                        rightVertex: vertex.second,
+                        rightRow: { $0.incomingEdges(of: $1) }
                     )
                 else { return nil }
                 return SimpleEdge(source: pair, destination: vertex)
@@ -275,7 +283,8 @@ extension TensorProductGraph: BidirectionalGraph where G: BidirectionalGraph, H:
 
     /// The in-degree of a product vertex equals G.inDegree(u) × H.inDegree(v).
     @inlinable public func inDegree(of vertex: VertexDescriptor) -> Int {
-        left.inDegree(of: vertex.first) * right.inDegree(of: vertex.second)
+        let degree = left.inDegree(of: vertex.first)
+        return degree == 0 ? 0 : degree * right.inDegree(of: vertex.second)
     }
 }
 

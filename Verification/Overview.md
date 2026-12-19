@@ -76,7 +76,7 @@ The following budgets describe the current strategies and can change with their 
 | Union-find | One filtered isolate | List vertices once and reuse registration order. |
 | Strong components | A chain and a disconnected island | Tarjan can close the first component before reading the next root. Kosaraju scans each row once in each direction. |
 | Kahn | One diamond | Read each outgoing row once. After counting incoming incidences, report release events only for the requested batches. |
-| Tensor and strong products | One left incidence, empty right row | The tensor phase stops after at most one left pull. The strong product still emits its Cartesian incidences. |
+| Tensor and strong products | An empty row or a row with only removed edges | Tensor iteration opens the right row only after a usable left move. A complete right scan without a neighbor ends the simultaneous moves. The strong product still emits its Cartesian incidences. |
 | Undirected view | One arc | A prefix satisfied by outgoing edges needs no incoming provider. Switch providers at most once. |
 | Filtered or induced view | A hidden vertex with a loop | Request neither base row for that vertex. |
 | A* | An isolated source | At most one heuristic and priority evaluation per enqueue. A cheaper offer can reopen a vertex. |
