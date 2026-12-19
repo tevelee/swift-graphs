@@ -97,5 +97,21 @@
     "before": "min(path.bottleneck, $0 - totalFlow)",
     "after": "min(path.bottleneck, FAULT ? $0 : $0 - totalFlow)",
     "tests": ["GraphsTests.MinimumCostFlowTests/demandLessThanMaxFlow_stopsAtDemand(_:expectedCost:)"]
+  },
+  {
+    "id": "stale-planner-override",
+    "family": "Incremental planning",
+    "file": "AlgorithmImplementations/ShortestPath/DStarLite.swift",
+    "before": "overrides[edge] = nil",
+    "after": "if !FAULT { overrides[edge] = nil }",
+    "tests": ["GraphsPublicInterfaceTests.ArrayRowTests/reverseRepairsRetainBothDirections", "GraphsPublicInterfaceTests.ArrayRowTests/forwardRepairsRetainBothDirections"]
+  },
+  {
+    "id": "rounded-reverse-route",
+    "family": "Incremental planning",
+    "file": "AlgorithmImplementations/ShortestPath/DStarLite.swift",
+    "before": "if checksPrecision, case .finite(let value) = cost {",
+    "after": "if !FAULT, checksPrecision, case .finite(let value) = cost {",
+    "tests": ["GraphsPublicInterfaceTests.floatingPointRoutesUseTravelOrder"]
   }
 ]
