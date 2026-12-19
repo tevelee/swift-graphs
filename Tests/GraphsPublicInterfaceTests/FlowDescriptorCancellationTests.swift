@@ -21,11 +21,12 @@
             let isolated = Key()
             let edge = Key()
             var stop: Read?
+            var parallel: [Key] = []
 
             var vertexCount: Int { 3 }
-            var edgeCount: Int { 2 }
+            var edgeCount: Int { 2 + parallel.count }
             func vertices() -> [Key] { [start, end, isolated] }
-            func edges() -> [Key] { [edge, edge] }
+            func edges() -> [Key] { [edge, edge] + parallel }
             func outgoingEdges(of vertex: Key) -> [Key] { vertex === start ? edges() : [] }
             func source(of edge: Key) -> Key? {
                 if stop == .source { FlowDescriptorCancellationTests.cancel() }
@@ -106,34 +107,52 @@
             case fordFulkerson, edmondsKarp, successiveShortestPaths
         }
 
-        @Test(arguments: Method.allCases)
-        func interruptedFlowRecordEmitsNoUpdate(_ method: Method) async {
-            await Task {
-                let input = Network()
-                var eventsAfterCancellation = 0
-                func observe() {
-                    if Task.isCancelled { eventsAfterCancellation += 1 }
-                    input.edge.onHash = Self.cancel
+        private static func checkEdgeHashes(_ method: Method, stop: Int?) -> Int {
+            let input = Network(parallel: [Key(), Key()])
+            var hashes = 0
+            var eventsAfterCancellation = 0
+            for edge in input.edges() {
+                edge.onHash = {
+                    hashes += 1
+                    if hashes == stop { Self.cancel() }
                 }
-                let result = try? input.withTaskCancellation { graph in
-                    let s = input.start
-                    let t = input.end
-                    switch method {
-                        case .fordFulkerson:
-                            return graph.maximumFlow(from: s, to: t, using: .fordFulkerson(capacity: .uniform(1)).observing { _ in observe() }).flowValue
-                        case .edmondsKarp:
-                            return graph.maximumFlow(from: s, to: t, using: .edmondsKarp(capacity: .uniform(1)).observing { _ in observe() }).flowValue
-                        case .successiveShortestPaths:
-                            return graph.minimumCostFlow(
-                                from: s,
-                                to: t,
-                                using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .uniform(1)).observing { _ in observe() }
-                            ).flowValue
-                    }
+            }
+            func observe() {
+                if Task.isCancelled { eventsAfterCancellation += 1 }
+            }
+            let result = try? input.withTaskCancellation { graph in
+                let s = input.start
+                let t = input.end
+                switch method {
+                    case .fordFulkerson:
+                        return graph.maximumFlow(from: s, to: t, using: .fordFulkerson(capacity: .uniform(1)).observing { _ in observe() }).flowValue
+                    case .edmondsKarp:
+                        return graph.maximumFlow(from: s, to: t, using: .edmondsKarp(capacity: .uniform(1)).observing { _ in observe() }).flowValue
+                    case .successiveShortestPaths:
+                        return graph.minimumCostFlow(
+                            from: s,
+                            to: t,
+                            using: .successiveShortestPaths(capacity: .uniform(1), unitCost: .uniform(1)).observing { _ in observe() }
+                        ).flowValue
                 }
+            }
+            if let stop {
                 #expect(result == nil)
+                #expect(hashes == stop)
                 #expect(eventsAfterCancellation == 0)
-            }.value
+            } else {
+                #expect(result == input.edgeCount)
+            }
+            return hashes
+        }
+
+        @Test(arguments: Method.allCases)
+        func interruptedFlowRecordEmitsNoUpdate(_ method: Method) async throws {
+            let count = Self.checkEdgeHashes(method, stop: nil)
+            try #require(count > 0)
+            for stop in 1 ... count {
+                await Task { _ = Self.checkEdgeHashes(method, stop: stop) }.value
+            }
         }
     }
 #endif

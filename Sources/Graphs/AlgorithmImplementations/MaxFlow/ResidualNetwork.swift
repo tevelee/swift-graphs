@@ -224,6 +224,8 @@
             let cancellation = self.cancellation
             let aggregate = updated != nil && hasParallelEdges()
             var observed: [Edge: Flow] = [:]
+            // Keep each interruptible update from rehashing earlier descriptors.
+            if aggregate && cancellation.enabled { observed.reserveCapacity(originals.count) }
             var total = Flow.zero
             while !cancellation.hasRunOut {
                 searchStarted()

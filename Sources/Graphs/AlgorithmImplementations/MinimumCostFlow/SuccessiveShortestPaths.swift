@@ -180,6 +180,7 @@
             var costs: [Value] = []
             costs.reserveCapacity(network.originals.count)
             var edgeFlows: [Edge: Value] = [:]
+            if cancellation.enabled { edgeFlows.reserveCapacity(network.originals.count) }
             for edge in network.originals {
                 guard !cancellation.hasRunOut else { break }
                 costs.append(unitCost.costToExplore(edge, graph))
