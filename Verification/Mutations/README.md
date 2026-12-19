@@ -4,7 +4,7 @@ Run `Verification/Mutations/run --output detection.json` from the repository roo
 The [workflow](../../.github/workflows/mutations.yml) keeps a report per revision for 30 days.
 Compare the same fault IDs across runs. Adding a new ID changes the denominator.
 
-The [catalog](faults.json) describes twelve deliberate changes to the library.
+The [catalog](faults.json) describes fourteen deliberate changes to the library.
 The runner copies the Swift package to temporary storage and builds all the switches once.
 A control run requires every selected test to pass. Each subsequent process enables exactly one switch.
 A named Swift Testing failure in the test report detects a fault. A passing run means it survived.
@@ -25,6 +25,15 @@ The working tree and the distributed library never contain the switches.
 | Let an invalidated read refill a property map | A miss invalidated during its own lookup cannot evict a completed entry. |
 | Ignore backward arcs in a minimum-cost flow search | Reassign a job when keeping the first assignment would cost more. |
 | Push up to the original demand on every path | A second path carries only the remaining demand. |
+| Keep a planner override after restoration | Both planners can use the original edge again. |
+| Accumulate rounded costs backward in D* Lite | The distance matches the sum in travel order. |
+
+The [planner checks](../../Tests/GraphsPropertyTests/PlannerProperties.swift)
+enumerate loopless routes after each batch of edits, retaining the original
+edge IDs. The restoration example shrinks to one zero-cost edge changed to
+one and restored before the next query. The rounding example shrinks to
+three edges costing 0.1, 0.2 and 2 in travel order. Forward addition gives
+2.3, while starting at the goal gives 2.3000000000000003.
 
 The [assignment check](../../Tests/GraphsPropertyTests/MinimumCostFlowProperties.swift)
 tries every two-by-two matrix with unit costs from −1 through 2. One unit costs
