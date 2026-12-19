@@ -154,3 +154,57 @@ extension GraphCacheInvalidationTests {
         #expect(input.reads == (expiration == .evict ? [1, 2, 2, 1, 1] : [1, 1, 1]))
     }
 }
+
+extension GraphCacheInvalidationTests {
+    private final class Indexed: IncidenceGraph, EdgeLookupGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        var opened: [Int] = []
+        var lookups = 0
+
+        func outgoingEdges(of vertex: Int) -> [Int] {
+            opened.append(vertex)
+            return vertex == 0 ? [0, 1, 2] : []
+        }
+
+        func outDegree(of vertex: Int) -> Int { vertex == 0 ? 3 : 0 }
+        func source(of edge: Int) -> Int? { 0 }
+        func destination(of edge: Int) -> Int? { 1 }
+        func edge(from source: Int, to destination: Int) -> Int? {
+            lookups += 1
+            return source == 0 && destination == 1 ? 2 : nil
+        }
+    }
+
+    @Test func customLookupKeepsItsOwnParallelEdgeChoice() {
+        let input = Indexed()
+        let cached = input.memoized()
+        #expect(cached.edge(from: 0, to: 1) == 2)
+        #expect(input.opened.isEmpty)
+        #expect(cached.outgoingEdges(of: 0) == [0, 1, 2])
+        #expect(cached.edge(from: 0, to: 1) == 2)
+        #expect(input.lookups == 2)
+        #expect(input.opened == [0])
+    }
+
+    @Test func lookupSharesTheLifetimeOfTheSortedRow() {
+        let input = Indexed()
+        let ordered = input.orderingOutgoingEdges(by: <)
+        let graph = ordered.memoized(capacity: 2)
+        let copy = graph
+        #expect(graph.edge(from: 0, to: 1) == 0)
+        _ = graph.outDegree(of: 1)
+        #expect(copy.edge(from: 0, to: 1) == 0)
+        _ = graph.outDegree(of: 2)
+        #expect(graph.outgoingEdges(of: 0) == [0, 1, 2])
+        _ = graph.outDegree(of: 1)
+        #expect(input.opened == [0, 1, 2, 1])
+        copy.invalidate()
+        #expect(graph.edge(from: 0, to: 1) == 0)
+        let disabled = ordered.memoized(capacity: 0)
+        #expect(disabled.edge(from: 0, to: 1) == 0)
+        #expect(disabled.edge(from: 0, to: 1) == 0)
+        #expect(input.opened == [0, 1, 2, 1, 0, 0, 0])
+        #expect(input.lookups == 0)
+    }
+}

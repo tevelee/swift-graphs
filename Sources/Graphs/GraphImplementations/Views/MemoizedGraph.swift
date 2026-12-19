@@ -31,10 +31,12 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline let projectsRows = needsIncidenceCapture(Base.self)
         @usableFromInline var pending: [Base.VertexDescriptor: IncidenceReader<Base.EdgeDescriptor>] = [:]
         @usableFromInline let sharesRows = Base.self is any ReversibleIncidenceRows.Type
+        @usableFromInline let lookup: MemoizedEdgeLookup?
         @usableFromInline var recency: BoundedCache<Base.VertexDescriptor, Void>?
 
         @inlinable init(capacity: Int? = nil) {
             if let capacity { recency = BoundedCache(capacity: capacity) }
+            lookup = MemoizedEdgeLookup(Base.self, capacity: capacity)
             self.capacity = capacity
         }
 
@@ -265,9 +267,42 @@ extension MemoizedGraph: AdjacencyGraph {
 // MARK: - EdgeLookupGraph
 
 extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
-    @inlinable
+    @inlinable @inline(__always)
     public func edge(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor) -> Base.EdgeDescriptor? {
-        base.edge(from: source, to: destination)
+        guard let lookup = cache.lookup else { return base.edge(from: source, to: destination) }
+        return orderedEdge(from: source, to: destination, using: lookup)
+    }
+
+    @inlinable
+    func orderedEdge(from source: VertexDescriptor, to destination: VertexDescriptor, using lookup: MemoizedEdgeLookup) -> EdgeDescriptor? {
+        let cancellation = lookup.cancellation
+        if lookup.usesIncomingRow {
+            // A reversed view swaps the query endpoints, not the tie rule.
+            // Look up the original source's ordered row through this cache.
+            func row<G: BidirectionalGraph>(_ graph: G) -> [EdgeDescriptor]? {
+                guard let vertex = destination as? G.VertexDescriptor else { return nil }
+                return graph.incomingEdges(of: vertex) as? [EdgeDescriptor]
+            }
+            guard let graph = self as? any BidirectionalGraph, let edges = row(graph) else { return nil }
+            return firstMatch(in: edges, at: source, cancellation: cancellation, endpoint: base.source)
+        }
+        return firstMatch(in: outgoingEdges(of: source), at: destination, cancellation: cancellation, endpoint: base.destination)
+    }
+
+    @inlinable
+    func firstMatch(
+        in edges: [EdgeDescriptor],
+        at target: VertexDescriptor,
+        cancellation: GraphCancellation,
+        endpoint: (EdgeDescriptor) -> VertexDescriptor?
+    ) -> EdgeDescriptor? {
+        for edge in edges {
+            guard !cancellation.hasRunOut else { return nil }
+            if let vertex = endpoint(edge), !cancellation.hasRunOut, vertex == target {
+                return cancellation.hasRunOut ? nil : edge
+            }
+        }
+        return nil
     }
 }
 
