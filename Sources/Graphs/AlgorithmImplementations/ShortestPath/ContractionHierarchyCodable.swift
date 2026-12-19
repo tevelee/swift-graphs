@@ -65,6 +65,8 @@
         }
 
         /// Restores a `ContractionHierarchy` from a previously created snapshot.
+        /// Restoration reads the vertex list and each outgoing row once to capture
+        /// original edges and costs. Supply a fresh traversal of the same graph.
         /// Unversioned snapshots are rebuilt in their saved contraction order to recover missing shortcuts.
         ///
         /// - Parameters:
@@ -103,8 +105,7 @@
             }
 
             return ContractionHierarchy(
-                graph: graph,
-                weight: weight,
+                input: Input(graph: graph, weight: weight),
                 vertexLevel: vertexLevel,
                 shortcuts: shortcuts,
                 shortcutsByTarget: shortcutsByTarget,
