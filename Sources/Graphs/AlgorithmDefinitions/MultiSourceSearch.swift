@@ -12,6 +12,8 @@ where SearchSequence: SettledSearch, SearchSequence.SearchedGraph == Graph, Sear
 extension IncidenceGraph {
     /// Visits each reachable vertex once, with its winning origin and distance.
     /// The finite input sequence is saved once. Each iteration starts a fresh search.
+    /// If task cancellation interrupts setup, the returned sequence stays empty.
+    /// A later iteration can restart a search whose setup completed.
     public func search<A: MultiSourceSearchAlgorithm>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         using algorithm: A
@@ -19,8 +21,10 @@ extension IncidenceGraph {
         -> MultiSourceVisits<A.SearchSequence, A.Distance> where A.Graph == Self
     {
         let cancellation = GraphCancellation(Self.self)
-        let roots = cancellation.enabled ? Array(cancellation.elements(sources)) : Array(sources)
-        return algorithm.search(fromAnyOf: roots, in: self, observation: nil)
+        let roots = cancellation.collected(sources)
+        guard !cancellation.hasRunOut else { return .init(interruptedIn: self) }
+        let visits = algorithm.search(fromAnyOf: roots, in: self, observation: nil)
+        return cancellation.hasRunOut ? .init(interruptedIn: self) : visits
     }
 
     /// Records distances from the nearest source, omitting vertices outside the search budget.
@@ -93,8 +97,16 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
     public typealias Edge = Base.Element.Edge
     /// The graph used for reconstruction.
     public let searchedGraph: Graph
-    let start: (AlgorithmObservation<Event>?) -> Base.Iterator?
-    let distance: (Base.Element) -> Distance
+    private let setup:
+        (
+            start: (AlgorithmObservation<Event>?) -> Base.Iterator?,
+            distance: (Base.Element) -> Distance
+        )?
+
+    fileprivate init(interruptedIn graph: Graph) {
+        searchedGraph = graph
+        setup = nil
+    }
 
     /// Adapts a strategy's seeded iterators to the distance type of its map queries.
     /// Each call to `start` must produce a fresh iterator, or nil for an empty search.
@@ -104,8 +116,7 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
         distance: @escaping (Base.Element) -> Distance
     ) {
         self.searchedGraph = searchedGraph
-        self.start = start
-        self.distance = distance
+        setup = (start, distance)
     }
 
     /// A final label and its originating source.
@@ -123,7 +134,9 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
         var base: Base.Iterator?
 
         public mutating func next() -> Visit? {
-            guard !visits.searchedGraph.hasRunOut, let visit = base?.next(), !visits.searchedGraph.hasRunOut else { return nil }
+            guard !visits.searchedGraph.hasRunOut, let visit = base?.next(),
+                !visits.searchedGraph.hasRunOut, let setup = visits.setup
+            else { return nil }
             let vertex = visit.currentVertex
             guard !visits.searchedGraph.hasRunOut else { return nil }
             let edge = visit.settledPredecessor
@@ -136,7 +149,7 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
                 originPredecessors: predecessors,
                 origin: origin,
                 currentVertex: vertex,
-                settledDistance: visits.distance(visit),
+                settledDistance: setup.distance(visit),
                 settledPredecessor: edge
             )
             // Projecting the distance can itself cancel the search.
@@ -145,7 +158,7 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
     }
 
     public func makeIterator(observation: AlgorithmObservation<Event>?) -> Iterator {
-        Iterator(visits: self, base: searchedGraph.hasRunOut ? nil : start(observation))
+        Iterator(visits: self, base: searchedGraph.hasRunOut ? nil : setup?.start(observation))
     }
 
     public func makeIterator() -> Iterator { makeIterator(observation: nil) }
