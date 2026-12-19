@@ -728,7 +728,7 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
         )
     }
 
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         var view = self
         if inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil {
             // Keep the prefix local to this cache entry. Neither cancelling a
@@ -744,17 +744,38 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
                 )
             }
         }
-        return { incoming, cancellation in
-            // The caller can opt in outside the filter. Its iterator may reject
-            // many incidences before producing even one element for the caller.
+        func checkedView() -> FilteredGraphView<CancellableGraphView<Base>> {
+            var checked = FilteredGraphView<CancellableGraphView<Base>>(
+                base: CancellableGraphView(base: base),
+                includeVertex: includeVertex,
+                includeEdge: includeEdge
+            )
+            checked.inputs = view.inputs
+            checked.rowValidatesEndpoints = view.rowValidatesEndpoints
+            return checked
+        }
+
+        // A memoized reader belongs to one vertex and one filter. Only
+        // remember successful matches, so storage is bounded by the row
+        // even when callers query arbitrarily many absent destinations.
+        var matches: [VertexDescriptor: EdgeDescriptor] = [:]
+        func lookup(_ destination: VertexDescriptor, _ cancellation: GraphCancellation) -> EdgeDescriptor? {
+            guard !cancellation.hasRunOut else { return nil }
+            if let match = matches[destination] { return match }
+            // Cancellation can be enabled outside the filter on any one query.
+            let match: EdgeDescriptor?
             if cancellation.enabled && !view.cancellation.enabled {
-                var checked = FilteredGraphView<CancellableGraphView<Base>>(
-                    base: CancellableGraphView(base: base),
-                    includeVertex: includeVertex,
-                    includeEdge: includeEdge
-                )
-                checked.inputs = view.inputs
-                checked.rowValidatesEndpoints = view.rowValidatesEndpoints
+                match = checkedView().edge(from: vertex, to: destination)
+            } else {
+                match = view.edge(from: vertex, to: destination)
+            }
+            guard let match, !cancellation.hasRunOut else { return nil }
+            matches[destination] = match
+            return match
+        }
+        return .init(lookup: lookup) { incoming, cancellation in
+            if cancellation.enabled && !view.cancellation.enabled {
+                let checked = checkedView()
                 return incoming ? Array(checked.incomingEdges(of: vertex)) : Array(checked.outgoingEdges(of: vertex))
             }
             return incoming ? Array(view.incomingEdges(of: vertex)) : Array(view.outgoingEdges(of: vertex))

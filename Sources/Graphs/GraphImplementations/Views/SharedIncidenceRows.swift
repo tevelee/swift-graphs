@@ -48,14 +48,14 @@ struct SharedIncidenceRows<Vertex, Edge> {
 
 protocol PairedIncidenceSource: BidirectionalGraph, UndirectedIncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: OrientedIncidence {
     /// Capture just one vertex. Each view projects its own direction on demand.
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor>
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
 }
 
 extension PairedIncidenceSource {
-    fileprivate func reversibleReader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+    fileprivate func reversibleReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         var original: [EdgeDescriptor]?
-        return { incoming, cancellation in
+        return .init { incoming, cancellation in
             let edges = original ?? cancellation.collected(outgoingEdges(of: vertex))
             guard !cancellation.hasRunOut else { return [] }
             original = edges
@@ -65,7 +65,7 @@ extension PairedIncidenceSource {
 }
 
 extension UndirectedGraphView: PairedIncidenceSource where VertexDescriptor: Hashable {
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         reversibleReader(at: vertex)
     }
 
@@ -84,9 +84,9 @@ extension UndirectedGraphView: PairedIncidenceSource where VertexDescriptor: Has
 }
 
 extension ReversedGraphView: PairedIncidenceSource where Base: PairedIncidenceSource {
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         let read = base.reader(at: vertex)
-        return { incoming, cancellation in read(!incoming, cancellation) }
+        return .init(lookup: read.lookup) { incoming, cancellation in read(!incoming, cancellation) }
     }
 
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
@@ -101,7 +101,7 @@ protocol ForwardingIncidenceRows: PairedIncidenceSource {
 }
 
 extension ForwardingIncidenceRows {
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         base.reader(at: vertex)
     }
 
@@ -116,15 +116,18 @@ extension ComputedVertexPropertyGraph: ForwardingIncidenceRows, PairedIncidenceS
 extension BipartiteGraphView: ForwardingIncidenceRows, PairedIncidenceSource where Base: PairedIncidenceSource {}
 
 extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource {
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         if cache.sharesRows { return reversibleReader(at: vertex) }
-        lazy var read = capture(only: vertex, source: nil)
-        return { incoming, cancellation in read(vertex, incoming, cancellation) }
+        lazy var snapshot = capture(only: vertex, source: nil)
+        func lookup(_ target: VertexDescriptor, _ cancellation: GraphCancellation) -> EdgeDescriptor? {
+            snapshot.lookup(target, cancellation)
+        }
+        return .init(lookup: lookup) { incoming, cancellation in snapshot.read(vertex, incoming, cancellation) }
     }
 
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
         let rows = cache.projectsRows ? nil : base.sharedRows()
-        let read = capture(only: nil, source: rows)
+        let read = capture(only: nil, source: rows).read
         return .init(
             opposite: rows?.opposite,
             outgoing: { read($0, false, $1).lazy.map(unchangedIncidence) },
@@ -137,7 +140,10 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
     private func capture(
         only vertex: VertexDescriptor?,
         source rows: SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>?
-    ) -> (VertexDescriptor, Bool, GraphCancellation) -> [EdgeDescriptor] {
+    ) -> (
+        read: (VertexDescriptor, Bool, GraphCancellation) -> [EdgeDescriptor],
+        lookup: (VertexDescriptor, GraphCancellation) -> EdgeDescriptor?
+    ) {
         // A per-vertex reader must not copy or retain the entire cache.
         func snapshot<Value>(_ values: [VertexDescriptor: Value]) -> [VertexDescriptor: Value] {
             guard let vertex else { return values }
@@ -164,13 +170,27 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
             return hit
         }
 
-        func projectionForSnapshot(_ vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+        func projectionForSnapshot(_ vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
             if let reader = pending[vertex] { return reader }
             if cache.revision == revision, let reader = cache.pending[vertex] { return reader }
             return base.reader(at: vertex)
         }
 
-        return { [cache] vertex, isIncoming, cancellation in
+        // An outer cache may keep this vertex after the inner cache evicts
+        // it. Both lookup and traversal must use the same snapshot.
+        func lookup(_ target: VertexDescriptor, _ cancellation: GraphCancellation) -> EdgeDescriptor? {
+            guard let vertex, !cancellation.hasRunOut else { return nil }
+            if let order = cache.lookup, let hit = retained(vertex, incoming: order.usesIncomingRow) {
+                return firstMatch(in: hit, at: target, cancellation: cancellation, endpoint: order.usesIncomingRow ? base.source : base.destination)
+            }
+            let reader = projectionForSnapshot(vertex)
+            let edge = reader.lookup?(target, cancellation)
+            pending[vertex] = reader
+            cache.retainInput(reader, at: vertex, revision: revision)
+            return edge
+        }
+
+        func read(_ vertex: VertexDescriptor, _ isIncoming: Bool, _ cancellation: GraphCancellation) -> [EdgeDescriptor] {
             guard !cancellation.hasRunOut else { return [] }
             let values: [EdgeDescriptor]
             if let hit = retained(vertex, incoming: isIncoming) {
@@ -186,7 +206,7 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
                 values = reader(isIncoming, cancellation)
                 guard !cancellation.hasRunOut else {
                     pending[vertex] = reader
-                    cache.retainForRetry(reader, at: vertex, revision: revision)
+                    cache.retainInput(reader, at: vertex, revision: revision)
                     return []
                 }
                 if isIncoming { incoming[vertex] = values } else { outgoing[vertex] = values }
@@ -209,13 +229,31 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
             }
             return values
         }
+        return (read, lookup)
     }
 }
 
 // A projection may hide or reorder one direction. Keep the unprojected
 // input for this vertex until the other direction is requested or evicted.
 @usableFromInline
-typealias IncidenceReader<Edge> = (_ incoming: Bool, _ cancellation: GraphCancellation) -> [Edge]
+struct IncidenceReader<Vertex, Edge> {
+    // When the original lookup can stop early, share the same prefix with
+    // both directions. The caller supplies the other endpoint.
+    @usableFromInline let lookup: ((Vertex, GraphCancellation) -> Edge?)?
+    @usableFromInline let read: (Bool, GraphCancellation) -> [Edge]
+
+    init(
+        lookup: ((Vertex, GraphCancellation) -> Edge?)? = nil,
+        read: @escaping (Bool, GraphCancellation) -> [Edge]
+    ) {
+        self.lookup = lookup
+        self.read = read
+    }
+
+    @inlinable func callAsFunction(_ incoming: Bool, _ cancellation: GraphCancellation) -> [Edge] {
+        read(incoming, cancellation)
+    }
+}
 
 @usableFromInline
 func needsIncidenceCapture<G: Graph>(_ type: G.Type) -> Bool {

@@ -1018,3 +1018,98 @@ extension FilteredInputTests {
         #expect(input.reads == 2)
     }
 }
+
+extension FilteredInputTests {
+    @Test(arguments: FirstRead.allCases, [false, true])
+    func memoizedFilterLookupSharesItsInput(first: FirstRead, reverse: Bool) {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let filtered = input.undirected().filterEdges { edge in
+            checked.append(index(edge))
+            return edge.base != 1
+        }
+        func exercise<G: EdgeLookupGraph & BidirectionalGraph>(_ graph: G) where G.VertexDescriptor == Int, G.EdgeDescriptor == Step {
+            if first == .incoming { _ = graph.inDegree(of: 0) }
+            if first == .outgoing { _ = graph.outDegree(of: 0) }
+            let copy = graph
+            #expect(copy.edge(from: reverse ? 1 : 0, to: reverse ? 0 : 1).map(index) == 0)
+            if first == .lookup {
+                #expect(checked == [0])
+                #expect(input.reads == 1)
+            }
+            #expect(graph.edge(from: 0, to: 0).map(index) == 6)
+            let outgoing = [0, 6, 5, 7]
+            let incoming = [1, 7, 4, 6]
+            #expect(graph.outgoingEdges(of: 0).map(index) == (reverse ? incoming : outgoing))
+            #expect(graph.incomingEdges(of: 0).map(index) == (reverse ? outgoing : incoming))
+            #expect(copy.edge(from: 0, to: 0).map(index) == 6)
+            #expect(input.reads == 2)
+        }
+        if reverse { exercise(filtered.reversed().memoized(capacity: 1)) } else { exercise(filtered.memoized(capacity: 1)) }
+    }
+}
+
+extension FilteredInputTests {
+    @MainActor
+    @Test func cancelledFilterLookupKeepsOnlyTheInput() async throws {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let cached = try input.undirected().withTaskCancellation { graph in
+            graph.filterEdges { edge in
+                checked.append(index(edge))
+                if checked.count == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+                return edge.base != 1
+            }.memoized()
+        }
+        await Task { @MainActor in
+            #expect(cached.edge(from: 0, to: 0) == nil)
+        }.value
+        #expect(checked == [0, 2])
+        #expect(input.reads == 1)
+        #expect(cached.edge(from: 0, to: 0).map(index) == 6)
+        #expect(checked == [0, 2, 0, 2, 6])
+        #expect(cached.outgoingEdges(of: 0).map(index) == [0, 6, 5, 7])
+        #expect(cached.incomingEdges(of: 0).map(index) == [1, 7, 4, 6])
+        #expect(input.reads == 2)
+    }
+
+    @Test(arguments: FirstRead.allCases)
+    func outerLookupRetainsItsInputAcrossInnerEviction(first: FirstRead) {
+        let input = SinglePass()
+        let inner = input.undirected().filterEdges { $0.base != 1 }.memoized(capacity: 1)
+        let outer = inner.memoized()
+        switch first {
+            case .incoming: #expect(outer.inDegree(of: 0) == 4)
+            case .outgoing: #expect(outer.outDegree(of: 0) == 4)
+            case .lookup:
+                #expect(outer.edge(from: 0, to: 1).map(index) == 0)
+                #expect(input.reads == 1)
+        }
+        _ = inner.outDegree(of: 1)
+        #expect(outer.edge(from: 0, to: 1).map(index) == 0)
+        #expect(outer.outgoingEdges(of: 0).map(index) == [0, 6, 5, 7])
+        #expect(outer.incomingEdges(of: 0).map(index) == [1, 7, 4, 6])
+        #expect(input.reads == 4)
+    }
+}
+
+extension FilteredInputTests {
+    @Test(arguments: [false, true])
+    func repeatedLookupsReuseMatchesWithoutFinishingTheRow(reverse: Bool) {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let filtered = input.undirected().filterEdges { edge in
+            checked.append(index(edge))
+            return edge.base != 1
+        }
+        func exercise<G: EdgeLookupGraph>(_ graph: G) where G.VertexDescriptor == Int, G.EdgeDescriptor == Step {
+            for _ in 0 ..< 4 {
+                #expect(graph.edge(from: 0, to: 0).map(index) == 6)
+                #expect(graph.edge(from: reverse ? 1 : 0, to: reverse ? 0 : 1).map(index) == 0)
+            }
+        }
+        if reverse { exercise(filtered.reversed().memoized()) } else { exercise(filtered.memoized()) }
+        #expect(checked == [0, 2, 6, 0])
+        #expect(input.reads == 1)
+    }
+}

@@ -208,3 +208,39 @@ extension GraphCacheInvalidationTests {
         #expect(input.lookups == 0)
     }
 }
+
+extension GraphCacheInvalidationTests {
+    @Test(arguments: Expiration.allCases)
+    func lookupPrefixExpiresWithItsEntry(_ expiration: Expiration) throws {
+        let input = Chain()
+        let cached = try input.withTaskCancellation { graph in
+            graph.undirected().filterEdges { _ in true }.memoized(capacity: expiration == .disabled ? 0 : 1)
+        }
+        let copy = cached
+        if expiration == .duringRead { input.onRead = { copy.invalidate() } }
+        #expect(cached.edge(from: 1, to: 2)?.base == 1)
+        #expect(input.reads == [1])
+        input.onRead = nil
+        if expiration == .invalidate { copy.invalidate() }
+        if expiration == .evict { #expect(copy.outDegree(of: 2) == 2) }
+        #expect(cached.outgoingEdges(of: 1).map(\.base) == [1, 0])
+        #expect(input.reads == (expiration == .evict ? [1, 2, 2, 1, 1] : [1, 1, 1]))
+    }
+}
+
+extension GraphCacheInvalidationTests {
+    @Test func repeatedLookupRefreshesItsVertexUntilInvalidation() throws {
+        let input = Chain()
+        let cached = try input.withTaskCancellation { graph in
+            graph.undirected().filterEdges { _ in true }.memoized(capacity: 2)
+        }
+        let copy = cached
+        for vertex in [1, 2, 1, 3, 1, 2] {
+            #expect(copy.edge(from: vertex, to: vertex + 1)?.base == vertex)
+        }
+        #expect(input.reads == [1, 2, 3, 2])
+        cached.invalidate()
+        #expect(copy.edge(from: 2, to: 3)?.base == 2)
+        #expect(input.reads == [1, 2, 3, 2, 2])
+    }
+}

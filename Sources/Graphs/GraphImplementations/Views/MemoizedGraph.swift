@@ -12,6 +12,8 @@
 /// If the source rows may be single-pass, composing filters, selections,
 /// reversals and outgoing orderings keeps the input needed for the other
 /// direction until both have been evaluated or the entry expires.
+/// A filtered endpoint lookup can stop at its first match. Later queries
+/// can replay the prefix and resume reading the rest of the same input.
 ///
 /// The cache uses reference storage so copies of the wrapper share the same warm cache.
 /// The cache is **not** thread-safe; use a single instance per execution context.
@@ -29,14 +31,14 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline var binary: [Base.VertexDescriptor: (left: Base.EdgeDescriptor?, right: Base.EdgeDescriptor?)] = [:]
         @usableFromInline let capacity: Int?
         @usableFromInline let projectsRows = needsIncidenceCapture(Base.self)
-        @usableFromInline var pending: [Base.VertexDescriptor: IncidenceReader<Base.EdgeDescriptor>] = [:]
+        @usableFromInline var pending: [Base.VertexDescriptor: IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>] = [:]
         @usableFromInline let sharesRows = Base.self is any ReversibleIncidenceRows.Type
         @usableFromInline let lookup: MemoizedEdgeLookup?
         @usableFromInline var recency: BoundedCache<Base.VertexDescriptor, Void>?
 
         @inlinable init(capacity: Int? = nil) {
             if let capacity { recency = BoundedCache(capacity: capacity) }
-            lookup = MemoizedEdgeLookup(Base.self, capacity: capacity)
+            lookup = MemoizedEdgeLookup(Base.self, capacity: capacity, projectsRows: projectsRows)
             self.capacity = capacity
         }
 
@@ -52,14 +54,17 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             return reverse(type, edges)
         }
 
-        // A cancelled filter or sort can already have consumed single-pass
-        // input. Keep its reader for retry, never the incomplete result.
+        // A lookup or a cancelled query may have read only a prefix.
+        // Retain the reader, never an incomplete result.
         // A callback may have invalidated or filled the entry in the meantime.
         @usableFromInline
-        func retainForRetry(_ reader: IncidenceReader<Base.EdgeDescriptor>?, at vertex: Base.VertexDescriptor, revision: UInt) {
-            guard let reader, revision == self.revision, capacity != 0,
-                pending[vertex] == nil, outgoing[vertex] == nil, incoming[vertex] == nil
-            else { return }
+        func retainInput(_ reader: IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>?, at vertex: Base.VertexDescriptor, revision: UInt) {
+            guard let reader, revision == self.revision, capacity != 0 else { return }
+            if pending[vertex] != nil {
+                touch(vertex)
+                return
+            }
+            guard outgoing[vertex] == nil, incoming[vertex] == nil else { return }
             touch(vertex)
             pending[vertex] = reader
         }
@@ -81,16 +86,16 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
     let cache: Cache
 
     @inlinable
-    func pendingProjection(at vertex: Base.VertexDescriptor) -> IncidenceReader<Base.EdgeDescriptor>? {
+    func pendingProjection(at vertex: Base.VertexDescriptor) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
         guard cache.projectsRows, cache.capacity != 0 else { return nil }
         return cache.pending[vertex] ?? projection(at: vertex)
     }
 
     @usableFromInline
-    func projection(at vertex: Base.VertexDescriptor) -> IncidenceReader<Base.EdgeDescriptor>? {
-        func open<G: PairedIncidenceSource>(_ graph: G) -> IncidenceReader<Base.EdgeDescriptor>? {
+    func projection(at vertex: Base.VertexDescriptor) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+        func open<G: PairedIncidenceSource>(_ graph: G) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
             guard let key = vertex as? G.VertexDescriptor else { return nil }
-            return graph.reader(at: key) as? IncidenceReader<Base.EdgeDescriptor>
+            return graph.reader(at: key) as? IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>
         }
         guard let view = base as? any PairedIncidenceSource else { return nil }
         return open(view)
@@ -145,7 +150,7 @@ extension MemoizedGraph: IncidenceGraph {
         let reader = pendingProjection(at: vertex)
         let edges = reader?(false, GraphCancellation(Base.self)) ?? cache.oppositeRow(cache.incoming[vertex]) ?? Array(base.outgoingEdges(of: vertex))
         guard !base.hasRunOut else {
-            cache.retainForRetry(reader, at: vertex, revision: revision)
+            cache.retainInput(reader, at: vertex, revision: revision)
             return []
         }
         if revision == cache.revision && cache.capacity != 0 {
@@ -188,7 +193,7 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
         let reader = pendingProjection(at: vertex)
         let edges = reader?(true, GraphCancellation(Base.self)) ?? cache.oppositeRow(cache.outgoing[vertex]) ?? Array(base.incomingEdges(of: vertex))
         guard !base.hasRunOut else {
-            cache.retainForRetry(reader, at: vertex, revision: revision)
+            cache.retainInput(reader, at: vertex, revision: revision)
             return []
         }
         if revision == cache.revision && cache.capacity != 0 {
@@ -270,12 +275,28 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
     @inlinable @inline(__always)
     public func edge(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor) -> Base.EdgeDescriptor? {
         guard let lookup = cache.lookup else { return base.edge(from: source, to: destination) }
-        return orderedEdge(from: source, to: destination, using: lookup)
+        return rowEdge(from: source, to: destination, using: lookup)
     }
 
     @inlinable
-    func orderedEdge(from source: VertexDescriptor, to destination: VertexDescriptor, using lookup: MemoizedEdgeLookup) -> EdgeDescriptor? {
+    func rowEdge(from source: VertexDescriptor, to destination: VertexDescriptor, using lookup: MemoizedEdgeLookup) -> EdgeDescriptor? {
         let cancellation = lookup.cancellation
+        if lookup.isLazy {
+            guard !cancellation.hasRunOut else { return nil }
+            let vertex = lookup.usesIncomingRow ? destination : source
+            let target = lookup.usesIncomingRow ? source : destination
+            if let hit = lookup.usesIncomingRow ? cache.incoming[vertex] : cache.outgoing[vertex] {
+                cache.touch(vertex)
+                return firstMatch(in: hit, at: target, cancellation: cancellation, endpoint: lookup.usesIncomingRow ? base.source : base.destination)
+            }
+            let revision = cache.revision
+            guard let reader = pendingProjection(at: vertex), let find = reader.lookup else {
+                return base.edge(from: source, to: destination)
+            }
+            let edge = find(target, cancellation)
+            cache.retainInput(reader, at: vertex, revision: revision)
+            return cancellation.hasRunOut ? nil : edge
+        }
         if lookup.usesIncomingRow {
             // A reversed view swaps the query endpoints, not the tie rule.
             // Look up the original source's ordered row through this cache.
@@ -289,6 +310,9 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
         return firstMatch(in: outgoingEdges(of: source), at: destination, cancellation: cancellation, endpoint: base.destination)
     }
 
+}
+
+extension MemoizedGraph {
     @inlinable
     func firstMatch(
         in edges: [EdgeDescriptor],

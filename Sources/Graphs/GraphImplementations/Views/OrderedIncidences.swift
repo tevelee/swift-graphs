@@ -93,9 +93,9 @@ extension OrderedIncidences: PairedIncidenceSource where Base: PairedIncidenceSo
         return .init(outgoing: sorted, incoming: rows.incoming)
     }
 
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         let read = base.reader(at: vertex)
-        return { incoming, cancellation in
+        return .init { incoming, cancellation in
             let edges = read(incoming, cancellation)
             return incoming ? edges : cancellation.sorted(edges, by: precedes)
         }
