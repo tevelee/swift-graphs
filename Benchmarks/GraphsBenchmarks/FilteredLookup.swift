@@ -27,6 +27,48 @@ func registerFilteredLookupBenchmarks() {
     }
 }
 
+func registerSelectedListingBenchmarks() {
+    for width in [32, 8_192] {
+        for nested in [false, true] {
+            for first in [true, false] {
+                let name = "Memoization/Selection/\(width)/\(nested ? "nested" : "single")/\(first ? "first" : "count")"
+                Benchmark(name) { benchmark in
+                    let targets = Array(repeating: 1, count: width)
+                    let edges = Array(targets.indices)
+                    let inputs = (0 ..< 16).map { _ in LookupRow(targets, edges: edges) }
+                    let graphs = inputs.map { $0.induced(by: [0, 1]).memoized() }
+                    if nested {
+                        measureListing(benchmark, inputs, graphs.map { $0.memoized() }, first: first)
+                    } else {
+                        measureListing(benchmark, inputs, graphs, first: first)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private func measureListing<G: EdgeListGraph>(
+    _ benchmark: Benchmark,
+    _ inputs: [LookupRow],
+    _ graphs: [G],
+    first: Bool
+) where G.EdgeDescriptor == Int {
+    var answers = Array(repeating: -1, count: graphs.count)
+    benchmark.startMeasurement()
+    for index in graphs.indices {
+        let graph = graphs[index]
+        answers[index] = first ? (graph.edges().first { _ in true } ?? -1) : graph.edgeCount
+    }
+    benchmark.stopMeasurement()
+
+    for (answer, input) in zip(answers, inputs) {
+        precondition(answer == (first ? 0 : input.targets.count))
+        // Probe the next unread edge without instrumenting the timed loop.
+        precondition(input.reads == 1 && input.iterator.next() == (first ? 1 : nil))
+    }
+}
+
 private enum LookupShape: String, CaseIterable {
     case direct, sorted, parallel, interleaved
 
