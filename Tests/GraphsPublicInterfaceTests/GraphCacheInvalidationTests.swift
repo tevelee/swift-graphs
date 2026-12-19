@@ -57,6 +57,20 @@ struct GraphCacheInvalidationTests {
 }
 
 extension GraphCacheInvalidationTests {
+    @Test(arguments: [false, true])
+    func projectedInputsExpireWithTheirVertex(invalidate: Bool) {
+        let input = Chain()
+        let cached = input.undirected().filterEdges { $0.flipped }.memoized(capacity: 1)
+        #expect(cached.outgoingEdges(of: 1).map(\.base) == [0])
+        if invalidate {
+            cached.invalidate()
+        } else {
+            #expect(cached.outgoingEdges(of: 2).map(\.base) == [1])
+        }
+        #expect(cached.incomingEdges(of: 1).map(\.base) == [1])
+        #expect(input.reads == (invalidate ? [1, 1, 1, 1] : [1, 1, 2, 2, 1, 1]))
+    }
+
     @MainActor
     @Test func memoizedOppositeRetriesAfterAnInterruptedRead() async throws {
         let input = Chain()
