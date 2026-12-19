@@ -156,7 +156,7 @@
         }
 
         // A row may be single-pass. Retain the targets used to count dependencies.
-        // Only observers need the original edge descriptors on the release pass.
+        // Observers and critical paths also need the original edge descriptors.
         @usableFromInline struct Row {
             @usableFromInline var targets: [Vertex?] = []
             @usableFromInline var edges: [Edge] = []
@@ -173,7 +173,7 @@
             @usableFromInline var inDegree: DictionaryPropertyMap<Vertex, Int>
             @usableFromInline var next = 0
 
-            @inlinable init(graph: Graph, observation: AlgorithmObservation<Event>?) {
+            @inlinable init(graph: Graph, observation: AlgorithmObservation<Event>?, retainingEdges: Bool = false) {
                 self.graph = graph
                 self.observation = observation
                 let vertices: [Vertex] = cancellation.hasRunOut ? [] : Array(graph.vertices())
@@ -191,7 +191,7 @@
                         let target = graph.destination(of: edge)
                         if let target { degrees[target] += 1 }
                         row.targets.append(target)
-                        if observation != nil { row.edges.append(edge) }
+                        if retainingEdges || observation != nil { row.edges.append(edge) }
                     }
                     if !row.targets.isEmpty { rows[vertex] = row }
                 }

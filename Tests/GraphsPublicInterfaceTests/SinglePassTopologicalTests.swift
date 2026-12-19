@@ -61,6 +61,60 @@
             #expect(Set([plain, result]).count == 1)
         }
 
+        @Test func criticalPathUsesTheOriginalEdgesInReadyOrder() {
+            // Restart after a negative prefix. Two routes tie, and 2 becomes ready before 1.
+            let graph = Input([(0, 2), (0, 2), (0, 1), (2, 3), (1, 3), (4, 0)])
+            let weights = [2, 7, 7, 3, 3, -5]
+            var reads: [Int] = []
+            let path = graph.longestPath(
+                weight: .edge { edge in
+                    reads.append(edge)
+                    return weights[edge]
+                }
+            )
+            #expect(path?.vertices == [0, 2, 3])
+            #expect(path?.edges == [1, 3])
+            #expect(graph.listings == 1)
+            #expect(graph.opened == [0, 1, 2, 3, 4])
+            #expect(graph.destinations == [0, 1, 2, 4, 3, 5])
+            #expect(reads == [5, 0, 1, 2, 3, 4])
+        }
+
+        @Test func aCycleOutsideTheCriticalPathStillPreventsWeighingEdges() {
+            let input = Input([(0, 1), (1, 2), (4, 4)])
+            var reads = 0
+            let path = input.longestPath(
+                weight: .edge { _ in
+                    reads += 1
+                    return 1
+                }
+            )
+            #expect(path == nil)
+            #expect(reads == 0)
+            #expect(input.listings == 1 && input.opened.count == 5)
+        }
+
+        @Test func interruptedCriticalPathStopsReadingRetainedEdges() async {
+            await Task {
+                let input = Input()
+                var reads: [Int] = []
+                let completed = try? input.withTaskCancellation { graph in
+                    let path = graph.longestPath(
+                        weight: .edge { edge in
+                            reads.append(edge)
+                            withUnsafeCurrentTask { $0?.cancel() }
+                            return 1
+                        }
+                    )
+                    #expect(path == nil)
+                    return true
+                }
+                #expect(completed == nil)
+                #expect(reads == [0])
+                #expect(input.opened == [0, 1, 2, 3, 4])
+            }.value
+        }
+
         @Test func depthFirstSortKeepsTheOriginalSchedule() {
             // A second DFS root reaches a completed subtree through a longer chain.
             let links = [(0, 3), (0, 3), (3, 4), (1, 2), (2, 3)]
