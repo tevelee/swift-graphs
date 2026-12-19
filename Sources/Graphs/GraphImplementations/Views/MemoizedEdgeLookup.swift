@@ -31,7 +31,7 @@ extension FilterLookup {
         // Sorting produces an array, but producing it again may consume a
         // single-pass source. Keep that array even through forwarding views.
         !(FilterBase.self is any RepeatableIncidenceRows.Type) || !(FilterBase.OutgoingEdges.self is any Collection.Type)
-            || sortsOutgoingRows(FilterBase.self)
+            || materializesOrderedRows(FilterBase.self)
     }
     static var usesIncomingRow: Bool { false }
     static var isLazy: Bool { true }
@@ -42,7 +42,13 @@ extension FilteredGraphView: FilterInput, FilterLookup, RowLookup where VertexDe
     var lookupView: Self { self }
 }
 
+// A filter over sorted rows still exposes two orders. The filter itself
+// can stream visible edges even though its source materializes a row.
 func sortsOutgoingRows<G: Graph>(_ type: G.Type) -> Bool {
+    (type as? any SelectedRowListing.Type)?.hasSeparateListing ?? materializesOrderedRows(type)
+}
+
+func materializesOrderedRows<G: Graph>(_ type: G.Type) -> Bool {
     guard let order = type as? any RowLookup.Type else { return false }
     return !order.isLazy && (!order.usesIncomingRow || order.sortsBothDirections)
 }
@@ -198,7 +204,7 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
             view.inputs = Inputs()
             if cancellation.enabled, let filtered = base as? any FilterInput, let start = replay(filtered, at: vertex) {
                 view.inputs?.prefix = { _, _, _ in start() }
-            } else if cancellation.enabled || sortsOutgoingRows(Base.self), let read = directedRowReader(base, at: vertex, incoming: false) {
+            } else if cancellation.enabled || materializesOrderedRows(Base.self), let read = directedRowReader(base, at: vertex, incoming: false) {
                 // A sort or an inner cache delivers an entire array. Retain
                 // its reader too, in case producing that array is interrupted.
                 view.inputs?.prefix = { _, _, policy in

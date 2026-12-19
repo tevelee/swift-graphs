@@ -196,4 +196,50 @@ extension SinglePassLookupProperties {
         }
         return true
     }
+
+    @Test func filteringSortedRowsKeepsBothOrientations() {
+        // Original outgoing incidences, then the opposites of the incoming
+        // links at each selected vertex. Edge 0 occurs twice.
+        let rows = [[2, 4, 1, 1, 5], [0, 0, 3, 7], [6]]
+        for checkPairsFirst in [false, true] {
+            for mask in 0 ..< 256 {
+                let input = Links()
+                func keep(_ index: Int) -> Bool { mask & (1 << index) != 0 }
+                let graph = input.undirected().induced(by: [1, 0, 2])
+                    .orderingOutgoingEdges { id($0) > id($1) }
+                    .filterEdges { keep(id($0)) }
+                    .memoized()
+                let visible = rows.flatMap { $0.filter(keep) }
+                let paired = visible.allSatisfy { keep($0 ^ 1) }
+                let listing = paired ? [2, 4, 1, 1, 7].filter(keep) : visible
+                if checkPairsFirst { #expect(graph.exposesBothIncidences == paired) }
+                let incoming = graph.incomingEdges(of: 1).map(id)
+                let outgoing = graph.outgoingEdges(of: 1).map(id)
+                guard incoming == rows[0].map({ $0 ^ 1 }).filter(keep),
+                    outgoing == rows[0].filter(keep).sorted(by: >),
+                    graph.edges().map(id) == listing, graph.edgeCount == listing.count,
+                    graph.exposesBothIncidences == paired, !input.reopened
+                else {
+                    Issue.record("Mask \(mask), expected \(listing), incoming \(incoming), outgoing \(outgoing), reopened \(input.reopened)")
+                    return
+                }
+                graph.invalidate()
+                #expect(graph.outgoingEdges(of: 1).isEmpty)
+                #expect(input.reopened)
+            }
+        }
+    }
+
+    @Test func aNarrowerFilterReusesTheRowsThatEstablishedSymmetry() {
+        let input = Links()
+        let selected = input.undirected().induced(by: [1, 0, 2])
+            .orderingOutgoingEdges { id($0) > id($1) }
+            .filterEdges { _ in true }
+        #expect(selected.exposesBothIncidences)
+        let view = selected.memoized().filterEdges { id($0) < 6 }
+        #expect(view.edges().map(id) == [2, 4, 1, 1])
+        #expect(view.outgoingEdges(of: 1).map(id) == [5, 4, 2, 1, 1])
+        #expect(view.incomingEdges(of: 1).map(id) == [3, 5, 0, 0, 4])
+        #expect(!input.reopened)
+    }
 }

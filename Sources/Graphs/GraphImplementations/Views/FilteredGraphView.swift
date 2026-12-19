@@ -169,12 +169,15 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
         }
     }
 
+    func projectedListing() -> Edges? {
+        guard let paired = self as? any FilteredIncidences, let edges = paired.projectedEdges() as? [EdgeDescriptor] else { return nil }
+        return Edges(projected: edges)
+    }
+
     /// Lists one representative per edge of a symmetric view. Once a filter splits a pair,
     /// all surviving orientations become directed edges, including any pairs still intact.
     public func edges() -> Edges {
-        if let paired = self as? any FilteredIncidences, let edges = paired.projectedEdges() as? [EdgeDescriptor] {
-            return Edges(projected: edges)
-        }
+        if let listing = projectedListing() { return listing }
         if let retained = inputs?.edges {
             return Edges(projected: retained, predicate: { visibleEndpoints(of: $0) != nil })
         } else if let selection = inputs?.selection {
@@ -501,7 +504,7 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
         func opposite<G: PairedEdgeList>(_ graph: G) -> ((EdgeDescriptor) -> EdgeDescriptor)? {
             graph.opposite(of:) as? (EdgeDescriptor) -> EdgeDescriptor
         }
-        if let paired = base as? any PairedEdgeList, !paired.canReplayEdgeListing,
+        if !usesSelectedRows, let paired = base as? any PairedEdgeList, !paired.canReplayEdgeListing,
             let reverse = opposite(paired), let listed = edges(paired)
         {
             for edge in listed {

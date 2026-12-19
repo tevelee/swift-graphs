@@ -71,6 +71,39 @@ struct SelectedRowReplayTests {
         #expect(input.opened.sorted() == [0, 1, 2, 3])
     }
 
+    @Test(arguments: [false, true], [false, true])
+    func filteringBeforeMemoizationKeepsBothOrders(sorted: Bool, listFirst: Bool) {
+        let input = Input()
+        let selection = input.induced(by: [0, 1, 2, 3])
+        var comparisons = 0
+
+        func check<G: IncidenceGraph & EdgeListGraph>(_ graph: G)
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+            let cached = graph.filterEdges { $0 != 1 }.filterVertices { $0 != 3 }.memoized()
+            if listFirst {
+                #expect(Array(cached.edges().prefix(1)) == [0])
+                #expect(input.pulled == [0])
+                #expect(comparisons == 0)
+            }
+            #expect(cached.edge(from: 0, to: 1) == (sorted ? 2 : 0))
+            #expect(Array(cached.edges()) == [0, 2, 3])
+            #expect(cached.edgeCount == 3)
+            #expect(cached.outgoingEdges(of: 0) == (sorted ? [2, 0] : [0, 2]))
+            #expect(input.opened == [0, 1, 2])
+        }
+
+        if sorted {
+            check(
+                selection.orderingOutgoingEdges {
+                    comparisons += 1
+                    return $0 > $1
+                }
+            )
+        } else {
+            check(selection)
+        }
+    }
+
     @Test func sortedTraversalLeavesTheOriginalListingOrder() {
         let input = Input()
         var comparisons = 0
@@ -133,6 +166,22 @@ struct SelectedRowReplayTests {
         #expect(cached.incomingEdges(of: 0).map { base[$0.base] } == [0, 1, 2])
         #expect(Array(cached.edges()) == Array(selection.edges()))
         #expect(cached.edgeCount == 3)
+    }
+
+    @Test func aFilteredPairedListingDoesNotRunTheOutgoingSort() {
+        var base = KeyedGraph<Int, Int, Int>(vertices: 0 ... 2, key: { $0 })
+        base.addEdge(from: 0, to: 1, value: 0)
+        base.addEdge(from: 0, to: 2, value: 1)
+        base.addEdge(from: 0, to: 1, value: 2)
+        var comparisons = 0
+        let cached = base.undirected().induced(by: [0, 1, 2]).orderingOutgoingEdges {
+            comparisons += 1
+            return base[$0.base] > base[$1.base]
+        }.filterEdges { base[$0.base] != 1 }.memoized()
+        #expect(cached.edges().map { base[$0.base] } == [0, 2])
+        #expect(comparisons == 0)
+        #expect(cached.outgoingEdges(of: 0).map { base[$0.base] } == [2, 0])
+        #expect(cached.incomingEdges(of: 0).map { base[$0.base] } == [0, 2])
     }
 
     @Test func aSeparateEdgeListKeepsItsOwnOrder() {

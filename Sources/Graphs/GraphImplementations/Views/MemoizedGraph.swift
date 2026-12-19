@@ -55,9 +55,9 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @inlinable init(capacity: Int? = nil) {
             if let capacity { recency = BoundedCache(capacity: capacity) }
             let paired = needsIncidenceCapture(Base.self)
-            lookup = MemoizedEdgeLookup(Base.self, capacity: capacity, projectsRows: paired)
+            readSelection = capacity == 0 ? nil : selectionReader(for: Base.self)
+            lookup = MemoizedEdgeLookup(Base.self, capacity: capacity, projectsRows: paired || readSelection != nil)
             cancellation = lookup?.cancellation ?? GraphCancellation(Base.self)
-            readSelection = lookup == nil ? nil : selectionReader(for: Base.self)
             if paired {
                 capture = .paired
             } else if readSelection != nil {
@@ -145,19 +145,14 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             guard let key = vertex as? G.VertexDescriptor, let reader = graph.arrayReader(at: key) else { return nil }
             return reader as? IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>
         }
+        if let reader = cache.readSelection?(base, vertex) { return reader }
         if cache.capture == .outgoing, let view = base as? any ArrayRowFilter, let reader = open(view) { return reader }
         return projectedReader(at: vertex)
     }
 
     @usableFromInline
     func projectedReader(at vertex: Base.VertexDescriptor) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-        func open<G: PairedIncidenceSource>(_ graph: G) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-            guard let key = vertex as? G.VertexDescriptor else { return nil }
-            return graph.reader(at: key) as? IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>
-        }
-        if let reader = cache.readSelection?(base, vertex) { return reader }
-        if let view = base as? any PairedIncidenceSource { return open(view) }
-        return directedRowReader(base, at: vertex)
+        base.pairedRowReader(at: vertex) ?? directedRowReader(base, at: vertex)
     }
 
     /// Creates a memoized wrapper around `base`.
@@ -479,7 +474,7 @@ protocol ArrayRowFilter: IncidenceGraph where VertexDescriptor: Hashable {
 extension FilteredGraphView: ArrayRowFilter where VertexDescriptor: Hashable, Base.OutgoingEdges == [Base.EdgeDescriptor] {
     @usableFromInline
     func orderedInput(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
-        sortsOutgoingRows(Base.self) ? directedRowReader(base, at: vertex) : nil
+        materializesOrderedRows(Base.self) ? directedRowReader(base, at: vertex) : nil
     }
 
     @inlinable

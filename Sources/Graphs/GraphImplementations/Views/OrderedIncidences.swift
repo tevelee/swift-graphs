@@ -203,6 +203,8 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
 }
 
 extension OrderedIncidences: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {
+    static var hasSeparateListing: Bool { true }
+
     // Row traversal follows every stable sort. Edge enumeration keeps the
     // original selection order and never has to invoke the comparator.
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? {
@@ -228,12 +230,7 @@ extension OrderedIncidences: ForwardingSelectedRows, SelectedRowListing where Ba
     // A cache entry owns a single vertex. Avoid building a dictionary of
     // selected rows, or capturing all the entries of an inner cache.
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
-        typealias Reader = IncidenceReader<VertexDescriptor, EdgeDescriptor>
-        func paired<G: PairedIncidenceSource>(_ source: G) -> Reader? {
-            guard let key = vertex as? G.VertexDescriptor else { return nil }
-            return source.reader(at: key) as? Reader
-        }
-        let input = base.selectedReader(at: vertex) ?? (base as? any PairedIncidenceSource).flatMap { paired($0) }
+        let input = base.selectedReader(at: vertex) ?? base.pairedRowReader(at: vertex)
         return sortedReader(at: vertex, using: input, keepsListing: true)
     }
 }

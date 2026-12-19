@@ -33,6 +33,9 @@ extension UndirectedIncidenceGraph {
 // These views enumerate edges in the original selection's vertex and row order.
 // An independent edge list or a reversed view may have a different order.
 protocol SelectedRowListing: IncidenceGraph, VertexListGraph, EdgeListGraph where VertexDescriptor: Hashable {
+    static var hasSeparateListing: Bool { get }
+    // A cache checking symmetry must not install a second cache in the filter.
+    var keepsPairs: Bool { get }
     func edges(reading inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>) -> Edges
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>?
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>?
@@ -52,6 +55,8 @@ protocol ForwardingSelectedRows: SelectedRowListing {
 }
 
 extension ForwardingSelectedRows {
+    static var hasSeparateListing: Bool { SelectionBase.hasSeparateListing }
+    var keepsPairs: Bool { base.keepsPairs }
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? { base.orderedSelection() }
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
         base.selectedReader(at: vertex)
@@ -82,6 +87,8 @@ extension EdgeListGraph {
 }
 
 extension InducedSubgraph: SelectedRowListing {
+    static var hasSeparateListing: Bool { false }
+    var keepsPairs: Bool { base.prepareIncidencePairs() }
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? { nil }
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? { nil }
 }
@@ -91,9 +98,24 @@ extension CancellableGraphView: ForwardingSelectedRows, SelectedRowListing where
 extension BipartiteGraphView: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {}
 extension IncomingEdgeIndex: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {}
 
+extension FilteredGraphView where Base: SelectedRowListing {
+    func edges(reading rows: Inputs) -> Edges {
+        // A saved algorithm result can already own the complete original listing.
+        if inputs?.edges != nil { return edges() }
+        // Each supplied row has passed this filter. Decide symmetry on those
+        // incidences before collapsing pairs, including when a filter splits a loop.
+        var visible = base.filterEdges { _ in true }
+        visible.rowValidatesEndpoints = true
+        visible.filtersEdges = filtersEdges
+        visible.inputs = rows
+        return visible.projectedListing() ?? Edges(baseEdges: base.edges(reading: rows), predicate: { _ in true })
+    }
+}
+
 extension FilteredGraphView {
-    // Explicit pairs already provide a representative and its exact opposite.
-    var usesSelectedRows: Bool { base is any SelectedRowListing && !(base is any PairedEdgeList) }
+    // Even when every edge has a known opposite, listing an induced
+    // subgraph reads its rows. Project pairs from those same rows.
+    var usesSelectedRows: Bool { base is any SelectedRowListing }
 }
 
 extension FilteredGraphView where Base: UndirectedIncidenceGraph, VertexDescriptor: Hashable {
@@ -130,5 +152,72 @@ extension FilteredGraphView {
         copy.inputs = Inputs()
         copy.inputs?.row = listing
         return copy
+    }
+}
+
+extension FilteredGraphView: SelectedRowListing where Base: SelectedRowListing {
+    static var hasSeparateListing: Bool { Base.hasSeparateListing }
+    var keepsPairs: Bool { !filtersEdges && base.keepsPairs }
+
+    private typealias Reader = IncidenceReader<VertexDescriptor, EdgeDescriptor>
+
+    // Keep the filter's visibility checks and lookup order. Only replace
+    // the input iterator, so checked and paired views use their usual paths.
+    private func reading(_ start: @escaping (VertexDescriptor, Bool, GraphCancellation) -> (Int) -> EdgeDescriptor?) -> Self {
+        var view = self
+        view.inputs = Inputs()
+        view.inputs?.prefix = start
+        return view
+    }
+
+    private func rowReader(at vertex: VertexDescriptor) -> Reader {
+        pairedRowReader(at: vertex) ?? directedReader(at: vertex)
+    }
+
+    func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        let traversal: Self
+        let listing: Self
+        if inputs?.listing != nil {
+            traversal = self
+            listing = inListingOrder
+        } else {
+            guard inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil,
+                let reader = base.selectedReader(at: vertex), let original = reader.listing
+            else { return nil }
+            traversal = reading { _, incoming, policy in streamIncidences(reader(incoming, policy)) }
+            listing = reading { _, _, policy in reader.startListing?(policy) ?? streamIncidences(original(policy)) }
+        }
+        let sorted = traversal.rowReader(at: vertex)
+        let original = listing.directedReader(at: vertex)
+        return Reader(
+            lookup: sorted.lookup,
+            listing: { original(false, $0).lazy.map(unchangedIncidence) },
+            read: sorted.read
+        ).streaming(listing, at: vertex)
+    }
+
+    func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? {
+        typealias Rows = SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
+        func filtered(_ view: Self, incoming: Bool = false) -> Rows.Read {
+            Rows.memoizing { vertex, policy in view.rowReader(at: vertex)(incoming, policy) }
+        }
+
+        // A previous symmetry check may already own the only copy of the input.
+        if inputs?.listing != nil {
+            return .init(
+                listing: filtered(inListingOrder),
+                outgoing: filtered(self),
+                incoming: inputs?.paired == nil ? nil : filtered(self, incoming: true)
+            )
+        }
+        guard let source = base.orderedSelection() else { return nil }
+        func view(_ read: @escaping Rows.Read) -> Self {
+            reading { vertex, _, policy in streamIncidences(read(vertex, policy)) }
+        }
+        return .init(
+            listing: filtered(view(source.listing)),
+            outgoing: filtered(view(source.outgoing)),
+            incoming: source.incoming.map { filtered(view($0), incoming: true) }
+        )
     }
 }
