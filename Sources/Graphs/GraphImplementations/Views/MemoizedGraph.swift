@@ -9,9 +9,9 @@
 ///
 /// If incoming and outgoing rows have the same edges in the same order with
 /// opposite orientations, an undirected view can supply both from one read.
-/// If the source rows may be single-pass, a filter or outgoing ordering
-/// applied directly to such a view keeps the original row until both
-/// directions have been evaluated or the entry expires.
+/// If the source rows may be single-pass, composing filters, selections,
+/// reversals and outgoing orderings keeps the input needed for the other
+/// direction until both have been evaluated or the entry expires.
 ///
 /// The cache uses reference storage so copies of the wrapper share the same warm cache.
 /// The cache is **not** thread-safe; use a single instance per execution context.
@@ -28,7 +28,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline var adjacent: [Base.VertexDescriptor: [Base.VertexDescriptor]] = [:]
         @usableFromInline var binary: [Base.VertexDescriptor: (left: Base.EdgeDescriptor?, right: Base.EdgeDescriptor?)] = [:]
         @usableFromInline let capacity: Int?
-        @usableFromInline let projectsRows = (Base.self as? any ProjectedIncidenceRows.Type)?.needsCapture ?? false
+        @usableFromInline let projectsRows = needsIncidenceCapture(Base.self)
         @usableFromInline var pending: [Base.VertexDescriptor: IncidenceReader<Base.EdgeDescriptor>] = [:]
         @usableFromInline let sharesRows = Base.self is any ReversibleIncidenceRows.Type
         @usableFromInline var recency: BoundedCache<Base.VertexDescriptor, Void>?
@@ -74,11 +74,11 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
 
     @usableFromInline
     func projection(at vertex: Base.VertexDescriptor) -> IncidenceReader<Base.EdgeDescriptor>? {
-        func open<G: ProjectedIncidenceRows>(_ graph: G) -> IncidenceReader<Base.EdgeDescriptor>? {
+        func open<G: PairedIncidenceSource>(_ graph: G) -> IncidenceReader<Base.EdgeDescriptor>? {
             guard let key = vertex as? G.VertexDescriptor else { return nil }
             return graph.reader(at: key) as? IncidenceReader<Base.EdgeDescriptor>
         }
-        guard let view = base as? any ProjectedIncidenceRows else { return nil }
+        guard let view = base as? any PairedIncidenceSource else { return nil }
         return open(view)
     }
 

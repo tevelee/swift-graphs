@@ -543,3 +543,87 @@ extension FilteredInputTests {
         }
     }
 }
+
+extension FilteredInputTests {
+    @Test(arguments: [false, true])
+    func memoizedCompositionsPreserveTheOrderInEachDirection(incomingFirst: Bool) throws {
+        func check<G: BidirectionalGraph>(_ graph: G, outgoing: [Int], incoming: [Int]) where G.VertexDescriptor == Int, G.EdgeDescriptor == Step {
+            let cached = graph.memoized(capacity: 1)
+            if incomingFirst {
+                #expect(cached.incomingEdges(of: 0).map(index) == incoming)
+            } else {
+                #expect(cached.outgoingEdges(of: 0).map(index) == outgoing)
+            }
+            #expect(cached.incomingEdges(of: 0).map(index) == incoming)
+            #expect(cached.outgoingEdges(of: 0).map(index) == outgoing)
+        }
+
+        let split = SinglePass()
+        let filtered = split.undirected().filterEdges { $0.flipped }
+        check(filtered.orderingOutgoingEdges { index($0) > index($1) }, outgoing: [7, 5], incoming: [1, 3, 7])
+        #expect(split.reads == 2)
+
+        let sorted = SinglePass()
+        let ordered = sorted.undirected().orderingOutgoingEdges { index($0) > index($1) }
+        check(ordered.filterEdges { $0.flipped }, outgoing: [7, 5], incoming: [1, 3, 7])
+        #expect(sorted.reads == 2)
+
+        let reversed = SinglePass()
+        let view = reversed.undirected().orderingOutgoingEdges { index($0) > index($1) }.reversed()
+        try view.withTaskCancellation { graph in
+            check(graph, outgoing: [1, 3, 7, 4, 6], incoming: [7, 6, 5, 2, 0])
+        }
+        #expect(reversed.reads == 2)
+    }
+}
+
+extension FilteredInputTests {
+    private enum Fee: EdgeProperty { static let defaultValue = 0 }
+
+    @Test func inducedRowsDoNotReadPropertiesOrExcludedVertices() {
+        let input = SinglePass()
+        var calls = 0
+        let priced = input.undirected()
+            .induced(by: [0])
+            .withEdgeProperty(for: Fee.self) { _, _ in
+                calls += 1
+                return 5
+            }.memoized()
+        #expect(priced.incomingEdges(of: 1).isEmpty)
+        #expect(priced.outgoingEdges(of: 1).isEmpty)
+        #expect(input.reads == 0)
+        #expect(priced.outgoingEdges(of: 0).map(index) == [6, 7])
+        #expect(priced.incomingEdges(of: 0).map(index) == [7, 6])
+        #expect(input.reads == 2)
+        #expect(calls == 0)
+    }
+
+    @Test func anOuterCacheRetainsThePendingDirectionAfterInnerEviction() {
+        let input = SinglePass()
+        let inner = input.undirected().filterEdges { $0.flipped }.memoized(capacity: 1)
+        let outer = inner.orderingOutgoingEdges { index($0) > index($1) }.memoized()
+        #expect(outer.incomingEdges(of: 0).map(index) == [1, 3, 7])
+        #expect(inner.outgoingEdges(of: 1).map(index) == [1, 3])
+        #expect(outer.outgoingEdges(of: 0).map(index) == [7, 5])
+        #expect(inner.outgoingEdges(of: 0).map(index) == [5, 7])
+        #expect(input.reads == 4)
+    }
+
+    @Test func cancellationOutsideAFilterStopsAtTheFirstRejectedIncidence() async {
+        await Task {
+            let input = SinglePass()
+            var calls = 0
+            let filtered = input.undirected().filterEdges { _ in
+                calls += 1
+                withUnsafeCurrentTask { $0?.cancel() }
+                return false
+            }
+            let result: Void? = try? filtered.reversed().withTaskCancellation { graph in
+                #expect(graph.memoized().outgoingEdges(of: 0).isEmpty)
+            }
+            #expect(result == nil)
+            #expect(calls == 1)
+            #expect(input.reads == 1)
+        }.value
+    }
+}
