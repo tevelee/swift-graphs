@@ -2,6 +2,33 @@ import Graphs
 import Testing
 
 struct NestedCacheProperties {
+    @Test func outgoingRowsAndNeighborsSurviveIndependentEviction() {
+        everyGraph(SmallGraphs.multi, "nested adjacency") { spec in
+            for capacity in [0, 1] {
+                for neighborsFirst in [false, true] {
+                    let input = SinglePassGraph(spec)
+                    let inner = input.memoized(capacity: capacity)
+                    let graph = inner.memoized()
+                    for vertex in spec.vertices {
+                        if neighborsFirst {
+                            _ = graph.adjacentVertices(of: vertex)
+                        } else {
+                            _ = graph.outgoingEdges(of: vertex)
+                        }
+                    }
+                    inner.invalidate()
+                    for vertex in spec.vertices.reversed() {
+                        let row = spec.arcs.indices.filter { spec.arcs[$0].source == vertex }
+                        if graph.adjacentVertices(of: vertex) != row.map({ spec.arcs[$0].target }) { return "neighbors of \(vertex)" }
+                        if graph.outgoingEdges(of: vertex) != row { return "edges of \(vertex)" }
+                    }
+                    if input.reopened { return "reopened a row with inner capacity \(capacity)" }
+                }
+            }
+            return nil
+        }
+    }
+
     private enum Change: Equatable {
         case none
         case key(Int)

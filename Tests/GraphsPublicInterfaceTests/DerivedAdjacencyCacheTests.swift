@@ -5,12 +5,15 @@ struct DerivedAdjacencyCacheTests {
     final class Input: IncidenceGraph {
         typealias VertexDescriptor = Int
         typealias EdgeDescriptor = Int
+        var singlePass = false
+        var missingDestination: Int?
         var rows: [Int] = []
         var destinations: [Int] = []
         var onDestination: (() -> Void)?
 
         func outgoingEdges(of vertex: Int) -> [Int] {
-            rows.append(vertex)
+            defer { rows.append(vertex) }
+            if singlePass && rows.contains(vertex) { return [] }
             return vertex == 0 ? [0, 1, 2, 3] : []
         }
         func outDegree(of vertex: Int) -> Int { vertex == 0 ? 4 : 0 }
@@ -18,7 +21,7 @@ struct DerivedAdjacencyCacheTests {
         func destination(of edge: Int) -> Int? {
             destinations.append(edge)
             onDestination?()
-            return [2, 1, 2, 0][edge]
+            return edge == missingDestination ? nil : [2, 1, 2, 0][edge]
         }
     }
 
@@ -38,6 +41,116 @@ struct DerivedAdjacencyCacheTests {
         base.destinations = []
         #expect(graph.adjacentVertices(of: 0) == [2, 1, 2, 0])
         #expect(base.destinations == edges)
+    }
+
+    @Test(arguments: [true, false], [true, false])
+    func aRetainedRowOutlivesTheInnerCache(neighborsFirst: Bool, invalidate: Bool) {
+        let input = Input()
+        input.singlePass = true
+        let inner = input.memoized(capacity: 1)
+        let graph = inner.memoized(capacity: 2)
+        if neighborsFirst {
+            #expect(graph.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        } else {
+            #expect(graph.outgoingEdges(of: 0) == [0, 1, 2, 3])
+        }
+        if invalidate { inner.invalidate() } else { _ = inner.outDegree(of: 1) }
+        #expect(graph.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        #expect(graph.outgoingEdges(of: 0) == [0, 1, 2, 3])
+        #expect(input.rows == (invalidate ? [0] : [0, 1]))
+        #expect(input.destinations == [0, 1, 2, 3])
+    }
+
+    private enum Label: VertexProperty { static let defaultValue = 0 }
+
+    @Test(arguments: [true, false])
+    func nestedCachesShareTheResolvedRowThroughProperties(warm: Bool) {
+        let input = Input()
+        input.singlePass = true
+        let inner = input.memoized(capacity: 1)
+        let graph = inner.withVertexProperty(for: Label.self) { vertex, _ in vertex }.memoized().memoized()
+        if warm { #expect(inner.adjacentVertices(of: 0) == [2, 1, 2, 0]) }
+        #expect(graph.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        #expect(inner.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        inner.invalidate()
+        #expect(graph.outgoingEdges(of: 0) == [0, 1, 2, 3])
+        #expect(input.rows == [0])
+        #expect(input.destinations == [0, 1, 2, 3])
+    }
+
+    @MainActor
+    @Test func aCheckedProjectionStopsAtTheCancellingEndpoint() async throws {
+        let input = Input()
+        input.singlePass = true
+        let inner = input.memoized(capacity: 1)
+        let graph = try inner.withTaskCancellation { $0.memoized() }
+        input.onDestination = {
+            input.onDestination = nil
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
+        await Task { @MainActor in
+            #expect(graph.adjacentVertices(of: 0).isEmpty)
+            #expect(Task.isCancelled)
+        }.value
+        #expect(input.destinations == [0])
+        inner.invalidate()
+        #expect(graph.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        #expect(input.rows == [0])
+        #expect(input.destinations == [0, 0, 1, 2, 3])
+    }
+
+    @Test(arguments: [false, true])
+    func skippingMissingDestinationsPreservesTheOutgoingRow(checked: Bool) throws {
+        let input = Input()
+        input.singlePass = true
+        input.missingDestination = 1
+        let inner = input.memoized(capacity: 1)
+        func check<G: IncidenceGraph>(_ base: G) where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+            let graph = base.memoized()
+            #expect(graph.outDegree(of: 0) == 4)
+            inner.invalidate()
+            #expect(graph.adjacentVertices(of: 0) == [2, 2, 0])
+            #expect(graph.outgoingEdges(of: 0) == [0, 1, 2, 3])
+            #expect(graph.adjacentVertices(of: 0) == [2, 2, 0])
+        }
+        if checked { try inner.withTaskCancellation { check($0) } } else { check(inner) }
+        #expect(input.rows == [0])
+        #expect(input.destinations == [0, 1, 2, 3])
+    }
+
+    @Test func resolvingRetainedEdgesRefreshesRecencyBeforeReadingEndpoints() {
+        let input = Input()
+        input.singlePass = true
+        let inner = input.memoized(capacity: 2)
+        let graph = inner.memoized()
+        #expect(graph.outDegree(of: 0) == 4)
+        #expect(inner.outDegree(of: 1) == 0)
+        input.onDestination = {
+            input.onDestination = nil
+            _ = inner.outDegree(of: 2)
+        }
+        #expect(graph.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        #expect(inner.outgoingEdges(of: 0) == [0, 1, 2, 3])
+        #expect(inner.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        #expect(input.rows == [0, 1, 2])
+        #expect(input.destinations == [0, 1, 2, 3])
+    }
+
+    @Test func invalidatingBothCachesDuringProjectionKeepsTheReplacement() {
+        let input = Input()
+        let inner = input.memoized(capacity: 1)
+        let graph = inner.memoized(capacity: 1)
+        input.onDestination = {
+            input.onDestination = nil
+            inner.invalidate()
+            graph.invalidate()
+            _ = graph.adjacentVertices(of: 1)
+        }
+        #expect(graph.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        #expect(graph.outDegree(of: 1) == 0)
+        #expect(graph.adjacentVertices(of: 0) == [2, 1, 2, 0])
+        #expect(input.rows == [0, 1, 0])
+        #expect(input.destinations.count == 8)
     }
 
     @Test func representationsShareOneEvictionOrder() {

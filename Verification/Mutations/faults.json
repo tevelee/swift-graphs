@@ -283,6 +283,14 @@
     "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/interruptedRowOutlivesInnerEviction(reverse:warmLookup:)"]
   },
   {
+    "id": "forget-neighbor-row",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedGraph.swift",
+    "before": "if !cache.projectsAdjacency, let graph =",
+    "after": "if FAULT || !cache.projectsAdjacency, let graph =",
+    "tests": ["GraphsPublicInterfaceTests.DerivedAdjacencyCacheTests/aRetainedRowOutlivesTheInnerCache(neighborsFirst:invalidate:)"]
+  },
+  {
     "id": "invalidated-read",
     "family": "Property maps",
     "file": "GraphImplementations/Utils/MemoizedPropertyMap.swift",
