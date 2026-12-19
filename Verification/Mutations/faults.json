@@ -227,6 +227,14 @@
     "tests": ["GraphsPublicInterfaceTests.InvalidationDuringReadTests/anInvalidatedMissDoesNotEvictACompletedEntry"]
   },
   {
+    "id": "regenerate-binary-pair",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedBinaryRows.swift",
+    "before": "let pair = graph.binaryEdges(of: vertex)",
+    "after": "let pair = FAULT ? graph.base.binaryEdges(of: vertex) : graph.binaryEdges(of: vertex)",
+    "tests": ["GraphsPublicInterfaceTests.MemoizedBinaryRowsTests/mirroredPositionsTraversalAndLookupShareOneGeneration(_:)"]
+  },
+  {
     "id": "forward-only-flow",
     "family": "Minimum-cost flow",
     "file": "AlgorithmImplementations/MinimumCostFlow/SuccessiveShortestPaths.swift",

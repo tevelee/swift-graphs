@@ -41,6 +41,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline var incoming: [Base.VertexDescriptor: Row] = [:]
         @usableFromInline var adjacent: [Base.VertexDescriptor: [Base.VertexDescriptor]] = [:]
         @usableFromInline var binary: [Base.VertexDescriptor: (left: Base.EdgeDescriptor?, right: Base.EdgeDescriptor?)] = [:]
+        @usableFromInline let readBinary: BinaryRowReader<Base>?
         @usableFromInline let capacity: Int?
         @usableFromInline let cancellation: GraphCancellation
         @usableFromInline let capture: IncidenceCapture
@@ -67,6 +68,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             } else {
                 capture = .none
             }
+            readBinary = lookup == nil ? nil : binaryRowReader(for: Base.self)
             self.capacity = capacity
         }
 
@@ -209,7 +211,8 @@ extension MemoizedGraph: IncidenceGraph {
         let revision = cache.revision
         let reader = pendingProjection(at: vertex, incoming: false)
         let edges =
-            reader?(false, cache.cancellation) ?? cache.oppositeRow(cache.incoming[vertex]?.edges)
+            cache.readBinary?(self, vertex)
+            ?? reader?(false, cache.cancellation) ?? cache.oppositeRow(cache.incoming[vertex]?.edges)
             ?? (cache.cancellation.enabled || !cache.interrupted.isEmpty ? independentRow(at: vertex, incoming: false) : nil)
             ?? Array(base.outgoingEdges(of: vertex))
         guard !cache.cancellation.hasRunOut else {
@@ -441,7 +444,8 @@ extension MemoizedGraph: UndirectedIncidenceGraph where Base: UndirectedIncidenc
 extension MemoizedGraph: PropertyGraph where Base: VertexPropertyGraph & EdgePropertyGraph {}
 
 extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
-    /// Caches the pair separately from the outgoing row, which can have either order.
+    /// Lazy binary trees and mirrored forests reuse this pair for outgoing
+    /// traversal. Other graphs can list the positions in a different order.
     public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
         if cache.cancellation.hasRunOut { return (nil, nil) }
         if let hit = cache.binary[vertex] {

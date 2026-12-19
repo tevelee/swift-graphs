@@ -262,6 +262,11 @@ A weighted search tree can list its right child first. Cutting its left
 edge leaves the other child on the right, and the result is a ``BinaryForest``.
 A mirrored view swaps the positions without changing the parent edges.
 
+Use `heap.memoized()` to share a generated pair between position queries and
+outgoing traversal. With `heap.mirrored().memoized()`, looking up an edge by
+its endpoints also uses that pair. An empty position stays empty until the
+entry is evicted or you invalidate the cache.
+
 ### Encode and follow a path
 
 A left turn can stand for zero and a right turn for one. Use the existing
