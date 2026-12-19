@@ -85,10 +85,10 @@
             graph: G,
             weight: CostDefinition<G, EdgeWeight>
         ) -> ContractionHierarchy<G, EdgeWeight> {
-            let vertexLevel = Dictionary(
-                snapshot.vertexLevels.map { ($0.vertex, $0.level) },
-                uniquingKeysWith: { _, new in new }
-            )
+            var vertexLevel = [Vertex: Int](minimumCapacity: snapshot.vertexLevels.count)
+            for entry in snapshot.vertexLevels {
+                vertexLevel[entry.vertex] = entry.level
+            }
 
             guard snapshot.version == hierarchySnapshotVersion else {
                 return prepare(graph: graph, weight: weight, vertexRank: { vertexLevel[$0, default: 0] })
@@ -97,6 +97,12 @@
             var shortcuts: [Vertex: [Shortcut]] = [:]
             var shortcutsByTarget: [Vertex: [IncomingShortcut]] = [:]
             var shortcutLookup: [Pair<Vertex, Vertex>: Shortcut] = [:]
+
+            // The number of distinct shortcut rows is bounded by both counts.
+            let rowCount = min(vertexLevel.count, snapshot.shortcuts.count)
+            shortcuts.reserveCapacity(rowCount)
+            shortcutsByTarget.reserveCapacity(rowCount)
+            shortcutLookup.reserveCapacity(snapshot.shortcuts.count)
 
             for entry in snapshot.shortcuts {
                 let sc = Shortcut(target: entry.target, weight: entry.weight, via: entry.via)
@@ -111,7 +117,7 @@
             }
 
             return ContractionHierarchy(
-                input: Input(graph: graph, weight: weight),
+                input: Input(graph: graph, weight: weight, estimatedRows: rowCount),
                 vertexLevel: vertexLevel,
                 shortcuts: shortcuts,
                 shortcutsByTarget: shortcutsByTarget,

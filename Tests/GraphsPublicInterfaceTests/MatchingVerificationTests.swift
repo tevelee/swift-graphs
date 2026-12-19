@@ -14,6 +14,24 @@ import Testing
             #expect(Set(jobs.rightPartition()).intersection(cover) == [3])
         }
 
+        @Test func aSurvivingParallelEdgeCannotCertifyARemovedEdge() throws {
+            var graph = KeyedGraph<Int, Void, Int>()
+            graph[0] = ()
+            graph[1] = ()
+            let first = graph.addEdge(from: 1, to: 0, value: 3)
+            let second = graph.addEdge(from: 1, to: 0, value: 7)
+            let selected = try #require(first)
+            let other = try #require(second)
+            let original = try #require(graph.bipartiteView { $0 == 0 ? .left : .right })
+            let saved = try #require(MatchingResult(matchingEdges: [selected], in: original))
+            let retained = try #require(MatchingResult(matchingEdges: [other], in: original))
+
+            graph.remove(edge: selected)
+            let edited = try #require(graph.bipartiteView { $0 == 0 ? .left : .right })
+            #expect(throws: VerificationError.invalidMatching) { try saved.verify(in: edited) }
+            #expect(try retained.verify(in: edited) == [0])
+        }
+
         @Test func maximalCanStillHaveAnAugmentingPath() throws {
             let input = InlineGraph(edges: [(0, 2), (1, 2), (3, 0)])
             let jobs = try #require(input.bipartiteView { $0 < 2 ? .left : .right })

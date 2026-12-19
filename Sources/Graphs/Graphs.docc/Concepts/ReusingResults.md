@@ -51,6 +51,13 @@ Run `swift run ReuseRoutes` with the default traits. Dijkstra uses Pathfinding. 
 
 Keep `routes` alive across calls. Each call to `settledPaths()` creates a fresh search. A distance becomes **settled** when the search has established its final cost. `hasReached(_:)` checks that saved state without advancing. Both `distance(to:)` and the subscript advance on demand. New requests share the same iterator and emit events only for new work.
 
+A nearest-source search saves all its roots before the first visit. If task
+cancellation interrupts that setup, create a new search with the full set of
+roots. A partial set could give a destination the wrong origin. If setup
+finished and cancellation interrupts a later query, the next active query
+can restart from the saved roots. The graph must be able to supply its rows
+again.
+
 BFS reports settled distances as `Int` hop counts for both one and several sources. A visit’s `depth()` and the limit passed to `withinHops` use `UInt`. Weighted searches keep their weight’s distance type.
 
 Use `routes.path(to:)` to reconstruct a route from its predecessor edges. Each reconstruction takes time proportional to the path length. `paths()` exposes that operation as a property map. **Memoization** saves the result of a lookup so that the next read for the same key can skip even the reconstruction.
@@ -185,6 +192,13 @@ To compare traffic and link counts between the same strongly connected component
 Graph and property map caches evict the least recently used vertex or key at capacity. Omitting capacity allows unbounded growth. Zero disables caching. A property map can cache `nil`. A graph groups the incoming, outgoing and adjacent rows for one vertex together. Limits count entries, so even one retained search can hold a large frontier and many settled vertices. Retaining full paths can take much more space than retaining predecessors alone.
 
 Copies of a memoized graph share storage. Memoized maps and settled searches also share state. Keep them in one execution context and keep the graph, costs and policies stable while querying them. A cache hit skips the underlying reader and its observers.
+
+In a Cartesian product, both `(a, x)` and `(a, y)` can request the outgoing
+edges of `a`. A cache on the product stores those pairs separately. If each
+factor supplies its rows only once, cache them before forming the product
+with `left.memoized().cartesianProduct(with: right.memoized())`. This shares
+each row across pairs while it stays in the cache. Vertex and edge listings
+still come directly from the factors.
 
 When filtering or ordering a single-pass undirected row, the cache can keep
 the original incidences for both directions. If cancellation interrupts a

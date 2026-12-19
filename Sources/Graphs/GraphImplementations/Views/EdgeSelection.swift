@@ -12,13 +12,16 @@ extension IncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: Hasha
     /// - Complexity: Expected O(k) time and space for k supplied edges on directed
     ///   graphs and plain undirected views. Other undirected views can also
     ///   require a symmetry check and a scan of selected destinations' rows.
+    ///   The view can retain those inputs in space proportional to their size.
     @inlinable
     public func retainingEdges(_ edges: some Sequence<EdgeDescriptor>) -> SelectedEdges<Self> {
         let cancellation = GraphCancellation(Self.self)
-        let captured = cancellation.enabled ? Array(cancellation.elements(edges)) : Array(edges)
-        guard !cancellation.hasRunOut else { return SelectedEdges(filterEdges { _ in false }) }
-        let members = membershipDescriptors(for: captured)
+        let probe = self is any UndirectedIncidenceGraph ? filterVertices { _ in true } : nil
+        let members = membershipDescriptors(for: cancellation.collected(edges), retaining: probe)
         let selection = cancellation.enabled ? Set(cancellation.elements(members)) : Set(members)
+        // Hashing a descriptor can cancel even on the last insertion.
+        guard !cancellation.hasRunOut else { return SelectedEdges(filterEdges { _ in false }) }
+        if let probe { return probe.selecting(selection.contains) }
         return SelectedEdges(filterEdges(where: selection.contains))
     }
 
@@ -51,10 +54,13 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
                 let destination = destination(of: edge), !cancellation.hasRunOut
             else { continue }
             endpoints.append(source)
+            guard !cancellation.hasRunOut else { break }
             endpoints.append(destination)
             selected.append(edge)
         }
-        return InducedSubgraph(base: retaining(selected), selected: endpoints)
+        // Membership and its endpoints must describe the same selection.
+        let retained = retaining(selected)
+        return InducedSubgraph(base: retained, selected: cancellation.hasRunOut ? [] : endpoints)
     }
 }
 
@@ -66,16 +72,20 @@ extension UndirectedIncidenceGraph where VertexDescriptor: Hashable {
     public func retainingEdges(_ edges: some Sequence<EdgeDescriptor>) -> SelectedEdges<Self> {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return SelectedEdges(filterEdges { _ in false }) }
-        let symmetric = exposesBothIncidences
+        let probe = filterVertices { _ in true }
+        let symmetric = probe.selectionIsSymmetric()
         func key(for edge: EdgeDescriptor) -> SelectionKey<EdgeIdentity, VertexDescriptor> {
             let identity = edgeIdentity(of: edge)
             return SelectionKey(identity: identity, source: symmetric || cancellation.hasRunOut ? nil : source(of: edge))
         }
         var keys = Set<SelectionKey<EdgeIdentity, VertexDescriptor>>()
         for edge in cancellation.elements(edges) {
-            keys.insert(key(for: edge))
+            let key = key(for: edge)
+            guard !cancellation.hasRunOut else { break }
+            keys.insert(key)
         }
-        return SelectedEdges(filterEdges { keys.contains(key(for: $0)) })
+        guard !cancellation.hasRunOut else { return SelectedEdges(filterEdges { _ in false }) }
+        return probe.selecting { keys.contains(key(for: $0)) }
     }
 
     /// Retains selected edges and just their endpoints, ordered by first occurrence.
@@ -89,4 +99,18 @@ extension UndirectedIncidenceGraph where VertexDescriptor: Hashable {
 private struct SelectionKey<Identity: Hashable, Vertex: Hashable>: Hashable {
     let identity: Identity
     let source: Vertex?
+}
+
+// The symmetry probe and the final predicate see the same raw inputs.
+// Do not chain predicates here. The probe accepts every vertex and edge.
+extension FilteredGraphView {
+    @usableFromInline
+    func selecting(_ keep: @escaping (EdgeDescriptor) -> Bool) -> SelectedEdges<Base> {
+        var selected = base.filterEdges(where: keep)
+        // Whole links preserve an independent list of representatives.
+        // Row-based lists still need the original selection's order.
+        selected.filtersEdges = usesSelectedRows
+        selected.inputs = inputs
+        return SelectedEdges(selected)
+    }
 }

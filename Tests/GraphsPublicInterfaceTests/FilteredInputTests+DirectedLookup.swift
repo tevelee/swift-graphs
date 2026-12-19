@@ -218,6 +218,20 @@ extension FilteredInputTests {
 }
 
 extension FilteredInputTests {
+    @Test func missingDestinationIndexesTheFirstSortedParallelEdge() {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let graph = input.orderingOutgoingEdges(by: >).filterEdges { edge in
+            checked.append(edge)
+            return true
+        }.memoized()
+        #expect(graph.edge(from: 0, to: 2) == nil)
+        #expect(graph.edge(from: 0, to: 1) == 1)
+        #expect(graph.edge(from: 0, to: 0) == 3)
+        #expect(checked == [3, 1, 0])
+        #expect(input.reads == 1)
+    }
+
     @Test func sortedFilterKeepsTheLoopAfterLookup() {
         let input = SinglePass()
         var comparisons = 0
@@ -282,6 +296,50 @@ extension FilteredInputTests {
         #expect(graph.outgoingEdges(of: 0) == [3, 0])
         #expect(graph.edge(from: 0, to: 1) == 0)
         #expect(input.reads == 1)
+    }
+}
+
+extension FilteredInputTests {
+    private final class ArrayInput: IncidenceGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+
+        var reads = 0
+        func source(of edge: Int) -> Int? { 0 }
+        func destination(of edge: Int) -> Int? { edge % 2 + 1 }
+        func outgoingEdges(of vertex: Int) -> [Int] {
+            guard vertex == 0 else { return [] }
+            reads += 1
+            return reads == 1 ? [2, 1, 0, 3] : []
+        }
+    }
+
+    @Test func arrayInputIsRetainedWithoutEvaluatingTheSuffix() {
+        let input = ArrayInput()
+        var checked: [Int] = []
+        let graph = input.filterEdges { edge in
+            checked.append(edge)
+            return true
+        }.memoized()
+        #expect(graph.edge(from: 0, to: 1) == 2)
+        #expect(checked == [2])
+        #expect(graph.edge(from: 0, to: 3) == nil)
+        #expect(graph.edge(from: 0, to: 2) == 1)
+        #expect(graph.outgoingEdges(of: 0) == [2, 1, 0, 3])
+        #expect(input.reads == 1)
+    }
+
+    @Test func aSuccessfulLookupSkipsHashingUnrequestedDestinations() {
+        let vertices = (0 ... 4).map { _ in LookupVertex() }
+        let input = LazyIncidenceGraph { (source: LookupVertex) in
+            source === vertices[0] ? [vertices[1], vertices[1], vertices[2], vertices[1], vertices[3]] : []
+        }
+        let graph = input.filterEdges { _ in true }.memoized()
+        #expect(graph.edge(from: vertices[0], to: vertices[3])?.destination === vertices[3])
+        #expect(vertices[1].hashes == 0)
+        #expect(vertices[2].hashes == 0)
+        #expect(graph.edge(from: vertices[0], to: vertices[4]) == nil)
+        #expect(graph.edge(from: vertices[0], to: vertices[2])?.destination === vertices[2])
     }
 }
 
@@ -371,5 +429,40 @@ extension FilteredInputTests {
         checked.removeAll()
         #expect(graph.edge(from: vertices[0], to: vertices[3])?.destination === vertices[3])
         #expect(checked == [vertices[2], vertices[1], vertices[1], vertices[3]])
+    }
+}
+
+extension FilteredInputTests {
+    @Test(arguments: [false, true])
+    func nestedLookupSharesEndpointProgressWithTheInnerCache(reverse: Bool) {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let filtered = input.filterEdges { edge in
+            checked.append(edge)
+            return true
+        }
+        let inner = filtered.memoized(capacity: 2)
+        #expect(inner.outgoingEdges(of: 0) == [0, 1, 3])
+        checked.removeAll()
+        let match = reverse ? inner.reversed().memoized().edge(from: 1, to: 0) : inner.memoized().edge(from: 0, to: 1)
+        #expect(match == 0)
+        #expect(checked == [0])
+        #expect(inner.edge(from: 0, to: 0) == 3)
+        #expect(checked == [0, 1, 3])
+        #expect(input.reads == 1)
+    }
+
+    @Test(arguments: [false, true])
+    func retainedLookupCannotEvictANewerRow(invalidate: Bool) {
+        let input = SinglePass()
+        let inner = input.filtered().memoized(capacity: 1)
+        #expect(inner.outgoingEdges(of: 0) == [0, 1, 3])
+        let outer = inner.memoized()
+        #expect(outer.edge(from: 0, to: 1) == 0)
+        if invalidate { inner.invalidate() }
+        #expect(inner.outgoingEdges(of: 1) == [2])
+        #expect(outer.edge(from: 0, to: 0) == 3)
+        #expect(inner.outgoingEdges(of: 1) == [2])
+        #expect(input.reads == 2)
     }
 }

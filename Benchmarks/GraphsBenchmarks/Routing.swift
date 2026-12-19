@@ -87,6 +87,46 @@ private func registerRepairBenchmarks(_ config: Benchmark.Configuration) {
     func makeLine() -> WeightedGraph<Int, UInt> {
         WeightedGraph { for i in 0 ..< n { (i, i + 1, 1) } }
     }
+    func parallel() -> WeightedGraph<Int, UInt> {
+        WeightedGraph { for cost in (1 ... 128).reversed() { (0, 1, UInt(cost)) } }
+    }
+    Benchmark("Routing/DStarLite/parallel-128", configuration: config) { benchmark, graph in
+        let distance = graph.planner(from: 0, to: 1, using: .dStarLite(weight: .value)).distance()
+        benchmark.stopMeasurement()
+        precondition(distance == 1)
+    } setup: {
+        parallel()
+    }
+    Benchmark("Routing/LPAStar/parallel-128", configuration: config) { benchmark, graph in
+        let distance = graph.planner(from: 0, to: 1, using: .lpaStar(weight: .value)).distance()
+        benchmark.stopMeasurement()
+        precondition(distance == 1)
+    } setup: {
+        parallel()
+    }
+
+    func clique() -> WeightedGraph<Int, UInt> {
+        WeightedGraph(vertices: Array(0 ... 32)) {
+            for i in 0 ..< 32 {
+                for j in 0 ..< 32 where i != j { (i, j, 1) }
+            }
+        }
+    }
+    Benchmark("Routing/DStarLite/clique-32", configuration: config) { benchmark, graph in
+        let distance = graph.planner(from: 32, to: 0, using: .dStarLite(weight: .value)).distance()
+        benchmark.stopMeasurement()
+        precondition(distance == nil)
+    } setup: {
+        clique()
+    }
+    Benchmark("Routing/LPAStar/clique-32", configuration: config) { benchmark, graph in
+        let distance = graph.planner(from: 0, to: 32, using: .lpaStar(weight: .value)).distance()
+        benchmark.stopMeasurement()
+        precondition(distance == nil)
+    } setup: {
+        clique()
+    }
+
     for source in [0, n - 1] {
         let location = source == 0 ? "start" : "goal"
         Benchmark("Routing/Dijkstra/edit-restore-\(location)", configuration: config) { benchmark, line in

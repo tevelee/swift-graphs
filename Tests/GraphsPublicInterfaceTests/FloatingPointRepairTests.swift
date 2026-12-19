@@ -22,6 +22,40 @@
         #expect(plan.distance() == large + 2)
     }
 
+    @Test func exhaustedForwardRepairsStayCachedUntilTheStartOrCostsChange() throws {
+        let large = 9_007_199_254_740_992.0
+        let graph = WeightedGraph<Int, Double> {
+            (0, 1, 1)
+            (1, 2, large)
+            (0, 3, 1)
+        }
+        let bridge = try #require(graph.outgoingEdges(of: 1).first)
+        var visits: [Int] = []
+        let plan = graph.planner(
+            from: 0,
+            to: 2,
+            using: .dStarLite(weight: .nonnegative(.value)).observing(.vertexExamined) { visits.append($0) }
+        )
+        // Adding one to the large suffix forces travel-order accumulation.
+        #expect(plan.distance() == large)
+        plan.setCost(nil, for: bridge)
+        visits.removeAll()
+        #expect(plan.distance() == nil)
+        #expect(!visits.isEmpty)
+        visits.removeAll()
+        #expect(plan.path() == nil)
+        #expect(plan.distance() == nil)
+        #expect(visits.isEmpty)
+
+        plan.moveStart(to: 2)
+        #expect(plan.distance() == 0)
+        plan.moveStart(to: 0)
+        #expect(plan.path() == nil)
+        plan.restoreCost(for: bridge)
+        #expect(plan.path()?.vertices == [0, 1, 2])
+        #expect(plan.distance() == large)
+    }
+
     @Test func floatingPointLPAAccumulatesFromSource() throws {
         let large = 9_007_199_254_740_992.0
         let graph = WeightedGraph<Int, Double> {

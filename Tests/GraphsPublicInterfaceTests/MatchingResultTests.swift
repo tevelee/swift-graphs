@@ -2,6 +2,41 @@ import Graphs
 import Testing
 
 struct MatchingResultTests {
+    private final class Vertex: Hashable {
+        var interrupt = false
+        static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
+        func hash(into hasher: inout Hasher) {
+            if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
+            hasher.combine(ObjectIdentifier(self))
+        }
+    }
+
+    private struct Pair: BipartiteGraph, IncidenceGraph {
+        let left = Vertex()
+        let right = Vertex()
+        func leftPartition() -> [Vertex] { [left] }
+        func rightPartition() -> [Vertex] { [right] }
+        func partition(of vertex: Vertex) -> BipartitePartition? { vertex == left ? .left : .right }
+        func outgoingEdges(of vertex: Vertex) -> [Int] { vertex == left ? [0] : [] }
+        func source(of edge: Int) -> Vertex? { left }
+        func destination(of edge: Int) -> Vertex? {
+            // The final endpoint resolves normally. Recording the pair interrupts the task.
+            right.interrupt = true
+            return right
+        }
+    }
+
+    @Test func interruptedPartnerStorageDiscardsTheMatching() async {
+        await Task {
+            let pair = Pair()
+            _ = try? pair.withTaskCancellation { graph in
+                #expect(MatchingResult(matchingEdges: [0], in: graph) == nil)
+            }
+            #expect(Task.isCancelled)
+            #expect(MatchingResult(matchingEdges: [0], in: pair)?.partner(of: pair.left) == pair.right)
+        }.value
+    }
+
     @Test func aDifferentParallelLinkCannotStandInForTheMatchedPair() throws {
         let graph = WeightedGraph<Int, Int> {
             (0, 1, 3)

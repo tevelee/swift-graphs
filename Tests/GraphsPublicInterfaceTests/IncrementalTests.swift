@@ -35,6 +35,26 @@
         #expect(plan.path()?.vertices == [3])
     }
 
+    @Test(arguments: [false, true])
+    func aLaterEqualCostRouteCanStillImproveTheHopCount(forward: Bool) {
+        // The three-hop route is offered first. The remaining zero-cost
+        // edge on the other route can still win the tie.
+        let graph = WeightedGraph<Int, UInt> {
+            (0, 1, forward ? 0 : 2)
+            (1, 2, 0)
+            (2, 4, forward ? 2 : 0)
+            (0, 3, forward ? 2 : 0)
+            (3, 4, forward ? 0 : 2)
+        }
+        if forward {
+            let plan = graph.planner(from: 0, to: 4, using: .lpaStar(weight: .value))
+            #expect(plan.path()?.vertices == [0, 3, 4])
+        } else {
+            let plan = graph.planner(from: 0, to: 4, using: .dStarLite(weight: .value))
+            #expect(plan.path()?.vertices == [0, 3, 4])
+        }
+    }
+
     @Test func repairsAgreeWithFreshSearches() {
         let graph = WeightedGraph<Int, UInt>(vertices: Array(0 ..< 7)) {
             for u in 0 ..< 7 { for v in 0 ..< 7 where (u + v) % 3 != 0 { (u, v, UInt((u * 7 + v) % 5)) } }

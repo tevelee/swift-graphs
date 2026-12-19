@@ -149,8 +149,8 @@ extension MemoizedGraph {
         makeReader: @escaping (VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>
     ) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         lazy var snapshot = capture(only: vertex, source: nil, makeReader: makeReader)
-        let lookup = IncidenceLookup<VertexDescriptor, EdgeDescriptor> { _, target, cancellation in
-            snapshot.lookup(target, cancellation)
+        let lookup = IncidenceLookup<VertexDescriptor, EdgeDescriptor> { _, target, cancellation, _ in
+            .answer(snapshot.lookup(target, cancellation))
         }
         return .init(lookup: lookup) { incoming, cancellation in snapshot.read(vertex, fixedIncoming ?? incoming, cancellation) }
     }
@@ -165,29 +165,28 @@ extension MemoizedGraph {
         read: (VertexDescriptor, Bool, GraphCancellation) -> [EdgeDescriptor],
         lookup: (VertexDescriptor, GraphCancellation) -> EdgeDescriptor?
     ) {
-        // A per-vertex reader must not copy or retain the entire cache.
-        func snapshot<Value>(_ values: [VertexDescriptor: Value]) -> [VertexDescriptor: Value] {
-            guard let vertex else { return values }
-            guard let value = values[vertex] else { return [:] }
-            return [vertex: value]
-        }
-        // A previous query may already have consumed either orientation.
-        // Snapshot hits so eviction cannot invalidate a retained row.
-        var outgoing = snapshot(cache.outgoing)
-        var incoming = snapshot(cache.incoming)
-        var pending = snapshot(cache.pending)
+        // Whole-graph snapshots retain all previously read rows. A single
+        // vertex acquires its rows on first use, when we know whether the
+        // caller needs an endpoint lookup or just a traversal.
+        var outgoing = vertex == nil ? cache.outgoing : [:]
+        var incoming = vertex == nil ? cache.incoming : [:]
+        var pending = vertex == nil ? cache.pending : [:]
         let revision = cache.revision
 
-        func retained(_ vertex: VertexDescriptor, incoming isIncoming: Bool) -> Cache.Row? {
+        func retained(_ vertex: VertexDescriptor, incoming isIncoming: Bool, forLookup: Bool = false) -> Cache.Row? {
             if let saved = isIncoming ? incoming[vertex] : outgoing[vertex] { return saved }
-            // Another reader may have warmed this direction after the snapshot.
-            // Retain that hit too, before a bounded cache can evict it.
-            guard cache.revision == revision,
-                let hit = isIncoming ? cache.incoming[vertex] : cache.outgoing[vertex]
-            else { return nil }
-            if let row = cache.incoming[vertex] { incoming[vertex] = row }
-            if let row = cache.outgoing[vertex] { outgoing[vertex] = row }
-            if cache.capture == .paired { pending[vertex] = cache.pending[vertex] }
+            guard cache.revision == revision else { return nil }
+            let hit: Cache.Row?
+            if forLookup {
+                hit = cache.lookupEndpoints(at: vertex, incoming: isIncoming).map { .queried($0) }
+            } else {
+                hit = isIncoming ? cache.incoming[vertex] : cache.outgoing[vertex]
+            }
+            // The opposite direction may already have consumed the only
+            // input, even on a miss. Keep it across inner eviction.
+            if let row = isIncoming ? hit : cache.incoming[vertex] { incoming[vertex] = row }
+            if let row = isIncoming ? cache.outgoing[vertex] : hit { outgoing[vertex] = row }
+            if cache.capture == .paired, let reader = cache.pending[vertex] { pending[vertex] = reader }
             return hit
         }
 
@@ -202,7 +201,7 @@ extension MemoizedGraph {
         // it. Both lookup and traversal must use the same snapshot.
         func lookup(_ target: VertexDescriptor, _ cancellation: GraphCancellation) -> EdgeDescriptor? {
             guard let vertex, !cancellation.hasRunOut else { return nil }
-            if let order = cache.lookup, let hit = retained(vertex, incoming: order.usesIncomingRow) {
+            if let order = cache.lookup, let hit = retained(vertex, incoming: order.usesIncomingRow, forLookup: true) {
                 let endpoints = hit.endpoints { row in
                     if order.usesIncomingRow { incoming[vertex] = row } else { outgoing[vertex] = row }
                 }
@@ -341,9 +340,18 @@ final class RowEndpoints<Vertex: Equatable, Edge> {
 final class IncidenceLookup<Vertex: Hashable, Edge> {
     @usableFromInline var matches: [Vertex: Edge] = [:]
     @usableFromInline var complete = false
-    @usableFromInline let resolve: (IncidenceLookup, Vertex, GraphCancellation) -> Edge?
+    // A hidden endpoint, interrupted scan or nested reader can return nil
+    // without proving that this row has been exhausted.
+    @usableFromInline
+    enum Result {
+        case answer(Edge?)
+        case exhausted
+    }
 
-    init(_ resolve: @escaping (IncidenceLookup, Vertex, GraphCancellation) -> Edge?) {
+    @usableFromInline typealias Candidate = (Vertex, Edge) -> Bool
+    @usableFromInline let resolve: (IncidenceLookup, Vertex, GraphCancellation, Candidate) -> Result
+
+    @inlinable init(_ resolve: @escaping (IncidenceLookup, Vertex, GraphCancellation, Candidate) -> Result) {
         self.resolve = resolve
     }
 
@@ -355,7 +363,27 @@ final class IncidenceLookup<Vertex: Hashable, Edge> {
         } else if complete {
             return nil
         }
-        return resolve(self, target, cancellation)
+        // Only a completed miss needs an index of every visible destination.
+        // Keep ordinary candidates in row order until then. When cancellation
+        // is enabled hashing itself can stop the scan at the current edge.
+        var pending: [(Vertex, Edge)] = []
+        var candidates: [Vertex: Edge] = [:]
+        let result = resolve(self, target, cancellation) { other, edge in
+            if other == target { return true }
+            if !cancellation.enabled {
+                if pending.last?.0 != other { pending.append((other, edge)) }
+            } else if !cancellation.hasRunOut, candidates[other] == nil, !cancellation.hasRunOut {
+                candidates[other] = edge
+            }
+            return false
+        }
+        switch result {
+            case .answer(let edge): return edge
+            case .exhausted:
+                matches = cancellation.enabled ? candidates : Dictionary(pending, uniquingKeysWith: { first, _ in first })
+                complete = true
+                return nil
+        }
     }
 }
 
@@ -367,9 +395,9 @@ struct IncidenceReader<Vertex: Hashable, Edge> {
     // both directions. The caller supplies the other endpoint.
     @usableFromInline let lookup: IncidenceLookup<Vertex, Edge>?
     @usableFromInline let read: (Bool, GraphCancellation) -> [Edge]
-    let listing: ((GraphCancellation) -> LazyMapSequence<[Edge], Edge>)?
+    @usableFromInline let listing: ((GraphCancellation) -> LazyMapSequence<[Edge], Edge>)?
 
-    init(
+    @inlinable init(
         lookup: IncidenceLookup<Vertex, Edge>? = nil,
         listing: ((GraphCancellation) -> LazyMapSequence<[Edge], Edge>)? = nil,
         read: @escaping (Bool, GraphCancellation) -> [Edge]

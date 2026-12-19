@@ -160,10 +160,11 @@
         }
 
         @inlinable
-        mutating func settleNext(skippingSettledDestinations: Bool) -> Dijkstra<G, EdgeWeight>.PriorityItem? {
+        mutating func settleNext() -> Dijkstra<G, EdgeWeight>.PriorityItem? {
             guard configuration.expansions.take() else { return nil }
             while !configuration.cancellation.hasRunOut, let item = queue.dequeue() {
-                if skippingSettledDestinations && item.cost != labels.distance(to: item.vertex) { continue }
+                // Each improvement queues a strictly cheaper entry. It settles first,
+                // so the set also rejects every stale entry for this vertex.
                 // Extraction settles the vertex, including for self-loops in its own row.
                 guard settled.insert(item.vertex).inserted else { continue }
                 return item
@@ -180,7 +181,7 @@
             until isGoal: (G.VertexDescriptor) -> Bool = { _ in true }
         ) -> G.VertexDescriptor? {
             let cancellation = configuration.cancellation
-            while let item = settleNext(skippingSettledDestinations: skippingSettledDestinations) {
+            while let item = settleNext() {
                 if !expandingGoal {
                     let matched = isGoal(item.vertex)
                     guard !cancellation.hasRunOut else { return nil }
@@ -189,7 +190,7 @@
 
                 observation?.receive(.vertexExamined(item.vertex))
                 guard !cancellation.hasRunOut else { return nil }
-                func scan(_ edges: some Sequence<G.EdgeDescriptor>) {
+                @inline(__always) func scan(_ edges: some Sequence<G.EdgeDescriptor>) {
                     for edge in edges {
                         guard !cancellation.hasRunOut else { return }
                         guard includingEdge(edge) else { continue }

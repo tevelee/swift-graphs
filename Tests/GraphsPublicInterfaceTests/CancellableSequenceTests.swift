@@ -6,6 +6,7 @@ struct CancellableSequenceTests {
         let stop: Int?
         var trace: [String] = []
         var rightVertices = [2, 3]
+        var allVertices = [0, 1, 2, 3]
 
         init(stop: Int? = nil) { self.stop = stop }
 
@@ -27,7 +28,7 @@ struct CancellableSequenceTests {
         }
 
         var vertexCount: Int { 4 }
-        func vertices() -> AnySequence<Int> { listing("vertices", [0, 1, 2, 3]) }
+        func vertices() -> AnySequence<Int> { listing("vertices", allVertices) }
         func leftPartition() -> AnySequence<Int> { listing("left", [0, 1]) }
         func rightPartition() -> AnySequence<Int> { listing("right", rightVertices) }
         func partition(of vertex: Int) -> BipartitePartition? {
@@ -69,6 +70,12 @@ struct CancellableSequenceTests {
         #expect(MatchingResult(matchingEdges: [], in: input) == nil)
     }
 
+    @Test func aRepeatedPartitionMemberCannotBeRestored() {
+        let input = Input()
+        input.rightVertices.append(2)
+        #expect(MatchingResult(matchingEdges: [0, 3], in: input) == nil)
+    }
+
     @Test func restoringEdgesStopsAtEachRead() async throws {
         let input = Input()
         let edges = [0, 3]
@@ -96,6 +103,16 @@ struct CancellableSequenceTests {
     }
 
     #if !GRAPHS_USES_TRAITS || GRAPHS_OPTIMIZATION
+        @Test func repeatedVerticesCannotCertifyAMatching() throws {
+            let input = Input()
+            let result = try #require(MatchingResult(matchingEdges: [0, 3], in: input))
+            input.rightVertices.append(2)
+            #expect(throws: VerificationError.invalidPartition) { try result.verify(in: input) }
+            input.rightVertices.removeLast()
+            input.allVertices.append(1)
+            #expect(throws: VerificationError.invalidPartition) { try result.verify(in: input) }
+        }
+
         enum Method: CaseIterable, Sendable {
             case hopcroftKarp, hungarian, blossom
         }

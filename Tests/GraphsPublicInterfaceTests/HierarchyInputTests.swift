@@ -109,6 +109,25 @@
             }.value
         }
 
+        @Test func restoresDisconnectedRowsAndParallelEdges() {
+            let graph = WeightedGraph<Int, UInt> {
+                (0, 1, 4)
+                (0, 1, 2)
+                (1, 1, 0)
+                (2, 3, 5)
+                (2, 2, 0)
+                (4, 0, 1)
+            }
+            let prepared = graph.contractionHierarchy(weight: .value)
+            let restored = ContractionHierarchy.restore(from: prepared.snapshot(), graph: graph, weight: .value)
+            for index in [prepared, restored] {
+                #expect(index.shortestDistance(from: 4, to: 1) == 3)
+                #expect(index.shortestDistance(from: 2, to: 3) == 5)
+                #expect(index.shortestPath(from: 1, to: 3) == nil)
+                #expect(index.shortestPath(from: 3, to: 0) == nil)
+            }
+        }
+
         @Test(arguments: [false, true])
         func preparedAndRestoredQueriesShareTheOriginalEdges(automatic: Bool) throws {
             let input = Input()

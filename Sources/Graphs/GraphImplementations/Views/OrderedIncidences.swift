@@ -26,9 +26,9 @@ public struct OrderedIncidences<Base: IncidenceGraph>: IncidenceGraph {
     /// The original degree.
     public func outDegree(of vertex: VertexDescriptor) -> Int { base.outDegree(of: vertex) }
     /// Reads the original source.
-    public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
+    @inlinable public func source(of edge: EdgeDescriptor) -> VertexDescriptor? { base.source(of: edge) }
     /// Reads the original destination.
-    public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { base.destination(of: edge) }
+    @inlinable public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { base.destination(of: edge) }
 }
 extension OrderedIncidences: VertexListGraph where Base: VertexListGraph {
     /// Preserves vertex iteration order.
