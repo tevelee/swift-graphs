@@ -67,7 +67,7 @@ extension CancellableGraphView: ForwardingSelectedRows, SelectedRowListing where
 extension BipartiteGraphView: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {}
 extension IncomingEdgeIndex: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {}
 
-extension FilteredGraphView where Base: UndirectedIncidenceGraph {
+extension FilteredGraphView {
     // Explicit pairs already provide a representative and its exact opposite.
     var usesSelectedRows: Bool { base is any SelectedRowListing && !(base is any PairedEdgeList) }
 }

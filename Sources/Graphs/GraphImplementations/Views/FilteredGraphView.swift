@@ -12,7 +12,7 @@ final class FilteredGraphInputs<Vertex, Edge> {
     var vertexListing: (any Collection)?
     var edgeListing: (any Sequence)?
 
-    @usableFromInline var row: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
+    @usableFromInline var row: ((Vertex) -> LazyMapSequence<[Edge], Edge>?)?
     @usableFromInline var paired: SharedIncidenceRows<Vertex, Edge>?
     @usableFromInline var prefix: ((Vertex, Bool, GraphCancellation) -> (Int) -> Edge?)?
     var listing: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
@@ -289,8 +289,8 @@ extension FilteredGraphView: IncidenceGraph {
                     } else if let rows = edges.inputs?.paired {
                         let row = edges.incoming ? rows.incoming : rows.outgoing
                         retained = row(edges.vertex, cancellation).makeIterator()
-                    } else if !edges.incoming, let row = edges.inputs?.row {
-                        retained = row(edges.vertex).makeIterator()
+                    } else if !edges.incoming, let values = edges.inputs?.row?(edges.vertex) {
+                        retained = values.makeIterator()
                     } else {
                         baseIterator = edges.base.outgoingEdges(of: edges.vertex).makeIterator()
                     }
@@ -394,6 +394,14 @@ private protocol IndexedOppositeIncidences: UndirectedIncidenceGraph {
 }
 
 extension FilteredGraphView: SelectedEndpoints {
+    // A vertex-induced list can consume its own rows to determine symmetry.
+    // Probe through this view so enumeration and reverse lookup can replay them.
+    func selectionIsSymmetric() -> Bool {
+        guard usesSelectedRows else { return base.isUndirected }
+        (self as? any IndexedOppositeIncidences)?.retainRows()
+        return isUndirected
+    }
+
     func prepareSelectedPairs() -> Bool {
         if !filtersEdges && base.prepareIncidencePairs() { return true }
         // Keep only the rows visited by the narrower selection. A subsequent
@@ -430,7 +438,7 @@ extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedInc
             return Dictionary(grouping: cancellation.elements(edges), by: base.edgeIdentity)
         }
         let rows = base.vertexMap { vertex in
-            if let row = inputs?.row { return grouped(row(vertex)) }
+            if let row = inputs?.row?(vertex) { return grouped(row) }
             return grouped(base.outgoingEdges(of: vertex))
         }.memoized()
         return { vertex, identity in rows[vertex][identity] ?? [] }
