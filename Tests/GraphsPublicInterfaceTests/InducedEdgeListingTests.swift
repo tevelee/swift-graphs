@@ -204,12 +204,19 @@ struct InducedEdgeListingTests {
         #expect(input.opened.filter { $0 == 1 }.count == 2)
     }
 
-    @Test func aLaterWarmRowIsRetainedBeforeTheScanCanEvictIt() {
+    @Test(arguments: [false, true])
+    func aLaterWarmRowIsRetainedBeforeTheScanCanEvictIt(partial: Bool) {
         let input = Roads(255)
         let saved = input.induced(by: [1, 0, 2]).memoized(capacity: 1)
-        _ = saved.outgoingEdges(of: 0)
+        if partial {
+            #expect(saved.edge(from: 0, to: 1) == 0)
+        } else {
+            _ = saved.outgoingEdges(of: 0)
+        }
         let view = saved.filterEdges { $0 < 6 }
         #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(view.exposesBothIncidences)
+        #expect(view.edgeCount == 3)
         #expect(Array(view.outgoingEdges(of: 0)) == [0, 2])
         #expect(input.opened == [0, 1, 2])
     }
