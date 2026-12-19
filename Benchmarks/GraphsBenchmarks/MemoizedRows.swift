@@ -2,6 +2,7 @@ import Benchmark
 import Graphs
 
 func registerMemoizedRowBenchmarks() {
+    registerDerivedAdjacencyBenchmarks()
     for size in [8, 512] {
         let name = "Memoization/Rows/\(size)"
         Benchmark("\(name)/unbounded") { benchmark, graph in
@@ -70,4 +71,41 @@ private func measureRows<G: IncidenceGraph>(
     }
     benchmark.stopMeasurement()
     precondition(total == expected * repetitions)
+}
+
+private func registerDerivedAdjacencyBenchmarks() {
+    for width in [4, 256] {
+        let targets = (0 ..< width).map { $0 % 4 }
+        for nested in [false, true] {
+            for degrees in [false, true] {
+                let name = "Memoization/Adjacency/\(width)/\(nested ? "nested" : "single")/\(degrees ? "degrees" : "neighbors")"
+                Benchmark(name) { benchmark in
+                    let input = LazyIncidenceGraph { (_: Int) in targets }
+                    if nested {
+                        measureAdjacency(benchmark, input.memoized(capacity: 1).memoized(), targets: targets, degrees: degrees)
+                    } else {
+                        measureAdjacency(benchmark, input.memoized(), targets: targets, degrees: degrees)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private func measureAdjacency<G: IncidenceGraph>(
+    _ benchmark: Benchmark,
+    _ graph: MemoizedGraph<G>,
+    targets: [Int],
+    degrees: Bool
+) where G.VertexDescriptor == Int {
+    let vertices = 0 ..< 128
+    var total = 0
+    benchmark.startMeasurement()
+    for vertex in vertices { total += graph.adjacentVertices(of: vertex).count }
+    for vertex in vertices {
+        total += degrees ? graph.outDegree(of: vertex) : graph.adjacentVertices(of: vertex).count
+    }
+    benchmark.stopMeasurement()
+    precondition(total == 2 * vertices.count * targets.count)
+    precondition(graph.adjacentVertices(of: 0) == targets)
 }
