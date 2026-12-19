@@ -73,7 +73,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         // A lookup or a cancelled query may have read only a prefix.
         // Retain the reader, never an incomplete result.
         // A callback may have invalidated or filled the entry in the meantime.
-        @usableFromInline
+        @inlinable
         func retainInput(_ reader: IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>?, at vertex: Base.VertexDescriptor, revision: UInt) {
             guard let reader, revision == self.revision, capacity != 0 else { return }
             if pending[vertex] != nil {
@@ -108,8 +108,20 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         return cache.pending[vertex] ?? projection(at: vertex)
     }
 
-    @usableFromInline
+    // Keep the concrete filter visible to the optimizer across both a cold
+    // lookup and a cold traversal. Paired views still share both directions.
+    @inlinable
     func projection(at vertex: Base.VertexDescriptor) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+        func open<G: ArrayRowFilter>(_ graph: G) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
+            guard let key = vertex as? G.VertexDescriptor, let reader = graph.arrayReader(at: key) else { return nil }
+            return reader as? IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>
+        }
+        if cache.capture == .outgoing, let view = base as? any ArrayRowFilter, let reader = open(view) { return reader }
+        return projectedReader(at: vertex)
+    }
+
+    @usableFromInline
+    func projectedReader(at vertex: Base.VertexDescriptor) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
         func open<G: PairedIncidenceSource>(_ graph: G) -> IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>? {
             guard let key = vertex as? G.VertexDescriptor else { return nil }
             return graph.reader(at: key) as? IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>
@@ -424,4 +436,43 @@ extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
 
     /// Returns the cached right position, loading both on a miss.
     public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { binaryEdges(of: vertex).right }
+}
+
+// An array already holds the whole row. Retain it once, even when the
+// producer is single-pass, and evaluate predicates only up to the match.
+@usableFromInline
+protocol ArrayRowFilter: IncidenceGraph where VertexDescriptor: Hashable {
+    func arrayReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>?
+}
+
+extension FilteredGraphView: ArrayRowFilter where VertexDescriptor: Hashable, Base.OutgoingEdges == [Base.EdgeDescriptor] {
+    @usableFromInline
+    func orderedInput(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        sortsOutgoingRows(Base.self) ? directedRowReader(base, at: vertex) : nil
+    }
+
+    @inlinable
+    func arrayReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        guard inputs == nil, !cancellation.enabled else { return nil }
+        var view = self
+        view.inputs = Inputs()
+        if let read = orderedInput(at: vertex) {
+            // Preserve the reader across a cancelled sort and retry.
+            view.inputs?.prefix = { _, _, policy in
+                let row = read(false, policy)
+                return { index in index < row.count ? row[index] : nil }
+            }
+        } else {
+            var saved: [EdgeDescriptor]?
+            view.inputs?.prefix = { vertex, _, _ in
+                let row = saved ?? base.outgoingEdges(of: vertex)
+                saved = row
+                return { index in index < row.count ? row[index] : nil }
+            }
+        }
+        return .init(lookup: view.matchingEdge(at: vertex)) { _, cancellation in
+            if cancellation.enabled { return Array(view.checkedView().outgoingEdges(of: vertex)) }
+            return Array(view.outgoingEdges(of: vertex))
+        }
+    }
 }

@@ -86,7 +86,7 @@ struct MemoizedEdgeLookup {
 }
 
 extension FilteredGraphView where VertexDescriptor: Hashable {
-    func checkedView() -> FilteredGraphView<CancellableGraphView<Base>> {
+    @usableFromInline func checkedView() -> FilteredGraphView<CancellableGraphView<Base>> {
         var checked = FilteredGraphView<CancellableGraphView<Base>>(
             base: CancellableGraphView(base: base),
             includeVertex: includeVertex,
@@ -98,34 +98,25 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
         return checked
     }
 
-    func matchingEdge(at vertex: VertexDescriptor) -> IncidenceLookup<VertexDescriptor, EdgeDescriptor> {
-        IncidenceLookup { [self] index, destination, cancellation, check in
+    @inlinable func matchingEdge(at vertex: VertexDescriptor) -> IncidenceLookup<VertexDescriptor, EdgeDescriptor> {
+        IncidenceLookup { [self] index, destination, cancellation, accepts in
             if index.complete {
-                guard includeVertex(vertex), !cancellation.hasRunOut, includeVertex(destination), !cancellation.hasRunOut else { return nil }
-                return index.matches[destination]
+                guard includeVertex(vertex), !cancellation.hasRunOut, includeVertex(destination), !cancellation.hasRunOut else { return .answer(nil) }
+                return .answer(index.matches[destination])
             }
-            var candidates: [VertexDescriptor: EdgeDescriptor] = [:]
-            func accepts(_ other: VertexDescriptor, _ edge: EdgeDescriptor) -> Bool {
-                check(other, edge, &candidates)
-            }
-            // Cancellation can be enabled outside the filter on any one query.
             let match: EdgeDescriptor?
             if cancellation.enabled && !self.cancellation.enabled {
                 let checked = checkedView()
-                guard checked.includesEndpoints(vertex, destination) else { return nil }
+                guard checked.includesEndpoints(vertex, destination) else { return .answer(nil) }
                 match = checked.firstCandidate(from: vertex, matching: accepts)
             } else {
-                guard includesEndpoints(vertex, destination) else { return nil }
+                guard includesEndpoints(vertex, destination) else { return .answer(nil) }
                 match = firstCandidate(from: vertex, matching: accepts)
             }
-            guard !cancellation.hasRunOut else { return nil }
-            if let match {
-                index.matches[destination] = match
-            } else {
-                index.matches = candidates
-                index.complete = true
-            }
-            return match
+            guard !cancellation.hasRunOut else { return .answer(nil) }
+            guard let match else { return .exhausted }
+            index.matches[destination] = match
+            return .answer(match)
         }
     }
 }
