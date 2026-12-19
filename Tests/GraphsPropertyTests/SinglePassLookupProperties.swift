@@ -56,6 +56,32 @@ struct SinglePassLookupProperties {
         }
     }
 
+    @Test func inducedListingAndSortedTraversalShareOneRead() {
+        everyGraph(SmallGraphs.multi, "memoized induced listing") { spec in
+            let order = Array(spec.vertices.reversed())
+            let listing = order.flatMap { vertex in spec.arcs.indices.filter { spec.arcs[$0].source == vertex } }
+            for listFirst in [false, true] {
+                let input = SinglePassGraph(spec)
+                let graph = input.induced(by: order).orderingOutgoingEdges(by: >).memoized()
+                if listFirst, Array(graph.edges()) != listing { return "initial listing" }
+                for vertex in order {
+                    let outgoing = listing.filter { spec.arcs[$0].source == vertex }.reversed()
+                    let incoming = spec.arcs.indices.filter { spec.arcs[$0].target == vertex }
+                    for other in order {
+                        let first = outgoing.first { spec.arcs[$0].target == other }
+                        if graph.edge(from: vertex, to: other) != first { return "lookup from \(vertex) to \(other)" }
+                    }
+                    if !graph.outgoingEdges(of: vertex).elementsEqual(outgoing) { return "outgoing row at \(vertex)" }
+                    if graph.incomingEdges(of: vertex) != incoming { return "incoming row at \(vertex)" }
+                }
+                if Array(graph.edges()) != listing { return "listing after traversal" }
+                if graph.edgeCount != listing.count { return "edge count after traversal" }
+                if input.reopened { return "reopened an input" }
+            }
+            return nil
+        }
+    }
+
     private func check(_ spec: GraphSpec) -> Bool {
         func visible(_ edge: Int) -> Bool { spec.arcs[edge].weight % 4 != 3 }
         func precedes(_ left: Int, _ right: Int) -> Bool {
