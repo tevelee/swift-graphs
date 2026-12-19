@@ -114,6 +114,37 @@ extension SinglePassLookupProperties {
         }
     }
 
+    // From 0 to 1 the only shortest routes are direct. The row starts
+    // with two occurrences of 0, followed by the opposite of the return link.
+    @Test func savingSortedSelectionsTwiceKeepsListingOrder() {
+        for mask in 0 ..< 256 {
+            let input = Links()
+            func keep(_ edge: Int) -> Bool { mask & (1 << edge) != 0 }
+            let expected = [0, 0, 3].filter(keep)
+            let graph = input.undirected().filterEdges { keep(id($0)) }
+                .induced(by: 0 ..< 3).orderingOutgoingEdges { id($0) > id($1) }
+            let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+            let paths = saved.predecessorSubgraph(to: 1, in: graph)
+            if expected.isEmpty {
+                #expect(paths == nil && !input.reopened, "mask \(mask)")
+                continue
+            }
+            guard let paths else {
+                Issue.record("Missing first selection for mask \(mask)")
+                return
+            }
+            let view = paths.orderingOutgoingEdges { id($0) > id($1) }.filterEdges { keep(id($0)) }
+            let again = view.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+            guard let result = again.predecessorSubgraph(to: 1, in: view),
+                result.outgoingEdges(of: 0).map(id) == expected.sorted(by: >),
+                result.edges().map(id) == expected, !input.reopened
+            else {
+                Issue.record("Lost saved order for mask \(mask)")
+                return
+            }
+        }
+    }
+
     private func checkRow(_ source: Int, vertices: [Int], mask: Int, visible: [Incidence]) -> Bool {
         // Outgoing incidences start with the original links. Incoming
         // incidences start with their opposites, even after an outgoing sort.

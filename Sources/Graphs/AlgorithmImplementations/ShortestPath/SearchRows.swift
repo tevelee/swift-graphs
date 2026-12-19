@@ -110,6 +110,48 @@ extension CancellableGraphView: ListingFilter where Base: ListingFilter {}
 extension ComputedEdgePropertyGraph: ListingFilter where Base: ListingFilter {}
 extension ComputedVertexPropertyGraph: ListingFilter where Base: ListingFilter {}
 
+// A saved view may already own the only copy of the original listing.
+// Sorting and caching affect traversal without changing that listing.
+private protocol SavedListing: Graph {
+    typealias Read = (VertexDescriptor) -> [EdgeDescriptor]
+    func savedListing(sorted: Bool) -> Read?
+}
+
+private func originalRows<G: Graph>(in graph: G, sorted: Bool) -> ((G.VertexDescriptor) -> [G.EdgeDescriptor])? {
+    typealias Read = (G.VertexDescriptor) -> [G.EdgeDescriptor]
+    func open<S: SavedListing>(_ source: S) -> Read? {
+        guard let read = source.savedListing(sorted: sorted) else { return nil }
+        return (read as Any) as? Read
+    }
+    guard let source = graph as? any SavedListing else { return nil }
+    return open(source)
+}
+
+extension FilteredGraphView: SavedListing {
+    fileprivate func savedListing(sorted: Bool) -> Read? {
+        guard let selection = inputs?.selection else { return originalRows(in: base, sorted: sorted) }
+        return sorted || inputs?.listing != nil ? selection.row : nil
+    }
+}
+
+extension SavedListing where Self: ForwardingFilterInputs, Base: SavedListing {
+    fileprivate func savedListing(sorted: Bool) -> Read? { base.savedListing(sorted: sorted) }
+}
+extension ComputedEdgePropertyGraph: SavedListing where Base: SavedListing {}
+extension ComputedVertexPropertyGraph: SavedListing where Base: SavedListing {}
+extension BipartiteGraphView: SavedListing where Base: SavedListing {}
+extension DAGView: SavedListing where Base: SavedListing {}
+
+extension OrderedIncidences: SavedListing where Base: SavedListing {
+    fileprivate func savedListing(sorted: Bool) -> Read? { base.savedListing(sorted: true) }
+}
+extension MemoizedGraph: SavedListing where Base: SavedListing {
+    fileprivate func savedListing(sorted: Bool) -> Read? { base.savedListing(sorted: sorted) }
+}
+extension CancellableGraphView: SavedListing where Base: SavedListing {
+    fileprivate func savedListing(sorted: Bool) -> Read? { base.savedListing(sorted: sorted) }
+}
+
 extension SearchRows where G.VertexDescriptor: Hashable {
     static func saving(_ graph: G) -> SearchRows<G> {
         func filtered<F: ListingFilter>(_ filter: F) -> SearchRows<G>? {
@@ -132,14 +174,20 @@ extension SearchRows where G.VertexDescriptor: Hashable {
             }
             return rows as? SearchRows<G>
         }
-        if let source = graph as? any ListingFilter, let rows = filtered(source) { return rows }
-        if let paired = PairedSearchInput(graph) {
-            let rows = SearchRows(outgoing: paired.outgoing)
+        let rows: SearchRows<G>
+        if let source = graph as? any ListingFilter, let selected = filtered(source) {
+            rows = selected
+        } else if let paired = PairedSearchInput(graph) {
+            rows = SearchRows(outgoing: paired.outgoing)
             rows.incoming = paired.incoming
             rows.listing = paired.listing
-            return rows
+        } else {
+            rows = SearchRows([], preservingSelection: true)
         }
-        return SearchRows([], preservingSelection: true)
+        if let read = originalRows(in: graph, sorted: false) {
+            rows.listing = { read($0).lazy.map(unchangedIncidence) }
+        }
+        return rows
     }
 }
 

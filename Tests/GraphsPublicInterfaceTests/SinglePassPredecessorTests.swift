@@ -89,6 +89,34 @@ struct SinglePassPredecessorTests {
         #expect(input.opened.sorted() == [0, 1, 2, 3])
     }
 
+    @Test func anUnsortedSelectionListsSavedEdgesWithoutReopeningTheSource() throws {
+        let input = Input()
+        let graph = input.induced(by: [2, 0, 3, 1, 5, 4])
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let view = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        #expect(view.edges().first(where: { _ in true }) == 5)
+        #expect(Array(view.edges()) == [5, 0, 1, 2, 4])
+        #expect(view.edgeCount == 5)
+        #expect(input.opened.sorted() == [0, 1, 2, 3, 4])
+    }
+
+    @Test func sortingAndFilteringASavedSelectionKeepsTheOriginalListing() throws {
+        let input = Input()
+        let graph = input.induced(by: [2, 0, 3, 1, 5, 4]).orderingOutgoingEdges(by: >)
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let view = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        let sorted = view.orderingOutgoingEdges(by: <).filterEdges { $0 != 1 }
+        let next = sorted.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let paths = try #require(next.predecessorSubgraph(to: 3, in: sorted))
+        #expect(Array(paths.outgoingEdges(of: 0)) == [0, 2])
+        #expect(Array(paths.edges()) == [5, 0, 2])
+        let again = view.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let original = try #require(again.predecessorSubgraph(to: 2, in: view))
+        #expect(Array(original.outgoingEdges(of: 0)) == [2, 0])
+        #expect(Array(original.edges()) == [0, 2])
+        #expect(input.opened.sorted() == [0, 1, 2, 3, 4])
+    }
+
     @Test func sortedPredecessorsListParallelRoadsInOriginalOrder() throws {
         struct Roads: UndirectedIncidenceGraph, VertexListGraph {
             func vertices() -> [Int] { [0, 1] }

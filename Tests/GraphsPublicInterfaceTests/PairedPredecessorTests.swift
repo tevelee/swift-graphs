@@ -215,6 +215,24 @@ struct PairedPredecessorTests {
         #expect(input.opened.count == 8)
     }
 
+    @Test(arguments: [false, true])
+    func aSecondSearchKeepsAllThreeOrdersOnSavedRoads(cached: Bool) throws {
+        let input = Input()
+        let graph = input.undirected().induced(by: [1, 3, 2, 0, 5, 4]).orderingOutgoingEdges { $0.base > $1.base }
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        func check<G: BidirectionalGraph & VertexListGraph & EdgeListGraph>(_ view: G) throws
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == Edge {
+            let again = view.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+            let other = try #require(again.predecessorSubgraph(to: 1, in: view))
+            #expect(other.outgoingEdges(of: 0).map(\.base) == [1, 0])
+            #expect(other.incomingEdges(of: 1).map(\.base) == [1, 0])
+            #expect(other.edges().map(\.base) == [0, 1])
+            #expect(input.opened.sorted() == (0 ..< 4).flatMap { ["in \($0)", "out \($0)"] }.sorted())
+        }
+        if cached { try check(paths.memoized()) } else { try check(paths) }
+    }
+
     @Test(arguments: ["plain", "ordered", "selected", "selectedReversed", "sorted", "sortedFiltered", "filtered", "reversed", "bounded"])
     func reverseTravelUsesTheSavedDirections(mode: String) throws {
         let input = Input()

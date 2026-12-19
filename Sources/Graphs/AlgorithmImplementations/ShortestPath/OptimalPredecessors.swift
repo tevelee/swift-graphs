@@ -63,11 +63,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         }
         // Only a different listing order needs a separate copy of the edges.
         if let listing, let original = rows?.listing {
-            var edges: [EdgeDescriptor] = []
+            var originalRows: [VertexDescriptor: [EdgeDescriptor]] = [:]
             for vertex in cancellation.elements(listing) where finite[vertex] != nil {
-                edges.append(contentsOf: cancellation.elements(original(vertex)))
+                originalRows[vertex] = cancellation.collected(original(vertex))
             }
-            result.selectedIncidences = edges
+            result.selectedIncidences = originalRows
         }
         return cancellation.hasRunOut ? incomplete : result
     }

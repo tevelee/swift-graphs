@@ -1,3 +1,42 @@
+// Copies, narrower filters and reversed rows share raw inputs, never visibility decisions.
+// A row created before the symmetry check consults the same storage at iteration time.
+@usableFromInline
+final class FilteredGraphInputs<Vertex, Edge> {
+    @usableFromInline var vertices: [Vertex]?
+    var edges: [Edge]?
+    // Unlike an edge list, a saved traversal can contain both orientations.
+    var selection: Selection?
+
+    // Keep an independent cursor per iteration. A prefix of the listing
+    // need only touch the rows that supply it.
+    struct Selection: Sequence, IteratorProtocol {
+        var vertices: IndexingIterator<[Vertex]>
+        let row: (Vertex) -> [Edge]
+        let cancellation: GraphCancellation
+        var edges: IndexingIterator<[Edge]>?
+
+        mutating func next() -> Edge? {
+            while !cancellation.hasRunOut {
+                if let edge = edges?.next() { return edge }
+                guard let vertex = vertices.next() else { return nil }
+                edges = row(vertex).makeIterator()
+            }
+            return nil
+        }
+    }
+
+    // A provider can hand out a collection only once. Keep the collection
+    // itself so an early symmetry decision need not materialize its suffix.
+    var vertexListing: (any Collection)?
+    var edgeListing: (any Sequence)?
+
+    @usableFromInline var row: ((Vertex) -> LazyMapSequence<[Edge], Edge>?)?
+    @usableFromInline var paired: SharedIncidenceRows<Vertex, Edge>?
+    @usableFromInline var prefix: ((Vertex, Bool, GraphCancellation) -> (Int) -> Edge?)?
+    var listing: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
+    @usableFromInline init() {}
+}
+
 extension FilteredGraphInputs {
     @usableFromInline
     func suppliedVertices<G: VertexListGraph>(_ graph: G) -> G.Vertices {

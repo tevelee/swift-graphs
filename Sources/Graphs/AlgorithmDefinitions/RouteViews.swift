@@ -62,10 +62,6 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
         if let listing {
             let inputs = FilteredGraphView<G>.Inputs()
             inputs.vertices = listing
-            if let selectedIncidences {
-                inputs.edges = selectedIncidences
-                inputs.visitSelection = { policy, visit in policy.forEach(selectedIncidences, visit) }
-            }
             if let outgoing {
                 let read = { (vertex: Vertex) in (outgoing[vertex] ?? []).lazy.map(unchangedIncidence) }
                 if let incoming {
@@ -82,18 +78,14 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
                 } else {
                     inputs.row = read
                 }
-                // A selection may enumerate edges by reopening its rows. Project
-                // the saved orientations in vertex order unless a sort intervened.
-                if inputs.paired != nil, selectedIncidences == nil, incoming != nil || G.self is any SelectedRowListing.Type {
-                    inputs.visitSelection = { policy, visit in
-                        for vertex in listing {
-                            guard !policy.hasRunOut else { return }
-                            guard let row = outgoing[vertex] else { continue }
-                            for edge in row {
-                                guard !policy.hasRunOut else { return }
-                                visit(edge)
-                            }
-                        }
+                // Enumeration follows the original rows, even when a later
+                // search sorts or filters this view again. Ordinary selections
+                // share the arrays already retained for traversal.
+                if selectedIncidences != nil || incoming != nil || G.self is any SelectedRowListing.Type {
+                    let original = selectedIncidences ?? outgoing
+                    inputs.selection = .init(vertices: listing.makeIterator(), row: { original[$0] ?? [] }, cancellation: cancellation)
+                    if selectedIncidences != nil {
+                        inputs.listing = { (original[$0] ?? []).lazy.map(unchangedIncidence) }
                     }
                 }
             }

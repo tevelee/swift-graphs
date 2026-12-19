@@ -1,26 +1,5 @@
 import OrderedCollections
 
-// Copies, narrower filters and reversed rows share raw inputs, never visibility decisions.
-// A row created before the symmetry check consults the same storage at iteration time.
-@usableFromInline
-final class FilteredGraphInputs<Vertex, Edge> {
-    @usableFromInline var vertices: [Vertex]?
-    var edges: [Edge]?
-    // Unlike an edge list, a saved traversal can contain both orientations.
-    var visitSelection: ((GraphCancellation, (Edge) -> Void) -> Void)?
-
-    // A provider can hand out a collection only once. Keep the collection
-    // itself so an early symmetry decision need not materialize its suffix.
-    var vertexListing: (any Collection)?
-    var edgeListing: (any Sequence)?
-
-    @usableFromInline var row: ((Vertex) -> LazyMapSequence<[Edge], Edge>?)?
-    @usableFromInline var paired: SharedIncidenceRows<Vertex, Edge>?
-    @usableFromInline var prefix: ((Vertex, Bool, GraphCancellation) -> (Int) -> Edge?)?
-    var listing: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
-    @usableFromInline init() {}
-}
-
 /// A view of a graph that filters vertices and edges based on predicates.
 ///
 /// This view provides a filtered perspective of the underlying graph by
@@ -150,6 +129,7 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
         private let baseEdges: Base.Edges?
         private let predicate: (EdgeDescriptor) -> Bool
         private let projected: [EdgeDescriptor]?
+        fileprivate var selection: Inputs.Selection?
 
         public init(baseEdges: Base.Edges, predicate: @escaping (EdgeDescriptor) -> Bool) {
             self.baseEdges = baseEdges
@@ -163,17 +143,25 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
             self.projected = projected
         }
 
+        fileprivate init(selection: Inputs.Selection, predicate: @escaping (EdgeDescriptor) -> Bool) {
+            baseEdges = nil
+            self.predicate = predicate
+            projected = nil
+            self.selection = selection
+        }
+
         public func makeIterator() -> Iterator {
-            Iterator(baseIterator: baseEdges?.makeIterator(), predicate: predicate, projected: projected.map { Replay($0) })
+            Iterator(baseIterator: baseEdges?.makeIterator(), predicate: predicate, projected: projected.map { Replay($0) }, selection: selection)
         }
 
         public struct Iterator: IteratorProtocol {
             var baseIterator: Base.Edges.Iterator?
             let predicate: (EdgeDescriptor) -> Bool
             var projected: Replay<EdgeDescriptor>?
+            var selection: Inputs.Selection?
 
             public mutating func next() -> EdgeDescriptor? {
-                while let edge = projected?.next() ?? baseIterator?.next() {
+                while let edge = projected?.next() ?? baseIterator?.next() ?? selection?.next() {
                     if predicate(edge) { return edge }
                 }
                 return nil
@@ -189,6 +177,8 @@ extension FilteredGraphView: EdgeListGraph where Base: EdgeListGraph {
         }
         if let retained = inputs?.edges {
             return Edges(projected: retained, predicate: { visibleEndpoints(of: $0) != nil })
+        } else if let selection = inputs?.selection {
+            return Edges(selection: selection, predicate: { visibleEndpoints(of: $0) != nil })
         }
         return Edges(baseEdges: inputs?.suppliedEdges(base) ?? base.edges(), predicate: { visibleEndpoints(of: $0) != nil })
     }
@@ -234,7 +224,7 @@ extension FilteredGraphView {
             }
             return counts
         }
-        guard inputs?.visitSelection == nil, let paired = base as? any PairedEdgeList else { return nil }
+        guard inputs?.selection == nil, let paired = base as? any PairedEdgeList else { return nil }
         return count(paired)
     }
 }
@@ -483,8 +473,8 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     private func visitIncidences(_ visit: (EdgeDescriptor) -> Void) -> Bool {
         // A saved selection can supply every orientation in its original
         // order. Project pairs only after applying this view's predicates.
-        if let selection = inputs?.visitSelection {
-            selection(cancellation) { edge in
+        if let selection = inputs?.selection {
+            cancellation.forEach(selection) { edge in
                 if visibleEndpoints(of: edge) != nil { visit(edge) }
             }
             return !cancellation.hasRunOut
@@ -579,7 +569,7 @@ private protocol FilteredIncidences {
 extension FilteredGraphView: FilteredIncidences where Base: UndirectedIncidenceGraph {
     fileprivate func projectedEdges() -> [EdgeDescriptor]? {
         guard !cancellation.hasRunOut else { return [] }
-        if usesSelectedRows || inputs?.visitSelection != nil {
+        if usesSelectedRows || inputs?.selection != nil {
             if !filtersEdges && base.prepareIncidencePairs() { return nil }
             return projectEdges(in: visitIncidences)
         }

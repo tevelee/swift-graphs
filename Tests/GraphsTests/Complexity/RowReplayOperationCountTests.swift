@@ -4,6 +4,26 @@ import Testing
 
 struct RowReplayOperationCountTests {
     @Test(arguments: [4, 16, 64])
+    func aSavedSelectionListsOnlyTheRequestedPrefix(size: Int) throws {
+        let input = GraphFamily.chain.make(size: size).graph
+        let graph = input.induced(by: 0 ... size)
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        #expect(saved.selectedIncidences == nil)
+        let paths = try #require(saved.predecessorSubgraph(to: size, in: graph))
+        let rows = input.rows
+        let sources = input.sources.count
+        let destinations = input.destinations.count
+        var first = paths.edges().makeIterator()
+        var second = paths.edges().makeIterator()
+        #expect(first.next() == 0)
+        #expect(first.next() == 1)
+        #expect(second.next() == 0)
+        #expect(input.rows == rows)
+        #expect(input.sources.dropFirst(sources).allSatisfy { $0 == 0 || $0 == 1 })
+        #expect(input.destinations.dropFirst(destinations).allSatisfy { $0 == 0 || $0 == 1 })
+    }
+
+    @Test(arguments: [4, 16, 64])
     func pairedListingsReuseSavedRowsUnlessOrderChanges(size: Int) throws {
         let input = GraphFamily.chain.make(size: size).graph
         let links = input.undirected()

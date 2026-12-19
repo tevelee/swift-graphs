@@ -53,7 +53,8 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     var listing: [Vertex]?
     var outgoing: [Vertex: [Edge]]?
     var incoming: [Vertex: [Edge]]?
-    var selectedIncidences: [Edge]?
+    // A second search can request the original listing one row at a time.
+    var selectedIncidences: [Vertex: [Edge]]?
 
     /// Creates a saved result. For each reached non-root vertex, the first incoming
     /// edge must belong to a predecessor tree rooted at the source.

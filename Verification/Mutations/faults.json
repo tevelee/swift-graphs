@@ -32,6 +32,14 @@
     "tests": ["GraphsPublicInterfaceTests.SinglePassPredecessorTests/breadthFirstViewsKeepParallelEdgesAndListingOrder"]
   },
   {
+    "id": "discard-saved-order",
+    "family": "Shortest paths",
+    "file": "AlgorithmDefinitions/RouteViews.swift",
+    "before": "let original = selectedIncidences ?? outgoing",
+    "after": "let original = FAULT ? outgoing : (selectedIncidences ?? outgoing)",
+    "tests": ["GraphsPublicInterfaceTests.PairedPredecessorTests/aSecondSearchKeepsAllThreeOrdersOnSavedRoads(cached:)"]
+  },
+  {
     "id": "discard-reversed-input",
     "family": "Graph views",
     "file": "GraphImplementations/Views/IndependentFilterRows.swift",
