@@ -8,6 +8,10 @@ restart-search	routeQueriesReuseOnlyRetainedWork	jUxfJ2Et+UKRhzKO2A1jLcYrpFCbKkc
 nonmaximum-matching	hopcroftKarpMatchingsCarryAKonigCover	9Z/pA7iElDRplH7dXcuKk1t3bfy7vA/B2HPY0ctjOLk=
 interrupted-vertex	interruptedViewsReturnOnlyCompletedMatches	-
 interrupted-transition	interruptedViewsReturnOnlyCompletedMatches	-
+discard-interrupted-input	interruptedFiltersRetryTheWholeRow	-
+discard-inner-filter	interruptedFiltersRetryTheWholeRow	-
+skip-reversed-filter	interruptedFiltersRetryTheWholeRow	-
+discard-incoming-sort	interruptedFiltersRetryTheWholeRow	-
 invalidated-read	nestedReadsMatchKeyVersions	-
 forward-only-flow	twoJobFlowsMatchTheCheapestAssignments	-
 excess-flow	twoJobFlowsMatchTheCheapestAssignments	-

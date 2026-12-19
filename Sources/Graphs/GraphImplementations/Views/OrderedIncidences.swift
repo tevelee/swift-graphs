@@ -128,8 +128,19 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
     static var isLazy: Bool { false }
     static var usesIncomingRow: Bool { false }
 
+    static var sortsBothDirections: Bool {
+        // A later selection may need to replay a sorted array on either side.
+        guard let order = Base.self as? any RowLookup.Type else { return false }
+        return !order.isLazy && (order.usesIncomingRow || order.sortsBothDirections)
+    }
+
     func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         sortedReader(at: vertex, using: nil, keepsListing: false)
+    }
+
+    func independentReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        // The incoming row keeps the base order, including a sort before reversal.
+        directedRowReader(base, at: vertex, incoming: true)
     }
 
     private func sortedReader(
@@ -145,13 +156,8 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
             if let original { return original }
             // A filter can stop partway through its input. Keep the cursor
             // until it returns a complete row, even across a cancelled sort.
-            if input == nil, policy.enabled, let order = Base.self as? any RowLookup.Type {
-                // A reversed lookup uses the original source's row. Sorting
-                // needs the outgoing row of the view being ordered instead.
-                input =
-                    order.usesIncomingRow
-                    ? (base as? any FilterInput)?.filterReader(at: vertex)
-                    : directedRowReader(base, at: vertex)
+            if input == nil, policy.enabled {
+                input = directedRowReader(base, at: vertex, incoming: false)
             }
             let values = input?(false, policy) ?? policy.collected(base.outgoingEdges(of: vertex))
             guard !policy.hasRunOut else { return [] }

@@ -36,17 +36,20 @@ extension ReversedGraphView: IncomingFilter where Base: BidirectionalGraph & Fil
     var incomingFilter: FilteredGraphView<Base.FilterBase> { base.lookupView }
 }
 
-extension FilterInput {
-    // Open the filter at the row boundary, keeping descriptor casts out of the scan.
-    func filterReader<Vertex: Hashable, Edge>(at vertex: Vertex) -> IncidenceReader<Vertex, Edge>? {
-        guard let key = vertex as? VertexDescriptor else { return nil }
-        return lookupView.directedReader(at: key) as? IncidenceReader<Vertex, Edge>
+extension FilterLookup {
+    func independentReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        func open<G: IncomingFilter>(_ graph: G) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+            guard let key = vertex as? G.VertexDescriptor else { return nil }
+            return graph.incomingFilter.directedReader(at: key) as? IncidenceReader<VertexDescriptor, EdgeDescriptor>
+        }
+        guard let graph = self as? any IncomingFilter else { return nil }
+        return open(graph)
     }
 }
 
 extension MemoizedGraph {
     // The usual pending reader belongs to the direction used for endpoint
-    // lookup. The other row only needs a cursor if its predicate cancels.
+    // lookup. The other row only needs a cursor if a predicate or comparator cancels.
     @usableFromInline
     func independentRow(at vertex: VertexDescriptor, incoming: Bool) -> [EdgeDescriptor]? {
         guard let lookup = cache.lookup, lookup.cancellation.enabled,
@@ -54,15 +57,9 @@ extension MemoizedGraph {
             !(Base.self is any UndirectedIncidenceGraph.Type)
         else { return nil }
 
-        typealias Reader = IncidenceReader<VertexDescriptor, EdgeDescriptor>
-        func makeReader<G: BidirectionalGraph>(_ graph: G) -> Reader? {
-            if incoming { return (graph.reversed() as? any FilterInput)?.filterReader(at: vertex) }
-            return (graph as? any FilterInput)?.filterReader(at: vertex)
-        }
-        guard let graph = base as? any BidirectionalGraph else { return nil }
         let revision = cache.revision
         let saved = cache.interrupted.isEmpty ? nil : cache.interrupted[vertex]
-        guard let reader = saved ?? makeReader(graph) else { return nil }
+        guard let reader = saved ?? directedRowReader(base, at: vertex, incoming: incoming) else { return nil }
         let edges = reader(false, lookup.cancellation)
         if revision == cache.revision {
             if lookup.cancellation.hasRunOut {
