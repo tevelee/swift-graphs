@@ -245,22 +245,23 @@ extension InducedSubgraph: UndirectedIncidenceGraph where Base: UndirectedIncide
     public var exposesBothIncidences: Bool {
         guard !hasRunOut else { return false }
         if base.prepareIncidencePairs() { return !hasRunOut }
-        return scanPairs { _, _ in }
+        return hasCompletePairs(in: visitSelectedRows)
     }
 
-    private func scanPairs(_ visit: (EdgeDescriptor, Bool) -> Void) -> Bool {
+    private func visitSelectedRows(_ visit: (EdgeDescriptor) -> Void) -> Bool {
         let cancellation = GraphCancellation(Base.self)
-        var pairs = IncidencePairs<EdgeDescriptor, Base.EdgeIdentity>()
         for vertex in selected {
             guard !cancellation.hasRunOut else { return false }
-            for edge in outgoingEdges(of: vertex) {
-                let identity = edgeIdentity(of: edge)
-                guard !cancellation.hasRunOut else { return false }
-                visit(edge, pairs.insert(edge, identity: identity))
-            }
+            for edge in outgoingEdges(of: vertex) { visit(edge) }
         }
-        return !cancellation.hasRunOut && pairs.complete
+        return !cancellation.hasRunOut
     }
+}
+
+// These edge lists are derived from the very rows a filter checks for symmetry.
+// A paired edge list already supplies a representative and its exact opposite.
+extension FilteredGraphView where Base: UndirectedIncidenceGraph {
+    var usesSelectedRows: Bool { base is any InducedIncidences && !(base is any PairedEdgeList) }
 }
 
 extension InducedSubgraph: InducedIncidences where Base: UndirectedIncidenceGraph {
@@ -269,14 +270,7 @@ extension InducedSubgraph: InducedIncidences where Base: UndirectedIncidenceGrap
             var pairs = IncidencePairs<EdgeDescriptor, Base.EdgeIdentity>()
             return .paired { pairs.insert($0, identity: edgeIdentity(of: $0)) }
         }
-        // A single unpaired incidence makes every surviving orientation directed.
-        var all: [EdgeDescriptor] = []
-        var representatives: [EdgeDescriptor] = []
-        let symmetric = scanPairs { edge, first in
-            all.append(edge)
-            if first { representatives.append(edge) }
-        }
-        return .projected(symmetric ? representatives : all)
+        return .projected(projectEdges(in: visitSelectedRows))
     }
 }
 
