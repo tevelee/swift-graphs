@@ -4,9 +4,13 @@ See [Unified graph verification](Overview.md) to choose between Swift properties
 
 ## Algorithm completions
 
-Run `Verification/check-algorithm-completions` from the repository root. CI uses Swift 6.3 on macOS. The command enables `GRAPHS_COMPLETION_TESTS=1` for the verification package, builds Graphs with the Full trait and runs [the completion snapshots](Tests/GraphCompletionTests/AlgorithmCompletionTests.swift). Ordinary verification and the root package omit [CompletionTesting](https://github.com/tevelee/swift-completion-testing).
+Run `Verification/check-algorithm-completions` from the repository root. CI uses Swift 6.3 on macOS. The command enables `GRAPHS_COMPLETION_TESTS=1` for the verification package, builds Graphs with the Full trait and runs [the completion snapshots](Tests/GraphCompletionTests/). Ordinary verification and the root package omit [CompletionTesting](https://github.com/tevelee/swift-completion-testing).
 
-Each test places `#^HERE^#` after the dot in a client’s `using:` argument. The snapshot lists the unique static method names SourceKit suggests. For example, `dijkstra` belongs in the shortest path list and must stay out of the minimum spanning tree list. Review any additions and removals at the affected call sites before editing the expected lists. Recording is disabled to keep CI and local runs read-only.
+The [algorithm tests](Tests/GraphCompletionTests/AlgorithmCompletionTests.swift) place `1️⃣` after the dot in a client’s `using:` argument. Each snapshot lists the full signatures of the static methods SourceKit suggests, including overloads. Comments identify the declaring protocols when different scopes offer the same name and argument labels. For example, `dijkstra` belongs in the shortest path list and must stay out of the minimum spanning tree list.
+
+The [member tests](Tests/GraphCompletionTests/GraphMemberCompletionTests.swift) compare what appears at `graph.1️⃣` for a generic `G: Graph` and a concrete `WeightedGraph<Int, UInt>`. They also cover multi-source search, bipartite matching, weights, grid heuristics, traversal and search results. Member snapshots include declarations from Graphs so additions to the Swift standard library do not change the expected lists.
+
+SourceKit can suggest a call that fails to compile. For example, `MultiSourceSearchAlgorithm` inherits `SearchAlgorithm`, so SourceKit suggests `.aStar` for `search(fromAnyOf:using:)` even though `AStarSearch` lacks multi-source support. Review changes at the affected call site before updating a snapshot. Recording is disabled to keep CI and local runs read-only.
 
 ## Run locally
 
