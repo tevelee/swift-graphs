@@ -8,23 +8,37 @@ protocol CachedAdjacency: AdjacencyGraph {
 
 @usableFromInline
 protocol ForwardingAdjacency: CachedAdjacency {
-    associatedtype Base: CachedAdjacency where Base.VertexDescriptor == VertexDescriptor
-    var base: Base { get }
+    associatedtype AdjacencyBase: CachedAdjacency where AdjacencyBase.VertexDescriptor == VertexDescriptor
+    var base: AdjacencyBase { get }
 }
 
 extension ForwardingAdjacency {
-    @inlinable static var derivesNeighbors: Bool { Base.derivesNeighbors }
+    @inlinable static var derivesNeighbors: Bool { AdjacencyBase.derivesNeighbors }
     @inlinable func canReuseNeighbors(of vertex: VertexDescriptor, checked: Bool) -> Bool {
         base.canReuseNeighbors(of: vertex, checked: checked)
     }
 }
 
-extension ComputedVertexPropertyGraph: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {}
-extension ComputedEdgePropertyGraph: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {}
-extension CancellableGraphView: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {}
-extension IncomingEdgeIndex: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {}
-extension BipartiteGraphView: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {}
-extension DAGView: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {}
+// Swift 5.9 and 5.10 can reuse a less visible inferred Base witness
+// from another conformance. Give the inlinable code its own witness.
+extension ComputedVertexPropertyGraph: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {
+    @usableFromInline typealias AdjacencyBase = Base
+}
+extension ComputedEdgePropertyGraph: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {
+    @usableFromInline typealias AdjacencyBase = Base
+}
+extension CancellableGraphView: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {
+    @usableFromInline typealias AdjacencyBase = Base
+}
+extension IncomingEdgeIndex: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {
+    @usableFromInline typealias AdjacencyBase = Base
+}
+extension BipartiteGraphView: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {
+    @usableFromInline typealias AdjacencyBase = Base
+}
+extension DAGView: ForwardingAdjacency, CachedAdjacency where Base: CachedAdjacency {
+    @usableFromInline typealias AdjacencyBase = Base
+}
 
 extension MemoizedGraph: CachedAdjacency {
     @inlinable static var derivesNeighbors: Bool {
