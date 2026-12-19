@@ -9,6 +9,16 @@
         Vertex("Bridge", to: "Market")
         Vertex("Market", to: "School")
     }
+
+    // With all roads open, one expansion discovers three neighbors.
+    var discovered: [String] = []
+    let first = roads.search(
+        from: "Home",
+        using: .bfs().stoppingAfterExpanding(1).observing(.vertexDiscovered) { discovered.append($0) }
+    )
+    precondition(first.map(\.currentVertex) == ["Home"])
+    precondition(discovered == ["Home", "Park", "Bridge", "Depot"])
+
     let closed: (String, String) -> Bool = { _, to in to == "Bridge" }
 
     let local = BFSSearch<InlineGraph<String, SimpleEdge<String>>>().disallowing(closed).withinHops(1)

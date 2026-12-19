@@ -197,29 +197,6 @@ Calling `nearby.until { … }` returns a strategy with a new goal and leaves
 `nearby` unchanged. An explicit `to:` or `until:` argument on the graph
 takes precedence for that call.
 
-### Choose a limit
-
-| Question | Modifier on the strategy passed to `search` | What it bounds |
-| --- | --- | --- |
-| Which vertices are at most three steps away? | `.bfs().withinHops(3)` | Shortest allowed hop count |
-| How deep can this DFS branch go? | `.dfs().withinDepth(3)` | Depth of the current search tree |
-| Which vertices can DFS reach within three steps, even if it takes a detour first? | `.dfs().withinDepth(3, revisiting: .whenShallower)` | Depth of the shortest allowed route to each vertex |
-| Which trips cost at most 30? | `.dijkstra(weight: cost).withinCost(30)` | Accumulated cost, also available on uniform-cost search and A* |
-| How many vertices may enter the search? | `.stoppingAfterDiscovering(100)` | BFS and DFS discoveries, including the source |
-| How much work may the search do? | `.stoppingAfterExpanding(100)` | Vertex examinations in BFS, DFS, Dijkstra, uniform-cost search and A* |
-
-By default, DFS keeps finished vertices closed. With ``DFSRevisitPolicy/whenShallower``, a shorter route reopens a finished vertex. Observers see each discovery, and `search` with `.dfs()` yields a snapshot each time the vertex finishes. Earlier snapshots retain their paths. Ordered searches and traversals list the vertex once, at its first occurrence in the requested order.
-
-Ordinary DFS traversal returns every examined edge. With `.whenShallower`, it returns the tree edges used to discover or reopen vertices. Repeated depth limits keep the smallest bound and the last explicit revisit policy.
-
-A BFS discovery limit lets the existing queue drain. An expansion limit can leave discovered vertices unexamined. DFS examines vertices on discovery, so its two budgets coincide. Reopened vertices consume another expansion.
-
-For a generic helper, constrain the strategy to ``TraversalConfigurable`` for endpoint rules, ``DiscoveryLimitConfigurable`` or ``ExpansionLimitConfigurable`` for work budgets, or ``CostLimitConfigurable`` for accumulated cost.
-
-Each iterator gets a fresh budget. Zero discoveries or expansions means no visits. A zero hop or depth limit still includes the source. Repeated limits of the same kind use the tighter bound. Use `prefix(_:)` when you only need to limit the number of results consumed. One visit can require examining many edges.
-
-For one goal, use `graph.shortestPath(from: start, to: goal, using: .dijkstra(weight: cost).withinCost(30))`. The same limit works on `shortestDistance` and with A*. Both strategies can apply a traversal policy before reading costs. A route at the limit can still follow zero-cost edges. Dijkstra also accepts these rules when computing a distance map or saving predecessor edges. Vertices beyond the limit are absent from the map and have infinite distance in a saved result. See <doc:ReusingResults> to keep the search for more queries.
-
 ### Break ties consistently
 
 When two routes have the same number of hops, BFS chooses the first one it
@@ -247,6 +224,44 @@ it remains cached. A lookup can still scan up to d edges.
 
 Both lookups choose the same road. Reversing the view swaps the endpoints
 of the query while preserving Home’s original outgoing order.
+
+## Bounding search work
+
+A discovery limit counts vertices as they enter the search, including the
+source. An expansion limit counts the vertices the search examines.
+In the `SearchLimits` example, with all roads open, BFS discovers Park,
+Bridge and Depot while examining only Home. Stopping after one expansion leaves
+all three neighbors unexamined. A missing visit in a limited search does
+not prove that a destination is unreachable.
+
+BFS drains its queue after reaching a discovery limit without reading
+more edges. DFS examines each vertex on discovery, so its two limits
+coincide. It finishes the active stack in the requested order.
+
+Dijkstra, uniform-cost search and A* skip stale queue entries without
+charging the expansion budget. When a cheaper route reopens a vertex,
+A* counts the next examination as another expansion.
+
+### Choose a limit
+
+| Question | Modifier on the strategy passed to `search` | What it bounds |
+| --- | --- | --- |
+| Which vertices are at most three steps away? | `.bfs().withinHops(3)` | Shortest allowed hop count |
+| How deep can this DFS branch go? | `.dfs().withinDepth(3)` | Depth of the current search tree |
+| Which vertices can DFS reach within three steps, even if it takes a detour first? | `.dfs().withinDepth(3, revisiting: .whenShallower)` | Depth of the shortest allowed route to each vertex |
+| Which trips cost at most 30? | `.dijkstra(weight: cost).withinCost(30)` | Accumulated cost, also available on uniform-cost search and A* |
+| How many vertices may enter the search? | `.stoppingAfterDiscovering(100)` | BFS and DFS discoveries, including the source |
+| How much work may the search do? | `.stoppingAfterExpanding(100)` | Vertex examinations in BFS, DFS, Dijkstra, uniform-cost search and A* |
+
+By default, DFS keeps finished vertices closed. With ``DFSRevisitPolicy/whenShallower``, a shorter route reopens a finished vertex. Observers see each discovery, and `search` with `.dfs()` yields a snapshot each time the vertex finishes. Earlier snapshots retain their paths. Ordered searches and traversals list the vertex once, at its first occurrence in the requested order.
+
+Ordinary DFS traversal returns every examined edge. With `.whenShallower`, it returns the tree edges used to discover or reopen vertices. Repeated depth limits keep the smallest bound and the last explicit revisit policy.
+
+For a generic helper, constrain the strategy to ``TraversalConfigurable`` for endpoint rules, ``DiscoveryLimitConfigurable`` or ``ExpansionLimitConfigurable`` for work budgets, or ``CostLimitConfigurable`` for accumulated cost.
+
+Each iterator gets a fresh budget. Zero discoveries or expansions means no visits. A zero hop or depth limit still includes the source. Repeated limits of the same kind use the tighter bound. Use `prefix(_:)` when you only need to limit the number of results consumed. One visit can require examining many edges.
+
+For one goal, use `graph.shortestPath(from: start, to: goal, using: .dijkstra(weight: cost).withinCost(30))`. The same limit works on `shortestDistance` and with A*. Both strategies can apply a traversal policy before reading costs. A route at the limit can still follow zero-cost edges. Dijkstra also accepts these rules when computing a distance map or saving predecessor edges. Vertices beyond the limit are absent from the map and have infinite distance in a saved result. See <doc:ReusingResults> to keep the search for more queries.
 
 ## Lazy algorithms
 
@@ -341,18 +356,3 @@ Every conforming strategy can now use `counter.observing { print($0) }.count(in:
 - <doc:AlgorithmInterfaces>
 - <doc:Architecture>
 - <doc:AddingAnAlgorithm>
-
-## Bounding search work
-
-`stoppingAfterDiscovering(_:)` counts the source and each newly accepted vertex.
-BFS finishes the queued vertices without asking for more edges. DFS finishes
-its active stack in the requested order.
-
-`stoppingAfterExpanding(_:)` counts vertex examinations. BFS can discover more
-vertices than it examines. DFS examines vertices on discovery, so the two
-limits coincide. Dijkstra, uniform-cost search and A* ignore stale queue
-entries. A* charges a new examination when a cheaper route reopens a vertex.
-
-Each iterator starts with a fresh budget. Repeated limits take the smaller
-value. Zero yields no visits. An exhausted budget can leave reachable vertices
-unvisited, so a missing result does not prove that no path exists.
