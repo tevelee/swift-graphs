@@ -5,10 +5,14 @@ struct ArrayRowTests {
     // Each array supports repeated iteration. Requesting it from the graph
     // a second time consumes a different (empty) batch.
     final class Input: BidirectionalGraph, VertexListGraph {
-        let edges = [(1, 0), (1, 2), (2, 0)]
-        private var outgoing: Set<Int> = []
-        private var incoming: Set<Int> = []
+        let edges: [(Int, Int)]
+        private(set) var outgoing: Set<Int> = []
+        private(set) var incoming: Set<Int> = []
         private(set) var reopened = false
+
+        init(edges: [(Int, Int)] = [(1, 0), (1, 2), (2, 0)]) {
+            self.edges = edges
+        }
 
         var vertexCount: Int { 3 }
         func vertices() -> [Int] { [0, 1, 2] }

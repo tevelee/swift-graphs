@@ -76,6 +76,10 @@
         private var start: Vertex
         private let goal: Vertex
         private let graph: G
+        // Repairs revisit both directions, and a switch to forward search can
+        // occur after reverse repair has already consumed an outgoing row.
+        private let retainedRows: MemoizedGraph<G>?
+        private let cancellation = GraphCancellation(G.self)
         private let weight: CostDefinition<G, W>
         private let observation: AlgorithmObservation<RouteSearchEvent<Vertex>>?
         private var overrides: [Edge: Cost<W.Distance>] = [:]
@@ -112,6 +116,7 @@
             self.start = start
             self.goal = goal
             self.graph = graph
+            retainedRows = G.self is any RepeatableIncidenceRows.Type ? nil : graph.memoized()
             self.weight = weight
             self.observation = observation
             changed.insert(goal)
@@ -144,8 +149,15 @@
 
         /// Repairs the search as far as the current start. Nil indicates no representable route or cancellation.
         public func distance() -> W.Distance? {
-            if !needsForwardSearch { repair() }
-            if needsForwardSearch { return forwardRoute()?.cost }
+            guard !cancellation.hasRunOut else { return nil }
+            if let retainedRows { return distance(in: retainedRows) }
+            return distance(in: graph)
+        }
+
+        private func distance<Input: BidirectionalGraph>(in rows: Input) -> W.Distance?
+        where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
+            if !needsForwardSearch { repair(in: rows) }
+            if needsForwardSearch { return forwardRoute(in: rows)?.cost }
             return distances[start]?.cost
         }
 
@@ -158,30 +170,31 @@
             var edges: [Edge] = []
             var vertex = start
             while vertex != goal {
-                guard edges.count < hops, !graph.hasRunOut, let edge = successor[vertex], let next = graph.destination(of: edge) else { return nil }
+                guard edges.count < hops, !cancellation.hasRunOut, let edge = successor[vertex], let next = graph.destination(of: edge) else { return nil }
                 edges.append(edge)
                 vertices.append(next)
                 vertex = next
             }
+            guard !cancellation.hasRunOut else { return nil }
             return Path(source: start, destination: goal, vertices: vertices, edges: edges)
         }
 
         // Floating-point addition can round differently when edges are summed from
         // the goal. Accumulate in travel order, including for overridden costs.
-        private func forwardRoute() -> (path: Path<Vertex, Edge>, cost: W.Distance)? {
-            guard !graph.hasRunOut else { return nil }
+        private func forwardRoute<Input: IncidenceGraph<Vertex, Edge>>(in rows: Input) -> (path: Path<Vertex, Edge>, cost: W.Distance)? {
+            guard !cancellation.hasRunOut else { return nil }
             if changed.isEmpty, let cached = forwardResult, cached.path.source == start { return cached }
             forwardResult = nil
             changed.removeAll()
-            let open = graph.filterEdges { [overrides] in overrides[$0] != .infinite }
-            let cost = CostDefinition<FilteredGraphView<G>, Nonnegative<W.Distance>> { [overrides, weight] edge, view in
+            let open = rows.filterEdges { [overrides] in overrides[$0] != .infinite }
+            let cost = CostDefinition<FilteredGraphView<Input>, Nonnegative<W.Distance>> { [overrides, weight, graph] edge, _ in
                 if case .finite(let value) = overrides[edge] { return Nonnegative(value) }
-                return Nonnegative(weight.costToExplore(edge, view.base).distance)
+                return Nonnegative(weight.costToExplore(edge, graph).distance)
             }
             for visit in open.search(from: start, using: .dijkstra(weight: cost)) {
                 observation?.receive(.vertexExamined(visit.currentVertex))
                 if visit.currentVertex == goal {
-                    guard !graph.hasRunOut, let path = visit.shortestPath(to: goal, in: open) else { return nil }
+                    guard !cancellation.hasRunOut, let path = visit.shortestPath(to: goal, in: open) else { return nil }
                     forwardResult = (path, visit.currentDistance())
                     break
                 }
@@ -203,15 +216,20 @@
             return old ?? offer
         }
 
-        private func update(_ vertex: Vertex) {
+        private func update(_ vertex: Vertex, in rows: some IncidenceGraph<Vertex, Edge>) {
+            guard !cancellation.hasRunOut else { return }
             if vertex == goal {
                 lookahead[vertex] = Rank(cost: .zero, hops: 0)
             } else {
                 var best = Cost<Rank>.infinite
                 var bestEdge: Edge?
-                for edge in graph.outgoingEdges(of: vertex) {
+                for edge in rows.outgoingEdges(of: vertex) {
+                    // A buffered row can outlive cancellation in an endpoint or cost callback.
+                    guard !cancellation.hasRunOut else { return }
                     guard let next = graph.destination(of: edge), let suffix = distances[next] else { continue }
+                    guard !cancellation.hasRunOut else { return }
                     let cost = overrides[edge] ?? .finite(weight.costToExplore(edge, graph).distance)
+                    guard !cancellation.hasRunOut else { return }
                     guard case .finite(let total) = cost.addingNonnegative(suffix.cost) else { continue }
                     if checksPrecision, case .finite(let value) = cost {
                         guard let edgeCost = value as? any BinaryFloatingPoint, precision.accepts(edgeCost, total: total) else {
@@ -231,33 +249,36 @@
             if let priority = key(vertex) { queue.insert(vertex, at: priority) }
         }
 
-        private func repair() {
+        private func repair<Input: BidirectionalGraph>(in rows: Input)
+        where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
             for vertex in changed {
-                update(vertex)
+                update(vertex, in: rows)
                 if needsForwardSearch { return }
             }
             changed.removeAll()
-            while !graph.hasRunOut, let (vertex, priority) = queue.pop() {
+            while !cancellation.hasRunOut, let (vertex, priority) = queue.pop() {
                 guard key(vertex) == priority else { continue }
                 if key(start) == nil, let bound = distances[start], Key(estimate: .finite(bound.cost), rank: bound) <= priority {
                     queue.insert(vertex, at: priority)
                     break
                 }
                 observation?.receive(.vertexExamined(vertex))
+                if cancellation.hasRunOut { break }
                 if let offer = lookahead[vertex], offer == priority.rank {
                     distances[vertex] = offer
                 } else {
                     // Invalidate a too-cheap label before propagating the change backwards.
                     distances[vertex] = nil
-                    update(vertex)
+                    update(vertex, in: rows)
                     if needsForwardSearch { return }
                 }
-                for edge in graph.incomingEdges(of: vertex) {
-                    if let previous = graph.source(of: edge) { update(previous) }
+                for edge in rows.incomingEdges(of: vertex) {
+                    if cancellation.hasRunOut { break }
+                    if let previous = graph.source(of: edge) { update(previous, in: rows) }
                     if needsForwardSearch { return }
                 }
             }
-            if graph.hasRunOut {
+            if cancellation.hasRunOut {
                 distances.removeAll()
                 lookahead.removeAll()
                 successor.removeAll()

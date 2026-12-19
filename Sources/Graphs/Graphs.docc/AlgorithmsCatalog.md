@@ -163,6 +163,12 @@ zero between identical vertices. Moving an endpoint with a heuristic recomputes
 frontier priorities while retaining repaired distances. Changes apply only to
 the planner and only in the specified edge direction. Batch overrides before asking
 for the next distance or path. Rebuild the planner if the graph topology changes.
+
+Both planners read incoming and outgoing edges on demand. When the graph can
+supply each row only once, the planner retains the rows it visits for later
+repairs and endpoint moves. This can take O(V + E) additional space. Cost
+overrides use the original edge descriptors and leave the stored rows intact.
+
 For floating-point distances, both planners use a zero heuristic. LPA* still
 repairs forward. D* Lite repairs routes incrementally while all examined costs
 and partial sums fit exactly. If rounding could change the ordering of routes,
