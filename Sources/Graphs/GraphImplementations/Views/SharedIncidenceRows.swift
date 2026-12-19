@@ -67,11 +67,12 @@ extension BipartiteGraphView: ForwardingIncidenceRows, PairedIncidenceSource whe
 
 extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource {
     func sharedRows(cancellation: GraphCancellation) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor> {
-        let rows = base.sharedRows(cancellation: cancellation)
+        lazy var rows = base.sharedRows(cancellation: cancellation)
         // A previous query may already have consumed either orientation.
         // Snapshot hits so eviction cannot invalidate a retained row.
         var outgoing = cache.outgoing
         var incoming = cache.incoming
+        var pending = cache.pending
         let revision = cache.revision
 
         func retained(_ vertex: VertexDescriptor, incoming isIncoming: Bool) -> [EdgeDescriptor]? {
@@ -81,8 +82,17 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
             guard cache.revision == revision,
                 let hit = isIncoming ? cache.incoming[vertex] : cache.outgoing[vertex]
             else { return nil }
-            if isIncoming { incoming[vertex] = hit } else { outgoing[vertex] = hit }
+            if let row = cache.incoming[vertex] { incoming[vertex] = row }
+            if let row = cache.outgoing[vertex] { outgoing[vertex] = row }
+            if cache.projectsRows { pending[vertex] = cache.pending[vertex] }
             return hit
+        }
+
+        func projectionForSnapshot(_ vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor>? {
+            guard cache.projectsRows else { return nil }
+            if let reader = pending[vertex] { return reader }
+            if cache.revision == revision, let reader = cache.pending[vertex] { return reader }
+            return projection(at: vertex)
         }
 
         func read(_ vertex: VertexDescriptor, incoming isIncoming: Bool) -> LazyMapSequence<[EdgeDescriptor], EdgeDescriptor> {
@@ -90,6 +100,11 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
             let values: [EdgeDescriptor]
             if let hit = retained(vertex, incoming: isIncoming) {
                 values = hit
+            } else if let reader = projectionForSnapshot(vertex) {
+                values = reader(isIncoming, cancellation)
+                guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
+                if isIncoming { incoming[vertex] = values } else { outgoing[vertex] = values }
+                pending[vertex] = incoming[vertex] == nil || outgoing[vertex] == nil ? reader : nil
             } else if let opposite = rows.opposite, let other = retained(vertex, incoming: !isIncoming) {
                 values = other.map(opposite)
             } else {
@@ -98,14 +113,51 @@ extension MemoizedGraph: PairedIncidenceSource where Base: PairedIncidenceSource
             guard !cancellation.hasRunOut else { return [].lazy.map(unchangedIncidence) }
             if cache.revision == revision && cache.capacity != 0 {
                 cache.touch(vertex)
-                if isIncoming { cache.incoming[vertex] = values } else { cache.outgoing[vertex] = values }
+                if cache.projectsRows {
+                    // After eviction, restore both the evaluated direction and
+                    // whatever the other direction still needs.
+                    if let row = incoming[vertex] { cache.incoming[vertex] = row }
+                    if let row = outgoing[vertex] { cache.outgoing[vertex] = row }
+                    cache.pending[vertex] = pending[vertex]
+                } else if isIncoming {
+                    cache.incoming[vertex] = values
+                } else {
+                    cache.outgoing[vertex] = values
+                }
             }
             return values.lazy.map(unchangedIncidence)
         }
         return .init(
-            opposite: rows.opposite,
+            opposite: cache.projectsRows ? nil : rows.opposite,
             outgoing: { read($0, incoming: false) },
             incoming: { read($0, incoming: true) }
         )
     }
+}
+
+// A projection may hide or reorder one direction. Keep the unprojected
+// input for this vertex until the other direction is requested or evicted.
+@usableFromInline
+typealias IncidenceReader<Edge> = (_ incoming: Bool, _ cancellation: GraphCancellation) -> [Edge]
+
+@usableFromInline
+protocol ProjectedIncidenceRows: BidirectionalGraph {
+    associatedtype Base: ReversibleIncidenceRows
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor>
+}
+
+// A fresh collection iterator is cheaper than keeping an extra copy of
+// each original row. Both source directions must support repeated reads.
+private protocol RepeatableIncidenceRows {}
+extension UndirectedGraphView: RepeatableIncidenceRows where Base.OutgoingEdges: Collection, Base.IncomingEdges: Collection {}
+extension ReversedGraphView: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension MemoizedGraph: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension CancellableGraphView: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension ComputedEdgePropertyGraph: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension ComputedVertexPropertyGraph: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+extension BipartiteGraphView: RepeatableIncidenceRows where Base: RepeatableIncidenceRows {}
+
+extension ProjectedIncidenceRows {
+    @usableFromInline
+    static var needsCapture: Bool { !(Base.self is any RepeatableIncidenceRows.Type) }
 }

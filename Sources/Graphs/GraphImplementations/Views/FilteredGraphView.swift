@@ -705,3 +705,19 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
         )
     }
 }
+
+extension FilteredGraphView: ProjectedIncidenceRows where Base: ReversibleIncidenceRows & UndirectedIncidenceGraph, VertexDescriptor: Hashable {
+    @usableFromInline
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+        var view = self
+        if inputs?.row == nil, inputs?.prefix == nil {
+            // Keep the prefix local to this cache entry. Neither cancelling a
+            // predicate nor hiding a vertex should force the rest of the row.
+            view.inputs = Inputs()
+            view.retainPrefixes { $0.opposite }
+        }
+        return { incoming, cancellation in
+            incoming ? cancellation.collected(view.incomingEdges(of: vertex)) : cancellation.collected(view.outgoingEdges(of: vertex))
+        }
+    }
+}

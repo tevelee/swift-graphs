@@ -95,3 +95,17 @@ extension OrderedIncidences: PairedIncidenceSource where Base: PairedIncidenceSo
         return .init(outgoing: { row($0).lazy.map(unchangedIncidence) }, incoming: rows.incoming)
     }
 }
+
+extension OrderedIncidences: ProjectedIncidenceRows where Base: ReversibleIncidenceRows, VertexDescriptor: Hashable {
+    @usableFromInline
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+        var original: [EdgeDescriptor]?
+        return { incoming, cancellation in
+            let edges = original ?? cancellation.collected(base.outgoingEdges(of: vertex))
+            guard !cancellation.hasRunOut else { return [] }
+            original = edges
+            if incoming { return edges.map(\.opposite) }
+            return cancellation.sorted(edges, by: precedes)
+        }
+    }
+}

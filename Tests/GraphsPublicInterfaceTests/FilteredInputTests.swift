@@ -434,6 +434,93 @@ extension FilteredInputTests {
         #expect(input.reads == 2)
     }
 
+    @Test(arguments: [false, true])
+    func memoizingAfterOrderingSortsOnlyTheOutgoingRow(incomingFirst: Bool) {
+        let input = SinglePass()
+        var comparisons = 0
+        let graph = input.undirected().orderingOutgoingEdges { left, right in
+            comparisons += 1
+            return index(left) > index(right)
+        }.memoized(capacity: 1)
+        if incomingFirst {
+            #expect(graph.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+            #expect(comparisons == 0)
+        }
+        #expect(graph.outgoingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        let first = comparisons
+        #expect(first > 0)
+        #expect(graph.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        #expect(graph.outDegree(of: 0) == 5)
+        #expect(comparisons == first)
+        #expect(input.reads == 2)
+    }
+
+    @Test(arguments: [false, true])
+    func memoizingAfterFilteringChecksEachDirectionOnDemand(incomingFirst: Bool) {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let graph = input.undirected().filterEdges { edge in
+            checked.append(index(edge))
+            return edge.flipped
+        }.memoized()
+        if incomingFirst {
+            #expect(graph.incomingEdges(of: 0).map(index) == [1, 3, 7])
+            #expect(checked == [1, 3, 7, 4, 6])
+        } else {
+            #expect(graph.outgoingEdges(of: 0).map(index) == [5, 7])
+            #expect(checked == [0, 2, 6, 5, 7])
+        }
+        #expect(graph.incomingEdges(of: 0).map(index) == [1, 3, 7])
+        #expect(graph.outgoingEdges(of: 0).map(index) == [5, 7])
+        #expect(checked.count == 10)
+        #expect(input.reads == 2)
+    }
+
+    @Test func memoizingAfterFilteringDoesNotDrainTheRowBeforeTheFirstPredicate() async {
+        await Task {
+            let input = SinglePass()
+            let result: Void? = try? input.undirected().withTaskCancellation { base in
+                let graph = base.filterEdges { _ in
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return true
+                }.memoized()
+                #expect(graph.outgoingEdges(of: 0).isEmpty)
+            }
+            #expect(result == nil)
+            #expect(input.reads == 1)
+        }.value
+    }
+
+    @Test func aLaterCancellableFilterStopsTheDeferredSort() async {
+        await Task {
+            let input = SinglePass()
+            var comparisons = 0
+            let cached = input.undirected().orderingOutgoingEdges { left, right in
+                comparisons += 1
+                withUnsafeCurrentTask { $0?.cancel() }
+                return index(left) > index(right)
+            }.memoized()
+            #expect(cached.inDegree(of: 0) == 5)
+            let result: Void? = try? cached.withTaskCancellation { graph in
+                _ = graph.filterEdges { _ in true }.exposesBothIncidences
+            }
+            #expect(result == nil)
+            #expect(comparisons == 1)
+            #expect(input.reads == 2)
+        }.value
+    }
+
+    @Test func aLaterFilterSharesTheUnsortedInputAfterEviction() {
+        let input = SinglePass()
+        let cached = input.undirected().orderingOutgoingEdges { index($0) > index($1) }.memoized(capacity: 1)
+        #expect(cached.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        let view = cached.filterEdges { _ in true }
+        #expect(view.exposesBothIncidences)
+        #expect(view.outgoingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        #expect(view.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        #expect(input.reads == 4)
+    }
+
     @Test func memoizedRowsPreserveDirectionalChoices() {
         let input = SinglePass()
         let ordered = input.undirected().memoized().orderingOutgoingEdges { index($0) > index($1) }.memoized()
