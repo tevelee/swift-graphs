@@ -7,6 +7,9 @@ import sys
 
 import networkx as nx
 
+from atlas_planarity import check_drawing, check_embedding
+from atlas_paths import check_distances, check_eulerian, distance_cases, eulerian, signed_cases
+
 
 def fixture(index, simple):
     """Assign direction, multiplicity and cost without changing the underlying simple graph."""
@@ -32,10 +35,28 @@ def fixture(index, simple):
     return graph, request
 
 
+def partition(groups):
+    return sorted(sorted(group) for group in groups)
+
+
+def streamed_components(trace):
+    if trace["rereads"]:
+        raise ValueError(f"reopened a single-pass sequence: {trace['rereads']}")
+    groups = trace["stream"]["groups"]
+    if trace["eventCounts"] != list(range(len(groups) + 1)):
+        raise ValueError("expected one completion per request")
+    expected = partition(groups)
+    for name in ("tarjan", "kosaraju", "stream"):
+        run = trace[name]
+        if run["events"] != run["groups"] or partition(run["groups"]) != expected:
+            raise ValueError(f"{name} components or completion events disagree with stream")
+    return expected
+
+
 def forest_summary(graph):
     # A spanning forest has the original components and exactly V - C edges.
     # Compare weight, not the particular minimum chosen among tied edges.
-    return dict(components=sorted(sorted(c) for c in nx.connected_components(graph)),
+    return dict(components=partition(nx.connected_components(graph)),
                 edges=graph.number_of_edges(), weight=graph.size(weight="weight"))
 
 
@@ -54,11 +75,55 @@ def global_cut(graph):
     return min(nx.minimum_cut_value(network, 0, v) for v in graph if v != 0)
 
 
+def flow_cases(index, request):
+    count = request["count"]
+    if count < 2:
+        return
+    arcs = [dict(edge, capacity=(i + 1) % 4) for i, edge in enumerate(request["edges"])]
+    # NetworkX needs a simple network. Aggregate only arcs in the same direction.
+    network = nx.DiGraph()
+    network.add_nodes_from(request["order"])
+    for edge in arcs:
+        u, v = edge["source"], edge["target"]
+        capacity = network.get_edge_data(u, v, {}).get("capacity", 0)
+        network.add_edge(u, v, capacity=capacity + edge["capacity"])
+    source = index % count
+    target = (source + count // 2) % count
+    query = dict(request, source=source, target=target, edges=arcs)
+    expected = nx.maximum_flow_value(network, source, target)
+    for strategy in ("dinic", "edmondsKarp", "fordFulkerson"):
+        yield "flow/" + strategy, index, query, expected
+
+
+def check_flow(result, request):
+    balances = [0] * request["count"]
+    for edge, amount in zip(request["edges"], result["flows"], strict=True):
+        if type(amount) is not int or not 0 <= amount <= edge["capacity"]:
+            raise ValueError(f"invalid flow {amount} on {edge}")
+        balances[edge["source"]] -= amount
+        balances[edge["target"]] += amount
+    balances[request["source"]] += result["value"]
+    balances[request["target"]] -= result["value"]
+    if any(balances):
+        raise ValueError(f"unbalanced flow: {balances}")
+    return result["value"]
+
+
 def cases(atlas):
     for index, simple in atlas:
         directed, request = fixture(index, simple)
         # Each stored arc is one undirected edge, even when it has a reciprocal.
         undirected = directed.to_undirected()
+        weak = partition(nx.weakly_connected_components(directed))
+        strong = partition(nx.strongly_connected_components(directed))
+        for strategy in ("dfs", "unionFind", "weakLabels"):
+            yield "components/" + strategy, index, request, weak
+        for strategy in ("tarjan", "kosaraju", "strongSinglePass"):
+            yield "components/" + strategy, index, request, strong
+        yield "euler/singlePass", index, request, eulerian(directed)
+        trails = eulerian(undirected)
+        yield "euler/undirected", index, request, trails
+        yield "euler/split", index, request, trails
         # A bridge always has a single key. Global edge IDs keep reciprocal arcs distinct.
         bridges = [next(iter(undirected[u][v])) for u, v in nx.bridges(undirected)]
         expected = dict(vertices=sorted(nx.articulation_points(simple)), edges=sorted(bridges))
@@ -73,10 +138,11 @@ def cases(atlas):
             yield "planarity/" + strategy, index, request, planar
         bound = len(simple) < 3 or simple.number_of_edges() <= 3 * len(simple) - 6
         yield "planarity/edgeBound", index, request, bound
-        yield "drawing/observedLeftRight", index, request, len(simple) if planar else None
-        for source in directed:
-            distances = nx.single_source_dijkstra_path_length(directed, source)
-            yield "distance/weighted", index, dict(request, source=source, target=source), [distances.get(v) for v in directed]
+        for strategy in ("observedLeftRight", "chrobakPayne"):
+            yield "drawing/" + strategy, index, request, len(simple) if planar else None
+        yield from flow_cases(index, request)
+        yield from signed_cases(index, request)
+        yield from distance_cases(index, directed, undirected, request)
 
 
 def selected_links(result, request):
@@ -90,6 +156,20 @@ def selected_links(result, request):
 
 
 def normalize(operation, result, request):
+    if operation == "components/strongSinglePass":
+        return streamed_components(result)
+    if operation.startswith("components/"):
+        return partition(result)
+    if operation.startswith("flow/"):
+        return check_flow(result, request)
+    if operation in ("distance/bellmanFord", "distance/spfa"):
+        return check_distances(result, request, request["source"])
+    if operation in ("distance/johnson", "distance/floydWarshall"):
+        if len(result) != request["count"]:
+            raise ValueError("incomplete distance matrix")
+        return [check_distances(row, request, source) for source, row in enumerate(result)]
+    if operation.startswith("euler/"):
+        return check_eulerian(result, request, undirected=operation in ("euler/undirected", "euler/split"))
     if operation.startswith("forest/"):
         if sorted(result["vertices"]) != list(range(request["count"])):
             raise ValueError("incorrect forest vertices")
@@ -119,20 +199,10 @@ def normalize(operation, result, request):
         return {key: sorted(result[key]) for key in ("vertices", "edges")}
     if operation == "cliques/bronKerbosch":
         return sorted(sorted(clique) for clique in result)
-    if operation == "drawing/observedLeftRight":
-        if result is None:
-            return None
-        if not isinstance(result, list) or not all(isinstance(p, list) and len(p) == 2 for p in result):
-            raise ValueError("invalid drawing")
-        if len(set(map(tuple, result))) != len(result):
-            raise ValueError("coincident vertices")
-        return len(result)
+    if operation.startswith("drawing/"):
+        return check_drawing(result, request)
     if operation == "planarity/embedding":
-        if result.get("rotation") is not None:
-            return True
-        if result.get("kind") in ("K5", "K33"):
-            return False
-        raise ValueError("missing embedding or obstruction")
+        return check_embedding(result, request)
     return result
 
 

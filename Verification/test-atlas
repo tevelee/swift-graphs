@@ -55,6 +55,120 @@ class NetworkComparison(unittest.TestCase):
         self.assertEqual(forest(0, 1), forest(1, 2))
         self.assertNotEqual(forest(0, 1), forest(0, 3))
 
+    def test_eulerian_checks_use_single_pass_rows_and_ignore_isolates(self):
+        requests = {op: (request, answer) for op, _, request, answer in cases([(0, nx.empty_graph(2))])}
+        for op in ("euler/singlePass", "euler/undirected"):
+            request, expected = requests[op]
+            loop = dict(vertices=[0, 0], source=0, destination=0, edges=[0])
+            result = dict(hasPath=True, bfsPath=True, dfsPath=True, hasCycle=True, bfsCycle=True, dfsCycle=True,
+                          rereads=[], path=loop, cycle=loop)
+            self.assertEqual(normalize(op, result, request), expected)
+            for bad in (dict(rereads=["vertices"]), dict(dfsCycle=False), dict(path=None),
+                        dict(cycle=dict(loop, edges=[-1]))):
+                with self.assertRaises(ValueError):
+                    normalize(op, dict(result, **bad), request)
+
+    def test_undirected_trails_distinguish_flips_from_parallel_edges(self):
+        request = dict(count=2, edges=[dict(source=0, target=1)] * 2)
+        trail = dict(vertices=[0, 1, 0], source=0, destination=0, edges=[0, 3])
+        result = dict(hasPath=True, bfsPath=True, dfsPath=True, hasCycle=True, bfsCycle=True, dfsCycle=True,
+                      rereads=[], path=trail, cycle=trail)
+        self.assertEqual(normalize("euler/undirected", result, request), (True, True))
+        for ids in ([0, 2], [0, 1], [1, 4]):
+            with self.assertRaises(ValueError):
+                normalize("euler/undirected", dict(result, path=dict(trail, edges=ids)), request)
+
+    def test_signed_routes_preserve_ties_and_reject_wrong_edges_or_missing_witnesses(self):
+        request = dict(count=3, source=0, edges=[dict(source=0, target=1, weight=w) for w in (-2, -2, 4)])
+        root = dict(distance=0, path=dict(source=0, destination=0, vertices=[0], edges=[]))
+        path = dict(source=0, destination=1, vertices=[0, 1], edges=[0])
+        for edge in (0, 1):
+            row = [root, dict(distance=-2, path=dict(path, edges=[edge])), {}]
+            self.assertEqual(normalize("distance/bellmanFord", row, request), [0, -2, None])
+        for bad in (dict(distance=-2), dict(path=path), dict(distance=-2, path=dict(path, edges=[2])),
+                    dict(distance=-2, path=dict(path, vertices=[0, 2]))):
+            with self.assertRaises(ValueError):
+                normalize("distance/spfa", [root, bad, {}], request)
+        with self.assertRaises(ValueError):
+            normalize("distance/johnson", [row], request)
+
+    def test_negative_cycle_is_reachable_only_from_its_component(self):
+        graph = nx.empty_graph(3)
+        graph.add_edge(0, 1)
+        grouped = {request["source"]: expected for op, _, request, expected in cases([(1, graph)])
+                   if op == "distance/negativeCycleBellmanFord"}
+        self.assertEqual(grouped, {0: True, 1: True, 2: False})
+
+    def test_distance_backends_preserve_cheapest_parallel_edge_and_view_direction(self):
+        rows = {op: (request, answer) for op, _, request, answer in cases([(0, nx.path_graph(2))])
+                if request.get("source") == 0}
+        for strategy in ("weighted", "dial", "matrix", "csr", "coo", "undirected"):
+            self.assertEqual(rows["distance/" + strategy][1], [0, 0])
+        self.assertEqual(rows["distance/reversed"][1], [0, None])
+        self.assertEqual(rows["distance/hops"][1], [0, 1])
+        self.assertEqual(len(rows["distance/matrix"][0]["edges"]), 2)
+        self.assertEqual(len(rows["distance/csr"][0]["edges"]), 3)
+
+    def test_flow_respects_each_parallel_capacity_and_balances_intermediate_vertices(self):
+        edges = [dict(source=0, target=1, capacity=2), dict(source=0, target=1, capacity=1),
+                 dict(source=1, target=0, capacity=1), dict(source=1, target=2, capacity=3)]
+        request = dict(count=3, edges=edges, source=0, target=2)
+        good = dict(value=3, flows=[2, 1, 0, 3])
+        self.assertEqual(normalize("flow/dinic", good, request), 3)
+        for amounts in ([3, 0, 0, 3], [2, 1, 0, 2], [2, 1, -1, 3], [2, 1, 3]):
+            with self.assertRaises(ValueError):
+                normalize("flow/dinic", dict(good, flows=amounts), request)
+
+    def test_networkx_flow_sums_parallel_capacities(self):
+        queries = {op: (request, answer) for op, _, request, answer in cases([(0, nx.path_graph(2))])}
+        for strategy in ("dinic", "edmondsKarp", "fordFulkerson"):
+            request, value = queries["flow/" + strategy]
+            self.assertEqual(value, sum(e["capacity"] for e in request["edges"] if e["target"] == 1))
+            self.assertGreater(value, 0)
+
+    def test_drawings_reject_crossings_and_vertices_inside_edges(self):
+        request = dict(count=4, edges=[dict(source=0, target=1), dict(source=2, target=3)])
+        draw = "drawing/observedLeftRight"
+        self.assertEqual(normalize(draw, [[0, 0], [1, 0], [2, 0], [3, 0]], request), 4)
+        for points in ([[0, 0], [2, 2], [0, 2], [2, 0]], [[0, 0], [2, 0], [1, 0], [1, 1]]):
+            with self.assertRaises(ValueError):
+                normalize(draw, points, request)
+
+    def test_rotation_must_describe_the_input_and_bound_planar_faces(self):
+        request = dict(count=4, edges=[dict(source=u, target=v) for u, v in nx.complete_graph(4).edges])
+        rotation = [[1, 3, 2], [0, 2, 3], [1, 0, 3], [2, 0, 1]]
+        self.assertTrue(normalize("planarity/embedding", dict(rotation=rotation), request))
+        for bad in ([1, 2, 3], [1, 2], [1, 1, 2]):
+            with self.assertRaises(ValueError):
+                normalize("planarity/embedding", dict(rotation=[bad] + rotation[1:]), request)
+
+    def test_obstruction_requires_an_actual_subdivision_with_correct_branches(self):
+        graph = nx.complete_graph(5)
+        graph.remove_edge(0, 1)
+        graph.add_edges_from([(0, 5), (5, 1)])
+        request = dict(count=6, edges=[dict(source=u, target=v) for u, v in graph.edges])
+        witness = dict(kind="K5", edges=list(graph.edges), branches=list(range(5)))
+        self.assertFalse(normalize("planarity/embedding", witness, request))
+        for bad in (dict(kind="K33"), dict(edges=list(nx.complete_graph(5).edges)), dict(branches=[0, 1])):
+            with self.assertRaises(ValueError):
+                normalize("planarity/embedding", dict(witness, **bad), request)
+
+    def test_components_distinguish_mutual_and_weak_reachability(self):
+        queries = {op: answer for op, _, _, answer in cases([(0, nx.path_graph(2))])}
+        self.assertEqual(queries["components/weakLabels"], [[0, 1]])
+        self.assertEqual(queries["components/tarjan"], [[0], [1]])
+        self.assertEqual(normalize("components/kosaraju", [[1], [0]], {}), [[0], [1]])
+
+    def test_streamed_components_have_one_event_per_request_and_no_rereads(self):
+        run = dict(events=[[1], [0]], groups=[[1], [0]])
+        result = dict(tarjan=run, kosaraju=run, stream=run, rereads=[], eventCounts=[0, 1, 2])
+        operation = "components/strongSinglePass"
+        self.assertEqual(normalize(operation, result, {}), [[0], [1]])
+        for bad in (dict(rereads=["vertices"]), dict(eventCounts=[1, 2, 2]),
+                    dict(kosaraju=dict(run, events=[])), dict(stream=dict(events=[[0, 1]], groups=[[0, 1]]))):
+            with self.assertRaises(ValueError):
+                normalize(operation, dict(result, **bad), {})
+
 
 if __name__ == "__main__":
     unittest.main()
