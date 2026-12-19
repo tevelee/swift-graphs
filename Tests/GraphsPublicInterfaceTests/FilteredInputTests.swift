@@ -675,3 +675,156 @@ extension FilteredInputTests {
         }
     }
 }
+
+extension FilteredInputTests {
+    @MainActor
+    @Test func aCancellableFirstReadDoesNotMakeTheNextQueryCancellable() async throws {
+        let input = SinglePass()
+        let inner = input.undirected().orderingOutgoingEdges { index($0) > index($1) }.memoized()
+        let outer = inner.reversed().memoized()
+        try outer.withTaskCancellation { graph in
+            #expect(graph.filterEdges { _ in true }.exposesBothIncidences)
+        }
+        #expect(input.reads == 4)
+        await Task { @MainActor in
+            withUnsafeCurrentTask { $0?.cancel() }
+            #expect(outer.incomingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        }.value
+        #expect(outer.inDegree(of: 0) == 5)
+        #expect(input.reads == 4)
+    }
+
+    @MainActor
+    @Test func aCancellableSecondReadStopsTheInnerSortAndAllowsRetry() async {
+        let input = SinglePass()
+        var comparisons = 0
+        let inner = input.undirected().orderingOutgoingEdges { left, right in
+            comparisons += 1
+            if comparisons == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+            return index(left) > index(right)
+        }.memoized()
+        let outer = inner.reversed().memoized()
+        #expect(outer.outDegree(of: 0) == 5)
+        #expect(comparisons == 0)
+        await Task { @MainActor in
+            let result: Void? = try? outer.withTaskCancellation { graph in
+                _ = graph.reversed().filterEdges { _ in true }.exposesBothIncidences
+            }
+            #expect(result == nil)
+        }.value
+        #expect(comparisons == 1)
+        let interrupted = comparisons
+        #expect(outer.incomingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        #expect(comparisons > interrupted)
+        #expect(input.reads == 2)
+    }
+}
+
+extension FilteredInputTests {
+    @MainActor
+    @Test func aCancellableSymmetryCheckLeavesOrdinaryFilterCopiesUsable() async throws {
+        let input = SinglePass()
+        let filtered = input.undirected().filterEdges { _ in true }
+        let copy = filtered
+        try filtered.withTaskCancellation { graph in
+            #expect(graph.filterEdges { _ in true }.exposesBothIncidences)
+        }
+        #expect(input.reads == 4)
+        await Task { @MainActor in
+            withUnsafeCurrentTask { $0?.cancel() }
+            #expect(copy.outgoingEdges(of: 0).map(index) == [0, 2, 6, 5, 7])
+            #expect(copy.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        }.value
+        #expect(input.reads == 4)
+    }
+}
+
+extension FilteredInputTests {
+    @MainActor
+    @Test func anInterruptedOuterFilterDoesNotPublishAPartialInnerRow() async {
+        let input = SinglePass()
+        var calls = 0
+        let inner = input.undirected().orderingOutgoingEdges { index($0) > index($1) }.filterEdges { _ in
+            calls += 1
+            if calls == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+            return true
+        }
+        await Task { @MainActor in
+            let result: Void? = try? inner.withTaskCancellation { graph in
+                _ = graph.filterEdges { _ in true }.exposesBothIncidences
+            }
+            #expect(result == nil)
+        }.value
+        #expect(calls == 2)
+        #expect(inner.outgoingEdges(of: 0).map(index) == [7, 6, 5, 2, 0])
+        #expect(inner.incomingEdges(of: 0).map(index) == [1, 3, 7, 4, 6])
+        #expect(input.reads == 2)
+    }
+}
+
+extension FilteredInputTests {
+    @Test func nestedEdgeFiltersCheckEachVisibleIncidenceOncePerDirection() throws {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let inner = input.undirected()
+            .orderingOutgoingEdges { index($0) > index($1) }
+            .filterEdges { edge in
+                checked.append(index(edge))
+                return edge.base != 1
+            }
+        try inner.withTaskCancellation { graph in
+            let outer = graph.filterEdges { $0.base != 2 }
+            #expect(outer.exposesBothIncidences)
+            #expect(checked.sorted() == Array(0 ..< 8))
+            checked.removeAll()
+            #expect(outer.incomingEdges(of: 0).map(index) == [1, 7, 6])
+            #expect(checked == [1, 3, 7, 4, 6])
+            #expect(outer.outgoingEdges(of: 0).map(index) == [7, 6, 0])
+            #expect(input.reads == 4)
+            #expect(outer.destination(of: Step(base: 1, flipped: false)) == nil)
+        }
+    }
+}
+
+extension FilteredInputTests {
+    @Test(arguments: [true, false])
+    func vertexRulesAddedAfterEdgeFiltersStillCheckBothEnds(combined: Bool) throws {
+        let input = SinglePass()
+        let inner = input.undirected().filterEdges { $0.base != 1 }
+        try inner.withTaskCancellation { graph in
+            let edges = graph.filterEdges { $0.base != 2 }
+            let restricted = combined ? edges.filtered(includeVertex: { $0 == 0 }) : edges.filterVertices { $0 == 0 }
+            #expect(restricted.outDegree(of: 1) == 0)
+            #expect(restricted.inDegree(of: 1) == 0)
+            #expect(input.reads == 0)
+            #expect(restricted.exposesBothIncidences)
+            #expect(restricted.outgoingEdges(of: 0).map(index) == [6, 7])
+            #expect(restricted.incomingEdges(of: 0).map(index) == [7, 6])
+            #expect(restricted.destination(of: Step(base: 0, flipped: false)) == nil)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func cancellationInsideTheOuterEdgeRuleDiscardsItsMatch(incoming: Bool) async {
+        await Task {
+            let input = SinglePass()
+            let inner = input.undirected().filterEdges { _ in true }
+            var calls = 0
+            let result: Void? = try? inner.withTaskCancellation { graph in
+                let outer = graph.filterEdges { _ in
+                    calls += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return true
+                }
+                if incoming {
+                    #expect(Array(outer.incomingEdges(of: 0)).isEmpty)
+                } else {
+                    #expect(Array(outer.outgoingEdges(of: 0)).isEmpty)
+                }
+            }
+            #expect(result == nil)
+            #expect(calls == 1)
+            #expect(input.reads == 1)
+        }.value
+    }
+}

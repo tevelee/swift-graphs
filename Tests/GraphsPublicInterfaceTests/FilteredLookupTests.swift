@@ -112,3 +112,19 @@ struct FilteredLookupTests {
         }
     }
 }
+
+extension FilteredLookupTests {
+    @Test(arguments: [false, true])
+    func aSecondEdgeRuleDoesNotResolveTheDestinationTwice(wrapped: Bool) throws {
+        let input = Rows()
+        let inner = input.filterEdges { $0 != 1 }
+        if wrapped {
+            try inner.withTaskCancellation { graph in
+                #expect(Array(graph.filterEdges { $0 != 2 }.outgoingEdges(of: 0)) == [0, 3, 4])
+            }
+        } else {
+            #expect(Array(inner.filterEdges { $0 != 2 }.outgoingEdges(of: 0)) == [0, 3, 4])
+        }
+        #expect(input.destinations == [0, 2, 3, 4])
+    }
+}
