@@ -132,6 +132,11 @@ Inspect `index.landmarks` to reuse a selection. Fractional distances work when
 arithmetic preserves the triangle inequalities. Use scaled integers if rounding
 could change the ordering of routes.
 
+The build shares single-pass rows across landmarks and releases them when the
+index is ready. Later route queries still need the same graph and costs.
+If the graph supplies its edges only once, keep a `memoized()` view and use
+that view for both preprocessing and queries.
+
 #### Repair a route or refine its guarantee
 
 Pass `.dStarLite(weight:heuristic:)` or `.lpaStar(weight:heuristic:)` to `planner(from:to:using:)`. Use `setCost(_:for:)` to override a leg and `restoreCost(for:)` to use its original cost again.

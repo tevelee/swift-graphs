@@ -51,3 +51,38 @@ struct ArrayRowTests {
         #expect(!input.reopened)
     }
 }
+
+#if !GRAPHS_USES_TRAITS || GRAPHS_ROUTING
+    extension ArrayRowTests {
+        @Test func aLaterLandmarkCannotHideTheCheaperRoute() {
+            // 1 → 0 costs 6. The route 1 → 2 → 0 costs 2 + 1.
+            let weight = CostDefinition<Input, UInt>.edge { [6, 2, 1][$0] }
+            let input = Input()
+            let index = input.landmarks([0, 2, 1, 2], weight: weight)
+            #expect(index.landmarks == [0, 2, 1])
+            #expect(!input.reopened)
+
+            // Supply a fresh pass over the same graph for the query.
+            let network = Input()
+            let estimate = index.heuristic(to: 0)
+            #expect(estimate.estimatedCost(2, network) == 1)
+            let path = network.shortestPath(from: 1, to: 0, using: .aStar(weight: weight, heuristic: estimate))
+            #expect(path?.vertices == [1, 2, 0])
+        }
+
+        @Test func bothDirectionsShareSinglePassInputDuringSelection() {
+            let input = Input()
+            let network = input.undirected().filterEdges { $0.base != 0 }
+            let index = network.landmarks(count: 3, weight: .unit)
+            #expect(index.landmarks == [0, 1, 2])
+            #expect(!input.reopened)
+            for goal in 0 ..< 3 {
+                let h = index.heuristic(to: goal)
+                let distances = [[0, 2, 1], [2, 0, 1], [1, 1, 0]]
+                for vertex in 0 ..< 3 {
+                    #expect(h.estimatedCost(vertex, network) == UInt(distances[vertex][goal]))
+                }
+            }
+        }
+    }
+#endif
