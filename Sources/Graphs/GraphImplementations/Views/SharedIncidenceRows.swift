@@ -185,7 +185,7 @@ extension MemoizedGraph {
         func projectionForSnapshot(_ vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
             if let reader = pending[vertex] { return reader }
             if cache.revision == revision, let reader = cache.pending[vertex] { return reader }
-            if cache.keepsListing, let reader = selectionReader(at: vertex) { return reader }
+            if let reader = cache.readSelection?(base, vertex) { return reader }
             return makeReader(vertex)
         }
 

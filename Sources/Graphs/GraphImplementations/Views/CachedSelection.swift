@@ -1,20 +1,26 @@
-// Sorted traversal cannot reconstruct the original order of an induced edge list.
-@usableFromInline
-func needsSelectionOrder<G: Graph>(_ type: G.Type) -> Bool {
-    type is any SelectedRowListing.Type && type is any UndirectedIncidenceGraph.Type
-        && !(type is any PairedEdgeList.Type) && sortsOutgoingRows(type)
+// Resolve selection forwarding once per cache. The function takes the
+// current graph and vertex, so it captures neither a row nor a cache.
+private func readSelection<G: SelectedRowListing>(
+    _ graph: G,
+    _ vertex: G.VertexDescriptor
+) -> IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>? {
+    graph.selectedReader(at: vertex)
 }
 
-extension MemoizedGraph {
-    // The existing reader is evicted and invalidated with the cached vertex.
-    func selectionReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
-        func capture<G: SelectedRowListing>(_ source: G) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
-            guard let key = vertex as? G.VertexDescriptor else { return nil }
-            return source.selectedReader(at: key) as? IncidenceReader<VertexDescriptor, EdgeDescriptor>
-        }
-        guard let source = base as? any SelectedRowListing else { return nil }
-        return capture(source)
+@usableFromInline
+typealias SelectionReader<G: IncidenceGraph> = (G, G.VertexDescriptor) -> IncidenceReader<G.VertexDescriptor, G.EdgeDescriptor>?
+where G.VertexDescriptor: Hashable
+
+@usableFromInline
+func selectionReader<G: IncidenceGraph>(for type: G.Type) -> SelectionReader<G>? where G.VertexDescriptor: Hashable {
+    func open<S: SelectedRowListing>(_ source: S.Type) -> SelectionReader<G>? {
+        let read: SelectionReader<S> = readSelection
+        return read as? SelectionReader<G>
     }
+    guard let source = type as? any SelectedRowListing.Type, type is any UndirectedIncidenceGraph.Type,
+        !(type is any PairedEdgeList.Type), sortsOutgoingRows(type)
+    else { return nil }
+    return open(source)
 }
 
 extension MemoizedGraph: SelectedRowListing where Base: SelectedRowListing {

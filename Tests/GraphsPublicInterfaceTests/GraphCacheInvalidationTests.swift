@@ -26,6 +26,37 @@ struct GraphCacheInvalidationTests {
         func destination(of edge: Int) -> Int? { edge + 1 }
     }
 
+    @MainActor
+    @Test(arguments: capacities)
+    func warmRowsConsultTheReadingTask(capacity: Int?) async throws {
+        let base = Chain()
+        let plain = capacity.map { base.memoized(capacity: $0) } ?? base.memoized()
+        let checked = try base.withTaskCancellation { graph in
+            capacity.map { graph.memoized(capacity: $0) } ?? graph.memoized()
+        }
+
+        func check<G: BinaryIncidenceGraph & BidirectionalGraph & AdjacencyGraph>(
+            _ graph: MemoizedGraph<G>,
+            stopped: Bool
+        ) where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+            #expect(graph.outgoingEdges(of: 1) == (stopped ? [] : [1]))
+            #expect(graph.incomingEdges(of: 1) == (stopped ? [] : [0]))
+            #expect(graph.adjacentVertices(of: 1) == (stopped ? [] : [2]))
+            #expect(graph.rightEdge(of: 1) == (stopped ? nil : 1))
+        }
+
+        check(plain, stopped: false)
+        check(checked, stopped: false)
+        let reads = base.reads
+        await Task { @MainActor in
+            withUnsafeCurrentTask { $0?.cancel() }
+            check(plain, stopped: false)
+            check(checked, stopped: true)
+        }.value
+        check(checked, stopped: false)
+        #expect(base.reads == reads)
+    }
+
     enum Row: CaseIterable, Sendable {
         case outgoing, incoming, adjacent, binary
     }
