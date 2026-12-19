@@ -121,8 +121,10 @@
 
             // The vertices have identical in- and out-degrees and one loop each in both graphs.
             let loops = (0 ..< 4).map { ($0, $0) }
-            let doubledCycle = loops + (0 ..< 4).flatMap { [($0, ($0 + 1) % 4), ($0, ($0 + 1) % 4)] }
-            let bidirectedCycle = loops + (0 ..< 4).flatMap { [($0, ($0 + 1) % 4), ($0, ($0 + 3) % 4)] }
+            let forward = (0 ..< 4).map { ($0, ($0 + 1) % 4) }
+            let backward = (0 ..< 4).map { ($0, ($0 + 3) % 4) }
+            let doubledCycle = loops + forward.flatMap { [$0, $0] }
+            let bidirectedCycle = loops + zip(forward, backward).flatMap { [$0, $1] }
             let graph = make(doubledCycle)
             let permutation = [3, 0, 2, 1]
             let copy = make(doubledCycle.reversed().map { (permutation[$0.0], permutation[$0.1]) })
@@ -133,7 +135,7 @@
                 #expect(graph.isIsomorphic(to: candidate, using: .enhancedWeisfeilerLehman()) == expected)
             }
             // Loops and a directed four-cycle have identical degree sequences.
-            #expect(!make(loops).isIsomorphic(to: make((0 ..< 4).map { ($0, ($0 + 1) % 4) })))
+            #expect(!make(loops).isIsomorphic(to: make(forward)))
             let fan = make([(0, 1), (0, 2)])
             let inward = make([(1, 0), (2, 0)])
             #expect(!fan.isIsomorphic(to: inward))

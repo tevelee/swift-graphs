@@ -38,7 +38,8 @@
             // The heavy edge dominates only the first product. Both loop vertices retain the shift.
             #expect(steps.first == [source: 0, sink: 1, a: 0.5, b: 0.5, isolated: 0])
             // The source is now unsupported. The parallel loops give b twice the contribution of a.
-            #expect(result.values == [source: 0, sink: 0, a: 2.0 / 3, b: 1, isolated: 0])
+            let expected = [source: 0.0, sink: 0, a: 2.0 / 3, b: 1, isolated: 0]
+            #expect(result.values == expected)
             #expect(steps.count == 2 && steps.last == result.values)
             #expect(reads == 5)
         }
