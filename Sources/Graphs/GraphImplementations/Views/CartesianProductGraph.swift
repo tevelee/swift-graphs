@@ -6,7 +6,8 @@
 ///
 /// No edge data is stored. Edges are computed on demand in O(outDegree) time.
 /// Vertex count = G.vertexCount × H.vertexCount.
-/// Edge count   = G.edgeCount × H.vertexCount + H.edgeCount × G.vertexCount.
+/// Count each outgoing incidence as one step, including both ends of an undirected loop.
+/// Edge count   = steps(G) × H.vertexCount + steps(H) × G.vertexCount.
 public struct CartesianProductGraph<G: IncidenceGraph, H: IncidenceGraph>: Graph
 where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     /// The vertex descriptor is a pair of vertex descriptors from the two factor graphs.
@@ -15,6 +16,7 @@ where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     public typealias EdgeDescriptor = SimpleEdge<VertexDescriptor>
 
     // Resolve the opt-in once, even when a search opens many rows.
+    @usableFromInline let cancellation = GraphCancellation(CartesianProductGraph.self)
     @usableFromInline let left: G
     @usableFromInline let right: H
 
@@ -70,7 +72,9 @@ extension CartesianProductGraph: VertexListGraph where G: VertexListGraph, H: Ve
     }
 
     /// The total number of vertices, equal to |V(G)| × |V(H)|.
-    @inlinable public var vertexCount: Int { left.vertexCount * right.vertexCount }
+    @inlinable public var vertexCount: Int {
+        cancellation.combinedCount(left.vertexCount, right.vertexCount, *)
+    }
 }
 
 // MARK: - IncidenceGraph
@@ -81,7 +85,6 @@ extension CartesianProductGraph: IncidenceGraph {
         @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
         @usableFromInline let leftOutgoing: G.OutgoingEdges?
         @usableFromInline let rightOutgoing: H.OutgoingEdges?
-        @usableFromInline let cancellation = GraphCancellation(CartesianProductGraph.self)
         @usableFromInline let product: CartesianProductGraph<G, H>
 
         @inlinable
@@ -101,7 +104,7 @@ extension CartesianProductGraph: IncidenceGraph {
         @inlinable init(vertex: VertexDescriptor, product: CartesianProductGraph<G, H>) {
             self.vertex = vertex
             self.product = product
-            leftOutgoing = cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
+            leftOutgoing = product.cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
             rightOutgoing = nil
         }
 
@@ -115,14 +118,13 @@ extension CartesianProductGraph: IncidenceGraph {
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter: G.OutgoingEdges.Iterator?
             @usableFromInline var rightIter: H.OutgoingEdges.Iterator?
-            @usableFromInline let cancellation = GraphCancellation(CartesianProductGraph.self)
             @usableFromInline let product: CartesianProductGraph<G, H>
 
             @inlinable init(_ sequence: OutgoingEdges) {
                 product = sequence.product
                 vertex = sequence.vertex
-                leftIter = cancellation.hasRunOut ? nil : sequence.leftOutgoing?.makeIterator()
-                rightIter = cancellation.hasRunOut ? nil : sequence.rightOutgoing?.makeIterator()
+                leftIter = product.cancellation.hasRunOut ? nil : sequence.leftOutgoing?.makeIterator()
+                rightIter = product.cancellation.hasRunOut ? nil : sequence.rightOutgoing?.makeIterator()
             }
 
             @inlinable
@@ -142,16 +144,16 @@ extension CartesianProductGraph: IncidenceGraph {
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
                 if leftIter != nil {
-                    if let next = ProductDirection.outgoing.nextNeighbor(from: &leftIter, in: product.left, cancellation: cancellation) {
+                    if let next = ProductDirection.outgoing.nextNeighbor(from: &leftIter, in: product.left, cancellation: product.cancellation) {
                         return SimpleEdge(source: vertex, destination: Pair(next, vertex.second))
                     }
                     if rightIter == nil {
-                        guard !cancellation.hasRunOut else { return nil }
+                        guard !product.cancellation.hasRunOut else { return nil }
                         let row = product.right.outgoingEdges(of: vertex.second)
-                        rightIter = cancellation.hasRunOut ? nil : row.makeIterator()
+                        rightIter = product.cancellation.hasRunOut ? nil : row.makeIterator()
                     }
                 }
-                guard let next = ProductDirection.outgoing.nextNeighbor(from: &rightIter, in: product.right, cancellation: cancellation) else {
+                guard let next = ProductDirection.outgoing.nextNeighbor(from: &rightIter, in: product.right, cancellation: product.cancellation) else {
                     return nil
                 }
                 return SimpleEdge(source: vertex, destination: Pair(vertex.first, next))
@@ -171,7 +173,7 @@ extension CartesianProductGraph: IncidenceGraph {
     @inlinable public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { edge.destination }
     /// Returns the out-degree of a product vertex (sum of out-degrees in both factor graphs).
     @inlinable public func outDegree(of vertex: VertexDescriptor) -> Int {
-        left.outDegree(of: vertex.first) + right.outDegree(of: vertex.second)
+        cancellation.combinedCount(left.outDegree(of: vertex.first), right.outDegree(of: vertex.second), +)
     }
 }
 
@@ -183,7 +185,6 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
         @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
         @usableFromInline let leftIncoming: G.IncomingEdges?
         @usableFromInline let rightIncoming: H.IncomingEdges?
-        @usableFromInline let cancellation = GraphCancellation(CartesianProductGraph.self)
         @usableFromInline let product: CartesianProductGraph<G, H>
 
         @inlinable
@@ -203,7 +204,7 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
         @inlinable init(vertex: VertexDescriptor, product: CartesianProductGraph<G, H>) {
             self.vertex = vertex
             self.product = product
-            leftIncoming = cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
+            leftIncoming = product.cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
             rightIncoming = nil
         }
 
@@ -217,14 +218,13 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
             @usableFromInline let vertex: Pair<G.VertexDescriptor, H.VertexDescriptor>
             @usableFromInline var leftIter: G.IncomingEdges.Iterator?
             @usableFromInline var rightIter: H.IncomingEdges.Iterator?
-            @usableFromInline let cancellation = GraphCancellation(CartesianProductGraph.self)
             @usableFromInline let product: CartesianProductGraph<G, H>
 
             @inlinable init(_ sequence: IncomingEdges) {
                 product = sequence.product
                 vertex = sequence.vertex
-                leftIter = cancellation.hasRunOut ? nil : sequence.leftIncoming?.makeIterator()
-                rightIter = cancellation.hasRunOut ? nil : sequence.rightIncoming?.makeIterator()
+                leftIter = product.cancellation.hasRunOut ? nil : sequence.leftIncoming?.makeIterator()
+                rightIter = product.cancellation.hasRunOut ? nil : sequence.rightIncoming?.makeIterator()
             }
 
             @inlinable
@@ -244,16 +244,16 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
             @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
                 if leftIter != nil {
-                    if let next = ProductDirection.incoming.nextNeighbor(from: &leftIter, in: product.left, cancellation: cancellation) {
+                    if let next = ProductDirection.incoming.nextNeighbor(from: &leftIter, in: product.left, cancellation: product.cancellation) {
                         return SimpleEdge(source: Pair(next, vertex.second), destination: vertex)
                     }
                     if rightIter == nil {
-                        guard !cancellation.hasRunOut else { return nil }
+                        guard !product.cancellation.hasRunOut else { return nil }
                         let row = product.right.incomingEdges(of: vertex.second)
-                        rightIter = cancellation.hasRunOut ? nil : row.makeIterator()
+                        rightIter = product.cancellation.hasRunOut ? nil : row.makeIterator()
                     }
                 }
-                guard let next = ProductDirection.incoming.nextNeighbor(from: &rightIter, in: product.right, cancellation: cancellation) else {
+                guard let next = ProductDirection.incoming.nextNeighbor(from: &rightIter, in: product.right, cancellation: product.cancellation) else {
                     return nil
                 }
                 return SimpleEdge(source: Pair(vertex.first, next), destination: vertex)
@@ -269,7 +269,7 @@ extension CartesianProductGraph: BidirectionalGraph where G: BidirectionalGraph,
 
     /// Returns the in-degree of a product vertex (sum of in-degrees in both factor graphs).
     @inlinable public func inDegree(of vertex: VertexDescriptor) -> Int {
-        left.inDegree(of: vertex.first) + right.inDegree(of: vertex.second)
+        cancellation.combinedCount(left.inDegree(of: vertex.first), right.inDegree(of: vertex.second), +)
     }
 }
 
@@ -326,7 +326,12 @@ extension CartesianProductGraph: EdgeListGraph where G: EdgeListGraph & VertexLi
 
     /// Counting E as directed steps, the total number of edges: |E(G)| × |V(H)| + |E(H)| × |V(G)|.
     @inlinable public var edgeCount: Int {
-        left.productStepCount * right.vertexCount + right.productStepCount * left.vertexCount
+        guard let ge = cancellation.productStepCount(left),
+            let hv = cancellation.readCount(right.vertexCount),
+            let he = cancellation.productStepCount(right),
+            let gv = cancellation.readCount(left.vertexCount)
+        else { return 0 }
+        return ge * hv + he * gv
     }
 }
 

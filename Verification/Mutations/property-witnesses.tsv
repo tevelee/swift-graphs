@@ -1,4 +1,5 @@
 fault	property	seed
+cancelled-count	strongDegreeDiscardsAnInterruptedFilterCount	-
 eager-tensor-row	tensorRowsMatchEverySurvivingPair	-
 repeat-empty-tensor	tensorRowsMatchEverySurvivingPair	-
 parallel-incidence	incomingRowsKeepEveryOriginalEdge	-

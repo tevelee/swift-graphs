@@ -8,7 +8,8 @@
 ///
 /// No edge data is stored. Edges are computed on demand.
 /// Vertex count = G.vertexCount × H.vertexCount.
-/// Edge count   = G.edgeCount × H.vertexCount² + G.vertexCount × H.edgeCount.
+/// Count each outgoing incidence as one step, including both ends of an undirected loop.
+/// Edge count   = steps(G) × H.vertexCount² + G.vertexCount × steps(H).
 public struct LexicographicProductGraph<G: IncidenceGraph, H: IncidenceGraph & VertexListGraph>: Graph
 where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     /// The vertex descriptor is a pair of vertex descriptors from the two factor graphs.
@@ -17,6 +18,7 @@ where G.VertexDescriptor: Hashable, H.VertexDescriptor: Hashable {
     public typealias EdgeDescriptor = SimpleEdge<VertexDescriptor>
 
     // Resolve the opt-in once, even when a search opens many rows.
+    @usableFromInline let cancellation = GraphCancellation(LexicographicProductGraph.self)
     @usableFromInline let left: G
     @usableFromInline let right: H
     @usableFromInline let rightVertices: [H.VertexDescriptor]
@@ -78,7 +80,10 @@ extension LexicographicProductGraph: VertexListGraph where G: VertexListGraph {
     }
 
     /// The total number of vertices, equal to |V(G)| × |V(H)|.
-    @inlinable public var vertexCount: Int { left.vertexCount * rightVertices.count }
+    @inlinable public var vertexCount: Int {
+        guard let leftCount = cancellation.readCount(left.vertexCount) else { return 0 }
+        return leftCount * rightVertices.count
+    }
 }
 
 // MARK: - IncidenceGraph
@@ -120,7 +125,7 @@ extension LexicographicProductGraph: IncidenceGraph {
             self.vertex = vertex
             left = product.left
             right = product.right
-            cancellation = GraphCancellation(LexicographicProductGraph.self)
+            cancellation = product.cancellation
             hAllVertices = product.rightVertices
             leftOutgoing = cancellation.hasRunOut ? nil : product.left.outgoingEdges(of: vertex.first)
             rightOutgoing = nil
@@ -231,7 +236,7 @@ extension LexicographicProductGraph: IncidenceGraph {
 
     /// The out-degree equals G.outDegree(u) × H.vertexCount + H.outDegree(v).
     @inlinable public func outDegree(of vertex: VertexDescriptor) -> Int {
-        left.outDegree(of: vertex.first) * rightVertices.count + right.outDegree(of: vertex.second)
+        cancellation.combinedCount(left.outDegree(of: vertex.first), right.outDegree(of: vertex.second)) { $0 * rightVertices.count + $1 }
     }
 }
 
@@ -272,7 +277,7 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
             self.vertex = vertex
             left = product.left
             right = product.right
-            cancellation = GraphCancellation(LexicographicProductGraph.self)
+            cancellation = product.cancellation
             hAllVertices = product.rightVertices
             leftIncoming = cancellation.hasRunOut ? nil : product.left.incomingEdges(of: vertex.first)
             rightIncoming = nil
@@ -375,7 +380,7 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
 
     /// The in-degree equals G.inDegree(u) × H.vertexCount + H.inDegree(v).
     @inlinable public func inDegree(of vertex: VertexDescriptor) -> Int {
-        left.inDegree(of: vertex.first) * rightVertices.count + right.inDegree(of: vertex.second)
+        cancellation.combinedCount(left.inDegree(of: vertex.first), right.inDegree(of: vertex.second)) { $0 * rightVertices.count + $1 }
     }
 }
 
@@ -443,7 +448,11 @@ extension LexicographicProductGraph: EdgeListGraph where G: EdgeListGraph & Vert
     /// Counting E as directed steps, the total number of edges equals |E(G)| × |V(H)|² + |V(G)| × |E(H)|.
     @inlinable public var edgeCount: Int {
         let hv = rightVertices.count
-        return left.productStepCount * hv * hv + left.vertexCount * right.productStepCount
+        guard let ge = cancellation.productStepCount(left),
+            let gv = cancellation.readCount(left.vertexCount),
+            let he = cancellation.productStepCount(right)
+        else { return 0 }
+        return ge * hv * hv + gv * he
     }
 }
 

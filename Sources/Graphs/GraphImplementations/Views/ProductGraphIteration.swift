@@ -1,8 +1,20 @@
-extension EdgeListGraph where Self: IncidenceGraph {
-    /// Product rows follow outgoing incidences. Each listed undirected edge contributes
-    /// two of them, including a loop. A directed list already enumerates each step.
-    @inlinable var productStepCount: Int {
-        isUndirected ? 2 * edgeCount : edgeCount
+extension GraphCancellation {
+    @inlinable func combinedCount(
+        _ left: @autoclosure () -> Int,
+        _ right: @autoclosure () -> Int,
+        _ combine: (Int, Int) -> Int
+    ) -> Int {
+        guard let a = readCount(left()), let b = readCount(right()) else { return 0 }
+        return combine(a, b)
+    }
+
+    /// Each undirected edge contributes two outgoing incidences, including a loop.
+    /// Checking whether both are visible can itself invoke a filter.
+    @inlinable func productStepCount<G: EdgeListGraph & IncidenceGraph>(_ factor: G) -> Int? {
+        guard !hasRunOut else { return nil }
+        let paired = factor.isUndirected
+        guard let count = readCount(factor.edgeCount) else { return nil }
+        return paired ? 2 * count : count
     }
 }
 
