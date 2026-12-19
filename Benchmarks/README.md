@@ -62,8 +62,12 @@ python3 Benchmarks/Compilation/measure.py -c release /path/to/baseline .
 
 Each checkout gets a temporary client package. The script resolves dependencies
 before timing, then alternates checkout order across three runs. It times a clean
-SwiftPM build and three edits to the client alone. The first edit can include
-extra build planning or recompilation. Compare the later edits separately.
+SwiftPM build and three edits to the client alone. The script sets
+`SWIFT_DETERMINISTIC_HASHING=1` for the timed `swift build` commands to keep
+SwiftPM from reordering trait flags such as `-DConnectivity` and `-DPathfinding`
+when it replans a build. A change in flag order can trigger a rebuild of Graphs
+even when only the client changed. The first edit can still include extra build
+planning or recompilation. Compare the later edits separately.
 Keep the machine idle and check the resolved dependency versions before comparing
 revisions. Shared compiler caches can stay warm between builds.
 
@@ -77,8 +81,9 @@ python3 Benchmarks/Compilation/measure.py -c release --generic --output default.
 python3 Benchmarks/Compilation/measure.py -c release --generic --full --output full.json /path/to/baseline .
 ```
 
-The optional JSON records the compiler, resolved dependency pins, build times
-in seconds and any edits where SwiftPM reported recompiling Graphs. After the
+The optional JSON records the compiler, build environment overrides, resolved
+dependency pins, build times in seconds and any edits where SwiftPM reported
+recompiling Graphs. After the
 last edit, a separate optimized compiler invocation emits Swift intermediate
 language (SIL) using the existing modules. This probe records the following
 measurements alongside the build times.
