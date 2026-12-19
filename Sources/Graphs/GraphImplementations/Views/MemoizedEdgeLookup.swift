@@ -133,7 +133,14 @@ struct MemoizedEdgeLookup {
 
     @usableFromInline
     init?<G: Graph>(_ type: G.Type, capacity: Int?, projectsRows: Bool) {
-        guard capacity != 0, let order = type as? any RowLookup.Type else { return nil }
+        guard capacity != 0 else { return nil }
+        if type is any LeftFirstBinaryRows.Type {
+            usesIncomingRow = false
+            isLazy = false
+            cancellation = GraphCancellation(type)
+            return
+        }
+        guard let order = type as? any RowLookup.Type else { return nil }
         if order.isLazy && !projectsRows {
             guard order.needsPrefix, !(type is any PairedIncidenceSource.Type) else { return nil }
         }

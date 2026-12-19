@@ -16,6 +16,7 @@ skip-reversed-filter	interruptedFiltersRetryTheWholeRow	-
 discard-incoming-sort	interruptedFiltersRetryTheWholeRow	-
 forget-inner-cursor	interruptedRowsSurviveInnerEviction	-
 invalidated-read	nestedReadsMatchKeyVersions	-
+regenerate-binary-pair	mirroredQueriesReuseExactlyOnePair	-
 forward-only-flow	twoJobFlowsMatchTheCheapestAssignments	-
 excess-flow	twoJobFlowsMatchTheCheapestAssignments	-
 stale-planner-override	informedRepairsMatchLooplessRoutes	3SH1FejHkHAbqtB4MU3BT+9zXsJ0XISHsCJ1UGv5gAY=
