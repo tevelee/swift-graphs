@@ -34,6 +34,8 @@ extension UndirectedIncidenceGraph {
 // An independent edge list or a reversed view may have a different order.
 protocol SelectedRowListing: IncidenceGraph, VertexListGraph, EdgeListGraph where VertexDescriptor: Hashable {
     static var hasSeparateListing: Bool { get }
+    // A reversal can put the listing and the outgoing traversal on independent inputs.
+    static var capturesBothDirections: Bool { get }
     // A cache checking symmetry must not install a second cache in the filter.
     var keepsPairs: Bool { get }
     func edges(reading inputs: FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>) -> Edges
@@ -56,6 +58,7 @@ protocol ForwardingSelectedRows: SelectedRowListing {
 
 extension ForwardingSelectedRows {
     static var hasSeparateListing: Bool { SelectionBase.hasSeparateListing }
+    static var capturesBothDirections: Bool { SelectionBase.capturesBothDirections }
     var keepsPairs: Bool { base.keepsPairs }
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? { base.orderedSelection() }
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
@@ -88,6 +91,7 @@ extension EdgeListGraph {
 
 extension InducedSubgraph: SelectedRowListing {
     static var hasSeparateListing: Bool { false }
+    static var capturesBothDirections: Bool { false }
     var keepsPairs: Bool { base.prepareIncidencePairs() }
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? { nil }
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? { nil }
@@ -157,6 +161,7 @@ extension FilteredGraphView {
 
 extension FilteredGraphView: SelectedRowListing where Base: SelectedRowListing {
     static var hasSeparateListing: Bool { Base.hasSeparateListing }
+    static var capturesBothDirections: Bool { Base.capturesBothDirections }
     var keepsPairs: Bool { !filtersEdges && base.keepsPairs }
 
     private typealias Reader = IncidenceReader<VertexDescriptor, EdgeDescriptor>
@@ -171,7 +176,10 @@ extension FilteredGraphView: SelectedRowListing where Base: SelectedRowListing {
     }
 
     private func rowReader(at vertex: VertexDescriptor) -> Reader {
-        pairedRowReader(at: vertex) ?? directedReader(at: vertex)
+        if let paired = pairedRowReader(at: vertex) { return paired }
+        let outgoing = directedReader(at: vertex)
+        guard Base.capturesBothDirections, let incoming = independentReader(at: vertex) else { return outgoing }
+        return outgoing.withIncoming(incoming)
     }
 
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
@@ -218,21 +226,47 @@ extension FilteredGraphView: SelectedRowListing where Base: SelectedRowListing {
     }
 }
 
-// Reversal leaves the selection's edge listing alone. Only paired views
-// derive both traversal directions from the rows used by that listing.
-extension ReversedGraphView: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing & PairedIncidenceSource {
+extension IncidenceReader {
+    // Each directed reader owns one prefix. Keep lookup on its original
+    // producer and only open the other direction when a traversal asks for it.
+    func withIncoming(_ incoming: Self) -> Self {
+        var reader = Self(lookup: lookup) { reverse, policy in
+            (reverse ? incoming : self)(false, policy)
+        }
+        reader.order = order
+        return reader
+    }
+}
+
+// Reversal swaps the two traversals but leaves the edge listing in base order.
+extension ReversedGraphView: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing & BidirectionalGraph {
     static var hasSeparateListing: Bool { true }
+    static var capturesBothDirections: Bool { true }
 
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? {
-        if let order = base.orderedSelection(), let incoming = order.incoming {
+        typealias Rows = SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
+        let order = base.orderedSelection()
+        if let order, let incoming = order.incoming {
             return .init(listing: order.listing, outgoing: incoming, incoming: order.outgoing)
         }
-        let rows = base.sharedRows()
-        return .init(listing: rows.outgoing, outgoing: rows.incoming, incoming: rows.outgoing)
+        if let rows = base.pairedRows() {
+            return .init(listing: rows.outgoing, outgoing: rows.incoming, incoming: rows.outgoing)
+        }
+        let outgoing = order?.outgoing ?? Rows.memoizing { vertex, policy in policy.collected(base.outgoingEdges(of: vertex)) }
+        let incoming = Rows.memoizing { vertex, policy in policy.collected(base.incomingEdges(of: vertex)) }
+        return .init(listing: order?.listing ?? outgoing, outgoing: incoming, incoming: outgoing)
     }
 
     func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
-        let original = base.selectedReader(at: vertex) ?? base.reader(at: vertex)
+        var original =
+            base.selectedReader(at: vertex) ?? base.pairedRowReader(at: vertex)
+            ?? directedRowReader(base, at: vertex, incoming: false) ?? base.filtered().directedReader(at: vertex)
+        if !Base.capturesBothDirections, !(base is any PairedIncidenceSource) {
+            let incoming =
+                directedRowReader(base, at: vertex, incoming: true)
+                ?? .init { _, policy in policy.collected(base.incomingEdges(of: vertex)) }
+            original = original.withIncoming(incoming)
+        }
         var reversed = IncidenceReader<VertexDescriptor, EdgeDescriptor>(lookup: original.lookup) { incoming, policy in
             original(!incoming, policy)
         }

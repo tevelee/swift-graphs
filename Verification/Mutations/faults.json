@@ -187,6 +187,14 @@
     "tests": ["GraphsPublicInterfaceTests.SinglePassTreeTests/reversalSwapsTraversalButPreservesTheListing(listFirst:)"]
   },
   {
+    "id": "drop-reversed-input",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/SelectedIncidences.swift",
+    "before": "original = original.withIncoming(incoming)",
+    "after": "if !FAULT { original = original.withIncoming(incoming) }",
+    "tests": ["GraphsPublicInterfaceTests.DirectedSelectionListingTests/aReversedListingSharesIncomingRows(sorted:listFirst:)"]
+  },
+  {
     "id": "eager-nested-selection",
     "family": "Graph views",
     "file": "GraphImplementations/Views/SharedIncidenceRows.swift",

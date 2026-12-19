@@ -14,6 +14,7 @@ extension IncomingFilter where Self: FilterInput, FilterBase: BidirectionalGraph
         // copy of both directions. Reverse the readers with the base.
         result.inputs?.paired = filter.inputs?.paired?.reversed()
         if let read = filter.inputs?.prefix {
+            if result.inputs == nil { result.inputs = .init() }
             result.inputs?.prefix = { vertex, incoming, policy in read(vertex, !incoming, policy) }
         }
         return result

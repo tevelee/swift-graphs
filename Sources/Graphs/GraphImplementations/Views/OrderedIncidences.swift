@@ -209,11 +209,8 @@ extension OrderedIncidences: ForwardingSelectedRows, SelectedRowListing where Ba
     // original selection order and never has to invoke the comparator.
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? {
         typealias Rows = SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
-        func shared<G: PairedIncidenceSource>(_ source: G) -> Rows? {
-            source.sharedRows() as? Rows
-        }
         let previous = base.orderedSelection()
-        let paired = previous == nil ? (base as? any PairedIncidenceSource).flatMap { shared($0) } : nil
+        let paired = previous == nil ? base.pairedRows() : nil
         let read =
             previous?.outgoing ?? paired?.outgoing
             ?? Rows.memoizing { vertex, policy in

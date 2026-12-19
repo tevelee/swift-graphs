@@ -67,6 +67,14 @@ protocol PairedIncidenceSource: BidirectionalGraph, UndirectedIncidenceGraph whe
 }
 
 extension IncidenceGraph where VertexDescriptor: Hashable {
+    func pairedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>? {
+        func capture<G: PairedIncidenceSource>(_ graph: G) -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>? {
+            graph.sharedRows() as? SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
+        }
+        guard let paired = self as? any PairedIncidenceSource else { return nil }
+        return capture(paired)
+    }
+
     func pairedRowReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
         func open<G: PairedIncidenceSource>(_ graph: G) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
             guard let key = vertex as? G.VertexDescriptor else { return nil }
@@ -498,7 +506,8 @@ enum IncidenceCapture {
 
 @usableFromInline
 func needsIncidenceCapture<G: Graph>(_ type: G.Type) -> Bool {
-    type is any PairedIncidenceSource.Type && !(type is any ReversibleIncidenceRows.Type) && !(type is any RepeatableIncidenceRows.Type)
+    if (type as? any SelectedRowListing.Type)?.capturesBothDirections == true { return true }
+    return type is any PairedIncidenceSource.Type && !(type is any ReversibleIncidenceRows.Type) && !(type is any RepeatableIncidenceRows.Type)
 }
 
 // A collection can restart its iterator, but the graph might supply it only
