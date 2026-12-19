@@ -1,4 +1,8 @@
 /// A read-only view that stably sorts each outgoing row when requested.
+///
+/// If the source provides single-pass rows, apply `memoized()` after sorting
+/// and filtering to share each retained row between lookup and traversal.
+/// An interrupted sort can keep the original row until the next attempt.
 public struct OrderedIncidences<Base: IncidenceGraph>: IncidenceGraph {
     public typealias VertexDescriptor = Base.VertexDescriptor
     public typealias EdgeDescriptor = Base.EdgeDescriptor
@@ -98,6 +102,40 @@ extension OrderedIncidences: PairedIncidenceSource where Base: PairedIncidenceSo
         return .init { incoming, cancellation in
             let edges = read(incoming, cancellation)
             return incoming ? edges : cancellation.sorted(edges, by: precedes)
+        }
+    }
+}
+
+extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
+    static var needsPrefix: Bool { false }
+    static var isLazy: Bool { false }
+    static var usesIncomingRow: Bool { false }
+
+    func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        var input: IncidenceReader<VertexDescriptor, EdgeDescriptor>?
+        var original: [EdgeDescriptor]?
+        var ordered: [EdgeDescriptor]?
+        return .init { _, cancellation in
+            guard !cancellation.hasRunOut else { return [] }
+            if let ordered { return ordered }
+            if original == nil {
+                // A filter can stop before it has consumed the whole input.
+                // Keep its cursor until it returns a complete row.
+                if cancellation.enabled, let order = Base.self as? any RowLookup.Type, !order.usesIncomingRow {
+                    input = input ?? directedRowReader(base, at: vertex)
+                }
+                let edges = input?(false, cancellation) ?? cancellation.collected(base.outgoingEdges(of: vertex))
+                guard !cancellation.hasRunOut else { return [] }
+                original = edges
+                input = nil
+            }
+            // A comparator can cancel after the producer is exhausted.
+            guard let edges = original else { return [] }
+            let result = cancellation.sorted(edges, by: precedes)
+            guard !cancellation.hasRunOut else { return [] }
+            ordered = result
+            original = nil
+            return result
         }
     }
 }
