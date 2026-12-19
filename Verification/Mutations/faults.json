@@ -147,6 +147,14 @@
     "tests": ["GraphsPublicInterfaceTests.SelectedRowReplayTests/filteringBeforeMemoizationKeepsBothOrders(sorted:listFirst:)"]
   },
   {
+    "id": "reopen-cycle-selection",
+    "family": "Cycle detection",
+    "file": "AlgorithmImplementations/GraphProperties/Cyclic/UnionFindCyclicPropertyAlgorithm.swift",
+    "before": "let selection = graph.selectionForTraversal",
+    "after": "let selection = FAULT ? nil : graph.selectionForTraversal",
+    "tests": ["GraphsPublicInterfaceTests.SinglePassCycleTests/unionFindReusesTheListedPrefixForDirectedConfirmation"]
+  },
+  {
     "id": "nonmaximum-matching",
     "family": "Matching",
     "file": "AlgorithmImplementations/Matching/HopcroftKarp.swift",
@@ -158,8 +166,8 @@
     "id": "reopen-tree-selection",
     "family": "Tree properties",
     "file": "AlgorithmDefinitions/GraphProperties/TreePropertyAlgorithm.swift",
-    "before": "self is any SelectedRowListing ? memoized() : nil",
-    "after": "self is any SelectedRowListing && !FAULT ? memoized() : nil",
+    "before": "let selection = selectionForTraversal",
+    "after": "let selection = FAULT ? nil : selectionForTraversal",
     "tests": ["GraphsPublicInterfaceTests.SinglePassTreeTests/inducedTreeSharesRowsWithTheEdgeCount(strategy:)"]
   },
   {

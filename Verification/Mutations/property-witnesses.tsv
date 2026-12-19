@@ -17,6 +17,7 @@ restart-search	routeQueriesReuseOnlyRetainedWork	jUxfJ2Et+UKRhzKO2A1jLcYrpFCbKkc
 reopen-selected-rows	inducedListingAndSortedTraversalShareOneRead	-
 drain-selected-row	partialListingStopsAtTheFirstInternalEdge	-
 forget-filtered-listing	filteringSortedRowsKeepsBothOrientations	-
+reopen-cycle-selection	selectedCyclesMatchReachability	-
 nonmaximum-matching	hopcroftKarpMatchingsCarryAKonigCover	9Z/pA7iElDRplH7dXcuKk1t3bfy7vA/B2HPY0ctjOLk=
 reopen-tree-selection	selectedTreesMatchReachability	-
 reverse-selected-listing	reversingSelectedRowsKeepsTheOriginalListing	-

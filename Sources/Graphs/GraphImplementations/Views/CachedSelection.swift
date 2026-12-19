@@ -67,6 +67,15 @@ extension MemoizedGraph: ForwardingSelectedRows, SelectedRowListing where Base: 
     }
 }
 
+extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable {
+    // When listing edges reads outgoing rows, a later traversal must use
+    // those same rows. Independent edge lists need no extra storage.
+    @usableFromInline
+    var selectionForTraversal: MemoizedGraph<Self>? {
+        self is any SelectedRowListing ? memoized() : nil
+    }
+}
+
 extension MemoizedGraph {
     // Listing a sorted selection must not run a comparator. Its reader also
     // supplies the original, unsorted incidences for the symmetry check.
@@ -83,8 +92,23 @@ extension MemoizedGraph {
     @usableFromInline
     func selectedEdges() -> Base.Edges? where Base: EdgeListGraph {
         guard cache.capacity != 0, base is any SelectedRowListing else { return nil }
+        return base.selectedEdges(using: listingInputs())
+    }
+
+    // A directed confirmation can stop halfway through the last listed row.
+    // Reuse the listing cursor unless traversal has a different order.
+    @usableFromInline
+    var traversalAfterListing: FilteredGraphView<Base> {
+        var traversal = base.filtered()
+        traversal.rowValidatesEndpoints = true
+        traversal.inputs = listingInputs(forTraversal: true)
+        return traversal
+    }
+
+    private func listingInputs(forTraversal: Bool = false) -> FilteredGraphInputs<VertexDescriptor, EdgeDescriptor> {
         let inputs = FilteredGraphInputs<VertexDescriptor, EdgeDescriptor>()
         inputs.prefix = { vertex, _, _ in
+            if forTraversal && cache.keepsListing { return streamIncidences(outgoingEdges(of: vertex)) }
             if cache.keepsListing || cache.outgoing[vertex] == nil {
                 let revision = cache.revision
                 if let reader = pendingProjection(at: vertex, incoming: false),
@@ -96,7 +120,7 @@ extension MemoizedGraph {
             }
             return streamIncidences(listingRow(at: vertex))
         }
-        return base.selectedEdges(using: inputs)
+        return inputs
     }
 
     @usableFromInline

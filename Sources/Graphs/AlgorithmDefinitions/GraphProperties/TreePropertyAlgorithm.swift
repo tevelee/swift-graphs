@@ -65,11 +65,6 @@ extension TreePropertyAlgorithm {
 }
 
 extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDescriptor: Hashable {
-    @usableFromInline
-    var treeSelection: MemoizedGraph<Self>? {
-        self is any SelectedRowListing ? memoized() : nil
-    }
-
     /// Preserve the inputs needed to find the root. Graphs with independent counts
     /// can reject an edge count mismatch without opening either listing.
     @inlinable
@@ -81,7 +76,7 @@ extension IncidenceGraph where Self: EdgeListGraph & VertexListGraph, VertexDesc
     ) -> Bool {
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return false }
-        let selection = treeSelection
+        let selection = selectionForTraversal
         // A filter inspecting opposite incidences saves the listing it walks.
         // Let it do that before counting vertices consumes a single-pass source.
         lazy var undirected = selection?.isUndirected ?? isUndirected
