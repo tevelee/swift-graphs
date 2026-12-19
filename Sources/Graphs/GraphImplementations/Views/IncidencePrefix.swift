@@ -26,3 +26,21 @@ final class IncidencePrefix<Iterator: IteratorProtocol> {
         return edge
     }
 }
+
+// A memoized reader belongs to one vertex. Only a symmetry scan shares
+// its cursors across vertices and needs to index them by source.
+struct IncidencePrefixes<Vertex: Hashable, Iterator: IteratorProtocol> {
+    typealias Prefix = IncidencePrefix<Iterator>
+    private let singleRow: Bool
+    private var local: Prefix?
+    private var rows: [Vertex: Prefix] = [:]
+
+    init(singleRow: Bool) { self.singleRow = singleRow }
+
+    subscript(vertex: Vertex) -> Prefix? {
+        get { singleRow ? local : rows[vertex] }
+        set {
+            if singleRow { local = newValue } else { rows[vertex] = newValue }
+        }
+    }
+}

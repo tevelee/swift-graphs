@@ -360,6 +360,43 @@ extension FilteredInputTests {
         }
     }
 
+    // Once the producer has opened a single row, getting to its first
+    // predicate needs no second lookup by source in a per-row dictionary.
+    @Test(arguments: [false, true])
+    func aLocalCursorDoesNotReindexItsSource(paired: Bool) {
+        struct Loop: BidirectionalGraph {
+            typealias VertexDescriptor = LookupVertex
+            typealias EdgeDescriptor = Int
+
+            let vertex: LookupVertex
+            func outgoingEdges(of source: LookupVertex) -> [Int] {
+                source.hashes = 0
+                return [0]
+            }
+            func incomingEdges(of vertex: LookupVertex) -> [Int] { [0] }
+            func source(of edge: Int) -> LookupVertex? { vertex }
+            func destination(of edge: Int) -> LookupVertex? { vertex }
+        }
+
+        let source = LookupVertex()
+        let input = Loop(vertex: source)
+        var first: Int?
+        func accept() -> Bool {
+            if first == nil { first = source.hashes }
+            return true
+        }
+        if paired {
+            let graph = input.undirected().filterEdges { _ in accept() }.memoized()
+            #expect(graph.edge(from: source, to: source)?.flipped == false)
+            #expect(graph.incomingEdges(of: source).map(\.flipped) == [true, false])
+        } else {
+            let graph = input.filterEdges { _ in accept() }.memoized()
+            #expect(graph.edge(from: source, to: source) == 0)
+            #expect(graph.outgoingEdges(of: source) == [0])
+        }
+        #expect(first == 0)
+    }
+
     @MainActor
     @Test(arguments: [false, true])
     func cancellingCandidateComparisonOrHashStopsIndexing(duringHash: Bool) async throws {

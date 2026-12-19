@@ -47,12 +47,21 @@ struct SharedIncidenceRows<Vertex, Edge> {
 }
 
 protocol PairedIncidenceSource: BidirectionalGraph, UndirectedIncidenceGraph where VertexDescriptor: Hashable, EdgeDescriptor: OrientedIncidence {
+    // Let an existing filter combine its predicates with a vertex restriction.
+    // Always building another view would recheck every visible incidence.
+    var filtersOnlyEdges: Bool { get }
+    associatedtype RestrictedRows: PairedIncidenceSource
+    where RestrictedRows.VertexDescriptor == VertexDescriptor, RestrictedRows.EdgeDescriptor == EdgeDescriptor
+    func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> RestrictedRows
+
     /// Capture just one vertex. Each view projects its own direction on demand.
     func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>
     func sharedRows() -> SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>
 }
 
 extension PairedIncidenceSource {
+    var filtersOnlyEdges: Bool { false }
+
     fileprivate func reversibleReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         var original: [EdgeDescriptor]?
         return .init { incoming, cancellation in
