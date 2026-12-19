@@ -649,3 +649,29 @@ extension FilteredInputTests {
         #expect(input.reads == 4)
     }
 }
+
+extension FilteredInputTests {
+    @Test(arguments: [false, true])
+    func nestedMemoizedRowsAgreeWithEveryOrientationMask(incomingFirst: Bool) {
+        // Original rows of vertex zero. The low bit records the orientation.
+        let outgoing = [0, 2, 6, 5, 7]
+        let incoming = [1, 3, 7, 4, 6]
+        for mask in 0 ..< 256 {
+            let input = SinglePass()
+            let keep: (Int) -> Bool = { mask & (1 << $0) != 0 }
+            let view = input.undirected()
+                .filterEdges { keep(index($0)) }
+                .orderingOutgoingEdges { index($0) > index($1) }
+                .reversed()
+                .filterEdges { $0.base != 1 }
+                .memoized(capacity: 1)
+            let visible: (Int) -> Bool = { keep($0) && $0 / 2 != 1 }
+            let expectedOut = incoming.filter(visible)
+            let expectedIn = outgoing.filter(visible).sorted(by: >)
+            if incomingFirst { #expect(view.incomingEdges(of: 0).map(index) == expectedIn, "mask \(mask)") }
+            #expect(view.outgoingEdges(of: 0).map(index) == expectedOut, "mask \(mask)")
+            #expect(view.incomingEdges(of: 0).map(index) == expectedIn, "mask \(mask)")
+            #expect(input.reads == 2, "mask \(mask)")
+        }
+    }
+}
