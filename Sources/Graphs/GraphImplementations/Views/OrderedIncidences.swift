@@ -8,7 +8,7 @@ public struct OrderedIncidences<Base: IncidenceGraph>: IncidenceGraph {
     public typealias EdgeDescriptor = Base.EdgeDescriptor
     /// The graph whose rows are sorted.
     public let base: Base
-    private let sort: (inout [EdgeDescriptor], GraphCancellation) -> Void
+    let sort: (inout [EdgeDescriptor], GraphCancellation) -> Void
 
     @usableFromInline
     init(base: Base, sort: @escaping (inout [EdgeDescriptor], GraphCancellation) -> Void) {

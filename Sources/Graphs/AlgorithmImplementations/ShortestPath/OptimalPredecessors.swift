@@ -63,7 +63,7 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             // A unique winner already gives the entire visible incoming row.
             var incoming = labels.predecessors
             for (vertex, winners) in cancellation.elements(labels.predecessors) where winners.count > 1 {
-                incoming[vertex] = read(vertex)
+                incoming[vertex] = read(vertex, winners)
             }
             result.incoming = incoming
         }

@@ -124,6 +124,40 @@ struct PairedPredecessorTests {
         #expect(input.opened.filter { $0 == "out 1" }.count == 1)
     }
 
+    @Test(arguments: [false, true])
+    func reversingASortStreamsTheUnsortedSide(filtered: Bool) {
+        let input = Input()
+        let links = input.undirected()
+        var comparisons = 0
+        func check<G: BidirectionalGraph & VertexListGraph>(_ graph: G) where G.VertexDescriptor == Int, G.EdgeDescriptor == Edge {
+            let reverse = graph.orderingOutgoingEdges { left, right in
+                comparisons += 1
+                return left.base < right.base
+            }.reversed()
+            let saved = reverse.shortestPaths(from: 0, using: .bfs().stoppingAfterDiscovering(2).recordingAllPredecessors())
+            #expect(!saved.isComplete)
+            #expect(saved.predecessors.isEmpty && saved.distances.isEmpty)
+            #expect(input.opened == ["out 0"])
+            #expect(comparisons == 0)
+        }
+        if filtered { check(links.filterEdges { $0.base != 0 }) } else { check(links) }
+    }
+
+    @Test func aReversedSortComparesOnlyVisiblePredecessors() throws {
+        let input = Input()
+        var compared: Set<Int> = []
+        let graph = input.undirected().filterEdges { $0.base != 2 }.orderingOutgoingEdges { a, b in
+            compared.insert(a.base)
+            compared.insert(b.base)
+            return a.base < b.base
+        }.reversed()
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        let paths = try #require(saved.predecessorSubgraph(to: 3, in: graph))
+        #expect(paths.incomingEdges(of: 3).map(\.base) == [4, 5])
+        #expect(compared == [0, 1, 4, 5])
+        #expect(input.opened.count == 8)
+    }
+
     @Test func reversingASortedSelectionKeepsItsIncomingSort() throws {
         let input = Input()
         let graph = input.undirected().induced(by: [1, 3, 2, 0, 5, 4]).orderingOutgoingEdges { $0.base < $1.base }.reversed()
