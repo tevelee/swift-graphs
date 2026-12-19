@@ -33,7 +33,7 @@ struct IncomingEdgeIndexTests {
 
     @Test func everyThreeVertexDirectedGraphAgreesWithForwardSearch() {
         for mask in 0 ..< 512 {
-            let graph = LazyIncidenceGraph { (u: Int) in
+            let graph = LazyIncidenceGraph { (u: Int) -> [Int] in
                 (0 ..< 3).filter { v in mask & (1 << (3 * u + v)) != 0 }
             }.withVertices(0 ..< 3)
             let reverse = graph.indexingIncomingEdges().reversed()

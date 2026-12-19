@@ -31,10 +31,11 @@ struct TreePathIndexTests {
     }
 
     @Test func everyStepAndSumMatchesAnExplicitPath() throws {
-        let graph = LazyIncidenceGraph { (v: Int) in
-            [2 * v, 2 * v + 1].filter { $0 <= 31 }
-        }.withVertices(1 ... 31).indexingIncomingEdges().undirected()
-        let rooted = LazyTree(root: 1) { v in [2 * v, 2 * v + 1].filter { $0 <= 31 } }.indexed()
+        func children(of vertex: Int) -> [Int] {
+            [2 * vertex, 2 * vertex + 1].filter { $0 <= 31 }
+        }
+        let graph = LazyIncidenceGraph(neighbors: children).withVertices(1 ... 31).indexingIncomingEdges().undirected()
+        let rooted = LazyTree(root: 1, children: children).indexed()
         let sums = rooted.pathSumIndex(using: rooted.edgeMap { UInt($0.destination) })
         let ancestors = sums.ancestors
         for source in rooted.vertices() {

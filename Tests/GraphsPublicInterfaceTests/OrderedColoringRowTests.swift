@@ -2,6 +2,10 @@
     import Graphs
     import Testing
 
+    extension UndirectedGraphView.EdgeDescriptor where Base.EdgeDescriptor == Int {
+        fileprivate var incidenceID: Int { 2 * base + (flipped ? 1 : 0) }
+    }
+
     struct OrderedColoringRowTests {
         typealias Input = SinglePassColoringTests.Input
 
@@ -42,7 +46,7 @@
             var steps: [Int] = []
             let result = input.undirected().colorGraph(
                 using: .greedy().ordered(using: .sorted(by: <)).observing(.edgeExamined) { edge in
-                    steps.append(2 * edge.base + (edge.flipped ? 1 : 0))
+                    steps.append(edge.incidenceID)
                 }
             )
             #expect(steps == [0, 6, 5, 2, 8, 1, 7, 9, 4, 3])
@@ -94,21 +98,21 @@
                 for mask in [1, 2, 21, 31, 63, 85, 255] {
                     func view(_ input: Input) -> View {
                         Listed(input: input, indices: arcs.indices).undirected().filterEdges { edge in
-                            mask & (1 << (2 * edge.base + (edge.flipped ? 1 : 0))) != 0
+                            mask & (1 << edge.incidenceID) != 0
                         }
                     }
                     let reference = Input(arcs)
                     reference.repeatable = true
                     let vertices = view(reference).orderVertices(using: order).orderedVertices
                     let expected = vertices.flatMap { vertex in
-                        view(reference).outgoingEdges(of: vertex).map { 2 * $0.base + ($0.flipped ? 1 : 0) }
+                        view(reference).outgoingEdges(of: vertex).map(\.incidenceID)
                     }
                     #expect(view(Input(arcs)).orderVertices(using: order).orderedVertices == vertices)
                     let input = Input(arcs)
                     var examined: [Int] = []
                     let result = view(input).colorGraph(
                         using: .greedy().ordered(using: order).observing(.edgeExamined) { edge in
-                            examined.append(2 * edge.base + (edge.flipped ? 1 : 0))
+                            examined.append(edge.incidenceID)
                         }
                     )
                     #expect(examined == expected)
