@@ -443,20 +443,17 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
 
     /// Whether the filter keeps or hides the two incidences of each edge together.
-    /// A vertex-only restriction preserves symmetry without enumerating the graph.
+    /// A vertex-only restriction preserves known symmetry without enumerating the graph.
+    /// When a selection may have split a pair, check only the rows that remain visible.
     /// An arbitrary edge predicate requires a vertex list or edge list to verify symmetry.
     public var exposesBothIncidences: Bool {
         guard !cancellation.hasRunOut else { return false }
-        if !filtersEdges && base.exposesBothIncidences { return true }
+        if !filtersEdges && (usesSelectedRows ? base.prepareIncidencePairs() : base.exposesBothIncidences) { return !cancellation.hasRunOut }
         let symmetric: Bool
         if let counts = pairCounts() {
             symmetric = counts.symmetric
         } else {
-            var pairs = IncidencePairs<EdgeDescriptor, EdgeIdentity>()
-            let listed = visitIncidences { edge in
-                pairs.insert(edge, identity: edgeIdentity(of: edge))
-            }
-            symmetric = listed && pairs.complete
+            symmetric = hasCompletePairs(in: visitIncidences)
         }
         guard !cancellation.hasRunOut else { return false }
         // A split makes the next undirected view read both directions. Even when
@@ -556,6 +553,11 @@ private protocol FilteredIncidences {
 
 extension FilteredGraphView: FilteredIncidences where Base: UndirectedIncidenceGraph {
     fileprivate func projectedEdges() -> [EdgeDescriptor]? {
+        guard !cancellation.hasRunOut else { return [] }
+        if usesSelectedRows {
+            if !filtersEdges && base.prepareIncidencePairs() { return nil }
+            return projectEdges(in: visitIncidences)
+        }
         let symmetric = exposesBothIncidences
         guard !cancellation.hasRunOut else { return [] }
         if symmetric == base.exposesBothIncidences { return nil }

@@ -51,6 +51,45 @@ struct InducedEdgeListingTests {
         }
     }
 
+    @Test func filteringASelectionChecksAndListsTheSameRows() {
+        for mask in 0 ..< 256 {
+            let input = Roads(255)
+            let order = [1, 0, 2]
+            let view = input.induced(by: order).filterEdges { mask & (1 << $0) != 0 }
+            let kept = [1, 3, 4, 5, 6, 0, 2, 7].filter { mask & (1 << $0) != 0 }
+            let paired = kept.allSatisfy { kept.contains($0 ^ 1) }
+            var seen: Set<Int> = []
+            let expected = paired ? kept.filter { seen.insert($0 / 2).inserted } : kept
+            #expect(view.exposesBothIncidences == paired)
+            let listed = Array(view.edges())
+            let count = view.edgeCount
+            let rows = order.flatMap { view.outgoingEdges(of: $0) }
+            if listed != expected || count != expected.count || rows != kept || input.opened != order {
+                Issue.record("Mask \(mask), expected \(expected), got \(listed), count \(count), rows \(input.opened)")
+                return
+            }
+        }
+    }
+
+    @Test func aVertexFilterKeepsKnownPairsLazy() {
+        let input = Roads(255)
+        let view = input.induced(by: [1, 0, 2]).filterVertices { $0 != 2 }
+        #expect(view.exposesBothIncidences)
+        var edges = view.edges().makeIterator()
+        #expect(input.opened.isEmpty)
+        #expect(edges.next() == 1)
+        #expect(input.opened == [1])
+    }
+
+    @Test func removingTheSplitPairWithAVertexFilterRestoresSymmetry() {
+        let input = Roads(127)
+        let view = input.induced(by: [1, 0, 2]).filterVertices { $0 != 2 }
+        #expect(view.exposesBothIncidences)
+        #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(view.edgeCount == 3)
+        #expect(input.opened == [1, 0])
+    }
+
     @Test func aFilterCanSplitAPairAfterTheVertexListingWasConsumed() {
         let roads = Roads(255)
         let filtered = roads.filterEdges { $0 != 7 }
