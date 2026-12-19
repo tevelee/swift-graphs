@@ -282,3 +282,9 @@ extension InducedSubgraph: PairedIncidenceSource where Base: PairedIncidenceSour
         view.sharedRows()
     }
 }
+
+extension InducedSubgraph: FilterLookup, RowLookup {
+    func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        view.directedReader(at: vertex)
+    }
+}

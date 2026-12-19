@@ -443,26 +443,6 @@ extension FilteredGraphView: IndexedOppositeIncidences where Base: UndirectedInc
         }
     }
 
-    // The edge list can settle symmetry without reading a single row. Let
-    // independent cursors replay just the prefix seen so far, in either direction.
-    private func retainPrefixes(opposite: @escaping (EdgeDescriptor) -> EdgeDescriptor) {
-        var rows: [VertexDescriptor: IncidencePrefix<Base.OutgoingEdges.Iterator>] = [:]
-        inputs?.prefix = { [base, cancellation] vertex, incoming in
-            let row = rows[vertex] ?? IncidencePrefix(base.outgoingEdges(of: vertex).makeIterator())
-            // Creating the iterator itself may have been interrupted.
-            guard !cancellation.hasRunOut else { return { _ in nil } }
-            rows[vertex] = row
-            return { index in
-                let edge = row.element(at: index)
-                guard !cancellation.hasRunOut else {
-                    if rows[vertex] === row { rows[vertex] = nil }
-                    return nil
-                }
-                return incoming ? edge.map(opposite) : edge
-            }
-        }
-    }
-
     fileprivate func oppositeLookup() -> (VertexDescriptor, EdgeIdentity) -> [EdgeDescriptor] {
         retainRows()
         let rows = base.vertexMap { vertex in
@@ -744,41 +724,49 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
                 )
             }
         }
-        func checkedView() -> FilteredGraphView<CancellableGraphView<Base>> {
-            var checked = FilteredGraphView<CancellableGraphView<Base>>(
-                base: CancellableGraphView(base: base),
-                includeVertex: includeVertex,
-                includeEdge: includeEdge
-            )
-            checked.inputs = view.inputs
-            checked.rowValidatesEndpoints = view.rowValidatesEndpoints
-            return checked
-        }
-
-        // A memoized reader belongs to one vertex and one filter. Only
-        // remember successful matches, so storage is bounded by the row
-        // even when callers query arbitrarily many absent destinations.
-        var matches: [VertexDescriptor: EdgeDescriptor] = [:]
-        func lookup(_ destination: VertexDescriptor, _ cancellation: GraphCancellation) -> EdgeDescriptor? {
-            guard !cancellation.hasRunOut else { return nil }
-            if let match = matches[destination] { return match }
-            // Cancellation can be enabled outside the filter on any one query.
-            let match: EdgeDescriptor?
+        return .init(lookup: view.matchingEdge(at: vertex)) { incoming, cancellation in
             if cancellation.enabled && !view.cancellation.enabled {
-                match = checkedView().edge(from: vertex, to: destination)
-            } else {
-                match = view.edge(from: vertex, to: destination)
-            }
-            guard let match, !cancellation.hasRunOut else { return nil }
-            matches[destination] = match
-            return match
-        }
-        return .init(lookup: lookup) { incoming, cancellation in
-            if cancellation.enabled && !view.cancellation.enabled {
-                let checked = checkedView()
+                let checked = view.checkedView()
                 return incoming ? Array(checked.incomingEdges(of: vertex)) : Array(checked.outgoingEdges(of: vertex))
             }
             return incoming ? Array(view.incomingEdges(of: vertex)) : Array(view.outgoingEdges(of: vertex))
+        }
+    }
+}
+
+extension FilteredGraphView where VertexDescriptor: Hashable {
+    // A directed lookup only reads the original source's outgoing row.
+    // The other direction has an independent producer, even after reversal.
+    func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        var view = self
+        if inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil {
+            view.inputs = Inputs()
+            view.retainPrefixes { $0 }
+        }
+        return .init(lookup: view.matchingEdge(at: vertex)) { _, cancellation in
+            if cancellation.enabled && !view.cancellation.enabled {
+                return Array(view.checkedView().outgoingEdges(of: vertex))
+            }
+            return Array(view.outgoingEdges(of: vertex))
+        }
+    }
+
+    // Replay the prefix seen so far. Only paired rows use the opposite orientation.
+    private func retainPrefixes(opposite: @escaping (EdgeDescriptor) -> EdgeDescriptor) {
+        var rows: [VertexDescriptor: IncidencePrefix<Base.OutgoingEdges.Iterator>] = [:]
+        inputs?.prefix = { [base, cancellation] vertex, incoming in
+            let row = rows[vertex] ?? IncidencePrefix(base.outgoingEdges(of: vertex).makeIterator())
+            // Creating the iterator itself may have been interrupted.
+            guard !cancellation.hasRunOut else { return { _ in nil } }
+            rows[vertex] = row
+            return { index in
+                let edge = row.element(at: index)
+                guard !cancellation.hasRunOut else {
+                    if rows[vertex] === row { rows[vertex] = nil }
+                    return nil
+                }
+                return incoming ? edge.map(opposite) : edge
+            }
         }
     }
 }

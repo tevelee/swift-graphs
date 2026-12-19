@@ -1,35 +1,48 @@
 // Only these views choose an edge in a known row order. Custom indexes
 // can have a different tie rule and must keep their own lookup.
-private protocol RowLookup {
+protocol RowLookup: Graph where VertexDescriptor: Hashable {
+    static var needsPrefix: Bool { get }
+    func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>
     static var usesIncomingRow: Bool { get }
     static var isLazy: Bool { get }
 }
 
-private protocol FilterLookup: RowLookup {}
+protocol FilterLookup: RowLookup {
+    associatedtype Base: IncidenceGraph
+}
 extension FilterLookup {
+    static var needsPrefix: Bool { !(Base.OutgoingEdges.self is any Collection.Type) }
     static var usesIncomingRow: Bool { false }
     static var isLazy: Bool { true }
 }
 
-extension FilteredGraphView: FilterLookup, RowLookup {}
-extension InducedSubgraph: FilterLookup, RowLookup {}
-extension SelectedEdges: FilterLookup, RowLookup {}
+extension FilteredGraphView: FilterLookup, RowLookup where VertexDescriptor: Hashable {}
 
-extension OrderedIncidences: RowLookup {
-    fileprivate static var isLazy: Bool { false }
-    fileprivate static var usesIncomingRow: Bool { false }
+extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
+    static var needsPrefix: Bool { false }
+    func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        .init { _, _ in outgoingEdges(of: vertex) }
+    }
+
+    static var isLazy: Bool { false }
+    static var usesIncomingRow: Bool { false }
 }
 
-extension ReversedGraphView: RowLookup where Base: RowLookup {
-    fileprivate static var usesIncomingRow: Bool { !Base.usesIncomingRow }
-    fileprivate static var isLazy: Bool { Base.isLazy }
+extension ReversedGraphView: ForwardingLookup, RowLookup where Base: RowLookup {
+    static var usesIncomingRow: Bool { !Base.usesIncomingRow }
 }
 
-private protocol ForwardingLookup: RowLookup {
-    associatedtype Base: RowLookup
+protocol ForwardingLookup: RowLookup {
+    associatedtype Base: RowLookup where Base.VertexDescriptor == VertexDescriptor, Base.EdgeDescriptor == EdgeDescriptor
+    var base: Base { get }
 }
 
 extension ForwardingLookup {
+    static var needsPrefix: Bool { Base.needsPrefix }
+    func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        base.directedReader(at: vertex)
+    }
+
     static var usesIncomingRow: Bool { Base.usesIncomingRow }
     static var isLazy: Bool { Base.isLazy }
 }
@@ -39,7 +52,11 @@ extension ComputedVertexPropertyGraph: ForwardingLookup, RowLookup where Base: R
 extension CancellableGraphView: ForwardingLookup, RowLookup where Base: RowLookup {}
 extension BipartiteGraphView: ForwardingLookup, RowLookup where Base: RowLookup {}
 extension DAGView: ForwardingLookup, RowLookup where Base: RowLookup {}
-extension MemoizedGraph: ForwardingLookup, RowLookup where Base: RowLookup {}
+extension MemoizedGraph: ForwardingLookup, RowLookup where Base: RowLookup {
+    func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
+        snapshotReader(at: vertex, fixedIncoming: Base.usesIncomingRow, makeReader: base.directedReader)
+    }
+}
 
 @usableFromInline
 struct MemoizedEdgeLookup {
@@ -50,9 +67,58 @@ struct MemoizedEdgeLookup {
     @usableFromInline
     init?<G: Graph>(_ type: G.Type, capacity: Int?, projectsRows: Bool) {
         guard capacity != 0, let order = type as? any RowLookup.Type else { return nil }
-        guard !order.isLazy || projectsRows else { return nil }
+        if order.isLazy && !projectsRows {
+            guard order.needsPrefix, !(type is any PairedIncidenceSource.Type) else { return nil }
+        }
         isLazy = order.isLazy
         usesIncomingRow = order.usesIncomingRow
         cancellation = GraphCancellation(type)
+    }
+}
+
+extension FilteredGraphView where VertexDescriptor: Hashable {
+    func checkedView() -> FilteredGraphView<CancellableGraphView<Base>> {
+        var checked = FilteredGraphView<CancellableGraphView<Base>>(
+            base: CancellableGraphView(base: base),
+            includeVertex: includeVertex,
+            includeEdge: includeEdge
+        )
+        checked.inputs = inputs
+        checked.rowValidatesEndpoints = rowValidatesEndpoints
+        checked.retainedEndpoints = retainedEndpoints
+        return checked
+    }
+
+    func matchingEdge(at vertex: VertexDescriptor) -> IncidenceLookup<VertexDescriptor, EdgeDescriptor> {
+        IncidenceLookup { [self] index, destination, cancellation in
+            if index.complete {
+                guard includeVertex(vertex), !cancellation.hasRunOut, includeVertex(destination), !cancellation.hasRunOut else { return nil }
+                return index.matches[destination]
+            }
+            var candidates: [VertexDescriptor: EdgeDescriptor] = [:]
+            func accepts(_ other: VertexDescriptor, _ edge: EdgeDescriptor) -> Bool {
+                if other == destination { return true }
+                if candidates[other] == nil { candidates[other] = edge }
+                return false
+            }
+            // Cancellation can be enabled outside the filter on any one query.
+            let match: EdgeDescriptor?
+            if cancellation.enabled && !self.cancellation.enabled {
+                let checked = checkedView()
+                guard checked.includesEndpoints(vertex, destination) else { return nil }
+                match = checked.firstCandidate(from: vertex, matching: accepts)
+            } else {
+                guard includesEndpoints(vertex, destination) else { return nil }
+                match = firstCandidate(from: vertex, matching: accepts)
+            }
+            guard !cancellation.hasRunOut else { return nil }
+            if let match {
+                index.matches[destination] = match
+            } else {
+                index.matches = candidates
+                index.complete = true
+            }
+            return match
+        }
     }
 }

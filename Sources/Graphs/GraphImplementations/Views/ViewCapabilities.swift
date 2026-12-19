@@ -12,16 +12,27 @@ extension FilteredGraphView: EdgeLookupGraph where Base.VertexDescriptor: Equata
     /// Returns the first visible match in outgoing order, even when an earlier parallel edge is hidden.
     @inlinable
     public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
-        guard !cancellation.hasRunOut, includeVertex(source), !cancellation.hasRunOut,
-            includeVertex(destination), !cancellation.hasRunOut
-        else { return nil }
+        guard includesEndpoints(source, destination) else { return nil }
+        return firstCandidate(from: source) { vertex, _ in vertex == destination }
+    }
 
+    @inlinable @inline(__always)
+    func includesEndpoints(_ source: VertexDescriptor, _ destination: VertexDescriptor) -> Bool {
+        !cancellation.hasRunOut && includeVertex(source) && !cancellation.hasRunOut
+            && includeVertex(destination) && !cancellation.hasRunOut
+    }
+
+    @inlinable @inline(__always)
+    func firstCandidate(
+        from source: VertexDescriptor,
+        matching accepts: (VertexDescriptor, EdgeDescriptor) -> Bool
+    ) -> EdgeDescriptor? {
         // Check the candidate and both endpoints together. Iterating the
         // filtered row first would evaluate each edge predicate twice.
         func firstMatch(_ next: () -> EdgeDescriptor?) -> EdgeDescriptor? {
             while !cancellation.hasRunOut, let edge = next() {
                 guard let pair = checkedEndpoints(of: edge, including: { _ in true }) else { continue }
-                if pair.source == source, !cancellation.hasRunOut, pair.destination == destination {
+                if pair.source == source, !cancellation.hasRunOut, accepts(pair.destination, edge) {
                     return cancellation.hasRunOut ? nil : edge
                 }
             }

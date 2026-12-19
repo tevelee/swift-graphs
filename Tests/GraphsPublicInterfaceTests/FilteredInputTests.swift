@@ -208,7 +208,7 @@ extension FilteredInputTests {
 }
 
 extension FilteredInputTests {
-    private final class SinglePass: BidirectionalGraph, VertexListGraph {
+    final class SinglePass: BidirectionalGraph, VertexListGraph {
         let listing = AnyIterator([0, 1].makeIterator())
         let outgoing = [[0, 1, 3], [2]].map { AnyIterator($0.makeIterator()) }
         let incoming = [[2, 3], [0, 1]].map { AnyIterator($0.makeIterator()) }
@@ -582,7 +582,7 @@ extension FilteredInputTests {
 }
 
 extension FilteredInputTests {
-    private enum Fee: EdgeProperty { static let defaultValue = 0 }
+    enum Fee: EdgeProperty { static let defaultValue = 0 }
 
     @Test func inducedRowsDoNotReadPropertiesOrExcludedVertices() {
         let input = SinglePass()
