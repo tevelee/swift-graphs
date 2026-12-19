@@ -67,15 +67,11 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
             }
             result.incoming = incoming
         }
-        let reversibleSelection = Self.self is any SelectedRowListing.Type && (Self.self as? any PairedIncidenceSource.Type)?.canFlipSavedRows == true
-        if let listing, let rows, rows.listing != nil || reversibleSelection {
+        // Only a different listing order needs a separate copy of the edges.
+        if let listing, let original = rows?.listing {
             var edges: [EdgeDescriptor] = []
             for vertex in cancellation.elements(listing) where finite[vertex] != nil {
-                if let original = rows.listing {
-                    edges.append(contentsOf: cancellation.elements(original(vertex)))
-                } else if let retained = outgoing[vertex] {
-                    edges.append(contentsOf: cancellation.elements(retained))
-                }
+                edges.append(contentsOf: cancellation.elements(original(vertex)))
             }
             result.selectedIncidences = edges
         }

@@ -31,8 +31,12 @@ Keep both the smallest witness and the growing family. No random seed is needed.
 - **Saving all predecessors.** On an inline graph with a finite label for every
   listed vertex, finalizing a saved row needs at most one hash per listed vertex
   plus one for the source. The [row probes](../Tests/GraphsTests/Complexity/RowReplayOperationCountTests.swift)
-  count only the work after the search. An unlisted source can make the label count
+  isolate that work from the search. An unlisted source can make the label count
   match the vertex count even with an unreachable vertex, so check membership too.
+  On a directionally filtered undirected graph, a unique predecessor already
+  supplies its incoming row. Only ties need the original incoming order.
+  When listing order agrees with traversal, the result reuses the saved rows
+  without storing a second list of incidences.
 - **Incremental planners.** When a distance changes, D* Lite and LPA* can
   reconsider each affected neighbor once even when several edges connect it.
   On three interleaved groups of k parallel edges, the first distance query

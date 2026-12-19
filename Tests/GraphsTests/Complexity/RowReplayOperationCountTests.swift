@@ -4,6 +4,24 @@ import Testing
 
 struct RowReplayOperationCountTests {
     @Test(arguments: [4, 16, 64])
+    func pairedListingsReuseSavedRowsUnlessOrderChanges(size: Int) throws {
+        let input = GraphFamily.chain.make(size: size).graph
+        let links = input.undirected()
+        func check<G: VertexListGraph & BidirectionalGraph>(_ graph: G) throws
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == UndirectedGraphView<CountedGraph>.EdgeDescriptor {
+            let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+            #expect(saved.selectedIncidences == nil)
+            let paths = try #require(saved.predecessorSubgraph(to: size, in: graph))
+            #expect(!paths.isUndirected)
+            #expect(paths.reversed().reachableVertices(from: size) == Set(0 ... size))
+        }
+        try check(links.filterEdges { !$0.flipped })
+        try check(links.induced(by: 0 ... size))
+        #expect(input.rows.count == 2 * (size + 1))
+        #expect(input.incomingRows.count == 2 * (size + 1))
+    }
+
+    @Test(arguments: [4, 16, 64])
     func uniquePredecessorsDoNotRetainOtherIncomingCandidates(size: Int) throws {
         // Every vertex has a direct route and many longer alternatives.
         let input = GraphFamily.dense.make(size: size).graph

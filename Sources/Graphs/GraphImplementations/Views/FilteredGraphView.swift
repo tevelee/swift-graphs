@@ -234,7 +234,7 @@ extension FilteredGraphView {
             }
             return counts
         }
-        guard inputs?.selectedIncidences == nil, let paired = base as? any PairedEdgeList else { return nil }
+        guard inputs?.selectedIncidences == nil, inputs?.listing == nil, let paired = base as? any PairedEdgeList else { return nil }
         return count(paired)
     }
 }
@@ -502,7 +502,7 @@ extension FilteredGraphView: UndirectedIncidenceGraph where Base: UndirectedInci
         func opposite<G: PairedEdgeList>(_ graph: G) -> ((EdgeDescriptor) -> EdgeDescriptor)? {
             graph.opposite(of:) as? (EdgeDescriptor) -> EdgeDescriptor
         }
-        if let paired = base as? any PairedEdgeList, !paired.canReplayEdgeListing,
+        if inputs?.listing == nil, let paired = base as? any PairedEdgeList, !paired.canReplayEdgeListing,
             let reverse = opposite(paired), let listed = edges(paired)
         {
             for edge in listed {
@@ -579,7 +579,7 @@ private protocol FilteredIncidences {
 extension FilteredGraphView: FilteredIncidences where Base: UndirectedIncidenceGraph {
     fileprivate func projectedEdges() -> [EdgeDescriptor]? {
         guard !cancellation.hasRunOut else { return [] }
-        if usesSelectedRows || inputs?.selectedIncidences != nil {
+        if usesSelectedRows || inputs?.selectedIncidences != nil || inputs?.listing != nil {
             if !filtersEdges && base.prepareIncidencePairs() { return nil }
             return projectEdges(in: visitIncidences)
         }

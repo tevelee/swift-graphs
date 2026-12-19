@@ -79,6 +79,11 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
                 } else {
                     inputs.row = read
                 }
+                // A selection may enumerate edges by reopening its rows. Project
+                // the saved orientations in vertex order unless a sort intervened.
+                if inputs.paired != nil, selectedIncidences == nil, incoming != nil || G.self is any SelectedRowListing.Type {
+                    inputs.listing = read
+                }
             }
             view.inputs = inputs
         }

@@ -93,9 +93,7 @@ final class SearchRows<G: IncidenceGraph> {
             rows[vertex] = row
             return row
         }
-        // A split pair needs both orientations before projection. Going
-        // through the base edge list can open the same selected rows again.
-        listing = paired.listing ?? { (rows[$0]?.values ?? []).lazy.map(unchangedIncidence) }
+        listing = paired.listing
     }
 }
 
