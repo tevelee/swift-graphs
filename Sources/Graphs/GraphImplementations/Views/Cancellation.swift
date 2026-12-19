@@ -94,6 +94,16 @@ struct GraphCancellation: Sendable {
     ) -> [S.Element] {
         guard enabled else { return input().sorted(by: precedes) }
         var result = collected(input())
+        sort(&result, by: precedes)
+        return result
+    }
+
+    /// Sort an already collected row without enumerating it a second time.
+    @inlinable func sort<Element>(_ result: inout [Element], by precedes: (Element, Element) -> Bool) {
+        guard enabled else {
+            result.sort(by: precedes)
+            return
+        }
         do {
             try result.sort { first, second in
                 try Task.checkCancellation()
@@ -101,9 +111,9 @@ struct GraphCancellation: Sendable {
                 try Task.checkCancellation()
                 return ordered
             }
-            return hasRunOut ? [] : result
+            if hasRunOut { result = [] }
         } catch {
-            return []
+            result = []
         }
     }
 

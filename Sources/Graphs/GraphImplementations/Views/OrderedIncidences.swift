@@ -8,11 +8,20 @@ public struct OrderedIncidences<Base: IncidenceGraph>: IncidenceGraph {
     public typealias EdgeDescriptor = Base.EdgeDescriptor
     /// The graph whose rows are sorted.
     public let base: Base
-    fileprivate let precedes: (EdgeDescriptor, EdgeDescriptor) -> Bool
+    private let sort: (inout [EdgeDescriptor], GraphCancellation) -> Void
+
+    @usableFromInline
+    init(base: Base, sort: @escaping (inout [EdgeDescriptor], GraphCancellation) -> Void) {
+        self.base = base
+        self.sort = sort
+    }
 
     /// Returns all outgoing incidences in the selected order.
     public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
-        GraphCancellation(Base.self).sorted(base.outgoingEdges(of: vertex), by: precedes)
+        let cancellation = GraphCancellation(Base.self)
+        var edges = cancellation.collected(base.outgoingEdges(of: vertex))
+        sort(&edges, cancellation)
+        return edges
     }
     /// The original degree.
     public func outDegree(of vertex: VertexDescriptor) -> Int { base.outDegree(of: vertex) }
@@ -64,8 +73,13 @@ extension OrderedIncidences {
 }
 extension IncidenceGraph {
     /// Sorts a row of d incidences in O(d log d) time per access. Chain `memoized()` to reuse sorted rows.
+    @inlinable
     public func orderingOutgoingEdges(by precedes: @escaping (EdgeDescriptor, EdgeDescriptor) -> Bool) -> OrderedIncidences<Self> {
-        .init(base: self, precedes: precedes)
+        // Specialize the entire sort where the caller knows the edge type.
+        // A memoized reader can then cross the generic boundary once per row.
+        .init(base: self) { edges, cancellation in
+            cancellation.sort(&edges, by: precedes)
+        }
     }
 }
 
@@ -86,13 +100,9 @@ extension OrderedIncidences: PairedIncidenceSource where Base: PairedIncidenceSo
         // Sorting changes only the outgoing order. Never derive the incoming
         // row from that permutation, or save an interrupted sort.
         let sorted = SharedIncidenceRows<VertexDescriptor, EdgeDescriptor>.memoizing { vertex, cancellation in
-            let original = rows.outgoing(vertex, cancellation)
-            guard cancellation.enabled else { return original.sorted(by: precedes) }
-            return
-                (try? original.sorted {
-                    if cancellation.hasRunOut { throw CancellationError() }
-                    return precedes($0, $1)
-                }) ?? []
+            var edges = cancellation.collected(rows.outgoing(vertex, cancellation))
+            sort(&edges, cancellation)
+            return edges
         }
         return .init(outgoing: sorted, incoming: rows.incoming)
     }
@@ -100,8 +110,9 @@ extension OrderedIncidences: PairedIncidenceSource where Base: PairedIncidenceSo
     func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         let read = base.reader(at: vertex)
         return .init { incoming, cancellation in
-            let edges = read(incoming, cancellation)
-            return incoming ? edges : cancellation.sorted(edges, by: precedes)
+            var edges = read(incoming, cancellation)
+            if !incoming { sort(&edges, cancellation) }
+            return edges
         }
     }
 }
@@ -118,24 +129,26 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
         return .init { _, cancellation in
             guard !cancellation.hasRunOut else { return [] }
             if let ordered { return ordered }
-            if original == nil {
+            var edges: [EdgeDescriptor]
+            if let original {
+                edges = original
+            } else {
                 // A filter can stop before it has consumed the whole input.
                 // Keep its cursor until it returns a complete row.
                 if cancellation.enabled, let order = Base.self as? any RowLookup.Type, !order.usesIncomingRow {
                     input = input ?? directedRowReader(base, at: vertex)
                 }
-                let edges = input?(false, cancellation) ?? cancellation.collected(base.outgoingEdges(of: vertex))
+                edges = input?(false, cancellation) ?? cancellation.collected(base.outgoingEdges(of: vertex))
                 guard !cancellation.hasRunOut else { return [] }
-                original = edges
                 input = nil
+                // Only an interruptible sort needs the original row for retry.
+                if cancellation.enabled { original = edges }
             }
-            // A comparator can cancel after the producer is exhausted.
-            guard let edges = original else { return [] }
-            let result = cancellation.sorted(edges, by: precedes)
+            sort(&edges, cancellation)
             guard !cancellation.hasRunOut else { return [] }
-            ordered = result
+            ordered = edges
             original = nil
-            return result
+            return edges
         }
     }
 }
