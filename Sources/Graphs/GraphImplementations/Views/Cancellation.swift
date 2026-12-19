@@ -75,6 +75,10 @@ struct GraphCancellation: Sendable {
 
     @inlinable var hasRunOut: Bool { enabled && Task.isCancelled }
 
+    func check() throws {
+        if enabled { try Task.checkCancellation() }
+    }
+
     /// Avoid opening a vertex list or row after cancellation. Ordinary
     /// graphs can iterate the original sequence without polling each element.
     @inlinable func forEach<S: Sequence>(_ input: @autoclosure () -> S, _ visit: (S.Element) -> Void) {

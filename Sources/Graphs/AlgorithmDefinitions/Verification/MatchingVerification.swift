@@ -10,18 +10,15 @@
         public func verify<G: BipartiteGraph & IncidenceGraph & VertexListGraph>(in graph: G) throws -> Set<Vertex>
         where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
             let cancellation = GraphCancellation(G.self)
-            func checkCancellation() throws {
-                if cancellation.hasRunOut { throw CancellationError() }
-            }
 
             // An interrupted listing or missing endpoint is not evidence against the certificate.
-            try checkCancellation()
+            try cancellation.check()
             let left = Set(graph.leftPartition())
-            try checkCancellation()
+            try cancellation.check()
             let right = Set(graph.rightPartition())
-            try checkCancellation()
+            try cancellation.check()
             let vertices = Set(graph.vertices())
-            try checkCancellation()
+            try cancellation.check()
             guard left == matchedLeftVertices.union(unmatchedLeftVertices),
                 right == matchedRightVertices.union(unmatchedRightVertices),
                 left.isDisjoint(with: right), left.union(right) == vertices
@@ -31,12 +28,12 @@
             guard missing.count == matchingSize else { throw VerificationError.invalidMatching }
             var neighbors: [Vertex: [Vertex]] = [:]
             for vertex in vertices {
-                try checkCancellation()
+                try cancellation.check()
                 let onLeft = left.contains(vertex)
                 for edge in graph.outgoingEdges(of: vertex) {
-                    try checkCancellation()
+                    try cancellation.check()
                     let destination = graph.destination(of: edge)
-                    try checkCancellation()
+                    try cancellation.check()
                     guard let next = destination, (onLeft ? right : left).contains(next) else {
                         throw VerificationError.invalidPartition
                     }
@@ -49,7 +46,7 @@
                     }
                 }
             }
-            try checkCancellation()
+            try cancellation.check()
             guard missing.isEmpty else { throw VerificationError.invalidMatching }
 
             // Collapse two alternating steps into a single hop between left vertices.
@@ -61,7 +58,7 @@
                     if let mate = partner(of: b) { visit(mate) }
                 }
             }
-            try checkCancellation()
+            try cancellation.check()
             let cover = left.subtracting(reachedLeft).union(reachedRight)
             guard cover.count == matchingSize else { throw VerificationError.augmentingPath }
             return cover
