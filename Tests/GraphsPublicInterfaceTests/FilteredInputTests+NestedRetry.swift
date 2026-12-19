@@ -67,3 +67,33 @@ extension FilteredInputTests {
         #expect(input.reads == (evict ? 2 : 1))
     }
 }
+
+extension FilteredInputTests {
+    @MainActor
+    @Test(arguments: [false, true])
+    func aSelectionCanResumeEitherRowAfterInnerEviction(incoming: Bool) async throws {
+        let input = SinglePass()
+        var interrupt = true
+        var calls: [Int] = []
+        let inner = input.filterEdges { edge in
+            calls.append(edge)
+            if interrupt && edge == (incoming ? 2 : 1) { withUnsafeCurrentTask { $0?.cancel() } }
+            return true
+        }.memoized(capacity: 1)
+        let outer = try inner.withTaskCancellation { $0.induced(by: 0 ... 1).memoized() }
+        func row() -> [Int] { incoming ? outer.incomingEdges(of: 0) : outer.outgoingEdges(of: 0) }
+        await Task { @MainActor in
+            #expect(row().isEmpty)
+            #expect(Task.isCancelled)
+        }.value
+        #expect(calls == (incoming ? [2] : [0, 1]))
+        interrupt = false
+        #expect(inner.outgoingEdges(of: 1) == [2])
+        let expected = incoming ? [2, 3] : [0, 1, 3]
+        #expect(row() == expected)
+        calls.removeAll()
+        #expect((incoming ? inner.incomingEdges(of: 0) : inner.outgoingEdges(of: 0)) == expected)
+        #expect(calls.isEmpty)
+        #expect(input.reads == 2)
+    }
+}

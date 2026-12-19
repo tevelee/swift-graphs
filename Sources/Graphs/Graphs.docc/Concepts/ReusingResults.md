@@ -193,6 +193,13 @@ Only the input survives that interruption. It counts toward the same vertex
 limit as a completed row. After eviction or invalidation, the source must
 be able to provide the row again.
 
+For a directed graph, incoming and outgoing edges can come from independent
+single-pass sequences. A memoized filter keeps an interrupted input separate
+from the opposite row. If you wrap that cache in another memoized view, each
+cache has its own vertex limit. The outer view can retry a retained row even
+after a different query evicts the vertex from the inner cache. Invalidate
+both views when the underlying graph changes.
+
 ### What survives a timetable change?
 
 If a train takes longer but still runs, an arrival index can still describe the

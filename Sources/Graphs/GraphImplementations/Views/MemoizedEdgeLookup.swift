@@ -212,8 +212,9 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
             view.inputs = Inputs()
             if cancellation.enabled, let filtered = base as? any FilterInput, let start = replay(filtered, at: vertex) {
                 view.inputs?.prefix = { _, _, _ in start() }
-            } else if sortsOutgoingRows(Base.self), let read = directedRowReader(base, at: vertex, incoming: false) {
-                // Both lookup and traversal can index the sorted array directly.
+            } else if cancellation.enabled || sortsOutgoingRows(Base.self), let read = directedRowReader(base, at: vertex, incoming: false) {
+                // A sort or an inner cache delivers an entire array. Retain
+                // its reader too, in case producing that array is interrupted.
                 view.inputs?.prefix = { _, _, policy in
                     let row = read(false, policy)
                     return { index in index < row.count ? row[index] : nil }

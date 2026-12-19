@@ -12,6 +12,7 @@ discard-interrupted-input	interruptedFiltersRetryTheWholeRow	-
 discard-inner-filter	interruptedFiltersRetryTheWholeRow	-
 skip-reversed-filter	interruptedFiltersRetryTheWholeRow	-
 discard-incoming-sort	interruptedFiltersRetryTheWholeRow	-
+forget-inner-cursor	interruptedRowsSurviveInnerEviction	-
 invalidated-read	nestedReadsMatchKeyVersions	-
 forward-only-flow	twoJobFlowsMatchTheCheapestAssignments	-
 excess-flow	twoJobFlowsMatchTheCheapestAssignments	-
