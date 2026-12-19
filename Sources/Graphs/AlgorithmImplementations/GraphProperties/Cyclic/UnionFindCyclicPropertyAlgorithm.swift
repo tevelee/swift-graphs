@@ -63,12 +63,15 @@ public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
     ) -> Bool {
         let cancellation = GraphCancellation(Graph.self)
         guard !cancellation.hasRunOut else { return false }
+        let selection = graph.selectionForTraversal
+        let undirected = selection?.isUndirected ?? graph.isUndirected
+        guard !cancellation.hasRunOut else { return false }
         let listing = graph.vertices()
         guard !cancellation.hasRunOut else { return false }
         let vertices = OrderedSet(listing)
         guard !cancellation.hasRunOut else { return false }
         var forest = DisjointSetForest(count: vertices.count)
-        let edges = graph.edges()
+        let edges = selection?.edges() ?? graph.edges()
         guard !cancellation.hasRunOut else { return false }
         var iterator = edges.makeIterator()
         while !cancellation.hasRunOut, let edge = iterator.next() {
@@ -90,14 +93,18 @@ public struct UnionFindCyclicPropertyAlgorithm<Graph: IncidenceGraph & VertexLis
             if rootSource == rootDestination {
                 // Union-find proves a cycle in the undirected projection. A directed
                 // cycle also needs a back edge along the original orientations.
-                let undirected = graph.isUndirected
-                guard !cancellation.hasRunOut else { return false }
                 if undirected || source == destination {
                     observation?.receive(.cycleDetected(edge))
                     return !cancellation.hasRunOut
                 }
                 // The original vertex sequence may be exhausted. The index keeps its order.
-                guard let closing = graph.firstCycleEdge(roots: vertices) else { return false }
+                let closing: (target: Vertex, edge: Edge)?
+                if let selection {
+                    closing = selection.traversalAfterListing.firstCycleEdge(roots: vertices, firstIncidence: nil)
+                } else {
+                    closing = graph.firstCycleEdge(roots: vertices, firstIncidence: nil)
+                }
+                guard let closing else { return false }
                 observation?.receive(.cycleDetected(closing.edge))
                 return !cancellation.hasRunOut
             }

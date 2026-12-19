@@ -20,7 +20,7 @@
         public func findCycle() -> Path<VertexDescriptor, EdgeDescriptor>? {
             guard !hasRunOut else { return nil }
             var active: [(vertex: VertexDescriptor, edge: EdgeDescriptor?)] = []
-            let closing = firstCycleEdge(roots: vertices()) { step in
+            let closing = firstCycleEdge { step in
                 switch step {
                     case .discovered(let vertex, let edge, _): active.append((vertex, edge))
                     case .finished: active.removeLast()

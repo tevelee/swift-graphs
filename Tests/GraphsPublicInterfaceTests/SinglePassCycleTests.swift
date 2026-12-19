@@ -250,3 +250,78 @@ struct SinglePassCycleTests {
         }.value
     }
 }
+
+extension SinglePassCycleTests {
+    private func checkConfirmation<G: IncidenceGraph & VertexListGraph & EdgeListGraph>(_ graph: G, closing: Int)
+    where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+        var examined: [Int] = []
+        var witnesses: [Int] = []
+        let result = graph.isCyclic(
+            using: .unionFind().observing { event in
+                switch event {
+                    case .edgeExamined(let edge): examined.append(edge)
+                    case .cycleDetected(let edge): witnesses.append(edge)
+                    default: break
+                }
+            }
+        )
+        #expect(result)
+        #expect(examined == [0, 1])
+        #expect(witnesses == [closing])
+    }
+
+    @Test func unionFindReusesTheListedPrefixForDirectedConfirmation() {
+        let input = Input([(0, 1), (1, 0), (1, 2), (2, 0)])
+        checkConfirmation(input.induced(by: [0, 1, 2]), closing: 1)
+        #expect(input.requested == [0, 1])
+        #expect(input.rows == [0, 1])
+        #expect(input.scans == 0)
+    }
+
+    @Test func unionFindConfirmsDirectionInTraversalOrder() {
+        let input = Input([(0, 1), (0, 1), (1, 0), (1, 0)])
+        checkConfirmation(input.induced(by: [0, 1, 2]).orderingOutgoingEdges(by: >), closing: 3)
+        #expect(input.rows == [0, 1])
+    }
+
+    @Test func interruptedConfirmationDoesNotPublishACycle() async {
+        await Task {
+            let input = Input([(0, 1), (0, 1), (1, 0)])
+            let selected = input.induced(by: [0, 1, 2]).orderingOutgoingEdges {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return $0 > $1
+            }
+            let answer = try? selected.withTaskCancellation { graph in
+                let result = graph.isCyclic(
+                    using: .unionFind().observing { event in
+                        if case .cycleDetected = event { Issue.record("A cancelled search cannot confirm a cycle") }
+                    }
+                )
+                #expect(!result)
+                return result
+            }
+            #expect(answer == nil)
+            #expect(input.rows == [0])
+        }.value
+    }
+
+    @Test(arguments: Query.allCases, [false, true])
+    func oneSplitMakesTheRemainingPairADirectedCycle(query: Query, split: Bool) {
+        let input = SinglePassLinks()
+        let graph = input.filterEdges { !split || $0.source != 2 }
+        switch query {
+            case .decision:
+                #expect(graph.isCyclic() == split)
+            case .observedDFS:
+                #expect(graph.isCyclic(using: .dfs().observing { _ in }) == split)
+            case .unionFind:
+                #expect(graph.isCyclic(using: .unionFind()) == split)
+            #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+                case .path:
+                    #expect(graph.findCycle()?.vertices == (split ? [0, 1, 0] : nil))
+            #endif
+        }
+        #expect(input.listings == 1)
+        #expect(input.rows.sorted() == [0, 1, 2])
+    }
+}

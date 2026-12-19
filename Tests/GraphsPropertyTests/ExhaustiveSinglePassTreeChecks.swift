@@ -52,6 +52,32 @@ struct ExhaustiveSinglePassTreeChecks {
         }
     }
 
+    @Test func selectedCyclesMatchReachability() {
+        let graphs = SmallGraphs.multi + SmallGraphs.simple.filter { $0.vertexCount == (SmallGraphs.full ? 4 : 3) }
+        everyGraph(graphs, "induced cycle") { spec in
+            let expected = spec.hasDirectedCycle
+            for order in [Array(spec.vertices), Array(spec.vertices.reversed())] {
+                let input = Input(spec, order: order, counting: true)
+                let graph = input.induced(by: order).orderingOutgoingEdges(by: >)
+                var witness: Int?
+                let result = graph.isCyclic(
+                    using: .unionFind().observing { event in
+                        if case .cycleDetected(let edge) = event { witness = edge }
+                    }
+                )
+                if result != expected || (witness != nil) != expected {
+                    return "Order \(order), expected cycle=\(expected), got \(result), edge \(String(describing: witness))"
+                }
+                if let witness {
+                    let edge = spec.arcs[witness]
+                    if !spec.reaches[edge.target][edge.source] { return "Edge \(witness) lies outside any cycle" }
+                }
+                if let repeated = input.repeated { return "Order \(order) reopened \(repeated)" }
+            }
+            return nil
+        }
+    }
+
     private enum Strategy: CaseIterable {
         case standard, dfs, bfs, singlePass
 
