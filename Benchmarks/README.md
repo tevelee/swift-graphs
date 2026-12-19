@@ -113,7 +113,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `ShortestPath.swift`    | Single-source / single-pair         | Dijkstra, IDA*, BidirectionalDijkstra, BellmanFord, SPFA |
 | `Routing.swift` | Route queries and repairs | Jump Point Search, ALT, D* Lite, LPA*, Pareto paths |
 | `DijkstraMemoization.swift` | Repeated distance queries | Uncached, cold, warm and capacity-one Dijkstra result maps |
-| `AllPairs.swift`        | All-pairs shortest paths            | FloydWarshall, Johnson                  |
+| `AllPairs.swift`        | All-pairs shortest paths and distance rows | FloydWarshall, Johnson, BFS, Dijkstra, DAG                  |
 | `MinimumCostFlow.swift` | Minimum-cost assignments            | Successive Shortest Paths               |
 | `Matching.swift`        | Bipartite matching                  | Hopcroft–Karp, indexed partner map, Hungarian assignment |
 | `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
@@ -279,6 +279,18 @@ as the cost limit rises from zero to 32. Compare each plain query with its
 cancellation-enabled counterpart on the same chain. No task requests
 cancellation. Timing includes path reconstruction and excludes chain construction
 and checks on the returned vertices and edge count.
+
+### Distance rows on snapshots
+
+Each vertex links to the next one or eight vertices, stopping at the end of
+the graph. The snapshot and topological order are prepared before timing.
+`BFSFirst` reads one row on 2,048 vertices. BFS, Dijkstra and signed DAG
+distances read every row on 96 vertices and check the total of 4,656 reachable
+pairs. Compare allocation counts as well as time to catch extra edge copies.
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'SnapshotRows/.*'
+```
 
 ## Lazy algorithm results
 

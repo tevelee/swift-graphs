@@ -23,7 +23,7 @@ final class SearchRows<G: IncidenceGraph> {
         var rows: [G.VertexDescriptor: IncidencePrefix<G.OutgoingEdges.Iterator>] = [:]
         prefix = { graph, vertex in
             if let row = rows[vertex] { return row }
-            let row = IncidencePrefix(graph.outgoingEdges(of: vertex).makeIterator())
+            let row = IncidencePrefix(edges: graph.outgoingEdges(of: vertex))
             rows[vertex] = row
             return row
         }
