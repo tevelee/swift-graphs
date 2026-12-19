@@ -5,11 +5,11 @@ import Testing
     struct HierarchyOperationCountTests {
         // Count distance additions without instrumenting the priority queue or
         // asking the hierarchy to expose its internal witness searches.
-        private final class Counter {
+        private final class Counter: Codable {
             var additions = 0
         }
 
-        private struct Distance: Comparable, AdditiveArithmetic {
+        private struct Distance: Comparable, AdditiveArithmetic, Codable {
             let value: Int
             let counter: Counter?
 
@@ -26,6 +26,22 @@ import Testing
             static func - (lhs: Self, rhs: Self) -> Self {
                 Self(value: lhs.value - rhs.value, counter: lhs.counter ?? rhs.counter)
             }
+        }
+
+        @Test func currentSnapshotsReuseShortcutCosts() {
+            let graph = WeightedGraph<Int, UInt> {
+                (0, 1, 1)
+                (1, 2, 1)
+            }
+            let counter = Counter()
+            let cost = Distance(value: 1, counter: counter)
+            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.uniform(cost)), vertexRank: { $0 == 1 ? 0 : 1 })
+            let saved = hierarchy.snapshot()
+            #expect(saved.shortcuts.count == 1)
+            counter.additions = 0
+            let restored = ContractionHierarchy.restore(from: saved, graph: graph, weight: .nonnegative(.uniform(cost)))
+            #expect(counter.additions == 0)
+            #expect(restored.shortestDistance(from: 0, to: 2)?.value == 2)
         }
 
         @Test(arguments: [3, 4, 17, 64], [false, true])

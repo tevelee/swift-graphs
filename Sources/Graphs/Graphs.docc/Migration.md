@@ -27,6 +27,15 @@ to avoid ambiguous lookup on that version. Use the same concrete strategy
 for a helper constrained only to ``AlgorithmObserving``.
 Rebuild binary clients after updating.
 
+## Refresh saved contraction hierarchies
+
+Pass your decoded snapshot to `ContractionHierarchy.restore(from:graph:weight:)`
+with a fresh traversal of the original graph and the same costs. Unversioned
+and version 2 snapshots can be missing shortcuts, even when decoding succeeds.
+Restoration repeats preprocessing in the saved contraction order for these
+snapshots. Store the result of `snapshot()` on the restored hierarchy to use
+the version 3 format. Later restores reuse the saved shortcuts.
+
 ## Replacing a binary child
 
 If your type relies on the default setters of ``MutableBinaryIncidenceGraph``,

@@ -1,5 +1,9 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
 
+    // Version 2 could exhaust an incidence row while scoring a vertex, leaving
+    // no record of a required shortcut. Only reuse shortcuts built from captured rows.
+    private let hierarchySnapshotVersion = 3
+
     // MARK: - Snapshot Type
 
     /// A serializable snapshot of preprocessed contraction hierarchy data.
@@ -61,13 +65,15 @@
                     )
                 }
             }
-            return ContractionHierarchySnapshot(version: 2, vertexLevels: levels, shortcuts: scs)
+            return ContractionHierarchySnapshot(version: hierarchySnapshotVersion, vertexLevels: levels, shortcuts: scs)
         }
 
         /// Restores a `ContractionHierarchy` from a previously created snapshot.
         /// Restoration reads the vertex list and each outgoing row once to capture
         /// original edges and costs. Supply a fresh traversal of the same graph.
-        /// Unversioned snapshots are rebuilt in their saved contraction order to recover missing shortcuts.
+        /// Earlier snapshots, including version 2, may lack required shortcuts.
+        /// Restoration rebuilds those hierarchies in the saved contraction order.
+        /// Save the restored hierarchy with `snapshot()` to avoid repeating that work.
         ///
         /// - Parameters:
         ///   - snapshot: The snapshot produced by `snapshot()` and decoded from storage.
@@ -84,7 +90,7 @@
                 uniquingKeysWith: { _, new in new }
             )
 
-            guard snapshot.version == 2 else {
+            guard snapshot.version == hierarchySnapshotVersion else {
                 return prepare(graph: graph, weight: weight, vertexRank: { vertexLevel[$0, default: 0] })
             }
 
