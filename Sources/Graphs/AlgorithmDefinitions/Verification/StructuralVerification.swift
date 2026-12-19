@@ -56,17 +56,29 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     }
 
     fileprivate func verifyCycle(_ cycle: [VertexDescriptor], ignoringDirection: Bool) throws {
-        guard let first = cycle.first, Set(cycle).count == cycle.count else { throw VerificationError.invalidCycle }
-        var missing = Dictionary(uniqueKeysWithValues: zip(cycle, cycle.dropFirst() + [first]))
-        guard Set(missing.keys).isSubset(of: vertices()) else { throw VerificationError.invalidCycle }
+        let cancellation = GraphCancellation(Self.self)
+        try cancellation.check()
+        guard let first = cycle.first else { throw VerificationError.invalidCycle }
+        var missing = [VertexDescriptor: VertexDescriptor](minimumCapacity: cycle.count)
+        for (index, vertex) in cycle.enumerated() {
+            try cancellation.check()
+            let next = index + 1 < cycle.count ? cycle[index + 1] : first
+            guard missing.updateValue(next, forKey: vertex) == nil else { throw VerificationError.invalidCycle }
+        }
+        let listed = Set(missing.keys).isSubset(of: vertices())
+        try cancellation.check()
+        guard listed else { throw VerificationError.invalidCycle }
         for vertex in cycle {
+            try cancellation.check()
             for edge in outgoingEdges(of: vertex) {
-                guard let next = destination(of: edge) else { throw VerificationError.invalidCycle }
+                let endpoint = destination(of: edge)
+                try cancellation.check()
+                guard let next = endpoint else { throw VerificationError.invalidCycle }
                 if missing[vertex] == next { missing.removeValue(forKey: vertex) }
                 if ignoringDirection && missing[next] == vertex { missing.removeValue(forKey: next) }
             }
         }
-        if hasRunOut { throw CancellationError() }
+        try cancellation.check()
         guard missing.isEmpty else { throw VerificationError.invalidCycle }
     }
 }

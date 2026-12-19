@@ -63,6 +63,29 @@ struct SinglePassVerificationTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func interruptedMembershipCheckDoesNotRejectAValidCycle(odd: Bool) async {
+        await Task {
+            let input = InlineGraph(edges: [(0, 1), (1, 2), (2, 0)])
+            let completed = try? input.withTaskCancellation { base in
+                let graph = base.filterVertices { _ in
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    return true
+                }
+                #expect(throws: CancellationError.self) {
+                    if odd {
+                        try graph.verifyOddCycle([0, 1, 2])
+                    } else {
+                        let cycle = TopologicalSortResult(sortedVertices: [Int](), hasCycle: true, cycleVertices: [0, 1, 2])
+                        try cycle.verify(in: graph)
+                    }
+                }
+                return true
+            }
+            #expect(completed == nil)
+        }.value
+    }
+
     @Test func interruptedSideStopsBeforeTheNextInput() async {
         await Task {
             var reads: [Int] = []
