@@ -4,7 +4,7 @@ Run `Verification/Mutations/run --output detection.json` from the repository roo
 The [workflow](../../.github/workflows/mutations.yml) keeps a report per revision for 30 days.
 Compare the same fault IDs across runs. Adding a new ID changes the denominator.
 
-The [catalog](faults.json) describes fourteen deliberate changes to the library.
+The [catalog](faults.json) describes deliberate changes to the library.
 The runner copies the Swift package to temporary storage and builds all the switches once.
 A control run requires every selected test to pass. Each subsequent process enables exactly one switch.
 A named Swift Testing failure in the test report detects a fault. A passing run means it survived.
@@ -14,6 +14,8 @@ The working tree and the distributed library never contain the switches.
 | Fault | Evidence to require |
 | --- | --- |
 | Drop a parallel incidence while indexing incoming edges | Reverse traversal retains each distinct edge. |
+| Drop the prefix consumed by a successful lookup | A later traversal still sees the first parallel occurrence without reopening the row. |
+| Keep the outgoing orientation on incoming replay | Each incoming incidence points toward the queried vertex, including both ends of a loop. |
 | Publish tentative costs on interruption | Only settled distances and predecessors remain. |
 | Stop at a cost limit before a zero-cost continuation | A free edge can still reach another vertex. |
 | Keep a stale predecessor after a cheaper relaxation | The saved route and its cost agree. |

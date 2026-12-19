@@ -1,5 +1,7 @@
 fault	property	seed
 parallel-incidence	incomingRowsKeepEveryOriginalEdge	-
+discard-lookup-prefix	pairedLookupsKeepBothSinglePassRows	-
+unflipped-incoming	pairedLookupsKeepBothSinglePassRows	-
 zero-continuation	searchIncludesEveryVertexAtTheCostLimit	-
 tentative-label	expansionBudgetsKeepOnlySettledRoutes	nTacg3w4Xr2vQQ2kWz41A2/b56FIMcwLl1RM0dyHY4A=
 stale-predecessor	expansionBudgetsKeepOnlySettledRoutes	58oN2hhZ9T+lzk8VFrohbf8TZOOpDGskQ0x/RQR2Z1M=
