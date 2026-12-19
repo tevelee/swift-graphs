@@ -44,8 +44,8 @@ import Testing
             prices = 0
             close()
             #expect(distance() == (width == 1 ? nil : 2))
-            // A cost increase can invalidate and then replace the old label.
-            #expect(prices <= 2 * (width - 1))
+            // Invalidating the old distance can reuse the best remaining edge.
+            #expect(prices <= width - 1)
             prices = 0
             restore()
             #expect(distance() == 1)

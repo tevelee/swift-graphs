@@ -135,9 +135,7 @@
             guard heuristic != nil else { return }
             var pending = Set<Vertex>()
             while let entry = queue.pop() { pending.insert(entry.vertex) }
-            for v in pending {
-                if let priority = key(v, offer: lookahead[v]?.rank) { queue.insert(v, at: priority) }
-            }
+            for v in pending { enqueueIfInconsistent(v, offer: lookahead[v]?.rank) }
         }
 
         /// Changes one directed edge, or blocks it with nil. Multiple edits are batched until the next query.
@@ -249,7 +247,11 @@
                 offer = best
             }
             lookahead[vertex] = offer
-            if let priority = key(vertex, offer: offer?.rank) { queue.insert(vertex, at: priority) }
+            enqueueIfInconsistent(vertex, offer: offer?.rank)
+        }
+
+        private func enqueueIfInconsistent(_ vertex: Vertex, offer: Rank?) {
+            if let priority = key(vertex, offer: offer) { queue.insert(vertex, at: priority) }
         }
 
         private func repair<Input: BidirectionalGraph>(in rows: Input)
@@ -271,10 +273,11 @@
                 if let offer, offer == priority.rank {
                     distances[vertex] = offer
                 } else {
-                    // Invalidate a too-cheap label before propagating the change backwards.
+                    // Invalidating this distance leaves the alternatives unchanged
+                    // unless a self-loop uses it. The predecessor pass handles that
+                    // loop before the next pop, which rejects any obsolete priority.
                     distances[vertex] = nil
-                    update(vertex, in: rows)
-                    if needsForwardSearch { return }
+                    enqueueIfInconsistent(vertex, offer: offer)
                 }
                 // Each update already considers every parallel edge. Keep the first
                 // predecessor inline so a single neighbor needs no set allocation.

@@ -31,8 +31,8 @@ Keep both the smallest witness and the growing family. No random seed is needed.
 - **Incremental planners.** When a distance changes, D* Lite and LPA* can
   reconsider each affected neighbor once even when several edges connect it.
   On three interleaved groups of k parallel edges, the first distance query
-  needs at most 3k cost calls. Closing the cheapest edge in one group can take
-  two passes over the other k − 1 edges. Restoring it takes at most k calls.
+  needs at most 3k cost calls. Closing the cheapest edge in one group needs at
+  most k − 1 calls. Restoring it takes at most k calls.
   Run `swift test --enable-all-traits --filter PlannerOperationCount`.
 - **Contraction hierarchies.** On a directed cycle of n ≥ 3 vertices, each contraction
   needs one shortcut until just two vertices remain. With a supplied order, preparation
