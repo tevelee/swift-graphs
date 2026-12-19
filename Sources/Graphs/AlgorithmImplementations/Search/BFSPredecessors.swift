@@ -17,9 +17,11 @@ extension BFSSearch {
     /// Retains every allowed predecessor from the preceding BFS level.
     /// Endpoint rules and hop limits support ties. An interrupted search yields no paths and an incomplete saved result.
     public func recordingAllPredecessors() -> AllPredecessors<Graph, Event> {
-        AllPredecessors { graph, source, condition, observation in
+        AllPredecessors { graph, rows, source, condition, observation in
+            var search = self
+            search.rows = rows
             var labels = OptimalPredecessors<Graph, Int>(source: source)
-            let goals = closestGoals(
+            let goals = search.closestGoals(
                 from: source,
                 in: graph,
                 matching: condition,

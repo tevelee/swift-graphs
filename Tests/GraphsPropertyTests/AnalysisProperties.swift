@@ -167,9 +167,14 @@ import Testing
                     let scores = built.graph.centrality(
                         using: .betweenness(using: .dijkstra(weight: .nonnegative(built.weight)).recordingAllPredecessors()).unnormalized()
                     )
+                    let stream = SinglePassGraph(spec)
+                    let weight = CostDefinition<SinglePassGraph, Nonnegative<Int>>.edge { Nonnegative(spec.arcs[$0].weight) }
+                    let streamed = stream.centrality(using: .betweenness(using: .dijkstra(weight: weight).recordingAllPredecessors()).unnormalized())
+                    #expect(!stream.reopened)
                     // From the tail of a zero-cost arc its head has the same distance as the source.
                     if spec.arcs.contains(where: { $0.weight == 0 }) {
                         #expect(scores.values.isEmpty)
+                        #expect(streamed.values.isEmpty)
                         return
                     }
 
@@ -190,6 +195,7 @@ import Testing
                     for vertex in spec.vertices {
                         let score = scores.values[built.vertices[vertex]] ?? .nan
                         #expect(abs(score - expected[vertex]) < 1e-9)
+                        #expect(abs((streamed.values[vertex] ?? .nan) - expected[vertex]) < 1e-9)
                     }
                 }
             }

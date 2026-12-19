@@ -1,6 +1,8 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
     extension CentralityAlgorithm {
         /// Computes Brandes scores using one complete predecessor search per source.
+        /// Built-in searches share the vertex list and retain single-pass outgoing
+        /// edges across sources. Edge costs and observations run for each search.
         /// Predecessor distances must strictly increase. Use positive edge costs.
         /// An interrupted or invalid row discards the entire result.
         public static func betweenness<Search: SingleSourceAllShortestPathsAlgorithm>(
@@ -33,10 +35,11 @@
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
             let vertices = Array(graph.vertices())
             guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
+            let prepared = rowListingBinding(for: search, of: Vertex.self)?(vertices) ?? search
             var scores = Dictionary(uniqueKeysWithValues: vertices.map { ($0, 0.0) })
             for source in vertices {
                 guard !cancellation.hasRunOut else { return CentralityResult(values: [:]) }
-                let row = search.shortestPaths(from: source, in: graph, observation: observation)
+                let row = prepared.shortestPaths(from: source, in: graph, observation: observation)
                 guard !cancellation.hasRunOut, row.isComplete, row.source == source, row.distances[source] == .finite(.zero),
                     row.predecessors[source, default: []].isEmpty,
                     accumulate(row, in: graph, into: &scores)
