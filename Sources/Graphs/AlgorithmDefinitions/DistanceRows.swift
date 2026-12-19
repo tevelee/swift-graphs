@@ -2,8 +2,8 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
     /// Runs one distance query per requested source, in vertex order. Each dictionary
     /// is independent and can contain a partial result when a search has a work limit.
     /// Use `shortestPathRows(using:)` to check completion for each source.
-    /// BFS, Dijkstra, uniform-cost search, Dial and 0–1 BFS retain single-pass outgoing
-    /// rows for later sources in the same iterator.
+    /// BFS, Dijkstra, uniform-cost search, Dial, 0–1 BFS and DAG distances retain
+    /// single-pass outgoing rows for later sources in the same iterator.
     /// Keep the graph stable during iteration. Retaining those edges takes up to O(V + E) space.
     /// Each iterator opens its vertex list on the first request. Inside `withTaskCancellation`,
     /// cancellation ends iteration and discards the row in progress.

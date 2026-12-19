@@ -15,6 +15,7 @@
 
         /// The cost assigned to each edge.
         public let weight: CostDefinition<G, Weight>
+        @usableFromInline var rows: SearchRows<G>?
 
         /// Creates a strategy that can minimize or maximize the same cost.
         @inlinable

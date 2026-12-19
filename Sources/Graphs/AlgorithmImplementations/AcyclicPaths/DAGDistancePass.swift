@@ -6,6 +6,8 @@
         var predecessors: [Vertex: [(Vertex, Edge)]] = [:]
     }
 
+    extension DAGPaths: ReplayingRowStrategy {}
+
     extension DAGPaths where G: TopologicallyOrderedGraph {
         typealias Row = OrderedPathRow<G.VertexDescriptor, G.EdgeDescriptor, Weight>
         typealias Total = RelaxationDistance<Weight>
@@ -20,6 +22,7 @@
             var row = Row()
             let complete = graph.topologicalPass(
                 in: &row,
+                rows: rows,
                 label: { state, vertex -> (vertex: G.VertexDescriptor, total: Total)? in
                     if vertex == source { state.totals[vertex] = .zero }
                     guard let total = state.totals[vertex] else { return nil }
