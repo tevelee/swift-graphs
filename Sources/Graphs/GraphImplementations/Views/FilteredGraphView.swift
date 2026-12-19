@@ -717,7 +717,7 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
         )
     }
 
-    func reader(at vertex: VertexDescriptor) -> IncidenceReader<EdgeDescriptor> {
+    func reader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         var view = self
         if inputs?.row == nil, inputs?.paired == nil, inputs?.prefix == nil {
             // Keep the prefix local to this cache entry. Neither cancelling a
@@ -733,17 +733,27 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
                 )
             }
         }
-        return { incoming, cancellation in
-            // The caller can opt in outside the filter. Its iterator may reject
-            // many incidences before producing even one element for the caller.
+        func checkedView() -> FilteredGraphView<CancellableGraphView<Base>> {
+            var checked = FilteredGraphView<CancellableGraphView<Base>>(
+                base: CancellableGraphView(base: base),
+                includeVertex: includeVertex,
+                includeEdge: includeEdge
+            )
+            checked.inputs = view.inputs
+            checked.rowValidatesEndpoints = view.rowValidatesEndpoints
+            return checked
+        }
+
+        // Cancellation can be enabled outside the filter on any one query.
+        func lookup(_ destination: VertexDescriptor, _ cancellation: GraphCancellation) -> EdgeDescriptor? {
             if cancellation.enabled && !view.cancellation.enabled {
-                var checked = FilteredGraphView<CancellableGraphView<Base>>(
-                    base: CancellableGraphView(base: base),
-                    includeVertex: includeVertex,
-                    includeEdge: includeEdge
-                )
-                checked.inputs = view.inputs
-                checked.rowValidatesEndpoints = view.rowValidatesEndpoints
+                return checkedView().edge(from: vertex, to: destination)
+            }
+            return view.edge(from: vertex, to: destination)
+        }
+        return .init(lookup: lookup) { incoming, cancellation in
+            if cancellation.enabled && !view.cancellation.enabled {
+                let checked = checkedView()
                 return incoming ? Array(checked.incomingEdges(of: vertex)) : Array(checked.outgoingEdges(of: vertex))
             }
             return incoming ? Array(view.incomingEdges(of: vertex)) : Array(view.outgoingEdges(of: vertex))
