@@ -39,7 +39,8 @@
                     if bit % 3 == 1 { edges.append((bit / 3, bit % 3)) }
                 }
                 let graph = Input(edges)
-                var remaining = [2, 0, 3, 1]
+                let labels = [2, 0, 3, 1]
+                var remaining = labels
                 var removed: [Int] = []
                 let result = graph.orderVertices(
                     using: .smallestLastVertex().observing { event in
@@ -57,6 +58,14 @@
                     }
                 )
                 #expect(remaining.isEmpty && result.orderedVertices == removed.reversed())
+
+                // Stored rows can go straight to the removal loop. They must
+                // break degree ties in the same order as the single-pass input.
+                var stored = WeightedGraph<Int, Int>()
+                for vertex in labels { stored[vertex] = () }
+                for (u, v) in edges { stored.addEdge(from: u, to: v, value: 1) }
+                let direct = stored.orderVertices(using: .smallestLastVertex())
+                #expect(direct.orderedVertices == result.orderedVertices, "mask \(mask)")
             }
         }
     }
