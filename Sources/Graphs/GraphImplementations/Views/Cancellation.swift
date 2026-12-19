@@ -76,6 +76,14 @@ struct GraphCancellation: Sendable {
 
     @inlinable var hasRunOut: Bool { enabled && Task.isCancelled }
 
+    /// A count can open a single-pass row or run a user-supplied getter.
+    /// Keep a legitimate zero distinct from a read interrupted by cancellation.
+    @inlinable func readCount(_ read: @autoclosure () -> Int) -> Int? {
+        guard !hasRunOut else { return nil }
+        let count = read()
+        return hasRunOut ? nil : count
+    }
+
     func check() throws {
         if enabled { try Task.checkCancellation() }
     }

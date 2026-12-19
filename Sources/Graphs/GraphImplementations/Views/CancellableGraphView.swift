@@ -56,6 +56,8 @@ extension Graph {
     /// The closure receives a graph view whose vertex and edge sequences end when the current task is cancelled.
     /// When you build a graph product from that view, either factor can opt the entire product into cancellation.
     /// This also applies to buffered rows, memoized views and searches started on the product.
+    /// An interrupted vertex count, edge count or degree on the view returns zero
+    /// inside the closure. The enclosing call throws once the closure finishes.
     ///
     /// ```swift
     /// let ranking = Task {
@@ -98,7 +100,7 @@ extension CancellableGraphView: VertexListGraph where Base: VertexListGraph {
     public func vertices() -> Elements<Base.Vertices> { Elements(base.vertices()) }
 
     @inlinable
-    public var vertexCount: Int { base.vertexCount }
+    public var vertexCount: Int { GraphCancellation(Self.self).readCount(base.vertexCount) ?? 0 }
 }
 
 extension CancellableGraphView: EdgeListGraph where Base: EdgeListGraph {
@@ -106,7 +108,7 @@ extension CancellableGraphView: EdgeListGraph where Base: EdgeListGraph {
     public func edges() -> Elements<Base.Edges> { Elements(base.edges()) }
 
     @inlinable
-    public var edgeCount: Int { base.edgeCount }
+    public var edgeCount: Int { GraphCancellation(Self.self).readCount(base.edgeCount) ?? 0 }
 }
 
 extension CancellableGraphView: IncidenceGraph where Base: IncidenceGraph {
@@ -120,7 +122,7 @@ extension CancellableGraphView: IncidenceGraph where Base: IncidenceGraph {
     public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { base.destination(of: edge) }
 
     @inlinable
-    public func outDegree(of vertex: VertexDescriptor) -> Int { base.outDegree(of: vertex) }
+    public func outDegree(of vertex: VertexDescriptor) -> Int { GraphCancellation(Self.self).readCount(base.outDegree(of: vertex)) ?? 0 }
 }
 
 extension CancellableGraphView: BidirectionalGraph where Base: BidirectionalGraph {
@@ -128,7 +130,7 @@ extension CancellableGraphView: BidirectionalGraph where Base: BidirectionalGrap
     public func incomingEdges(of vertex: VertexDescriptor) -> Elements<Base.IncomingEdges> { Elements(base.incomingEdges(of: vertex)) }
 
     @inlinable
-    public func inDegree(of vertex: VertexDescriptor) -> Int { base.inDegree(of: vertex) }
+    public func inDegree(of vertex: VertexDescriptor) -> Int { GraphCancellation(Self.self).readCount(base.inDegree(of: vertex)) ?? 0 }
 
     @inlinable
     public func degree(of vertex: VertexDescriptor) -> Int {
