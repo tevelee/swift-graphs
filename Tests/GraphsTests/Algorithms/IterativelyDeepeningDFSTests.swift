@@ -303,9 +303,14 @@ struct IterativelyDeepeningDFSTests {
             expanded.append(vertex)
             return [vertex + 1]
         })
-        let prefix = graph.search(from: 0, using: .iterativelyDeepeningDFS()).prefix(2)
+        var examined: [Int] = []
+        let prefix = graph.search(
+            from: 0,
+            using: .iterativelyDeepeningDFS().observing(.vertexExamined) { examined.append($0) }
+        ).prefix(2)
         #expect(prefix.map(\.currentVertex) == [0, 1])
-        #expect(expanded == [0, 0, 1])
+        #expect(examined == [0, 0, 1])
+        #expect(expanded == [0, 1])
     }
 
     @Test func explicitDepthLimitBeyondOneThousandIsHonored() {

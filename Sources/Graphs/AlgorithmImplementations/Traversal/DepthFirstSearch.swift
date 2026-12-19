@@ -284,7 +284,15 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             @usableFromInline var encounteredCutoff = false
 
             @inlinable
-            init(_ limit: UInt) { self.limit = limit }
+            init(_ limit: UInt, rows: SearchRows<Graph>? = .forReopening()) {
+                self.limit = limit
+                self.rows = rows
+            }
+
+            // Only a bounded pass over potentially single-pass input needs
+            // replay cursors. Keep ordinary DFS frames the same size.
+            @usableFromInline let rows: SearchRows<Graph>?
+            @usableFromInline var cursors: [SearchRows<Graph>.Edges] = []
         }
 
         @usableFromInline let cancellation = GraphCancellation(Graph.self)
@@ -344,6 +352,21 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             let exhausted = budget.remaining == 0
             if let nextInorderEdge { return nextInorderEdge(&stack[index], exhausted) }
             guard !exhausted else { return nil }
+            if let rows = depthBound?.rows {
+                if stack[index].isFirstVisit {
+                    stack[index].isFirstVisit = false
+                    let outgoing = rows.edges(of: stack[index].vertex, in: graph, cancellation: cancellation)
+                    // Examine a copy of the cursor before classification. Without
+                    // an observer, pull just enough to find the next child.
+                    if let observation {
+                        for edge in outgoing { observation.receive(.edgeExamined(edge)) }
+                    }
+                    depthBound?.cursors.append(outgoing)
+                }
+                if let edge = depthBound?.cursors[index].next() { return edge }
+                depthBound?.cursors.removeLast()
+                return nil
+            }
             if stack[index].isFirstVisit {
                 stack[index].isFirstVisit = false
                 let outgoing = graph.outgoingEdges(of: stack[index].vertex)
@@ -457,11 +480,11 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             source: Vertex,
             observation: AlgorithmObservation<Event>?,
             shouldTraverse: ((TraversalCandidate) -> Bool)?,
-            depthLimit: UInt,
+            depthBound: Forest.DepthBound,
             recordsResults: Bool
         ) {
             self.init(graph: graph, source: source, observation: observation, shouldTraverse: shouldTraverse)
-            forest.depthBound = .init(depthLimit)
+            forest.depthBound = depthBound
             self.recordsResults = recordsResults || shouldTraverse != nil
         }
 
