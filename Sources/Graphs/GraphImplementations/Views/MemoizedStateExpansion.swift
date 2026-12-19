@@ -63,7 +63,7 @@ extension StateExpandedGraphView: RowLookup where Base.VertexDescriptor: Hashabl
                 let candidate = steps[offset]
                 if accepts(candidate.destination, candidate) {
                     guard !cancellation.hasRunOut else { return .answer(nil) }
-                    index.matches[target] = candidate
+                    index.remember(candidate, for: target, cancellation: cancellation)
                     return .answer(candidate)
                 }
                 offset += 1

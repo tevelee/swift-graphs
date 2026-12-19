@@ -188,7 +188,7 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
             }
             guard !cancellation.hasRunOut else { return .answer(nil) }
             guard let match else { return .exhausted }
-            index.matches[destination] = match
+            index.remember(match, for: destination, cancellation: cancellation)
             return .answer(match)
         }
     }
