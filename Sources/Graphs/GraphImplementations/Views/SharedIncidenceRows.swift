@@ -386,6 +386,9 @@ final class RowEndpoints<Vertex: Equatable, Edge> {
 // found on the way to another target still needs its visibility check.
 @usableFromInline
 final class IncidenceLookup<Vertex: Hashable, Edge> {
+    // Most successful prefix queries keep asking for one destination. Keep
+    // that match directly until a second destination needs an index.
+    @usableFromInline var single: (target: Vertex, edge: Edge)?
     @usableFromInline var matches: [Vertex: Edge] = [:]
     @usableFromInline var complete = false
     // A hidden endpoint, interrupted scan or nested reader can return nil
@@ -404,9 +407,26 @@ final class IncidenceLookup<Vertex: Hashable, Edge> {
     }
 
     @inlinable
+    func remember(_ edge: Edge, for target: Vertex, cancellation: GraphCancellation) {
+        if let single {
+            matches[single.target] = single.edge
+            guard !cancellation.hasRunOut else { return }
+            self.single = nil
+        } else if !cancellation.enabled && matches.isEmpty {
+            single = (target, edge)
+            return
+        }
+        matches[target] = edge
+    }
+
+    @inlinable
     func callAsFunction(_ target: Vertex, _ cancellation: GraphCancellation) -> Edge? {
         guard !cancellation.hasRunOut else { return nil }
-        if let match = matches[target] {
+        if let single {
+            let hit = single.target == target
+            guard !cancellation.hasRunOut else { return nil }
+            if hit { return single.edge }
+        } else if let match = matches[target] {
             if !complete { return match }
         } else if complete {
             return nil
@@ -428,6 +448,7 @@ final class IncidenceLookup<Vertex: Hashable, Edge> {
         switch result {
             case .answer(let edge): return edge
             case .exhausted:
+                single = nil
                 matches = cancellation.enabled ? candidates : Dictionary(pending, uniquingKeysWith: { first, _ in first })
                 complete = true
                 return nil

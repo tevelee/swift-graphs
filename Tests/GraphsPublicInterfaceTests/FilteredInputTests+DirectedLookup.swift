@@ -329,6 +329,30 @@ extension FilteredInputTests {
         #expect(input.reads == 1)
     }
 
+    @Test func repeatingOneDestinationDoesNotHashItOrRecheckVisibility() {
+        let vertices = (0 ... 3).map { _ in LookupVertex() }
+        var visits = 0
+        let input = LazyIncidenceGraph { (_: LookupVertex) in [vertices[1], vertices[1], vertices[2]] }
+        let graph = input.filterEdges { _ in
+            visits += 1
+            return true
+        }.memoized()
+        for _ in 0 ..< 16 {
+            #expect(graph.edge(from: vertices[0], to: vertices[1])?.destination === vertices[1])
+        }
+        #expect(visits == 1)
+        #expect(vertices[1].hashes == 0)
+
+        // A second destination can grow the index. A miss completes the row.
+        #expect(graph.edge(from: vertices[0], to: vertices[2])?.destination === vertices[2])
+        let afterSecond = visits
+        #expect(graph.edge(from: vertices[0], to: vertices[1])?.destination === vertices[1])
+        #expect(visits == afterSecond)
+        #expect(graph.edge(from: vertices[0], to: vertices[3]) == nil)
+        #expect(graph.edge(from: vertices[0], to: vertices[1])?.destination === vertices[1])
+        #expect(graph.edge(from: vertices[0], to: vertices[2])?.destination === vertices[2])
+    }
+
     @Test func aSuccessfulLookupSkipsHashingUnrequestedDestinations() {
         let vertices = (0 ... 4).map { _ in LookupVertex() }
         let input = LazyIncidenceGraph { (source: LookupVertex) in
