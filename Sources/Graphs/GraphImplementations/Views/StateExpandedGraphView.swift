@@ -120,8 +120,8 @@ public struct StateExpandedGraphView<Base: IncidenceGraph, State>: IncidenceGrap
 
             @inlinable
             mutating func next() -> EdgeDescriptor? {
-                // CancellableGraphView already guards both sides of next().
-                // A buffered row still needs checks when its elements are consumed.
+                // A checked row protects its own pulls. Even then, destination
+                // lookup and the outer transition can independently cancel.
                 if !steps.cancellation.enabled { return advance(checkIterator: false, checkCallbacks: false) }
                 if steps.needsIteratorChecks { return advance(checkIterator: true, checkCallbacks: true) }
                 return advance(checkIterator: false, checkCallbacks: true)
@@ -194,7 +194,10 @@ extension StateExpandedGraphView: EdgeValuedGraph where Base: EdgeValuedGraph {
     @inlinable public subscript(edge: EdgeDescriptor) -> Payload { base[edge.edge] }
 }
 
-/// The iterator checks cancellation before and after each pull.
+/// On a cancellable graph these iterators check before pulling an edge and
+/// discard it if a read or callback cancels. Buffered rows need their own checks.
 @usableFromInline
 protocol CancellationCheckedSequence: Sequence {}
 extension CancellableGraphView.Elements: CancellationCheckedSequence {}
+extension StateExpandedGraphView.Steps: CancellationCheckedSequence where Base: TaskCancellableGraph {}
+extension FilteredGraphView.OutgoingEdges: CancellationCheckedSequence where Base: TaskCancellableGraph {}

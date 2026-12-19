@@ -118,6 +118,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `Matching.swift`        | Bipartite matching                  | Hopcroft–Karp, indexed partner map, Hungarian assignment |
 | `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
+| `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
@@ -130,6 +131,21 @@ Benchmarks are grouped by algorithm family. Names follow
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
 (BellmanFord, Betweenness, FloydWarshall) so the full suite runs in
 single-digit minutes.
+
+### State expansion
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'Expansion/.*'
+```
+
+Each sample scans a row of 4,096 outgoing edges 32 times inside a Swift task.
+The outer transition accepts every edge or one in eight. The ordinary case
+provides a reference for the cost of opting into cancellation. The other
+four cases use a cancellable graph directly, memoize its row, filter its
+vertices or apply a second expansion. No task requests cancellation.
+Row construction happens before timing. Each sample checks the sum of the
+accepted edge IDs afterward.
 
 ### Dijkstra distance maps
 
