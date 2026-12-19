@@ -75,6 +75,38 @@
     "tests": ["GraphsPublicInterfaceTests.IncidenceCancellationTests/expansionStopsAtTheInterruptedStep(_:buffered:)"]
   },
   {
+    "id": "discard-interrupted-input",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/IndependentFilterRows.swift",
+    "before": "cache.interrupted[vertex] = reader",
+    "after": "if !FAULT { cache.interrupted[vertex] = reader }",
+    "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/interruptedIncomingFilterKeepsItsOwnInput(reverse:warmLookup:)"]
+  },
+  {
+    "id": "discard-inner-filter",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedEdgeLookup.swift",
+    "before": "if cancellation.enabled, let filtered = base as? any FilterInput, let start = replay(filtered, at: vertex) {",
+    "after": "if !FAULT, cancellation.enabled, let filtered = base as? any FilterInput, let start = replay(filtered, at: vertex) {",
+    "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/interruptedFilterUnderSelectionKeepsTheOriginalInput(lookup:cancelOutside:)"]
+  },
+  {
+    "id": "skip-reversed-filter",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/OrderedIncidences.swift",
+    "before": "input = directedRowReader(base, at: vertex, incoming: false)",
+    "after": "input = FAULT && (Base.self as? any RowLookup.Type)?.usesIncomingRow == true ? nil : directedRowReader(base, at: vertex, incoming: false)",
+    "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/interruptedReversedSortKeepsBothInputs(_:)"]
+  },
+  {
+    "id": "discard-incoming-sort",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/OrderedIncidences.swift",
+    "before": "directedRowReader(base, at: vertex, incoming: true)",
+    "after": "FAULT ? nil : directedRowReader(base, at: vertex, incoming: true)",
+    "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/retryIncomingAfterOrderingBothDirections(cancelDuringSort:)"]
+  },
+  {
     "id": "invalidated-read",
     "family": "Property maps",
     "file": "GraphImplementations/Utils/MemoizedPropertyMap.swift",

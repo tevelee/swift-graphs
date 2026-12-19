@@ -4,7 +4,7 @@ Run `Verification/Mutations/run --output detection.json` from the repository roo
 The [workflow](../../.github/workflows/mutations.yml) keeps a report per revision for 30 days.
 Compare the same fault IDs across runs. Adding a new ID changes the denominator.
 
-The [catalog](faults.json) describes twelve deliberate changes to the library.
+The [catalog](faults.json) describes deliberate changes to the library.
 The runner copies the Swift package to temporary storage and builds all the switches once.
 A control run requires every selected test to pass. Each subsequent process enables exactly one switch.
 A named Swift Testing failure in the test report detects a fault. A passing run means it survived.
@@ -22,6 +22,10 @@ The working tree and the distributed library never contain the switches.
 | Return a valid but smaller matching | The verifier rejects a matching with an augmenting path. |
 | Return a vertex whose predicate cancelled | Both live and retained listings end before that vertex. |
 | Publish an interrupted transition | Streaming and memoized rows discard the step that cancelled. |
+| Forget an interrupted incoming filter | Retrying returns every selected edge in input order after opening the source once. |
+| Skip replay of the filter beneath a selection | Retry recovers the original prefix even if lookup caused the interruption. |
+| Discard the filter input when sorting a reversed row | Sorting after cancellation includes earlier matches in the requested order. |
+| Forget a sort before reversal | An incoming retry preserves the earlier sort and never runs the outer comparator. |
 | Let an invalidated read refill a property map | A miss invalidated during its own lookup cannot evict a completed entry. |
 | Ignore backward arcs in a minimum-cost flow search | Reassign a job when keeping the first assignment would cost more. |
 | Push up to the original demand on every path | A second path carries only the remaining demand. |
