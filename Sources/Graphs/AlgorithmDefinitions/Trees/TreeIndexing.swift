@@ -11,6 +11,10 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     /// - Complexity: O(V + E) expected time and O(V) additional space.
     public func rooted(at root: VertexDescriptor) -> IndexedRootedTree<Self>? {
         guard !hasRunOut else { return nil }
+        // An edge filter can inspect and retain a single-pass listing while
+        // checking symmetry. Let that check run before we consume the list.
+        let undirected = isUndirected
+        guard !hasRunOut else { return nil }
         let (listing, count) = countedVertices()
         guard count > 0, !hasRunOut else { return nil }
         guard let listing else {
@@ -22,7 +26,7 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
         guard listing.contains(root), !hasRunOut else { return nil }
         var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: nil)
         guard forest.startTree(at: root),
-            let tree = checkedComponent(at: root, in: &forest, undirected: isUndirected), tree.vertexCount == count
+            let tree = checkedComponent(at: root, in: &forest, undirected: undirected), tree.vertexCount == count
         else { return nil }
         return tree
     }
