@@ -107,7 +107,10 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
             var candidates: [VertexDescriptor: EdgeDescriptor] = [:]
             func accepts(_ other: VertexDescriptor, _ edge: EdgeDescriptor) -> Bool {
                 if other == destination { return true }
-                if candidates[other] == nil { candidates[other] = edge }
+                // Both equality and hashing can cancel before the next index operation.
+                if !cancellation.hasRunOut, candidates[other] == nil, !cancellation.hasRunOut {
+                    candidates[other] = edge
+                }
                 return false
             }
             // Cancellation can be enabled outside the filter on any one query.

@@ -756,6 +756,7 @@ extension FilteredGraphView where VertexDescriptor: Hashable {
             // Creating the iterator itself may have been interrupted.
             guard !cancellation.hasRunOut else { return { _ in nil } }
             rows[vertex] = row
+            if !incoming && !cancellation.enabled { return row.element }
             return { index in
                 let edge = row.element(at: index)
                 guard !cancellation.hasRunOut else {
