@@ -27,8 +27,8 @@
     "id": "discard-predecessor-rows",
     "family": "Shortest paths",
     "file": "AlgorithmDefinitions/RouteViews.swift",
-    "before": "if let outgoing { inputs.row",
-    "after": "if !FAULT, let outgoing { inputs.row",
+    "before": "if let outgoing {",
+    "after": "if !FAULT, let outgoing {",
     "tests": ["GraphsPublicInterfaceTests.SinglePassPredecessorTests/breadthFirstViewsKeepParallelEdgesAndListingOrder"]
   },
   {
