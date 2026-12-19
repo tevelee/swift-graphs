@@ -51,6 +51,13 @@ Run `swift run ReuseRoutes` with the default traits. Dijkstra uses Pathfinding. 
 
 Keep `routes` alive across calls. Each call to `settledPaths()` creates a fresh search. A distance becomes **settled** when the search has established its final cost. `hasReached(_:)` checks that saved state without advancing. Both `distance(to:)` and the subscript advance on demand. New requests share the same iterator and emit events only for new work.
 
+A nearest-source search saves all its roots before the first visit. If task
+cancellation interrupts that setup, create a new search with the full set of
+roots. A partial set could give a destination the wrong origin. If setup
+finished and cancellation interrupts a later query, the next active query
+can restart from the saved roots. The graph must be able to supply its rows
+again.
+
 BFS reports settled distances as `Int` hop counts for both one and several sources. A visit’s `depth()` and the limit passed to `withinHops` use `UInt`. Weighted searches keep their weight’s distance type.
 
 Use `routes.path(to:)` to reconstruct a route from its predecessor edges. Each reconstruction takes time proportional to the path length. `paths()` exposes that operation as a property map. **Memoization** saves the result of a lookup so that the next read for the same key can skip even the reconstruction.

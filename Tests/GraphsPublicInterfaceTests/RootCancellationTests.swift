@@ -125,3 +125,97 @@ extension RootCancellationTests {
         }
     }
 }
+
+extension RootCancellationTests {
+    private typealias Network = CancellableGraphView<InlineGraph<Int, SimpleEdge<Int>>>
+
+    private struct Strategy: MultiSourceSearchAlgorithm {
+        typealias Graph = Network
+        typealias SearchSequence = BreadthFirstSearch<Network>
+        typealias Event = SearchSequence.Event
+        typealias Distance = Int
+        let onSetup: ([Int]) -> Void
+        let base = BFSSearch<Network>()
+
+        func search(from source: Int, in graph: Network, observation: AlgorithmObservation<Event>?) -> SearchSequence {
+            base.search(from: source, in: graph, observation: observation)
+        }
+
+        func search(fromAnyOf sources: [Int], in graph: Network, observation: AlgorithmObservation<Event>?) -> MultiSourceVisits<SearchSequence, Int> {
+            onSetup(sources)
+            return base.search(fromAnyOf: sources, in: graph, observation: observation)
+        }
+
+        func shortestDistances<Map: MutablePropertyMap<Int, Int?>>(
+            from source: Int,
+            in graph: Network,
+            storingIn emptyMap: Map,
+            observation: AlgorithmObservation<Event>?
+        ) -> Map {
+            base.shortestDistances(from: source, in: graph, storingIn: emptyMap, observation: observation)
+        }
+    }
+
+    enum Stop: CaseIterable, Sendable {
+        case before, first, second, end, setup
+    }
+
+    @MainActor
+    @Test(arguments: Stop.allCases)
+    func interruptedSetupCannotReplayAPartialSetOfRoots(_ stop: Stop) async throws {
+        let graph = try InlineGraph(edges: [(0, 1), (1, 3), (2, 3)]).withTaskCancellation { $0 }
+        var saved: MultiSourceVisits<BreadthFirstSearch<Network>, Int>?
+        var pulls: [Stop] = []
+        var setups: [[Int]] = []
+        await Task { @MainActor in
+            var iterator = [Stop.first, .second, .end].makeIterator()
+            let roots = AnyIterator<Int> {
+                guard let step = iterator.next() else { return nil }
+                pulls.append(step)
+                if step == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                return step == .end ? nil : (step == .first ? 0 : 2)
+            }
+            if stop == .before { withUnsafeCurrentTask { $0?.cancel() } }
+            saved = graph.search(
+                fromAnyOf: roots,
+                using: Strategy { sources in
+                    setups.append(sources)
+                    if stop == .setup { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+            )
+            #expect(Task.isCancelled)
+        }.value
+        let visits = try #require(saved)
+        #expect(setups == (stop == .setup ? [[0, 2]] : []))
+        switch stop {
+            case .before: #expect(pulls.isEmpty)
+            case .first: #expect(pulls == [.first])
+            case .second: #expect(pulls == [.first, .second])
+            case .end, .setup: #expect(pulls == [.first, .second, .end])
+        }
+        #expect(visits.map(\.currentVertex).isEmpty)
+        #expect(visits.settledPaths().path(to: 3) == nil)
+    }
+
+    @MainActor
+    @Test func interruptedIterationCanRetryWithAllSavedRoots() async throws {
+        let graph = try InlineGraph(edges: [(0, 1), (1, 3), (2, 3)]).withTaskCancellation { $0 }
+        var examined: [Int] = []
+        let roots = AnyIterator([0, 2].makeIterator())
+        let paths = graph.search(
+            fromAnyOf: roots,
+            using: .bfs().observing(.vertexExamined) { vertex in
+                examined.append(vertex)
+                if examined.count == 2 { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+        ).settledPaths()
+        await Task { @MainActor in
+            #expect(paths.distance(to: 3) == nil)
+            #expect(!paths.hasReached(0))
+        }.value
+        #expect(paths.path(to: 3)?.vertices == [2, 3])
+        #expect(paths.origin(of: 3) == 2)
+        #expect(paths.distance(to: 3) == 1)
+        #expect(examined == [0, 2, 0, 2, 1, 3])
+    }
+}
