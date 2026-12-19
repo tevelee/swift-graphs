@@ -93,3 +93,20 @@ func chainedEndpointChecksStopAtTheCancellingRule(stop: Int) async {
         #expect(calls == min(stop, 8))
     }.value
 }
+
+@Test func endpointQueriesApplyOnlyTheRemainingVertexRule() throws {
+    let graph = InlineGraph(edges: [(0, 1)])
+    let edge = try #require(graph.edges().first { _ in true })
+    var checks: [Int] = []
+    let retained = graph.filterVertices {
+        checks.append($0)
+        return true
+    }.filterEdges { _ in true }
+    #expect(retained.destination(of: edge) == 1)
+    #expect(checks == [0, 1])
+
+    checks.removeAll()
+    let narrower = retained.filterVertices { $0 != 1 }
+    #expect(narrower.source(of: edge) == nil)
+    #expect(checks == [0, 1])
+}

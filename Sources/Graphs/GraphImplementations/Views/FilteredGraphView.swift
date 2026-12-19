@@ -345,7 +345,7 @@ extension FilteredGraphView: IncidenceGraph {
         // Each retained pair has passed every vertex rule up to the
         // previous edge filter. Checking the whole chain again here
         // would turn a single endpoint query into quadratic work.
-        checkedEndpoints(of: edge, including: remainingVertexRule ?? { _ in true })
+        checkedEndpoints(of: edge) { remainingVertexRule?($0) ?? true }
     }
 
     @inlinable
