@@ -172,9 +172,10 @@ overrides use the original edge descriptors and leave the stored rows intact.
 For floating-point distances, both planners use a zero heuristic. LPA* still
 repairs forward. D* Lite repairs routes incrementally while all examined costs
 and partial sums fit exactly. If rounding could change the ordering of routes,
-the session switches to forward Dijkstra searches and caches the current route.
-Moving the start or editing costs can then require a fresh search. Use scaled
-integers for predictable incremental repair.
+the session switches to forward Dijkstra searches. Repeated queries reuse the
+last completed result, even when no route exists. Moving the start or editing
+costs can require a fresh search. Use scaled integers for predictable
+incremental repair.
 Use the planner from one execution context and keep observation callbacks read-only.
 
 For a sequence of increasingly accurate solutions, pass `.anytimeAStar(weight:heuristic:initialInflation:)` or `.araStar(weight:heuristic:initialInflation:)` to `pathSolutions`. Both use an integer inflation factor of at least 1. The default is 3.
