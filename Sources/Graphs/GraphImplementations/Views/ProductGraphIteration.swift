@@ -78,10 +78,6 @@ struct ProductEdgeRow<Edges: Sequence> {
     @usableFromInline var cache: [Edges.Element]?
     @usableFromInline var position = 0
 
-    // Exhausting a supplied partial iterator says nothing about the whole row.
-    @usableFromInline var startedAtBeginning = false
-    @inlinable var knownEmpty: Bool { startedAtBeginning && position == 0 && iterator == nil }
-
     /// A caller constructing a partially advanced product iterator can supply the rest of its current row.
     @inlinable init(_ edges: Edges, continuing iterator: Edges.Iterator? = nil) {
         self.edges = edges
@@ -95,7 +91,6 @@ struct ProductEdgeRow<Edges: Sequence> {
             cache = []
             iterator = edges.makeIterator()
         }
-        startedAtBeginning = true
         position = 0
     }
 
@@ -108,8 +103,10 @@ struct ProductEdgeRow<Edges: Sequence> {
             iterator = nil
             return nil
         }
-        if !(Edges.self is any Collection.Type) { cache?.append(edge) }
-        position += 1
+        if !(Edges.self is any Collection.Type) {
+            cache?.append(edge)
+            position += 1
+        }
         return edge
     }
 }
@@ -151,6 +148,9 @@ struct TensorProductCursor<Left: Sequence, Right: Sequence, A: Hashable> {
     @usableFromInline var left: Left.Iterator?
     @usableFromInline var right: ProductEdgeRow<Right>?
     @usableFromInline var current: A?
+    // Only a scan from the beginning can prove the right row has no
+    // usable endpoints. A supplied iterator may start partway through it.
+    @usableFromInline var checkingEmpty = false
 
     @inlinable init(left: Left.Iterator?, right: ProductEdgeRow<Right>? = nil, current: A? = nil) {
         self.left = left
@@ -167,7 +167,7 @@ struct TensorProductCursor<Left: Sequence, Right: Sequence, A: Hashable> {
         rightVertex: H.VertexDescriptor,
         rightRow: (borrowing H, H.VertexDescriptor) -> Right
     ) -> Pair<A, H.VertexDescriptor>? where H.EdgeDescriptor == Right.Element, H.VertexDescriptor: Hashable {
-        while !cancellation.hasRunOut, right?.knownEmpty != true {
+        while !cancellation.hasRunOut {
             if current == nil {
                 guard let vertex = direction.nextNeighbor(from: &left, in: leftGraph, cancellation: cancellation) else { return nil }
                 current = vertex
@@ -179,14 +179,20 @@ struct TensorProductCursor<Left: Sequence, Right: Sequence, A: Hashable> {
                     right = ProductEdgeRow(row)
                 }
                 right?.restart()
+                checkingEmpty = true
             }
             guard !cancellation.hasRunOut else { return nil }
             guard let edge = right?.next() else {
                 current = nil
+                if checkingEmpty {
+                    left = nil
+                    return nil
+                }
                 continue
             }
             guard !cancellation.hasRunOut else { return nil }
             if let current, let vertex = direction.neighbor(of: edge, in: rightGraph), !cancellation.hasRunOut {
+                checkingEmpty = false
                 return Pair(current, vertex)
             }
         }
