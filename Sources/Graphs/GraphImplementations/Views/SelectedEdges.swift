@@ -66,7 +66,12 @@ extension SelectedEdges: UndirectedIncidenceGraph where Base: UndirectedIncidenc
     public var exposesBothIncidences: Bool { base.exposesBothIncidences || view.exposesBothIncidences }
 }
 
-extension SelectedEdges: EdgeLookupGraph where VertexDescriptor: Equatable {}
+extension SelectedEdges: EdgeLookupGraph where VertexDescriptor: Equatable {
+    /// Returns the first retained edge from the source to the destination.
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        view.edge(from: source, to: destination)
+    }
+}
 extension SelectedEdges: TaskCancellableGraph, TaskCancellationView where Base: TaskCancellableGraph {}
 extension SelectedEdges: Forest where Base: Forest {}
 extension SelectedEdges: RootedForest where Base: RootedForest {}

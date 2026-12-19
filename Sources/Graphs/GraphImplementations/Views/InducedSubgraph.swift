@@ -58,6 +58,11 @@ where Base.VertexDescriptor: Hashable {
     /// The destination of a retained edge, or nil if either endpoint is outside.
     public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { visibleEndpoints(of: edge)?.destination }
 
+    /// Returns the first retained edge from the source to the destination.
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        view.edge(from: source, to: destination)
+    }
+
     /// Lifts a cost that needs the original graph, including its excluded edges.
     public func costFromBase<Cost>(_ cost: CostDefinition<Base, Cost>) -> CostDefinition<Self, Cost> {
         cost.lifted { $0.base }

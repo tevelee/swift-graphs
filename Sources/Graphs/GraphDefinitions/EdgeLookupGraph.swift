@@ -23,4 +23,19 @@ extension EdgeLookupGraph where Self: IncidenceGraph, VertexDescriptor: Equatabl
         }
         return nil
     }
+
+    // Only library views can inherit the cancellation policy. Keep the
+    // default scan for client graphs free of a runtime conformance check.
+    @inlinable
+    func firstEdgeInView(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return nil }
+        // A buffered row can keep yielding edges after a destination check cancels.
+        for edge in cancellation.elements(outgoingEdges(of: source)) {
+            if let vertex = self.destination(of: edge), !cancellation.hasRunOut, vertex == destination {
+                return cancellation.hasRunOut ? nil : edge
+            }
+        }
+        return nil
+    }
 }

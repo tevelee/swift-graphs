@@ -42,7 +42,13 @@ extension OrderedIncidences: BidirectionalGraph where Base: BidirectionalGraph {
     /// Incoming degree is unchanged.
     public func inDegree(of v: VertexDescriptor) -> Int { base.inDegree(of: v) }
 }
-extension OrderedIncidences: EdgeLookupGraph where Base.VertexDescriptor: Equatable {}
+extension OrderedIncidences: EdgeLookupGraph where Base.VertexDescriptor: Equatable {
+    /// Returns the first matching outgoing edge while the query is active.
+    @inlinable
+    public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
+        firstEdgeInView(from: source, to: destination)
+    }
+}
 extension OrderedIncidences: EdgeListGraph where Base: EdgeListGraph {
     /// Preserves the base edge enumeration.
     public func edges() -> Base.Edges { base.edges() }
