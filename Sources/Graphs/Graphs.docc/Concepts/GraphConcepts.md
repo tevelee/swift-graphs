@@ -113,7 +113,10 @@ the current state and an original edge. Return one next state to allow the step,
 or `nil` to skip it. The initial state applies at the start, before any edge is taken.
 Include everything that can change future choices in the state and keep the rule
 stable across calls. To avoid recomputing transitions across queries, use
-`maze.memoized()` to cache rows by both location and state.
+`maze.memoized()` to cache rows by both location and state. Looking up an edge
+stops at the first matching step. Traversing the same cached row later reuses
+those steps and continues from there. If several states share a location whose
+original edges can be read only once, memoize the base graph before expanding it.
 
 When expanding a reversed graph, use `reversed.destination(of: edge)` in the
 transition. The original edge descriptor still describes its stored direction.

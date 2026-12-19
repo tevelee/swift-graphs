@@ -166,9 +166,17 @@
     "id": "interrupted-transition",
     "family": "Graph views",
     "file": "GraphImplementations/Views/StateExpandedGraphView.swift",
-    "before": "guard !checkCallbacks || !Task.isCancelled else { return nil }\n                    guard let state = result",
-    "after": "guard !checkCallbacks || FAULT || !Task.isCancelled else { return nil }\n                    guard let state = result",
+    "before": "guard !checkCallbacks || !Task.isCancelled else { return nil }\n        guard let state = result",
+    "after": "guard !checkCallbacks || FAULT || !Task.isCancelled else { return nil }\n        guard let state = result",
     "tests": ["GraphsPublicInterfaceTests.IncidenceCancellationTests/expansionStopsAtTheInterruptedStep(_:buffered:)"]
+  },
+  {
+    "id": "reopen-expanded-row",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedStateExpansion.swift",
+    "before": "static var needsPrefix: Bool { true }",
+    "after": "static var needsPrefix: Bool { !FAULT }",
+    "tests": ["GraphsPublicInterfaceTests.ExpandedRowTests/lookupAndTraversalShareTransitions(lookupFirst:)"]
   },
   {
     "id": "discard-interrupted-input",
