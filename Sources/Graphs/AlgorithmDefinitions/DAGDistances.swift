@@ -76,6 +76,7 @@
         /// Ties, including tied parallel edges, remain available to subsequent queries.
         /// For example, count all critical paths with `pathCounts(from:)` on this view.
         /// The view preserves descriptors, payloads and the relative topological order.
+        /// The view reuses outgoing rows when the graph can supply them only once.
         /// Keep the base graph and costs stable. Ties use exact comparison of the
         /// accumulated labels. Prefer integer units for exact critical-path analysis.
         ///
@@ -87,22 +88,33 @@
             to destination: VertexDescriptor,
             weight: CostDefinition<Self, Weight>
         ) -> FilteredGraphView<Self>? {
-            let strategy = DAGPaths<Self, Weight>(weight: weight)
+            var strategy = DAGPaths<Self, Weight>(weight: weight)
+            strategy.rows = SearchRows<Self>.forReopening()
             guard let row = strategy.row(from: source, in: self, keepingTies: true, observation: nil, preferring: { $0 > $1 }),
                 row.totals[destination] != nil
             else { return nil }
             var vertices: Set<VertexDescriptor> = [destination]
             var edges = Set<EdgeDescriptor>()
             var pending = [destination]
+            var retained: [VertexDescriptor: [EdgeDescriptor]] = [:]
             while let vertex = pending.popLast() {
                 guard !hasRunOut else { return nil }
+                // The completed pass drained every reachable row. Keep only the
+                // rows on critical paths, in their original incidence order.
+                if let rows = strategy.rows { retained[vertex] = rows.prefix(self, vertex).values }
                 for (parent, edge) in row.predecessors[vertex] ?? [] {
                     guard !hasRunOut else { return nil }
                     edges.insert(edge)
                     if vertices.insert(parent).inserted { pending.append(parent) }
                 }
             }
-            return FilteredGraphView(base: self, includeVertex: vertices.contains, includeEdge: edges.contains)
+            var result = FilteredGraphView(base: self, includeVertex: vertices.contains, includeEdge: edges.contains)
+            if strategy.rows != nil {
+                let inputs = FilteredGraphView<Self>.Inputs()
+                inputs.row = { (retained[$0] ?? []).lazy.map(unchangedIncidence) }
+                result.inputs = inputs
+            }
+            return result
         }
     }
 #endif

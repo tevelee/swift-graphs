@@ -3,6 +3,43 @@ import Testing
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
     struct DAGDistanceTests {
+        private final class SinglePass: TopologicallyOrderedGraph {
+            let topologicalOrder = [0, 1, 2, 3, 5, 4]
+            let arcs = [
+                (0, 2, 1), (0, 2, 4), (0, 1, 2), (0, 2, 4), (0, 3, 2),
+                (0, 4, 99), (1, 3, 1), (2, 3, -1), (5, 4, 1),
+            ]
+            var opened: [Int] = []
+            var vertexCount: Int { topologicalOrder.count }
+            func vertices() -> [Int] { [3, 2, 4, 0, 1, 5] }
+            func source(of edge: Int) -> Int? { arcs[edge].0 }
+            func destination(of edge: Int) -> Int? { arcs[edge].1 }
+            func outDegree(of vertex: Int) -> Int { arcs.count { $0.0 == vertex } }
+            func outgoingEdges(of vertex: Int) -> [Int] {
+                defer { opened.append(vertex) }
+                return opened.contains(vertex) ? [] : arcs.indices.filter { arcs[$0].0 == vertex }
+            }
+        }
+
+        @Test func criticalPathsRemainCountableAfterOneRead() throws {
+            let graph = SinglePass()
+            var costs: [Int] = []
+            let weight = CostDefinition<SinglePass, Int> { edge, input in
+                costs.append(edge)
+                return input.arcs[edge].2
+            }
+            let critical = try #require(graph.longestPathSubgraph(from: 0, to: 3, weight: weight))
+            #expect(Array(critical.vertices()) == [3, 2, 0, 1])
+            #expect(Array(critical.topologicalOrder) == [0, 1, 2, 3])
+            #expect(critical.pathCounts(from: 0) == [0: 1, 1: 1, 2: 2, 3: 3])
+            #expect(critical.edge(from: 0, to: 2) == 1)
+            #expect(Array(critical.outgoingEdges(of: 0)) == [1, 2, 3])
+            let branch = critical.filterVertices { $0 != 1 }
+            #expect(branch.pathCounts(from: 0)?[3] == 2)
+            #expect(graph.opened == [0, 1, 2, 3, 4])
+            #expect(costs == Array(0 ... 7))
+        }
+
         @Test func directAndStrategyQueriesShareSignedRows() throws {
             let graph = WeightedGraph<Int, Int>(vertices: [0, 1, 2, 3, 4]) {
                 (0, 1, -2)

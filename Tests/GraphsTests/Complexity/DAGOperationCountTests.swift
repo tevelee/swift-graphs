@@ -126,6 +126,31 @@ struct DAGOperationCountTests {
         }
 
         @Test(arguments: families, [1, 8, 16])
+        func countingCriticalPathsReusesTheDistancePass(_ family: GraphFamily, size: Int) throws {
+            let (base, reached) = family.make(size: size)
+            let graph = Ordered(base)
+            let target = reached.upperBound - 1
+            var costs: [Int] = []
+            let critical = try #require(
+                graph.longestPathSubgraph(
+                    from: 0,
+                    to: target,
+                    weight: .init { edge, _ in
+                        costs.append(edge)
+                        return 1
+                    }
+                )
+            )
+            graph.checkPass(rows: reached)
+            let expected = family == .diamonds ? 1 << size : (family == .parallel ? size : 1)
+            #expect(critical.pathCounts(from: 0)?[target] == expected)
+            #expect(base.rows == Array(reached))
+            let consumedOnce = base.sequences.allSatisfy(\.consumedOnce)
+            #expect(consumedOnce)
+            #expect(costs == reached.flatMap { base.adjacency[$0] })
+        }
+
+        @Test(arguments: families, [1, 8, 16])
         func sourceQueriesSkipUnreachableRows(_ family: GraphFamily, size: Int) {
             let (base, reached) = family.make(size: size)
             let graph = Ordered(base)
