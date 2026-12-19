@@ -83,6 +83,125 @@ struct InducedEdgeListingTests {
         #expect(input.opened == [1, 0, 2])
     }
 
+    @Test(arguments: [false, true])
+    func aWarmSortedRowKeepsBothOrders(lookup: Bool) {
+        let input = Roads(255)
+        var comparisons = 0
+        let saved = input.induced(by: [1, 0, 2]).orderingOutgoingEdges {
+            comparisons += 1
+            return $0 > $1
+        }.memoized(capacity: 1)
+        if lookup {
+            #expect(saved.edge(from: 1, to: 0) == 3)
+        } else {
+            #expect(saved.outgoingEdges(of: 1) == [6, 5, 4, 3, 1])
+        }
+        let sorted = comparisons
+        let view = saved.filterEdges { $0 < 6 }
+        #expect(view.exposesBothIncidences)
+        #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(Array(view.outgoingEdges(of: 1)) == [5, 4, 3, 1])
+        #expect(comparisons == sorted)
+        #expect(input.opened == [1, 0, 2])
+    }
+
+    @Test func aWarmListingSurvivesEvictionFromTheSourceCache() {
+        let input = Roads(255)
+        let saved = input.induced(by: [1, 0, 2]).orderingOutgoingEdges(by: >).memoized(capacity: 1)
+        _ = saved.outgoingEdges(of: 1)
+        let view = saved.filterEdges { $0 != 7 }
+        #expect(!view.exposesBothIncidences)
+        _ = saved.outgoingEdges(of: 3)
+        #expect(Array(view.edges()) == [1, 3, 4, 5, 6, 0, 2])
+        #expect(Array(view.outgoingEdges(of: 1)) == [6, 5, 4, 3, 1])
+        #expect(input.opened == [1, 0, 2])
+    }
+
+    @Test(arguments: [false, true])
+    func aNewFilterDoesNotReuseAnExpiredSelection(invalidate: Bool) {
+        let input = Roads(255)
+        let saved = input.induced(by: [1, 0, 2]).orderingOutgoingEdges(by: >).memoized(capacity: 1)
+        _ = saved.outgoingEdges(of: 1)
+        if invalidate {
+            saved.invalidate()
+        } else {
+            _ = saved.outgoingEdges(of: 0)
+        }
+        // The supplier returns an empty row after its first read.
+        let view = saved.filterEdges { _ in true }
+        #expect(Array(view.edges()) == [0, 2, 7])
+        #expect(Array(view.outgoingEdges(of: 1)).isEmpty)
+        #expect(input.opened.filter { $0 == 1 }.count == 2)
+    }
+
+    @Test func aLaterWarmRowIsRetainedBeforeTheScanCanEvictIt() {
+        let input = Roads(255)
+        let saved = input.induced(by: [1, 0, 2]).memoized(capacity: 1)
+        _ = saved.outgoingEdges(of: 0)
+        let view = saved.filterEdges { $0 < 6 }
+        #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(Array(view.outgoingEdges(of: 0)) == [0, 2])
+        #expect(input.opened == [0, 1, 2])
+    }
+
+    @Test(arguments: [0, 1])
+    func aLaterWarmSortedRowIsRetainedAcrossNestedCaches(capacity: Int) {
+        let input = Roads(255)
+        let selected = input.induced(by: [1, 0, 2])
+        let first = selected.orderingOutgoingEdges(by: >).memoized(capacity: capacity)
+        let saved = first.memoized(capacity: 1)
+        _ = saved.outgoingEdges(of: 0)
+        let view = saved.filterEdges { $0 < 6 }
+        #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(Array(view.outgoingEdges(of: 0)) == [2, 0])
+        #expect(input.opened == [0, 1, 2])
+    }
+
+    @Test func warmingAnOuterCacheAlsoWarmsTheInnerSortedRow() {
+        let input = Roads(255)
+        let inner = input.induced(by: [1, 0, 2]).orderingOutgoingEdges(by: >).memoized(capacity: 1)
+        let outer = inner.memoized()
+        #expect(outer.outgoingEdges(of: 1) == [6, 5, 4, 3, 1])
+        #expect(inner.outgoingEdges(of: 1) == [6, 5, 4, 3, 1])
+        #expect(input.opened == [1])
+        inner.invalidate()
+        let view = outer.filterEdges { $0 < 6 }
+        #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(input.opened == [1, 0, 2])
+    }
+
+    @Test func nestedCachesKeepDifferentWarmRows() {
+        let input = Roads(255)
+        let inner = input.induced(by: [1, 0, 2]).memoized(capacity: 1)
+        let outer = inner.memoized(capacity: 1)
+        _ = outer.outgoingEdges(of: 0)
+        _ = inner.outgoingEdges(of: 1)
+        let view = outer.filterEdges { $0 < 6 }
+        #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(Array(view.outgoingEdges(of: 0)) == [0, 2])
+        #expect(input.opened == [0, 1, 2])
+    }
+
+    @MainActor
+    @Test func interruptedPreloadKeepsTheOriginalSelectionForRetry() async throws {
+        let input = Roads(255)
+        var cancel = true
+        let saved = try input.withTaskCancellation { graph in
+            graph.induced(by: [1, 0, 2]).orderingOutgoingEdges {
+                if cancel { withUnsafeCurrentTask { $0?.cancel() } }
+                return $0 > $1
+            }.memoized()
+        }
+        await Task { @MainActor in
+            #expect(saved.outgoingEdges(of: 1).isEmpty)
+        }.value
+        cancel = false
+        let view = saved.filterEdges { $0 < 6 }
+        #expect(Array(view.edges()) == [1, 3, 4])
+        #expect(Array(view.outgoingEdges(of: 1)) == [5, 4, 3, 1])
+        #expect(input.opened == [1, 0, 2])
+    }
+
     @Test func sortingRowsPreservesTheSelectionListing() {
         let input = Roads(255)
         var comparisons = 0

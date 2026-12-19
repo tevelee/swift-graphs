@@ -34,6 +34,7 @@ extension UndirectedIncidenceGraph {
 // An independent edge list or a reversed view may have a different order.
 protocol SelectedRowListing: IncidenceGraph where VertexDescriptor: Hashable {
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>?
+    func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>?
 }
 
 struct SelectionOrder<Vertex, Edge> {
@@ -51,12 +52,15 @@ protocol ForwardingSelectedRows: SelectedRowListing {
 
 extension ForwardingSelectedRows {
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? { base.orderedSelection() }
+    func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? {
+        base.selectedReader(at: vertex)
+    }
 }
 
 extension InducedSubgraph: SelectedRowListing {
     func orderedSelection() -> SelectionOrder<VertexDescriptor, EdgeDescriptor>? { nil }
+    func selectedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>? { nil }
 }
-extension MemoizedGraph: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {}
 extension ComputedEdgePropertyGraph: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {}
 extension ComputedVertexPropertyGraph: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {}
 extension CancellableGraphView: ForwardingSelectedRows, SelectedRowListing where Base: SelectedRowListing {}
