@@ -27,7 +27,7 @@ extension BFSSearch: MultiSourceSearchAlgorithm {
         fromAnyOf sources: [Graph.VertexDescriptor],
         in graph: Graph,
         observation: AlgorithmObservation<Event>?
-    ) -> MultiSourceVisits<SearchSequence, Int> {
+    ) -> MultiSourceVisits<BreadthFirstSearch<Graph>, Int> {
         search(fromAnyOf: sources, in: graph, observation: observation, separatingOrigins: false)
     }
 
