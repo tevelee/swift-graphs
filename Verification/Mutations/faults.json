@@ -11,8 +11,8 @@
     "id": "repeat-empty-tensor",
     "family": "Graph views",
     "file": "GraphImplementations/Views/ProductGraphIteration.swift",
-    "before": "if checkingEmpty {",
-    "after": "if checkingEmpty && !FAULT {",
+    "before": "left = nil",
+    "after": "if FAULT { _ = direction.nextNeighbor(from: &left, in: leftGraph, cancellation: cancellation) }\n            left = nil",
     "tests": ["GraphsTests.ProductOperationCountTests/aTensorRowWithNoRemainingEndpointsStopsAfterOneLeftMove(size:)"]
   },
   {

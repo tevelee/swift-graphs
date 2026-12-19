@@ -72,7 +72,7 @@ where Vertices.Element == Product.VertexDescriptor {
 /// Replays the right factor's incidence row for each edge of the left factor.
 /// A Sequence can be single-pass. Buffer only elements that traversal actually consumes.
 @usableFromInline
-struct ProductEdgeRow<Edges: Sequence> {
+struct ProductEdgeRow<Edges: Sequence>: IteratorProtocol {
     @usableFromInline let edges: Edges
     @usableFromInline var iterator: Edges.Iterator?
     @usableFromInline var cache: [Edges.Element]?
@@ -124,11 +124,13 @@ enum ProductDirection {
 
     /// A saved incidence can lose its endpoint. Continue with the remaining
     /// edges, stopping immediately if the factor cancels the traversal.
+    /// Keep a replayable row after exhaustion so the next left move can restart it.
     @inlinable @inline(__always)
     func nextNeighbor<G: IncidenceGraph, I: IteratorProtocol>(
         from row: inout I?,
         in graph: borrowing G,
-        cancellation: GraphCancellation
+        cancellation: GraphCancellation,
+        retainingRow: Bool = false
     ) -> G.VertexDescriptor? where I.Element == G.EdgeDescriptor {
         while !cancellation.hasRunOut, let edge = row?.next() {
             guard !cancellation.hasRunOut else { return nil }
@@ -136,7 +138,7 @@ enum ProductDirection {
                 return vertex
             }
         }
-        row = nil
+        if !retainingRow { row = nil }
         return nil
     }
 }
@@ -148,9 +150,6 @@ struct TensorProductCursor<Left: Sequence, Right: Sequence, A: Hashable> {
     @usableFromInline var left: Left.Iterator?
     @usableFromInline var right: ProductEdgeRow<Right>?
     @usableFromInline var current: A?
-    // Only a scan from the beginning can prove the right row has no
-    // usable endpoints. A supplied iterator may start partway through it.
-    @usableFromInline var checkingEmpty = false
 
     @inlinable init(left: Left.Iterator?, right: ProductEdgeRow<Right>? = nil, current: A? = nil) {
         self.left = left
@@ -167,36 +166,28 @@ struct TensorProductCursor<Left: Sequence, Right: Sequence, A: Hashable> {
         rightVertex: H.VertexDescriptor,
         rightRow: (borrowing H, H.VertexDescriptor) -> Right
     ) -> Pair<A, H.VertexDescriptor>? where H.EdgeDescriptor == Right.Element, H.VertexDescriptor: Hashable {
-        while !cancellation.hasRunOut {
-            if current == nil {
-                guard let vertex = direction.nextNeighbor(from: &left, in: leftGraph, cancellation: cancellation) else { return nil }
-                current = vertex
-                // An empty left row must not consume a single-pass right
-                // row that a different product vertex may still need.
-                if right == nil {
-                    let row = rightRow(rightGraph, rightVertex)
-                    guard !cancellation.hasRunOut else { return nil }
-                    right = ProductEdgeRow(row)
-                }
-                right?.restart()
-                checkingEmpty = true
-            }
-            guard !cancellation.hasRunOut else { return nil }
-            guard let edge = right?.next() else {
-                current = nil
-                if checkingEmpty {
-                    left = nil
-                    return nil
-                }
-                continue
-            }
-            guard !cancellation.hasRunOut else { return nil }
-            if let current, let vertex = direction.neighbor(of: edge, in: rightGraph), !cancellation.hasRunOut {
-                checkingEmpty = false
-                return Pair(current, vertex)
-            }
+        if let current,
+            let vertex = direction.nextNeighbor(from: &right, in: rightGraph, cancellation: cancellation, retainingRow: true)
+        {
+            return Pair(current, vertex)
         }
-        return nil
+        self.current = nil
+        guard let next = direction.nextNeighbor(from: &left, in: leftGraph, cancellation: cancellation) else { return nil }
+
+        // An empty left row must leave a single-pass right row untouched.
+        if right == nil {
+            let row = rightRow(rightGraph, rightVertex)
+            guard !cancellation.hasRunOut else { return nil }
+            right = ProductEdgeRow(row)
+        }
+        right?.restart()
+        // Only a scan from the beginning can rule out every remaining pair.
+        guard let vertex = direction.nextNeighbor(from: &right, in: rightGraph, cancellation: cancellation, retainingRow: true) else {
+            left = nil
+            return nil
+        }
+        current = next
+        return Pair(next, vertex)
     }
 }
 
@@ -262,22 +253,23 @@ struct StrongProductCursor<Left: Sequence, Right: Sequence, A: Hashable, B: Hash
         direction: ProductDirection,
         rightRow: (borrowing H, B) -> Right
     ) -> Pair<A, B>? {
-        guard !cancellation.hasRunOut else { return nil }
-        if phase == .replay { return neighbors.next() }
-        if phase == .left {
-            if let neighbor = direction.nextNeighbor(from: &left, in: leftGraph, cancellation: cancellation) {
-                if bufferNeighbors { neighbors.appendLeft(neighbor) }
-                return Pair(neighbor, vertex.second)
+        // Each simultaneous move can go straight to the tensor cursor.
+        if phase != .tensor {
+            guard !cancellation.hasRunOut else { return nil }
+            if phase == .replay { return neighbors.next() }
+            if phase == .left {
+                if let neighbor = direction.nextNeighbor(from: &left, in: leftGraph, cancellation: cancellation) {
+                    if bufferNeighbors { neighbors.appendLeft(neighbor) }
+                    return Pair(neighbor, vertex.second)
+                }
+                if right == nil {
+                    guard !cancellation.hasRunOut else { return nil }
+                    let row = rightRow(rightGraph, vertex.second)
+                    right = cancellation.hasRunOut ? nil : row.makeIterator()
+                    if !bufferNeighbors { tensor.right = ProductEdgeRow(row) }
+                }
+                phase = .right
             }
-            if right == nil {
-                guard !cancellation.hasRunOut else { return nil }
-                let row = rightRow(rightGraph, vertex.second)
-                right = cancellation.hasRunOut ? nil : row.makeIterator()
-                if !bufferNeighbors { tensor.right = ProductEdgeRow(row) }
-            }
-            phase = .right
-        }
-        if phase == .right {
             if let neighbor = direction.nextNeighbor(from: &right, in: rightGraph, cancellation: cancellation) {
                 if bufferNeighbors && neighbors.first != nil { neighbors.right.append(neighbor) }
                 return Pair(vertex.first, neighbor)

@@ -14,7 +14,7 @@ The working tree and the distributed library never contain the switches.
 | Fault | Evidence to require |
 | --- | --- |
 | Open the right tensor row before finding a left move | An empty product row leaves the single-pass right input available to a later pair. |
-| Repeat a full tensor row without any surviving endpoints | A complete empty scan needs only the first usable left move. |
+| Read another left neighbor after finding no right endpoints | A complete empty scan needs only the first usable left move. |
 | Drop a parallel incidence while indexing incoming edges | Reverse traversal retains each distinct edge. |
 | Drop the prefix consumed by a successful lookup | A later traversal still sees the first parallel occurrence without reopening the row. |
 | Keep the outgoing orientation on incoming replay | Each incoming incidence points toward the queried vertex, including both ends of a loop. |

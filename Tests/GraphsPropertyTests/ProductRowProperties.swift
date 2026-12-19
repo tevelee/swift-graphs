@@ -65,12 +65,26 @@ struct ProductRowProperties {
                         : product.outgoingEdges(of: origin).map(\.destination)
                     let first = left.neighbors.firstIndex { $0 != nil }
                     let limit = y.isEmpty ? first.map { $0 + 1 } : nil
-                    guard actual == expected, right.opened == (x.isEmpty ? 0 : 1),
+                    guard actual == expected, left.opened == 1, right.opened == (x.isEmpty ? 0 : 1),
                         left.checked <= (limit ?? left.neighbors.count)
                     else {
                         let context = "Tensor rows \(a) and \(b), incoming \(incoming)"
                         let work = "right opens \(right.opened), left checks \(left.checked)"
                         Issue.record("\(context), \(work), got \(actual), expected \(expected)")
+                        return
+                    }
+
+                    // Strong products also emit both single-coordinate rows, even
+                    // when there are no simultaneous moves.
+                    let strong = left.strongProduct(with: right)
+                    let moves =
+                        incoming
+                        ? strong.incomingEdges(of: origin).map(\.source)
+                        : strong.outgoingEdges(of: origin).map(\.destination)
+                    let singles = x.map { Pair($0, 0) } + y.map { Pair(0, $0) }
+                    guard moves == singles + expected else {
+                        let context = "Strong rows \(a) and \(b), incoming \(incoming)"
+                        Issue.record("\(context), got \(moves), expected \(singles + expected)")
                         return
                     }
                 }
