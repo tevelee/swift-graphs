@@ -28,6 +28,20 @@ struct FilteredInputTests {
         func edgeIdentity(of edge: Int) -> Int { edge / 2 }
     }
 
+    @Test func selectingWholeLinksKeepsTheIndependentEdgeListLazy() {
+        let input = Roads()
+        let view = input.retainingEdges([0])
+        #expect(input.opened == [1])
+        #expect(Array(view.edges()) == [0])
+        #expect(view.edgeCount == 1)
+        #expect(input.opened == [1])
+        #expect(view.edge(from: 1, to: 0) == 1)
+        #expect(Array(view.outgoingEdges(of: 1)) == [1])
+        #expect(Array(view.outgoingEdges(of: 0)) == [0])
+        #expect(input.opened == [1, 0])
+        #expect(input.listings == 0)
+    }
+
     @Test func symmetryKeepsTheOriginalInputsForEveryOrientationMask() {
         for mask in 0 ..< 16 {
             let roads = Roads()

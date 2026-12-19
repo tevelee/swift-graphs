@@ -32,6 +32,48 @@ struct InducedEdgeListingTests {
         var exposesBothIncidences: Bool { visible.allSatisfy { visible.contains($0 ^ 1) } }
     }
 
+    @Test func findingReverseIncidencesLeavesTheDestinationAvailable() {
+        let input = Roads(255)
+        let view = input.induced(byEdges: [0, 2, 4])
+        #expect(view.vertices() == [0, 1])
+        #expect(input.opened == [1])
+        #expect(Array(view.outgoingEdges(of: 1)) == [1, 3, 4, 5])
+        #expect(Array(view.edges()) == [0, 2, 4])
+        #expect(input.opened == [1, 0])
+    }
+
+    // Only the identity is known to be hashable at this call site.
+    private func retain<G: UndirectedIncidenceGraph>(_ graph: G, edges: [G.EdgeDescriptor]) -> SelectedEdges<G>
+    where G.VertexDescriptor: Hashable {
+        graph.retainingEdges(edges)
+    }
+
+    @Test(arguments: [false, true])
+    func selectingLinksAfterRestrictionKeepsBothRowOrders(byIdentity: Bool) {
+        for mask in 0 ..< 256 {
+            let input = Roads(mask)
+            let order = [1, 0, 2]
+            let base = input.induced(by: order).orderingOutgoingEdges(by: >)
+            let selected = input.visible.filter { $0.isMultiple(of: 2) || $0 == 5 }
+            let view = byIdentity ? retain(base, edges: selected) : base.retainingEdges(selected)
+            let symmetric = input.visible.allSatisfy { input.visible.contains($0 ^ 1) }
+            let kept = [1, 3, 4, 5, 6, 0, 2, 7].filter {
+                selected.contains($0) || (symmetric && selected.contains($0 ^ 1))
+            }
+            var seen: Set<Int> = []
+            let paired = kept.allSatisfy { kept.contains($0 ^ 1) }
+            let expected = paired ? kept.filter { seen.insert($0 / 2).inserted } : kept
+            #expect(view.exposesBothIncidences == paired)
+            let listed = Array(view.edges())
+            let rows = order.flatMap { view.outgoingEdges(of: $0) }
+            let sorted = order.flatMap { vertex in kept.filter { Roads.ends[$0] == vertex }.reversed() }
+            if listed != expected || view.edgeCount != expected.count || rows != sorted || input.opened.sorted() != order.sorted() {
+                Issue.record("Mask \(mask), expected \(expected), got \(listed), rows \(rows), opened \(input.opened)")
+                return
+            }
+        }
+    }
+
     @Test func eachSelectedRowSuppliesBothSymmetryAndEnumeration() {
         for mask in 0 ..< 256 {
             for selection in [[1, 0, 2], [0, 1], [1, 3], [3, 2, 1]] {

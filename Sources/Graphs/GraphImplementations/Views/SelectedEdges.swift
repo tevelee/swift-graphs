@@ -63,7 +63,10 @@ extension SelectedEdges: UndirectedIncidenceGraph where Base: UndirectedIncidenc
     /// The identity shared by both incidences.
     public func edgeIdentity(of edge: EdgeDescriptor) -> Base.EdgeIdentity { base.edgeIdentity(of: edge) }
     /// Removing all unpaired incidences can restore symmetry.
-    public var exposesBothIncidences: Bool { base.exposesBothIncidences || view.exposesBothIncidences }
+    public var exposesBothIncidences: Bool {
+        if view.usesSelectedRows { return view.exposesBothIncidences }
+        return base.exposesBothIncidences || view.exposesBothIncidences
+    }
 }
 
 extension SelectedEdges: EdgeLookupGraph where VertexDescriptor: Equatable {
