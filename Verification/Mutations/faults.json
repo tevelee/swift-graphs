@@ -169,5 +169,13 @@
     "before": "if checksPrecision, case .finite(let value) = cost {",
     "after": "if !FAULT, checksPrecision, case .finite(let value) = cost {",
     "tests": ["GraphsPublicInterfaceTests.floatingPointRoutesUseTravelOrder"]
+  },
+  {
+    "id": "discard-reduction-rows",
+    "family": "Connectivity",
+    "file": "AlgorithmDefinitions/TransitiveReduction.swift",
+    "before": "result.inputs = inputs",
+    "after": "if !FAULT { result.inputs = inputs }",
+    "tests": ["GraphsPublicInterfaceTests.SinglePassTopologicalTests/reductionReplaysItsInputInOriginalOrder(method:)"]
   }
 ]

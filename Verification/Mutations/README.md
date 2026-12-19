@@ -34,6 +34,13 @@ The working tree and the distributed library never contain the switches.
 | Push up to the original demand on every path | A second path carries only the remaining demand. |
 | Keep a planner override after restoration | Both planners can use the original edge again. |
 | Accumulate rounded costs backward in D* Lite | The distance matches the sum in travel order. |
+| Discard the rows captured by transitive reduction | The view exposes the cover edges without reopening a single-pass source. |
+
+The [reduction check](../../Tests/GraphsPropertyTests/ExhaustiveProperties.swift)
+computes reachability directly from the input arcs. A direct edge from *u* to *v*
+is essential exactly when no third vertex is reachable from *u* and can reach *v*.
+The check compares each row in order, preserving equal parallel descriptors,
+and rejects cyclic inputs.
 
 The [planner checks](../../Tests/GraphsPropertyTests/PlannerProperties.swift)
 enumerate loopless routes after each batch of edits, retaining the original
