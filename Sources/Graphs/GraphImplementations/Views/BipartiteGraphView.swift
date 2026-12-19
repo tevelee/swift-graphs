@@ -1,5 +1,12 @@
 import OrderedCollections
 
+// These strategies check the graph as they assign sides. Observing that
+// same run does not require opening the vertex list or rows again.
+private protocol ValidatesBipartition {}
+extension BFSBipartitePropertyAlgorithm: ValidatesBipartition {}
+extension DFSBipartitePropertyAlgorithm: ValidatesBipartition {}
+extension ObservedAlgorithm: ValidatesBipartition where Base: ValidatesBipartition {}
+
 /// A read-only view of a graph whose vertices admit a bipartition.
 /// The partitions are computed once. Vertex and edge queries still read the base, so
 /// supply repeatable sequences to traverse the view after validation.
@@ -21,12 +28,25 @@ where Base.VertexDescriptor: Hashable {
         self.init(base, using: .bfs())
     }
 
-    /// Builds both partitions with the supplied strategy, including its observers.
+    /// Preserves the strategy's side assignments and discovery order.
+    /// Built-in BFS and DFS validate as they color. For a custom strategy,
+    /// validation reads the vertices and outgoing rows after coloring.
+    /// Returns nil for an incomplete, duplicate, conflicting or interrupted assignment.
+    /// - Complexity: Custom strategies require an additional expected O(V + E) time and O(V) space.
     public init?(_ base: Base, using algorithm: some BipartitionAlgorithm<Base>) {
         guard let partitions = base.bipartition(using: algorithm) else { return nil }
+        if !(algorithm is any ValidatesBipartition) {
+            do {
+                try base.verifyBipartition(left: partitions.left, right: partitions.right)
+            } catch {
+                return nil
+            }
+        }
+        let cancellation = GraphCancellation(Base.self)
         self.base = base
-        self.left = OrderedSet(partitions.left)
-        self.right = OrderedSet(partitions.right)
+        left = cancellation.enabled ? OrderedSet(cancellation.elements(partitions.left)) : OrderedSet(partitions.left)
+        right = cancellation.enabled ? OrderedSet(cancellation.elements(partitions.right)) : OrderedSet(partitions.right)
+        guard !cancellation.hasRunOut else { return nil }
     }
 
     /// Assigns every vertex once, including isolates. Rejects any edge within a side.

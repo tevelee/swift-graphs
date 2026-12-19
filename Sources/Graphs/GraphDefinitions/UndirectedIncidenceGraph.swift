@@ -57,8 +57,10 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
     /// Record the visible descriptors of selected edges without retaining the graph in the result.
     /// Search each destination once, including when many selected edges lead to the same vertex.
     @usableFromInline
-    func membershipDescriptors(for selected: [EdgeDescriptor]) -> [EdgeDescriptor] {
-        guard !selected.isEmpty, let view = self as? any UndirectedIncidenceGraph, view.exposesBothIncidences else { return selected }
+    func membershipDescriptors(for selected: [EdgeDescriptor], retaining probe: FilteredGraphView<Self>? = nil) -> [EdgeDescriptor] {
+        guard !selected.isEmpty, let view = self as? any UndirectedIncidenceGraph,
+            probe?.selectionIsSymmetric() ?? view.exposesBothIncidences
+        else { return selected }
 
         let cancellation = GraphCancellation(Self.self)
         guard !cancellation.hasRunOut else { return [] }
@@ -79,11 +81,28 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
                 }
             }
             var members = selected
+            // A sorted selection already keeps both orders. For a plain
+            // graph, save only rows consumed by this search. Other vertices
+            // must still support lazy traversal of the original sequence.
+            var saved: [VertexDescriptor: [EdgeDescriptor]] = [:]
+            let capture = probe != nil && !(self is any RepeatableIncidenceRows)
             for (vertex, identities) in missing {
                 guard !cancellation.hasRunOut else { return [] }
-                for edge in cancellation.elements(outgoingEdges(of: vertex)) where identities.contains(identity(edge)) {
-                    members.append(edge)
+                if let row = probe?.inputs?.listing?(vertex) ?? probe?.inputs?.row?(vertex) {
+                    for edge in cancellation.elements(row) where identities.contains(identity(edge)) {
+                        members.append(edge)
+                    }
+                    continue
                 }
+                var row: [EdgeDescriptor] = []
+                for edge in cancellation.elements(outgoingEdges(of: vertex)) {
+                    if capture { row.append(edge) }
+                    if identities.contains(identity(edge)) { members.append(edge) }
+                }
+                if capture { saved[vertex] = row }
+            }
+            if !saved.isEmpty, !cancellation.hasRunOut {
+                probe?.inputs?.row = { saved[$0]?.lazy.map(unchangedIncidence) }
             }
             return members
         }

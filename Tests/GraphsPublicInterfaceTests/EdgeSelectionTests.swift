@@ -190,3 +190,86 @@ struct EdgeSelectionTests {
         #expect(reads == 2)
     }
 }
+
+extension EdgeSelectionTests {
+    @MainActor
+    @Test(arguments: [false, true])
+    func interruptedSelectionKeepsNoVerticesOrEndpoints(byEdge: Bool) async throws {
+        typealias Network = CancellableGraphView<InlineGraph<Int, SimpleEdge<Int>>>
+        let graph = try InlineGraph(edges: [(0, 1), (1, 2)]).withTaskCancellation { $0 }
+        var vertices: InducedSubgraph<Network>?
+        var edges: InducedSubgraph<SelectedEdges<Network>>?
+        var reads: [Int] = []
+        await Task { @MainActor in
+            let input = (0 ... 2).lazy.map { vertex in
+                reads.append(vertex)
+                if vertex == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                return vertex
+            }
+            if byEdge {
+                edges = graph.induced(byEdges: input.map { SimpleEdge(source: $0, destination: $0 + 1) })
+            } else {
+                vertices = graph.induced(by: input)
+            }
+        }.value
+        #expect(reads == [0, 1])
+        if byEdge {
+            let selection = try #require(edges)
+            #expect(selection.vertices().isEmpty)
+            #expect(selection.base.outDegree(of: 0) == 0)
+        } else {
+            let selection = try #require(vertices)
+            #expect(selection.vertices().isEmpty)
+            #expect(!selection.contains(vertex: 0))
+        }
+    }
+
+    @MainActor
+    @Test func interruptedIdentitySelectionCannotExposeOneRoadLater() async throws {
+        let graph = try Road().withTaskCancellation { $0 }
+        var saved: SelectedEdges<CancellableGraphView<Road>>?
+        await Task { @MainActor in
+            let edges = [true, false].lazy.map { from in
+                if !from { withUnsafeCurrentTask { $0?.cancel() } }
+                return Road.EdgeDescriptor(from: from)
+            }
+            saved = graph.retainingEdges(edges)
+        }.value
+        let selection = try #require(saved)
+        #expect(selection.outDegree(of: true) == 0)
+        #expect(selection.outDegree(of: false) == 0)
+    }
+}
+
+extension EdgeSelectionTests {
+    private final class Link: EdgeProtocol, Hashable {
+        let source = 0
+        let destination = 1
+        var onHash: (() -> Void)?
+
+        static func == (lhs: Link, rhs: Link) -> Bool { lhs === rhs }
+
+        func hash(into hasher: inout Hasher) {
+            onHash?()
+            hasher.combine(ObjectIdentifier(self))
+        }
+    }
+
+    @MainActor
+    @Test func cancellationWhileIndexingAnEdgeDiscardsItsEndpointsToo() async throws {
+        let link = Link()
+        let input = LazyIncidenceGraph(edges: { (v: Int) in v == 0 ? [link] : [] })
+        let graph = try input.withTaskCancellation { $0 }
+        typealias Network = CancellableGraphView<LazyIncidenceGraph<Int, Link, [Link]>>
+        var saved: InducedSubgraph<SelectedEdges<Network>>?
+        link.onHash = { withUnsafeCurrentTask { $0?.cancel() } }
+        await Task { @MainActor in
+            saved = graph.induced(byEdges: [link])
+            #expect(Task.isCancelled)
+        }.value
+        link.onHash = nil
+        let selection = try #require(saved)
+        #expect(selection.vertices().isEmpty)
+        #expect(selection.base.outDegree(of: 0) == 0)
+    }
+}

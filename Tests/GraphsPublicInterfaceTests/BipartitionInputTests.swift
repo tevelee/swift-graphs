@@ -95,3 +95,62 @@ struct BipartitionInputTests {
         }
     }
 }
+
+extension BipartitionInputTests {
+    @Test(arguments: [true, false])
+    func anObservedViewUsesOneColoringPass(depthFirst: Bool) throws {
+        let input = Input(mask: 1 << 3)
+        var examined: [Int] = []
+        let result =
+            depthFirst
+            ? input.bipartiteView(using: .dfs().observing(.vertexExamined) { examined.append($0) })
+            : input.bipartiteView(using: .bfs().observing(.vertexExamined) { examined.append($0) })
+        let view = try #require(result)
+        #expect(view.leftPartition().elements == [0, 2])
+        #expect(view.rightPartition().elements == [1])
+        #expect(examined == [0, 1, 2])
+        #expect(input.listings == 1)
+        #expect(input.opened == [0, 1, 2])
+        #expect(input.repeated.isEmpty)
+    }
+}
+
+extension BipartitionInputTests {
+    private final class Vertex: Hashable {
+        var onRead: (() -> Void)?
+
+        static func == (lhs: Vertex, rhs: Vertex) -> Bool {
+            lhs.onRead?()
+            return lhs === rhs
+        }
+
+        func hash(into hasher: inout Hasher) {
+            onRead?()
+            hasher.combine(ObjectIdentifier(self))
+        }
+    }
+
+    @Test func interruptionAfterColoringDiscardsTheView() async {
+        await Task {
+            let vertices = (0 ..< 32).map { _ in Vertex() }
+            let graph = InlineGraph(vertices: vertices) { _ -> [Vertex] in [] }
+            var examined = 0
+            _ = try? graph.withTaskCancellation { input in
+                let view = input.bipartiteView(
+                    using: .bfs().observing(.vertexExamined) { _ in
+                        examined += 1
+                        if examined == vertices.count {
+                            // Even constructing the ordered sets can run client code.
+                            for vertex in vertices {
+                                vertex.onRead = { withUnsafeCurrentTask { $0?.cancel() } }
+                            }
+                        }
+                    }
+                )
+                #expect(view == nil)
+            }
+            #expect(Task.isCancelled)
+            #expect(examined == vertices.count)
+        }.value
+    }
+}

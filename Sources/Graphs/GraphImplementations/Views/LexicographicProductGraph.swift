@@ -78,7 +78,7 @@ extension LexicographicProductGraph: VertexListGraph where G: VertexListGraph {
     }
 
     /// The total number of vertices, equal to |V(G)| × |V(H)|.
-    @inlinable public var vertexCount: Int { left.vertexCount * right.vertexCount }
+    @inlinable public var vertexCount: Int { left.vertexCount * rightVertices.count }
 }
 
 // MARK: - IncidenceGraph
@@ -187,10 +187,10 @@ extension LexicographicProductGraph: IncidenceGraph {
                 if !inHPhase {
                     while true {
                         if currentLeftDest == nil {
-                            guard !cancellation.hasRunOut, let e = leftIter?.next(), !cancellation.hasRunOut, let gd = left.destination(of: e),
-                                !cancellation.hasRunOut
-                            else { break }
-                            currentLeftDest = gd
+                            guard let next = ProductDirection.outgoing.nextNeighbor(from: &leftIter, in: left, cancellation: cancellation) else {
+                                break
+                            }
+                            currentLeftDest = next
                             hVertexIndex = 0
                         }
                         if let gd = currentLeftDest, hVertexIndex < hAllVertices.count {
@@ -208,9 +208,10 @@ extension LexicographicProductGraph: IncidenceGraph {
                     inHPhase = true
                 }
                 // Phase 2: same G-vertex, move in H
-                guard !cancellation.hasRunOut, let e = rightIter?.next(), !cancellation.hasRunOut, let d = right.destination(of: e), !cancellation.hasRunOut
-                else { return nil }
-                return SimpleEdge(source: vertex, destination: Pair(vertex.first, d))
+                guard let next = ProductDirection.outgoing.nextNeighbor(from: &rightIter, in: right, cancellation: cancellation) else {
+                    return nil
+                }
+                return SimpleEdge(source: vertex, destination: Pair(vertex.first, next))
             }
         }
     }
@@ -230,7 +231,7 @@ extension LexicographicProductGraph: IncidenceGraph {
 
     /// The out-degree equals G.outDegree(u) × H.vertexCount + H.outDegree(v).
     @inlinable public func outDegree(of vertex: VertexDescriptor) -> Int {
-        left.outDegree(of: vertex.first) * right.vertexCount + right.outDegree(of: vertex.second)
+        left.outDegree(of: vertex.first) * rightVertices.count + right.outDegree(of: vertex.second)
     }
 }
 
@@ -336,10 +337,10 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
                 if !inHPhase {
                     while true {
                         if currentLeftSrc == nil {
-                            guard !cancellation.hasRunOut, let e = leftIter?.next(), !cancellation.hasRunOut, let gs = left.source(of: e),
-                                !cancellation.hasRunOut
-                            else { break }
-                            currentLeftSrc = gs
+                            guard let next = ProductDirection.incoming.nextNeighbor(from: &leftIter, in: left, cancellation: cancellation) else {
+                                break
+                            }
+                            currentLeftSrc = next
                             hVertexIndex = 0
                         }
                         if let gs = currentLeftSrc, hVertexIndex < hAllVertices.count {
@@ -356,10 +357,10 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
                     }
                     inHPhase = true
                 }
-                guard !cancellation.hasRunOut, let e = rightIter?.next(), !cancellation.hasRunOut, let s = right.source(of: e), !cancellation.hasRunOut else {
+                guard let next = ProductDirection.incoming.nextNeighbor(from: &rightIter, in: right, cancellation: cancellation) else {
                     return nil
                 }
-                return SimpleEdge(source: Pair(vertex.first, s), destination: vertex)
+                return SimpleEdge(source: Pair(vertex.first, next), destination: vertex)
             }
         }
     }
@@ -374,7 +375,7 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
 
     /// The in-degree equals G.inDegree(u) × H.vertexCount + H.inDegree(v).
     @inlinable public func inDegree(of vertex: VertexDescriptor) -> Int {
-        left.inDegree(of: vertex.first) * right.vertexCount + right.inDegree(of: vertex.second)
+        left.inDegree(of: vertex.first) * rightVertices.count + right.inDegree(of: vertex.second)
     }
 }
 
@@ -441,7 +442,7 @@ extension LexicographicProductGraph: EdgeListGraph where G: EdgeListGraph & Vert
 
     /// Counting E as directed steps, the total number of edges equals |E(G)| × |V(H)|² + |V(G)| × |E(H)|.
     @inlinable public var edgeCount: Int {
-        let hv = right.vertexCount
+        let hv = rightVertices.count
         return left.productStepCount * hv * hv + left.vertexCount * right.productStepCount
     }
 }

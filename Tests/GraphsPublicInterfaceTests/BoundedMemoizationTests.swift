@@ -176,3 +176,38 @@ struct CacheRecencyTests {
         }
     }
 }
+
+extension CacheRecencyTests {
+    @Test(arguments: [0, 1, 2, 5, 11])
+    func nestedLookupsAndTraversalsEvictByLastAccess(capacity: Int) {
+        var opened: [Int] = []
+        let graph = LazyIncidenceGraph { (vertex: Int) in
+            opened.append(vertex)
+            return [vertex + 1, vertex + 2]
+        }.filtered().memoized(capacity: capacity)
+
+        var lastAccess: [Int: Int] = [:]
+        var expected: [Int] = []
+        for step in 0 ..< 512 {
+            let vertex = (step * step + step / 7) % 11
+            if step.isMultiple(of: 97) {
+                graph.invalidate()
+                lastAccess.removeAll()
+            }
+            if lastAccess[vertex] == nil { expected.append(vertex) }
+            lastAccess[vertex] = step
+            if lastAccess.count > capacity, let oldest = lastAccess.min(by: { $0.value < $1.value }) {
+                lastAccess[oldest.key] = nil
+            }
+
+            // Each outer cache starts cold. Only the inner cache can serve a hit.
+            switch step % 4 {
+                case 0: #expect(graph.outDegree(of: vertex) == 2)
+                case 1: #expect(graph.memoized().edge(from: vertex, to: vertex + 1) != nil)
+                case 2: #expect(graph.edge(from: vertex, to: vertex + 2) != nil)
+                default: #expect(graph.memoized().edge(from: vertex, to: vertex) == nil)
+            }
+        }
+        #expect(opened == expected)
+    }
+}

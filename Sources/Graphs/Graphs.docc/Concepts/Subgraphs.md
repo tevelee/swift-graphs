@@ -189,6 +189,10 @@ order. Use `acyclicView()` on the selection when you need one.
   to determine symmetry. For a plain undirected view, expanding k supplied
   descriptors into both orientations takes expected O(k) time and space.
   Other representations can require searching destination rows.
+  A selection keeps rows consumed by that search so that selecting a
+  reverse incidence leaves it available for traversal. This can take
+  space proportional to the rows searched. Use `memoized()` before
+  selection if you need to repeat queries on other single-pass rows.
 - **Ordering.** Enumerating a restricted topological order can visit the
   entire original order. Listing the selected vertices directly costs
   only the size of the selection.

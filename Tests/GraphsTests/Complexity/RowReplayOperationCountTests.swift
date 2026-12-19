@@ -3,6 +3,14 @@ import Testing
 @testable import Graphs
 
 struct RowReplayOperationCountTests {
+    @Test func snapshotSearchesCanReopenRowsWithoutAReplayBuffer() {
+        typealias Snapshot = IncidenceSnapshot<Int, Int>
+        #expect(!SearchRows<Snapshot>.needsReplay)
+        #expect(!SearchRows<FilteredGraphView<Snapshot>>.needsReplay)
+        #expect(SearchRows<CountedGraph>.needsReplay)
+        #expect(SearchRows<FilteredGraphView<CountedGraph>>.needsReplay)
+    }
+
     @Test(arguments: [1, 8, 128])
     func snapshotRowsShareTheirExistingStorage(size: Int) throws {
         let graph = GraphFamily.parallel.make(size: size).graph.snapshot()

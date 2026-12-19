@@ -51,19 +51,18 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
 
     /// Creates a matching from graph edges, deriving the partitions and partner map.
     ///
-    /// The edges may point in either direction. Returns nil if an endpoint cannot be resolved,
-    /// the partitions overlap, an edge stays within one partition, a vertex appears in more
-    /// than one pair, or the operation is cancelled through a cancellable graph view.
-    /// This checks the matching's structure. It does not check maximality or optimality.
+    /// The edges may point in either direction. Each vertex must occur exactly once across
+    /// the two partitions. Returns nil for repeated vertices, unresolved endpoints, edges
+    /// within one partition, overlapping pairs or cancellation through a cancellable graph view.
+    /// This checks the matching's structure using the partitions and endpoints alone.
+    /// Use `verify(in:)` with the Optimization trait to check edge membership and maximum cardinality.
     public init?<Graph: BipartiteGraph & IncidenceGraph>(matchingEdges: [Edge], in graph: Graph)
     where Graph.VertexDescriptor == Vertex, Graph.EdgeDescriptor == Edge {
         let cancellation = GraphCancellation(Graph.self)
-        guard !cancellation.hasRunOut else { return nil }
-        // Validate against the same partition snapshots used to compute unmatched vertices.
-        let left = Set(graph.leftPartition())
-        guard !cancellation.hasRunOut else { return nil }
-        let right = Set(graph.rightPartition())
-        guard !cancellation.hasRunOut, left.isDisjoint(with: right) else { return nil }
+        guard let left = try? Self.distinctVertices(graph.leftPartition(), cancellation: cancellation),
+            let right = try? Self.distinctVertices(graph.rightPartition(), cancellation: cancellation),
+            left.isDisjoint(with: right)
+        else { return nil }
 
         var pairs: [(left: Vertex, right: Vertex, edge: Edge)] = []
         var used = Set<Vertex>()
@@ -80,7 +79,23 @@ public struct MatchingResult<Vertex: Hashable, Edge> {
                 return nil
             }
         }
+        guard !cancellation.hasRunOut else { return nil }
         self.init(pairs: pairs, left: left, right: right)
+        guard !cancellation.hasRunOut else { return nil }
+    }
+
+    // A set initializer would silently accept a repeated vertex. Each listing may be single-pass.
+    static func distinctVertices(_ input: @autoclosure () -> some Sequence<Vertex>, cancellation: GraphCancellation) throws -> Set<Vertex> {
+        try cancellation.check()
+        let listing = input()
+        var vertices = Set<Vertex>(minimumCapacity: listing.underestimatedCount)
+        for vertex in listing {
+            let inserted = vertices.insert(vertex).inserted
+            try cancellation.check()
+            guard inserted else { throw VerificationError.invalidPartition }
+        }
+        try cancellation.check()
+        return vertices
     }
 
     /// Check if a vertex is matched.

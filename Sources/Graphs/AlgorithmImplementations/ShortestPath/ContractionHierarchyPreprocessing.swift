@@ -84,8 +84,11 @@
             private(set) var outgoing: [Vertex: [Int]] = [:]
             private(set) var incoming: [Vertex: [Int]] = [:]
 
-            init(graph: G, weight: CostDefinition<G, EdgeWeight>) {
+            init(graph: G, weight: CostDefinition<G, EdgeWeight>, estimatedRows: Int = 0) {
                 vertices = cancellation.collected(graph.vertices())
+                // Reuse the snapshot's size hint without reading any graph row twice.
+                outgoing.reserveCapacity(estimatedRows)
+                incoming.reserveCapacity(estimatedRows)
                 for source in vertices {
                     guard !cancellation.hasRunOut else { break }
                     graph.forEachDestination(from: source, cancellation: cancellation) { edge, target in

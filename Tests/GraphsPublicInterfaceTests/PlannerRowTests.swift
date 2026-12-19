@@ -3,6 +3,43 @@
     import Testing
 
     extension ArrayRowTests {
+        @Test(arguments: [false, true])
+        func closingOneOfTwoTiedEdgesChangesThePath(forward: Bool) throws {
+            let input = Input(edges: [(0, 1), (0, 1), (0, 1), (0, 0), (1, 1)])
+            let weight = CostDefinition<Input, UInt>.edge { [1, 1, 5, 0, 0][$0] }
+            let distance: () -> UInt?
+            let path: () -> Path<Int, Int>?
+            let close: (Int) -> Void
+            let restore: (Int) -> Void
+            if forward {
+                let plan = input.planner(from: 0, to: 1, using: .lpaStar(weight: weight))
+                distance = plan.distance
+                path = plan.path
+                close = { plan.setCost(nil, for: $0) }
+                restore = { plan.restoreCost(for: $0) }
+            } else {
+                let plan = input.planner(from: 0, to: 1, using: .dStarLite(weight: weight))
+                distance = plan.distance
+                path = plan.path
+                close = { plan.setCost(nil, for: $0) }
+                restore = { plan.restoreCost(for: $0) }
+            }
+            let first = try #require(path()?.edges.first)
+            let other = first == 0 ? 1 : 0
+            close(first)
+            #expect(path()?.edges == [other])
+            // The zero-cost loops cannot support the previous distance.
+            close(other)
+            #expect(distance() == 5)
+            #expect(path()?.edges == [2])
+            close(2)
+            #expect(distance() == nil)
+            #expect(path() == nil)
+            restore(first)
+            #expect(path()?.edges == [first])
+            #expect(!input.reopened)
+        }
+
         @Test func aClosureOnAReversedIncidenceKeepsTheOriginalDescriptors() {
             let input = Input()
             let graph = input.undirected()
