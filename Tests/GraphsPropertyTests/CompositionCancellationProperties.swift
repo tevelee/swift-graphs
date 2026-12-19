@@ -99,3 +99,38 @@ extension CompositionCancellationProperties {
         }
     }
 }
+
+extension CompositionCancellationProperties {
+    @Test func undirectedDegreesKeepOnlyCompleteCounts() async {
+        // The loop occurs in both directions. Each of the other edges
+        // contributes once, including the reciprocal pair.
+        for mask in 0 ..< 16 {
+            let expected = mask.nonzeroBitCount + (mask & 1)
+            for stop in 1 ... 6 {
+                let (degree, calls, cancelled) = await Task {
+                    let graph = InlineGraph(edges: [(0, 0), (0, 1), (1, 0), (2, 0)]).indexingIncomingEdges()
+                    var calls = 0
+                    var result = -1
+                    do {
+                        try graph.withTaskCancellation { view in
+                            let filtered = view.filterEdges { edge in
+                                calls += 1
+                                if calls == stop { withUnsafeCurrentTask { $0?.cancel() } }
+                                let bit = edge.source == 0 ? edge.destination : edge.source + 1
+                                return mask & (1 << bit) != 0
+                            }
+                            result = filtered.undirected().outDegree(of: 0)
+                        }
+                        return (result, calls, false)
+                    } catch {
+                        return (result, calls, error is CancellationError)
+                    }
+                }.value
+                if degree != (stop <= 5 ? 0 : expected) || calls != min(stop, 5) || cancelled != (stop <= 5) {
+                    Issue.record("Mask \(mask), stop \(stop), degree \(degree), calls \(calls), cancelled \(cancelled)")
+                    return
+                }
+            }
+        }
+    }
+}
