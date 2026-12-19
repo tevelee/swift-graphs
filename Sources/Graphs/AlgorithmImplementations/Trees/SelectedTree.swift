@@ -12,8 +12,21 @@ struct TreeRows<Vertex: Hashable, Edge> {
 
 extension IndexedRootedTree where EdgeDescriptor: Equatable {
     init?(base: Base, root: VertexDescriptor, rows: TreeRows<VertexDescriptor, EdgeDescriptor>) {
+        self.init(base: base, root: root, component: rows, matches: sameTreeEdge)
+        guard edgeCount == rows.count else { return nil }
+    }
+}
+
+extension IndexedRootedTree {
+    // A forest shares the same child table across its disjoint components.
+    init?(
+        base: Base,
+        root: VertexDescriptor,
+        component rows: TreeRows<VertexDescriptor, EdgeDescriptor>,
+        matches: (@Sendable (EdgeDescriptor, EdgeDescriptor) -> Bool)? = nil
+    ) {
         var storage = TreeStorage<VertexDescriptor, EdgeDescriptor>(root: root)
-        storage.matches = sameTreeEdge
+        storage.matches = matches
         var parent = 0
         let cancellation = GraphCancellation(Base.self)
         while true {
@@ -31,7 +44,6 @@ extension IndexedRootedTree where EdgeDescriptor: Equatable {
                 parent = storage.nodes[parent].parent
             }
         }
-        guard storage.edges.count == rows.count else { return nil }
         self.init(base: base, storage: storage, bounds: storage.order.indices)
     }
 }

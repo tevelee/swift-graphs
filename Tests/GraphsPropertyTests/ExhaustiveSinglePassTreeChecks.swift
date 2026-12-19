@@ -89,3 +89,46 @@ struct ExhaustiveSinglePassTreeChecks {
         func destination(of edge: Int) -> Int? { spec.arcs[edge].target }
     }
 }
+
+extension ExhaustiveSinglePassTreeChecks {
+    @Test func treeIndexesMatchComponentsAndReachability() {
+        let graphs = SmallGraphs.multi + SmallGraphs.simple.filter { $0.vertexCount == (SmallGraphs.full ? 4 : 3) }
+        everyGraph(graphs, "tree indexing") { spec in
+            let components = spec.weakComponents
+            let forest = spec.arcs.count == spec.vertexCount - components.count
+            let directed = forest && Set(spec.arcs.map(\.target)).count == spec.arcs.count
+            let tree = forest && components.count == 1
+            let reachable = spec.reaches
+            for order in [Array(spec.vertices), Array(spec.vertices.reversed())] {
+                func input() -> Input { Input(spec, order: order, counting: true) }
+                let roots = order.filter { vertex in !spec.arcs.contains { $0.target == vertex } }
+                let source = input()
+                let result = source.rootedForest()
+                guard (result != nil) == directed, source.repeated == nil else { return "directed forest, order \(order)" }
+                if let result, Array(result.roots()) != roots { return "expected roots \(roots)" }
+
+                let links = input()
+                let unrooted = links.undirected().forest()
+                guard (unrooted != nil) == forest, links.repeated == nil else { return "undirected forest, order \(order)" }
+                if let unrooted {
+                    guard Set(unrooted.trees.map { Set($0.vertices()) }) == components else { return "wrong components" }
+                    for (edge, arc) in spec.arcs.enumerated() {
+                        guard unrooted.edge(from: arc.source, to: arc.target)?.base == edge,
+                            unrooted.edge(from: arc.target, to: arc.source)?.base == edge
+                        else { return "missing orientation of edge \(edge)" }
+                    }
+                }
+                let single = input()
+                guard (single.undirected().tree() != nil) == tree, single.repeated == nil else { return "undirected tree, order \(order)" }
+                for root in order {
+                    let forward = input()
+                    let expected = tree && reachable[root].allSatisfy { $0 }
+                    guard (forward.rooted(at: root) != nil) == expected, forward.repeated == nil else { return "directed root \(root)" }
+                    let either = input()
+                    guard (either.undirected().rooted(at: root) != nil) == tree, either.repeated == nil else { return "undirected root \(root)" }
+                }
+            }
+            return nil
+        }
+    }
+}

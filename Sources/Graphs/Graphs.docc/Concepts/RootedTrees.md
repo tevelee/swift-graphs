@@ -43,6 +43,12 @@ V vertices from that root already takes V − 1 discovery edges, leaving no room
 for an extra edge, a parallel edge or a loop. The check rejects an empty graph
 and accepts a single vertex with no edges.
 
+If the vertex list or outgoing rows can be read only once, build the index
+before running any other queries on the original graph. `rootedForest()`
+keeps the children it encounters while finding the roots. On an undirected
+graph, `tree()` and `forest()` save the return edges during traversal, so
+the index can still answer path queries in either direction.
+
 With the Optimization trait, choose a minimum spanning tree first
 when the network contains redundant links.
 

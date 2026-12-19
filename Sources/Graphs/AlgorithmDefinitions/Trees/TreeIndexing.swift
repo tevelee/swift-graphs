@@ -11,11 +11,24 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     /// - Complexity: O(V + E) expected time and O(V) additional space.
     public func rooted(at root: VertexDescriptor) -> IndexedRootedTree<Self>? {
         guard !hasRunOut else { return nil }
-        let count = vertexCount
-        guard count > 0, edgeCount == count - 1, vertices().contains(root), !hasRunOut else { return nil }
-        let tree = IndexedRootedTree(indexing: self, from: root, throughDepth: nil)
-        // Reaching V vertices already requires V - 1 distinct edges.
-        return !hasRunOut && tree.vertexCount == count ? tree : nil
+        // An edge filter can inspect and retain a single-pass listing while
+        // checking symmetry. Let that check run before we consume the list.
+        let undirected = isUndirected
+        guard !hasRunOut else { return nil }
+        let (listing, count) = countedVertices()
+        guard count > 0, !hasRunOut else { return nil }
+        guard let listing else {
+            // Stored counts can rule out a tree before opening any rows.
+            guard edgeCount == count - 1, !hasRunOut, vertices().contains(root), !hasRunOut else { return nil }
+            let tree = IndexedRootedTree(indexing: self, from: root, throughDepth: nil)
+            return !hasRunOut && tree.vertexCount == count ? tree : nil
+        }
+        guard listing.contains(root), !hasRunOut else { return nil }
+        var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: nil)
+        guard forest.startTree(at: root),
+            let tree = checkedComponent(at: root, in: &forest, undirected: undirected), tree.vertexCount == count
+        else { return nil }
+        return tree
     }
 }
 
@@ -43,25 +56,98 @@ extension IncidenceGraph where Self: VertexListGraph & EdgeListGraph, VertexDesc
     /// - Returns: Nil for a cycle, multiple parents or cancellation.
     /// - Complexity: O(V + E) expected time and O(V) additional space.
     public func rootedForest() -> IndexedRootedForest<Self>? {
-        var children = Set<VertexDescriptor>()
-        if !isUndirected {
-            for edge in edges() {
-                guard !hasRunOut, let child = destination(of: edge), children.insert(child).inserted else { return nil }
+        guard !hasRunOut else { return nil }
+        if isUndirected {
+            guard let trees = undirectedComponents(single: false, savingReverse: false, build: { tree, _ in tree }) else { return nil }
+            return IndexedRootedForest(base: self, trees: trees)
+        }
+
+        // A root may be listed after its descendants. Record children while
+        // finding roots, since listing edges can consume the same rows.
+        let cancellation = GraphCancellation(Self.self)
+        let listing = cancellation.collected(vertices())
+        var children: Set<VertexDescriptor> = []
+        var rows = TreeRows<VertexDescriptor, EdgeDescriptor>()
+        for parent in listing {
+            guard !hasRunOut else { return nil }
+            for edge in cancellation.elements(outgoingEdges(of: parent)) {
+                guard let child = destination(of: edge), !hasRunOut, children.insert(child).inserted else { return nil }
+                rows.append(from: parent, to: child, via: edge)
             }
         }
-        var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: nil)
         var trees: [IndexedRootedTree<Self>] = []
         var reached = 0
-        for vertex in vertices() {
+        for vertex in listing {
             guard !hasRunOut else { return nil }
-            guard !children.contains(vertex), forest.startTree(at: vertex) else { continue }
-            let tree = IndexedRootedTree(base: self, root: vertex) {
-                forest.advance(allowing: { _, _, _ in true })
-            }
+            guard !children.contains(vertex) else { continue }
+            guard let tree = IndexedRootedTree(base: self, root: vertex, component: rows) else { return nil }
             reached += tree.vertexCount
             trees.append(tree)
         }
-        guard reached == vertexCount, edgeCount == reached - trees.count, !hasRunOut else { return nil }
+        // A cycle has no root and leaves vertices outside all components.
+        guard reached == listing.count, rows.count == reached - trees.count, !hasRunOut else { return nil }
         return IndexedRootedForest(base: self, trees: trees)
+    }
+
+    // In a tree each discovery accounts for one directed edge, or exactly
+    // two incidences when undirected. Count every occurrence, even a loop or
+    // parallel edge that the DFS skips because its destination was visited.
+    private func checkedComponent(
+        at root: VertexDescriptor,
+        in forest: inout DepthFirstSearch<Self>.Forest,
+        undirected: Bool,
+        onReturn: (EdgeDescriptor) -> Void = { _ in }
+    ) -> IndexedRootedTree<Self>? {
+        var incidences = 0
+        let tree = IndexedRootedTree(base: self, root: root) {
+            forest.advance(
+                until: { _ in
+                    incidences += 1
+                    return false
+                },
+                untilBackEdge: { _, edge in
+                    onReturn(edge)
+                    return false
+                },
+                allowing: { _, _, _ in true }
+            )
+        }
+        guard !hasRunOut, incidences == tree.edgeCount * (undirected ? 2 : 1) else { return nil }
+        return tree
+    }
+
+    func undirectedComponents<Component>(
+        single: Bool,
+        savingReverse: Bool,
+        build: (IndexedRootedTree<Self>, [VertexDescriptor: EdgeDescriptor]) -> Component?
+    ) -> [Component]? {
+        guard !hasRunOut else { return nil }
+        if single, Self.self is any IndependentListCounts.Type {
+            let count = vertexCount
+            guard count > 0, !hasRunOut, edgeCount == count - 1, !hasRunOut else { return nil }
+        }
+        var forest = DepthFirstSearch<Self>.Forest(graph: self, observation: nil)
+        var trees: [Component] = []
+        var listed = 0
+        var reached = 0
+        for vertex in GraphCancellation(Self.self).elements(vertices()) {
+            listed += 1
+            guard forest.startTree(at: vertex) else { continue }
+            guard !single || trees.isEmpty else { return nil }
+            var upward: [VertexDescriptor: EdgeDescriptor] = [:]
+            guard
+                let tree = checkedComponent(
+                    at: vertex,
+                    in: &forest,
+                    undirected: true,
+                    onReturn: { edge in
+                        if savingReverse, let child = source(of: edge) { upward[child] = edge }
+                    }
+                ), let component = build(tree, upward)
+            else { return nil }
+            reached += tree.vertexCount
+            trees.append(component)
+        }
+        return !hasRunOut && reached == listed ? trees : nil
     }
 }

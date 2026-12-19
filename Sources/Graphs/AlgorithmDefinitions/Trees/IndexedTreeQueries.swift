@@ -3,12 +3,8 @@ extension UndirectedIncidenceGraph where Self: VertexListGraph & EdgeListGraph, 
     /// Returns nil for missing reverse incidences, disconnection, cycles or cancellation.
     /// - Complexity: O(V + E) expected time and O(V) additional space.
     public func tree() -> IndexedTree<Self>? {
-        guard !hasRunOut else { return nil }
-        var listed = vertices().makeIterator()
-        guard exposesBothIncidences, let start = listed.next(),
-            let index = rooted(at: start)
-        else { return nil }
-        return IndexedTree(index)
+        guard !hasRunOut, exposesBothIncidences else { return nil }
+        return undirectedComponents(single: true, savingReverse: true, build: { IndexedTree($0, upward: $1) })?.first
     }
 
     /// Returns one undirected tree per component, ordered by first listed vertex.
@@ -16,12 +12,9 @@ extension UndirectedIncidenceGraph where Self: VertexListGraph & EdgeListGraph, 
     /// Returns nil for missing reverse incidences, cycles or cancellation.
     /// - Complexity: O(V + E) expected time and O(V) additional space.
     public func forest() -> IndexedForest<Self>? {
-        guard exposesBothIncidences, let components = rootedForest() else { return nil }
-        var result: [IndexedTree<Self>] = []
-        for component in components.trees {
-            guard !hasRunOut, let tree = IndexedTree(component) else { return nil }
-            result.append(tree)
-        }
+        guard !hasRunOut, exposesBothIncidences,
+            let result = undirectedComponents(single: false, savingReverse: true, build: { IndexedTree($0, upward: $1) })
+        else { return nil }
         return IndexedForest(base: self, trees: result)
     }
 }
