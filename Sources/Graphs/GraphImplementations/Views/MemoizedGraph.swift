@@ -12,6 +12,8 @@
 /// If the source rows may be single-pass, composing filters, selections,
 /// reversals and outgoing orderings keeps the input needed for the other
 /// direction until both have been evaluated or the entry expires.
+/// A sorted induced subgraph also keeps its original row for edge listing
+/// until the vertex is evicted or the cache is invalidated.
 /// A filtered endpoint lookup can stop at its first match. With a
 /// single-pass input, a later traversal replays the prefix and resumes
 /// the same row. Reversing the view changes which direction reads that
@@ -39,6 +41,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline var binary: [Base.VertexDescriptor: (left: Base.EdgeDescriptor?, right: Base.EdgeDescriptor?)] = [:]
         @usableFromInline let capacity: Int?
         @usableFromInline let capture: IncidenceCapture
+        @usableFromInline let keepsListing: Bool
         @usableFromInline var pending: [Base.VertexDescriptor: IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>] = [:]
         @usableFromInline let sharesRows = Base.self is any ReversibleIncidenceRows.Type
         @usableFromInline let lookup: MemoizedEdgeLookup?
@@ -48,8 +51,11 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             if let capacity { recency = BoundedCache(capacity: capacity) }
             let paired = needsIncidenceCapture(Base.self)
             lookup = MemoizedEdgeLookup(Base.self, capacity: capacity, projectsRows: paired)
+            keepsListing = lookup != nil && needsSelectionOrder(Base.self)
             if paired {
                 capture = .paired
+            } else if keepsListing {
+                capture = .outgoing
             } else if let lookup, lookup.isLazy || lookup.cancellation.enabled {
                 capture = lookup.usesIncomingRow ? .incoming : .outgoing
             } else {
@@ -137,6 +143,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             guard let key = vertex as? G.VertexDescriptor else { return nil }
             return graph.reader(at: key) as? IncidenceReader<Base.VertexDescriptor, Base.EdgeDescriptor>
         }
+        if cache.keepsListing, let reader = selectionReader(at: vertex) { return reader }
         if let view = base as? any PairedIncidenceSource { return open(view) }
         return directedRowReader(base, at: vertex)
     }
@@ -186,6 +193,11 @@ extension MemoizedGraph: IncidenceGraph {
             cache.touch(vertex)
             return hit.edges
         }
+        return loadOutgoingEdges(of: vertex)
+    }
+
+    @inlinable
+    func loadOutgoingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
         let revision = cache.revision
         let reader = pendingProjection(at: vertex, incoming: false)
         let edges = reader?(false, GraphCancellation(Base.self)) ?? cache.oppositeRow(cache.incoming[vertex]?.edges) ?? Array(base.outgoingEdges(of: vertex))
@@ -196,7 +208,7 @@ extension MemoizedGraph: IncidenceGraph {
         if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
             cache.outgoing[vertex] = .plain(edges)
-            if let reader { cache.pending[vertex] = cache.capture == .paired && cache.incoming[vertex] == nil ? reader : nil }
+            if let reader { cache.pending[vertex] = cache.keepsListing || (cache.capture == .paired && cache.incoming[vertex] == nil) ? reader : nil }
         }
         return edges
     }
@@ -239,7 +251,7 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
         if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
             cache.incoming[vertex] = .plain(edges)
-            if let reader { cache.pending[vertex] = cache.capture == .paired && cache.outgoing[vertex] == nil ? reader : nil }
+            if let reader { cache.pending[vertex] = cache.keepsListing || (cache.capture == .paired && cache.outgoing[vertex] == nil) ? reader : nil }
         }
         return edges
     }
