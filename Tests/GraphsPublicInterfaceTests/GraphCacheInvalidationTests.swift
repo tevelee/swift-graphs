@@ -227,3 +227,20 @@ extension GraphCacheInvalidationTests {
         #expect(input.reads == (expiration == .evict ? [1, 2, 2, 1, 1] : [1, 1, 1]))
     }
 }
+
+extension GraphCacheInvalidationTests {
+    @Test func repeatedLookupRefreshesItsVertexUntilInvalidation() throws {
+        let input = Chain()
+        let cached = try input.withTaskCancellation { graph in
+            graph.undirected().filterEdges { _ in true }.memoized(capacity: 2)
+        }
+        let copy = cached
+        for vertex in [1, 2, 1, 3, 1, 2] {
+            #expect(copy.edge(from: vertex, to: vertex + 1)?.base == vertex)
+        }
+        #expect(input.reads == [1, 2, 3, 2])
+        cached.invalidate()
+        #expect(copy.edge(from: 2, to: 3)?.base == 2)
+        #expect(input.reads == [1, 2, 3, 2, 2])
+    }
+}

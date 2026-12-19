@@ -1092,3 +1092,24 @@ extension FilteredInputTests {
         #expect(input.reads == 4)
     }
 }
+
+extension FilteredInputTests {
+    @Test(arguments: [false, true])
+    func repeatedLookupsReuseMatchesWithoutFinishingTheRow(reverse: Bool) {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let filtered = input.undirected().filterEdges { edge in
+            checked.append(index(edge))
+            return edge.base != 1
+        }
+        func exercise<G: EdgeLookupGraph>(_ graph: G) where G.VertexDescriptor == Int, G.EdgeDescriptor == Step {
+            for _ in 0 ..< 4 {
+                #expect(graph.edge(from: 0, to: 0).map(index) == 6)
+                #expect(graph.edge(from: reverse ? 1 : 0, to: reverse ? 0 : 1).map(index) == 0)
+            }
+        }
+        if reverse { exercise(filtered.reversed().memoized()) } else { exercise(filtered.memoized()) }
+        #expect(checked == [0, 2, 6, 0])
+        #expect(input.reads == 1)
+    }
+}

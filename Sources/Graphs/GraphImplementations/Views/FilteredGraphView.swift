@@ -744,12 +744,23 @@ extension FilteredGraphView: PairedIncidenceSource where Base: PairedIncidenceSo
             return checked
         }
 
-        // Cancellation can be enabled outside the filter on any one query.
+        // A memoized reader belongs to one vertex and one filter. Only
+        // remember successful matches, so storage is bounded by the row
+        // even when callers query arbitrarily many absent destinations.
+        var matches: [VertexDescriptor: EdgeDescriptor] = [:]
         func lookup(_ destination: VertexDescriptor, _ cancellation: GraphCancellation) -> EdgeDescriptor? {
+            guard !cancellation.hasRunOut else { return nil }
+            if let match = matches[destination] { return match }
+            // Cancellation can be enabled outside the filter on any one query.
+            let match: EdgeDescriptor?
             if cancellation.enabled && !view.cancellation.enabled {
-                return checkedView().edge(from: vertex, to: destination)
+                match = checkedView().edge(from: vertex, to: destination)
+            } else {
+                match = view.edge(from: vertex, to: destination)
             }
-            return view.edge(from: vertex, to: destination)
+            guard let match, !cancellation.hasRunOut else { return nil }
+            matches[destination] = match
+            return match
         }
         return .init(lookup: lookup) { incoming, cancellation in
             if cancellation.enabled && !view.cancellation.enabled {
