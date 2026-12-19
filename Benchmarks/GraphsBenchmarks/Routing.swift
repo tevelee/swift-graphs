@@ -87,6 +87,24 @@ private func registerRepairBenchmarks(_ config: Benchmark.Configuration) {
     func makeLine() -> WeightedGraph<Int, UInt> {
         WeightedGraph { for i in 0 ..< n { (i, i + 1, 1) } }
     }
+    func parallel() -> WeightedGraph<Int, UInt> {
+        WeightedGraph { for cost in (1 ... 128).reversed() { (0, 1, UInt(cost)) } }
+    }
+    Benchmark("Routing/DStarLite/parallel-128", configuration: config) { benchmark, graph in
+        let distance = graph.planner(from: 0, to: 1, using: .dStarLite(weight: .value)).distance()
+        benchmark.stopMeasurement()
+        precondition(distance == 1)
+    } setup: {
+        parallel()
+    }
+    Benchmark("Routing/LPAStar/parallel-128", configuration: config) { benchmark, graph in
+        let distance = graph.planner(from: 0, to: 1, using: .lpaStar(weight: .value)).distance()
+        benchmark.stopMeasurement()
+        precondition(distance == 1)
+    } setup: {
+        parallel()
+    }
+
     for source in [0, n - 1] {
         let location = source == 0 ? "start" : "goal"
         Benchmark("Routing/Dijkstra/edit-restore-\(location)", configuration: config) { benchmark, line in

@@ -272,9 +272,19 @@
                     update(vertex, in: rows)
                     if needsForwardSearch { return }
                 }
+                // Each update already considers every parallel edge. Keep the first
+                // predecessor inline so a single neighbor needs no set allocation.
+                var first: Vertex?
+                var others: Set<Vertex> = []
                 for edge in rows.incomingEdges(of: vertex) {
                     if cancellation.hasRunOut { break }
-                    if let previous = graph.source(of: edge) { update(previous, in: rows) }
+                    guard let previous = graph.source(of: edge) else { continue }
+                    if let first {
+                        guard previous != first, others.insert(previous).inserted else { continue }
+                    } else {
+                        first = previous
+                    }
+                    update(previous, in: rows)
                     if needsForwardSearch { return }
                 }
             }
