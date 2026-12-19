@@ -140,7 +140,7 @@ extension MemoizedGraph {
         makeReader: @escaping (VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor>
     ) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         lazy var snapshot = capture(only: vertex, source: nil, makeReader: makeReader)
-        func lookup(_ target: VertexDescriptor, _ cancellation: GraphCancellation) -> EdgeDescriptor? {
+        let lookup = IncidenceLookup<VertexDescriptor, EdgeDescriptor> { _, target, cancellation in
             snapshot.lookup(target, cancellation)
         }
         return .init(lookup: lookup) { incoming, cancellation in snapshot.read(vertex, fixedIncoming ?? incoming, cancellation) }
@@ -244,17 +244,42 @@ extension MemoizedGraph {
     }
 }
 
+// A partial scan knows only the destinations already requested. After
+// exhaustion it also knows which destinations are absent. A candidate
+// found on the way to another target still needs its visibility check.
+@usableFromInline
+final class IncidenceLookup<Vertex: Hashable, Edge> {
+    @usableFromInline var matches: [Vertex: Edge] = [:]
+    @usableFromInline var complete = false
+    @usableFromInline let resolve: (IncidenceLookup, Vertex, GraphCancellation) -> Edge?
+
+    init(_ resolve: @escaping (IncidenceLookup, Vertex, GraphCancellation) -> Edge?) {
+        self.resolve = resolve
+    }
+
+    @inlinable
+    func callAsFunction(_ target: Vertex, _ cancellation: GraphCancellation) -> Edge? {
+        guard !cancellation.hasRunOut else { return nil }
+        if let match = matches[target] {
+            if !complete { return match }
+        } else if complete {
+            return nil
+        }
+        return resolve(self, target, cancellation)
+    }
+}
+
 // A projection may hide or reorder one direction. Keep the unprojected
 // input for this vertex until the other direction is requested or evicted.
 @usableFromInline
-struct IncidenceReader<Vertex, Edge> {
+struct IncidenceReader<Vertex: Hashable, Edge> {
     // When the original lookup can stop early, share the same prefix with
     // both directions. The caller supplies the other endpoint.
-    @usableFromInline let lookup: ((Vertex, GraphCancellation) -> Edge?)?
+    @usableFromInline let lookup: IncidenceLookup<Vertex, Edge>?
     @usableFromInline let read: (Bool, GraphCancellation) -> [Edge]
 
     init(
-        lookup: ((Vertex, GraphCancellation) -> Edge?)? = nil,
+        lookup: IncidenceLookup<Vertex, Edge>? = nil,
         read: @escaping (Bool, GraphCancellation) -> [Edge]
     ) {
         self.lookup = lookup

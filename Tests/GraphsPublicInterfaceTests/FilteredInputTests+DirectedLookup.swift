@@ -84,3 +84,32 @@ extension FilteredInputTests {
         #expect(input.reads == 2)
     }
 }
+
+extension FilteredInputTests {
+    @Test func aCompletedScanSettlesAbsentDestinationsWithoutCachingQueries() {
+        let input = SinglePass()
+        var checked: [Int] = []
+        let graph = input.filterEdges { edge in
+            checked.append(edge)
+            return true
+        }.memoized()
+        for destination in 2 ..< 20 {
+            #expect(graph.edge(from: 0, to: destination) == nil)
+        }
+        #expect(graph.edge(from: 0, to: 1) == 0)
+        #expect(graph.edge(from: 0, to: 0) == 3)
+        #expect(checked == [0, 1, 3])
+        #expect(input.reads == 1)
+    }
+
+    @Test func aHiddenTargetDoesNotCompleteTheScan() {
+        let input = SinglePass()
+        let graph = input.filterVertices { $0 != 1 }.memoized()
+        #expect(graph.edge(from: 0, to: 1) == nil)
+        #expect(input.reads == 0)
+        #expect(graph.edge(from: 0, to: 2) == nil)
+        #expect(graph.edge(from: 0, to: 0) == 3)
+        #expect(graph.edge(from: 0, to: 1) == nil)
+        #expect(input.reads == 1)
+    }
+}

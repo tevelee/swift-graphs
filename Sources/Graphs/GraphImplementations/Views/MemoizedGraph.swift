@@ -302,11 +302,19 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
             let vertex = lookup.usesIncomingRow ? destination : source
             let target = lookup.usesIncomingRow ? source : destination
             if let hit = lookup.usesIncomingRow ? cache.incoming[vertex] : cache.outgoing[vertex] {
-                cache.touch(vertex)
-                return firstMatch(in: hit, at: target, cancellation: cancellation, endpoint: lookup.usesIncomingRow ? base.source : base.destination)
+                if cache.capacity != nil { cache.touch(vertex) }
+                if lookup.usesIncomingRow {
+                    return firstMatch(in: hit, at: target, cancellation: cancellation, endpoint: base.source)
+                }
+                return firstMatch(in: hit, at: target, cancellation: cancellation, endpoint: base.destination)
+            }
+            if let find = cache.pending[vertex]?.lookup {
+                if cache.capacity != nil { cache.touch(vertex) }
+                let match = find(target, cancellation)
+                return cancellation.hasRunOut ? nil : match
             }
             let revision = cache.revision
-            guard let reader = pendingProjection(at: vertex, incoming: lookup.usesIncomingRow), let find = reader.lookup else {
+            guard let reader = projection(at: vertex), let find = reader.lookup else {
                 return base.edge(from: source, to: destination)
             }
             let edge = find(target, cancellation)
