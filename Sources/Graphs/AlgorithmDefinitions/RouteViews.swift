@@ -70,7 +70,7 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
                         outgoing: { vertex, _ in read(vertex) },
                         incoming: { vertex, _ in (incoming[vertex] ?? []).lazy.map(unchangedIncidence) }
                     )
-                } else if let type = G.self as? any ReversibleIncidenceRows.Type, let opposite = reverseOrientation(type) {
+                } else if let type = G.self as? any PairedIncidenceSource.Type, type.canFlipSavedRows, let opposite = reverseOrientation(type) {
                     inputs.paired = .init(
                         opposite: opposite,
                         outgoing: { vertex, _ in read(vertex) },
@@ -85,7 +85,7 @@ extension ShortestPathsWithAllPredecessors where Edge: Hashable {
         return view
     }
 
-    private func reverseOrientation<G: ReversibleIncidenceRows>(_ type: G.Type) -> ((Edge) -> Edge)? {
+    private func reverseOrientation<G: PairedIncidenceSource>(_ type: G.Type) -> ((Edge) -> Edge)? {
         let opposite: (G.EdgeDescriptor) -> G.EdgeDescriptor = { $0.opposite }
         return (opposite as Any) as? (Edge) -> Edge
     }

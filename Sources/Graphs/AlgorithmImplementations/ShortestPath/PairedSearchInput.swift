@@ -6,7 +6,9 @@ struct PairedSearchInput<Vertex: Hashable, Edge> {
     var listing: ((Vertex) -> LazyMapSequence<[Edge], Edge>)?
 
     init?<G: IncidenceGraph>(_ graph: G) where G.VertexDescriptor == Vertex, G.EdgeDescriptor == Edge {
-        guard needsIncidenceCapture(G.self), let paired = graph as? any PairedIncidenceSource else { return nil }
+        guard !(G.self is any RepeatableIncidenceRows.Type), let paired = graph as? any PairedIncidenceSource,
+            !type(of: paired).canFlipSavedRows
+        else { return nil }
         let cancellation = GraphCancellation(G.self)
         typealias Order = SelectionOrder<Vertex, Edge>
         func selected<S: SelectedRowListing>(_ selection: S) -> Order? {
@@ -55,7 +57,15 @@ extension FilteredGraphView: PairedSearchFilter where Base: PairedIncidenceSourc
         let view = sharingPairedRows()
         return .init(
             outgoing: { AnyIterator(view.outgoingEdges(of: $0).makeIterator()) },
-            incoming: { Array(view.incomingEdges(of: $0)) }
+            incoming: { vertex in
+                // The result filters by the recorded predecessor descriptors.
+                // Keep the raw opposite order without testing each edge again.
+                guard let prefix = view.inputs?.prefix else { return Array(view.incomingEdges(of: vertex)) }
+                let read = prefix(vertex, true, view.cancellation)
+                var row: [EdgeDescriptor] = []
+                while !view.cancellation.hasRunOut, let edge = read(row.count) { row.append(edge) }
+                return row
+            }
         )
     }
 }

@@ -50,6 +50,9 @@ protocol PairedIncidenceSource: BidirectionalGraph, UndirectedIncidenceGraph whe
     // Let an existing filter combine its predicates with a vertex restriction.
     // Always building another view would recheck every visible incidence.
     var filtersOnlyEdges: Bool { get }
+    // A saved path result owns complete rows. Live caches may also need
+    // to recover an interrupted lookup before the row is complete.
+    static var canFlipSavedRows: Bool { get }
     associatedtype RestrictedRows: PairedIncidenceSource
     where RestrictedRows.VertexDescriptor == VertexDescriptor, RestrictedRows.EdgeDescriptor == EdgeDescriptor
     func filterVertices(where predicate: @escaping (VertexDescriptor) -> Bool) -> RestrictedRows
@@ -61,6 +64,7 @@ protocol PairedIncidenceSource: BidirectionalGraph, UndirectedIncidenceGraph whe
 
 extension PairedIncidenceSource {
     var filtersOnlyEdges: Bool { false }
+    static var canFlipSavedRows: Bool { Self.self is any ReversibleIncidenceRows.Type }
 
     fileprivate func reversibleReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         var original: [EdgeDescriptor]?

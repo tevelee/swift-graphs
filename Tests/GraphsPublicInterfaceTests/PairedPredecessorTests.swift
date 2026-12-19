@@ -61,6 +61,18 @@ struct PairedPredecessorTests {
         #expect(input.opened.count == 8)
     }
 
+    @Test func savingDirectionsDoesNotRetestHiddenIncidences() {
+        let input = Input()
+        var hidden: [Int] = []
+        let graph = input.undirected().filterEdges { edge in
+            if edge.flipped { hidden.append(edge.base) }
+            return !edge.flipped
+        }
+        let saved = graph.shortestPaths(from: 0, using: .bfs().recordingAllPredecessors())
+        #expect(saved.isComplete)
+        #expect(hidden.sorted() == [0, 1, 2, 3, 4, 5])
+    }
+
     @Test func directionalFiltersKeepTheVisibleIncomingOrientation() throws {
         let input = Input()
         let graph = input.undirected().filterEdges { !$0.flipped }
@@ -72,7 +84,7 @@ struct PairedPredecessorTests {
         #expect(input.opened.count == 8)
     }
 
-    @Test(arguments: ["plain", "ordered", "selected", "sorted", "filtered", "reversed", "bounded"])
+    @Test(arguments: ["plain", "ordered", "selected", "selectedReversed", "sorted", "filtered", "reversed", "bounded"])
     func reverseTravelUsesTheSavedDirections(mode: String) throws {
         let input = Input()
         let links = input.undirected()
@@ -87,7 +99,7 @@ struct PairedPredecessorTests {
             let other = try #require(saved.predecessorSubgraph(to: 1, in: graph))
             #expect(other.reversed().outgoingEdges(of: 1).map(\.base) == [1, 0])
             #expect(other.outgoingEdges(of: 0).map(\.base) == (mode == "sorted" || mode == "ordered" ? [1, 0] : [0, 1]))
-            if mode == "selected" || mode == "sorted" {
+            if mode == "selected" || mode == "selectedReversed" || mode == "sorted" {
                 #expect(paths.edges().map(\.base) == [4, 5, 0, 1, 3])
                 #expect(paths.edgeCount == 5)
             }
@@ -96,6 +108,7 @@ struct PairedPredecessorTests {
         switch mode {
             case "ordered": try check(links.orderingOutgoingEdges { $0.base > $1.base })
             case "selected": try check(links.induced(by: [1, 3, 2, 0, 5, 4]))
+            case "selectedReversed": try check(links.induced(by: [1, 3, 2, 0, 5, 4]).reversed())
             case "sorted": try check(links.induced(by: [1, 3, 2, 0, 5, 4]).orderingOutgoingEdges { $0.base > $1.base })
             case "filtered": try check(links.filterEdges { $0.base != 2 })
             case "reversed": try check(links.reversed())
