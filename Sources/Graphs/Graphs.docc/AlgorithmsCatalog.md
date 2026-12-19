@@ -550,7 +550,7 @@ let ch2 = graph.contractionHierarchy(
 
 The graph method calls `ContractionHierarchy.prepare(graph:weight:vertexRank:)`. Preparation reads the vertex list and each outgoing row once. It evaluates the cost of each non-loop incidence once and retains the original edges for path reconstruction. Queries use that data, so rebuild after changing edges or costs.
 
-When the vertex and distance types are codable, save `ch.snapshot()` to preserve the contraction order and shortcuts. To recover the original edges, `ContractionHierarchy.restore(from:graph:weight:)` needs a fresh pass over the same graph with matching descriptors and costs.
+When the vertex and distance types are codable, save `ch.snapshot()` to preserve the contraction order and shortcuts. To recover the original edges, `ContractionHierarchy.restore(from:graph:weight:)` needs a fresh pass over the same graph with matching descriptors and costs. If the snapshot predates version 3, restoration recomputes the shortcuts. Save the result of `snapshot()` again to reuse them on later loads.
 
 **Characteristics:**
 - **Preprocessing:** Depends on contraction order and the work of finding alternative routes before adding shortcuts.

@@ -419,11 +419,9 @@
             }
         }
 
-        /// A hierarchy restored from its JSON snapshot answers every query like the reference, and so does one
-        /// restored from the same snapshot without its version, which an older release wrote and which is
-        /// rebuilt in the saved contraction order.
+        /// Check current snapshots and both older formats that could omit required shortcuts.
         @Test func contractionHierarchySurvivesAJSONRoundTrip() async {
-            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.keys, Gen.int(in: 0 ... 1)) { spec, keys, legacy in
+            await propertyCheck(count: iterations, input: GraphGen.graph(), GraphGen.keys, Gen.int(in: 0 ... 2)) { spec, keys, legacy in
                 let rank = permutation(keys, count: spec.vertexCount)
                 let built = Built(spec)
                 let ids = built.vertexIDs
@@ -432,14 +430,25 @@
                     Issue.record("the snapshot does not encode")
                     return
                 }
-                if legacy == 1, var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
-                    object["version"] = nil
-                    data = (try? JSONSerialization.data(withJSONObject: object)) ?? data
+                if legacy != 0 {
+                    guard var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+                        Issue.record("the snapshot is not a JSON object")
+                        return
+                    }
+                    object["version"] = legacy == 1 ? nil : 2
+                    let missingShortcuts: [Any] = []
+                    object["shortcuts"] = missingShortcuts
+                    guard let old = try? JSONSerialization.data(withJSONObject: object) else {
+                        Issue.record("the legacy snapshot does not encode")
+                        return
+                    }
+                    data = old
                 }
                 guard let snapshot = try? JSONDecoder().decode(ContractionHierarchySnapshot<Built.Vertex, Double>.self, from: data) else {
                     Issue.record("the snapshot does not decode")
                     return
                 }
+                let format = ["current", "unversioned", "version 2"][legacy]
                 let restored = ContractionHierarchy.restore(from: snapshot, graph: built.graph, weight: .nonnegative(built.weight))
                 var problems: [String] = []
                 for a in spec.vertices {
@@ -461,7 +470,7 @@
                 verify(
                     problems.isEmpty,
                     else: Counterexample(
-                        summary: "a contraction hierarchy restored from \(legacy == 1 ? "an unversioned" : "its") JSON snapshot answers differently",
+                        summary: "restoring a contraction hierarchy from JSON (\(format)) changed its answers",
                         call: "ContractionHierarchy.restore(from: decoded, graph: graph, weight: .property(\\.weight))",
                         spec: spec,
                         expected: "reference distances and routes for every pair, with contraction ranks \(rank)",

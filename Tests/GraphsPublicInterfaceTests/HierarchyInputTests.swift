@@ -52,6 +52,36 @@
             return UInt(graph.arcs[edge.id].2)
         }
 
+        @Test func restoresShortcutsMissingFromSinglePassVersionTwoSnapshot() throws {
+            // 0.11.0 prepared this graph in automatic order. Scoring consumed
+            // the rows, so the snapshot saved no shortcuts through 2 and 1.
+            let data = Data(
+                """
+                {"version":2,"shortcuts":[],"vertexLevels":[
+                  {"level":1,"vertex":1},{"level":0,"vertex":2},{"level":3,"vertex":0},
+                  {"level":2,"vertex":3},{"level":4,"vertex":4}
+                ]}
+                """.utf8
+            )
+            typealias Snapshot = ContractionHierarchySnapshot<Int, UInt>
+            let old = try JSONDecoder().decode(Snapshot.self, from: data)
+            let input = Input()
+            let restored = ContractionHierarchy.restore(from: old, graph: input, weight: weight)
+            let upgraded = try JSONDecoder().decode(Snapshot.self, from: JSONEncoder().encode(restored.snapshot()))
+            let fresh = Input()
+            let reloaded = ContractionHierarchy.restore(from: upgraded, graph: fresh, weight: weight)
+
+            for (graph, index) in [(input, restored), (fresh, reloaded)] {
+                let snapshot = index.snapshot()
+                #expect(snapshot.vertexLevels.sorted { $0.level < $1.level }.map(\.vertex) == [2, 1, 3, 0, 4])
+                #expect(index.shortestDistance(from: 0, to: 3) == 3)
+                #expect(index.shortestPath(from: 0, to: 3)?.edges.map(\.id) == [1, 2, 3])
+                #expect(index.shortestDistance(from: 4, to: 3) == nil)
+                #expect(graph.outgoing.sorted() == Array(0 ... 4))
+                #expect(graph.costs.sorted() == Array(graph.arcs.indices))
+            }
+        }
+
         @Test(arguments: [false, true])
         func cancellationStopsInputCallbacks(duringRanking: Bool) async {
             await Task {
