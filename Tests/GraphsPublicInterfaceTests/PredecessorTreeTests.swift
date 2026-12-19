@@ -114,3 +114,43 @@ struct PredecessorTreeTests {
         #expect(reads == before)
     }
 }
+
+extension PredecessorTreeTests {
+    @Test func predecessorProjectionsRequireEveryFiniteVertexExactlyOnce() {
+        let edges = [SimpleEdge(source: 0, destination: 1), SimpleEdge(source: 0, destination: 2)]
+        let paths = SingleSourceShortestPaths<Int, SimpleEdge<Int>, Int>(
+            source: 0,
+            distances: [0: .finite(0), 1: .finite(1), 2: .finite(1), 3: .infinite],
+            predecessors: [1: edges[0], 2: edges[1]],
+            hasNegativeCycle: false
+        )
+        var expansions = 0
+        let graph = LazyIncidenceGraph { (vertex: Int) -> [Int] in
+            expansions += 1
+            return vertex == 0 ? [1, 2] : []
+        }
+        // Every list of zero through four reachable descriptors, followed by
+        // an unreachable isolate. A valid list is a permutation of the star.
+        var listings: [[Int]] = [[]]
+        for _ in 0 ... 4 {
+            for vertices in listings {
+                let bound = paths.bound(to: graph.withVertices(vertices + [3]))
+                let tree = bound.tree()
+                let copy = bound.makePredecessorGraph()
+                let valid = vertices.sorted() == [0, 1, 2]
+                guard (tree != nil) == valid, (copy != nil) == valid else {
+                    Issue.record("Listing \(vertices) should be accepted by both projections only if each reachable vertex occurs once")
+                    return
+                }
+                if let tree, let copy {
+                    let children = vertices.filter { $0 != 0 }
+                    #expect(tree.outgoingEdges(of: 0).map(\.destination) == children)
+                    #expect(Array(copy.vertices()) == vertices)
+                    #expect(tree.vertexCount == 3)
+                }
+            }
+            listings = listings.flatMap { prefix in (0 ... 2).map { prefix + [$0] } }
+        }
+        #expect(expansions == 0)
+    }
+}

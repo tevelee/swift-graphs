@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import OrderedCollections
+
     /// Floyd-Warshall algorithm for computing shortest paths between all pairs of vertices.
     ///
     /// The Floyd-Warshall algorithm is a dynamic programming algorithm that finds shortest paths
@@ -100,12 +102,12 @@
         @inlinable
         public func shortestPathsForAllPairs(observation: AlgorithmObservation<Event>? = nil) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
             let cancellation = GraphCancellation(Graph.self)
-            let vertices = Array(graph.vertices())
+            let indices = graph.vertexIndex()
+            let vertices = indices.descriptors.elements
             guard !cancellation.hasRunOut else { return .empty }
             // Combine whole subpaths before converting to the public distance type.
             // Either half can be out of range even when the final distance fits.
             typealias Distance = RelaxationDistance<Weight>
-            let indices = VertexOrdering(orderedVertices: vertices).vertexPositions
             let empty = [Distance?](repeating: nil, count: vertices.count)
             var distances = Array(repeating: empty, count: vertices.count)
             var predecessors = Array(repeating: [Vertex: Edge?](), count: vertices.count)

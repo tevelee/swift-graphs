@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import OrderedCollections
+
     /// Johnson's algorithm for computing shortest paths between all pairs of vertices.
     ///
     /// Johnson's algorithm is a method for finding shortest paths between all pairs of vertices
@@ -134,9 +136,9 @@
         @inlinable
         public func shortestPathsForAllPairs(in graph: Graph, observation: AlgorithmObservation<Event>? = nil) -> AllPairsShortestPaths<Vertex, Edge, Weight> {
             typealias Distance = RelaxationDistance<Weight>
-            let vertices = Array(graph.vertices())
+            let indices = graph.vertexIndex()
+            let vertices = indices.descriptors.elements
             let cancellation = GraphCancellation(Graph.self)
-            let indices = VertexOrdering(orderedVertices: vertices).vertexPositions
             // Capture each incidence once. The same row order breaks ties in every source search.
             var rows = [0]
             var arcs: [Arc] = []

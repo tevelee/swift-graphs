@@ -28,15 +28,34 @@ public struct BoundPaths<Base: IncidenceGraph, Weight: AdditiveArithmetic & Comp
         return (parent, edge)
     }
 
+    // Each projection contains only distinct vertices with finite labels.
+    // Comparing counts detects omitted leaves without a second vertex listing
+    // or an extra set of descriptors. A sparse row can omit infinite labels.
+    private func coversReachableVertices(_ count: Int) -> Bool {
+        guard !graph.hasRunOut else { return false }
+        if count == paths.distances.count { return true }
+        var finite = 0
+        for distance in paths.distances.values {
+            guard !graph.hasRunOut else { return false }
+            if case .finite = distance { finite += 1 }
+        }
+        return count == finite
+    }
+
     /// Builds the reachable predecessor tree. Each vertex stores its distance and each edge stores its original descriptor.
-    /// Returns nil for an incomplete or unrooted result, a negative cycle or an invalid predecessor chain.
+    /// Returns nil for an incomplete or unrooted result, a negative cycle, an invalid
+    /// predecessor chain or a listing that omits or repeats a reachable vertex.
     public func makePredecessorGraph() -> KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>? where Base: VertexListGraph {
         guard let source = predecessorRoot else { return nil }
         var result = KeyedGraph<Base.VertexDescriptor, Weight, Base.EdgeDescriptor>()
+        var listed = 0
         for vertex in graph.vertices() {
-            if case .finite(let weight) = paths.distances[vertex] { result[vertex] = weight }
+            guard !graph.hasRunOut else { return nil }
+            guard case .finite(let weight) = paths.distances[vertex] else { continue }
+            result[vertex] = weight
+            listed += 1
         }
-        guard !graph.hasRunOut, result.contains(vertex: source) else { return nil }
+        guard listed == result.vertexCount, coversReachableVertices(listed), result.contains(vertex: source) else { return nil }
         for vertex in result.vertices() where vertex != source {
             guard !graph.hasRunOut, let (parent, edge) = predecessor(of: vertex),
                 result.addEdge(from: parent, to: vertex, value: edge) != nil
@@ -67,8 +86,8 @@ extension BoundPaths where Base: VertexListGraph, Base.EdgeDescriptor: Equatable
     /// edges, while `distance(to:)` on the saved result returns the actual route cost.
     /// The tree omits unreachable vertices. Use `makePredecessorGraph()` for a mutable keyed graph.
     ///
-    /// - Returns: Nil for an interrupted search, a negative cycle, a missing source
-    ///   or an invalid predecessor relation.
+    /// - Returns: Nil for an interrupted search, a negative cycle, a missing source,
+    ///   an invalid predecessor relation or a missing or repeated reachable vertex.
     /// - Complexity: O(V) expected time and O(R) space for R reachable vertices,
     ///   assuming constant-time endpoint and distance lookups.
     public func tree() -> IndexedRootedTree<Base>? {
@@ -79,13 +98,16 @@ extension BoundPaths where Base: VertexListGraph, Base.EdgeDescriptor: Equatable
             guard !graph.hasRunOut else { return nil }
             guard case .finite = paths.distances[vertex] else { continue }
             if vertex == root {
+                guard !found else { return nil }
                 found = true
                 continue
             }
             guard let (parent, edge) = predecessor(of: vertex) else { return nil }
             rows.append(from: parent, to: vertex, via: edge)
         }
-        guard found else { return nil }
-        return IndexedRootedTree(base: graph, root: root, rows: rows)
+        guard found, let tree = IndexedRootedTree(base: graph, root: root, rows: rows),
+            coversReachableVertices(tree.vertexCount)
+        else { return nil }
+        return tree
     }
 }

@@ -80,8 +80,11 @@ extension SearchRows where G.VertexDescriptor: Hashable {
 extension VertexListGraph where VertexDescriptor: Hashable {
     @inlinable
     func infiniteDistances<Weight>(listing: [VertexDescriptor]?, as _: Weight.Type) -> [VertexDescriptor: Cost<Weight>] {
-        if let listing { return Dictionary(uniqueKeysWithValues: listing.lazy.map { ($0, Cost<Weight>.infinite) }) }
-        return Dictionary(uniqueKeysWithValues: vertices().lazy.map { ($0, Cost<Weight>.infinite) })
+        func initialize<S: Sequence>(_ vertices: S) -> [VertexDescriptor: Cost<Weight>] where S.Element == VertexDescriptor {
+            Dictionary(vertices.lazy.map { ($0, Cost<Weight>.infinite) }, uniquingKeysWith: { first, _ in first })
+        }
+        if let listing { return initialize(listing) }
+        return initialize(vertices())
     }
 }
 
