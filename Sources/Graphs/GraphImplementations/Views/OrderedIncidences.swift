@@ -145,8 +145,13 @@ extension OrderedIncidences: RowLookup where VertexDescriptor: Hashable {
             if let original { return original }
             // A filter can stop partway through its input. Keep the cursor
             // until it returns a complete row, even across a cancelled sort.
-            if input == nil, policy.enabled, let order = Base.self as? any RowLookup.Type, !order.usesIncomingRow {
-                input = directedRowReader(base, at: vertex)
+            if input == nil, policy.enabled, let order = Base.self as? any RowLookup.Type {
+                // A reversed lookup uses the original source's row. Sorting
+                // needs the outgoing row of the view being ordered instead.
+                input =
+                    order.usesIncomingRow
+                    ? (base as? any FilterInput)?.filterReader(at: vertex)
+                    : directedRowReader(base, at: vertex)
             }
             let values = input?(false, policy) ?? policy.collected(base.outgoingEdges(of: vertex))
             guard !policy.hasRunOut else { return [] }
