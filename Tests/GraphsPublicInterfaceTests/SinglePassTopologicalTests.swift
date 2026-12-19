@@ -10,6 +10,7 @@
             var listings = 0
             var opened: [Int] = []
             var destinations: [Int] = []
+            var missingDestination: Int?
 
             init(_ links: [(Int, Int)] = [(0, 2), (0, 2), (0, 1), (2, 3), (1, 3)], listing: [Int] = [0, 1, 2, 3, 4]) {
                 self.links = links
@@ -27,7 +28,7 @@
             func source(of edge: Int) -> Int? { links[edge].0 }
             func destination(of edge: Int) -> Int? {
                 destinations.append(edge)
-                return links[edge].1
+                return edge == missingDestination ? nil : links[edge].1
             }
             func outDegree(of v: Int) -> Int { links.filter { $0.0 == v }.count }
         }
@@ -59,6 +60,30 @@
             #expect(graph.opened == [0, 1, 2, 3, 4])
             let plain = TopologicalSortResult(sortedVertices: result.sortedVertices)
             #expect(Set([plain, result]).count == 1)
+        }
+
+        @Test(arguments: [false, true])
+        func missingDestinationsKeepTheirPlaceInTheScan(priority: Bool) {
+            let links = [(0, 3), (0, 2), (2, 4)]
+            let graph = Input(links)
+            graph.missingDestination = 0
+            let algorithm = priority ? Kahn<Input>().prioritizing(by: <) : Kahn<Input>()
+            var examined: [Int] = []
+            let result = graph.topologicalSort(using: algorithm.observing(.edgeExamined) { examined.append($0) })
+            #expect(result.isValid)
+            #expect(examined == [0, 1, 2, 0, 1, 2])
+
+            let input = Input(links)
+            input.missingDestination = 0
+            var weighed: [Int] = []
+            let path = input.longestPath(
+                weight: .edge { edge in
+                    weighed.append(edge)
+                    return 1
+                }
+            )
+            #expect(weighed == [1, 2])
+            #expect(path?.edges == [1, 2])
         }
 
         @Test func criticalPathUsesTheOriginalEdgesInReadyOrder() {

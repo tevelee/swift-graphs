@@ -82,10 +82,10 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
             while schedule.advance() != nil {}
             guard !schedule.incomplete else { return nil }
             return criticalPath(in: schedule.order, weight: weight) { vertex, visit in
-                guard let row = schedule.rows[vertex] else { return }
-                for (edge, target) in zip(row.edges, row.targets) {
+                guard let range = schedule.rows.ranges[vertex] else { return }
+                for index in range {
                     guard !schedule.cancellation.hasRunOut else { return }
-                    if let target { visit(edge, target) }
+                    if let target = schedule.rows.targets[index] { visit(schedule.rows.edges[index], target) }
                 }
             }
         }
