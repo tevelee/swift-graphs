@@ -9,6 +9,7 @@ extension StateExpandedGraphView: RowLookup where Base.VertexDescriptor: Hashabl
     func directedReader(at vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
         // Lookup and traversal advance a single producer. Keep accepted steps
         // in order, and only retain a raw edge while its callbacks are pending.
+        var unopened: Base.OutgoingEdges?
         var iterator: Base.OutgoingEdges.Iterator?
         var pending: Base.EdgeDescriptor?
         var steps: [EdgeDescriptor] = []
@@ -17,8 +18,17 @@ extension StateExpandedGraphView: RowLookup where Base.VertexDescriptor: Hashabl
         func advance(_ cancellation: GraphCancellation) -> Bool {
             guard !exhausted, !cancellation.hasRunOut else { return false }
             if iterator == nil {
-                let row = base.outgoingEdges(of: vertex.vertex)
-                guard !cancellation.hasRunOut else { return false }
+                let row = unopened ?? base.outgoingEdges(of: vertex.vertex)
+                if cancellation.hasRunOut {
+                    // A single-pass provider can cancel while handing us its only
+                    // sequence. Defer makeIterator until retry. A checked eager
+                    // producer may have returned a partial array, so retry it.
+                    if !GraphCancellation(Base.self).enabled || Base.OutgoingEdges.self is any CancellationCheckedSequence.Type {
+                        unopened = row
+                    }
+                    return false
+                }
+                unopened = nil
                 iterator = row.makeIterator()
             }
             while !cancellation.hasRunOut {

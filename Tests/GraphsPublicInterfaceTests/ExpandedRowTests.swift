@@ -6,11 +6,13 @@ struct ExpandedRowTests {
         typealias VertexDescriptor = Int
         typealias EdgeDescriptor = Int
         var cancelAtDestination: Int?
+        var cancelOnOpen = false
         var reads = 0
         var pulls: [Int] = []
 
         func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
             reads += 1
+            if cancelOnOpen && reads == 1 { withUnsafeCurrentTask { $0?.cancel() } }
             var row = (0 ..< (reads == 1 ? 5 : 0)).makeIterator()
             return AnyIterator {
                 guard let edge = row.next() else { return nil }
@@ -78,6 +80,34 @@ struct ExpandedRowTests {
         states.removeAll()
         #expect(graph.edge(from: start, to: .init(vertex: 1, state: true)) != nil)
         #expect(states == [false])
+    }
+
+    @MainActor
+    @Test(arguments: [false, true], [false, true])
+    func cancellingWhileOpeningKeepsTheUnconsumedRow(lookupFirst: Bool, checkedInput: Bool) async throws {
+        let input = Stream()
+        input.cancelOnOpen = true
+        func check<G: IncidenceGraph>(_ base: G) async throws where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+            let view = base.expanded(initialState: 0) { state, edge in state + edge }
+            let start = view.start(at: 0)
+            let graph = try view.withTaskCancellation { $0.memoized() }
+            await Task { @MainActor in
+                if lookupFirst {
+                    #expect(graph.edge(from: start, to: .init(vertex: 1, state: 1)) == nil)
+                } else {
+                    #expect(graph.outgoingEdges(of: start).isEmpty)
+                }
+            }.value
+            #expect(input.pulls.isEmpty)
+            #expect(graph.edge(from: start, to: .init(vertex: 1, state: 1))?.edge == 1)
+            #expect(graph.outgoingEdges(of: start).map(\.edge) == [1, 2, 3, 4])
+            #expect(input.reads == 1)
+        }
+        if checkedInput {
+            try await check(input.withTaskCancellation { $0 })
+        } else {
+            try await check(input)
+        }
     }
 
     @MainActor
