@@ -47,20 +47,41 @@ extension SearchTreeVisit {
         predecessorEdge(of: currentVertex).unwrap(orReport: "The current vertex has no predecessor edge")
     }
 
+    // A custom visit can compute either endpoint on demand. Use one snapshot
+    // of the root for both chain validation and the first projected vertex.
+    @inlinable
+    func projectRoute<Element>(
+        in graph: some IncidenceGraph<Vertex, Edge>,
+        includingRoot: (Vertex) -> Element? = { _ in nil },
+        transform: (Vertex, Edge) -> Element
+    ) -> [Element] {
+        let cancellation = GraphCancellation(type(of: graph))
+        guard let root = cancellation.checkedRead(source),
+            let destination = cancellation.checkedRead(currentVertex)
+        else { return [] }
+        return graph.predecessorPath(
+            from: root,
+            to: destination,
+            including: includingRoot(root),
+            same: vertexEquality,
+            predecessor: predecessorEdge(of:),
+            transform: transform
+        )
+    }
+
     /// Vertices from the source through the current vertex.
     @inlinable public func vertices(in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-        graph.predecessorPath(from: source, to: currentVertex, including: source, same: vertexEquality, predecessor: predecessorEdge(of:)) { vertex, _ in vertex
-        }
+        projectRoute(in: graph, includingRoot: Optional.some) { vertex, _ in vertex }
     }
 
     /// Edges on the route to the current vertex.
     @inlinable public func edges(in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-        graph.predecessorPath(from: source, to: currentVertex, same: vertexEquality, predecessor: predecessorEdge(of:)) { _, edge in edge }
+        projectRoute(in: graph) { _, edge in edge }
     }
 
     /// Arrivals on the route to the current vertex.
     @inlinable public func path(in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-        graph.predecessorPath(from: source, to: currentVertex, same: vertexEquality, predecessor: predecessorEdge(of:)) { ($0, $1) }
+        projectRoute(in: graph) { ($0, $1) }
     }
 }
 
