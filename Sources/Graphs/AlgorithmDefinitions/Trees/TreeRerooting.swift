@@ -28,22 +28,26 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
         // or visit siblings in a different order.
         var rows: [(vertex: VertexDescriptor, range: Range<Int>)] = []
         var children: [(child: VertexDescriptor, edge: EdgeDescriptor, contribution: Value)] = []
-        for vertex in topologicalOrder.reversed() {
-            guard !cancellation.hasRunOut else { return [:] }
+        guard !cancellation.hasRunOut else { return [:] }
+        for vertex in cancellation.elements(topologicalOrder.reversed()) {
             var total = try initial(vertex)
+            guard !cancellation.hasRunOut else { return [:] }
             values.updateValue(total, forKey: vertex)
             let start = children.count
-            for edge in outgoingEdges(of: vertex) {
-                guard !cancellation.hasRunOut, let child = destination(of: edge),
-                    let subtree = branches.removeValue(forKey: child)
+            guard !cancellation.hasRunOut else { return [:] }
+            for edge in cancellation.elements(outgoingEdges(of: vertex)) {
+                guard let child = destination(of: edge), !cancellation.hasRunOut,
+                    let subtree = branches.removeValue(forKey: child), !cancellation.hasRunOut
                 else { return [:] }
                 let contribution = try transfer(subtree, edge)
+                guard !cancellation.hasRunOut else { return [:] }
                 children.append((child, edge, contribution))
                 total = try combine(total, contribution)
             }
             if start < children.count {
                 rows.append((vertex, start ..< children.count))
             }
+            guard !cancellation.hasRunOut else { return [:] }
             branches.updateValue(total, forKey: vertex)
         }
 
@@ -58,6 +62,7 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
                 prefixes.append(total)
                 total = try combine(total, branch.contribution)
             }
+            guard !cancellation.hasRunOut else { return [:] }
             values.updateValue(total, forKey: vertex)
 
             var suffix: Value?
@@ -65,8 +70,13 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
                 guard !cancellation.hasRunOut else { return [:] }
                 let before = prefixes.removeLast()
                 let outside = try suffix.map { try combine(before, $0) } ?? before
-                guard let seed = values[child] else { return [:] }
-                values.updateValue(try combine(seed, transfer(outside, edge)), forKey: child)
+                guard !cancellation.hasRunOut, let seed = values[child], !cancellation.hasRunOut else { return [:] }
+                let incoming = try transfer(outside, edge)
+                guard !cancellation.hasRunOut else { return [:] }
+                let updated = try combine(seed, incoming)
+                guard !cancellation.hasRunOut else { return [:] }
+                values.updateValue(updated, forKey: child)
+                guard !cancellation.hasRunOut else { return [:] }
                 suffix = try suffix.map { try combine(contribution, $0) } ?? contribution
             }
         }
