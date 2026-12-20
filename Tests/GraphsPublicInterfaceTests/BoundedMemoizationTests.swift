@@ -93,6 +93,47 @@ struct CacheRecencyTests {
         #expect(rows.reads == [0, 1, 2, 1])
     }
 
+    @Test(arguments: [false, true], [false, true])
+    func nestedReadsKeepBothRowsWhenAKeyReplacesTheInnerCache(warmIncoming: Bool, compare: Bool) {
+        let counter = Counter()
+        let query = Key(id: 0, counter: counter)
+        let replacement = Key(id: 1, counter: counter)
+        let rows = Rows()
+        let inner = rows.undirected().filterEdges { _ in true }.memoized(capacity: 1)
+        let outer = inner.memoized(capacity: 1)
+        let queries: [() -> Key?] = [
+            { outer.incomingEdges(of: query).first?.base },
+            { outer.outgoingEdges(of: query).first?.base },
+            { outer.edge(from: query, to: query)?.base },
+        ]
+
+        for read in queries {
+            inner.invalidate()
+            outer.invalidate()
+            rows.reads = []
+            if warmIncoming {
+                _ = inner.incomingEdges(of: query)
+            } else {
+                _ = inner.outgoingEdges(of: query)
+            }
+            func replace() {
+                counter.onHash = nil
+                counter.onCompare = nil
+                inner.invalidate()
+                _ = inner.outgoingEdges(of: replacement)
+            }
+            if compare { counter.onCompare = replace } else { counter.onHash = replace }
+
+            let result = read()
+            #expect(counter.onHash == nil && counter.onCompare == nil)
+            #expect(result == query)
+            #expect(outer.incomingEdges(of: query).map(\.base) == [query, query])
+            #expect(outer.outgoingEdges(of: query).map(\.base) == [query, query])
+            #expect(inner.outgoingEdges(of: replacement).map(\.base) == [replacement, replacement])
+            #expect(rows.reads == [0, 0, 1, 1])
+        }
+    }
+
     @Test(arguments: [1, 2, nil] as [Int?], [false, true])
     func aMissCannotRefillTheCacheAfterItsKeyInvalidatesIt(capacity: Int?, duringInsertion: Bool) {
         let counter = Counter()
