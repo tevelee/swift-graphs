@@ -228,15 +228,18 @@
                 }
             }
 
+            // Observers and custom arithmetic can cancel synchronously. With only
+            // built-in arithmetic, bound external cancellation latency to 64 columns.
+            let simple = Weight.self == Double.self || Weight.self == Float.self || Weight.self == Int.self || Weight.self == UInt.self
+            let pollMask = simple && observation == nil ? 63 : 0
             for (k, intermediate) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { return .empty }
                 observation?.receive(.vertexExamined(intermediate))
                 for i in vertices.indices {
                     guard !cancellation.hasRunOut else { return .empty }
                     guard let prefix = distances[i][k] else { continue }
-                    // An addition or its update observer can cancel while scanning this row.
                     for j in vertices.indices {
-                        guard !cancellation.hasRunOut else { return .empty }
+                        if j & pollMask == pollMask, cancellation.hasRunOut { return .empty }
                         guard let suffix = distances[k][j] else { continue }
                         improve(i, j, prefix + suffix, via: last[k][j])
                     }
