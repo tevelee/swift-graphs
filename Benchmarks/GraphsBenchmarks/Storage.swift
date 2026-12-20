@@ -44,6 +44,23 @@ func registerStorageBenchmarks() {
         }
     }
 
+    // Compare unique sources, repeated sources and rows that append new sinks.
+    for distinct in [32, 32_768] {
+        for sinks in [false, true] {
+            Benchmark("Storage/InlineGraph/neighbors/sources=\(distinct),sinks=\(sinks)") { benchmark, input in
+                benchmark.startMeasurement()
+                let graph = InlineGraph(vertices: input) { source in
+                    [sinks ? distinct + source : (source + 1) % distinct]
+                }
+                benchmark.stopMeasurement()
+                precondition(graph.vertexCount == (sinks ? 2 * distinct : distinct) && graph.edgeCount == distinct)
+                blackHole(graph)
+            } setup: {
+                (0 ..< 32_768).map { $0 % distinct }
+            }
+        }
+    }
+
     // Uncached Ordered scans all edges per incidence query. Keep a matched
     // small cohort for that control and the larger indexed workloads.
     for n in [1_000, 10_000] {

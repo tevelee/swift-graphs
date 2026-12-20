@@ -167,13 +167,21 @@ extension InlineGraph where Edge == SimpleEdge<Vertex> {
         neighbors: (Vertices.Element) throws -> Neighbors
     ) rethrows where Vertices.Element == Vertex, Neighbors.Element == Vertex {
         self.init()
-        for vertex in vertices { addVertex(vertex) }
-        for source in adjacency.keys {
-            let edges = try neighbors(source).map { destination in
-                addVertex(destination)
-                return SimpleEdge(source: source, destination: destination)
+        for vertex in vertices where adjacency.index(forKey: vertex) == nil {
+            adjacency.updateValue([], forKey: vertex)
+        }
+        // New sinks append after the original rows. Keep only the initial
+        // index range so inserting a sink does not copy the keys.
+        for index in 0 ..< adjacency.count {
+            let source = adjacency.keys[index]
+            let destinations = try neighbors(source)
+            var edges: [Edge] = []
+            edges.reserveCapacity(destinations.underestimatedCount)
+            for destination in destinations {
+                adjacency.updateValue(forKey: destination, default: []) { _ in }
+                edges.append(SimpleEdge(source: source, destination: destination))
             }
-            adjacency[source] = edges
+            adjacency.values[index] = edges
         }
     }
 
