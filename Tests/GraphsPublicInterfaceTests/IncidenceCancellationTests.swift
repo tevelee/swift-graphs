@@ -342,3 +342,43 @@ extension IncidenceCancellationTests {
         }.value
     }
 }
+
+extension IncidenceCancellationTests {
+    enum Direction: CaseIterable, Sendable {
+        case direct, buffered, predecessors, reversed
+    }
+
+    @MainActor
+    @Test(arguments: Direction.allCases, [false, true])
+    func interruptedIncidencesStayFinished(_ direction: Direction, duringLookup: Bool) async throws {
+        let graph = Probe()
+        graph.cancelAt = .max
+        let view = try graph.withTaskCancellation { $0 }
+
+        func check<S: Sequence>(_ values: S, first: Int) async where S.Element == Int {
+            graph.reads = 0
+            graph.cancelAt = duringLookup ? 2 : .max
+            // Share the same cursor across the cancelled and uncancelled tasks.
+            let iterator = AnyIterator(values.makeIterator())
+            #expect(iterator.next() == first)
+            await Task { @MainActor in
+                if !duringLookup { withUnsafeCurrentTask { $0?.cancel() } }
+                #expect(iterator.next() == nil)
+                #expect(Task.isCancelled)
+            }.value
+            #expect(graph.reads == (duringLookup ? 2 : 1))
+            graph.cancelAt = .max
+            let before = graph.reads
+            #expect(iterator.next() == nil)
+            #expect(graph.reads == before)
+            #expect(Array(values.prefix(2)) == [first, first + 1])
+        }
+
+        switch direction {
+            case .direct: await check(view.successors(of: 0), first: 1)
+            case .buffered: await check(view.memoized().successors(of: 0), first: 1)
+            case .predecessors: await check(view.indexingIncomingEdges().predecessors(of: 1), first: 0)
+            case .reversed: await check(view.indexingIncomingEdges().reversed().successors(of: 1), first: 0)
+        }
+    }
+}
