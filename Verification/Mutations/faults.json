@@ -107,16 +107,16 @@
     "id": "repeat-nested-endpoints",
     "family": "Graph views",
     "file": "GraphImplementations/Views/SharedIncidenceRows.swift",
-    "before": "let vertex = position < cache.pointee.values.count ? cache.pointee.values[position] : endpoint(edge)",
-    "after": "let vertex = !FAULT && position < cache.pointee.values.count ? cache.pointee.values[position] : endpoint(edge)",
+    "before": "let vertex = position < known ? (inline ? elements[position] : cache.pointee.values[position]) : endpoint(edge)",
+    "after": "let vertex = !FAULT && position < known ? (inline ? elements[position] : cache.pointee.values[position]) : endpoint(edge)",
     "tests": ["GraphsPublicInterfaceTests.OrderedEndpointTests/aNestedLookupSharesCompletedEndpoints(reverse:nestedMiss:)"]
   },
   {
     "id": "truncate-nested-prefix",
     "family": "Graph views",
     "file": "GraphImplementations/Views/SharedIncidenceRows.swift",
-    "before": "if position == cache.pointee.values.count {\n                    cache.pointee.values.append(vertex)\n                    if found, !cancellation.enabled, uninterrupted { cache.pointee.match = position }\n                } else {\n                    uninterrupted = false\n                }",
-    "after": "if position == cache.pointee.values.count {\n                    cache.pointee.values.append(vertex)\n                    if found, !cancellation.enabled, uninterrupted { cache.pointee.match = position }\n                } else {\n                    uninterrupted = false\n                }\n                if FAULT, found, position + 1 < cache.pointee.values.count { cache.pointee.values.removeSubrange((position + 1)...) }",
+    "before": "if position == count {",
+    "after": "if FAULT, found, position + 1 < count {\n                    if inline {\n                        _ = elements.advanced(by: position + 1).deinitialize(count: count - position - 1)\n                        cache.pointee.initialized = position + 1\n                    } else {\n                        cache.pointee.values.removeSubrange((position + 1)...)\n                    }\n                }\n                if position == count {",
     "tests": ["GraphsPublicInterfaceTests.OrderedEndpointTests/aNestedMissKeepsItsProgressWhenTheOuterLookupStops"]
   },
   {

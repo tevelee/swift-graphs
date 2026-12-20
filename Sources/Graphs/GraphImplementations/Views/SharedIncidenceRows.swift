@@ -352,16 +352,30 @@ enum CachedRow<Vertex: Equatable, Edge> {
 // row order so earlier parallel edges always win, even after a later match.
 @usableFromInline
 struct RowEndpoints<Vertex: Equatable, Edge> {
-    // Copies of a queried row share one allocation. Only the header is used.
-    // The endpoint array grows with the prefix visited, even on a very long row.
-    // Remember a first match, never just the last endpoint visited. The
-    // prefix can also contain later parallel edges with the same target.
-    // A negative position means no match has been recorded.
-    @usableFromInline let storage: ManagedBuffer<(row: [Edge], values: [Vertex?], match: Int), Never>
+    // A row uses either the buffer tail or the growable array in the header.
+    // Only the first initialized slots in the tail own values. A negative
+    // match means no first occurrence has been established yet.
+    @usableFromInline
+    final class Storage: ManagedBuffer<(row: [Edge], values: [Vertex?], match: Int, initialized: Int), Vertex?> {
+        deinit {
+            withUnsafeMutablePointers { cache, elements in
+                _ = elements.deinitialize(count: cache.pointee.initialized)
+            }
+        }
+    }
+
+    @usableFromInline let storage: Storage
 
     @inlinable init(_ row: [Edge]) {
-        storage = .create(minimumCapacity: 0) { _ in (row, [], -1) }
+        let capacity = row.count <= Self.inlineLimit ? row.count : 0
+        // ManagedBuffer.create allocates an instance of the receiving subclass.
+        let buffer = Storage.create(minimumCapacity: capacity) { _ in (row, [], -1, 0) }
+        storage = unsafeDowncast(buffer, to: Storage.self)
     }
+
+    // Limit both slot count and bytes reserved on the first query. Larger
+    // rows use the array and reserve more space only as the prefix grows.
+    @inlinable static var inlineLimit: Int { min(128, 2_048 / MemoryLayout<Vertex?>.stride) }
 
     @inlinable var row: [Edge] { storage.header.row }
 
@@ -371,51 +385,69 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
         cancellation: GraphCancellation,
         endpoint: (Edge) -> Vertex?
     ) -> Edge? {
-        // A constant flag lets the optimizer remove cancellation checks
-        // from the ordinary scan, including those around each callback.
-        if cancellation.enabled {
-            return search(target, cancellation: GraphCancellation(enabled: true), endpoint: endpoint)
+        // A comparison can reenter this row. Only exclude the position
+        // we actually compared, even if a nested query changes the hint.
+        let match = cancellation.enabled ? -1 : storage.withUnsafeMutablePointerToHeader { $0.pointee.match }
+        if match >= 0 {
+            let hit: Edge? = storage.withUnsafeMutablePointers { cache, values in
+                let previous = cache.pointee.initialized > 0 ? values[match] : cache.pointee.values[match]
+                return previous == target ? cache.pointee.row[match] : nil
+            }
+            if let hit { return hit }
         }
-        return search(target, cancellation: GraphCancellation(enabled: false), endpoint: endpoint)
+        if cancellation.enabled {
+            return search(target, excluding: match, cancellation: GraphCancellation(enabled: true), endpoint: endpoint)
+        }
+        return search(target, excluding: match, cancellation: GraphCancellation(enabled: false), endpoint: endpoint)
     }
 
     @inlinable @inline(__always)
-    func search(_ target: Vertex, cancellation: GraphCancellation, endpoint: (Edge) -> Vertex?) -> Edge? {
-        // Keep one shared prefix. Never hold a modifying access across an
-        // endpoint read or comparison, either of which can query this row.
-        return storage.withUnsafeMutablePointerToHeader { cache in
-            let start = cache.pointee.values.count
+    func search(_ target: Vertex, excluding match: Int, cancellation: GraphCancellation, endpoint: (Edge) -> Vertex?) -> Edge? {
+        return storage.withUnsafeMutablePointers { cache, elements in
+            let inline = cache.pointee.row.count <= Self.inlineLimit
+            let start = inline ? cache.pointee.initialized : cache.pointee.values.count
+            // When the previous match ended the known prefix, it just
+            // failed the comparison above. Search only earlier positions.
+            let end = match >= 0 && match == start - 1 ? match : start
             if !cancellation.enabled {
-                // The comparison can reenter this row and change the hint.
-                // Keep the original position until the comparison returns.
-                let match = cache.pointee.match
-                if match >= 0, cache.pointee.values[match] == target { return cache.pointee.row[match] }
-                if let position = cache.pointee.values.firstIndex(of: target) {
-                    cache.pointee.match = position
-                    return cache.pointee.row[position]
+                let found =
+                    inline
+                    ? UnsafeBufferPointer(start: elements, count: end).firstIndex(of: target)
+                    : cache.pointee.values[..<end].firstIndex(of: target)
+                if let found {
+                    cache.pointee.match = found
+                    return cache.pointee.row[found]
                 }
             } else {
-                for position in 0 ..< start {
+                for position in 0 ..< end {
                     guard !cancellation.hasRunOut else { return nil }
-                    if cache.pointee.values[position] == target { return cancellation.hasRunOut ? nil : cache.pointee.row[position] }
+                    let vertex = inline ? elements[position] : cache.pointee.values[position]
+                    if vertex == target { return cancellation.hasRunOut ? nil : cache.pointee.row[position] }
                 }
             }
             let row = cache.pointee.row
             if start == row.count { return nil }
-            if start == 0 { cache.pointee.values.reserveCapacity(min(32, row.count)) }
-            // Only the scan that appended the prefix can vouch for its
-            // first match. A nested scan may have extended it independently.
+            if !inline, start == 0 { cache.pointee.values.reserveCapacity(min(32, row.count)) }
             var uninterrupted = true
             for position in start ..< row.count {
                 guard !cancellation.hasRunOut else { return nil }
                 let edge = row[position]
-                let vertex = position < cache.pointee.values.count ? cache.pointee.values[position] : endpoint(edge)
+                let known = inline ? cache.pointee.initialized : cache.pointee.values.count
+                let vertex = position < known ? (inline ? elements[position] : cache.pointee.values[position]) : endpoint(edge)
                 guard !cancellation.hasRunOut else { return nil }
                 let found = vertex == target
                 guard !cancellation.hasRunOut else { return nil }
-                // A nested lookup may have completed this endpoint and more.
-                if position == cache.pointee.values.count {
-                    cache.pointee.values.append(vertex)
+                // A nested query can extend this prefix during either callback.
+                let count = inline ? cache.pointee.initialized : cache.pointee.values.count
+                if position == count {
+                    // The prefix never shrinks, and the tail has space for
+                    // every edge when inline storage is selected.
+                    if inline {
+                        elements.advanced(by: position).initialize(to: vertex)
+                        cache.pointee.initialized += 1
+                    } else {
+                        cache.pointee.values.append(vertex)
+                    }
                     if found, !cancellation.enabled, uninterrupted { cache.pointee.match = position }
                 } else {
                     uninterrupted = false
