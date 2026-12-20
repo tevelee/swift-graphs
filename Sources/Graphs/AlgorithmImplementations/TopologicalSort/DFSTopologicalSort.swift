@@ -138,6 +138,7 @@
             guard !cancellation.hasRunOut else { return TopologicalSortResult(sortedVertices: []) }
             let roots = graph.vertices()
             let count = roots.underestimatedCount
+            if count > 0 { forest.visits = SparsePropertyMap(Dictionary(minimumCapacity: count)) }
             order.reserveCapacity(count)
             vertices.reserveCapacity(count)
             finished.reserveCapacity(count)
