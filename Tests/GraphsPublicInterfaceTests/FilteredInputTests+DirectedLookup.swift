@@ -384,6 +384,57 @@ extension FilteredInputTests {
         }
     }
 
+    @Test(arguments: [false, true], [false, true])
+    func aRowLookupCanFinishAfterItsKeyReplacesTheCache(duringHash: Bool, invalidate: Bool) {
+        let source = LookupVertex()
+        let other = LookupVertex()
+        var reads: [LookupVertex] = []
+        let input = LazyIncidenceGraph { (vertex: LookupVertex) in
+            reads.append(vertex)
+            return [vertex]
+        }
+        let graph = input.filterEdges { _ in true }.memoized(capacity: 1)
+        #expect(graph.outDegree(of: source) == 1)
+        let replace = {
+            source.onHash = nil
+            source.onCompare = nil
+            if invalidate { graph.invalidate() }
+            _ = graph.outDegree(of: other)
+        }
+        if duringHash { source.onHash = replace } else { source.onCompare = replace }
+
+        #expect(graph.edge(from: source, to: source)?.destination === source)
+        #expect(graph.outDegree(of: other) == 1)
+        #expect(graph.outDegree(of: source) == 1)
+        #expect(reads == [source, other, source])
+    }
+
+    @Test(arguments: [false, true])
+    func aRowReplacedWhileRefreshingRecencyStaysEvicted(invalidate: Bool) {
+        let source = LookupVertex()
+        let second = LookupVertex()
+        let replacement = LookupVertex()
+        var reads: [LookupVertex] = []
+        let graph = LazyIncidenceGraph { (vertex: LookupVertex) in
+            reads.append(vertex)
+            return [vertex]
+        }.filterEdges { _ in true }.memoized(capacity: 2)
+        #expect(graph.outDegree(of: source) == 1)
+        #expect(graph.outDegree(of: second) == 1)
+        source.hashes = 0
+        source.onHash = {
+            guard source.hashes == 2 else { return }
+            source.onHash = nil
+            if invalidate { graph.invalidate() }
+            _ = graph.outDegree(of: replacement)
+        }
+
+        #expect(graph.edge(from: source, to: source)?.destination === source)
+        #expect(graph.outDegree(of: replacement) == 1)
+        #expect(graph.outDegree(of: source) == 1)
+        #expect(reads == [source, second, replacement, source])
+    }
+
     // Once the producer has opened a single row, getting to its first
     // predicate needs no second lookup by source in a per-row dictionary.
     @Test(arguments: [false, true])

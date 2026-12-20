@@ -37,8 +37,14 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         // A base reader can invalidate through another copy before it returns.
         @usableFromInline var revision: UInt = 0
         @usableFromInline typealias Row = CachedRow<Base.VertexDescriptor, Base.EdgeDescriptor>
-        @usableFromInline var outgoing: [Base.VertexDescriptor: Row] = [:]
-        @usableFromInline var incoming: [Base.VertexDescriptor: Row] = [:]
+        // A lookup can reuse a dictionary index only until a row changes.
+        @usableFromInline var rowVersion: UInt = 0
+        @usableFromInline var outgoing: [Base.VertexDescriptor: Row] = [:] {
+            didSet { rowVersion &+= 1 }
+        }
+        @usableFromInline var incoming: [Base.VertexDescriptor: Row] = [:] {
+            didSet { rowVersion &+= 1 }
+        }
         @usableFromInline var adjacent: [Base.VertexDescriptor: [Base.VertexDescriptor]] = [:]
         @usableFromInline var binary: [Base.VertexDescriptor: (left: Base.EdgeDescriptor?, right: Base.EdgeDescriptor?)] = [:]
         @usableFromInline let capacity: Int?
@@ -90,11 +96,29 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         // snapshot. Both advance the same endpoint prefix and recency order.
         @inlinable
         func lookupEndpoints(at vertex: Base.VertexDescriptor, incoming isIncoming: Bool) -> RowEndpoints<Base.VertexDescriptor, Base.EdgeDescriptor>? {
-            guard let hit = isIncoming ? incoming[vertex] : outgoing[vertex] else { return nil }
-            if capacity != nil { touch(vertex) }
-            return hit.endpoints { row in
-                if isIncoming { incoming[vertex] = row } else { outgoing[vertex] = row }
+            // Hashing or comparing a vertex can change the cache. Read a snapshot
+            // and release it before installing endpoints in the live dictionary.
+            func retainedRow() -> (Dictionary<Base.VertexDescriptor, Row>.Index, Row)? {
+                let rows = isIncoming ? incoming : outgoing
+                guard let slot = rows.index(forKey: vertex) else { return nil }
+                return (slot, rows.values[slot])
             }
+            let version = rowVersion
+            guard let (slot, hit) = retainedRow() else { return nil }
+            if let capacity, capacity > 1, version == rowVersion { refreshLookup(of: vertex, version: version) }
+            return hit.endpoints { row in
+                guard version == rowVersion else { return }
+                if isIncoming { incoming.values[slot] = row } else { outgoing.values[slot] = row }
+            }
+        }
+
+        // Find the slot before borrowing the recency list for mutation.
+        // A callback in the second hash can also evict this entry.
+        @usableFromInline
+        func refreshLookup(of vertex: Base.VertexDescriptor, version: UInt) {
+            let positions = recency?.positions
+            guard let index = positions?[vertex], version == rowVersion else { return }
+            recency?.touch(at: index)
         }
 
         // A lookup or a cancelled query may have read only a prefix.
