@@ -25,6 +25,37 @@
             #expect(graph.topologicalGenerations(using: .kahn().prioritizing(by: <)) == expected)
         }
 
+        @Test(arguments: [[64], [64, 1], [1, 64], [1, 64, 1]], [false, true])
+        func savedFIFOOrderOnlyIndexesJobsOutsideTheWidestBatch(widths: [Int], inOrder: Bool) {
+            final class Job: Hashable {
+                var hashes = 0
+
+                static func == (lhs: Job, rhs: Job) -> Bool { lhs === rhs }
+
+                func hash(into hasher: inout Hasher) {
+                    hashes += 1
+                    hasher.combine(ObjectIdentifier(self))
+                }
+            }
+
+            let batches = widths.map { width in (0 ..< width).map { _ in Job() } }
+            let jobs = (inOrder ? batches : Array(batches.reversed())).flatMap { $0 }
+            var rows: [Job: [Job]] = [:]
+            for (current, next) in zip(batches, batches.dropFirst()) {
+                for job in current { rows[job] = inOrder ? next : Array(next.reversed()) }
+            }
+            let graph = LazyIncidenceGraph { (job: Job) in rows[job] ?? [] }.withVertices(jobs)
+            let order = graph.topologicalSort(using: .kahn())
+            for job in jobs { job.hashes = 0 }
+
+            let result = order.generations(in: graph)
+            // One lookup per listed vertex and one insertion outside the wide batch.
+            let hashes = jobs.reduce(0) { $0 + $1.hashes }
+            let limit = inOrder || widths.count == 1 ? 0 : jobs.count + (jobs.count - 64)
+            #expect(hashes <= limit)
+            #expect(result == batches)
+        }
+
         @Test func isolatedVerticesStartImmediately() {
             let graph = InlineGraph(vertices: ["a", "b", "c"]) { $0 == "c" ? ["b"] : [] }
             #expect(graph.topologicalGenerations() == [["a", "c"], ["b"]])
