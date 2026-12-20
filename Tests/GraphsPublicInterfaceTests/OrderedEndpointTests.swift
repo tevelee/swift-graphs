@@ -123,6 +123,48 @@ struct OrderedEndpointTests {
         }
     }
 
+    @Test func repeatedMatchSkipsEarlierComparisonsUntilInvalidation() {
+        let route = Route()
+        let stops = route.stops
+        let graph = route.orderingOutgoingEdges(by: <).memoized()
+        #expect(graph.edge(from: stops[0], to: stops[128]) == 128)
+        var comparisons = 0
+        stops[1].onCompare = { comparisons += 1 }
+        #expect(graph.edge(from: stops[0], to: stops[128]) == 128)
+        #expect(comparisons == 0)
+        #expect(route.reads == Array(1 ... 128))
+        graph.invalidate()
+        #expect(graph.edge(from: stops[0], to: stops[128]) == 128)
+        #expect(comparisons == 1)
+    }
+
+    @Test func comparingTheRememberedTargetCanFindAnotherMatch() {
+        let route = Route()
+        let stops = route.stops
+        let graph = route.orderingOutgoingEdges(by: <).memoized()
+        #expect(graph.edge(from: stops[0], to: stops[2]) == 2)
+        stops[2].onCompare = {
+            stops[2].onCompare = nil
+            #expect(graph.edge(from: stops[0], to: stops[128]) == 128)
+        }
+        #expect(graph.edge(from: stops[0], to: stops[2]) == 2)
+        #expect(stops[2].onCompare == nil)
+        #expect(graph.edge(from: stops[0], to: stops[128]) == 128)
+        #expect(route.reads == Array(1 ... 128))
+    }
+
+    @Test func aLaterParallelEdgeCannotReplaceTheFirstMatch() {
+        let input = Roads()
+        let graph = input.orderingOutgoingEdges(by: >).memoized()
+        #expect(graph.edge(from: 0, to: 1) == 2)
+        #expect(graph.edge(from: 0, to: 9) == nil)
+        #expect(graph.edge(from: 0, to: 1) == 2)
+        #expect(graph.edge(from: 0, to: 2) == 1)
+        #expect(graph.edge(from: 0, to: 1) == 2)
+        #expect(graph.edge(from: 0, to: 1) == 2)
+        #expect(input.checked == [3, 2, 1, 0])
+    }
+
     @Test func comparingAKnownEndpointCanExtendTheSameRow() {
         let route = Route()
         let stops = route.stops

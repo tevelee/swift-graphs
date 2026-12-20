@@ -22,9 +22,9 @@
 /// row. Independent incoming and outgoing sequences stay separate.
 ///
 /// Once a filtered or sorted row is cached, lookup records endpoints as
-/// it visits them. Later queries still scan in row order, but skip
-/// endpoint reads already completed. This uses up to O(d) extra space
-/// for a queried row of degree d, released with the row.
+/// it visits them. A repeated lookup can reuse the first match. Other
+/// targets are searched in row order without rereading known endpoints.
+/// A queried row of degree d uses up to O(d) extra space, released with the row.
 ///
 /// The cache uses reference storage so copies of the wrapper share the same warm cache.
 /// The cache is **not** thread-safe; use a single instance per execution context.

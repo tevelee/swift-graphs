@@ -115,8 +115,8 @@
     "id": "truncate-nested-prefix",
     "family": "Graph views",
     "file": "GraphImplementations/Views/SharedIncidenceRows.swift",
-    "before": "if position == cache.pointee.values.count { cache.pointee.values.append(vertex) }",
-    "after": "if position == cache.pointee.values.count { cache.pointee.values.append(vertex) }\n                if FAULT, found, position + 1 < cache.pointee.values.count { cache.pointee.values.removeSubrange((position + 1)...) }",
+    "before": "if position == cache.pointee.values.count {\n                    cache.pointee.values.append(vertex)\n                } else {\n                    uninterrupted = false\n                }",
+    "after": "if position == cache.pointee.values.count {\n                    cache.pointee.values.append(vertex)\n                } else {\n                    uninterrupted = false\n                }\n                if FAULT, found, position + 1 < cache.pointee.values.count { cache.pointee.values.removeSubrange((position + 1)...) }",
     "tests": ["GraphsPublicInterfaceTests.OrderedEndpointTests/aNestedMissKeepsItsProgressWhenTheOuterLookupStops"]
   },
   {
