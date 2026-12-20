@@ -604,18 +604,19 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
     @inlinable @inline(__always)
     public func edge(from source: Base.VertexDescriptor, to destination: Base.VertexDescriptor) -> Base.EdgeDescriptor? {
         guard let lookup = cache.lookup else { return base.edge(from: source, to: destination) }
-        return rowEdge(from: source, to: destination, using: lookup)
+        if lookup.usesIncomingRow {
+            return rowEdge(at: destination, matching: source, using: lookup, incoming: true)
+        }
+        return rowEdge(at: source, matching: destination, using: lookup, incoming: false)
     }
 
     @inlinable
-    func rowEdge(from source: VertexDescriptor, to destination: VertexDescriptor, using lookup: MemoizedEdgeLookup) -> EdgeDescriptor? {
+    func rowEdge(at vertex: VertexDescriptor, matching target: VertexDescriptor, using lookup: MemoizedEdgeLookup, incoming: Bool) -> EdgeDescriptor? {
         let cancellation = lookup.cancellation
         guard !cancellation.hasRunOut else { return nil }
-        let vertex = lookup.usesIncomingRow ? destination : source
-        let target = lookup.usesIncomingRow ? source : destination
         let revision = cache.revision
         let endpoints: RowEndpoints<VertexDescriptor, EdgeDescriptor>
-        if let hit = cache.lookupEndpoints(at: vertex, incoming: lookup.usesIncomingRow) {
+        if let hit = cache.lookupEndpoints(at: vertex, incoming: incoming) {
             endpoints = hit
         } else if lookup.isLazy {
             if let find = cache.retained(cache.pending, at: vertex)?.lookup {
@@ -623,7 +624,8 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
                 return cancellation.hasRunOut ? nil : match
             }
             guard let reader = projection(at: vertex), let find = reader.lookup else {
-                return base.edge(from: source, to: destination)
+                if incoming { return base.edge(from: target, to: vertex) }
+                return base.edge(from: vertex, to: target)
             }
             let edge = find(target, cancellation)
             cache.retainInput(reader, at: vertex, revision: revision)
@@ -631,20 +633,20 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
         } else {
             // Sorting materializes the entire row, but only the prefix up
             // to the first match needs endpoint reads.
-            guard let edges = graphForMiss(since: revision).orderedRow(at: vertex, incoming: lookup.usesIncomingRow),
+            guard let edges = graphForMiss(since: revision).orderedRow(at: vertex, incoming: incoming),
                 !cancellation.hasRunOut
             else { return nil }
             endpoints = RowEndpoints(edges)
             // A callback may have invalidated the cache during the sort.
             if revision == cache.revision {
-                if lookup.usesIncomingRow {
+                if incoming {
                     cache.store(.queried(endpoints), at: vertex, in: \.incoming, revision: revision)
                 } else {
                     cache.store(.queried(endpoints), at: vertex, in: \.outgoing, revision: revision)
                 }
             }
         }
-        if lookup.usesIncomingRow {
+        if incoming {
             return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.source)
         }
         return endpoints.firstMatch(at: target, cancellation: cancellation, endpoint: base.destination)
