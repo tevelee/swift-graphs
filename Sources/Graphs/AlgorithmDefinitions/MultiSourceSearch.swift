@@ -65,7 +65,9 @@ extension IncidenceGraph {
         to destination: VertexDescriptor,
         using algorithm: A
     ) -> A.Distance? where A.Graph == Self {
-        search(fromAnyOf: sources, using: algorithm).first { $0.currentVertex == destination }?.settledDistance
+        let match = search(fromAnyOf: sources, using: algorithm).first { $0.currentVertex == destination }
+        // Vertex equality runs after the iterator's final cancellation check.
+        return hasRunOut ? nil : match?.settledDistance
     }
 
     /// Reconstructs one shortest path from a nearest source.
