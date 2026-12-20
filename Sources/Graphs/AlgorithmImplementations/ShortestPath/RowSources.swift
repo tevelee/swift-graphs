@@ -56,6 +56,7 @@ struct RowSources<G: VertexListGraph, Strategy, Row>: Sequence {
         @usableFromInline var sources: G.Vertices.Iterator?
         @usableFromInline var listing: IndexingIterator<[Vertex]>?
         @usableFromInline let cancellation = GraphCancellation(G.self)
+        @usableFromInline var finished = false
 
         // Bind the strategy once. Keep the per-row pull visible to clients
         // so Swift can specialize the concrete vertex iterator.
@@ -75,6 +76,15 @@ struct RowSources<G: VertexListGraph, Strategy, Row>: Sequence {
 
         @inlinable
         mutating func next() -> Row? {
+            // A later request may come from a task that was never cancelled.
+            guard !finished else { return nil }
+            let row = advance()
+            if row == nil { finished = true }
+            return row
+        }
+
+        @inlinable
+        mutating func advance() -> Row? {
             guard !cancellation.hasRunOut else { return nil }
             if sources == nil && listing == nil { openSources() }
             guard !cancellation.hasRunOut, let source = listing?.next() ?? sources?.next(), !cancellation.hasRunOut else { return nil }
