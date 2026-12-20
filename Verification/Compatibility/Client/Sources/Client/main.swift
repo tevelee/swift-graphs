@@ -183,6 +183,7 @@ goalFactories()
 graphProperties()
 inducedCuts()
 composedViews()
+memoizedRows()
 visitProperties()
 derivedProperties()
 

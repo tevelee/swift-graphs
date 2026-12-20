@@ -39,6 +39,12 @@ filtering, inducing, reversing, ordering and memoizing an undirected view.
 The caller uses the original road weights to verify lookup order and matches
 parallel and reciprocal edges by identity before and after cache invalidation.
 
+[Memoized rows](Client/Sources/Client/MemoizedRows.swift) follows two
+parallel roads through a reversed directed view. The client opens a faster
+road and then closes both roads. After invalidating the availability map
+and the view, it checks that copies agree on incoming and outgoing edges
+and that lookup picks the fastest open road or returns `nil`.
+
 [Factory references](Client/Sources/Client/FactoryReferences.swift) saves
 `DijkstraSearch<Network, Weight>.dijkstra` as a function without specifying a
 type. The same function creates a unit-cost search and a stored-cost search
