@@ -12,10 +12,10 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
         @usableFromInline var slots: [Int] = []
 
         @inlinable
-        init?(in graph: Graph, starts outgoing: [Int], targets: [Int], retainingEdges: Bool) {
+        init?(in graph: Graph, starts outgoing: [Int], targets: [Int], symmetric: Bool, retainingEdges: Bool) {
             starts = Array(repeating: 0, count: outgoing.count)
             // Undirected graphs already supply the reverse incidence at the other endpoint.
-            guard !graph.isUndirected else { return }
+            guard !symmetric else { return }
             // The forward row already contains every self-loop.
             for source in outgoing.indices.dropLast() {
                 guard !graph.hasRunOut else { return nil }
@@ -46,8 +46,10 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
     @usableFromInline let successorStart: [Int]
     @usableFromInline var incoming: Incoming
 
+    // DFS clients have already ruled out symmetry. BFS checks it only
+    // after collecting the forward rows, which may be single-pass.
     @inlinable
-    init?(_ graph: Graph, retainingEdges: Bool) {
+    init?(_ graph: Graph, symmetric: @autoclosure () -> Bool, retainingEdges: Bool) {
         var members: [Vertex] = []
         var position: [Vertex: Int] = [:]
         for vertex in graph.vertices() where position[vertex] == nil {
@@ -76,6 +78,7 @@ struct WeakIncidenceIndex<Graph: IncidenceGraph & VertexListGraph> where Graph.V
                 in: graph,
                 starts: successorStart,
                 targets: successorPositions,
+                symmetric: symmetric(),
                 retainingEdges: retainingEdges
             )
         else { return nil }
