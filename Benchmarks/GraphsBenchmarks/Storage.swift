@@ -22,6 +22,16 @@ extension VertexProperties {
 func registerStorageBenchmarks() {
     // Hold the edge count fixed to isolate the cost of indexing distinct labels.
     for labels in [64, 65_536] {
+        Benchmark("Storage/InlineGraph/pairs/labels=\(labels),edges=65536") { benchmark, input in
+            benchmark.startMeasurement()
+            let graph = InlineGraph(edges: input)
+            benchmark.stopMeasurement()
+            precondition(graph.vertexCount == labels && graph.edgeCount == input.count)
+            blackHole(graph)
+        } setup: {
+            (0 ..< 65_536).map { (source: $0 % labels, destination: ($0 + 1) % labels) }
+        }
+
         Benchmark("Storage/BulkLabels/COO/labels=\(labels),edges=65536") { benchmark, input in
             var graph = StorageGraph(edgeStorage: COOEdgeStorage())
             benchmark.startMeasurement()
