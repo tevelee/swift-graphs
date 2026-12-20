@@ -52,7 +52,8 @@
         public func connectedComponents(
             observation: AlgorithmObservation<Event>? = nil
         ) -> ConnectedComponentsResult<Vertex> {
-            ConnectedComponentsResult(components: Array(componentIterator(observation: observation)))
+            let components = Array(componentIterator(observation: observation))
+            return ConnectedComponentsResult(components: graph.hasRunOut ? [] : components)
         }
 
         @inlinable
@@ -99,7 +100,8 @@
                         pending: &pending,
                         neighbors: { key in
                             weak.outgoingEdges(of: key).lazy.map { incidence in
-                                observation?.receive(.edgeExamined(edge(incidence.edge)))
+                                // Resolving an undirected incidence can cancel inside destination(of:).
+                                if let observation, !graph.hasRunOut { observation.receive(.edgeExamined(edge(incidence.edge))) }
                                 return incidence.destination
                             }
                         },
@@ -112,7 +114,7 @@
                     guard !graph.hasRunOut else { return nil }
                     index += 1
                     observation?.receive(.componentFinished(component))
-                    return component
+                    return graph.hasRunOut ? nil : component
                 }
                 return nil
             }
