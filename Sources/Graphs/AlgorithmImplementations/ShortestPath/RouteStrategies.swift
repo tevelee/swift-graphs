@@ -57,28 +57,31 @@
 
         private struct Layer {
             var frontier: [Vertex]
-            var discovered: Set<Vertex>
-            var parent = SparsePropertyMap<Vertex, Edge>()
+            // Membership means discovered. Only the root has no parent.
+            var parents: [Vertex: (vertex: Vertex, edge: Edge)?]
             init(_ root: Vertex) {
                 frontier = [root]
-                discovered = [root]
+                parents = [root: nil]
             }
 
             mutating func expand(
                 in graph: some IncidenceGraph<Vertex, Edge>,
-                meeting other: Set<Vertex>,
+                meeting other: Layer,
                 observation: AlgorithmObservation<Event>?
             ) -> Vertex? {
+                let cancellation = GraphCancellation(type(of: graph))
                 var next: [Vertex] = []
                 for vertex in frontier {
-                    guard !graph.hasRunOut else { return nil }
+                    guard !cancellation.hasRunOut else { return nil }
                     observation?.receive(.vertexExamined(vertex))
-                    guard !graph.hasRunOut else { return nil }
-                    for edge in graph.outgoingEdges(of: vertex) {
-                        guard !graph.hasRunOut else { return nil }
-                        guard let end = graph.destination(of: edge), discovered.insert(end).inserted else { continue }
-                        parent[end] = edge
-                        if other.contains(end) { return end }
+                    guard !cancellation.hasRunOut else { return nil }
+                    for edge in cancellation.elements(graph.outgoingEdges(of: vertex)) {
+                        guard let end = graph.destination(of: edge), !cancellation.hasRunOut,
+                            !parents.keys.contains(end), !cancellation.hasRunOut
+                        else { continue }
+                        parents[end] = (vertex, edge)
+                        guard !cancellation.hasRunOut else { return nil }
+                        if other.parents.keys.contains(end) { return end }
                         next.append(end)
                     }
                 }
@@ -94,26 +97,27 @@
             in graph: G,
             observation: AlgorithmObservation<Event>?
         ) -> Path<G.VertexDescriptor, G.EdgeDescriptor>? {
-            guard !graph.hasRunOut else { return nil }
-            if source == destination { return Path(source: source, destination: destination, vertices: [source], edges: []) }
+            let cancellation = GraphCancellation(G.self)
+            guard !cancellation.hasRunOut else { return nil }
+            let same = source == destination
+            guard !cancellation.hasRunOut else { return nil }
+            if same { return Path(source: source, destination: destination, vertices: [source], edges: []) }
             var front = Layer(source)
             var back = Layer(destination)
             let reverse = ReversedGraphView(base: graph)
-            while !front.frontier.isEmpty && !back.frontier.isEmpty && !graph.hasRunOut {
+            while !front.frontier.isEmpty && !back.frontier.isEmpty && !cancellation.hasRunOut {
                 let join =
                     front.frontier.count <= back.frontier.count
-                    ? front.expand(in: graph, meeting: back.discovered, observation: observation)
-                    : back.expand(in: reverse, meeting: front.discovered, observation: observation)
+                    ? front.expand(in: graph, meeting: back, observation: observation)
+                    : back.expand(in: reverse, meeting: front, observation: observation)
                 guard let join else { continue }
-                guard !graph.hasRunOut,
-                    let a = Path(from: source, to: join, in: graph, predecessor: { front.parent[$0] }),
-                    let b = Path(from: destination, to: join, in: reverse, predecessor: { back.parent[$0] })
-                else { return nil }
                 return Path(
-                    source: source,
-                    destination: destination,
-                    vertices: a.vertices + b.vertices.dropLast().reversed(),
-                    edges: a.edges + b.edges.reversed()
+                    from: source,
+                    to: destination,
+                    meetingAt: join,
+                    cancellation: cancellation,
+                    forward: { front.parents[$0, default: nil] },
+                    backward: { back.parents[$0, default: nil] }
                 )
             }
             return nil

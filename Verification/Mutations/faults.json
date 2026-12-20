@@ -27,8 +27,8 @@
     "id": "cancelled-count",
     "family": "Graph views",
     "file": "GraphImplementations/Views/Cancellation.swift",
-    "before": "return hasRunOut ? nil : count",
-    "after": "return hasRunOut && !FAULT ? nil : count",
+    "before": "checkedRead(read())",
+    "after": "FAULT ? (hasRunOut ? nil : read()) : checkedRead(read())",
     "tests": ["GraphsPublicInterfaceTests.CountCancellationTests/countsDiscardTheCancellingReadAndSkipLaterGetters(stop:)"]
   },
   {
@@ -115,8 +115,8 @@
     "id": "truncate-nested-prefix",
     "family": "Graph views",
     "file": "GraphImplementations/Views/SharedIncidenceRows.swift",
-    "before": "if position == cache.pointee.values.count { cache.pointee.values.append(vertex) }",
-    "after": "if position == cache.pointee.values.count { cache.pointee.values.append(vertex) }\n                if FAULT, found, position + 1 < cache.pointee.values.count { cache.pointee.values.removeSubrange((position + 1)...) }",
+    "before": "if position == cache.pointee.values.count {\n                    cache.pointee.values.append(vertex)\n                    if found, !cancellation.enabled, uninterrupted { cache.pointee.match = position }\n                } else {\n                    uninterrupted = false\n                }",
+    "after": "if position == cache.pointee.values.count {\n                    cache.pointee.values.append(vertex)\n                    if found, !cancellation.enabled, uninterrupted { cache.pointee.match = position }\n                } else {\n                    uninterrupted = false\n                }\n                if FAULT, found, position + 1 < cache.pointee.values.count { cache.pointee.values.removeSubrange((position + 1)...) }",
     "tests": ["GraphsPublicInterfaceTests.OrderedEndpointTests/aNestedMissKeepsItsProgressWhenTheOuterLookupStops"]
   },
   {
@@ -160,14 +160,40 @@
     "tests": ["GraphsPublicInterfaceTests.PairedPredecessorTests/anotherSearchCanSaveTheReversedPaths(mode:)"]
   },
   {
+    "id": "unreversed-forward-edges",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/BidirectionalPath.swift",
+    "before": "edges.reverse()",
+    "after": "if !FAULT { edges.reverse() }",
+    "tests": ["GraphsPublicInterfaceTests.BidirectionalInterruptionTests/breadthFirstJoinRestoresForwardEdgeOrder"]
+  },
+  {
+    "id": "prepend-backward-edge",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/BidirectionalPath.swift",
+    "before": "let step = backward(current) {\n                edges.append(step.edge)",
+    "after": "let step = backward(current) {\n                if FAULT { edges.insert(step.edge, at: 0) } else { edges.append(step.edge) }",
+    "tests": ["GraphsPublicInterfaceTests.BidirectionalInterruptionTests/breadthFirstJoinUsesOnlyEndpointsReadDuringExpansion"]
+  },
+  {
     "id": "tentative-label",
     "family": "Shortest paths",
     "file": "AlgorithmImplementations/ShortestPath/DistanceFrontier.swift",
     "before": "distances[entry.vertex] = nil",
     "after": "if !FAULT { distances[entry.vertex] = nil }",
     "tests": [
-      "GraphsPublicInterfaceTests.SavedRowCompletionTests/staleHeapEntriesDoNotMakeAnExhaustedSearchIncomplete",
       "GraphsPublicInterfaceTests.DijkstraLabelReadsTests/rollbackSkipsSupersededOffersForSettledVertices"
+    ]
+  },
+  {
+    "id": "tentative-predecessor",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/DistanceFrontier.swift",
+    "before": "onDiscard(entry.vertex)",
+    "after": "if !FAULT { onDiscard(entry.vertex) }",
+    "tests": [
+      "GraphsPublicInterfaceTests.SavedRowCompletionTests/staleHeapEntriesDoNotMakeAnExhaustedSearchIncomplete",
+      "GraphsPublicInterfaceTests.SavedRowCompletionTests/cancellingDijkstraDiscardsPendingLabels"
     ]
   },
   {
@@ -203,6 +229,14 @@
     "tests": ["GraphsTests.JSONFormatTests/disconnectedGraph"]
   },
   {
+    "id": "first-root-only",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/WeightedSearchState.swift",
+    "before": "let origin = origins?[item.vertex] ?? source",
+    "after": "let origin = FAULT ? source : (origins?[item.vertex] ?? source)",
+    "tests": ["GraphsPublicInterfaceTests.nearestWeightedRootCanChangeUntilSettlement"]
+  },
+  {
     "id": "restart-search",
     "family": "Resumable search",
     "file": "AlgorithmDefinitions/SettledPaths.swift",
@@ -222,8 +256,8 @@
     "id": "drain-selected-row",
     "family": "Graph views",
     "file": "GraphImplementations/Views/CachedSelection.swift",
-    "before": "if cache.keepsListing || cache.outgoing[vertex] == nil {",
-    "after": "if !FAULT && (cache.keepsListing || cache.outgoing[vertex] == nil) {",
+    "before": "if cache.keepsListing || !cache.hasRow(cache.outgoing, at: vertex) {",
+    "after": "if !FAULT && (cache.keepsListing || !cache.hasRow(cache.outgoing, at: vertex)) {",
     "tests": ["GraphsPublicInterfaceTests.SelectedRowReplayTests/listingResumesAfterAnInterleavedLookup(sorted:)"]
   },
   {
@@ -377,6 +411,14 @@
     "before": "if !cache.projectsAdjacency, let graph =",
     "after": "if FAULT || !cache.projectsAdjacency, let graph =",
     "tests": ["GraphsPublicInterfaceTests.DerivedAdjacencyCacheTests/aRetainedRowOutlivesTheInnerCache(neighborsFirst:invalidate:)"]
+  },
+  {
+    "id": "retain-evicted-incoming",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedGraph.swift",
+    "before": "let incomingEntry = incoming.isEmpty ? nil : remove(vertex,",
+    "after": "let incomingEntry = FAULT && outgoingEntry != nil || incoming.isEmpty ? nil : remove(vertex,",
+    "tests": ["GraphsPublicInterfaceTests.GraphCacheInvalidationTests/evictingAVertexReleasesItsRowsTogether(capacity:)"]
   },
   {
     "id": "skip-surviving-lookup",

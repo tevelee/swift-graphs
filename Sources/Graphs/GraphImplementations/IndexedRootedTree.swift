@@ -27,22 +27,22 @@ where Base.VertexDescriptor: Hashable {
     public var root: VertexDescriptor { storage.order[bounds.lowerBound] }
 
     /// All vertices in depth-first preorder, with each parent before its children.
-    public var topologicalOrder: ArraySlice<VertexDescriptor> { storage.order[bounds] }
+    public var topologicalOrder: ArraySlice<VertexDescriptor> { hasRunOut ? [] : storage.order[bounds] }
 
     /// Returns the preorder slice. Its starting index can be nonzero.
     public func vertices() -> ArraySlice<VertexDescriptor> { topologicalOrder }
 
     /// The number of vertices, including the root.
-    public var vertexCount: Int { bounds.count }
+    public var vertexCount: Int { hasRunOut ? 0 : bounds.count }
 
     /// All parent-to-child edges in child preorder.
-    public func edges() -> ArraySlice<EdgeDescriptor> { storage.edges[bounds.lowerBound ..< (bounds.upperBound - 1)] }
+    public func edges() -> ArraySlice<EdgeDescriptor> { hasRunOut ? [] : storage.edges[bounds.lowerBound ..< (bounds.upperBound - 1)] }
 
     /// The number of edges in this tree.
-    public var edgeCount: Int { vertexCount - 1 }
+    public var edgeCount: Int { hasRunOut ? 0 : bounds.count - 1 }
 
     func preorderIndex(of vertex: VertexDescriptor) -> Int? {
-        guard let i = storage.positions[vertex], bounds.contains(i) else { return nil }
+        guard let i = indexedValue(storage.positions[vertex], or: nil), bounds.contains(i) else { return nil }
         return i
     }
 
@@ -113,7 +113,7 @@ extension IndexedRootedTree: EdgeLookupGraph {
     /// Returns the edge if `source` is the current parent of `destination`. Expected O(1).
     public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
         guard let i = preorderIndex(of: destination), i != bounds.lowerBound,
-            storage.order[storage.nodes[i].parent] == source
+            storage.order[storage.nodes[i].parent] == source, !hasRunOut
         else { return nil }
         return storage.edges[i - 1]
     }

@@ -190,3 +190,60 @@ import Testing
     #expect(snapshot.path(to: 2, in: graph).map(\.vertex) == [1, 2])
     #expect(reads == [2, 1, 0])
 }
+
+struct NearestDistanceCancellationTests {
+    private struct Vertex: Hashable {
+        let id: Int
+        let query: Bool
+
+        init(_ id: Int, query: Bool = false) {
+            self.id = id
+            self.query = query
+        }
+
+        static func == (lhs: Vertex, rhs: Vertex) -> Bool {
+            guard lhs.id == rhs.id else { return false }
+            // Only the destination argument carries the probe. Frontier lookups use ordinary keys.
+            if lhs.query || rhs.query { withUnsafeCurrentTask { $0?.cancel() } }
+            return true
+        }
+
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    }
+
+    enum Strategy: CaseIterable {
+        case bfs
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            case dijkstra, uniform, dial, zeroOne
+        #endif
+    }
+
+    @Test(arguments: Strategy.allCases, [false, true])
+    func cancellingDestinationMatch(_ strategy: Strategy, optedIn: Bool) async throws {
+        try await Task {
+            let input = InlineGraph<Vertex, SimpleEdge<Vertex>>(edges: [(Vertex(0), Vertex(1)), (Vertex(2), Vertex(3))])
+            let roots = [Vertex(0), Vertex(2)]
+            let target = Vertex(3, query: true)
+            func distance<G: IncidenceGraph>(in graph: G) -> Int? where G.VertexDescriptor == Vertex {
+                switch strategy {
+                    case .bfs:
+                        return graph.shortestDistance(fromAnyOf: roots, to: target, using: .bfs())
+                    #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+                        case .dijkstra:
+                            return graph.shortestDistance(fromAnyOf: roots, to: target, using: .dijkstra(weight: .unit)).map { Int($0) }
+                        case .uniform:
+                            return graph.shortestDistance(fromAnyOf: roots, to: target, using: .uniformCostSearch(weight: .unit)).map { Int($0) }
+                        case .dial:
+                            return graph.shortestDistance(fromAnyOf: roots, to: target, using: .dial(maximumEdgeWeight: 1, weight: .uniform(1)))
+                        case .zeroOne:
+                            return graph.shortestDistance(fromAnyOf: roots, to: target, using: .zeroOneBFS(weight: .uniform(1)))
+                    #endif
+                }
+            }
+            let view = try input.withTaskCancellation { $0 }
+            let result = optedIn ? distance(in: view) : distance(in: input)
+            #expect(Task.isCancelled)
+            #expect(result == (optedIn ? nil : 1))
+        }.value
+    }
+}

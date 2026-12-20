@@ -33,11 +33,15 @@ The working tree and the distributed library never contain the switches.
 | Discard the outgoing rows of a saved predecessor subgraph | Every optimal edge leading to the requested target stays visible without reopening the source. |
 | List saved edges in traversal order | Searching a saved selection again keeps its original edge order, even after sorting its outgoing rows. |
 | Discard paired rows when reversing a filter | Saving a second search through the reversed result preserves all shortest routes without reopening the original rows. |
+| Leave forward edges in predecessor order | A chain with several forward steps keeps the edges in travel order. |
+| Prepend a backward edge to the route | Each backward step follows the meeting vertex and connects consecutive vertices. |
 | Publish tentative costs on interruption | Only settled distances and predecessors remain. |
+| Keep a tentative predecessor on interruption | Pending vertices have no incoming edge in the saved row. |
 | Stop at a cost limit before a zero-cost continuation | A free edge can still reach another vertex. |
 | Keep a stale predecessor after a cheaper relaxation | The saved route and its cost agree. |
 | Keep only the first predecessor on tied longest paths | The critical subgraph includes every optimal edge and counts all tied routes. |
 | Omit an isolated vertex when writing JSON | The decoded vertex list includes the isolate. |
+| Attribute every improved label to the first root | A cheaper route from another root retains its own origin, cost and predecessor chain. |
 | Restart an incremental search | Observers see each expansion once across requests. |
 | Reopen the original rows when listing a memoized induced subgraph | Listing keeps selection order while traversal and endpoint lookup use sorted rows. |
 | Drain a selected row on its first listing request | One visible edge takes one pull when the first incidence is internal. Traversal and a paused iterator share the remaining input. |
@@ -60,6 +64,7 @@ The working tree and the distributed library never contain the switches.
 | Forget a sort before reversal | An incoming retry preserves the earlier sort and never runs the outer comparator. |
 | Leave an interrupted row only in the inner cache | Evicting a vertex from the inner cache leaves the original input available to the outer retry. |
 | Delegate derived adjacency entirely to an inner cache | The outer cache can still supply both the edges and their destinations after inner eviction or invalidation. |
+| Keep the incoming row when evicting both directions | Reading the evicted vertex again must load a fresh incoming row, even during the outgoing edge’s release. |
 | Skip the second search for an endpoint row after a nested miss | If the original row survived, its completed lookup makes it more recent than the row just loaded. |
 | Leave a surviving traversal row at its old position | The next eviction preserves the row whose traversal finished last. |
 | Let an invalidated read refill a property map | A miss invalidated during its own lookup cannot evict a completed entry. |
@@ -70,6 +75,11 @@ The working tree and the distributed library never contain the switches.
 | Accumulate rounded costs backward in D* Lite | The distance matches the sum in travel order. |
 | Discard the rows captured by transitive reduction | The view exposes the cover edges without reopening a single-pass source. |
 | Publish a search row after cancellation | Distance and saved path iterators expose only the rows completed before cancellation. |
+
+The [bidirectional checks](../../Tests/GraphsPropertyTests/ExhaustiveProperties.swift)
+compare BFS and unit-cost Dijkstra with hop counts computed from the input arcs
+for every source and destination. Reordering edges preserves the total cost,
+so the checks also verify each original edge against its two vertices.
 
 The [row check](../../Tests/GraphsPropertyTests/RowCancellationProperties.swift)
 counts reachable vertices from each source using the input arcs. Their cumulative
@@ -105,6 +115,10 @@ hashing that key. A control hit counts the hash calls so each can trigger
 the nested read in turn. Traversals also exercise each successful key
 comparison. The model checks which rows the source must supply after
 traversals and endpoint lookups, with and without invalidation.
+
+The same model checks all 7,776 sequences of five incoming or outgoing
+reads on three vertices at capacities one and two. Each direction loads
+separately, but a hit refreshes the whole vertex and eviction drops both rows.
 
 The [view checks](../../Tests/GraphsPropertyTests/CompositionCancellationProperties.swift)
 enumerate every acceptance mask on four inputs. They cancel before iteration,

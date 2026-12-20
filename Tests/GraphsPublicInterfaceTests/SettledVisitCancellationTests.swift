@@ -139,3 +139,123 @@ extension SettledVisitCancellationTests {
         }.value
     }
 }
+
+extension SettledVisitCancellationTests {
+    enum Publication: CaseIterable, Sendable {
+        case tree, label, match
+    }
+
+    private final class Key: Hashable {
+        var onHash: (() -> Void)?
+        var onMatch: (() -> Void)?
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(ObjectIdentifier(self))
+            onHash?()
+        }
+
+        static func == (lhs: Key, rhs: Key) -> Bool {
+            guard lhs === rhs else { return false }
+            lhs.onMatch?()
+            return true
+        }
+    }
+
+    private struct KeyedVisit: SettledVisit {
+        let origin: Key
+        let currentVertex: Key
+        let read: () -> Int
+        var settledDistance: Int { read() }
+        var settledPredecessor: Int? { currentVertex === origin ? nil : 0 }
+        var originPredecessors: ((Key) -> Int?)? { { $0 === origin ? nil : 0 } }
+    }
+
+    @Test(arguments: Publication.allCases)
+    func interruptedPublicationDiscardsThePrefix(at step: Publication) async {
+        await Task {
+            let root = Key()
+            let end = Key()
+            var matched = false
+            var hashedEnd = false
+            let visits = [
+                KeyedVisit(origin: root, currentVertex: root) { 0 },
+                KeyedVisit(origin: root, currentVertex: end) {
+                    // Arm only after all fields have been read, before either dictionary write.
+                    root.onHash = {
+                        if step == .tree { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                    end.onHash = {
+                        hashedEnd = true
+                        if step == .label { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                    end.onMatch = {
+                        matched = true
+                        if step == .match { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                    return 1
+                },
+            ]
+            let index = AlgorithmResults<KeyedVisit, Never> { _ in
+                AnyIterator(visits.makeIterator())
+            }.settledPaths()
+
+            #expect(index.distance(to: root) == 0)
+            let result = index.distance(to: end)
+            root.onHash = nil
+            end.onHash = nil
+            end.onMatch = nil
+            #expect(Task.isCancelled)
+            #expect(result == nil)
+            #expect(hashedEnd == (step != .tree))
+            #expect(matched == (step == .match))
+            #expect(!index.hasReached(root))
+            #expect(!index.hasReached(end))
+        }.value
+    }
+
+    enum Projection: CaseIterable {
+        case distance, origin, predecessor
+    }
+
+    @Test(arguments: Projection.allCases, [false, true])
+    func cachedLabelRead(projection: Projection, cancellable: Bool) async throws {
+        try await Task {
+            let first = Key()
+            let winner = Key()
+            let end = Key()
+            let input = InlineGraph<Key, SimpleEdge<Key>>(edges: [(winner, end)])
+            func check<G: IncidenceGraph>(_ graph: G) where G.VertexDescriptor == Key, G.EdgeDescriptor == SimpleEdge<Key> {
+                var examined: [Key] = []
+                let paths = graph.search(
+                    fromAnyOf: [first, winner],
+                    using: .bfs().observing(.vertexExamined) { examined.append($0) }
+                ).settledPaths()
+                #expect(paths.distance(to: end) == 1)
+                let prefix = examined
+                var hashes = 0
+                end.onHash = {
+                    hashes += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+                switch projection {
+                    case .distance:
+                        #expect(paths.distance(to: end) == (cancellable ? nil : 1))
+                    case .origin:
+                        #expect(paths.origin(of: end) === (cancellable ? nil : winner))
+                    case .predecessor:
+                        #expect(paths.predecessorEdge(of: end)?.source === (cancellable ? nil : winner))
+                }
+                end.onHash = nil
+                #expect(Task.isCancelled)
+                #expect(hashes == 1)
+                #expect(paths.hasReached(end))
+                #expect(examined == prefix)
+            }
+            if cancellable {
+                check(try input.withTaskCancellation { $0 })
+            } else {
+                check(input)
+            }
+        }.value
+    }
+}

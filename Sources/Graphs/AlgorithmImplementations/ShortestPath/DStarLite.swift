@@ -40,26 +40,6 @@
         }
     }
 
-    // Every examined cost is a multiple of the smallest bit seen. If the
-    // spacing at the largest candidate is no greater than that bit, all
-    // partial sums up to that candidate are representable in either order.
-    // Include losing edges too: any cheaper path must enter the settled
-    // region through one of these candidates. Nonnegative prefixes cannot
-    // reduce the cost of the suffix at that boundary.
-    private struct ReverseSumPrecision {
-        private var smallestBit = Int.max
-        private var largestSpacing = Int.min
-
-        mutating func accepts<T: BinaryFloatingPoint>(_ edge: T, total: Any) -> Bool {
-            guard let sum = total as? T, sum.isFinite else { return false }
-            if edge > 0 {
-                smallestBit = min(smallestBit, Int(edge.exponent) - edge.significandWidth)
-            }
-            largestSpacing = max(largestSpacing, Int(sum.ulp.exponent))
-            return largestSpacing <= smallestBit
-        }
-    }
-
     /// A single mutable planning session. Keep topology and base costs stable, use one
     /// execution context and do not call the planner from its observation callbacks.
     /// Hop counts break ties so
@@ -101,7 +81,6 @@
         private var lookahead: [Vertex: Offer] = [:]
         private var precision = ReverseSumPrecision()
         private let checksPrecision: Bool
-        private var needsForwardSearch = false
         private typealias ForwardRoute = (path: Path<Vertex, Edge>, cost: W.Distance)
         // A completed search can have no route. Cancellation leaves no entry.
         private var forwardResult: (source: Vertex, route: ForwardRoute?)?
@@ -143,8 +122,13 @@
             start = vertex
             guard heuristic != nil else { return }
             var pending = Set<Vertex>()
-            while let entry = queue.pop() { pending.insert(entry.vertex) }
-            for v in pending { enqueueIfInconsistent(v, offer: lookahead[v]?.rank) }
+            while !cancellation.hasRunOut, let entry = queue.pop() { pending.insert(entry.vertex) }
+            for v in pending {
+                if cancellation.hasRunOut { break }
+                enqueueIfInconsistent(v, offer: lookahead[v]?.rank)
+            }
+            // A partially rebuilt queue can omit the only route from the new start.
+            if cancellation.hasRunOut { resetRepair() }
         }
 
         /// Changes one directed edge, or blocks it with nil. Multiple edits are batched until the next query.
@@ -160,29 +144,35 @@
         }
 
         /// Repairs the search as far as the current start. Nil indicates no representable route or cancellation.
-        public func distance() -> W.Distance? {
+        public func distance() -> W.Distance? { repairedRank()?.cost }
+
+        private func repairedRank() -> Rank? {
             guard !cancellation.hasRunOut else { return nil }
-            if let retainedRows { return distance(in: retainedRows) }
-            return distance(in: graph)
+            if let retainedRows { return repairedRank(in: retainedRows) }
+            return repairedRank(in: graph)
         }
 
-        private func distance<Input: BidirectionalGraph>(in rows: Input) -> W.Distance?
+        private func repairedRank<Input: BidirectionalGraph>(in rows: Input) -> Rank?
         where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
-            if !needsForwardSearch { repair(in: rows) }
-            if needsForwardSearch { return forwardRoute(in: rows)?.cost }
-            return distances[start]?.cost
+            if !precision.requiresForward { repair(in: rows) }
+            guard !cancellation.hasRunOut else { return nil }
+            if precision.requiresForward {
+                guard let route = forwardRoute(in: rows) else { return nil }
+                return Rank(cost: route.cost, hops: route.path.edges.count)
+            }
+            let rank = distances[start]
+            return cancellation.hasRunOut ? nil : rank
         }
 
         /// Repairs affected costs and follows the best successor at each step.
         public func path() -> Path<Vertex, Edge>? {
-            guard distance() != nil else { return nil }
-            if needsForwardSearch { return forwardResult?.route?.path }
-            guard let hops = distances[start]?.hops else { return nil }
+            guard let rank = repairedRank() else { return nil }
+            if precision.requiresForward { return forwardResult?.route?.path }
             var vertices = [start]
             var edges: [Edge] = []
             var vertex = start
             while vertex != goal {
-                guard edges.count < hops, !cancellation.hasRunOut else { return nil }
+                guard edges.count < rank.hops, !cancellation.hasRunOut else { return nil }
                 guard let edge = lookahead[vertex]?.successor, let next = graph.destination(of: edge) else { return nil }
                 edges.append(edge)
                 vertices.append(next)
@@ -195,8 +185,11 @@
         // Floating-point addition can round differently when edges are summed from
         // the goal. Accumulate in travel order, including for overridden costs.
         private func forwardRoute<Input: IncidenceGraph<Vertex, Edge>>(in rows: Input) -> ForwardRoute? {
-            guard !cancellation.hasRunOut else { return nil }
-            if changed.isEmpty, let cached = forwardResult, cached.source == start { return cached.route }
+            if changed.isEmpty, let cached = forwardResult {
+                let matches = cached.source == start
+                guard !cancellation.hasRunOut else { return nil }
+                if matches { return cached.route }
+            }
             forwardResult = nil
             changed.removeAll()
             let open = rows.filterEdges { [overrides] in overrides[$0] != .infinite }
@@ -209,6 +202,7 @@
                 if visit.currentVertex == goal {
                     guard !cancellation.hasRunOut, let path = visit.shortestPath(to: goal, in: open) else { return nil }
                     let route = (path, visit.currentDistance())
+                    guard !cancellation.hasRunOut else { return nil }
                     forwardResult = (start, route)
                     return route
                 }
@@ -219,7 +213,14 @@
 
         private func key(_ vertex: Vertex, offer: Rank?) -> Key? {
             guard let rank = inconsistentRank(distances[vertex], offer) else { return nil }
-            let estimate = heuristic?(start, vertex) ?? .zero
+            let estimate: W.Distance
+            if let heuristic {
+                guard !cancellation.hasRunOut else { return nil }
+                estimate = heuristic(start, vertex)
+                guard !cancellation.hasRunOut else { return nil }
+            } else {
+                estimate = .zero
+            }
             precondition(estimate >= .zero)
             return Key(estimate: Cost.finite(rank.cost).addingNonnegative(estimate), rank: rank)
         }
@@ -246,10 +247,8 @@
                     guard !cancellation.hasRunOut else { return }
                     guard case .finite(let total) = cost.addingNonnegative(suffix.cost) else { continue }
                     if checksPrecision, case .finite(let value) = cost {
-                        guard let edgeCost = value as? any BinaryFloatingPoint, precision.accepts(edgeCost, total: total) else {
-                            needsForwardSearch = true
-                            return
-                        }
+                        precision.record(value, total: .finite(total))
+                        if precision.requiresForward { return }
                     }
                     let candidate = Rank(cost: total, hops: suffix.hops + 1)
                     if let best, best.rank <= candidate { continue }
@@ -269,7 +268,7 @@
         where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
             for vertex in changed {
                 update(vertex, in: rows)
-                if needsForwardSearch { return }
+                if precision.requiresForward { return }
             }
             changed.removeAll()
             while !cancellation.hasRunOut, let (vertex, priority) = queue.pop() {
@@ -308,15 +307,18 @@
                     // sums still need the precision check on losing alternatives.
                     if priority.rank.hops > 0, !checksPrecision, let current = lookahead[previous], current.rank <= priority.rank { continue }
                     update(previous, in: rows)
-                    if needsForwardSearch { return }
+                    if precision.requiresForward { return }
                 }
             }
-            if cancellation.hasRunOut {
-                distances.removeAll()
-                lookahead.removeAll()
-                queue = .init()
-                changed = [goal]
-            }
+            if cancellation.hasRunOut { resetRepair() }
+        }
+
+        // Keep the selected endpoint and edge overrides for the next query.
+        private func resetRepair() {
+            distances.removeAll()
+            lookahead.removeAll()
+            queue = .init()
+            changed = [goal]
         }
     }
 #endif

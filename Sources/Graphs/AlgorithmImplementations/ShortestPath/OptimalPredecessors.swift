@@ -106,7 +106,14 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
         self.predecessors = predecessors
         // Every route includes the source. Keep it in the set across branches
         // instead of inserting and removing it for every completed path.
-        active = [source, target]
+        active = []
+        stack = []
+        guard !cancellation.hasRunOut else { return }
+        active.reserveCapacity(2)
+        active.insert(source)
+        guard !cancellation.hasRunOut else { return }
+        active.insert(target)
+        guard !cancellation.hasRunOut else { return }
         stack = [(target, (predecessors[target] ?? []).makeIterator())]
     }
 
@@ -115,17 +122,19 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
         while !stack.isEmpty, !cancellation.hasRunOut {
             let index = stack.count - 1
             let vertex = stack[index].vertex
-            if vertex != source, let edge = stack[index].incoming.next() {
+            let atRoot = vertex == source
+            guard !cancellation.hasRunOut else { return nil }
+            if !atRoot, let edge = stack[index].incoming.next() {
                 guard let parent = graph.predecessorSource(of: edge, endingAt: vertex, cancellation: cancellation) else { continue }
                 let atSource = parent == source
-                guard atSource || active.insert(parent).inserted else { continue }
+                guard !cancellation.hasRunOut, atSource || active.insert(parent).inserted, !cancellation.hasRunOut else { continue }
                 let incoming = atSource ? [] : predecessors[parent] ?? []
                 arrivals.append((vertex, edge))
                 stack.append((parent, incoming.makeIterator()))
                 continue
             }
-            let path = vertex == source ? Path(from: source, following: arrivals.reversed()) : nil
-            if vertex != source { active.remove(vertex) }
+            let path = atRoot ? Path(from: source, following: arrivals.reversed()) : nil
+            if !atRoot { active.remove(vertex) }
             stack.removeLast()
             _ = arrivals.popLast()
             if let path { return path }

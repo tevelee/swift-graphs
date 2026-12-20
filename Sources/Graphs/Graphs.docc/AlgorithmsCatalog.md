@@ -383,7 +383,7 @@ let path = graph.shortestPath(
 
 ### Bidirectional Dijkstra
 
-For a single pair on a graph with incoming and outgoing edges, try `.bidirectionalDijkstra(weight: cost)`. The two searches start at opposite endpoints and combine their partial routes. Supply nonnegative costs. For the fewest edges, use `.bidirectionalBFS()`. For several destinations from the same source, reuse a forward search instead.
+For a single pair on a graph with incoming and outgoing edges, try `.bidirectionalDijkstra(weight: cost)`. The two searches start at opposite endpoints and combine their partial routes. Supply nonnegative costs. If combining floating-point costs could change the result through rounding, the forward search continues to the destination so costs add up in travel order. For the fewest edges, use `.bidirectionalBFS()`. For several destinations from the same source, reuse a forward search instead.
 
 ### A\* Search
 
@@ -493,9 +493,9 @@ let allPaths = graph.shortestPathsForAllPairs(
 ```
 
 **Characteristics:**
-- **Time Complexity:** O(V³)
+- **Time Complexity:** O(E + V³), plus O(VA) per corrected row for A distinct ordered endpoint pairs
 - **Space Complexity:** O(V²)
-- **Requirements:** None
+- **Requirements:** No negative cycle
 - **Computes:** Shortest paths between all pairs
 - **Optimal:** Yes
 
@@ -504,6 +504,8 @@ let allPaths = graph.shortestPathsForAllPairs(
 - Graph is small (< 500 vertices)
 - Dense graphs
 - Can afford O(V³) time
+
+Floating-point sums can change when two subpaths are grouped. Floyd-Warshall checks the final rows against the original edges in travel order. If a row disagrees, it runs Bellman-Ford for that source using the captured edges. A final `distanceUpdated` event reports each corrected cost, which may increase or decrease.
 
 The lower-level `FloydWarshall` type also exposes `create(on:edgeWeight:)`. For row-by-row processing, `shortestPathRows(using:)` runs a single-source strategy for each requested row. Use `distanceRows(using:)` when you only need costs.
 
@@ -535,6 +537,11 @@ produces `negativeCycleDetected` and an empty table. Otherwise, each
 reduced cost that fits in the weight type produces `edgeReweighted`.
 Wider integer costs remain available to the search. Each source row then
 has a `dijkstraStarted` and a `dijkstraCompleted` event.
+
+Johnson uses the potentials to order the queue and adds original weights
+in travel order. If floating-point rounding lets a cheaper path reach an
+already settled vertex, Johnson recomputes that source with Bellman-Ford
+over the captured edges. This adds O(VE) time per affected source.
 
 ### Yen's K-Shortest Paths
 
@@ -585,7 +592,11 @@ let ch2 = graph.contractionHierarchy(
 
 The graph method calls `ContractionHierarchy.prepare(graph:weight:vertexRank:)`. Preparation reads the vertex list and each outgoing row once. It evaluates the cost of each non-loop incidence once and retains the original edges for path reconstruction. Queries use that data, so rebuild after changing edges or costs.
 
-When the vertex and distance types are codable, save `ch.snapshot()` to preserve the contraction order and shortcuts. To recover the original edges, `ContractionHierarchy.restore(from:graph:weight:)` needs a fresh pass over the same graph with matching descriptors and costs. If the snapshot predates version 3, restoration recomputes the shortcuts. Save the result of `snapshot()` again to reuse them on later loads.
+With floating-point weights, preparation checks whether sums along simple paths are exact in any order. If the graph-wide check is inconclusive, preparation checks each weakly connected component separately. Only queries starting in a component where costs may round run forward Dijkstra over the captured original edges. This preserves travel-order rounding and can visit more vertices than an upward search.
+
+When the vertex and distance types are codable, save `ch.snapshot()` to preserve the contraction order and shortcuts. To recover the original edges, `ContractionHierarchy.restore(from:graph:weight:)` needs a fresh pass over the same graph with matching descriptors and costs. Restoration checks that the levels form a complete contraction order. Each shortcut must pass through an earlier vertex and both halves must exist as directed edges or nested shortcuts. Older snapshots (before version 3) and snapshots that fail these checks are rebuilt from the same pass over the graph. The checks cannot establish that costs are unchanged or that every necessary shortcut is present. Save the result of `snapshot()` again to reuse them on later loads.
+
+If cancellation interrupts preparation or restoration, the resulting hierarchy returns `nil` for all queries, even in a later task. Its snapshot contains no levels or shortcuts. Restoring that snapshot with a fresh graph rebuilds the hierarchy.
 
 **Characteristics:**
 - **Preprocessing:** Depends on contraction order and the work of finding alternative routes before adding shortcuts.

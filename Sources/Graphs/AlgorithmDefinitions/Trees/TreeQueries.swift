@@ -33,15 +33,17 @@ extension IndexedRootedTree {
             guard !cancellation.hasRunOut else { return [:] }
             rootSum += Count(nodes[i].depth - nodes[bounds.lowerBound].depth)
         }
+        let count = bounds.count
         var result = [root: rootSum]
         for i in bounds.dropFirst() {
             guard !cancellation.hasRunOut else { return [:] }
             let size = nodes[i].end - i
             let parent = storage.order[nodes[i].parent]
+            guard let parentSum = result[parent], !cancellation.hasRunOut else { return [:] }
             // Subtract before adding to avoid transient overflow for unsigned counts.
-            result[storage.order[i]] = result[parent]! - Count(size) + Count(vertexCount - size)
+            result[storage.order[i]] = parentSum - Count(size) + Count(count - size)
         }
-        return result
+        return cancellation.hasRunOut ? [:] : result
     }
 }
 
@@ -66,17 +68,19 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
     ) rethrows -> [VertexDescriptor: Value] {
         let cancellation = GraphCancellation(Self.self)
         var values: [VertexDescriptor: Value] = [:]
-        for vertex in topologicalOrder.reversed() {
-            guard !cancellation.hasRunOut else { return [:] }
+        guard !cancellation.hasRunOut else { return [:] }
+        for vertex in cancellation.elements(topologicalOrder.reversed()) {
             var value = try initial(vertex)
-            for edge in outgoingEdges(of: vertex) {
+            guard !cancellation.hasRunOut else { return [:] }
+            for edge in cancellation.elements(outgoingEdges(of: vertex)) {
+                guard let child = destination(of: edge), !cancellation.hasRunOut, let contribution = values[child] else { continue }
                 guard !cancellation.hasRunOut else { return [:] }
-                guard let child = destination(of: edge), let contribution = values[child] else { continue }
                 try combine(&value, edge, contribution)
             }
+            guard !cancellation.hasRunOut else { return [:] }
             values.updateValue(value, forKey: vertex)
         }
-        return values
+        return cancellation.hasRunOut ? [:] : values
     }
 
     /// Returns the maximum number of edges from each vertex down to a leaf.

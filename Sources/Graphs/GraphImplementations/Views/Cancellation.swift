@@ -62,6 +62,14 @@ extension Graph {
     var hasRunOut: Bool {
         Task.isCancelled && GraphCancellation(Self.self).enabled
     }
+
+    // A buffered lookup can cancel inside a descriptor's hash or equality check.
+    @inlinable
+    func indexedValue<Value>(_ read: @autoclosure () -> Value, or empty: Value) -> Value {
+        guard !hasRunOut else { return empty }
+        let value = read()
+        return hasRunOut ? empty : value
+    }
 }
 
 /// Resolve the graph's opt-in once for an iterator that polls in its inner loop.
@@ -81,9 +89,14 @@ struct GraphCancellation: Sendable {
     /// A count can open a single-pass row or run a user-supplied getter.
     /// Keep a legitimate zero distinct from a read interrupted by cancellation.
     @inlinable func readCount(_ read: @autoclosure () -> Int) -> Int? {
+        checkedRead(read())
+    }
+
+    /// Reading a result can invoke client code, including a vertex's hash function.
+    @inlinable func checkedRead<Value>(_ read: @autoclosure () -> Value) -> Value? {
         guard !hasRunOut else { return nil }
-        let count = read()
-        return hasRunOut ? nil : count
+        let value = read()
+        return hasRunOut ? nil : value
     }
 
     /// A cancelled second read also discards the first contribution.

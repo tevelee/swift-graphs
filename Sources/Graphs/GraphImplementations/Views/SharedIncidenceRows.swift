@@ -213,23 +213,31 @@ extension MemoizedGraph {
         func retained(_ vertex: VertexDescriptor, incoming isIncoming: Bool, forLookup: Bool = false) -> Cache.Row? {
             if let saved = isIncoming ? incoming[vertex] : outgoing[vertex] { return saved }
             guard cache.revision == revision else { return nil }
+            // A key callback can clear or replace the inner cache. Capture
+            // the opposite row and its cursor before the first live probe.
+            // Leave the lookup row free to install its endpoint index.
+            let opposite = isIncoming ? cache.outgoing : cache.incoming
+            let readers = cache.pending
             let hit: Cache.Row?
             if forLookup {
                 hit = cache.lookupEndpoints(at: vertex, incoming: isIncoming).map { .queried($0) }
             } else {
-                hit = isIncoming ? cache.incoming[vertex] : cache.outgoing[vertex]
+                let rows = isIncoming ? cache.incoming : cache.outgoing
+                hit = rows[vertex]
             }
             // The opposite direction may already have consumed the only
             // input, even on a miss. Keep it across inner eviction.
-            if let row = isIncoming ? hit : cache.incoming[vertex] { incoming[vertex] = row }
-            if let row = isIncoming ? cache.outgoing[vertex] : hit { outgoing[vertex] = row }
-            if cache.capture == .paired, let reader = cache.pending[vertex] { pending[vertex] = reader }
+            let other = opposite[vertex]
+            if let row = isIncoming ? hit : other { incoming[vertex] = row }
+            if let row = isIncoming ? other : hit { outgoing[vertex] = row }
+            if cache.capture == .paired, let reader = readers[vertex] { pending[vertex] = reader }
             return hit
         }
 
         func projectionForSnapshot(_ vertex: VertexDescriptor) -> IncidenceReader<VertexDescriptor, EdgeDescriptor> {
             if let reader = pending[vertex] { return reader }
-            if cache.revision == revision, let reader = cache.pending[vertex] { return reader }
+            let readers = cache.pending
+            if cache.revision == revision, let reader = readers[vertex] { return reader }
             if let reader = cache.readSelection?(base, vertex) { return reader }
             return makeReader(vertex)
         }
@@ -346,10 +354,13 @@ enum CachedRow<Vertex: Equatable, Edge> {
 struct RowEndpoints<Vertex: Equatable, Edge> {
     // Copies of a queried row share one allocation. Only the header is used.
     // The endpoint array grows with the prefix visited, even on a very long row.
-    @usableFromInline let storage: ManagedBuffer<(row: [Edge], values: [Vertex?]), Never>
+    // Remember a first match, never just the last endpoint visited. The
+    // prefix can also contain later parallel edges with the same target.
+    // A negative position means no match has been recorded.
+    @usableFromInline let storage: ManagedBuffer<(row: [Edge], values: [Vertex?], match: Int), Never>
 
     @inlinable init(_ row: [Edge]) {
-        storage = .create(minimumCapacity: 0) { _ in (row, []) }
+        storage = .create(minimumCapacity: 0) { _ in (row, [], -1) }
     }
 
     @inlinable var row: [Edge] { storage.header.row }
@@ -375,7 +386,14 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
         return storage.withUnsafeMutablePointerToHeader { cache in
             let start = cache.pointee.values.count
             if !cancellation.enabled {
-                if let position = cache.pointee.values.firstIndex(of: target) { return cache.pointee.row[position] }
+                // The comparison can reenter this row and change the hint.
+                // Keep the original position until the comparison returns.
+                let match = cache.pointee.match
+                if match >= 0, cache.pointee.values[match] == target { return cache.pointee.row[match] }
+                if let position = cache.pointee.values.firstIndex(of: target) {
+                    cache.pointee.match = position
+                    return cache.pointee.row[position]
+                }
             } else {
                 for position in 0 ..< start {
                     guard !cancellation.hasRunOut else { return nil }
@@ -385,6 +403,9 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
             let row = cache.pointee.row
             if start == row.count { return nil }
             if start == 0 { cache.pointee.values.reserveCapacity(min(32, row.count)) }
+            // Only the scan that appended the prefix can vouch for its
+            // first match. A nested scan may have extended it independently.
+            var uninterrupted = true
             for position in start ..< row.count {
                 guard !cancellation.hasRunOut else { return nil }
                 let edge = row[position]
@@ -393,7 +414,12 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
                 let found = vertex == target
                 guard !cancellation.hasRunOut else { return nil }
                 // A nested lookup may have completed this endpoint and more.
-                if position == cache.pointee.values.count { cache.pointee.values.append(vertex) }
+                if position == cache.pointee.values.count {
+                    cache.pointee.values.append(vertex)
+                    if found, !cancellation.enabled, uninterrupted { cache.pointee.match = position }
+                } else {
+                    uninterrupted = false
+                }
                 if found { return edge }
             }
             return nil

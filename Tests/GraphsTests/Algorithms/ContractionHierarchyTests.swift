@@ -5,6 +5,53 @@
 
     struct ContractionHierarchyTests {
 
+        @Test func exactBinaryFractionsKeepUpwardSearch() {
+            let graph = WeightedGraph<Int, Double> {
+                (0, 1, 0.125)
+                (1, 2, 0.25)
+                (2, 3, 0.5)
+            }
+            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.value), vertexRank: { -$0 })
+            #expect(!hierarchy.input.requiresForward(from: 0))
+            #expect(hierarchy.shortestDistance(from: 0, to: 3) == 0.875)
+        }
+
+        @Test func separateExactComponentsCanHaveDifferentScales() {
+            // Combining these costs would round, but no path can use both.
+            let graph = WeightedGraph<Int, Double> {
+                (0, 1, Double(1 << 53))
+                (2, 3, 0.125)
+            }
+            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.value))
+            for vertex in 0 ... 3 {
+                #expect(!hierarchy.input.requiresForward(from: vertex))
+            }
+            #expect(hierarchy.shortestDistance(from: 2, to: 3) == 0.125)
+            #expect(hierarchy.shortestDistance(from: 0, to: 3) == nil)
+        }
+
+        @Test func precisionFollowsWeakComponentsAcrossRestore() {
+            let prefix = Double(1 << 53)
+            let graph = WeightedGraph<Int, Double>(vertices: [3, 5, 1, 0, 2, 4, 6]) {
+                (1, 2, 1)
+                (2, 3, 1)
+                (0, 1, prefix)
+                (4, 5, 0.25)
+            }
+            let prepared = graph.contractionHierarchy(weight: .nonnegative(.value), vertexRank: { -$0 })
+            let restored = ContractionHierarchy.restore(from: prepared.snapshot(), graph: graph, weight: .nonnegative(.value))
+            for hierarchy in [prepared, restored] {
+                for vertex in 0 ... 6 {
+                    #expect(hierarchy.input.requiresForward(from: vertex) == (vertex <= 3))
+                }
+                #expect(hierarchy.shortestDistance(from: 0, to: 3) == prefix)
+                #expect(hierarchy.shortestPath(from: 0, to: 3)?.vertices == [0, 1, 2, 3])
+                #expect(hierarchy.shortestDistance(from: 4, to: 5) == 0.25)
+                #expect(hierarchy.shortestDistance(from: 4, to: 3) == nil)
+                #expect(hierarchy.shortestDistance(from: 0, to: 5) == nil)
+            }
+        }
+
         @Test func distanceAndPathAgreeAfterAnEarlierMeetingIsImproved() {
             var graph = G()
             let v = (0 ..< 4).map { _ in graph.addVertex() }

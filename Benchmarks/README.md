@@ -124,6 +124,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `SearchSnapshots.swift` | Traversal state and frontiers | Visit retention, streaming, reconstruction and distances |
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
+| `BreadthFirstGoals.swift` | BFS distance to a goal | Discovery, observation and cancellation checks with parallel edges |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
 | `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
@@ -146,6 +147,24 @@ vertices into 1, 100 or 10,000 equal groups. Setup builds the nested arrays
 and checks every membership separately from the timed construction. Compare
 allocation counts across the cases to spot costs that grow with the number
 of groups even when the number of vertices stays fixed.
+
+### Breadth-first goal queries
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark \
+  --benchmark-build-configuration release --filter 'BFSGoals/.*'
+```
+
+Each query follows a chain of 4,000 steps. One or eight parallel edges
+connect consecutive vertices. Extra edges increase the number of repeated
+lookups while the shortest distance stays fixed. The discovery case stops
+at the first edge reaching the goal. The observed case examines the goal
+and counts all 4,001 visits.
+
+Ordinary and cancellable queries both run inside a task. No case requests
+cancellation. Compare the same mode and edge count across revisions to
+measure the cost of checking for interruption. Each sample verifies the
+distance and the expected observer count after timing.
 
 ### State expansion
 
@@ -413,6 +432,44 @@ as the cost limit rises from zero to 32. Compare each plain query with its
 cancellation-enabled counterpart on the same chain. No task requests
 cancellation. Timing includes path reconstruction and excludes chain construction
 and checks on the returned vertices and edge count.
+
+### All-pairs cancellation overhead
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'AllPairs/Cancellation/.*'
+```
+
+Compare `ordinary` and `cancellable` within each algorithm. Both run in a
+task that completes normally. The difference measures the overhead of
+enabling cancellation, including the graph view and polling during the
+search. The cancellation scope opens before timing starts.
+
+Floyd–Warshall and Johnson use the same directed ring of 128 vertices.
+Each vertex has unit-cost edges to its next eight neighbors. Timing covers
+the all-pairs query. Afterward, each case checks all 16,384 distances
+against the forward separation around the ring divided by eight and
+rounded up.
+
+### Building all-pairs tables with repeated BFS
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'AllPairs/RepeatedBFS/.*'
+```
+
+Each graph has 128 vertices and 128 directed edges. The cycle length
+determines how many destinations a search reaches, including its source.
+
+| Cycle length | Cycles | Reachable pairs | Unreachable pairs |
+| ---: | ---: | ---: | ---: |
+| 1 | 128 | 128 | 16,256 |
+| 8 | 16 | 1,024 | 15,360 |
+| 128 | 1 | 16,384 | 0 |
+
+Timing covers all 128 searches and storage of distances and predecessors.
+The self-loop case spends little time traversing edges and exercises the
+work of filling unreachable entries. The single cycle requires a full
+traversal from every source. After timing, each case checks every distance
+and reconstructs a longest shortest path from each source.
 
 ### Distance rows on snapshots
 

@@ -13,22 +13,33 @@
             from source: VertexDescriptor,
             as type: Count.Type = Int.self
         ) -> [VertexDescriptor: Count]? {
+            let cancellation = GraphCancellation(Self.self)
+            var foundSource = false
             var counts: [VertexDescriptor: Count] = [:]
             let complete = topologicalPass(
                 in: &counts,
                 label: { map, vertex -> Count? in
-                    let count: Count = vertex == source ? 1 : map[vertex, default: 0]
-                    map[vertex] = count
-                    return count == 0 ? nil : count
+                    let isSource = vertex == source
+                    guard !cancellation.hasRunOut else { return nil }
+                    if isSource {
+                        foundSource = true
+                        map[vertex] = 1
+                        return 1
+                    }
+                    // Every reached vertex already has its positive final count.
+                    if let count = map[vertex] { return count }
+                    guard !cancellation.hasRunOut else { return nil }
+                    map[vertex] = 0
+                    return nil
                 },
                 send: { map, count, _, next in
                     let (sum, overflow) = map[next, default: 0].addingReportingOverflow(count)
-                    guard !overflow else { return false }
+                    guard !overflow, !cancellation.hasRunOut else { return false }
                     map[next] = sum
                     return true
                 }
             )
-            return complete && counts[source] != nil ? counts : nil
+            return complete && foundSource ? counts : nil
         }
 
         /// Computes the minimum cost to each reachable vertex in topological order.
@@ -90,10 +101,10 @@
         ) -> FilteredGraphView<Self>? {
             var strategy = DAGPaths<Self, Weight>(weight: weight)
             if SearchRows<Self>.needsReplay { strategy.rows = SearchRows([], preservingSelection: true) }
-            guard let row = strategy.criticalLabels(from: source, in: self),
-                row[destination] != nil
-            else { return nil }
             let cancellation = GraphCancellation(Self.self)
+            guard let row = strategy.criticalLabels(from: source, in: self),
+                row[destination] != nil, !cancellation.hasRunOut
+            else { return nil }
             var vertices: Set<VertexDescriptor> = [destination]
             var edges = Set<EdgeDescriptor>()
             var pending = [destination]
@@ -102,13 +113,20 @@
                 guard !cancellation.hasRunOut else { return nil }
                 // The completed pass drained every reachable row. Keep only the
                 // rows on critical paths, in their original incidence order.
-                if let rows = strategy.rows { retained[vertex] = rows.prefix(self, vertex).values }
+                if let rows = strategy.rows {
+                    let prefix = rows.prefix(self, vertex)
+                    guard !cancellation.hasRunOut else { return nil }
+                    retained[vertex] = prefix.values
+                }
+                guard !cancellation.hasRunOut else { return nil }
                 for (parent, edge) in row[vertex]?.predecessors ?? [] {
                     guard !cancellation.hasRunOut else { return nil }
                     edges.insert(edge)
+                    guard !cancellation.hasRunOut else { return nil }
                     if vertices.insert(parent).inserted { pending.append(parent) }
                 }
             }
+            guard !cancellation.hasRunOut else { return nil }
             var result = FilteredGraphView(base: self, includeVertex: vertices.contains, includeEdge: edges.contains)
             if let rows = strategy.rows {
                 let inputs = FilteredGraphView<Self>.Inputs()
@@ -116,6 +134,7 @@
                 if let listing = rows.listing {
                     var original: [EdgeDescriptor] = []
                     for vertex in cancellation.elements(self.vertices()) where vertices.contains(vertex) {
+                        guard !cancellation.hasRunOut else { return nil }
                         original.append(contentsOf: cancellation.elements(listing(vertex)))
                     }
                     guard !cancellation.hasRunOut else { return nil }

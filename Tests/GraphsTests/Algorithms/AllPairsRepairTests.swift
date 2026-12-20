@@ -31,6 +31,23 @@
             #expect(row.predecessors == ["a": "first", "b": "middle", "t": "last"])
         }
 
+        @Test func roundedImprovementCannotReplaceAPathWithACycle() throws {
+            let prefix = Double(1 << 53)
+            let arcs: [Table.CapturedArc] = [
+                (0, ("first", prefix), 1),
+                (1, ("out", 1), 2),
+                (2, ("back", -0.75), 1),
+                (1, ("last", 0), 3),
+            ]
+            let row = try #require(
+                Table.recomputedRow(from: 0, vertices: ["s", "a", "b", "t"], along: arcs, cancellation: .init(enabled: false))
+            )
+            #expect(row.predecessors == ["a": "first", "b": "out", "t": "last"])
+            for vertex in ["a", "b", "t"] {
+                #expect(row.distances[vertex] == .finite(prefix))
+            }
+        }
+
         @Test func onlyReachableNegativeCyclesRejectARow() {
             let arcs: [Table.CapturedArc] = [(1, ("loop", -1), 1)]
             var cycles = 0

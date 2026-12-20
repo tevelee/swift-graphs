@@ -61,7 +61,8 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     private var iterator: Search.Iterator?
     private var finished = false
     private var trees: [Key: (Key) -> Edge?] = [:]
-    private var labels: [Key: (distance: Search.Element.SettledDistance, edge: Edge?, origin: Key)] = [:]
+    private typealias Label = (distance: Search.Element.SettledDistance, edge: Edge?, origin: Key)
+    private var labels: [Key: Label] = [:]
 
     fileprivate init(_ search: Search) {
         self.search = search
@@ -75,10 +76,15 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     /// Checks the settled prefix without advancing the search.
     public func hasReached(_ vertex: Key) -> Bool { labels[vertex] != nil }
 
-    /// Advances only until the key settles. Cancelled reads discard the interrupted iterator.
-    public subscript(key: Key) -> Value {
-        if let label = labels[key] { return label.distance }
-        guard !finished, !interrupted else { return nil }
+    /// Advances only until the key settles. Cancellation during a cached read preserves the settled prefix.
+    public subscript(key: Key) -> Value { label(for: key)?.distance }
+
+    private func label(for key: Key) -> Label? {
+        guard !interrupted else { return nil }
+        let cached = labels[key]
+        guard !interrupted else { return nil }
+        if let cached { return cached }
+        guard !finished else { return nil }
         if iterator == nil { iterator = search.makeIterator() }
         while !interrupted {
             let visit = iterator?.next()
@@ -101,9 +107,18 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
             guard !interrupted else { break }
             let distance = visit.settledDistance
             guard !interrupted else { break }
-            if let predecessors { trees[origin] = predecessors }
-            labels[vertex] = (distance, edge, origin)
-            if vertex == key { return distance }
+            // Hashing either key and comparing the destination can run client code.
+            if let predecessors {
+                trees[origin] = predecessors
+                guard !interrupted else { break }
+            }
+            let label = (distance: distance, edge: edge, origin: origin)
+            labels[vertex] = label
+            guard !interrupted else { break }
+            if vertex == key {
+                guard !interrupted else { break }
+                return label
+            }
         }
 
         iterator = nil
@@ -114,8 +129,7 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
 
     /// Settles the destination if necessary, then reads its winning root without building a path.
     public func origin(of destination: Key) -> Key? {
-        guard self[destination] != nil else { return nil }
-        return labels[destination]?.origin
+        label(for: destination)?.origin
     }
 
     /// Settles the destination if necessary, then reconstructs its path in the original graph.
@@ -189,19 +203,30 @@ extension SettledSearch where SearchedGraph: VertexListGraph {
         distance: (Element.SettledDistance) -> Weight,
         exhausted: (Iterator) -> Bool = { _ in true }
     ) -> SingleSourceShortestPaths<Element.Vertex, Element.Edge, Weight> {
+        let cancellation = GraphCancellation(SearchedGraph.self)
         var distances = searchedGraph.infiniteDistances(listing: listing, as: Weight.self)
+        // Creating the iterator can enqueue the root and announce its discovery.
+        guard !cancellation.hasRunOut else {
+            return .init(source: source, distances: [:], predecessors: [:], hasNegativeCycle: false, isComplete: false)
+        }
         var predecessors: [Element.Vertex: Element.Edge?] = [:]
         var iterator = makeIterator()
-        while let visit = iterator.next() {
-            distances[visit.currentVertex] = .finite(distance(visit.settledDistance))
-            predecessors[visit.currentVertex] = visit.settledPredecessor
+        while let visit = iterator.next(), !cancellation.hasRunOut {
+            // Both lookups can hash a client vertex. Finish reading the label before publishing either field.
+            let vertex = visit.currentVertex
+            let cost = distance(visit.settledDistance)
+            guard !cancellation.hasRunOut else { break }
+            let predecessor = visit.settledPredecessor
+            guard !cancellation.hasRunOut else { break }
+            distances[vertex] = .finite(cost)
+            predecessors[vertex] = predecessor
         }
         return .init(
             source: source,
             distances: distances,
             predecessors: predecessors,
             hasNegativeCycle: false,
-            isComplete: !searchedGraph.hasRunOut && exhausted(iterator)
+            isComplete: !cancellation.hasRunOut && exhausted(iterator)
         )
     }
 }
@@ -210,7 +235,6 @@ extension SettledPaths {
     /// Settles the vertex on demand and returns its incoming tree edge without constructing a path.
     /// Roots and unreachable vertices have no incoming tree edge.
     public func predecessorEdge(of vertex: Key) -> Edge? {
-        guard self[vertex] != nil else { return nil }
-        return labels[vertex]?.edge
+        label(for: vertex)?.edge
     }
 }

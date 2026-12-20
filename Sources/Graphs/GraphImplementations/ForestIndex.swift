@@ -39,19 +39,23 @@ where Base.VertexDescriptor: Hashable, Component.VertexDescriptor == Base.Vertex
     }
 
     /// The component containing this vertex, or nil outside the forest. Expected O(1).
-    public func tree(containing vertex: VertexDescriptor) -> Component? { owners[vertex].map { trees[$0] } }
+    public func tree(containing vertex: VertexDescriptor) -> Component? { indexedValue(owners[vertex], or: nil).map { trees[$0] } }
 
     /// Vertices in component order.
-    public func vertices() -> OrderedSet<VertexDescriptor> { owners.keys }
+    public func vertices() -> OrderedSet<VertexDescriptor> { hasRunOut ? [] : owners.keys }
 
     /// The number of vertices across all components.
-    public var vertexCount: Int { owners.count }
+    public var vertexCount: Int { hasRunOut ? 0 : owners.count }
 
     /// Each logical edge once, in component order.
-    public func edges() -> some Sequence<EdgeDescriptor> { trees.lazy.flatMap { $0.edges() } }
+    public func edges() -> some Sequence<EdgeDescriptor> {
+        let cancellation = GraphCancellation(Self.self)
+        let components = trees.lazy.prefix { _ in !cancellation.hasRunOut }
+        return cancellation.elements(components.flatMap { $0.edges() })
+    }
 
     /// The number of links across all components.
-    public var edgeCount: Int { vertexCount - trees.count }
+    public var edgeCount: Int { hasRunOut ? 0 : owners.count - trees.count }
 
     /// The origin of a selected incidence.
     public func source(of edge: EdgeDescriptor) -> VertexDescriptor? {
@@ -101,7 +105,7 @@ extension ForestIndex: UndirectedIncidenceGraph where Base: UndirectedIncidenceG
 
 extension ForestIndex: DirectedAcyclicGraph, RootedForest, TopologicallyOrderedGraph where Component == IndexedRootedTree<Base> {
     /// Concatenates the component preorders, placing every parent before its children.
-    public var topologicalOrder: OrderedSet<VertexDescriptor> { owners.keys }
+    public var topologicalOrder: OrderedSet<VertexDescriptor> { vertices() }
 }
 
 extension ForestIndex: VertexPropertyGraph where Base: VertexPropertyGraph {

@@ -101,7 +101,10 @@
             in graph: Graph,
             observation: AlgorithmObservation<Event>?
         ) -> Weight? {
-            configuration.firstGoal(from: source, until: isGoal, in: graph, skippingSettledDestinations: true, observation: observation)?.currentDistance()
+            guard let goal = configuration.firstGoal(from: source, until: isGoal, in: graph, skippingSettledDestinations: true, observation: observation) else {
+                return nil
+            }
+            return configuration.cancellation.checkedRead(goal.currentDistance())
         }
 
         /// Reconstructs a path to the first matching settled vertex.
@@ -185,9 +188,11 @@
         ) -> Bool {
             var iterator = search(from: source, in: graph, observation: observation).makeIterator()
             while let visit = iterator.next() {
-                distances[visit.currentVertex] = visit.settledDistance
+                let distance = visit.settledDistance
+                guard !configuration.cancellation.hasRunOut else { return false }
+                distances[visit.currentVertex] = distance
             }
-            return !graph.hasRunOut && iterator.exhausted
+            return !configuration.cancellation.hasRunOut && iterator.exhausted
         }
     }
 

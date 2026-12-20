@@ -43,6 +43,15 @@ private struct OneHop<G: IncidenceGraph>: ShortestDistancesAlgorithm {
     }
 }
 
+// These projections are available even when generic callers cannot
+// require equality or hashing on either descriptor.
+private func route<Vertex, Edge>(
+    _ visit: some SearchTreeVisit<Vertex, Edge>,
+    in graph: some IncidenceGraph<Vertex, Edge>
+) -> (vertices: [Vertex], edges: [Edge], arrivals: [(vertex: Vertex, edge: Edge)]) {
+    (visit.vertices(in: graph), visit.edges(in: graph), visit.path(in: graph))
+}
+
 func customGraph() {
     let graph = Network(connections: ["A": ["A", "B", "B"], "B": ["C"]])
     var reached: [String] = []
@@ -55,6 +64,15 @@ func customGraph() {
     precondition(complete && reached == ["B"])
     precondition([costs["A"], costs["B"], costs["C"]] == [0, 1, nil])
     precondition(graph.shortestPath(from: "A", to: "C", using: .bfs())?.vertices == ["A", "B", "C"])
+    guard let visit = graph.search(from: "A", using: .bfs()).first(where: { $0.currentVertex == "C" }) else {
+        preconditionFailure("Missing visit to C")
+    }
+    let path = route(visit, in: graph)
+    precondition(path.vertices == ["A", "B", "C"])
+    precondition(path.edges.map(\.source) == ["A", "B"])
+    precondition(path.edges.map(\.destination) == ["B", "C"])
+    precondition(path.arrivals.map(\.vertex) == ["B", "C"])
+    precondition(path.arrivals.map(\.edge) == path.edges)
     print("Verified \(#function)")
 }
 

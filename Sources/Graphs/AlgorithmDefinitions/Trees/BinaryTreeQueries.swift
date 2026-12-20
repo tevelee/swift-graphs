@@ -16,7 +16,7 @@ extension RootedTree where Self: BinaryIncidenceGraph {
             }
             guard !hasRunOut, let frame = state.stack.popLast() else { return nil }
             state.next = frame.right.flatMap(destination)
-            return frame.vertex
+            return hasRunOut ? nil : frame.vertex
         }
     }
 }
@@ -25,11 +25,12 @@ extension BinaryIncidenceGraph where EdgeDescriptor: Equatable {
     /// Returns the position occupied by this edge, or nil if neither position
     /// contains it. Compares descriptors to distinguish parallel edges.
     public func position(of edge: EdgeDescriptor) -> BinaryChildPosition? {
-        guard let parent = source(of: edge) else { return nil }
+        guard !hasRunOut, let parent = source(of: edge), !hasRunOut else { return nil }
         let pair = binaryEdges(of: parent)
-        if pair.left == edge { return .left }
-        if pair.right == edge { return .right }
-        return nil
+        guard !hasRunOut else { return nil }
+        if pair.left == edge { return hasRunOut ? nil : .left }
+        guard !hasRunOut, pair.right == edge, !hasRunOut else { return nil }
+        return .right
     }
 }
 
@@ -37,14 +38,15 @@ extension RootedTree where Self: BinaryIncidenceGraph {
     /// Follows positions from the root, returning nil at the first vacant position.
     /// An empty sequence selects the root. Uses O(1) additional space.
     public func descendant(at positions: some Sequence<BinaryChildPosition>) -> VertexDescriptor? {
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return nil }
         var vertex = root
-        for position in positions {
-            guard !hasRunOut else { return nil }
+        for position in cancellation.elements(positions) {
             let child = position == .left ? leftNeighbor(of: vertex) : rightNeighbor(of: vertex)
             guard let child else { return nil }
             vertex = child
         }
-        return vertex
+        return cancellation.hasRunOut ? nil : vertex
     }
 }
 
@@ -53,14 +55,14 @@ extension RootedTree where Self: BinaryIncidenceGraph & BidirectionalGraph, Vert
     /// The root has an empty path. A vertex outside this tree returns nil.
     /// - Complexity: O(depth + 1) time and space with constant-time position and parent lookups.
     public func positions(to destination: VertexDescriptor) -> [BinaryChildPosition]? {
-        guard let path = path(to: destination) else { return nil }
+        guard !hasRunOut, let path = path(to: destination), !hasRunOut else { return nil }
         var result: [BinaryChildPosition] = []
         result.reserveCapacity(path.edges.count)
         for edge in path.edges {
             guard !hasRunOut, let step = position(of: edge) else { return nil }
             result.append(step)
         }
-        return result
+        return hasRunOut ? nil : result
     }
 }
 
@@ -74,13 +76,19 @@ extension RootedForest where Self: BinaryIncidenceGraph & TopologicallyOrderedGr
         _ combine: (VertexDescriptor, Value?, Value?) throws -> Value
     ) rethrows -> [VertexDescriptor: Value] {
         var values: [VertexDescriptor: Value] = [:]
-        for vertex in topologicalOrder.reversed() {
-            guard !hasRunOut else { return [:] }
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return [:] }
+        for vertex in cancellation.elements(topologicalOrder.reversed()) {
             let pair = binaryEdges(of: vertex)
+            guard !cancellation.hasRunOut else { return [:] }
             let left = pair.left.flatMap(destination).flatMap { values[$0] }
+            guard !cancellation.hasRunOut else { return [:] }
             let right = pair.right.flatMap(destination).flatMap { values[$0] }
-            values.updateValue(try combine(vertex, left, right), forKey: vertex)
+            guard !cancellation.hasRunOut else { return [:] }
+            let value = try combine(vertex, left, right)
+            guard !cancellation.hasRunOut else { return [:] }
+            values.updateValue(value, forKey: vertex)
         }
-        return values
+        return cancellation.hasRunOut ? [:] : values
     }
 }

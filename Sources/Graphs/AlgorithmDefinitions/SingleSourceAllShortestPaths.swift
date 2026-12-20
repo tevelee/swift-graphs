@@ -70,7 +70,7 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
 
     /// Follows the first optimal predecessor at each step in the original, unchanged graph.
     @inlinable public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
-        guard case .finite = distances[destination] else { return nil }
+        guard !graph.hasRunOut, case .finite = distances[destination], !graph.hasRunOut else { return nil }
         return Path(from: source, to: destination, in: graph, limit: predecessors.count) { predecessors[$0]?.first }
     }
 
@@ -78,7 +78,7 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     /// Parallel edges can give multiple paths with the same vertex sequence.
     /// Cancelling enumeration through a cancellable graph discards the incomplete set.
     @inlinable public func allPaths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Path<Vertex, Edge>] {
-        guard case .finite = distances[destination] else { return [] }
+        guard !graph.hasRunOut, case .finite = distances[destination], !graph.hasRunOut else { return [] }
         let paths = Array(graph.predecessorPaths(from: source, to: destination, predecessors: predecessors))
         return graph.hasRunOut ? [] : paths
     }
@@ -86,7 +86,7 @@ public struct ShortestPathsWithAllPredecessors<Vertex: Hashable, Edge, Weight: A
     /// Reconstructs one vertex-simple route at a time without repeating the search.
     /// An incomplete search or an unreachable destination yields no routes.
     @inlinable public func paths(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> AnySequence<Path<Vertex, Edge>> {
-        guard case .finite = distances[destination] else { return AnySequence([]) }
+        guard !graph.hasRunOut, case .finite = distances[destination], !graph.hasRunOut else { return AnySequence([]) }
         return AnySequence {
             var paths = graph.predecessorPaths(from: source, to: destination, predecessors: predecessors)
             return AnyIterator { paths.next() }

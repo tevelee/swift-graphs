@@ -2,6 +2,118 @@ import Graphs
 import Testing
 
 struct TreeRerootingTests {
+    @Test func indexedDistanceSumsDiscardCancellationDuringResultHashing() async throws {
+        final class Vertex: Hashable {
+            var cancel = false
+            func hash(into hasher: inout Hasher) {
+                if cancel { withUnsafeCurrentTask { $0?.cancel() } }
+                hasher.combine(ObjectIdentifier(self))
+            }
+            static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
+        }
+        try await Task {
+            let root = Vertex()
+            let leaf = Vertex()
+            let graph = WeightedGraph<Vertex, Int> { (root, leaf, 1) }
+            let tree = try #require(try graph.withTaskCancellation { $0.rooted(at: root) })
+            #expect(tree.distanceSums(as: UInt.self) == [root: 1, leaf: 1])
+            leaf.cancel = true
+            #expect(tree.distanceSums(as: UInt.self).isEmpty)
+            #expect(Task.isCancelled)
+        }.value
+    }
+
+    @Test func cancellationStopsAtEveryRerootingCallback() async throws {
+        func run<G: RootedForest & TopologicallyOrderedGraph>(_ graph: G, stop: Int?) -> (calls: Int, sizes: [Int: Int])
+        where G.VertexDescriptor == Int {
+            var calls = 0
+            func tick() {
+                calls += 1
+                if calls == stop { withUnsafeCurrentTask { $0?.cancel() } }
+            }
+            let sizes = graph.rerootedValues(
+                initial: { _ in
+                    tick()
+                    return 1
+                },
+                combining: { lhs, rhs in
+                    tick()
+                    return lhs + rhs
+                },
+                across: { value, _ in
+                    tick()
+                    return value
+                }
+            )
+            return (calls, sizes)
+        }
+
+        let control = run(StreamingForest(), stop: nil)
+        #expect(control.sizes == [0: 4, 1: 4, 2: 4, 3: 4, 4: 1])
+        for stop in 1 ... control.calls {
+            let result = try await Task {
+                let view = try StreamingForest().withTaskCancellation { $0 }
+                return run(view, stop: stop)
+            }.value
+            #expect(result.calls == stop)
+            #expect(result.sizes.isEmpty)
+        }
+        let plain = await Task { run(StreamingForest(), stop: 1) }.value
+        #expect(plain.sizes == control.sizes)
+    }
+
+    @Test func cancellationDiscardsTheFinalSubtree() async throws {
+        for cancelInSeed in [true, false] {
+            let result = try await Task {
+                let view = try StreamingForest().withTaskCancellation { $0 }
+                return view.subtreeValues(
+                    initial: { vertex in
+                        if cancelInSeed && vertex == 0 { withUnsafeCurrentTask { $0?.cancel() } }
+                        return 1
+                    },
+                    combining: { total, edge, child in
+                        total += child
+                        if !cancelInSeed && edge == 1 { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                )
+            }.value
+            #expect(result.isEmpty)
+        }
+    }
+
+    private final class StreamingForest: RootedForest, TopologicallyOrderedGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        let topologicalOrder = 0 ..< 5
+        private let rows = [[2, 1], [3], [], [], []].map { AnyIterator($0.makeIterator()) }
+        var reads = Array(repeating: 0, count: 5)
+        var endpoints = 0
+
+        func vertices() -> Range<Int> { topologicalOrder }
+        func outDegree(of vertex: Int) -> Int { [2, 1, 0, 0, 0][vertex] }
+
+        func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
+            reads[vertex] += 1
+            return rows[vertex]
+        }
+
+        func source(of edge: Int) -> Int? { edge == 3 ? 1 : 0 }
+
+        func destination(of edge: Int) -> Int? {
+            endpoints += 1
+            return edge
+        }
+    }
+
+    @Test func rerootingConsumesEachChildSequenceOnce() {
+        let forest = StreamingForest()
+        let orders = forest.rerootedValues(initial: { [$0] }, combining: +, across: { values, _ in values })
+        #expect(orders == [0: [0, 2, 1, 3], 1: [1, 0, 2, 3], 2: [2, 0, 1, 3], 3: [3, 1, 0, 2], 4: [4]])
+        #expect(forest.reads == [1, 1, 1, 1, 1])
+        #expect(forest.endpoints == 3)
+        #expect(StreamingForest().distanceSums() == [0: 4, 1: 4, 2: 6, 3: 6, 4: 0])
+    }
+
     private struct Totals {
         let count: Int
         let cost: Int

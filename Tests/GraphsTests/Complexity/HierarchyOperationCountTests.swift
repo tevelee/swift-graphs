@@ -28,20 +28,60 @@ import Testing
             }
         }
 
-        @Test func currentSnapshotsReuseShortcutCosts() {
+        private final class Visits {
+            var hashed: Set<Int> = []
+        }
+
+        private struct Stop: Hashable {
+            let id: Int
+            let visits: Visits
+
+            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+            func hash(into hasher: inout Hasher) {
+                visits.hashed.insert(id)
+                hasher.combine(id)
+            }
+        }
+
+        @Test(arguments: [16, 64, 256], [false, true])
+        func separateRoundedCostsPreserveUpwardQueries(length: Int, mixed: Bool) {
+            let visits = Visits()
+            func stop(_ id: Int) -> Stop { Stop(id: id, visits: visits) }
+            let graph = WeightedGraph<Stop, Double> {
+                for i in 0 ..< length { (stop(i), stop(i + 1), 0.25) }
+                if mixed {
+                    (stop(-1), stop(-2), Double(1 << 53))
+                    (stop(-2), stop(-3), 1)
+                }
+            }
+            // Contract from the center out. Only the endpoints and their
+            // immediate neighbors are needed for a distance-only query.
+            let hierarchy = graph.contractionHierarchy(
+                weight: .nonnegative(.value),
+                vertexRank: { abs(2 * $0.id - length) }
+            )
+            visits.hashed.removeAll()
+            #expect(hierarchy.shortestDistance(from: stop(0), to: stop(length)) == Double(length) / 4)
+            #expect(visits.hashed.count <= 4)
+        }
+
+        @Test(arguments: [2, 3, 32])
+        func currentSnapshotsReuseShortcutCosts(length: Int) {
             let graph = WeightedGraph<Int, UInt> {
-                (0, 1, 1)
-                (1, 2, 1)
+                for i in 0 ..< length { (i, i + 1, 1) }
             }
             let counter = Counter()
             let cost = Distance(value: 1, counter: counter)
-            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.uniform(cost)), vertexRank: { $0 == 1 ? 0 : 1 })
+            // Contract in travel order, leaving the source until last.
+            // Every shortcut after the first depends on an earlier shortcut.
+            let hierarchy = graph.contractionHierarchy(weight: .nonnegative(.uniform(cost)), vertexRank: { $0 == 0 ? length + 1 : $0 })
             let saved = hierarchy.snapshot()
-            #expect(saved.shortcuts.count == 1)
+            #expect(saved.shortcuts.count == length - 1)
             counter.additions = 0
             let restored = ContractionHierarchy.restore(from: saved, graph: graph, weight: .nonnegative(.uniform(cost)))
             #expect(counter.additions == 0)
-            #expect(restored.shortestDistance(from: 0, to: 2)?.value == 2)
+            #expect(restored.shortestDistance(from: 0, to: length)?.value == length)
+            #expect(restored.shortestPath(from: 0, to: length)?.vertices == Array(0 ... length))
         }
 
         @Test(arguments: [3, 4, 17, 64], [false, true])

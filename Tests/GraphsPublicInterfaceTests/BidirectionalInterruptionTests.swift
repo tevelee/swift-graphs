@@ -3,10 +3,95 @@
     import Testing
 
     struct BidirectionalInterruptionTests {
+        @Test func breadthFirstJoinRestoresForwardEdgeOrder() {
+            let graph = Network()
+            let path = graph.shortestPath(from: 0, to: 3, using: .bidirectionalBFS())
+            #expect(path?.vertices == [0, 1, 2, 3])
+            #expect(path?.edges == [0, 2, 3])
+        }
+
+        @Test func breadthFirstJoinUsesOnlyEndpointsReadDuringExpansion() {
+            let graph = Network()
+            graph.arcs.append((0, 5, 1))
+            let path = graph.shortestPath(from: 0, to: 3, using: .bidirectionalBFS())
+            #expect(path?.vertices == [0, 1, 2, 3])
+            #expect(path?.edges == [0, 2, 3])
+            #expect(graph.log.contains("out 0"))
+            #expect(graph.log.contains("in 3"))
+            let endpoints = graph.log.filter { $0.hasPrefix("source ") || $0.hasPrefix("destination ") }
+            #expect(endpoints.count == graph.pulled)
+        }
+
+        private final class Key: Hashable {
+            var stopOnHash = false
+            var stopOnEquality = false
+
+            static func == (lhs: Key, rhs: Key) -> Bool {
+                if lhs.stopOnEquality { withUnsafeCurrentTask { $0?.cancel() } }
+                return lhs === rhs
+            }
+            func hash(into hasher: inout Hasher) {
+                if stopOnHash { withUnsafeCurrentTask { $0?.cancel() } }
+                hasher.combine(ObjectIdentifier(self))
+            }
+        }
+
+        @Test(arguments: [1, 2])
+        func cancelledLabelReadDoesNotAnnounceARelaxation(stop: Int) async throws {
+            try await Task {
+                let start = Key()
+                let end = Key()
+                let input = WeightedGraph<Key, UInt> {
+                    (start, end, 1)
+                    (start, end, 1)
+                }
+                var costs = 0
+                let graph = try input.withTaskCancellation { $0 }
+                let search = BidirectionalDijkstra(
+                    on: graph,
+                    edgeWeight: .init { _, _ in
+                        costs += 1
+                        if costs == stop {
+                            start.stopOnHash = true
+                            end.stopOnHash = true
+                        }
+                        return UInt(1)
+                    }
+                )
+                var eventsAfterStop = 0
+                let result = search.shortestPath(
+                    from: start,
+                    to: end,
+                    observation: .init { _ in
+                        if Task.isCancelled { eventsAfterStop += 1 }
+                    }
+                )
+                #expect(Task.isCancelled)
+                #expect(costs == stop)
+                #expect(eventsAfterStop == 0)
+                #expect(result.path == nil)
+                #expect(result.meetingVertex == nil)
+                #expect(result.totalDistance == .infinite)
+            }.value
+        }
+
+        @Test func cancelledEqualityCannotProduceAnEmptyRoute() async throws {
+            try await Task {
+                let start = Key()
+                let input = WeightedGraph<Key, UInt>(vertices: [start]) {}
+                let graph = try input.withTaskCancellation { $0 }
+                start.stopOnEquality = true
+                #expect(graph.shortestPath(from: start, to: start, using: .bidirectionalBFS()) == nil)
+                #expect(Task.isCancelled)
+                #expect(input.shortestPath(from: start, to: start, using: .bidirectionalBFS())?.vertices.count == 1)
+            }.value
+        }
+
         private final class Network: BidirectionalGraph {
             typealias VertexDescriptor = Int
             typealias EdgeDescriptor = Int
-            let arcs = [(0, 1, 3), (0, 1, 4), (1, 2, 2), (2, 3, 2), (3, 2, 1)]
+            var arcs = [(0, 1, 3), (0, 1, 4), (1, 2, 2), (2, 3, 2), (3, 2, 1)]
+            var pulled = 0
             var log: [String] = []
             let stop: Int?
 
@@ -21,7 +106,9 @@
                 var iterator = edges.makeIterator()
                 return AnyIterator {
                     self.record("next")
-                    return iterator.next()
+                    guard let edge = iterator.next() else { return nil }
+                    self.pulled += 1
+                    return edge
                 }
             }
 

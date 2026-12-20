@@ -51,6 +51,8 @@
         /// Encode the snapshot with any `Encoder`, store it, and later restore via
         /// `ContractionHierarchy.restore(from:graph:weight:)`. The graph and weight
         /// function are not part of the snapshot — re-supply them at restore time.
+        /// An interrupted hierarchy produces an empty, unversioned snapshot.
+        /// Restoring it recomputes the hierarchy from the supplied graph.
         public func snapshot() -> ContractionHierarchySnapshot<Vertex, Weight> {
             let levels = vertexLevel.map {
                 ContractionHierarchySnapshot<Vertex, Weight>.VertexLevel(vertex: $0.key, level: $0.value)
@@ -65,7 +67,21 @@
                     )
                 }
             }
-            return ContractionHierarchySnapshot(version: hierarchySnapshotVersion, vertexLevels: levels, shortcuts: scs)
+            return ContractionHierarchySnapshot(version: isComplete ? hierarchySnapshotVersion : nil, vertexLevels: levels, shortcuts: scs)
+        }
+
+        // A completed preparation assigns every vertex a distinct position
+        // in the contraction order, even when the supplied ranks had ties.
+        private static func validOrder(_ levels: [Vertex: Int], input: Input) -> Bool {
+            guard levels.count == input.vertices.count else { return false }
+            var used = Array(repeating: false, count: levels.count)
+            for vertex in input.vertices {
+                guard !input.cancellation.hasRunOut, let level = levels[vertex],
+                    used.indices.contains(level), !used[level]
+                else { return false }
+                used[level] = true
+            }
+            return true
         }
 
         /// Restores a `ContractionHierarchy` from a previously created snapshot.
@@ -73,38 +89,60 @@
         /// original edges and costs. Supply a fresh traversal of the same graph.
         /// Earlier snapshots, including version 2, may lack required shortcuts.
         /// Restoration rebuilds those hierarchies in the saved contraction order.
+        /// Invalid contraction levels or shortcut segments also trigger a rebuild.
+        /// Structural checks do not verify the supplied costs or detect every missing shortcut.
+        /// - Complexity: Checking V levels, E original arcs and S shortcuts takes
+        ///   expected O(V + E + S) time and O(V + S) temporary space. Rebuilding
+        ///   an invalid snapshot also incurs the cost of preparation.
         /// Save the restored hierarchy with `snapshot()` to avoid repeating that work.
         ///
         /// - Parameters:
         ///   - snapshot: The snapshot produced by `snapshot()` and decoded from storage.
         ///   - graph: The original graph (must be the same graph used during preprocessing).
         ///   - weight: The edge weight function used during preprocessing.
-        /// - Returns: A fully functional `ContractionHierarchy` ready for `shortestPath` queries.
+        /// - Returns: A hierarchy for repeated queries. If restoration was cancelled,
+        ///   queries return `nil` even when issued later from another task.
         public static func restore(
             from snapshot: ContractionHierarchySnapshot<Vertex, Weight>,
             graph: G,
             weight: CostDefinition<G, EdgeWeight>
         ) -> ContractionHierarchy<G, EdgeWeight> {
+            let cancellation = GraphCancellation(G.self)
             var vertexLevel = [Vertex: Int](minimumCapacity: snapshot.vertexLevels.count)
-            for entry in snapshot.vertexLevels {
+            cancellation.forEach(snapshot.vertexLevels) { entry in
                 vertexLevel[entry.vertex] = entry.level
             }
 
-            guard snapshot.version == hierarchySnapshotVersion else {
-                return prepare(graph: graph, weight: weight, vertexRank: { vertexLevel[$0, default: 0] })
+            // Older builds could save an interrupted contraction order as
+            // version 3. Check coverage before trusting the shortcut indexes.
+            let rowCount = min(vertexLevel.count, snapshot.shortcuts.count)
+            let input = Input(graph: graph, weight: weight, estimatedRows: rowCount)
+            func rebuild() -> Self {
+                prepare(input: input, vertexRank: { vertexLevel[$0, default: 0] })
             }
+            guard snapshot.version == hierarchySnapshotVersion, snapshot.vertexLevels.count == vertexLevel.count,
+                validOrder(vertexLevel, input: input)
+            else { return rebuild() }
 
             var shortcuts: [Vertex: [Shortcut]] = [:]
             var shortcutsByTarget: [Vertex: [IncomingShortcut]] = [:]
             var shortcutLookup: [Pair<Vertex, Vertex>: Shortcut] = [:]
 
-            // The number of distinct shortcut rows is bounded by both counts.
-            let rowCount = min(vertexLevel.count, snapshot.shortcuts.count)
             shortcuts.reserveCapacity(rowCount)
             shortcutsByTarget.reserveCapacity(rowCount)
             shortcutLookup.reserveCapacity(snapshot.shortcuts.count)
 
+            // Each expansion must descend to an earlier contraction. This
+            // also rules out a segment that expands back into itself.
+            var segments: Set<Pair<Vertex, Vertex>> = []
             for entry in snapshot.shortcuts {
+                guard !cancellation.hasRunOut, let via = vertexLevel[entry.via],
+                    let source = vertexLevel[entry.source], let target = vertexLevel[entry.target],
+                    source != target, via < source, via < target, entry.weight >= .zero
+                else { return rebuild() }
+                segments.insert(Pair(entry.source, entry.via))
+                segments.insert(Pair(entry.via, entry.target))
+
                 let sc = Shortcut(target: entry.target, weight: entry.weight, via: entry.via)
                 shortcuts[entry.source, default: []].append(sc)
                 let key = Pair(entry.source, entry.target)
@@ -116,8 +154,22 @@
                 )
             }
 
+            // Shortcut order in a snapshot is arbitrary. Resolve nested
+            // segments first, then check the remaining directed pairs in
+            // one pass over the captured arcs without repricing them.
+            for pair in shortcutLookup.keys {
+                guard !cancellation.hasRunOut else { return rebuild() }
+                segments.remove(pair)
+            }
+            for arc in input.arcs {
+                if segments.isEmpty { break }
+                guard !cancellation.hasRunOut else { return rebuild() }
+                segments.remove(Pair(arc.source, arc.target))
+            }
+            guard segments.isEmpty else { return rebuild() }
+
             return ContractionHierarchy(
-                input: Input(graph: graph, weight: weight, estimatedRows: rowCount),
+                input: input,
                 vertexLevel: vertexLevel,
                 shortcuts: shortcuts,
                 shortcutsByTarget: shortcutsByTarget,

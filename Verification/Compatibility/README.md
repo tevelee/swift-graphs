@@ -39,6 +39,12 @@ filtering, inducing, reversing, ordering and memoizing an undirected view.
 The caller uses the original road weights to verify lookup order and matches
 parallel and reciprocal edges by identity before and after cache invalidation.
 
+[Memoized rows](Client/Sources/Client/MemoizedRows.swift) follows two
+parallel roads through a reversed directed view. The client opens a faster
+road and then closes both roads. After invalidating the availability map
+and the view, it checks that copies agree on incoming and outgoing edges
+and that lookup picks the fastest open road or returns `nil`.
+
 [Factory references](Client/Sources/Client/FactoryReferences.swift) saves
 `DijkstraSearch<Network, Weight>.dijkstra` as a function without specifying a
 type. The same function creates a unit-cost search and a stored-cost search
@@ -51,8 +57,12 @@ factory assigns unit weights and finds the direct edge in one hop.
 
 [Observed routes](Client/Sources/Client/ObservedRoutes.swift) passes observed
 BFS through a generic function in every configuration. It checks when
-multi-source visits start and which root owns each route. With Pathfinding
-enabled, the client also checks Johnson’s distances, paths and per-source events.
+multi-source visits start and which root owns each route. The client reads a
+settled distance, origin and predecessor, then resumes the search through a path
+map. BFS chooses the one-hop route to the junction. With Pathfinding enabled,
+Dijkstra, uniform-cost search, Dial and 0–1 BFS choose two zero-cost edges from
+another root. The client also checks Johnson’s distances, paths and per-source
+events.
 
 [Observed distances](Client/Sources/Client/ObservedDistances.swift) checks a
 client-defined conditional conformance for point queries and a generic helper

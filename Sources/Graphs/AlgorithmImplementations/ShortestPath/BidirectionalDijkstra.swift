@@ -1,9 +1,10 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
     /// Bidirectional Dijkstra's algorithm for finding shortest paths between two vertices.
     ///
-    /// Searches from the source and from the destination at once, and stops as soon as no route
-    /// between the two searches can be cheaper than the best one found. Each search covers about half
-    /// the distance, so together they examine fewer vertices than one search from the source.
+    /// Searches from both endpoints until no unseen route can improve the best meeting.
+    /// For floating-point distances, if regrouping costs could change a sum, the search
+    /// continues from the forward frontier alone. This preserves travel-order addition
+    /// without reopening any previously expanded outgoing row.
     ///
     /// - Complexity: O(E log V) where E is the number of edges and V is the number of vertices
     public struct BidirectionalDijkstra<
@@ -188,12 +189,16 @@
 
             var bestDistance: Cost<Weight> = .infinite
             var meetingVertex: Vertex?
+            var precision = Weight.self is any FloatingPoint.Type ? ReverseSumPrecision() : nil
 
             while !cancellation.hasRunOut, let item = queue.dequeue() {
                 guard case .finite(let cost) = item.cost else { break }
                 // A route not seen yet runs beyond the vertices each search has settled, so each of its halves costs at
                 // least `cost`. Subtracting cannot overflow the way doubling a large cost can.
-                if case .finite(let best) = bestDistance, cost >= best || best - cost <= cost { break }
+                if precision?.requiresForward == true, item.direction == .backward { continue }
+                if precision?.requiresForward != true, case .finite(let best) = bestDistance, cost >= best || best - cost <= cost {
+                    break
+                }
 
                 // Only strict improvements enter the queue. With nonnegative costs, the
                 // current label settles once and any older entries can be skipped.
@@ -204,20 +209,35 @@
                 observation?.receive(.vertexExamined(.init(vertex: vertex, direction: item.direction)))
                 guard !cancellation.hasRunOut else { return empty }
 
+                // A settled forward destination is final even when partial sums
+                // from the two directions cannot safely be combined.
+                if vertex == destination, ahead || source == destination {
+                    if item.cost < bestDistance {
+                        bestDistance = item.cost
+                        meetingVertex = vertex
+                        observation?.receive(.meetingFound(.init(vertex: vertex, distance: item.cost)))
+                    }
+                    break
+                }
+
                 // A tentative distance from the other direction already describes a route.
                 // Waiting for both directions to settle can miss a meeting across an edge.
-                if let other = ahead ? backward[vertex]?.distance : forward[vertex]?.distance {
+                if precision?.requiresForward != true, let other = ahead ? backward[vertex]?.distance : forward[vertex]?.distance {
                     let total = item.cost.addingNonnegative(other)
                     guard !cancellation.hasRunOut else { return empty }
-                    if total < bestDistance {
+                    precision?.record(other, total: total)
+                    if precision?.requiresForward != true, total < bestDistance {
+                        guard !cancellation.hasRunOut else { return empty }
                         bestDistance = total
                         meetingVertex = vertex
                         observation?.receive(.meetingFound(.init(vertex: vertex, distance: total)))
                         guard !cancellation.hasRunOut else { return empty }
-                        if source == destination { break }
                     }
                 }
 
+                // A meeting can itself be the first sum that loses precision.
+                if precision?.requiresForward == true, !ahead { continue }
+                guard !cancellation.hasRunOut else { return empty }
                 if ahead {
                     explore(
                         graph.outgoingEdges(of: vertex),
@@ -225,6 +245,7 @@
                         neighbor: graph.destination(of:),
                         labels: &forward,
                         queue: &queue,
+                        precision: &precision,
                         cancellation: cancellation,
                         observation: observation
                     )
@@ -235,34 +256,23 @@
                         neighbor: graph.source(of:),
                         labels: &backward,
                         queue: &queue,
+                        precision: &precision,
                         cancellation: cancellation,
                         observation: observation
                     )
                 }
             }
 
-            guard !cancellation.hasRunOut, let meetingVertex else { return empty }
-            var vertices = [meetingVertex]
-            var edges: [Edge] = []
-            var current = meetingVertex
-            while let step = forward[current]?.via {
-                guard !cancellation.hasRunOut else { return empty }
-                edges.append(step.edge)
-                vertices.append(step.vertex)
-                current = step.vertex
-            }
-            vertices.reverse()
-            edges.reverse()
-
-            current = meetingVertex
-            while let step = backward[current]?.via {
-                guard !cancellation.hasRunOut else { return empty }
-                edges.append(step.edge)
-                vertices.append(step.vertex)
-                current = step.vertex
-            }
-            guard !cancellation.hasRunOut else { return empty }
-            let path = Path(source: source, destination: destination, vertices: vertices, edges: edges)
+            guard !cancellation.hasRunOut, let meetingVertex,
+                let path = Path<Vertex, Edge>(
+                    from: source,
+                    to: destination,
+                    meetingAt: meetingVertex,
+                    cancellation: cancellation,
+                    forward: { forward[$0]?.via },
+                    backward: { backward[$0]?.via }
+                )
+            else { return empty }
             return Result(path: path, totalDistance: bestDistance, meetingVertex: meetingVertex)
         }
 
@@ -278,6 +288,7 @@
             neighbor: (Edge) -> Vertex?,
             labels: inout [Vertex: Label],
             queue: inout PriorityQueue<PriorityItem>,
+            precision: inout ReverseSumPrecision?,
             cancellation: GraphCancellation,
             observation: AlgorithmObservation<Event>?
         ) {
@@ -295,13 +306,19 @@
                 guard !cancellation.hasRunOut else { return }
                 let candidate = item.cost.addingNonnegative(distance)
                 guard !cancellation.hasRunOut else { return }
+                precision?.record(distance, total: candidate)
                 if case .finite(let cost) = candidate, labels[next].map({ cost < $0.distance }) ?? true {
+                    guard !cancellation.hasRunOut else { return }
                     labels[next] = (cost, (item.vertex, edge))
+                    guard !cancellation.hasRunOut else { return }
                     queue.enqueue(PriorityItem(vertex: next, cost: candidate, direction: item.direction))
+                    guard !cancellation.hasRunOut else { return }
                     observation?.receive(.edgeRelaxed(.init(edge: edge, direction: item.direction, newCost: cost)))
                 } else {
+                    guard !cancellation.hasRunOut else { return }
                     observation?.receive(.edgeNotRelaxed(.init(edge: edge, direction: item.direction)))
                 }
+                if precision?.requiresForward == true, item.direction == .backward { return }
             }
         }
     }

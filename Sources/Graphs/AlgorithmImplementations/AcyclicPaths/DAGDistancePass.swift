@@ -52,21 +52,31 @@
                 in: &row,
                 rows: rows,
                 label: { state, vertex -> (vertex: G.VertexDescriptor, total: Total)? in
-                    if vertex == source { state[vertex] = initial(.zero) }
+                    let isSource = vertex == source
+                    guard !cancellation.hasRunOut else { return nil }
+                    if isSource {
+                        let seed = initial(.zero)
+                        state[vertex] = seed
+                        return (vertex, total(seed))
+                    }
                     guard let value = state[vertex] else { return nil }
                     return (vertex, total(value))
                 },
                 send: { state, label, edge, next in
                     observation?.receive(.edgeExamined(edge))
                     guard !cancellation.hasRunOut else { return false }
-                    let candidate = label.total + Total(weight.costToExplore(edge, graph))
+                    let cost = weight.costToExplore(edge, graph)
+                    guard !cancellation.hasRunOut else { return false }
+                    let candidate = label.total + Total(cost)
+                    guard !cancellation.hasRunOut else { return false }
                     if let floating = candidate.value as? any BinaryFloatingPoint, !floating.isFinite { return false }
                     // The first incidence ties its own initial total.
                     relax(&state[next, default: initial(candidate)], candidate, label.vertex, edge)
                     return true
                 }
             )
-            return complete && row[source] != nil ? row : nil
+            // Only the source can seed a row. An empty row means it was absent.
+            return complete && !row.isEmpty ? row : nil
         }
 
         func writeDistances<Map: MutablePropertyMap<G.VertexDescriptor, Weight?>>(

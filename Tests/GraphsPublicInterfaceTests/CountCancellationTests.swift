@@ -26,6 +26,35 @@ struct CountCancellationTests {
         func inDegree(of vertex: Int) -> Int { read("in") }
     }
 
+    @Test(arguments: 1 ... 3, [false, true])
+    func forestCountRequiresBothCompletedCounts(stop: Int, checked: Bool) async throws {
+        struct Link: Forest, VertexListGraph, EdgeListGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+            let counts: Loop
+
+            func vertices() -> [Int] { [0, 1] }
+            func edges() -> [Int] { [0] }
+            func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [0] : [] }
+            func source(of edge: Int) -> Int? { 0 }
+            func destination(of edge: Int) -> Int? { 1 }
+            var vertexCount: Int { counts.read("vertices") + 1 }
+            var edgeCount: Int { counts.read("edges") }
+        }
+
+        try await Task {
+            let input = Loop(stop: stop)
+            let forest = Link(counts: input)
+            let view = try forest.withTaskCancellation { $0 }
+            _ = input.read("before")
+            let count = checked ? view.treeCount : forest.treeCount
+            #expect(Task.isCancelled)
+            #expect(count == (checked ? 0 : 1))
+            let reads = ["before", "vertices", "edges"]
+            #expect(input.reads == Array(reads.prefix(checked ? stop : reads.count)))
+        }.value
+    }
+
     @Test(arguments: 1 ... 5)
     func countsDiscardTheCancellingReadAndSkipLaterGetters(stop: Int) async {
         await Task {

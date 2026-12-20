@@ -9,7 +9,9 @@ public protocol Forest<VertexDescriptor, EdgeDescriptor>: IncidenceGraph {}
 extension Forest where Self: VertexListGraph & EdgeListGraph {
     /// The number of components, including isolated vertices.
     /// - Complexity: The cost of the vertex and logical edge counts.
-    public var treeCount: Int { vertexCount - edgeCount }
+    public var treeCount: Int {
+        GraphCancellation(Self.self).combinedCount(vertexCount, edgeCount, -)
+    }
 }
 
 /// A nonempty, connected forest.
@@ -29,7 +31,8 @@ public protocol RootedForest<VertexDescriptor, EdgeDescriptor>: Forest, Directed
 extension RootedForest where Self: BidirectionalGraph & VertexListGraph {
     /// Visits the roots in vertex-list order, including every isolate.
     public func roots() -> some Sequence<VertexDescriptor> {
-        vertices().lazy.filter { inDegree(of: $0) == 0 }
+        // An interrupted in-degree of zero does not establish a root.
+        GraphCancellation(Self.self).elements(vertices().lazy.filter { inDegree(of: $0) == 0 })
     }
 }
 

@@ -60,6 +60,52 @@ struct CacheRecencyTests {
         func destination(of edge: Key) -> Key? { edge }
     }
 
+    enum Probe: CaseIterable, Sendable { case insertion, hash, comparison }
+
+    @MainActor
+    @Test(arguments: [1, 2, nil] as [Int?], Probe.allCases)
+    func cancellingAKeyProbeDiscardsTheRowAndDegree(capacity: Int?, probe: Probe) async throws {
+        let counter = Counter()
+        let key = Key(id: 0, counter: counter)
+        let rows = Rows()
+
+        func check<G: BinaryIncidenceGraph & BidirectionalGraph & AdjacencyGraph>(
+            _ graph: MemoizedGraph<G>,
+            checked: Bool
+        ) async where G.VertexDescriptor == Key, G.EdgeDescriptor == Key {
+            let reads: [(String, () -> Int)] = [
+                ("outgoingEdges", { graph.outgoingEdges(of: key).count }),
+                ("incomingEdges", { graph.incomingEdges(of: key).count }),
+                ("outDegree", { graph.outDegree(of: key) }),
+                ("inDegree", { graph.inDegree(of: key) }),
+                ("adjacentVertices", { graph.adjacentVertices(of: key).count }),
+                ("leftEdge", { graph.leftEdge(of: key) == nil ? 0 : 1 }),
+            ]
+            for (name, read) in reads {
+                graph.invalidate()
+                rows.reads = []
+                if probe != .insertion { #expect(read() == 1) }
+                await Task { @MainActor in
+                    func cancel() { withUnsafeCurrentTask { $0?.cancel() } }
+                    if probe == .comparison { counter.onCompare = cancel } else { counter.onHash = cancel }
+                    let value = read()
+                    counter.onHash = nil
+                    counter.onCompare = nil
+                    #expect(Task.isCancelled)
+                    #expect(value == (checked ? 0 : 1), "\(name), checked = \(checked)")
+                }.value
+                #expect(read() == 1)
+                #expect(rows.reads == [0])
+            }
+        }
+
+        let checked = try rows.withTaskCancellation { base in
+            capacity.map { base.memoized(capacity: $0) } ?? base.memoized()
+        }
+        await check(checked, checked: true)
+        await check(capacity.map { rows.memoized(capacity: $0) } ?? rows.memoized(), checked: false)
+    }
+
     @Test func aNilVertexKeepsItsPlaceWhenTheSecondVertexArrives() {
         var reads: [Int?] = []
         let graph = LazyIncidenceGraph { (vertex: Int?) -> [Int?] in
@@ -91,6 +137,103 @@ struct CacheRecencyTests {
         #expect(graph.outgoingEdges(of: keys[2]) == [keys[2]])
         #expect(graph.incomingEdges(of: keys[1]) == [keys[1]])
         #expect(rows.reads == [0, 1, 2, 1])
+    }
+
+    @Test(arguments: [false, true], [false, true])
+    func nestedReadsKeepBothRowsWhenAKeyReplacesTheInnerCache(warmIncoming: Bool, compare: Bool) {
+        let counter = Counter()
+        let query = Key(id: 0, counter: counter)
+        let replacement = Key(id: 1, counter: counter)
+        let rows = Rows()
+        let inner = rows.undirected().filterEdges { _ in true }.memoized(capacity: 1)
+        let outer = inner.memoized(capacity: 1)
+        let queries: [() -> Key?] = [
+            { outer.incomingEdges(of: query).first?.base },
+            { outer.outgoingEdges(of: query).first?.base },
+            { outer.edge(from: query, to: query)?.base },
+        ]
+
+        for read in queries {
+            inner.invalidate()
+            outer.invalidate()
+            rows.reads = []
+            if warmIncoming {
+                _ = inner.incomingEdges(of: query)
+            } else {
+                _ = inner.outgoingEdges(of: query)
+            }
+            func replace() {
+                counter.onHash = nil
+                counter.onCompare = nil
+                inner.invalidate()
+                _ = inner.outgoingEdges(of: replacement)
+            }
+            if compare { counter.onCompare = replace } else { counter.onHash = replace }
+
+            let result = read()
+            #expect(counter.onHash == nil && counter.onCompare == nil)
+            #expect(result == query)
+            #expect(outer.incomingEdges(of: query).map(\.base) == [query, query])
+            #expect(outer.outgoingEdges(of: query).map(\.base) == [query, query])
+            #expect(inner.outgoingEdges(of: replacement).map(\.base) == [replacement, replacement])
+            #expect(rows.reads == [0, 0, 1, 1])
+        }
+    }
+
+    @MainActor
+    @Test(arguments: [false, true])
+    func retryCanInvalidateWhileFindingAnInterruptedRow(nested: Bool) async throws {
+        let counter = Counter()
+        let query = Key(id: 0, counter: counter)
+        let replacement = Key(id: 1, counter: counter)
+        let rows = Rows()
+        var interrupt = true
+        let inner = try rows.withTaskCancellation { base in
+            base.filterEdges { _ in
+                if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
+                return true
+            }.memoized(capacity: 1)
+        }
+        let outer = inner.memoized()
+        await Task { @MainActor in
+            #expect(inner.incomingEdges(of: query).isEmpty)
+            #expect(Task.isCancelled)
+        }.value
+        interrupt = false
+        counter.onHash = {
+            counter.onHash = nil
+            inner.invalidate()
+            _ = inner.outgoingEdges(of: replacement)
+        }
+        let retry = nested ? outer.incomingEdges(of: query) : inner.incomingEdges(of: query)
+        #expect(counter.onHash == nil)
+        #expect(retry == [query])
+        #expect(inner.outgoingEdges(of: replacement) == [replacement])
+        #expect(rows.reads == [0, 1])
+        #expect(inner.incomingEdges(of: query) == [query])
+        #expect(rows.reads == [0, 1, 0])
+    }
+
+    @Test(arguments: [false, true], [false, true])
+    func flippingARowCanInvalidateDuringTheOppositeProbe(incoming: Bool, hit: Bool) {
+        let counter = Counter()
+        let query = Key(id: 0, counter: counter)
+        let warm = hit ? query : Key(id: 1, counter: counter)
+        let replacement = Key(id: 2, counter: counter)
+        let rows = Rows()
+        let graph = rows.undirected().memoized(capacity: 1)
+        let original = incoming ? graph.outgoingEdges(of: warm) : graph.incomingEdges(of: warm)
+        counter.onHash = {
+            counter.onHash = nil
+            graph.invalidate()
+            _ = graph.outgoingEdges(of: replacement)
+        }
+        let edges = incoming ? graph.incomingEdges(of: query) : graph.outgoingEdges(of: query)
+        #expect(counter.onHash == nil)
+        #expect(edges.map(\.base) == [query, query])
+        #expect(edges.map(\.flipped) == original.map { !$0.flipped })
+        #expect(graph.outgoingEdges(of: replacement).map(\.base) == [replacement, replacement])
+        #expect(rows.reads == (hit ? [0, 0, 2, 2] : [1, 1, 2, 2, 0, 0]))
     }
 
     @Test(arguments: [1, 2, nil] as [Int?], [false, true])

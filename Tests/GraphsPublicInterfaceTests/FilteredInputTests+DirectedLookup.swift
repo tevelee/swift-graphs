@@ -384,6 +384,69 @@ extension FilteredInputTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func listingMissCanInvalidateAndWarmAnotherRow(sorted: Bool) {
+        let query = LookupVertex()
+        let warm = LookupVertex()
+        let replacement = LookupVertex()
+        var reads: [LookupVertex] = []
+        let selection = LazyIncidenceGraph { (vertex: LookupVertex) in
+            reads.append(vertex)
+            return [vertex]
+        }.induced(by: [query, warm, replacement])
+
+        func check<G: IncidenceGraph & EdgeListGraph>(_ input: G) where G.VertexDescriptor == LookupVertex {
+            let graph = input.memoized(capacity: 1)
+            #expect(graph.outgoingEdges(of: warm).count == 1)
+            query.onHash = {
+                query.onHash = nil
+                graph.invalidate()
+                #expect(graph.outgoingEdges(of: replacement).count == 1)
+            }
+            #expect(graph.edges().prefix(1).compactMap { graph.source(of: $0) } == [query])
+            #expect(query.onHash == nil)
+            #expect(graph.outgoingEdges(of: replacement).count == 1)
+            #expect(reads == [warm, replacement, query])
+        }
+
+        if sorted {
+            check(selection.orderingOutgoingEdges { _, _ in false })
+        } else {
+            check(selection)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func pairedRowCanInvalidateWhileCheckingTheOppositeDirection(incoming: Bool) {
+        struct Loops: BidirectionalGraph {
+            typealias VertexDescriptor = LookupVertex
+            typealias EdgeDescriptor = LookupVertex
+            func incomingEdges(of vertex: LookupVertex) -> [LookupVertex] { [vertex] }
+            func outgoingEdges(of vertex: LookupVertex) -> [LookupVertex] { [vertex] }
+            func source(of edge: LookupVertex) -> LookupVertex? { edge }
+            func destination(of edge: LookupVertex) -> LookupVertex? { edge }
+        }
+
+        func read(invalidateAt site: Int?) -> Int {
+            let graph = Loops().undirected().filterEdges { _ in true }.memoized()
+            let warm = LookupVertex()
+            let query = LookupVertex()
+            if incoming { _ = graph.outgoingEdges(of: warm) } else { _ = graph.incomingEdges(of: warm) }
+
+            query.onHash = {
+                if query.hashes == site { graph.invalidate() }
+            }
+            let edges = incoming ? graph.incomingEdges(of: query) : graph.outgoingEdges(of: query)
+            query.onHash = nil
+            #expect(edges.map(\.base) == [query, query])
+            return query.hashes
+        }
+
+        // Exercise every probe without prescribing the number of hash calls.
+        let hashes = read(invalidateAt: nil)
+        for site in 0 ..< hashes { _ = read(invalidateAt: site + 1) }
+    }
+
     @Test(arguments: [1, 2, nil] as [Int?], [false, true])
     func invalidatingAPartialRowDuringHashingKeepsTheReplacement(capacity: Int?, traverse: Bool) {
         for hit in [false, true] {
@@ -639,5 +702,54 @@ extension FilteredInputTests {
         #expect(outer.edge(from: 0, to: 0) == 3)
         #expect(inner.outgoingEdges(of: 1) == [2])
         #expect(input.reads == 2)
+    }
+}
+
+extension FilteredInputTests {
+    @MainActor
+    @Test(arguments: [1, 2, nil] as [Int?])
+    func invalidatingAnIncomingMissPreventsSavingItsCancelledCursor(capacity: Int?) async throws {
+        final class Loops: BidirectionalGraph {
+            typealias VertexDescriptor = LookupVertex
+            typealias EdgeDescriptor = LookupVertex
+            var reads: [LookupVertex] = []
+
+            func outgoingEdges(of vertex: LookupVertex) -> [LookupVertex] { [vertex] }
+            func incomingEdges(of vertex: LookupVertex) -> [LookupVertex] {
+                reads.append(vertex)
+                return [vertex]
+            }
+            func source(of edge: LookupVertex) -> LookupVertex? { edge }
+            func destination(of edge: LookupVertex) -> LookupVertex? { edge }
+        }
+
+        let input = Loops()
+        var interrupt = true
+        let warm = LookupVertex()
+        let query = LookupVertex()
+        let replacement = LookupVertex()
+        let graph = try input.withTaskCancellation { base in
+            let filtered = base.filterEdges { edge in
+                if interrupt, edge === query { withUnsafeCurrentTask { $0?.cancel() } }
+                return true
+            }
+            return capacity.map { filtered.memoized(capacity: $0) } ?? filtered.memoized()
+        }
+
+        #expect(graph.incomingEdges(of: warm) == [warm])
+        query.onHash = {
+            query.onHash = nil
+            graph.invalidate()
+            #expect(graph.incomingEdges(of: replacement) == [replacement])
+        }
+        await Task { @MainActor in
+            #expect(graph.incomingEdges(of: query).isEmpty)
+        }.value
+        interrupt = false
+        #expect(query.onHash == nil)
+        #expect(graph.incomingEdges(of: replacement) == [replacement])
+        #expect(input.reads == [warm, replacement, query])
+        #expect(graph.incomingEdges(of: query) == [query])
+        #expect(input.reads == [warm, replacement, query, query])
     }
 }

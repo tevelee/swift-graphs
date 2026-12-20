@@ -3,6 +3,8 @@ import Graphs
 
 func registerAllPairsBenchmarks() {
     registerSnapshotRows()
+    registerRepeatedBFSTables()
+    registerAllPairsCancellationBenchmarks()
 
     // Floyd-Warshall is O(V³); keep V modest.
     Benchmark("AllPairs/FloydWarshall/dense-200") { benchmark in
@@ -82,6 +84,85 @@ private func registerSnapshotRows() {
             precondition(count == expected)
         } setup: {
             snapshot(96).acyclicView()!
+        }
+    }
+}
+
+private enum AllPairsMethod: String, CaseIterable {
+    case floydWarshall = "FloydWarshall"
+    case johnson = "Johnson"
+}
+
+private func registerAllPairsCancellationBenchmarks() {
+    let count = 128
+    let width = 8
+    let graph = InlineGraph(vertices: Array(0 ..< count)) { vertex in
+        (1 ... width).map { (vertex + $0) % count }
+    }
+    for method in AllPairsMethod.allCases {
+        let name = "AllPairs/Cancellation/\(method.rawValue)/\(count)-d\(width)"
+        Benchmark("\(name)/ordinary") { benchmark async in
+            measure(benchmark, graph, method, count: count, width: width)
+        }
+        Benchmark("\(name)/cancellable") { benchmark async throws in
+            try graph.withTaskCancellation { view in
+                measure(benchmark, view, method, count: count, width: width)
+            }
+        }
+    }
+}
+
+private func measure<G: IncidenceGraph & VertexListGraph>(
+    _ benchmark: Benchmark,
+    _ graph: G,
+    _ method: AllPairsMethod,
+    count: Int,
+    width: Int
+) where G.VertexDescriptor == Int {
+    let table: AllPairsShortestPaths<Int, G.EdgeDescriptor, Double>
+    let weight = CostDefinition<G, Double>.uniform(1)
+    benchmark.startMeasurement()
+    switch method {
+        case .floydWarshall:
+            table = graph.shortestPathsForAllPairs(using: .floydWarshall(weight: weight))
+        case .johnson:
+            table = graph.shortestPathsForAllPairs(using: .johnson(weight: weight))
+    }
+    benchmark.stopMeasurement()
+
+    // Each unit-cost edge advances at most width positions around the ring.
+    for source in 0 ..< count {
+        for target in 0 ..< count {
+            let steps = (target - source + count) % count
+            let expected = (steps + width - 1) / width
+            precondition(table.distance(from: source, to: target) == .finite(Double(expected)))
+        }
+    }
+}
+
+private func registerRepeatedBFSTables() {
+    // Keep both vertex and edge counts fixed. Only the size of each reachable row changes.
+    let count = 128
+    for size in [1, 8, count] {
+        let graph = InlineGraph(vertices: Array(0 ..< count)) { vertex in
+            [vertex / size * size + (vertex + 1) % size]
+        }
+        let name = "AllPairs/RepeatedBFS/\(count)-cycle-\(size)"
+        Benchmark(name) { benchmark in
+            benchmark.startMeasurement()
+            let table = graph.shortestPathsForAllPairs(using: .bfs().allPairs())
+            benchmark.stopMeasurement()
+
+            for source in 0 ..< count {
+                for target in 0 ..< count {
+                    let sameCycle = source / size == target / size
+                    let hops = (target - source + size) % size
+                    let expected: Cost<Int> = sameCycle ? .finite(hops) : .infinite
+                    precondition(table.distance(from: source, to: target) == expected)
+                }
+                let last = source / size * size + (source + size - 1) % size
+                precondition(table.path(from: source, to: last, in: graph)?.edges.count == size - 1)
+            }
         }
     }
 }

@@ -586,11 +586,11 @@ extension BreadthFirstSearch.Result {
     /// - Parameters:
     ///   - destination: The destination vertex.
     ///   - graph: The graph.
-    /// - Returns: The vertices to the destination.
+    /// - Returns: The vertices to the destination, or an empty array if no valid route is available.
     @inlinable
     public func vertices(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
         withChain(to: destination) { root, predecessor in
-            graph.predecessorPath(to: destination, including: root, predecessor: predecessor) { vertex, _ in vertex }
+            graph.predecessorPath(from: root, to: destination, including: root, same: ==, predecessor: predecessor) { vertex, _ in vertex }
         }
     }
 
@@ -599,11 +599,11 @@ extension BreadthFirstSearch.Result {
     /// - Parameters:
     ///   - destination: The destination vertex.
     ///   - graph: The graph.
-    /// - Returns: The edges to the destination.
+    /// - Returns: The edges to the destination, or an empty array if no valid route is available.
     @inlinable
     public func edges(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-        withChain(to: destination) { _, predecessor in
-            graph.predecessorPath(to: destination, predecessor: predecessor) { _, edge in edge }
+        withChain(to: destination) { root, predecessor in
+            graph.predecessorPath(from: root, to: destination, same: ==, predecessor: predecessor) { _, edge in edge }
         }
     }
 
@@ -612,11 +612,11 @@ extension BreadthFirstSearch.Result {
     /// - Parameters:
     ///   - destination: The destination vertex.
     ///   - graph: The graph.
-    /// - Returns: The path to the destination.
+    /// - Returns: The path to the destination, or an empty array if no valid route is available.
     @inlinable
     public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-        withChain(to: destination) { _, predecessor in
-            graph.predecessorPath(to: destination, predecessor: predecessor) { ($0, $1) }
+        withChain(to: destination) { root, predecessor in
+            graph.predecessorPath(from: root, to: destination, same: ==, predecessor: predecessor) { ($0, $1) }
         }
     }
 }

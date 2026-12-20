@@ -113,7 +113,7 @@ extension MemoizedGraph: ForwardingLookup, RowLookup where Base: RowLookup {
         let revision = cache.revision
         // Both caches keep the same cursor. Evicting this vertex from the
         // inner cache must not discard the outer cache's interrupted input.
-        guard let reader = cache.interrupted[vertex] ?? base.independentReader(at: vertex) else { return nil }
+        guard let reader = interruptedReader(at: vertex) ?? base.independentReader(at: vertex) else { return nil }
         return .init { [self] _, policy in
             guard !policy.hasRunOut else { return [] }
             if cache.revision == revision, let hit = cache.retained(incoming ? cache.incoming : cache.outgoing, at: vertex) {
