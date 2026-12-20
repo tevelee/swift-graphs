@@ -279,12 +279,12 @@ extension MemoizedGraph: IncidenceGraph {
         if cache.cancellation.hasRunOut { return [] }
         let revision = cache.revision
         if let hit = cache.retained(cache.outgoing, at: vertex) { return hit.edges }
-        return graphForMiss(since: revision).loadOutgoingEdges(of: vertex)
+        return loadOutgoingEdges(of: vertex, revision: revision)
     }
 
     @inlinable
-    func loadOutgoingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
-        let revision = cache.revision
+    func loadOutgoingEdges(of vertex: Base.VertexDescriptor, revision: UInt) -> [Base.EdgeDescriptor] {
+        if revision != cache.revision { return Self(base).outgoingEdges(of: vertex) }
         let reader = pendingProjection(at: vertex, incoming: false)
         let edges: OutgoingEdges =
             cache.readBinary?(self, vertex)
@@ -329,6 +329,11 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
         if cache.cancellation.hasRunOut { return [] }
         let revision = cache.revision
         if let hit = cache.retained(cache.incoming, at: vertex) { return hit.edges }
+        return loadIncomingEdges(of: vertex, revision: revision)
+    }
+
+    @inlinable
+    func loadIncomingEdges(of vertex: Base.VertexDescriptor, revision: UInt) -> [Base.EdgeDescriptor] {
         let reader = pendingProjection(at: vertex, incoming: true)
         let edges: IncomingEdges =
             reader?(true, cache.cancellation) ?? cache.oppositeRow(cache.outgoing[vertex]?.edges)
@@ -555,6 +560,11 @@ extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
         if cache.cancellation.hasRunOut { return (nil, nil) }
         let revision = cache.revision
         if let hit = cache.retained(cache.binary, at: vertex) { return hit }
+        return loadBinaryEdges(of: vertex, revision: revision)
+    }
+
+    @inlinable
+    func loadBinaryEdges(of vertex: VertexDescriptor, revision: UInt) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
         let pair = base.binaryEdges(of: vertex)
         if revision == cache.revision && cache.capacity != 0 && !cache.cancellation.hasRunOut {
             cache.touch(vertex)
