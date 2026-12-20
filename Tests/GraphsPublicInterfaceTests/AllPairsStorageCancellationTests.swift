@@ -93,4 +93,46 @@ struct AllPairsStorageCancellationTests {
             #expect(Task.isCancelled && hashes == remaining)
         }.value
     }
+
+    private struct Isolates: VertexListGraph, IncidenceGraph {
+        let listed: [Vertex]
+        let didFinish: () -> Void
+        var vertexCount: Int { listed.count }
+
+        func vertices() -> AnyIterator<Vertex> {
+            var iterator = listed.makeIterator()
+            return AnyIterator {
+                let vertex = iterator.next()
+                if vertex == nil { didFinish() }
+                return vertex
+            }
+        }
+
+        func outgoingEdges(of vertex: Vertex) -> [Int] { [] }
+        func source(of edge: Int) -> Vertex? { nil }
+        func destination(of edge: Int) -> Vertex? { nil }
+    }
+
+    @Test func cancellationWhileFillingUnreachableDistances() async {
+        await Task {
+            let vertices = [Vertex(), Vertex(), Vertex()]
+            var first: Int?
+            var lateHashes = 0
+            let graph = Isolates(listed: vertices) {
+                // Arm only after source enumeration. The second distinct key is missing in the first row.
+                for (index, vertex) in vertices.enumerated() {
+                    vertex.onHash = {
+                        if Task.isCancelled { lateHashes += 1 }
+                        if first == nil { first = index }
+                        if first != index { withUnsafeCurrentTask { $0?.cancel() } }
+                    }
+                }
+            }
+            _ = try? graph.withTaskCancellation { view in
+                let table = view.shortestPathsForAllPairs(using: .bfs().allPairs())
+                #expect(table.distances.isEmpty && table.predecessors.isEmpty)
+            }
+            #expect(Task.isCancelled && lateHashes == 0)
+        }.value
+    }
 }
