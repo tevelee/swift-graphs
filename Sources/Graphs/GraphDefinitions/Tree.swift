@@ -29,7 +29,8 @@ public protocol RootedForest<VertexDescriptor, EdgeDescriptor>: Forest, Directed
 extension RootedForest where Self: BidirectionalGraph & VertexListGraph {
     /// Visits the roots in vertex-list order, including every isolate.
     public func roots() -> some Sequence<VertexDescriptor> {
-        vertices().lazy.filter { inDegree(of: $0) == 0 }
+        // An interrupted in-degree of zero does not establish a root.
+        GraphCancellation(Self.self).elements(vertices().lazy.filter { inDegree(of: $0) == 0 })
     }
 }
 

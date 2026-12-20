@@ -128,23 +128,23 @@ where Base.VertexDescriptor: Hashable {
     }
 
     /// Covered vertices in strategy order.
-    public func vertices() -> OrderedSet<VertexDescriptor> { rows.keys }
+    public func vertices() -> OrderedSet<VertexDescriptor> { hasRunOut ? [] : rows.keys }
 
     /// One representative per selected link in acceptance order.
-    public func edges() -> [EdgeDescriptor] { selected }
+    public func edges() -> [EdgeDescriptor] { hasRunOut ? [] : selected }
 
     /// Number of covered vertices.
-    public var vertexCount: Int { rows.count }
+    public var vertexCount: Int { hasRunOut ? 0 : rows.count }
 
     /// Number of selected links.
-    public var edgeCount: Int { selected.count }
+    public var edgeCount: Int { hasRunOut ? 0 : selected.count }
 
     /// Whether this vertex is covered, including a possible singleton.
-    public func contains(vertex: VertexDescriptor) -> Bool { rows[vertex] != nil }
+    public func contains(vertex: VertexDescriptor) -> Bool { indexedValue(rows[vertex] != nil, or: false) }
 
     /// Returns the selected incidence in this direction in expected O(1) time.
     @inlinable public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
-        incidences[Pair(source, destination)]
+        indexedValue(incidences[Pair(source, destination)], or: nil)
     }
 
     @inlinable func endpoints(of edge: EdgeDescriptor) -> (source: VertexDescriptor, destination: VertexDescriptor)? {
@@ -163,10 +163,10 @@ where Base.VertexDescriptor: Hashable {
     @inlinable public func destination(of edge: EdgeDescriptor) -> VertexDescriptor? { endpoints(of: edge)?.destination }
 
     /// Selected incidences leaving this vertex.
-    public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] { rows[vertex]?.outgoing ?? [] }
+    public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] { indexedValue(rows[vertex]?.outgoing ?? [], or: []) }
 
     /// Selected incidences entering this vertex.
-    public func incomingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] { rows[vertex]?.incoming ?? [] }
+    public func incomingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] { indexedValue(rows[vertex]?.incoming ?? [], or: []) }
 
     /// Number of selected incidences leaving this vertex.
     public func outDegree(of vertex: VertexDescriptor) -> Int { outgoingEdges(of: vertex).count }
