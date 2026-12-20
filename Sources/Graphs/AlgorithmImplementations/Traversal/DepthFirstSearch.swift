@@ -402,6 +402,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
             onCrossEdge: (UInt) -> Void = { _ in },
             onIncidence: (Vertex, Edge) -> Void = { _, _ in },
             until stop: (Edge) -> Bool = { _ in false },
+            // Some consumers must reject a missing endpoint and retain every
+            // resolved incidence, including edges to previously visited vertices.
+            untilEndpoint: (Vertex, Edge, Vertex?) -> Bool = { _, _, _ in false },
             untilBackEdge: (Vertex, Edge) -> Bool = { _, _ in false },
             allowing: (Vertex, Vertex, Edge) -> Bool
         ) -> Step? {
@@ -426,8 +429,9 @@ public struct DepthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescript
                 // resuming the parent. Event observers still see adjacency batches.
                 onIncidence(vertex, edge)
                 if stop(edge) || cancellation.hasRunOut { return nil }
-                guard let destination = graph.destination(of: edge) else { continue }
-                guard !cancellation.hasRunOut else { return nil }
+                let destination = graph.destination(of: edge)
+                guard !cancellation.hasRunOut, !untilEndpoint(vertex, edge, destination) else { return nil }
+                guard let destination else { continue }
                 switch visits[destination] {
                     case nil:
                         if let limit = depthBound?.limit, UInt(stack.count) > limit {

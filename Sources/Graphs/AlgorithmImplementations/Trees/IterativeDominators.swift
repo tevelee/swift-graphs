@@ -24,22 +24,30 @@
             var hierarchy = InlineGraph<Graph.VertexDescriptor, SimpleEdge<Graph.VertexDescriptor>>()
             var search = DepthFirstSearch<Graph>.Forest(graph: graph, observation: observation)
             var postorder: [Graph.VertexDescriptor] = []
-            var edges: [Graph.EdgeDescriptor] = []
-            for entry in entries {
+            var incidences: [(Graph.VertexDescriptor, Graph.VertexDescriptor)] = []
+            var valid = true
+            for entry in cancellation.elements(entries) {
                 guard !cancellation.hasRunOut else { return nil }
                 // A later entry can already have been reached by an earlier one.
                 hierarchy.addVertex(entry)
                 guard search.startTree(at: entry) else { continue }
                 while let step = search.advance(
-                    until: { edge in
-                        edges.append(edge)
-                        return cancellation.hasRunOut
+                    untilEndpoint: { vertex, edge, destination in
+                        guard let destination, let source = graph.source(of: edge), !cancellation.hasRunOut,
+                            source == vertex, !cancellation.hasRunOut
+                        else {
+                            valid = false
+                            return true
+                        }
+                        incidences.append((vertex, destination))
+                        return false
                     },
                     allowing: { _, _, _ in true }
                 ) {
                     guard !cancellation.hasRunOut else { return nil }
                     if case .finished(let vertex) = step { postorder.append(vertex) }
                 }
+                guard valid else { return nil }
             }
 
             // Rank zero acts as a common predecessor of all entries. Keeping
@@ -52,10 +60,9 @@
                 guard !cancellation.hasRunOut, let rank = ranks[entry] else { return nil }
                 incoming[rank].append(0)
             }
-            for edge in edges {
-                guard !cancellation.hasRunOut,
-                    let source = graph.source(of: edge), let parent = ranks[source],
-                    let destination = graph.destination(of: edge), let child = ranks[destination]
+            for (source, destination) in incidences {
+                guard !cancellation.hasRunOut, let parent = ranks[source],
+                    !cancellation.hasRunOut, let child = ranks[destination]
                 else { return nil }
                 incoming[child].append(parent)
             }
