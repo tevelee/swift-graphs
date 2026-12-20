@@ -134,6 +134,40 @@ struct CacheRecencyTests {
         }
     }
 
+    @MainActor
+    @Test(arguments: [false, true])
+    func retryCanInvalidateWhileFindingAnInterruptedRow(nested: Bool) async throws {
+        let counter = Counter()
+        let query = Key(id: 0, counter: counter)
+        let replacement = Key(id: 1, counter: counter)
+        let rows = Rows()
+        var interrupt = true
+        let inner = try rows.withTaskCancellation { base in
+            base.filterEdges { _ in
+                if interrupt { withUnsafeCurrentTask { $0?.cancel() } }
+                return true
+            }.memoized(capacity: 1)
+        }
+        let outer = inner.memoized()
+        await Task { @MainActor in
+            #expect(inner.incomingEdges(of: query).isEmpty)
+            #expect(Task.isCancelled)
+        }.value
+        interrupt = false
+        counter.onHash = {
+            counter.onHash = nil
+            inner.invalidate()
+            _ = inner.outgoingEdges(of: replacement)
+        }
+        let retry = nested ? outer.incomingEdges(of: query) : inner.incomingEdges(of: query)
+        #expect(counter.onHash == nil)
+        #expect(retry == [query])
+        #expect(inner.outgoingEdges(of: replacement) == [replacement])
+        #expect(rows.reads == [0, 1])
+        #expect(inner.incomingEdges(of: query) == [query])
+        #expect(rows.reads == [0, 1, 0])
+    }
+
     @Test(arguments: [1, 2, nil] as [Int?], [false, true])
     func aMissCannotRefillTheCacheAfterItsKeyInvalidatesIt(capacity: Int?, duringInsertion: Bool) {
         let counter = Counter()
