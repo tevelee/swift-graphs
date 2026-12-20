@@ -49,6 +49,40 @@ struct InlineGraphTests {
         #expect(graph.outDegree(of: "A") == 2)
     }
 
+    @Test func allInsertionPathsPreserveRowsAndFirstAppearance() {
+        let pairs = [(2, 1), (1, 2), (2, 2), (2, 1), (1, 3)]
+        let edges = pairs.map { SimpleEdge(source: $0.0, destination: $0.1) }
+        var incremental = InlineGraph<Int, SimpleEdge<Int>>()
+        for edge in edges { incremental.addEdge(edge) }
+
+        for graph in [InlineGraph(edges: pairs), InlineGraph(edges: edges), incremental] {
+            #expect(Array(graph.vertices()) == [2, 1, 3])
+            #expect(graph.outgoingEdges(of: 2) == [edges[0], edges[2], edges[3]])
+            #expect(graph.outgoingEdges(of: 1) == [edges[1], edges[4]])
+            #expect(graph.outgoingEdges(of: 3).isEmpty)
+        }
+    }
+
+    @Test func bulkInsertionReadsEachEndpointOnce() {
+        final class Link: EdgeProtocol {
+            var reads = 0
+            var source: Int {
+                reads += 1
+                return 1
+            }
+            var destination: Int {
+                reads += 1
+                return 2
+            }
+        }
+
+        let link = Link()
+        let graph = InlineGraph(edges: [link])
+        #expect(link.reads == 2)
+        #expect(Array(graph.vertices()) == [1, 2])
+        #expect(graph.outgoingEdges(of: 1).first === link)
+    }
+
     @Test func initializesFromSimpleEdges() {
         let edges = [
             SimpleEdge(source: 1, destination: 2),

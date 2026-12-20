@@ -45,14 +45,15 @@ public struct InlineGraph<Vertex: Hashable, Edge: EdgeProtocol<Vertex>> where Ed
     /// - Parameter edges: A collection of edges to initialize the graph
     @inlinable
     public init<Edges: Collection<Edge>>(edges: Edges) {
-        self.adjacency = OrderedDictionary()
-        for edge in edges {
-            adjacency[edge.source, default: []].append(edge)
-            // Ensure destination vertex exists even if it has no outgoing edges
-            if adjacency[edge.destination] == nil {
-                adjacency[edge.destination] = []
-            }
-        }
+        self.init()
+        for edge in edges { appendEdge(edge) }
+    }
+
+    @inlinable
+    mutating func appendEdge(_ edge: Edge) {
+        adjacency.updateValue(forKey: edge.source, default: []) { $0.append(edge) }
+        // Insert a missing sink in one lookup and leave any existing row intact.
+        adjacency.updateValue(forKey: edge.destination, default: []) { _ in }
     }
 }
 
@@ -96,11 +97,7 @@ extension InlineGraph where Edge: Equatable {
     @discardableResult
     @inlinable
     public mutating func addEdge(_ edge: Edge) -> Edge {
-        adjacency[edge.source, default: []].append(edge)
-        // Ensure destination vertex exists even if it has no outgoing edges
-        if adjacency[edge.destination] == nil {
-            adjacency[edge.destination] = []
-        }
+        appendEdge(edge)
         return edge
     }
 
@@ -156,7 +153,8 @@ extension InlineGraph where Edge == SimpleEdge<Vertex> {
     /// - Parameter edges: An array of (source, destination) tuples
     @inlinable
     public init(edges: [(source: Vertex, destination: Vertex)]) {
-        self.init(edges: edges.map { SimpleEdge(source: $0.source, destination: $0.destination) })
+        self.init()
+        for pair in edges { addEdge(from: pair.source, to: pair.destination) }
     }
 
     /// Builds a directed graph from vertices and their outgoing neighbors.
