@@ -12,7 +12,7 @@ extension VertexPropertyGraph {
     }
 }
 extension EdgePropertyGraph {
-    /// Reads a edge property by its key, including the key's default for unset values.
+    /// Reads an edge property by its key, including the key's default for unset values.
     /// The map captures the graph value at creation.
     public func edgeMap<P: EdgeProperty>(of property: P.Type) -> some PropertyMap<EdgeDescriptor, P.Value> {
         edgeMap { self[$0][property] }

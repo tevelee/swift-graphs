@@ -12,13 +12,13 @@ Swift Graphs separates **graph structure** (connectivity) from **graph data** (a
 | --- | --- |
 | Read a typed key directly | `streets[edge][Minutes.self]` |
 | Read one field once | `streets[edge].minutes` |
-| Minimize that field on an adjacency list | `weight: .property(\.minutes)` |
-| Share one field across several operations | `streets.edgeMap(of: \.minutes)` or `graph.vertexMap(of: \.population)` |
+| Minimize a property on an adjacency list | `weight: .property(Minutes.self)` or `weight: .property(\.minutes)` |
+| Share one property across several operations | `streets.edgeMap(of: Minutes.self)` or `graph.vertexMap(of: \.population)` |
 | Compute a value from a descriptor | `graph.edgeMap { … }` or `graph.vertexMap { … }` |
 | Use an existing cost definition as a map | `graph.costs(cost)` |
 | Keep editable values outside the graph | `graph.makeVertexMap(default:)` or `graph.makeEdgeMap(default:)` |
 
-Maps made from property keys and key paths capture the graph value at creation. Recreate it after editing a value-type graph. For a cost that already lives in a map, pass `weight: .map(fares)` directly.
+Maps made from property keys and key paths capture the graph value at creation. Recreate them after editing a value-type graph. For a cost that already lives in a map, pass `weight: .map(fares)` directly.
 
 ## Sharing property values across actors
 
