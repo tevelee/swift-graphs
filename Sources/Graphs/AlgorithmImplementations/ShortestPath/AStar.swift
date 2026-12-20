@@ -262,11 +262,15 @@
             @inlinable
             mutating func extract() -> Vertex? {
                 guard configuration.expansions.take() else { return nil }
-                while let popped = queue.dequeue() {
+                let cancellation = configuration.cancellation
+                while !cancellation.hasRunOut, let popped = queue.dequeue() {
                     // Closed vertices and superseded offers have no matching priority.
-                    guard openPriorities[popped.vertex] == popped.totalCost else { continue }
-                    openPriorities.removeValue(forKey: popped.vertex)
-                    return popped.vertex
+                    guard let index = openPriorities.index(forKey: popped.vertex),
+                        openPriorities[index].value == popped.totalCost
+                    else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
+                    openPriorities.remove(at: index)
+                    return cancellation.hasRunOut ? nil : popped.vertex
                 }
                 return nil
             }
