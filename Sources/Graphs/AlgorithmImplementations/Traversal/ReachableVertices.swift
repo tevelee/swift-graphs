@@ -66,8 +66,8 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         let cancellation = GraphCancellation(Self.self)
         var pending = seeds
         while !cancellation.hasRunOut, let vertex = pending.popLast() {
-            for edge in outgoingEdges(of: vertex) {
-                guard let next = destination(of: edge), allowing(next), reached.insert(next).inserted else { continue }
+            for next in successors(of: vertex) {
+                guard allowing(next), !cancellation.hasRunOut, reached.insert(next).inserted else { continue }
                 if reached.count == limit { return }
                 pending.append(next)
             }
@@ -82,7 +82,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         from source: VertexDescriptor,
         using algorithm: some TraversalAlgorithm<Self>
     ) -> Set<VertexDescriptor> {
-        Set(traverse(from: source, using: algorithm).vertices)
+        reachableVertices(fromAnyOf: CollectionOfOne(source), using: algorithm)
     }
 
     /// Unions the results of one traversal per distinct source, in source order.
@@ -96,7 +96,13 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         var reached = Set<VertexDescriptor>()
         let cancellation = GraphCancellation(Self.self)
         for source in cancellation.elements(sources) where started.insert(source).inserted {
-            reached.formUnion(traverse(from: source, using: algorithm).vertices)
+            guard !cancellation.hasRunOut else { return [] }
+            let vertices = traverse(from: source, using: algorithm).vertices
+            if cancellation.enabled {
+                reached.formUnion(cancellation.elements(vertices))
+            } else {
+                reached.formUnion(vertices)
+            }
         }
         return cancellation.hasRunOut ? [] : reached
     }

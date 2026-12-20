@@ -69,7 +69,9 @@ extension IncidenceGraph where Self: VertexListGraph, VertexDescriptor: Hashable
         for vertex in vertices() {
             guard !cancellation.hasRunOut, let start = rank[vertex], listing.record(start) else { return false }
             for edge in outgoingEdges(of: vertex) {
-                guard !cancellation.hasRunOut, let next = destination(of: edge), let end = rank[next], start < end else { return false }
+                guard !cancellation.hasRunOut, let next = destination(of: edge),
+                    !cancellation.hasRunOut, let end = rank[next], start < end
+                else { return false }
                 scanned += 1
             }
         }
