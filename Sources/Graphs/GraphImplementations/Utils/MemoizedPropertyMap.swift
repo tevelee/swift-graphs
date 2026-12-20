@@ -61,7 +61,12 @@ public final class MemoizedPropertyMap<Base: PropertyMap>: PropertyMap where Bas
         for index in pending.indices where pending[index] == .some(key) { pending[index] = nil }
         let version = cache.version
         let probe = cache.probe(key)
-        guard let hit = probe.entry else { return }
+        guard let hit = probe.entry else {
+            // Hashing or comparing a missing key can invalidate it before
+            // the outer read has registered a pending computation.
+            cache.invalidateProbe()
+            return
+        }
         guard let index = version == cache.version ? hit.index : cache.index(of: hit.id, hash: probe.hash) else { return }
         let removed = cache.remove(at: index)
         withExtendedLifetime(removed) {}

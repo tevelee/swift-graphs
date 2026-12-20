@@ -170,3 +170,28 @@ extension PropertyMapKeyTests {
         #expect(reads == [0, 1])
     }
 }
+
+extension PropertyMapKeyTests {
+    @Test(arguments: [nil, 1, 3] as [Int?])
+    func aMissingKeyCanBeInvalidatedDuringItsInitialProbe(capacity: Int?) {
+        let action = Action()
+        let key = Key(id: 0, action: action)
+        var reads = 0
+        let map = ComputedPropertyMap { (key: Key) in
+            if key.id == 0 { reads += 1 }
+            return reads
+        }.memoized(capacity: capacity)
+
+        if capacity == 1 { _ = map[Key(id: 1, action: action)] }
+        let clear = {
+            action.onHash = nil
+            action.onComparison = nil
+            map.invalidate(key)
+        }
+        if capacity == 1 { action.onComparison = clear } else { action.onHash = clear }
+
+        #expect(map[key] == 1)
+        #expect(map[key] == 2)
+        #expect(map[key] == 2)
+    }
+}
