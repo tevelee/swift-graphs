@@ -109,19 +109,30 @@
         ) -> [RelaxationDistance<Weight>]? {
             // A zero-cost edge from an implicit super-source makes every vertex reachable.
             var potentials = RelaxationLabels<Int, Weight>()
-            for i in 0 ..< vertexCount { potentials.costs[i] = .finite(.zero) }
+            for i in 0 ..< vertexCount {
+                guard !cancellation.hasRunOut else { return nil }
+                potentials.costs[i] = .finite(.zero)
+            }
             let cycle = potentials.relax(cancellation: cancellation, vertexCount: vertexCount, along: arcs, weight: { $0.cost })
             guard !cancellation.hasRunOut else { return nil }
             guard cycle == nil else {
                 observation?.receive(.negativeCycleDetected)
                 return nil
             }
-            let offsets = (0 ..< vertexCount).map { potentials.distance(to: $0) ?? .zero }
+            var offsets: [RelaxationDistance<Weight>] = []
+            offsets.reserveCapacity(vertexCount)
+            for i in 0 ..< vertexCount {
+                guard !cancellation.hasRunOut else { return nil }
+                offsets.append(potentials.distance(to: i) ?? .zero)
+            }
             guard let observation else { return offsets }
             for arc in arcs {
                 if cancellation.hasRunOut { return nil }
                 // Match the relaxation order to avoid negative rounding errors.
-                let reduced = offsets[arc.source] + RelaxationDistance(arc.edge.cost) - offsets[arc.destination]
+                let candidate = offsets[arc.source] + RelaxationDistance(arc.edge.cost)
+                guard !cancellation.hasRunOut else { return nil }
+                let reduced = candidate - offsets[arc.destination]
+                guard !cancellation.hasRunOut else { return nil }
                 if case .finite(let value) = reduced.cost {
                     observation.receive(.edgeReweighted(.init(edge: arc.edge.original, weight: value)))
                 }
@@ -176,10 +187,15 @@
             guard let offsets = reweight(arcs, vertexCount: vertices.count, cancellation: cancellation, observation: observation) else {
                 return .init(distances: [:], predecessors: [:])
             }
-            let unreachable = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, Cost<Weight>.infinite) })
+            var unreachable = [Vertex: Cost<Weight>](minimumCapacity: vertices.count)
+            for vertex in vertices {
+                guard !cancellation.hasRunOut else { return .empty }
+                unreachable[vertex] = .infinite
+            }
             return AllPairsShortestPaths(vertices: vertices) { i, source in
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraStarted(source))
+                guard !cancellation.hasRunOut else { return nil }
                 var distances = unreachable
                 distances[source] = .finite(.zero)
                 var predecessors: [Vertex: Edge?] = [:]
@@ -198,7 +214,10 @@
                     settled[u] = true
                     distances[vertices[u]] = distance.cost
                     for (_, (edge, cost), v) in arcs[rows[u] ..< rows[u + 1]] {
+                        // Captured rows no longer pass through the cancellable graph view.
+                        guard !cancellation.hasRunOut else { return nil }
                         let offer = distance + Distance(cost)
+                        guard !cancellation.hasRunOut else { return nil }
                         if let previous = best[v], previous <= offer { continue }
                         if settled[v] {
                             needsRepair = true
