@@ -149,10 +149,12 @@
             guard !cancellation.hasRunOut else { return nil }
             var predecessors: [Vertex: Edge?] = [:]
             if !(Weight.self is any FloatingPoint.Type) || consistent(from: i, distances: distances, last: last, arcs: arcs, cancellation: cancellation) {
+                var costs = [Vertex: Cost<Weight>](minimumCapacity: vertices.count)
                 for j in vertices.indices {
+                    guard !cancellation.hasRunOut else { return nil }
+                    costs[vertices[j]] = distances[j]?.cost ?? .infinite
                     if let index = last[j] { predecessors[vertices[j]] = arcs[index].edge.original }
                 }
-                let costs = Dictionary(uniqueKeysWithValues: zip(vertices, distances.map { $0?.cost ?? .infinite }))
                 return cancellation.hasRunOut ? nil : (costs, predecessors)
             }
 
@@ -232,8 +234,9 @@
                 for i in vertices.indices {
                     guard !cancellation.hasRunOut else { return .empty }
                     guard let prefix = distances[i][k] else { continue }
-                    // Each row polls once. An observed update also checks before calling the observer.
+                    // An addition or its update observer can cancel while scanning this row.
                     for j in vertices.indices {
+                        guard !cancellation.hasRunOut else { return .empty }
                         guard let suffix = distances[k][j] else { continue }
                         improve(i, j, prefix + suffix, via: last[k][j])
                     }
