@@ -24,18 +24,6 @@ struct BoundedCache<Key: Hashable, Value> {
         order.touch(index)
     }
 
-    // Key callbacks may change the live cache. Finish reading the entry
-    // from a snapshot before updating the order of the surviving slots.
-    @inlinable
-    func entry(for key: Key) -> (value: Value, index: Int?)? {
-        if capacity == 1 {
-            guard !entries.isEmpty, entries[0].key == key else { return nil }
-            return (entries[0].value, nil)
-        }
-        guard let index = positions[key] else { return nil }
-        return (entries[index].value, index)
-    }
-
     // A graph can add another representation of a key it already retains.
     @discardableResult
     mutating func insert(_ value: Value, for key: Key) -> Key? {
@@ -71,24 +59,12 @@ struct BoundedCache<Key: Hashable, Value> {
         return expired
     }
 
-    mutating func remove(_ key: Key) {
-        if capacity == 1 {
-            if !entries.isEmpty && entries[0].key == key { entries.removeAll() }
-            return
-        }
-        guard let index = positions.removeValue(forKey: key) else { return }
-        order.remove(index)
-        let last = entries.removeLast()
-        if index < entries.count {
-            entries[index] = last
-            positions[last.key] = index
-        }
-    }
 }
 
 // Entries use the same indices as the cache's keys. Moving an entry changes
 // only its neighbors, so a hit never shifts keys or rehashes a prefix.
-private struct RecencyOrder {
+@usableFromInline
+struct RecencyOrder {
     private struct Links {
         var older: Int?
         var newer: Int?

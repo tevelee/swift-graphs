@@ -68,3 +68,94 @@ struct PropertyMapKeyTests {
         #expect(reads == [0, 1, 2, 3, 4, 3])
     }
 }
+
+extension PropertyMapKeyTests {
+    @Test(arguments: [nil, 1, 3] as [Int?])
+    func aRemovalCannotDiscardAReplacementFromTheComparison(capacity: Int?) {
+        let action = Action()
+        let key = Key(id: 0, action: action)
+        var reads = 0
+        let map = ComputedPropertyMap { (_: Key) in
+            reads += 1
+            return reads
+        }.memoized(capacity: capacity)
+
+        #expect(map[key] == 1)
+        action.onComparison = {
+            action.onComparison = nil
+            map.invalidate()
+            #expect(map[key] == 2)
+        }
+        map.invalidate(key)
+        #expect(map[key] == 2)
+        #expect(reads == 2)
+    }
+
+    private struct Collision: Hashable {
+        let id: Int
+        func hash(into hasher: inout Hasher) { hasher.combine(0) }
+    }
+
+    @Test(arguments: [nil, 1, 2, 4] as [Int?])
+    func collidingKeysKeepIndependentValuesAndAges(capacity: Int?) {
+        var reads: [Int] = []
+        let map = ComputedPropertyMap { (key: Collision) -> Int? in
+            reads.append(key.id)
+            return key.id.isMultiple(of: 2) ? nil : key.id
+        }.memoized(capacity: capacity)
+
+        var order: [Int] = []
+        var expected: [Int] = []
+        for removed in 0 ..< 6 {
+            for id in [0, 1, 2, 3, 0, 2, 4, 5, 1, 3] {
+                if !order.contains(id) { expected.append(id) }
+                order.removeAll { $0 == id }
+                order.append(id)
+                if let capacity, order.count > capacity { order.removeFirst() }
+                let value = map[Collision(id: id)]
+                #expect(value == (id.isMultiple(of: 2) ? nil : id))
+            }
+            map.invalidate(Collision(id: removed))
+            order.removeAll { $0 == removed }
+        }
+        #expect(reads == expected)
+    }
+
+    @Test func aNestedMissCanFillBothKeys() {
+        var reads: [Int] = []
+        var nested: (() -> Void)?
+        let map = ComputedPropertyMap { (key: Int) in
+            reads.append(key)
+            if key == 1 { nested?() }
+            return key
+        }.memoized(capacity: 2)
+        nested = { [weak map] in _ = map?[2] }
+        for key in [1, 2, 1] { #expect(map[key] == key) }
+        #expect(reads == [1, 2])
+    }
+}
+
+extension PropertyMapKeyTests {
+    private final class Token {
+        var onRelease: (() -> Void)?
+        deinit { onRelease?() }
+    }
+
+    @Test(arguments: [false, true])
+    func aReleasedValueCanReadTheUpdatedMap(evict: Bool) {
+        var reads: [Int] = []
+        let map = ComputedPropertyMap { (key: Int) in
+            reads.append(key)
+            return Token()
+        }.memoized(capacity: 1)
+        map[0].onRelease = { [weak map] in _ = map?[1] }
+        if evict {
+            _ = map[1]
+        } else {
+            map.invalidate(0)
+        }
+        #expect(reads == [0, 1])
+        _ = map[1]
+        #expect(reads == [0, 1])
+    }
+}
