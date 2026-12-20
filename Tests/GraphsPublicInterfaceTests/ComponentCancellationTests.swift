@@ -3,6 +3,86 @@
     import Testing
 
     struct ComponentCancellationTests {
+        private struct Pair: UndirectedIncidenceGraph, VertexListGraph {
+            var vertexCount: Int { 2 }
+            func vertices() -> Range<Int> { 0 ..< 2 }
+            func outgoingEdges(of vertex: Int) -> [Int] { [vertex] }
+            func outDegree(of vertex: Int) -> Int { 1 }
+            func edgeIdentity(of edge: Int) -> Int { 0 }
+            func source(of edge: Int) -> Int? { edge }
+            func destination(of edge: Int) -> Int? {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return 1 - edge
+            }
+        }
+
+        @Test func interruptedUndirectedEndpointDoesNotReportAnEdge() async {
+            await Task {
+                var examined = 0
+                #expect(throws: CancellationError.self) {
+                    try Pair().withTaskCancellation { view in
+                        let iterator = view.weakComponentSequence().observing { event in
+                            if case .edgeExamined = event { examined += 1 }
+                        }.makeIterator()
+                        #expect(iterator.next() == nil)
+                    }
+                }
+                #expect(examined == 0)
+                #expect(Pair().connectedComponents().componentCount == 1)
+            }.value
+        }
+
+        @Test(arguments: 1 ... 3)
+        func weakSequenceKeepsOnlyPreviouslyDeliveredComponents(interrupted: Int) async {
+            await Task {
+                let graph = InlineGraph(vertices: 0 ..< 3) { _ -> [Int] in [] }
+                var finished = 0
+                #expect(throws: CancellationError.self) {
+                    try graph.withTaskCancellation { view in
+                        let iterator = view.weakComponentSequence().observing { event in
+                            guard case .componentFinished = event else { return }
+                            finished += 1
+                            if finished == interrupted { withUnsafeCurrentTask { $0?.cancel() } }
+                        }.makeIterator()
+                        for vertex in 0 ..< (interrupted - 1) {
+                            #expect(iterator.next() == [vertex])
+                        }
+                        #expect(iterator.next() == nil)
+                        #expect(iterator.next() == nil)
+                    }
+                }
+                #expect(finished == interrupted)
+            }.value
+        }
+
+        @Test(arguments: [false, true], 1 ... 3)
+        func interruptedWeakPartitionIsEmpty(unionFind: Bool, interrupted: Int) async {
+            await Task {
+                let graph = InlineGraph(vertices: 0 ..< 3) { _ -> [Int] in [] }
+                var finished = 0
+                func finish() {
+                    finished += 1
+                    if finished == interrupted { withUnsafeCurrentTask { $0?.cancel() } }
+                }
+                #expect(throws: CancellationError.self) {
+                    try graph.withTaskCancellation { view in
+                        let result: ConnectedComponentsResult<Int>
+                        if unionFind {
+                            result = UnionFindConnectedComponents(on: view).connectedComponents(
+                                observation: .init { if case .componentFinished = $0 { finish() } }
+                            )
+                        } else {
+                            result = DFSConnectedComponents(on: view).connectedComponents(
+                                observation: .init { if case .componentFinished = $0 { finish() } }
+                            )
+                        }
+                        #expect(result.components.isEmpty)
+                    }
+                }
+                #expect(finished == interrupted)
+            }.value
+        }
+
         @Test(arguments: [false, true])
         func unionFindStopsBeforePublishingIncompleteGroups(cancelAfterFirstGroup: Bool) async {
             await Task {
