@@ -93,27 +93,47 @@ extension AllPairsShortestPaths {
 
     @inlinable
     internal init(vertices: [Vertex], cancellation: GraphCancellation, rowAt: (Int, Vertex) -> Row?) {
-        var distances = [Vertex: [Vertex: Cost<Weight>]](minimumCapacity: vertices.count)
-        var predecessors = [Vertex: [Vertex: Edge?]](minimumCapacity: vertices.count)
-        for (index, source) in vertices.enumerated() {
-            // The public result has no partial-table state. A missing row invalidates earlier rows too.
-            guard let row = rowAt(index, source), !cancellation.hasRunOut else {
-                self = .empty
-                return
-            }
-            // Either dictionary write can cancel through the source's hash or equality.
+        self = Self.collecting(vertices.enumerated(), minimumCapacity: vertices.count, cancellation: cancellation) { index, source in
+            rowAt(index, source).map { (source, $0) }
+        }
+    }
+
+    /// Retain complete rows in source order without requesting a second vertex listing.
+    @inlinable
+    static func collecting<Inputs: Sequence>(
+        _ inputs: Inputs,
+        minimumCapacity: Int = 0,
+        fillUnreachable: Bool = false,
+        cancellation: GraphCancellation,
+        rowFor: (Inputs.Element) -> (Vertex, Row)?
+    ) -> Self {
+        var distances = [Vertex: [Vertex: Cost<Weight>]](minimumCapacity: minimumCapacity)
+        var predecessors = [Vertex: [Vertex: Edge?]](minimumCapacity: minimumCapacity)
+        for input in inputs {
+            // A missing row invalidates earlier rows too. Each write can run a vertex's hash or equality.
+            guard let (source, row) = rowFor(input), !cancellation.hasRunOut else { return .empty }
             distances[source] = row.distances
-            guard !cancellation.hasRunOut else {
-                self = .empty
-                return
-            }
+            guard !cancellation.hasRunOut else { return .empty }
             predecessors[source] = row.predecessors
-            guard !cancellation.hasRunOut else {
-                self = .empty
-                return
+            guard !cancellation.hasRunOut else { return .empty }
+        }
+        // A streaming source iterator can cancel while returning nil.
+        guard !cancellation.hasRunOut else { return .empty }
+        if fillUnreachable {
+            let vertices = cancellation.collected(distances.keys)
+            for index in distances.indices {
+                guard !cancellation.hasRunOut else { return .empty }
+                guard distances.values[index].count != vertices.count else { continue }
+                for destination in vertices {
+                    guard !cancellation.hasRunOut else { return .empty }
+                    if distances.values[index][destination] == nil {
+                        guard !cancellation.hasRunOut else { return .empty }
+                        distances.values[index][destination] = .infinite
+                    }
+                }
             }
         }
-        self.init(distances: distances, predecessors: predecessors)
+        return cancellation.hasRunOut ? .empty : .init(distances: distances, predecessors: predecessors)
     }
 }
 
