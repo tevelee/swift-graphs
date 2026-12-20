@@ -7,7 +7,11 @@
     /// between all pairs of vertices in a weighted graph. Negative edge weights are supported
     /// when the graph has no negative-weight cycle.
     ///
-    /// - Complexity: O(V³) where V is the number of vertices
+    /// Floating-point rows are checked against the original edges in travel order.
+    /// A row affected by rounding is recomputed with Bellman-Ford.
+    ///
+    /// - Complexity: O(E + V³) time and O(V²) space. Each recomputed row adds
+    ///   O(VA) time for A distinct ordered endpoint pairs.
     public struct FloydWarshall<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
@@ -26,7 +30,7 @@
             public let source: Vertex
             /// The path destination.
             public let destination: Vertex
-            /// The improved distance.
+            /// The updated distance, including any final correction for rounding.
             public let distance: Cost<Weight>
 
             /// Creates a distance-update payload.
@@ -95,6 +99,76 @@
             self.edgeWeight = edgeWeight
         }
 
+        @usableFromInline
+        typealias Arc = AllPairsShortestPaths<Vertex, Edge, Weight>.CapturedArc
+
+        // No single edge may improve the row, and every finite label must be
+        // realized by a chain of tight predecessor edges rooted at the source.
+        @inlinable
+        func consistent(
+            from source: Int,
+            distances: [RelaxationDistance<Weight>?],
+            last: [Int?],
+            arcs: [Arc],
+            cancellation: GraphCancellation
+        ) -> Bool {
+            guard distances[source] == .zero else { return false }
+            for arc in arcs {
+                guard !cancellation.hasRunOut else { return false }
+                guard let start = distances[arc.source] else { continue }
+                guard let end = distances[arc.destination], end <= start + RelaxationDistance(arc.edge.cost) else { return false }
+            }
+
+            // Mark each vertex once. Reaching this walk's own mark means a cycle.
+            var marks = [Int?](repeating: nil, count: distances.count)
+            marks[source] = source
+            for j in distances.indices where distances[j] != nil && marks[j] == nil {
+                var v = j
+                while marks[v] == nil {
+                    guard !cancellation.hasRunOut, let index = last[v] else { return false }
+                    let arc = arcs[index]
+                    guard let prefix = distances[arc.source], prefix + RelaxationDistance(arc.edge.cost) == distances[v] else { return false }
+                    marks[v] = j
+                    v = arc.source
+                }
+                if marks[v] == j { return false }
+            }
+            return true
+        }
+
+        @inlinable
+        func row(
+            from i: Int,
+            vertices: [Vertex],
+            distances: [RelaxationDistance<Weight>?],
+            last: [Int?],
+            arcs: [Arc],
+            cancellation: GraphCancellation,
+            observation: AlgorithmObservation<Event>?
+        ) -> AllPairsShortestPaths<Vertex, Edge, Weight>.Row? {
+            guard !cancellation.hasRunOut else { return nil }
+            var predecessors: [Vertex: Edge?] = [:]
+            if !(Weight.self is any FloatingPoint.Type) || consistent(from: i, distances: distances, last: last, arcs: arcs, cancellation: cancellation) {
+                for j in vertices.indices {
+                    if let index = last[j] { predecessors[vertices[j]] = arcs[index].edge.original }
+                }
+                let costs = Dictionary(uniqueKeysWithValues: zip(vertices, distances.map { $0?.cost ?? .infinite }))
+                return cancellation.hasRunOut ? nil : (costs, predecessors)
+            }
+
+            return AllPairsShortestPaths<Vertex, Edge, Weight>.recomputedRow(
+                from: i,
+                vertices: vertices,
+                along: arcs,
+                cancellation: cancellation,
+                emit: { j, cost in
+                    if let observation, cost != (distances[j]?.cost ?? .infinite) {
+                        observation.receive(.distanceUpdated(.init(source: vertices[i], destination: vertices[j], distance: cost)))
+                    }
+                }
+            )
+        }
+
         /// Computes shortest paths between all pairs of vertices.
         ///
         /// - Parameter observation: An optional observation of the algorithm's progress.
@@ -110,12 +184,26 @@
             typealias Distance = RelaxationDistance<Weight>
             let empty = [Distance?](repeating: nil, count: vertices.count)
             var distances = Array(repeating: empty, count: vertices.count)
-            var predecessors = Array(repeating: [Vertex: Edge?](), count: vertices.count)
+            var last = Array(repeating: [Int?](repeating: nil, count: vertices.count), count: vertices.count)
+            var arcs: [Arc] = []
 
-            func improve(_ i: Int, _ j: Int, _ candidate: Distance, via edge: @autoclosure () -> Edge?) {
+            // Keep the first cheapest incidence for each ordered pair. The
+            // matrix stores offsets so edge descriptors need no equality.
+            func store(_ i: Int, _ j: Int, _ edge: Edge, _ cost: Weight) -> Int {
+                let arc: Arc = (i, (edge, cost), j)
+                if let index = last[i][j] {
+                    arcs[index] = arc
+                    return index
+                }
+                arcs.append(arc)
+                return arcs.count - 1
+            }
+
+            func improve(_ i: Int, _ j: Int, _ candidate: Distance, via index: @autoclosure () -> Int?) {
                 if let previous = distances[i][j], previous <= candidate { return }
                 distances[i][j] = candidate
-                predecessors[i][vertices[j]] = edge()
+                let offset = index()
+                last[i][j] = offset
                 if candidate.wraps == 0, let observation, !cancellation.hasRunOut {
                     observation.receive(.distanceUpdated(.init(source: vertices[i], destination: vertices[j], distance: candidate.cost)))
                 }
@@ -134,7 +222,7 @@
                     guard !cancellation.hasRunOut else { return .empty }
                     let cost = edgeWeight.costToExplore(edge, graph)
                     guard !cancellation.hasRunOut else { return .empty }
-                    improve(i, j, Distance(cost), via: edge)
+                    improve(i, j, Distance(cost), via: store(i, j, edge, cost))
                 }
             }
 
@@ -147,7 +235,7 @@
                     // Each row polls once. An observed update also checks before calling the observer.
                     for j in vertices.indices {
                         guard let suffix = distances[k][j] else { continue }
-                        improve(i, j, prefix + suffix, via: predecessors[k][vertices[j], default: nil])
+                        improve(i, j, prefix + suffix, via: last[k][j])
                     }
                 }
                 guard !cancellation.hasRunOut else { return .empty }
@@ -155,9 +243,7 @@
             }
 
             return AllPairsShortestPaths(vertices: vertices) { i, _ in
-                guard !cancellation.hasRunOut else { return nil }
-                let costs = Dictionary(uniqueKeysWithValues: zip(vertices, distances[i].map { $0?.cost ?? .infinite }))
-                return (costs, predecessors[i])
+                row(from: i, vertices: vertices, distances: distances[i], last: last[i], arcs: arcs, cancellation: cancellation, observation: observation)
             }
         }
     }
