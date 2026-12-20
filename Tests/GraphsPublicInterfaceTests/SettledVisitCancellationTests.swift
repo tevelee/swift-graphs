@@ -212,4 +212,50 @@ extension SettledVisitCancellationTests {
             #expect(!index.hasReached(end))
         }.value
     }
+
+    enum Projection: CaseIterable {
+        case distance, origin, predecessor
+    }
+
+    @Test(arguments: Projection.allCases, [false, true])
+    func cachedLabelRead(projection: Projection, cancellable: Bool) async throws {
+        try await Task {
+            let first = Key()
+            let winner = Key()
+            let end = Key()
+            let input = InlineGraph<Key, SimpleEdge<Key>>(edges: [(winner, end)])
+            func check<G: IncidenceGraph>(_ graph: G) where G.VertexDescriptor == Key, G.EdgeDescriptor == SimpleEdge<Key> {
+                var examined: [Key] = []
+                let paths = graph.search(
+                    fromAnyOf: [first, winner],
+                    using: .bfs().observing(.vertexExamined) { examined.append($0) }
+                ).settledPaths()
+                #expect(paths.distance(to: end) == 1)
+                let prefix = examined
+                var hashes = 0
+                end.onHash = {
+                    hashes += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+                switch projection {
+                    case .distance:
+                        #expect(paths.distance(to: end) == (cancellable ? nil : 1))
+                    case .origin:
+                        #expect(paths.origin(of: end) === (cancellable ? nil : winner))
+                    case .predecessor:
+                        #expect(paths.predecessorEdge(of: end)?.source === (cancellable ? nil : winner))
+                }
+                end.onHash = nil
+                #expect(Task.isCancelled)
+                #expect(hashes == 1)
+                #expect(paths.hasReached(end))
+                #expect(examined == prefix)
+            }
+            if cancellable {
+                check(try input.withTaskCancellation { $0 })
+            } else {
+                check(input)
+            }
+        }.value
+    }
 }
