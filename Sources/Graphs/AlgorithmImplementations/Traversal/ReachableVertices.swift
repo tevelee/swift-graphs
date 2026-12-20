@@ -82,7 +82,12 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         from source: VertexDescriptor,
         using algorithm: some TraversalAlgorithm<Self>
     ) -> Set<VertexDescriptor> {
-        reachableVertices(fromAnyOf: CollectionOfOne(source), using: algorithm)
+        let cancellation = GraphCancellation(Self.self)
+        guard !cancellation.hasRunOut else { return [] }
+        let vertices = traverse(from: source, using: algorithm).vertices
+        guard cancellation.enabled else { return Set(vertices) }
+        let reached = Set(cancellation.elements(vertices))
+        return cancellation.hasRunOut ? [] : reached
     }
 
     /// Unions the results of one traversal per distinct source, in source order.
