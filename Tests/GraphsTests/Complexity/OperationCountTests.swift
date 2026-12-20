@@ -32,6 +32,21 @@ struct OperationCountTests {
     }
 
     @Test(arguments: GraphFamily.allCases, [1, 2, 8, 32])
+    func overlappingRootsShareReachabilityRows(_ family: GraphFamily, size: Int) throws {
+        for cancellable in [false, true] {
+            let (graph, reached) = family.make(size: size)
+            let roots = CountedSequence([0, reached.upperBound - 1, 0])
+            let vertices =
+                cancellable
+                ? try graph.withTaskCancellation { $0.reachableVertices(fromAnyOf: roots) }
+                : graph.reachableVertices(fromAnyOf: roots)
+            #expect(roots.consumedOnce)
+            #expect(vertices == Set(reached))
+            checkTraversal(graph, reached: reached)
+        }
+    }
+
+    @Test(arguments: GraphFamily.allCases, [1, 2, 8, 32])
     func linearTraversal(_ family: GraphFamily, size: Int) {
         let (graph, reached) = family.make(size: size)
         let roots = CountedSequence([0, 0])
