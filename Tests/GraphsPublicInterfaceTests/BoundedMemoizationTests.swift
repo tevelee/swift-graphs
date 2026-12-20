@@ -56,8 +56,8 @@ struct CacheRecencyTests {
         func destination(of edge: Key) -> Key? { edge }
     }
 
-    @Test(arguments: [1, 2, nil] as [Int?])
-    func aMissCannotRefillTheCacheAfterItsKeyInvalidatesIt(capacity: Int?) {
+    @Test(arguments: [1, 2, nil] as [Int?], [false, true])
+    func aMissCannotRefillTheCacheAfterItsKeyInvalidatesIt(capacity: Int?, duringInsertion: Bool) {
         let counter = Counter()
         let keys = (0 ... 2).map { Key(id: $0, counter: counter) }
         let rows = Rows()
@@ -84,6 +84,9 @@ struct CacheRecencyTests {
             rows.reads = []
             #expect(read(keys[0]) == keys[0])
             counter.onHash = {
+                // Wait for the base read to distinguish insertion from the
+                // initial probe without assuming a particular hash count.
+                if duringInsertion && rows.reads.last != 1 { return }
                 counter.onHash = nil
                 invalidate()
                 #expect(read(keys[2]) == keys[2])
@@ -94,8 +97,26 @@ struct CacheRecencyTests {
             // miss must be loaded again even when there was room for it.
             #expect(read(keys[2]) == keys[2])
             #expect(read(keys[1]) == keys[1])
-            #expect(rows.reads == [0, 2, 1, 1])
+            #expect(rows.reads == (duringInsertion ? [0, 1, 2, 1] : [0, 2, 1, 1]))
         }
+    }
+
+    @Test func aNestedReadDuringInsertionCannotOutliveItsEviction() {
+        let counter = Counter()
+        let keys = (0 ... 2).map { Key(id: $0, counter: counter) }
+        let rows = Rows()
+        let graph = rows.memoized(capacity: 1)
+        #expect(graph.outgoingEdges(of: keys[0]) == [keys[0]])
+        counter.onHash = {
+            guard rows.reads.last == 1 else { return }
+            counter.onHash = nil
+            #expect(graph.outgoingEdges(of: keys[2]) == [keys[2]])
+        }
+        #expect(graph.outgoingEdges(of: keys[1]) == [keys[1]])
+        #expect(counter.onHash == nil)
+        #expect(graph.outgoingEdges(of: keys[2]) == [keys[2]])
+        #expect(graph.outgoingEdges(of: keys[1]) == [keys[1]])
+        #expect(rows.reads == [0, 1, 2, 2, 1])
     }
 
     @Test(arguments: [1, 2], [false, true])

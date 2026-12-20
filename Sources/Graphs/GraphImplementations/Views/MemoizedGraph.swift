@@ -39,6 +39,9 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         @usableFromInline typealias Row = CachedRow<Base.VertexDescriptor, Base.EdgeDescriptor>
         // A lookup can reuse a dictionary index only until a row changes.
         @usableFromInline typealias RowVersion = (revision: UInt, change: UInt)
+        // A nested query may read another row while a key is being inserted.
+        // Do not publish a second row without its matching recency entry.
+        @usableFromInline var writing = false
         @usableFromInline var rowVersion: RowVersion = (0, 0)
         @usableFromInline var outgoing: [Base.VertexDescriptor: Row] = [:] {
             didSet { rowVersion.change &+= 1 }
@@ -145,7 +148,7 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             if capture.includes(incoming: true), hasRow(incoming, at: vertex) { return }
             guard revision == self.revision else { return }
             touch(vertex)
-            pending[vertex] = reader
+            store(reader, at: vertex, in: \.pending, revision: revision)
         }
 
         // Probe by value so key callbacks can replace the live dictionary.
@@ -177,24 +180,53 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         // A hit in a one-entry cache is already the most recent vertex.
         @inlinable
         func refresh(_ vertex: Base.VertexDescriptor) {
-            if let capacity, capacity > 1 { updateRecency(of: vertex) }
+            if let capacity, capacity > 1 { refreshLookup(of: vertex, version: rowVersion) }
         }
 
-        // All representations of one vertex age together. Unbounded caches skip bookkeeping.
+        // A hash or comparison can clear this cache even during insertion.
+        // Move the dictionary out before a write so invalidate() has no
+        // overlapping access. A clear gives the live dictionary to the next
+        // revision, including any replacement installed by the callback.
+        @inlinable @inline(__always)
+        func store<Value>(
+            _ value: Value?,
+            at vertex: Base.VertexDescriptor,
+            in path: ReferenceWritableKeyPath<Cache, [Base.VertexDescriptor: Value]>,
+            revision: UInt
+        ) {
+            guard self.revision == revision, !writing else { return }
+            writing = true
+            var rows: [Base.VertexDescriptor: Value] = [:]
+            swap(&rows, &self[keyPath: path])
+            rows[vertex] = value
+            if self.revision == revision {
+                swap(&rows, &self[keyPath: path])
+                writing = false
+            }
+        }
+
         @inlinable
         func touch(_ vertex: Base.VertexDescriptor) {
-            if capacity != nil { updateRecency(of: vertex) }
+            if capacity != nil, !writing { updateRecency(of: vertex) }
         }
 
         @usableFromInline
         func updateRecency(of vertex: Base.VertexDescriptor) {
-            if let expired = recency?.insert((), for: vertex) {
-                outgoing[expired] = nil
-                incoming[expired] = nil
-                adjacent[expired] = nil
-                binary[expired] = nil
-                if capture != .none { pending[expired] = nil }
-                if !interrupted.isEmpty { interrupted[expired] = nil }
+            let revision = self.revision
+            writing = true
+            var order: BoundedCache<Base.VertexDescriptor, Void>?
+            swap(&order, &recency)
+            let expired = order?.insert((), for: vertex)
+            guard self.revision == revision else { return }
+            swap(&order, &recency)
+            writing = false
+            if let expired {
+                if !outgoing.isEmpty { store(nil, at: expired, in: \.outgoing, revision: revision) }
+                if !incoming.isEmpty { store(nil, at: expired, in: \.incoming, revision: revision) }
+                if !adjacent.isEmpty { store(nil, at: expired, in: \.adjacent, revision: revision) }
+                if !binary.isEmpty { store(nil, at: expired, in: \.binary, revision: revision) }
+                if !pending.isEmpty { store(nil, at: expired, in: \.pending, revision: revision) }
+                if !interrupted.isEmpty { store(nil, at: expired, in: \.interrupted, revision: revision) }
             }
         }
     }
@@ -252,13 +284,14 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
     @inlinable
     public func invalidate() {
         cache.rowVersion.revision &+= 1
+        cache.writing = false
         cache.outgoing.removeAll()
         cache.incoming.removeAll()
         cache.adjacent.removeAll()
         cache.binary.removeAll()
         cache.pending.removeAll()
         cache.interrupted.removeAll()
-        cache.recency?.removeAll()
+        if let capacity = cache.capacity { cache.recency = BoundedCache(capacity: capacity) }
     }
 }
 
@@ -297,8 +330,11 @@ extension MemoizedGraph: IncidenceGraph {
         }
         if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
-            cache.outgoing[vertex] = .plain(edges)
-            if let reader { cache.pending[vertex] = cache.keepsListing || (cache.capture == .paired && cache.incoming[vertex] == nil) ? reader : nil }
+            cache.store(.plain(edges), at: vertex, in: \.outgoing, revision: revision)
+            if let reader {
+                let keep = cache.keepsListing || (cache.capture == .paired && cache.incoming[vertex] == nil)
+                cache.store(keep ? reader : nil, at: vertex, in: \.pending, revision: revision)
+            }
         }
         return edges
     }
@@ -345,8 +381,11 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
         }
         if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
-            cache.incoming[vertex] = .plain(edges)
-            if let reader { cache.pending[vertex] = cache.keepsListing || (cache.capture == .paired && cache.outgoing[vertex] == nil) ? reader : nil }
+            cache.store(.plain(edges), at: vertex, in: \.incoming, revision: revision)
+            if let reader {
+                let keep = cache.keepsListing || (cache.capture == .paired && cache.outgoing[vertex] == nil)
+                cache.store(keep ? reader : nil, at: vertex, in: \.pending, revision: revision)
+            }
         }
         return edges
     }
@@ -442,7 +481,7 @@ extension MemoizedGraph: AdjacencyGraph {
         guard !cache.cancellation.hasRunOut else { return [] }
         if revision == cache.revision && cache.capacity != 0 {
             cache.touch(vertex)
-            cache.adjacent[vertex] = vertices
+            cache.store(vertices, at: vertex, in: \.adjacent, revision: revision)
         }
         return vertices
     }
@@ -487,7 +526,11 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
             endpoints = RowEndpoints(edges)
             // A callback may have invalidated the cache during the sort.
             if revision == cache.revision {
-                if lookup.usesIncomingRow { cache.incoming[vertex] = .queried(endpoints) } else { cache.outgoing[vertex] = .queried(endpoints) }
+                if lookup.usesIncomingRow {
+                    cache.store(.queried(endpoints), at: vertex, in: \.incoming, revision: revision)
+                } else {
+                    cache.store(.queried(endpoints), at: vertex, in: \.outgoing, revision: revision)
+                }
             }
         }
         if lookup.usesIncomingRow {
@@ -568,7 +611,7 @@ extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
         let pair = base.binaryEdges(of: vertex)
         if revision == cache.revision && cache.capacity != 0 && !cache.cancellation.hasRunOut {
             cache.touch(vertex)
-            cache.binary[vertex] = pair
+            cache.store(pair, at: vertex, in: \.binary, revision: revision)
         }
         return pair
     }
