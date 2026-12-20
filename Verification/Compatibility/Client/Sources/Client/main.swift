@@ -185,6 +185,7 @@ graphProperties()
 inducedCuts()
 composedViews()
 memoizedRows()
+try boundRoutes()
 visitProperties()
 derivedProperties()
 

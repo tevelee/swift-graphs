@@ -42,6 +42,12 @@ filtering, inducing, reversing, ordering and memoizing an undirected view.
 The caller uses the original road weights to verify lookup order and matches
 parallel and reciprocal edges by identity before and after cache invalidation.
 
+[Bound routes](Client/Sources/Client/BoundRoutes.swift) projects a saved BFS
+result into an indexed tree and a mutable predecessor graph. Both retain the
+original route's edges. Removing the intermediate stop from the copy leaves
+the tree and saved route intact. The same generic caller runs on the original
+graph and its task-cancellable view.
+
 [Memoized rows](Client/Sources/Client/MemoizedRows.swift) follows two
 parallel roads through a reversed directed view. The client opens a faster
 road and then closes both roads. After invalidating the availability map
