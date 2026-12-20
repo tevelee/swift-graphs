@@ -23,7 +23,8 @@ import OrderedCollections
 /// Adding edges or changing costs can change the shortest path even when every saved edge is still live.
 ///
 /// - Complexity: Adding a vertex or an edge takes constant time on average. Removing an edge is linear in the
-///   degrees of its endpoints. Removing a vertex is linear in the vertex count plus the degrees of its neighbors.
+///   degrees of its endpoints. Removing a vertex takes expected time linear in the vertex count, its incident
+///   edges, and the incoming degrees of its distinct successors and outgoing degrees of its distinct predecessors.
 public struct KeyedGraph<Key: Hashable, VertexValue, EdgeValue> {
     @usableFromInline
     struct Vertex {
@@ -168,13 +169,27 @@ extension KeyedGraph {
     @inlinable
     public mutating func remove(vertex key: Key) {
         guard let vertex = storage.removeValue(forKey: key) else { return }
-        for edge in vertex.outgoing {
-            edgeValues[edge] = nil
-            storage[edge.destination]?.incoming.removeAll { $0 == edge }
+        // A neighbor's first incident edge clears the values of all parallel
+        // edges in its row. Later occurrences can skip the row entirely.
+        for edge in vertex.outgoing where edgeValues[edge] != nil {
+            guard let index = storage.index(forKey: edge.destination) else {
+                // Both rows of a loop left the graph with the vertex.
+                edgeValues[edge] = nil
+                continue
+            }
+            storage.values[index].incoming.removeAll { candidate in
+                guard candidate.source == key else { return false }
+                edgeValues[candidate] = nil
+                return true
+            }
         }
-        for edge in vertex.incoming {
-            edgeValues[edge] = nil
-            storage[edge.source]?.outgoing.removeAll { $0 == edge }
+        for edge in vertex.incoming where edgeValues[edge] != nil {
+            guard let index = storage.index(forKey: edge.source) else { continue }
+            storage.values[index].outgoing.removeAll { candidate in
+                guard candidate.destination == key else { return false }
+                edgeValues[candidate] = nil
+                return true
+            }
         }
     }
 
