@@ -5,9 +5,14 @@ struct RowRecencyProperties {
     private final class Key: Hashable {
         let id: Int
         var onHash: (() -> Void)?
+        var onMatch: (() -> Void)?
 
         init(_ id: Int) { self.id = id }
-        static func == (lhs: Key, rhs: Key) -> Bool { lhs.id == rhs.id }
+        static func == (lhs: Key, rhs: Key) -> Bool {
+            guard lhs.id == rhs.id else { return false }
+            lhs.onMatch?()
+            return true
+        }
         func hash(into hasher: inout Hasher) {
             onHash?()
             hasher.combine(id)
@@ -28,8 +33,21 @@ struct RowRecencyProperties {
         func destination(of edge: Key) -> Key? { edge }
     }
 
+    private enum Callback {
+        case hash, match
+    }
+
     private enum Query: CaseIterable {
         case outgoing, incoming, lookup, reversedLookup
+
+        // A lookup also compares the endpoint after the hit has finished.
+        // Only traversals isolate key comparisons inside the hit.
+        var callbacks: [Callback] {
+            switch self {
+                case .outgoing, .incoming: return [.hash, .match]
+                case .lookup, .reversedLookup: return [.hash]
+            }
+        }
     }
 
     private struct Access {
@@ -73,14 +91,23 @@ struct RowRecencyProperties {
     }
 
     private func check(_ access: Access) -> Bool {
-        for clear in [false, true] {
-            let expected = access.expectedReads(clear: clear)
-            for query in Query.allCases {
-                for hash in 1 ... (access.capacity == 1 ? 1 : 2) {
-                    let actual = reads(access, query: query, clear: clear, hash: hash)
-                    guard actual == expected else {
-                        Issue.record("\(access), \(query), hash \(hash), clear \(clear), reads \(String(describing: actual)), expected \(expected)")
-                        return false
+        for query in Query.allCases {
+            for callback in query.callbacks {
+                // A lone key may need fewer probes than a full cache.
+                guard let control = run(access, query: query, callback: callback, site: nil, clear: false),
+                    control.calls > 0, control.reads == Array(0 ..< access.occupied)
+                else {
+                    Issue.record("\(access), \(query), missing hit or \(callback) callback")
+                    return false
+                }
+                for clear in [false, true] {
+                    let expected = access.expectedReads(clear: clear)
+                    for site in 1 ... control.calls {
+                        let actual = run(access, query: query, callback: callback, site: site, clear: clear)
+                        guard actual?.calls == site, actual?.reads == expected else {
+                            Issue.record("\(access), \(query), \(callback) \(site), clear \(clear), got \(String(describing: actual)), expected \(expected)")
+                            return false
+                        }
                     }
                 }
             }
@@ -88,7 +115,13 @@ struct RowRecencyProperties {
         return true
     }
 
-    private func reads(_ access: Access, query: Query, clear: Bool, hash: Int) -> [Int]? {
+    private func run(
+        _ access: Access,
+        query: Query,
+        callback: Callback,
+        site: Int?,
+        clear: Bool
+    ) -> (calls: Int, reads: [Int])? {
         let keys = (0 ... access.capacity + 1).map(Key.init)
         let rows = Rows()
         let ordered = rows.orderingOutgoingEdges { $0.id < $1.id }
@@ -104,16 +137,21 @@ struct RowRecencyProperties {
 
         for key in keys.prefix(access.occupied) { _ = read(key) }
         let current = keys[access.current]
-        var remaining = hash
-        current.onHash = {
-            remaining -= 1
-            guard remaining == 0 else { return }
+        var calls = 0
+        func observe() {
+            calls += 1
+            guard calls == site else { return }
             current.onHash = nil
+            current.onMatch = nil
             if clear {
                 graph.invalidate()
                 reversed.invalidate()
             }
             _ = read(keys[access.nested])
+        }
+        switch callback {
+            case .hash: current.onHash = observe
+            case .match: current.onMatch = observe
         }
         let result: Key?
         switch query {
@@ -122,8 +160,10 @@ struct RowRecencyProperties {
             case .reversedLookup: result = reversed.edge(from: current, to: current)
         }
         current.onHash = nil
-        guard remaining == 0, result == current else { return nil }
+        current.onMatch = nil
+        guard result == current else { return nil }
+        if site == nil { return (calls, rows.reads) }
         for index in access.probes where read(keys[index]) != keys[index] { return nil }
-        return rows.reads
+        return (calls, rows.reads)
     }
 }

@@ -86,7 +86,9 @@ The check accepts any assignment tied for the lowest cost.
 The [row recency model](../../Tests/GraphsPropertyTests/RowRecencyProperties.swift)
 keeps a list ordered by last use. For capacities one through four it tries
 each initial occupancy, each retained key and a nested hit or miss while
-hashing that key. It checks which rows the source must supply after ordinary
+hashing that key. A control hit counts the hash calls so each can trigger
+the nested read in turn. Traversals also exercise each successful key
+comparison. The model checks which rows the source must supply after
 traversals and endpoint lookups, with and without invalidation.
 
 The [view checks](../../Tests/GraphsPropertyTests/CompositionCancellationProperties.swift)
