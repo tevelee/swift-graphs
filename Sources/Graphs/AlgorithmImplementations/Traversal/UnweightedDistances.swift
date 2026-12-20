@@ -35,7 +35,8 @@ extension IncidenceGraph {
         to destination: VertexDescriptor,
         storingIn emptyMap: Map
     ) -> Int? where VertexDescriptor: Equatable, Map.Key == VertexDescriptor, Map.Value == Int? {
-        if source == destination { return 0 }
+        guard !hasRunOut else { return nil }
+        if source == destination { return hasRunOut ? nil : 0 }
         var distances = emptyMap
         return unweightedDistance(from: source, to: destination, storingIn: &distances)
     }
@@ -149,12 +150,24 @@ func breadthFirstDistances<Vertex, Entries: Sequence, Map: MutablePropertyMap<Ve
     onNextLevelEdge: (Vertex, Vertex) -> Void = { _, _ in },
     until reachedDestination: (Vertex) -> Bool = { _ in false }
 ) -> Int? {
+    // A caller-owned map and both discovery callbacks can interrupt the same step.
+    func recordDiscovery(_ next: Vertex, from vertex: Vertex, at distance: Int) -> Bool {
+        distances[next] = distance
+        guard !cancellation.hasRunOut else { return false }
+        onDiscovery(next, distance)
+        guard !cancellation.hasRunOut else { return false }
+        onNextLevelEdge(vertex, next)
+        return !cancellation.hasRunOut
+    }
+
     var frontier = Deque<(Vertex, Int)>()
     for source in sources {
         if cancellation.hasRunOut { return nil }
         guard distances[source] == nil else { continue }
+        guard !cancellation.hasRunOut else { return nil }
         distances[source] = 0
-        if reachedDestination(source) { return 0 }
+        guard !cancellation.hasRunOut else { return nil }
+        if reachedDestination(source) { return cancellation.hasRunOut ? nil : 0 }
         frontier.append((source, 0))
     }
     while !cancellation.hasRunOut, let (vertex, depth) = frontier.popFirst() {
@@ -165,15 +178,15 @@ func breadthFirstDistances<Vertex, Entries: Sequence, Map: MutablePropertyMap<Ve
             if cancellation.hasRunOut { return nil }
             guard let next = project(entry) else { continue }
             if cancellation.hasRunOut { return nil }
-            if let known = distances[next] {
+            let known = distances[next]
+            guard !cancellation.hasRunOut else { return nil }
+            if let known {
                 if known == distance { onNextLevelEdge(vertex, next) }
                 continue
             }
             guard allowingStep(vertex, next) else { continue }
-            distances[next] = distance
-            onDiscovery(next, distance)
-            onNextLevelEdge(vertex, next)
-            if reachedDestination(next) { return distance }
+            guard !cancellation.hasRunOut, recordDiscovery(next, from: vertex, at: distance) else { return nil }
+            if reachedDestination(next) { return cancellation.hasRunOut ? nil : distance }
             frontier.append((next, distance))
         }
     }
@@ -224,8 +237,13 @@ extension BFSSearch: ShortestDistanceAlgorithm {
                 case .contextual: break
             }
         }
-        for visit in search(from: source, in: graph, observation: observation) where isGoal(visit.currentVertex) {
-            return Int(visit.depth())
+        for visit in search(from: source, in: graph, observation: observation) {
+            guard !graph.hasRunOut else { return nil }
+            if isGoal(visit.currentVertex) {
+                guard !graph.hasRunOut else { return nil }
+                let depth = Int(visit.depth())
+                return graph.hasRunOut ? nil : depth
+            }
         }
         return nil
     }

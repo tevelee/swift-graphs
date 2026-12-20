@@ -297,7 +297,9 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
         @inlinable
         mutating func enqueueRoot(_ root: Vertex) {
+            guard !graph.hasRunOut else { return }
             discoveries.vertices[root] = Discovery(depth: 0, predecessor: nil)
+            guard !graph.hasRunOut else { return }
             queue.enqueue(root)
             observation?.receive(.vertexDiscovered(root))
         }
@@ -362,8 +364,10 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
         /// a lazy graph for its successors when no observer needs the final visit.
         mutating func firstPath(until isGoal: (Vertex) -> Bool) -> Path<Vertex, Edge>? {
             while !graph.hasRunOut, discoveryLimit != 0, expansions.remaining != 0, let vertex = queue.first {
-                if observation != nil { _ = next() }
-                if isGoal(vertex) { return discoveredPath(to: vertex) }
+                if observation != nil {
+                    guard next() != nil, !graph.hasRunOut else { return nil }
+                }
+                if isGoal(vertex) { return graph.hasRunOut ? nil : discoveredPath(to: vertex) }
                 if observation == nil { _ = next() }
             }
             return nil
