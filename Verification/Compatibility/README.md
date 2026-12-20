@@ -57,8 +57,12 @@ factory assigns unit weights and finds the direct edge in one hop.
 
 [Observed routes](Client/Sources/Client/ObservedRoutes.swift) passes observed
 BFS through a generic function in every configuration. It checks when
-multi-source visits start and which root owns each route. With Pathfinding
-enabled, the client also checks Johnson’s distances, paths and per-source events.
+multi-source visits start and which root owns each route. The client reads a
+settled distance, origin and predecessor, then resumes the search through a path
+map. BFS chooses the one-hop route to the junction. With Pathfinding enabled,
+Dijkstra, uniform-cost search, Dial and 0–1 BFS choose two zero-cost edges from
+another root. The client also checks Johnson’s distances, paths and per-source
+events.
 
 [Observed distances](Client/Sources/Client/ObservedDistances.swift) checks a
 client-defined conditional conformance for point queries and a generic helper

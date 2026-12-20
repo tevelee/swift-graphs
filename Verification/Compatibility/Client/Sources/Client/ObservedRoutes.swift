@@ -9,7 +9,9 @@ func observedRoutes() {
     }
     // Clients can name the concrete traversal or use the strategy's associated type.
     let visits: MultiSourceVisits<BreadthFirstSearch<Network>, Int> = BFSSearch<Network>().search(
-        fromAnyOf: [0, 3], in: graph, observation: nil
+        fromAnyOf: [0, 3],
+        in: graph,
+        observation: nil
     )
     let inferred: MultiSourceVisits<BFSSearch<Network>.SearchSequence, Int> = visits
     precondition(inferred.settledPaths().path(to: 2)?.vertices == [3, 2])
@@ -40,5 +42,44 @@ func observedRoutes() {
         )
         precondition(starts.sorted() == [0, 1, 2, 3])
     #endif
+    checkSettledRoutes()
     print("Verified \(#function)")
+}
+
+private func checkSettledRoutes() {
+    typealias Network = WeightedGraph<Int, Int>
+    let graph = Network {
+        (0, 1, 1)
+        (3, 2, 0)
+        (2, 1, 0)
+        (1, 4, 1)
+    }
+    var examined: [Int] = []
+    func check<A: MultiSourceSearchAlgorithm>(_ strategy: A, cost: Int, route: [Int])
+    where A.Graph == Network, A.Distance == Int {
+        examined.removeAll()
+        let visits = graph.search(fromAnyOf: [0, 3, 0], using: strategy)
+        let routes: SettledPaths<MultiSourceVisits<A.SearchSequence, Int>> = visits.settledPaths()
+        let paths = routes.paths()
+        precondition(examined.isEmpty)
+        precondition(routes.distance(to: 1) == cost)
+        precondition(routes.hasReached(1) && !routes.hasReached(4))
+        let prefix = examined
+        precondition(routes.origin(of: 1) == route.first)
+        guard let edge = routes.predecessorEdge(of: 1) else { preconditionFailure("Missing predecessor") }
+        precondition(graph.source(of: edge) == route.dropLast(2).last)
+        precondition(examined == prefix)
+        precondition(paths[4]?.vertices == route)
+        precondition(routes[4] == cost + 1)
+        precondition(examined.last == 4 && Set(examined).count == examined.count)
+    }
+
+    check(.bfs().observing(.vertexExamined) { examined.append($0) }, cost: 1, route: [0, 1, 4])
+    #if !CORE
+        let cheapest = [3, 2, 1, 4]
+        check(.dijkstra(weight: .nonnegative(.value)).observing(.vertexExamined) { examined.append($0) }, cost: 0, route: cheapest)
+        check(.uniformCostSearch(weight: .nonnegative(.value)).observing(.vertexExamined) { examined.append($0) }, cost: 0, route: cheapest)
+        check(.dial(maximumEdgeWeight: 1, weight: .value).observing(.vertexExamined) { examined.append($0) }, cost: 0, route: cheapest)
+        check(.zeroOneBFS(weight: .value).observing(.vertexExamined) { examined.append($0) }, cost: 0, route: cheapest)
+    #endif
 }
