@@ -8,6 +8,8 @@ public struct FlowField<Search: SettledSearch> {
     let next: (Search.Element.Edge) -> Vertex?
 
     /// One edge toward a nearest destination, or nil at a destination or outside the field.
+    /// If the final endpoint lookup cancels the task on a cancellable graph,
+    /// this returns nil and keeps the settled distances for subsequent queries.
     public func nextStep(from start: Vertex) -> Vertex? {
         routes.predecessorEdge(of: start).flatMap(next)
     }
@@ -27,7 +29,7 @@ extension BidirectionalGraph {
         using strategy: A
     ) -> FlowField<MultiSourceVisits<A.SearchSequence, A.Distance>> where A.Graph == ReversedGraphView<Self> {
         let routes = ReversedGraphView(base: self).search(fromAnyOf: destinations, using: strategy).settledPaths()
-        return FlowField(routes: routes, next: destination(of:))
+        return FlowField(routes: routes, next: { self.indexedValue(self.destination(of: $0), or: nil) })
     }
 }
 
