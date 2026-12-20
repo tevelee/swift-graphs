@@ -112,10 +112,11 @@ struct OrderedEndpointTests {
     private final class Route: IncidenceGraph {
         typealias VertexDescriptor = Stop
         typealias EdgeDescriptor = Int
-        let stops = (0 ... 128).map(Stop.init)
+        var stops = (0 ... 129).map(Stop.init)
         var reads: [Int] = []
+        var width = 128
 
-        func outgoingEdges(of vertex: Stop) -> [Int] { vertex.id == 0 ? Array(1 ... 128) : [] }
+        func outgoingEdges(of vertex: Stop) -> [Int] { vertex.id == 0 ? Array(1 ... width) : [] }
         func source(of edge: Int) -> Stop? { stops[0] }
         func destination(of edge: Int) -> Stop? {
             reads.append(edge)
@@ -136,6 +137,36 @@ struct OrderedEndpointTests {
         graph.invalidate()
         #expect(graph.edge(from: stops[0], to: stops[128]) == 128)
         #expect(comparisons == 1)
+    }
+
+    @Test(arguments: [8, 128, 129])
+    func invalidationReleasesQueriedEndpoints(width: Int) {
+        let route = Route()
+        route.width = width
+        let graph = route.orderingOutgoingEdges(by: <).memoized()
+        let cached = { [weak stop = route.stops[2]] in stop }
+        let untouched = { [weak stop = route.stops[3]] in stop }
+        #expect(graph.edge(from: route.stops[0], to: route.stops[2]) == 2)
+        route.stops.removeAll()
+        #expect(cached() != nil)
+        #expect(untouched() == nil)
+        graph.invalidate()
+        #expect(cached() == nil)
+    }
+
+    @Test func advancingTargetChecksThePreviousMatchOnlyOnce() {
+        let route = Route()
+        let stops = route.stops
+        let graph = route.orderingOutgoingEdges(by: <).memoized()
+        #expect(graph.edge(from: stops[0], to: stops[2]) == 2)
+        var comparisons = 0
+        stops[2].onCompare = { comparisons += 1 }
+        #expect(graph.edge(from: stops[0], to: stops[3]) == 3)
+        #expect(comparisons == 1)
+        #expect(route.reads == [1, 2, 3])
+        #expect(graph.edge(from: stops[0], to: stops[1]) == 1)
+        #expect(graph.edge(from: stops[0], to: stops[3]) == 3)
+        #expect(route.reads == [1, 2, 3])
     }
 
     @Test func comparingTheRememberedTargetCanFindAnotherMatch() {
@@ -165,18 +196,20 @@ struct OrderedEndpointTests {
         #expect(input.checked == [3, 2, 1, 0])
     }
 
-    @Test func comparingAKnownEndpointCanExtendTheSameRow() {
+    @Test(arguments: [8, 128, 129])
+    func comparingAKnownEndpointCanExtendTheSameRow(width: Int) {
         let route = Route()
+        route.width = width
         let stops = route.stops
         let graph = route.orderingOutgoingEdges(by: <).memoized()
         #expect(graph.edge(from: stops[0], to: stops[2]) == 2)
-        // Comparing the first cached endpoint grows the prefix beyond its initial storage.
+        // Comparing the first cached endpoint grows the prefix to the end of the row.
         stops[1].onCompare = {
             stops[1].onCompare = nil
-            #expect(graph.edge(from: stops[0], to: stops[128]) == 128)
+            #expect(graph.edge(from: stops[0], to: stops[width]) == width)
         }
         #expect(graph.edge(from: stops[0], to: stops[3]) == 3)
-        #expect(route.reads == Array(1 ... 128))
+        #expect(route.reads == Array(1 ... width))
     }
 
     @Test func aNestedMissKeepsItsProgressWhenTheOuterLookupStops() {

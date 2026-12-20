@@ -633,7 +633,7 @@ extension MemoizedGraph: EdgeLookupGraph where Base: EdgeLookupGraph {
         return rowEdge(at: source, matching: destination, using: lookup, incoming: false)
     }
 
-    @inlinable
+    @inlinable @inline(__always)
     func rowEdge(at vertex: VertexDescriptor, matching target: VertexDescriptor, using lookup: MemoizedEdgeLookup, incoming: Bool) -> EdgeDescriptor? {
         let cancellation = lookup.cancellation
         guard !cancellation.hasRunOut else { return nil }
