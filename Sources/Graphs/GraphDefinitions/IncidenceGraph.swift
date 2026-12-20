@@ -81,10 +81,12 @@ struct IncidenceVertices<Row: Sequence, Vertex>: Sequence {
         @inlinable
         mutating func next() -> Vertex? {
             while !cancellation.hasRunOut, let edge = row?.next(), !cancellation.hasRunOut {
-                if let vertex = endpoint(edge) {
-                    return cancellation.hasRunOut ? nil : vertex
+                if let vertex = endpoint(edge), !cancellation.hasRunOut {
+                    return vertex
                 }
             }
+            // Cancellation is task-local. A later caller must still see an exhausted iterator.
+            row = nil
             return nil
         }
     }
