@@ -318,8 +318,8 @@
     "id": "skip-surviving-row",
     "family": "Graph views",
     "file": "GraphImplementations/Views/MemoizedGraph.swift",
-    "before": "refreshLookup(of: vertex, version: rowVersion)",
-    "after": "if !FAULT { refreshLookup(of: vertex, version: rowVersion) }",
+    "before": "if version != rowVersion, version.revision == revision {\n                refreshLookup(of: vertex, version: rowVersion)\n            }",
+    "after": "if !FAULT, version != rowVersion, version.revision == revision {\n                refreshLookup(of: vertex, version: rowVersion)\n            }",
     "tests": ["GraphsPublicInterfaceTests.CacheRecencyTests/aSurvivingRowHitRefreshesRecencyAfterANestedMiss(hash:)"]
   },
   {
