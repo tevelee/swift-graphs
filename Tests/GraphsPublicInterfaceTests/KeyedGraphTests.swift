@@ -115,6 +115,70 @@ struct KeyedGraphTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func vertexRemovalScansParallelEdgesLinearly(removeDestination: Bool) {
+        final class Counter { var comparisons = 0 }
+
+        struct Key: Hashable {
+            let id: Int
+            let counter: Counter
+
+            static func == (lhs: Key, rhs: Key) -> Bool {
+                lhs.counter.comparisons += 1
+                return lhs.id == rhs.id
+            }
+
+            func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        }
+
+        let counter = Counter()
+        let source = Key(id: 1, counter: counter)
+        let destination = Key(id: 2, counter: counter)
+        let count = 512
+        var graph = KeyedGraph<Key, Void, Int>()
+        graph[source] = ()
+        graph[destination] = ()
+        for value in 0 ..< count {
+            graph.addEdge(from: source, to: destination, value: value)
+        }
+
+        counter.comparisons = 0
+        graph.remove(vertex: removeDestination ? destination : source)
+        // Allow for dictionary probes while ruling out a row scan per occurrence.
+        #expect(counter.comparisons <= 16 * count)
+        #expect(graph.edgeCount == 0)
+        #expect(graph.vertexCount == 1)
+        #expect(graph.outgoingEdges(of: source).isEmpty)
+        #expect(graph.incomingEdges(of: destination).isEmpty)
+    }
+
+    @Test func removingParallelEdgesPreservesInterleavedNeighborsAndCopies() {
+        var graph = KeyedGraph<Int, Void, Int?>()
+        for vertex in 0 ... 3 { graph[vertex] = () }
+        for neighbor in [1, 2, 1, 2] {
+            graph.addEdge(from: 0, to: neighbor, value: nil)
+            graph.addEdge(from: 3, to: neighbor, value: graph.edgeCount)
+            graph.addEdge(from: neighbor, to: 0, value: nil)
+            graph.addEdge(from: neighbor, to: 3, value: graph.edgeCount)
+            graph.addEdge(from: 0, to: 0, value: nil)
+        }
+        let original = graph
+        let surviving = graph.edges().filter { $0.source != 0 && $0.destination != 0 }
+
+        graph.remove(vertex: 0)
+        #expect(graph.edges() == surviving)
+        #expect(graph.edgeCount == 8)
+        #expect(original.edgeCount == 20)
+        for vertex in 1 ... 3 {
+            #expect(graph.incomingEdges(of: vertex) == original.incomingEdges(of: vertex).filter { $0.source != 0 })
+            #expect(graph.outgoingEdges(of: vertex) == original.outgoingEdges(of: vertex).filter { $0.destination != 0 })
+        }
+        for edge in original.edges() {
+            #expect(graph.contains(edge: edge) == surviving.contains(edge))
+            if graph.contains(edge: edge) { #expect(graph[edge] == original[edge]) }
+        }
+    }
+
     @Test func reversingAnswersWhatDependsOnAVertex() {
         #expect(sample().reversed().reachableVertices(from: "Core") == ["Core", "UI", "App"])
     }
