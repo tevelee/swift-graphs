@@ -73,6 +73,13 @@ BFS hop counts. The default and Full clients check Dijkstra costs. The default
 client also names the observed BFS and Dijkstra distance types directly.
 Full compares the last anytime A* solution with the Dijkstra row.
 
+[Saved ties](Client/Sources/Client/SavedTies.swift) passes an observed strategy
+through a generic function that names the saved result and its lazy path
+sequence. Two readers must enumerate the same routes without repeating the
+search. Parallel edges give BFS three distinct two-hop routes. With Pathfinding
+enabled, Dijkstra also finds three routes that cross between the intermediate
+vertices at zero cost. No route may repeat a vertex.
+
 [Observed flows](Client/Sources/Client/ObservedFlows.swift) uses the Full client
 to pass all three maximum flow strategies through a generic helper. It checks
 that a caller-owned property map agrees with the result on every edge, including
