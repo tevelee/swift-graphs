@@ -12,6 +12,8 @@ stop-at-unassigned-source	quotientRetainsEachCrossingIncidenceInOrder	-
 stop-at-unassigned-target	quotientRetainsEachCrossingIncidenceInOrder	-
 parallel-incidence	incomingRowsKeepEveryOriginalEdge	-
 discard-lookup-prefix	pairedLookupsKeepBothSinglePassRows	-
+repeat-nested-endpoints	nestedQueriesRetainTheUnionOfBothPrefixes	-
+truncate-nested-prefix	nestedQueriesRetainTheUnionOfBothPrefixes	-
 repeat-vertex-rules	chainedFiltersPreserveEachVisibleOccurrence	-
 unflipped-incoming	pairedLookupsKeepBothSinglePassRows	-
 zero-continuation	searchIncludesEveryVertexAtTheCostLimit	-

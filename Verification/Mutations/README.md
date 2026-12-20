@@ -26,6 +26,8 @@ The working tree and the distributed library never contain the switches.
 | Stop a row at an unassigned target | A later edge in the same row can still reach another group. |
 | Drop a parallel incidence while indexing incoming edges | Reverse traversal retains each distinct edge. |
 | Drop the prefix consumed by a successful lookup | A later traversal still sees the first parallel occurrence without reopening the row. |
+| Resolve endpoints again after a nested lookup | The outer query skips endpoints completed while it was waiting for a destination. |
+| Truncate a longer nested scan at the outer match | A later query can read the entire completed prefix without asking the source again. |
 | Recheck all vertex rules after each edge filter | Endpoint queries and listings check each vertex rule at most once per endpoint. |
 | Keep the outgoing orientation on incoming replay | Each incoming incidence points toward the queried vertex, including both ends of a loop. |
 | Discard the outgoing rows of a saved predecessor subgraph | Every optimal edge leading to the requested target stays visible without reopening the source. |
@@ -100,6 +102,12 @@ inside each callback in turn, or never. The cancelling callback counts as a
 read. Only earlier matches may appear in the result. The
 [cache model](../../Tests/GraphsPropertyTests/NestedCacheProperties.swift)
 uses independent versions for each key to decide whether a read may populate the cache.
+
+The [nested lookup check](../../Tests/GraphsPropertyTests/NestedLookupProperties.swift)
+enumerates all five-edge rows over three destinations. It interrupts each
+reachable endpoint read with a second lookup in both orientations. The
+first occurrence of each destination determines the expected edge and
+the two prefixes. Only the endpoint being resolved can be requested twice.
 
 A passing run covers these fault and witness pairs only. The broader
 [property tests](../../PropertyTesting/README.md) and [independent verification](../Overview.md)
