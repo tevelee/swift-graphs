@@ -56,13 +56,16 @@ public struct DFSOrderedSearch<Graph: IncidenceGraph>: SearchAlgorithm where Gra
             var pending = Deque<Graph.VertexDescriptor>()
             var iterator = base.orderedIterator(from: source, in: graph, order: order, emit: { pending.append($0) }, observation: observation)
             var emitted: Set<Graph.VertexDescriptor>? = base.reopeningDepth == nil ? nil : []
+            var finished = false
             return AnyIterator {
+                guard !finished else { return nil }
                 while !cancellation.hasRunOut {
                     while let vertex = pending.popFirst() {
                         if emitted?.insert(vertex).inserted ?? true { return vertex }
                     }
-                    guard iterator.advance() != nil else { return nil }
+                    guard iterator.advance() != nil else { break }
                 }
+                finished = true
                 return nil
             }
         }

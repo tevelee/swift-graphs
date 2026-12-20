@@ -3,7 +3,7 @@ import Testing
 
 struct SearchExhaustionTests {
     enum Strategy: CaseIterable {
-        case breadthFirst, depthFirst, iterative
+        case breadthFirst, depthFirst, preorder, postorder, iterative
         #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
             case dijkstra, uniform, informed, dial, binary
         #endif
@@ -31,6 +31,8 @@ struct SearchExhaustionTests {
         switch strategy {
             case .breadthFirst: await check(graph.search(from: 0, using: .bfs()))
             case .depthFirst: await check(graph.search(from: 0, using: .dfs()))
+            case .preorder: await check(graph.search(from: 0, using: .dfs(order: .preorder)))
+            case .postorder: await check(graph.search(from: 0, using: .dfs(order: .postorder)))
             case .iterative: await check(graph.search(from: 0, using: .iterativelyDeepeningDFS()))
             #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
                 case .dijkstra: await check(graph.search(from: 0, using: .dijkstra(weight: .unit)))
