@@ -71,15 +71,16 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
         checksCancellation = (Search.self as? any SettledSearch.Type)?.usesCancellableGraph ?? true
     }
 
-    private var interrupted: Bool { checksCancellation && Task.isCancelled }
-
     /// Checks the settled prefix without advancing the search.
     public func hasReached(_ vertex: Key) -> Bool { labels[vertex] != nil }
 
     /// Advances only until the key settles. Cancellation during a cached read preserves the settled prefix.
     public subscript(key: Key) -> Value { label(for: key)?.distance }
 
-    private func label(for key: Key) -> Label? {
+    private func label(for key: Key, checkingCancellation: Bool = false) -> Label? {
+        let enabled = checksCancellation || checkingCancellation
+        var interrupted: Bool { enabled && Task.isCancelled }
+
         guard !interrupted else { return nil }
         let cached = labels[key]
         guard !interrupted else { return nil }
@@ -133,12 +134,23 @@ public final class SettledPaths<Search: AlgorithmObservationSequence>: PropertyM
     }
 
     /// Settles the destination if necessary, then reconstructs its path in the original graph.
+    /// Either graph can opt into task cancellation. An interruption during reconstruction
+    /// leaves the settled labels available to later queries.
     public func path(to destination: Key, in graph: some IncidenceGraph<Key, Edge>) -> Path<Key, Edge>? {
-        guard let source = origin(of: destination) else { return nil }
-        if let tree = trees[source] {
-            return Path(from: source, to: destination, in: graph, limit: labels.count, predecessor: tree)
+        let explicit = GraphCancellation(type(of: graph))
+        guard let source = label(for: destination, checkingCancellation: explicit.enabled)?.origin else { return nil }
+
+        func reconstruct<G: IncidenceGraph<Key, Edge>>(in graph: G) -> Path<Key, Edge>? {
+            if let tree = trees[source] {
+                return Path(from: source, to: destination, in: graph, limit: labels.count, predecessor: tree)
+            }
+            return Path(from: source, to: destination, in: graph, limit: labels.count) { labels[$0]?.edge }
         }
-        return Path(from: source, to: destination, in: graph, limit: labels.count) { labels[$0]?.edge }
+
+        if checksCancellation && !explicit.enabled {
+            return reconstruct(in: CancellableGraphView(base: graph))
+        }
+        return reconstruct(in: graph)
     }
 }
 
