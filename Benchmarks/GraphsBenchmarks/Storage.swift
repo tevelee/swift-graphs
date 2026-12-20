@@ -21,6 +21,7 @@ extension VertexProperties {
 
 func registerStorageBenchmarks() {
     registerMatrixRemovalBenchmarks()
+    registerMatrixQueryBenchmarks()
 
     // The same number of incident edges can touch one row or many.
     for neighbors in [1, 4_096] {
@@ -160,6 +161,53 @@ func registerStorageBenchmarks() {
             blackHole(graph)
         } setup: {
             (0 ..< 32_768).map { "station-\($0 % count)" }
+        }
+    }
+}
+
+private func registerMatrixQueryBenchmarks() {
+    let size = 128
+    for degree in [2, size / 2, size] {
+        let makeGraph: @Sendable () -> AdjacencyMatrix = {
+            var graph = AdjacencyMatrix()
+            let vertices = (0 ..< size).map { _ in graph.addVertex() }
+            for i in vertices.indices {
+                for offset in (0 ..< degree).reversed() {
+                    graph.addEdge(from: vertices[i], to: vertices[(i + offset) % size])
+                }
+            }
+            return graph
+        }
+        let name = "Storage/AdjacencyMatrix/queries/degree=\(degree)"
+        Benchmark("\(name)/degrees") { benchmark, graph in
+            var total = 0
+            benchmark.startMeasurement()
+            for vertex in graph.vertices() {
+                total += graph.outDegree(of: vertex) + graph.inDegree(of: vertex)
+            }
+            benchmark.stopMeasurement()
+            precondition(total == 2 * graph.edgeCount)
+        } setup: {
+            makeGraph()
+        }
+
+        Benchmark("\(name)/incidences") { benchmark, graph in
+            benchmark.startMeasurement()
+            for vertex in graph.vertices() {
+                blackHole(graph.outgoingEdges(of: vertex))
+                blackHole(graph.incomingEdges(of: vertex))
+            }
+            benchmark.stopMeasurement()
+        } setup: {
+            makeGraph()
+        }
+
+        Benchmark("\(name)/neighbors") { benchmark, graph in
+            benchmark.startMeasurement()
+            for vertex in graph.vertices() { blackHole(graph.adjacentVertices(of: vertex)) }
+            benchmark.stopMeasurement()
+        } setup: {
+            makeGraph()
         }
     }
 }
