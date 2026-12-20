@@ -76,11 +76,12 @@
             forward: inout [Vertex: CHEdge]?,
             backward: inout [Vertex: CHEdge]?
         ) -> (vertex: Vertex, cost: Weight)? {
+            let forwardOnly = input.requiresForward(from: source)
             var forwardCosts = [source: Weight.zero]
             var backwardCosts = [destination: Weight.zero]
             var queue = PriorityQueue<CHQueryItem>()
             queue.enqueue(.init(cost: .zero, vertex: source, isForward: true))
-            if !input.requiresForward {
+            if !forwardOnly {
                 queue.enqueue(.init(cost: .zero, vertex: destination, isForward: false))
             }
             var best: (vertex: Vertex, cost: Weight)?
@@ -92,7 +93,7 @@
                 // settles each vertex at most once in each direction.
                 let current = item.isForward ? forwardCosts[vertex] : backwardCosts[vertex]
                 guard current == item.cost else { continue }
-                if input.requiresForward, vertex == destination {
+                if forwardOnly, vertex == destination {
                     return input.cancellation.hasRunOut ? nil : (vertex, item.cost)
                 }
                 let other = item.isForward ? backwardCosts[vertex] : forwardCosts[vertex]
@@ -102,9 +103,9 @@
                     best = (vertex, total)
                 }
                 if item.isForward {
-                    expand(item, costs: &forwardCosts, predecessors: &forward, queue: &queue)
+                    expand(item, forwardOnly: forwardOnly, costs: &forwardCosts, predecessors: &forward, queue: &queue)
                 } else {
-                    expand(item, costs: &backwardCosts, predecessors: &backward, queue: &queue)
+                    expand(item, forwardOnly: false, costs: &backwardCosts, predecessors: &backward, queue: &queue)
                 }
             }
             return input.cancellation.hasRunOut ? nil : best
@@ -112,12 +113,13 @@
 
         private func expand(
             _ item: CHQueryItem,
+            forwardOnly: Bool,
             costs: inout [Vertex: Weight],
             predecessors: inout [Vertex: CHEdge]?,
             queue: inout PriorityQueue<CHQueryItem>
         ) {
             let vertex = item.vertex
-            let level = input.requiresForward ? nil : vertexLevel[vertex, default: -1]
+            let level = forwardOnly ? nil : vertexLevel[vertex, default: -1]
             func relax(_ next: Vertex, weight: @autoclosure () -> Weight, edge: @autoclosure () -> CHEdge) {
                 if let level, vertexLevel[next, default: -1] <= level { return }
                 guard
@@ -134,7 +136,7 @@
                     let arc = input.arcs[index]
                     relax(arc.target, weight: arc.cost, edge: .original(index))
                 }
-                guard !input.requiresForward else { return }
+                guard !forwardOnly else { return }
                 for shortcut in shortcuts[vertex, default: []] {
                     relax(shortcut.target, weight: shortcut.weight, edge: .shortcut(from: vertex, shortcut))
                 }

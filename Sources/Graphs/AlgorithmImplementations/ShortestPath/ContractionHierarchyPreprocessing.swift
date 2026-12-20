@@ -8,6 +8,8 @@
     ///
     /// - Complexity: O(V + E + S) retained space for S shortcuts. Preparation time
     ///   depends on the contraction order and the witness searches it requires.
+    ///   If floating-point sums may round, checking weak components adds
+    ///   O((V + E) α(V)) time and O(V) auxiliary space.
     public struct ContractionHierarchy<
         G: IncidenceGraph & BidirectionalGraph & VertexListGraph,
         EdgeWeight: NonnegativeWeight
@@ -80,7 +82,25 @@
 
             let cancellation = GraphCancellation(G.self)
             let vertices: [Vertex]
-            private(set) var requiresForward = false
+            // nil means every source needs forward search. An empty set
+            // keeps the common exact case free of per-vertex storage.
+            private var forwardSources: Set<Vertex>? = []
+
+            func requiresForward(from source: Vertex) -> Bool {
+                forwardSources?.contains(source) ?? true
+            }
+
+            private struct RouteBound {
+                var total = Cost<Weight>.finite(.zero)
+                var precision = ReverseSumPrecision()
+
+                mutating func include(_ cost: Weight) {
+                    guard !precision.requiresForward else { return }
+                    total = total.addingNonnegative(cost)
+                    precision.record(cost, total: total)
+                }
+            }
+
             private(set) var arcs: [Arc] = []
             private(set) var outgoing: [Vertex: [Int]] = [:]
             private(set) var incoming: [Vertex: [Int]] = [:]
@@ -93,25 +113,57 @@
                 // The sum of all nonnegative arcs bounds every simple route.
                 // If each partial sum up to that bound is representable, neither
                 // shortcut construction nor a backward search can change its cost.
-                var precision = Weight.self is any FloatingPoint.Type ? ReverseSumPrecision() : nil
-                var bound = Cost<Weight>.finite(.zero)
+                var bound = Weight.self is any FloatingPoint.Type ? RouteBound() : nil
                 for source in vertices {
                     guard !cancellation.hasRunOut else { break }
                     graph.forEachDestination(from: source, cancellation: cancellation) { edge, target in
                         guard source != target, !cancellation.hasRunOut else { return }
                         let cost = weight.costToExplore(edge, graph).distance
                         guard !cancellation.hasRunOut else { return }
-                        if precision?.requiresForward == false {
-                            bound = bound.addingNonnegative(cost)
-                            precision?.record(cost, total: bound)
-                        }
+                        bound?.include(cost)
                         let index = arcs.count
                         arcs.append(Arc(source: source, target: target, edge: edge, cost: cost))
                         outgoing[source, default: []].append(index)
                         incoming[target, default: []].append(index)
                     }
                 }
-                requiresForward = precision?.requiresForward == true
+                if bound?.precision.requiresForward == true {
+                    forwardSources = sourcesRequiringForwardSearch()
+                }
+            }
+
+            // A simple route stays inside one weak component. Refine the
+            // global bound only when it failed, using captured incidences.
+            private func sourcesRequiringForwardSearch() -> Set<Vertex>? {
+                var indices = [Vertex: Int](minimumCapacity: vertices.count)
+                for (i, vertex) in vertices.enumerated() {
+                    guard !cancellation.hasRunOut else { return nil }
+                    indices[vertex] = i
+                }
+                var components = DisjointSetForest(count: vertices.count)
+                for arc in arcs {
+                    guard !cancellation.hasRunOut, let u = indices[arc.source], let v = indices[arc.target] else { return nil }
+                    components.join(u, v)
+                    if components.numberOfComponents == 1 { return nil }
+                }
+
+                var bounds: [Int: RouteBound] = [:]
+                for (i, vertex) in vertices.enumerated() {
+                    guard !cancellation.hasRunOut else { return nil }
+                    let root = components.root(of: i)
+                    for index in outgoing[vertex, default: []] {
+                        guard !cancellation.hasRunOut else { return nil }
+                        bounds[root, default: RouteBound()].include(arcs[index].cost)
+                    }
+                }
+                var sources: Set<Vertex> = []
+                for (i, vertex) in vertices.enumerated() {
+                    guard !cancellation.hasRunOut else { return nil }
+                    if bounds[components.root(of: i)]?.precision.requiresForward == true {
+                        sources.insert(vertex)
+                    }
+                }
+                return sources
             }
 
             func cheapestArc(from source: Vertex, to target: Vertex) -> Int? {
