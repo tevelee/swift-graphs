@@ -337,7 +337,9 @@ After building Graphs, run [check-public-api](check-public-api) from the reposit
 Verification/check-public-api -I .build/debug/Modules
 ```
 
-Each `check_client` call supplies a shared setup, a client that must compile and one or more expressions that must each fail to compile in isolation. Keep the successful client close to the rejected expressions so it exercises the same imports, declarations and graph types.
+Each `check_client` call supplies a shared setup, a client that must compile and one or more expressions that must each fail to compile in isolation. Once the control compiles, the checker runs up to four independent compilers at a time and reports errors in declaration order. A rejected call needs exit status 1 and an error diagnostic. If the check names a required diagnostic, that text must also appear. Run `Verification/test-public-api` to exercise mixed compiler outcomes without building the package.
+
+Keep the successful client close to the rejected expressions so it exercises the same imports, declarations and graph types.
 
 To check grid routes without Pathfinding, build with only the GridGraph trait.
 The grid must support breadth-first search. Jump Point Search and Theta* must
