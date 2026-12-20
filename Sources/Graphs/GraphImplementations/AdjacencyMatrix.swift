@@ -6,6 +6,9 @@ import OrderedCollections
 /// where `matrix[i][j]` is `true` if there is an edge from vertex `i` to vertex `j`.
 /// This provides O(1) edge existence checks but O(V²) space complexity.
 ///
+/// Removing a vertex takes O(V²) time on average, including the work of removing
+/// its row and column and compacting the ordered edge table.
+///
 /// - Note: This implementation is optimized for dense graphs where most vertex pairs
 ///   are connected. For sparse graphs, consider using `AdjacencyList` instead.
 public struct AdjacencyMatrix {
@@ -171,16 +174,36 @@ extension AdjacencyMatrix: MutableGraph {
         public mutating func remove(vertex: Vertex) { removeStoredVertex(vertex) }
     #endif
 
-    @inlinable
+    @usableFromInline
     mutating func removeStoredVertex(_ vertex: Vertex) {
         guard let index = index(of: vertex) else { return }
-        // Removing outgoing edges first also removes self-loops from the incoming set.
-        for edge in outgoingEdges(of: vertex) { removeStoredEdge(edge) }
-        for edge in incomingEdges(of: vertex) { removeStoredEdge(edge) }
+        // Take the whole row first so the column below excludes the loop.
+        var incident: [Edge] = []
+        if let row = edgeLookup.removeValue(forKey: vertex) {
+            incident.append(contentsOf: row.values)
+        }
         vertexPropertyStorage.removeValue(forKey: vertex, defaultValue: .init())
+        verticesStore.remove(at: index)
         matrix.remove(at: index)
-        for i in matrix.indices { matrix[i].remove(at: index) }
-        verticesStore.remove(vertex)
+        for i in matrix.indices {
+            guard matrix[i].remove(at: index) else { continue }
+            let source = verticesStore[i]
+            if let edge = edgeLookup[source]?.removeValue(forKey: vertex) {
+                incident.append(edge)
+            }
+            if edgeLookup[source]?.isEmpty == true { edgeLookup[source] = nil }
+        }
+
+        for edge in incident { edgePropertyStorage.removeValue(forKey: edge, defaultValue: .init()) }
+        // For one or two edges, direct removal avoids rebuilding the entire table.
+        if incident.count <= 2 {
+            for edge in incident { edgesStore.removeValue(forKey: edge) }
+        } else {
+            // Compact once instead of shifting the surviving suffix for every edge.
+            edgesStore.removeAll { _, endpoints in
+                endpoints.source == vertex || endpoints.destination == vertex
+            }
+        }
     }
 }
 
