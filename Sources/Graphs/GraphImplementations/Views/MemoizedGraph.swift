@@ -493,6 +493,7 @@ extension MemoizedGraph: PropertyGraph where Base: VertexPropertyGraph & EdgePro
 extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
     /// Lazy binary trees and mirrored forests reuse this pair for outgoing
     /// traversal. Other graphs can list the positions in a different order.
+    @inlinable
     public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
         if cache.cancellation.hasRunOut { return (nil, nil) }
         if let hit = cache.binary[vertex] {
@@ -509,9 +510,11 @@ extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
     }
 
     /// Returns the cached left position, loading both on a miss.
+    @inlinable
     public func leftEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { binaryEdges(of: vertex).left }
 
     /// Returns the cached right position, loading both on a miss.
+    @inlinable
     public func rightEdge(of vertex: VertexDescriptor) -> EdgeDescriptor? { binaryEdges(of: vertex).right }
 }
 
