@@ -83,25 +83,45 @@ python3 Benchmarks/Compilation/measure.py -c release --generic --full --output f
 
 The optional JSON records the compiler, build environment overrides, resolved
 dependency pins, build times in seconds and any edits where SwiftPM reported
-recompiling Graphs. After the
-last edit, a separate optimized compiler invocation emits Swift intermediate
+recompiling Graphs. To measure how much work each module contributes, run
+
+```sh
+python3 Benchmarks/Compilation/measure.py -c release --build-stats --output builds.json /path/to/baseline .
+```
+
+With `--build-stats`, each run includes a `build_frontends` array in the same
+order as `build_seconds`. Each entry groups Swift frontend jobs by module.
+For example, compare `build_frontends[0].Graphs.instructions` for clean builds
+and `build_frontends[3].Client.instructions` for the final edit. A module
+absent from an edit emitted no frontend report. A module with a `null` total
+had at least one job without a usable instruction count. The totals cover
+Swift frontend jobs only, excluding SwiftPM planning and linking. Collecting
+statistics adds overhead, so compare timings with the same setting on both
+revisions. Leave it off for ordinary timing runs.
+
+After the last edit, a separate optimized compiler invocation always emits Swift intermediate
 language (SIL) using the existing modules. This probe records the following
 measurements alongside the build times.
 
 | Measurement | Interpretation |
 | --- | --- |
+| `frontend_instructions` | CPU instructions for the optimized client frontend job through SIL emission |
+| `semantic_instructions` | CPU instructions spent on semantic analysis |
+| `sil_optimization_instructions` | CPU instructions spent optimizing SIL |
 | `semantic_seconds` | Time in semantic analysis, including type checking |
 | `constraint_scopes` | Constraint solver scopes, an indicator of inference work |
 | `specialized_functions` | Functions marked `// specialized` in the optimized client SIL, including dependencies |
 | `optimized_sil_seconds` | Elapsed time for the entire probe, including compiler startup and SIL output |
 
-Compare these counters within a single toolchain. Compiler statistics and SIL
+The two phase counts are part of the frontend total. Compare counters on
+the same machine and toolchain. Compiler statistics and SIL
 comments can change across versions. A missing frontend counter appears as
 `null`. The cost of specialization alone cannot be inferred from elapsed time.
 
 The manual [Client compilation workflow](../.github/workflows/client-compilation.yml)
 compares a stable version tag from the selected revision's history with
-that revision on one runner. The artifact
+that revision on one runner. Select `build_stats` to collect the per-module
+counts in the workflow. The artifact
 contains the commit IDs and four reports for ordinary and generic clients with
 default and full traits. Start with the two later edits and check for library
 rebuilds before investigating differences.

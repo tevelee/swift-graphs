@@ -7,6 +7,10 @@ on:
         description: Published tag to compare with the selected revision
         type: string
         required: true
+      build_stats:
+        description: Record per-module Swift frontend work during builds
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,6 +33,8 @@ jobs:
         with:
           xcode-version: "26.4"
       - name: Measure both revisions on the same runner
+        env:
+          BUILD_STATS: ${{ inputs.build_stats }}
         run: |
           mkdir results
           {
@@ -39,6 +45,7 @@ jobs:
           for fixture in ordinary generic; do
             for traits in default full; do
               flags=(-c release --output "results/$fixture-$traits.json")
+              if [[ "$BUILD_STATS" == true ]]; then flags+=(--build-stats); fi
               if [[ "$fixture" == generic ]]; then flags+=(--generic); fi
               if [[ "$traits" == full ]]; then flags+=(--full); fi
               python3 -B head/Benchmarks/Compilation/measure.py "${flags[@]}" base head

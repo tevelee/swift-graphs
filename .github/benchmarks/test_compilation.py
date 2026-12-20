@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -19,6 +20,58 @@ class CompilationTests(unittest.TestCase):
         self.assertEqual(result["constraint_scopes"], 42)
         self.assertEqual(result["specialized_functions"], 2)
         self.assertIsNone(measure.compiler_metrics({}, "")["constraint_scopes"])
+
+    def test_instruction_counters_distinguish_the_total_from_compiler_phases(self):
+        stats = {"time.swift-frontend.Client-all-arm64_apple_macosx13.0-sil-O.instr": 100,
+                 "time.swift.perform-sema.instr": 12, "time.swift.SIL optimization.instr": 65,
+                 "time.swift-driver.Client.instr": 20}
+        result = measure.compiler_metrics(stats, "")
+        self.assertEqual(result["frontend_instructions"], 100)
+        self.assertEqual(result["semantic_instructions"], 12)
+        self.assertEqual(result["sil_optimization_instructions"], 65)
+        stats["time.swift-frontend.other.instr"] = 50
+        self.assertIsNone(measure.frontend_instructions(stats))
+        self.assertIsNone(measure.frontend_instructions({"time.swift-frontend.Client.instr": 0}))
+
+    def test_build_reports_separate_edits_modules_and_incomplete_totals(self):
+        stations = iter(["Paris", "Vienna", "Prague", "Budapest"])
+        paths = []
+
+        def run(command, **kwargs):
+            if command[:2] == ["swift", "build"]:
+                self.assertIn("-stats-output-dir", command)
+                stats = Path(command[-1])
+                paths.append(stats)
+                jobs = [("Client", len(paths))]
+                if len(paths) == 1:
+                    jobs += [("Graphs", 4), ("Graphs", 5), ("HeapModule", 6), ("HeapModule", None)]
+                if len(paths) == 3:
+                    jobs += [("Graphs", 7)]
+                for i, (module, count) in enumerate(jobs):
+                    report = stats / f"stats-{i}-swift-frontend-{module}-main.swift-arm64-o-Onone-{count}.json"
+                    data = {f"time.swift-frontend.{module}-main.swift-arm64-o-Onone.instr": count}
+                    report.write_text(json.dumps(data if count else {}))
+            stdout = "" if command[0] == "swift" else next(stations)
+            return subprocess.CompletedProcess(command, 0, stdout)
+
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root)
+            (directory / "Sources/Client").mkdir(parents=True)
+            with patch.object(measure.subprocess, "run", run), patch.object(measure, "probe", return_value={}):
+                result = measure.measure(directory, "debug", measure.fixture(False), build_stats=True)
+            self.assertEqual(len(set(paths)), 1)
+            with self.assertRaisesRegex(RuntimeError, "Client"):
+                measure.consume_build_stats(paths[0], clean=False)
+            (paths[0] / "stats-0-swift-frontend-Client-main.swift.json").write_text("{}")
+            with self.assertRaisesRegex(RuntimeError, "Graphs"):
+                measure.consume_build_stats(paths[0], clean=True)
+        clean, first, second, third = result["build_frontends"]
+        self.assertEqual(clean["Graphs"], {"jobs": 2, "instructions": 9})
+        self.assertEqual(clean["HeapModule"], {"jobs": 2, "instructions": None})
+        self.assertEqual(first, {"Client": {"jobs": 1, "instructions": 2}})
+        self.assertEqual(second["Graphs"], {"jobs": 1, "instructions": 7})
+        self.assertEqual(third, {"Client": {"jobs": 1, "instructions": 4}})
+        self.assertEqual(result["graphs_rebuilt_on_edits"], [2])
 
     def test_fixture_edits_change_only_the_station_name(self):
         for generic in (False, True):
@@ -50,6 +103,8 @@ class CompilationTests(unittest.TestCase):
                     result = measure.measure(directory, "release", measure.fixture(True))
                 self.assertNotIn("SWIFT_DETERMINISTIC_HASHING", os.environ)
         self.assertEqual(len(builds), 4)
+        self.assertNotIn("build_frontends", result)
+        self.assertNotIn("-stats-output-dir", builds[0])
         self.assertEqual(result["graphs_rebuilt_on_edits"], [1])
 
     def test_a_successful_build_cannot_reuse_the_previous_executable(self):
