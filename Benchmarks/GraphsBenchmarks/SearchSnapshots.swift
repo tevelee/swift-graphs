@@ -11,11 +11,13 @@ func registerSearchSnapshotBenchmarks() {
         let dijkstra = Dijkstra(on: corridor, from: source, edgeWeight: .nonnegative(weight))
         let aStar = AStar(on: corridor, from: source, edgeWeight: .nonnegative(weight), heuristic: .uniform(UInt.zero), calculateTotalCost: +)
         let uniform = UniformCostSearch(on: corridor, from: source, edgeWeight: .nonnegative(weight))
+        let bfs = BreadthFirstSearch(on: corridor, from: source)
         let dfs = DepthFirstSearch(on: corridor, from: source)
 
         Benchmark("Snapshots/Dijkstra/previous-\(count)", configuration: configuration) { _ in keepPreviousVisit(dijkstra) }
         Benchmark("Snapshots/AStar/previous-\(count)", configuration: configuration) { _ in keepPreviousVisit(aStar) }
         Benchmark("Snapshots/UniformCost/previous-\(count)", configuration: configuration) { _ in keepPreviousVisit(uniform) }
+        Benchmark("Snapshots/BFS/previous-\(count)", configuration: configuration) { _ in keepPreviousVisit(bfs) }
         Benchmark("Snapshots/DFS/previous-\(count)", configuration: configuration) { _ in keepPreviousVisit(dfs) }
         Benchmark("Snapshots/Dijkstra/stream-\(count)", configuration: configuration) { _ in
             for visit in dijkstra { blackHole(visit.currentDistance()) }
