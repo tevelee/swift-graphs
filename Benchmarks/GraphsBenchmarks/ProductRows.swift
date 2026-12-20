@@ -1,38 +1,12 @@
 import Benchmark
 import Graphs
 
-// The descriptors in a saved row can outlive their destinations.
-private struct Star: IncidenceGraph, Sendable {
-    typealias VertexDescriptor = Int
-    typealias EdgeDescriptor = Int
-
-    let edges: [Int]
-    let removed: Bool
-
-    @inline(never) func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? edges : [] }
-    func source(of edge: Int) -> Int? { 0 }
-    @inline(never) func destination(of edge: Int) -> Int? { removed ? nil : edge }
-}
-
-private struct StreamedStar: IncidenceGraph, Sendable {
-    typealias VertexDescriptor = Int
-    typealias EdgeDescriptor = Int
-
-    let edges: [Int]
-    func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
-        AnyIterator((vertex == 0 ? edges : []).makeIterator())
-    }
-    func outDegree(of vertex: Int) -> Int { vertex == 0 ? edges.count : 0 }
-    func source(of edge: Int) -> Int? { 0 }
-    func destination(of edge: Int) -> Int? { edge }
-}
-
 func registerProductRowBenchmarks() {
     let width = 64
     let edges = Array(1 ... width)
-    let star = Star(edges: edges, removed: false)
-    let removed = Star(edges: edges, removed: true)
-    let stream = StreamedStar(edges: edges)
+    let star = ProductStar(edges: edges, removed: false)
+    let removed = ProductStar(edges: edges, removed: true)
+    let stream = StreamedProductStar(edges: edges)
     let sum = width * (width + 1) / 2
     let batch = Benchmark.Configuration(scalingFactor: .kilo)
 
@@ -47,6 +21,18 @@ func registerProductRowBenchmarks() {
     }
     Benchmark("ProductRows/Strong/64-streamed", configuration: batch) { benchmark in
         measure(benchmark, stream.strongProduct(with: stream), expected: 2 * (width + 1) * sum)
+    }
+    Benchmark("ProductRows/Tensor/64-streamed-left", configuration: batch) { benchmark in
+        measure(benchmark, stream.tensorProduct(with: star), expected: 2 * width * sum)
+    }
+    Benchmark("ProductRows/Tensor/64-streamed-right", configuration: batch) { benchmark in
+        measure(benchmark, star.tensorProduct(with: stream), expected: 2 * width * sum)
+    }
+    Benchmark("ProductRows/Strong/64-streamed-left", configuration: batch) { benchmark in
+        measure(benchmark, stream.strongProduct(with: star), expected: 2 * (width + 1) * sum)
+    }
+    Benchmark("ProductRows/Strong/64-streamed-right", configuration: batch) { benchmark in
+        measure(benchmark, star.strongProduct(with: stream), expected: 2 * (width + 1) * sum)
     }
     Benchmark("ProductRows/Tensor/64-removed", configuration: batch) { benchmark in
         measure(benchmark, star.tensorProduct(with: removed), expected: 0)
