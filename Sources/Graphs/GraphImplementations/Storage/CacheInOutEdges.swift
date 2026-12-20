@@ -1,7 +1,7 @@
 import OrderedCollections
 
 extension EdgeStorage {
-    /// Creates a caching wrapper that provides O(1) access to incoming and outgoing edges.
+    /// Creates a caching wrapper that provides expected O(1) access to incoming and outgoing edges.
     ///
     /// - Returns: A cached edge storage wrapper around this storage
     @inlinable
@@ -10,15 +10,27 @@ extension EdgeStorage {
     }
 }
 
-/// An edge storage wrapper that caches incoming and outgoing edges for performance.
+/// Indexes each vertex's incoming and outgoing edges in the wrapped store.
 ///
-/// This wrapper maintains separate caches for incoming and outgoing edges to provide
-/// O(1) access to edge lists, which is especially useful for algorithms that frequently
-/// query the incidence structure of a graph.
+/// Looking up a row takes expected O(1) time. Iterating either direction
+/// takes time proportional to its degree. Removing an edge preserves the
+/// order of the surviving edges in each row.
 public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
     public typealias Vertex = Base.Vertex
     public typealias Edge = Base.Edge
 
+    // Only the edges within a row have observable order. Retiring a vertex
+    // can discard both directions without shifting other vertices' rows.
+    @usableFromInline
+    struct Row {
+        @usableFromInline var outgoing: OrderedSet<Edge> = []
+        @usableFromInline var incoming: OrderedSet<Edge> = []
+
+        @inlinable init() {}
+    }
+
+    @usableFromInline
+    var rows: [Vertex: Row] = [:]
     @usableFromInline
     var _base: Base
 
@@ -49,26 +61,20 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
 
     @inlinable
     mutating func rebuildCaches() {
-        _outgoingEdges.removeAll(keepingCapacity: true)
-        _incomingEdges.removeAll(keepingCapacity: true)
+        rows.removeAll(keepingCapacity: true)
         // Hydrate caches for pre-populated storages
         for edge in _base.edges() {
             if let (source, destination) = _base.endpoints(of: edge) {
-                _outgoingEdges[source, default: []].updateOrAppend(edge)
-                _incomingEdges[destination, default: []].updateOrAppend(edge)
+                rows[source, default: Row()].outgoing.updateOrAppend(edge)
+                rows[destination, default: Row()].incoming.updateOrAppend(edge)
             }
         }
         if Base.self is any BinaryEdgeStorage.Type {
-            for source in _outgoingEdges.keys {
-                _outgoingEdges[source] = OrderedSet(_base.outgoingEdges(of: source))
+            for (source, row) in rows where !row.outgoing.isEmpty {
+                rows[source, default: Row()].outgoing = OrderedSet(_base.outgoingEdges(of: source))
             }
         }
     }
-
-    @usableFromInline
-    var _outgoingEdges: OrderedDictionary<Vertex, OrderedSet<Edge>> = [:]
-    @usableFromInline
-    var _incomingEdges: OrderedDictionary<Vertex, OrderedSet<Edge>> = [:]
 
     /// Returns all outgoing edges from a vertex.
     ///
@@ -76,7 +82,7 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
     /// - Returns: A set of edges originating from the vertex
     @inlinable
     public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-        _outgoingEdges[vertex] ?? []
+        rows[vertex]?.outgoing ?? []
     }
 
     /// Returns the out-degree of a vertex.
@@ -94,7 +100,7 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
     /// - Returns: A set of edges terminating at the vertex
     @inlinable
     public func incomingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
-        _incomingEdges[vertex] ?? []
+        rows[vertex]?.incoming ?? []
     }
 
     /// Returns the in-degree of a vertex.
@@ -132,11 +138,11 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
         }
         // Inorder traversal requires left before right, even when the right edge was inserted first.
         if Base.self is any BinaryEdgeStorage.Type {
-            _outgoingEdges[source] = OrderedSet(_base.outgoingEdges(of: source))
+            rows[source, default: Row()].outgoing = OrderedSet(_base.outgoingEdges(of: source))
         } else {
-            _outgoingEdges[source, default: []].updateOrAppend(insertion.edge)
+            rows[source, default: Row()].outgoing.updateOrAppend(insertion.edge)
         }
-        _incomingEdges[destination, default: []].updateOrAppend(insertion.edge)
+        rows[destination, default: Row()].incoming.updateOrAppend(insertion.edge)
     }
 
     /// Removes an edge from storage.
@@ -159,8 +165,8 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
     mutating func removeCachedEdge(_ edge: Edge, from source: Vertex, to destination: Vertex) {
         // Live removed edges have both buckets. Defaulted subscripts preserve the
         // in-place OrderedSet mutation path instead of optional writeback copies.
-        _outgoingEdges[source, default: []].remove(edge)
-        _incomingEdges[destination, default: []].remove(edge)
+        rows[source, default: Row()].outgoing.remove(edge)
+        rows[destination, default: Row()].incoming.remove(edge)
     }
 
     /// Releases incidence buckets when an isolated vertex is retired.
@@ -170,8 +176,7 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
     @inlinable
     public mutating func removeIsolatedVertex(_ vertex: Vertex) {
         _base.removeIsolatedVertex(vertex)
-        _outgoingEdges.removeValue(forKey: vertex)
-        _incomingEdges.removeValue(forKey: vertex)
+        rows.removeValue(forKey: vertex)
     }
 
     /// Returns the endpoints of an edge.
@@ -196,6 +201,7 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
     }
 }
 
+extension CacheInOutEdges.Row: Sendable where Base.Edge: Sendable {}
 extension CacheInOutEdges: Sendable where Base: Sendable, Base.Vertex: Sendable, Base.Edge: Sendable {}
 
 extension CacheInOutEdges: BinaryEdgeStorage where Base: BinaryEdgeStorage {
