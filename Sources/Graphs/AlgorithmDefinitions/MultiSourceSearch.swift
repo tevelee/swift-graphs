@@ -136,6 +136,13 @@ public struct MultiSourceVisits<Base: SettledSearch, Distance>: SettledSearch {
         var base: Base.Iterator?
 
         public mutating func next() -> Visit? {
+            // Cancellation is task-local, but exhaustion belongs to the iterator.
+            let result = advance()
+            if result == nil { base = nil }
+            return result
+        }
+
+        private mutating func advance() -> Visit? {
             guard !visits.searchedGraph.hasRunOut, let visit = base?.next(),
                 !visits.searchedGraph.hasRunOut, let setup = visits.setup
             else { return nil }
