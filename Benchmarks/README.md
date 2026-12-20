@@ -440,7 +440,12 @@ has 7,998.
 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'Memoization/.*'
 ```
 
-Each sample makes 8,192 requests to a property map or an outgoing edge cache.
+`Memoization/Binary/left-.*` reads the cached left edge of a lazy binary tree
+8,192 times. The unbounded and 128-entry cases use the same 128 vertices.
+The single-entry case repeatedly reads the root. Setup loads each pair of
+positions before timing. The checksum verifies the child destinations.
+
+The property map and outgoing edge cases also make 8,192 requests each.
 Both start full, with capacity 1, 16 or 4,096. A hit cycle visits every key
 in a fixed permutation and then in ascending order. A replacement cycle
 visits a disjoint range and then the original range, forcing every request

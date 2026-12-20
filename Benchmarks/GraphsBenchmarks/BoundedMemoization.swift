@@ -2,6 +2,20 @@ import Benchmark
 import Graphs
 
 func registerBoundedMemoizationBenchmarks() {
+    for capacity: Int? in [nil, 1, 128] {
+        let size = capacity ?? 128
+        let workload = CacheWorkload(capacity: size, replace: false)
+        let label = capacity.map(String.init) ?? "unbounded"
+        Benchmark("Memoization/Binary/left-\(label)") { benchmark, graph in
+            workload.measure(benchmark) { graph.leftEdge(of: $0)?.destination ?? 0 }
+        } setup: {
+            let tree = LazyBinaryTree(root: 0) { ($0 + 1, nil) }
+            let graph = capacity.map { tree.memoized(capacity: $0) } ?? tree.memoized()
+            for key in 0 ..< size { _ = graph.binaryEdges(of: key) }
+            return graph
+        }
+    }
+
     for capacity in [1, 16, 4_096] {
         for replace in [false, true] {
             let workload = CacheWorkload(capacity: capacity, replace: replace)
