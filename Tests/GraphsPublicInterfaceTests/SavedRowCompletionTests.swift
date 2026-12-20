@@ -69,6 +69,45 @@ struct SavedRowCompletionTests {
             }
         }
 
+        private final class Vertex: Hashable {
+            var onHash: (() -> Void)?
+
+            static func == (lhs: Vertex, rhs: Vertex) -> Bool { lhs === rhs }
+
+            func hash(into hasher: inout Hasher) {
+                hasher.combine(ObjectIdentifier(self))
+                onHash?()
+            }
+        }
+
+        @Test(arguments: [true, false])
+        func dijkstraSavesEachCostBeforeFinishingItsVertex(cancelDuringSave: Bool) async throws {
+            try await Task {
+                let start = Vertex()
+                let end = Vertex()
+                let graph = InlineGraph<Vertex, SimpleEdge<Vertex>>(edges: [(start, end)])
+                let view = try graph.withTaskCancellation { $0 }
+                var finished: [Vertex] = []
+                let row = view.shortestPaths(
+                    from: start,
+                    using: .dijkstra(weight: .unit).observing { event in
+                        guard case .vertexFinished(let vertex) = event else { return }
+                        finished.append(vertex)
+                        // Arm before the last cost is saved, or after all work should be done.
+                        if vertex === (cancelDuringSave ? start : end) {
+                            end.onHash = { withUnsafeCurrentTask { $0?.cancel() } }
+                        }
+                    }
+                )
+                end.onHash = nil
+                #expect(Task.isCancelled == cancelDuringSave)
+                #expect(row.isComplete == !cancelDuringSave)
+                #expect(finished == (cancelDuringSave ? [start] : [start, end]))
+                #expect(row.distance(to: end) == .finite(1))
+                #expect(row.path(to: end, in: graph)?.vertices == [start, end])
+            }.value
+        }
+
         @Test func cancellingDijkstraDiscardsPendingLabels() async {
             await Task {
                 let graph = InlineGraph(edges: [(0, 1), (1, 2)])

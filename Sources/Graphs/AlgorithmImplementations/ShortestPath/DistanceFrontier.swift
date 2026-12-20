@@ -96,12 +96,14 @@
         @inlinable
         func discardPending<Map: MutablePropertyMap<Vertex, Distance?>>(
             in distances: inout Map,
-            staleEntries: Int
+            staleEntries: Int,
+            onDiscard: (Vertex) -> Void
         ) {
             var pending = count - staleEntries
             for entry in queue.heap.unordered {
                 if staleEntries > 0, distances[entry.vertex] != entry.distance { continue }
                 distances[entry.vertex] = nil
+                onDiscard(entry.vertex)
                 pending -= 1
                 if pending == 0 { break }
             }
