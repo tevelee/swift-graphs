@@ -83,16 +83,7 @@ func registerStorageBenchmarks() {
         }
     }
 
-    // Uncached Ordered scans all edges per incidence query. Keep a matched
-    // small cohort for that control and the larger indexed workloads.
-    for n in [1_000, 10_000] {
-        if n == 1_000 {
-            registerStorage("Ordered-bare", n: n) { OrderedEdgeStorage() }
-        }
-        registerStorage("Ordered+CacheInOut", n: n) { OrderedEdgeStorage().cacheInOutEdges() }
-        registerStorage("CSR-native", n: n) { CSREdgeStorage() }
-        registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
-    }
+    registerIncidenceBenchmarks()
 
     // Build fresh storage outside the measurement so each removal owns its rows.
     let size = 32_768
@@ -178,6 +169,32 @@ private func registerMatrixRemovalBenchmarks() {
             benchmark.stopMeasurement()
             precondition(graph.vertexCount == size - 1 && graph.edgeCount == (size - 1) * (size - 1))
             blackHole(graph)
+        }
+    }
+}
+
+private func registerIncidenceBenchmarks() {
+    // Uncached Ordered scans all edges per incidence query. Keep a matched
+    // small cohort for that control and the larger indexed workloads.
+    for n in [1_000, 10_000] {
+        if n == 1_000 {
+            registerStorage("Ordered-bare", n: n) { OrderedEdgeStorage() }
+        }
+        registerStorage("Ordered+CacheInOut", n: n) { OrderedEdgeStorage().cacheInOutEdges() }
+        registerStorage("CSR-native", n: n) { CSREdgeStorage() }
+        registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
+    }
+
+    // Remove loops in reverse order before timing retirement in vertex insertion order.
+    for count in [1_024, 8_192] {
+        Benchmark("Storage/CacheInOutEdges/retireIsolated/count=\(count)") { benchmark in
+            var store = OrderedEdgeStorage<Int>().cacheInOutEdges()
+            let loops = (0 ..< count).map { store.addEdge(from: $0, to: $0) }
+            for edge in loops.reversed() { store.remove(edge: edge) }
+            benchmark.startMeasurement()
+            for vertex in 0 ..< count { store.removeIsolatedVertex(vertex) }
+            benchmark.stopMeasurement()
+            blackHole(store)
         }
     }
 }

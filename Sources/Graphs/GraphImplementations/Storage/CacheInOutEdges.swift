@@ -59,16 +59,21 @@ public struct CacheInOutEdges<Base: EdgeStorage>: EdgeStorage {
             }
         }
         if Base.self is any BinaryEdgeStorage.Type {
-            for source in _outgoingEdges.keys {
-                _outgoingEdges[source] = OrderedSet(_base.outgoingEdges(of: source))
+            // Update only values, without retaining a keys view that would copy the dictionary.
+            var index = _outgoingEdges.startIndex
+            while index != _outgoingEdges.endIndex {
+                let source = _outgoingEdges.keys[index]
+                _outgoingEdges.values[index] = OrderedSet(_base.outgoingEdges(of: source))
+                _outgoingEdges.formIndex(after: &index)
             }
         }
     }
 
+    // Edges within each bucket are ordered. Retiring a vertex need not shift other buckets.
     @usableFromInline
-    var _outgoingEdges: OrderedDictionary<Vertex, OrderedSet<Edge>> = [:]
+    var _outgoingEdges: [Vertex: OrderedSet<Edge>] = [:]
     @usableFromInline
-    var _incomingEdges: OrderedDictionary<Vertex, OrderedSet<Edge>> = [:]
+    var _incomingEdges: [Vertex: OrderedSet<Edge>] = [:]
 
     /// Returns all outgoing edges from a vertex.
     ///
