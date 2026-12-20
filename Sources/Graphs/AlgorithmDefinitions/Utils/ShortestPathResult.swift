@@ -61,13 +61,7 @@ extension IncidenceGraph {
         var current = destination
         var checkpoint = current
         while !cancellation.hasRunOut, let edge = predecessor(current) {
-            guard !cancellation.hasRunOut else { return [] }
-            if let same {
-                guard let end = self.destination(of: edge), !cancellation.hasRunOut,
-                    same(end, current), !cancellation.hasRunOut
-                else { return [] }
-            }
-            guard let previous = self.source(of: edge), !cancellation.hasRunOut else { return [] }
+            guard let previous = predecessorSource(of: edge, endingAt: current, cancellation: cancellation, same: same) else { return [] }
             // Brent's cycle check doubles the interval between checkpoints.
             // It needs one saved vertex and never replays a predecessor lookup.
             guard same?(previous, checkpoint) != true, !cancellation.hasRunOut else { return [] }
@@ -87,7 +81,7 @@ extension ShortestPathResult where Vertex: Hashable {
     /// Distances to vertices the search has yet to settle can still improve.
     @inlinable
     public func shortestPath(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
-        guard hasPath(to: destination) else { return nil }
+        guard !graph.hasRunOut, hasPath(to: destination), !graph.hasRunOut else { return nil }
         return Path(from: source, to: destination, in: graph, predecessor: predecessorEdge(of:))
     }
 }
@@ -114,7 +108,7 @@ extension Path where Vertex: Hashable {
                     guard count < limit else { return nil }
                     count += 1
                 } else {
-                    guard visited.insert(vertex).inserted else { return nil }
+                    guard visited.insert(vertex).inserted, !graph.hasRunOut else { return nil }
                 }
                 return predecessor(vertex)
             }
@@ -122,15 +116,31 @@ extension Path where Vertex: Hashable {
     }
 }
 
+extension IncidenceGraph {
+    /// Either endpoint can invoke client code, including on the last edge.
+    @inline(__always) @inlinable
+    func predecessorSource(
+        of edge: EdgeDescriptor,
+        endingAt vertex: VertexDescriptor,
+        cancellation: GraphCancellation,
+        same: ((VertexDescriptor, VertexDescriptor) -> Bool)?
+    ) -> VertexDescriptor? {
+        guard !cancellation.hasRunOut else { return nil }
+        if let same {
+            guard let end = destination(of: edge), !cancellation.hasRunOut,
+                same(end, vertex), !cancellation.hasRunOut
+            else { return nil }
+        }
+        guard let parent = source(of: edge), !cancellation.hasRunOut else { return nil }
+        return parent
+    }
+}
+
 extension IncidenceGraph where VertexDescriptor: Equatable {
     /// An incoming edge can extend a route only at its recorded destination.
     @inlinable
     func predecessorSource(of edge: EdgeDescriptor, endingAt vertex: VertexDescriptor, cancellation: GraphCancellation) -> VertexDescriptor? {
-        // Either endpoint can invoke client code, including on the last edge.
-        guard !cancellation.hasRunOut, destination(of: edge) == vertex,
-            !cancellation.hasRunOut, let parent = source(of: edge), !cancellation.hasRunOut
-        else { return nil }
-        return parent
+        predecessorSource(of: edge, endingAt: vertex, cancellation: cancellation, same: ==)
     }
 }
 
@@ -149,13 +159,14 @@ extension Path where Vertex: Equatable {
         var vertices = [destination]
         var edges: [Edge] = []
         while current != source {
-            guard let edge = predecessor(current),
+            guard !cancellation.hasRunOut, let edge = predecessor(current),
                 let previous = graph.predecessorSource(of: edge, endingAt: current, cancellation: cancellation)
             else { return nil }
             edges.append(edge)
             vertices.append(previous)
             current = previous
         }
+        guard !cancellation.hasRunOut else { return nil }
         vertices.reverse()
         edges.reverse()
         self.init(source: source, destination: destination, vertices: vertices, edges: edges)
