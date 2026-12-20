@@ -299,6 +299,23 @@ The longer sequence also scans earlier positions on each query.
 After timing, each sample checks every answer, the first visible edge
 for its destination, the complete outgoing order and exactly one source read.
 
+### Ordered endpoint lookup
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'OrderedLookup/.*'
+```
+
+Each row starts in reverse order. The graph sorts the edges and keeps every
+one, including edge zero. Compare `after-traversal` with `repeated` to see
+how much the first scan costs when the row is already sorted. Both queries
+ask for the final destination. Each batch covers 8,192 edges across 1,024
+rows of width 8, 64 rows of width 128 or one row of width 8,192.
+
+The two smaller widths also measure `advancing`. Looking up every
+destination in order scans a quadratic number of positions, so the widest
+row only measures single queries. After timing, each sample checks the
+answers, the first edge, the complete order and one read of the source.
+
 ### Storage controls
 
 `PropertyMap/Predecessors/.*` appends 8,192 source vertices to a
