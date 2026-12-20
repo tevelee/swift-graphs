@@ -136,6 +136,7 @@
                         cancellation: cancellation,
                         onDiscovery: { vertex, _ in
                             observation?.receive(.vertexEnqueued(vertex: vertices[vertex], degree: rows[vertex].count))
+                            return !cancellation.hasRunOut
                         },
                         onExamination: { vertex in
                             ordering.append(vertices[vertex])

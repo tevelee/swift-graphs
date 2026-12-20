@@ -107,16 +107,13 @@ extension IncidenceGraph {
         }
     }
 
-    /// The map records the first discovery. Brandes also needs every edge between
-    /// consecutive BFS levels, including parallel edges to an already discovered vertex.
+    /// Records a distance on first discovery, optionally stopping at the first goal.
     @inlinable
     @discardableResult
     func recordDistances<Map: MutablePropertyMap<VertexDescriptor, Int?>>(
         fromAnyOf sources: some Sequence<VertexDescriptor>,
         storingIn distances: inout Map,
         allowingStep: (VertexDescriptor, VertexDescriptor) -> Bool = { _, _ in true },
-        onDiscovery: (VertexDescriptor, Int) -> Void = { _, _ in },
-        onNextLevelEdge: (VertexDescriptor, VertexDescriptor) -> Void = { _, _ in },
         until reachedDestination: (VertexDescriptor) -> Bool = { _ in false }
     ) -> Int? {
         breadthFirstDistances(
@@ -126,8 +123,6 @@ extension IncidenceGraph {
             project: { destination(of: $0) },
             cancellation: GraphCancellation(Self.self),
             allowingStep: allowingStep,
-            onDiscovery: onDiscovery,
-            onNextLevelEdge: onNextLevelEdge,
             until: reachedDestination
         )
     }
@@ -135,7 +130,8 @@ extension IncidenceGraph {
 
 /// Project outgoing edges or precomputed neighbors inside the loop to avoid
 /// allocating a lazy adapter per vertex. The distance map tracks discoveries
-/// and can span several connected components.
+/// and can span several connected components. Discovery and level-edge hooks
+/// return false to stop. Only installed hooks need to poll around their callbacks.
 @inlinable
 @discardableResult
 func breadthFirstDistances<Vertex, Entries: Sequence, Map: MutablePropertyMap<Vertex, Int?>>(
@@ -145,21 +141,11 @@ func breadthFirstDistances<Vertex, Entries: Sequence, Map: MutablePropertyMap<Ve
     project: (Entries.Element) -> Vertex?,
     cancellation: GraphCancellation,
     allowingStep: (Vertex, Vertex) -> Bool = { _, _ in true },
-    onDiscovery: (Vertex, Int) -> Void = { _, _ in },
+    onDiscovery: (Vertex, Int) -> Bool = { _, _ in true },
     onExamination: (Vertex) -> Void = { _ in },
-    onNextLevelEdge: (Vertex, Vertex) -> Void = { _, _ in },
+    onNextLevelEdge: (Vertex, Vertex) -> Bool = { _, _ in true },
     until reachedDestination: (Vertex) -> Bool = { _ in false }
 ) -> Int? {
-    // A caller-owned map and both discovery callbacks can interrupt the same step.
-    func recordDiscovery(_ next: Vertex, from vertex: Vertex, at distance: Int) -> Bool {
-        distances[next] = distance
-        guard !cancellation.hasRunOut else { return false }
-        onDiscovery(next, distance)
-        guard !cancellation.hasRunOut else { return false }
-        onNextLevelEdge(vertex, next)
-        return !cancellation.hasRunOut
-    }
-
     var frontier = Deque<(Vertex, Int)>()
     for source in sources {
         if cancellation.hasRunOut { return nil }
@@ -178,14 +164,15 @@ func breadthFirstDistances<Vertex, Entries: Sequence, Map: MutablePropertyMap<Ve
             if cancellation.hasRunOut { return nil }
             guard let next = project(entry) else { continue }
             if cancellation.hasRunOut { return nil }
-            let known = distances[next]
-            guard !cancellation.hasRunOut else { return nil }
-            if let known {
-                if known == distance { onNextLevelEdge(vertex, next) }
+            if let known = distances[next] {
+                if known == distance, !onNextLevelEdge(vertex, next) { return nil }
                 continue
             }
+            guard !cancellation.hasRunOut else { return nil }
             guard allowingStep(vertex, next) else { continue }
-            guard !cancellation.hasRunOut, recordDiscovery(next, from: vertex, at: distance) else { return nil }
+            guard !cancellation.hasRunOut else { return nil }
+            distances[next] = distance
+            guard !cancellation.hasRunOut, onDiscovery(next, distance), onNextLevelEdge(vertex, next) else { return nil }
             if reachedDestination(next) { return cancellation.hasRunOut ? nil : distance }
             frontier.append((next, distance))
         }

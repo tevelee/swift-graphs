@@ -78,8 +78,13 @@
                 onDiscovery: { vertex, distance in
                     order.append(vertex)
                     onDiscovery(vertex, distance)
+                    return !cancellation.hasRunOut
                 },
-                onNextLevelEdge: onNextLevelEdge
+                onNextLevelEdge: { from, to in
+                    guard !cancellation.hasRunOut else { return false }
+                    onNextLevelEdge(from, to)
+                    return !cancellation.hasRunOut
+                }
             )
             distances[source] = nil
             for vertex in order { distances[vertex] = nil }
