@@ -263,6 +263,21 @@ the array variants can revisit the original rows. Compare these with
 That scan can stop after one left move and a single pass over the right row.
 Each benchmark checks the sum of both destination coordinates.
 
+### Endpoint lookup with string keys
+
+```sh
+SWIFT_DETERMINISTIC_HASHING=1 swift package --package-path Benchmarks benchmark --benchmark-build-configuration release --filter 'StringKeyLookup/.*'
+```
+
+Each of 1,024 vertices has one edge to the next vertex in a ring. The
+keys are 8 or 256 ASCII characters long. Compare the first lookup after
+traversal with a repeated lookup on the same row. The reversed view
+uses the incoming row and swaps the query endpoints.
+
+Only the lookups are timed. The checks verify each edge by position,
+one row read per vertex and one endpoint read per edge across warmup
+and measurement.
+
 ### Filtered endpoint lookup
 
 ```sh
