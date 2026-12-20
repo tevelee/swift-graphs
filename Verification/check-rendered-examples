@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
@@ -56,36 +57,51 @@ def readme_listings():
         yield f"README.md line {line}", match[1]
 
 
-def check(examples, modules):
-    checked = 0
-    failed = False
-    for location, source in examples:
-        # Other listings are fragments that continue an earlier example.
-        if not source.startswith("import Graphs\n"):
-            continue
-        # The optional macro package is built separately.
-        mode = "-parse" if "import GraphFields" in source.splitlines() else "-typecheck"
-        # Swift 6.2 can assert when parsing standard input without a .swift suffix.
-        with tempfile.NamedTemporaryFile(mode="w", suffix=".swift") as example:
-            example.write(source)
-            example.flush()
-            result = subprocess.run(
-                ["swiftc", mode, "-warnings-as-errors", "-I", modules, example.name],
-                text=True, stderr=subprocess.PIPE,
-            )
-        checked += 1
-        if result.returncode:
-            print(f"{location} — {mode}\n{result.stderr}", file=sys.stderr)
-            failed = True
-    if not checked:
+def compile_listing(source, modules):
+    # The optional macro package is built separately.
+    mode = "-parse" if "import GraphFields" in source.splitlines() else "-typecheck"
+    # Swift 6.2 can assert when parsing standard input without a .swift suffix.
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".swift") as example:
+        example.write(source)
+        example.flush()
+        result = subprocess.run(
+            ["swiftc", mode, "-warnings-as-errors", "-I", modules, example.name],
+            text=True, stderr=subprocess.PIPE,
+        )
+    if result.returncode:
+        return f"{mode}\n{result.stderr}"
+
+
+def standalone(examples):
+    # Other listings are fragments that continue an earlier example.
+    listings = [(location, source) for location, source in examples if source.startswith("import Graphs\n")]
+    if not listings:
         sys.exit("No standalone Swift listings found")
-    print(f"Checked {checked} standalone Swift listings")
+    return listings
+
+
+def check(modules, *groups):
+    # A snippet can appear in several articles and the README. Compile each
+    # distinct source in isolation and report every occurrence in reading order.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = {}
+        for group in groups:
+            for _, source in group:
+                if source not in results:
+                    results[source] = pool.submit(compile_listing, source, modules)
+
+    failed = False
+    for group in groups:
+        for location, source in group:
+            diagnostic = results[source].result()
+            if diagnostic:
+                print(f"{location} — {diagnostic}", file=sys.stderr)
+                failed = True
+        print(f"Checked {len(group)} standalone Swift listings")
     return not failed
 
 
 archive, modules = map(Path, sys.argv[1:])
 check_sections(archive)
-docs_ok = check(docc_listings(archive), modules)
-readme_ok = check(readme_listings(), modules)
-if not (docs_ok and readme_ok):
+if not check(modules, standalone(docc_listings(archive)), standalone(readme_listings())):
     sys.exit(1)
