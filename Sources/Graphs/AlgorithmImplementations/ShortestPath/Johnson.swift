@@ -165,7 +165,7 @@
                 return .init(distances: [:], predecessors: [:])
             }
             let unreachable = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, Cost<Weight>.infinite) })
-            return AllPairsShortestPaths(vertices: vertices) { i, source in
+            return AllPairsShortestPaths(vertices: vertices, cancellation: cancellation) { i, source in
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraStarted(source))
                 var distances = unreachable

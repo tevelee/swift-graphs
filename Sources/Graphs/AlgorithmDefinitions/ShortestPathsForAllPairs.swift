@@ -92,17 +92,26 @@ extension AllPairsShortestPaths {
     internal typealias Row = (distances: [Vertex: Cost<Weight>], predecessors: [Vertex: Edge?])
 
     @inlinable
-    internal init(vertices: [Vertex], rowAt: (Int, Vertex) -> Row?) {
+    internal init(vertices: [Vertex], cancellation: GraphCancellation, rowAt: (Int, Vertex) -> Row?) {
         var distances = [Vertex: [Vertex: Cost<Weight>]](minimumCapacity: vertices.count)
         var predecessors = [Vertex: [Vertex: Edge?]](minimumCapacity: vertices.count)
         for (index, source) in vertices.enumerated() {
             // The public result has no partial-table state. A missing row invalidates earlier rows too.
-            guard let row = rowAt(index, source) else {
+            guard let row = rowAt(index, source), !cancellation.hasRunOut else {
                 self = .empty
                 return
             }
+            // Either dictionary write can cancel through the source's hash or equality.
             distances[source] = row.distances
+            guard !cancellation.hasRunOut else {
+                self = .empty
+                return
+            }
             predecessors[source] = row.predecessors
+            guard !cancellation.hasRunOut else {
+                self = .empty
+                return
+            }
         }
         self.init(distances: distances, predecessors: predecessors)
     }

@@ -154,7 +154,7 @@
                 observation?.receive(.intermediateVertexCompleted(k))
             }
 
-            return AllPairsShortestPaths(vertices: vertices) { i, _ in
+            return AllPairsShortestPaths(vertices: vertices, cancellation: cancellation) { i, _ in
                 guard !cancellation.hasRunOut else { return nil }
                 let costs = Dictionary(uniqueKeysWithValues: zip(vertices, distances[i].map { $0?.cost ?? .infinite }))
                 return (costs, predecessors[i])
