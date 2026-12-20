@@ -33,11 +33,11 @@
         precondition(shortest["T"] == 2 && longest["T"] == 4 && counts["T"] == 4)
         precondition(total == 2 && Array(mandatory) == ["S", "C", "T"])
         precondition(dag.transitiveReduction()?.pathCount(from: "S", to: "T") == 2)
-        var distances = DictionaryPropertyMap<String, Int?>(defaultValue: nil)
+        var distances: [String: Int] = [:]
         var examined = 0
         let complete = dag.shortestDistances(
             from: "S",
-            storingIn: &distances,
+            storingIn: &distances.propertyMap,
             using: .dag(weight: .value).observing(.edgeExamined) { _ in
                 examined += 1
             }
