@@ -120,7 +120,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
-| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP, Eulerian cycle eligibility |
+| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths, label propagation |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
@@ -132,6 +132,15 @@ Benchmarks are grouped by algorithm family. Names follow
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
 (BellmanFord, Betweenness, FloydWarshall) so the full suite runs in
 single-digit minutes.
+
+### Partition indexing
+
+`Connectivity/Partition/10k` measures construction of a `VertexPartition`
+from 10,000 integers in listing order. The three cases split the same
+vertices into 1, 100 or 10,000 equal groups. Setup builds the nested arrays
+and checks every membership separately from the timed construction. Compare
+allocation counts across the cases to spot costs that grow with the number
+of groups even when the number of vertices stays fixed.
 
 ### State expansion
 
