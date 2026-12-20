@@ -210,4 +210,70 @@ struct InlineGraphTests {
         let allVertices = Set(graph.vertices())
         #expect(allVertices == Set([1, 2, 3, 4]))
     }
+
+    @Test func removalOnlyReadsNecessaryEndpoints() {
+        final class Reads {
+            var sources = 0
+            var destinations = 0
+        }
+
+        struct Edge: EdgeProtocol, Equatable {
+            let from: Int
+            let to: Int
+            let reads: Reads
+
+            var source: Int {
+                reads.sources += 1
+                return from
+            }
+
+            var destination: Int {
+                reads.destinations += 1
+                return to
+            }
+
+            static func == (lhs: Self, rhs: Self) -> Bool {
+                lhs.from == rhs.from && lhs.to == rhs.to
+            }
+        }
+
+        let reads = Reads()
+        let edges = (0 ..< 128).map { Edge(from: $0, to: $0 + 1, reads: reads) }
+        var graph = InlineGraph(edges: edges)
+        reads.destinations = 0
+        graph.remove(vertex: -1)
+        #expect(reads.destinations == 0)
+        reads.sources = 0
+        graph.remove(edge: edges[64])
+        #expect(reads.sources == 1)
+        #expect(graph.edgeCount == 127)
+    }
+
+    @Test func removingTheLastDescriptorKeepsBothVertices() {
+        let edge = SimpleEdge(source: 1, destination: 2)
+        var graph = InlineGraph(edges: [edge, edge, edge])
+        graph.remove(edge: edge)
+        graph.remove(edge: edge)
+        graph.remove(edge: SimpleEdge(source: 3, destination: 1))
+        #expect(Array(graph.vertices()) == [1, 2])
+        #expect(graph.edgeCount == 0)
+    }
+
+    @Test func removalPreservesSurvivorOrderAndSharedRows() {
+        let rows = [[0, 1, 2, 1, 3], [3, 0, 3, 2], [3, 2], [3, 1]]
+        var graph = InlineGraph(vertices: rows.indices) { rows[$0] }
+        let original = graph
+
+        graph.remove(edge: SimpleEdge(source: 0, destination: 1))
+        graph.remove(vertex: 3)
+
+        #expect(Array(graph.vertices()) == [0, 1, 2])
+        #expect(Array(graph.adjacentVertices(of: 0)) == [0, 2])
+        #expect(Array(graph.adjacentVertices(of: 1)) == [0, 2])
+        #expect(Array(graph.adjacentVertices(of: 2)) == [2])
+        #expect(graph.edgeCount == 5)
+        for source in rows.indices {
+            #expect(Array(original.adjacentVertices(of: source)) == rows[source])
+        }
+    }
 }

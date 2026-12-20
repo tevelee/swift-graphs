@@ -107,9 +107,10 @@ extension InlineGraph where Edge: Equatable {
         /// - Parameter edge: The edge to remove
         @inlinable
         public mutating func remove(edge: consuming Edge) {
-            if let edges = adjacency[edge.source] {
-                adjacency[edge.source] = edges.filter { $0 != edge }
-            }
+            guard let index = adjacency.index(forKey: edge.source) else { return }
+            adjacency.values[index].removeAll { $0 == edge }
+            // Release the backing buffer when the last descriptor is gone.
+            if adjacency.values[index].isEmpty { adjacency.values[index] = [] }
         }
     #else
         /// Removes every occurrence of this edge descriptor from the graph.
@@ -117,9 +118,10 @@ extension InlineGraph where Edge: Equatable {
         /// - Parameter edge: The edge to remove
         @inlinable
         public mutating func remove(edge: Edge) {
-            if let edges = adjacency[edge.source] {
-                adjacency[edge.source] = edges.filter { $0 != edge }
-            }
+            guard let index = adjacency.index(forKey: edge.source) else { return }
+            adjacency.values[index].removeAll { $0 == edge }
+            // Release the backing buffer when the last descriptor is gone.
+            if adjacency.values[index].isEmpty { adjacency.values[index] = [] }
         }
     #endif
 }
@@ -281,12 +283,9 @@ extension InlineGraph {
         /// - Parameter vertex: The vertex to remove
         @inlinable
         public mutating func remove(vertex: consuming Vertex) {
-            adjacency.removeValue(forKey: vertex)
-            // Remove all edges pointing to this vertex
-            for key in adjacency.keys {
-                adjacency[key]?.removeAll { edge in
-                    edge.destination == vertex
-                }
+            guard adjacency.removeValue(forKey: vertex) != nil else { return }
+            for index in adjacency.values.indices {
+                adjacency.values[index].removeAll { $0.destination == vertex }
             }
         }
     #else
@@ -297,12 +296,9 @@ extension InlineGraph {
         /// - Parameter vertex: The vertex to remove
         @inlinable
         public mutating func remove(vertex: Vertex) {
-            adjacency.removeValue(forKey: vertex)
-            // Remove all edges pointing to this vertex
-            for key in adjacency.keys {
-                adjacency[key]?.removeAll { edge in
-                    edge.destination == vertex
-                }
+            guard adjacency.removeValue(forKey: vertex) != nil else { return }
+            for index in adjacency.values.indices {
+                adjacency.values[index].removeAll { $0.destination == vertex }
             }
         }
     #endif
