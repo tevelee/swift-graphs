@@ -93,9 +93,9 @@ public struct SingleSourceShortestPaths<Vertex: Hashable, Edge, Weight: Additive
     /// - Returns: The shortest path, or `nil` if no path exists or a negative cycle was detected.
     @inlinable
     public func path(from source: Vertex, to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Path<Vertex, Edge>? {
+        guard !hasNegativeCycle, !graph.hasRunOut else { return nil }
         if let savedSource = self.source, savedSource != source { return nil }
-        guard !hasNegativeCycle else { return nil }
-        guard case .finite = distances[destination] else { return nil }
+        guard !graph.hasRunOut, case .finite = distances[destination] else { return nil }
 
         return Path(from: source, to: destination, in: graph, limit: predecessors.count) { predecessors[$0, default: nil] }
     }
