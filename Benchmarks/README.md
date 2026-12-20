@@ -544,9 +544,17 @@ CPU nanoseconds, peak resident bytes and allocation counts. Missing metrics
 appear as `null`. The report retains the initial and repeated slowdowns
 (`flagged` and `reproduced`), the subset passing the quartile check
 (`separated`), first-pass speedups beyond 10% (`faster`) and changed median
-allocation counts as base/head pairs (`allocation_changes`). Each entry in
-`pairs_ns` lists the eight pairs of base and head medians in execution
-round order. The `consistent` list includes cases meeting the seven-pair
+allocation counts as base/head pairs (`allocation_changes`).
+
+The reverse-order repeat uses the same fields as the initial measurement
+with a `repeat_` prefix, such as `repeat_head_cpu_ns`. For each case measured
+in fresh pairs, `pairs_ns`, `pairs_cpu_ns`, `pairs_peak_bytes` and
+`pairs_allocations` list eight pairs in round order. Each pair is
+`[base, head]` even when the head ran first. For example, `[0, null]`
+means zero allocations on the base and an unavailable count on the head.
+Only wall time determines which cases cross the threshold.
+
+The `consistent` list includes cases meeting the seven-pair
 rule, including controls. Only comparisons with different inputs can
 populate `regressions`.
 Compare like-for-like runs before attributing a
