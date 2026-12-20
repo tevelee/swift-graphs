@@ -61,7 +61,7 @@
                 guard !cancellation.hasRunOut else { return }
                 labels.relax(edge, from: vertex, to: next, weight: cost, preferring: better)
             }
-            return finished ? labels.path(to: destination) : nil
+            return finished ? labels.path(to: destination, cancellation: cancellation) : nil
         }
     }
 

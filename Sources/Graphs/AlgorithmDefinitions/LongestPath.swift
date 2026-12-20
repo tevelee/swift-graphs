@@ -104,13 +104,14 @@ extension ObservedAlgorithm: LongestPathAlgorithm where Base: LongestPathAlgorit
                 // A path can start anywhere, so never extend one that costs more than it has gained.
                 search.restartIfNegative(at: vertex)
                 if search.total(at: vertex) > search.total(at: end) { end = vertex }
+                guard !cancellation.hasRunOut else { return nil }
                 forEachSuccessor(vertex) { edge, next in
                     let cost = weight.costToExplore(edge, self)
                     guard !cancellation.hasRunOut else { return }
                     search.relax(edge, from: vertex, to: next, weight: cost, preferring: { $0 > $1 })
                 }
             }
-            return cancellation.hasRunOut ? nil : search.path(to: end)
+            return search.path(to: end, cancellation: cancellation)
         }
     }
 
