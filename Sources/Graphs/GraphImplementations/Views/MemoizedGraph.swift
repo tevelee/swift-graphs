@@ -150,11 +150,24 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             pending[vertex] = reader
         }
 
+        // A vertex hash or comparison can invalidate this cache or evict
+        // a row. Finish the read from a snapshot. Only refresh a vertex
+        // that is still in the recency order after the key callbacks.
+        @inlinable @inline(__always)
+        func retained<Value>(_ rows: [Base.VertexDescriptor: Value], at vertex: Base.VertexDescriptor) -> Value? {
+            guard let capacity, capacity > 1 else { return rows[vertex] }
+            let version = rowVersion
+            guard let hit = rows[vertex] else { return nil }
+            if version == rowVersion { refreshLookup(of: vertex, version: version) }
+            if version != rowVersion, version.revision == revision {
+                refreshLookup(of: vertex, version: rowVersion)
+            }
+            return hit
+        }
+
         @inlinable
         func neighbors(of vertex: Base.VertexDescriptor) -> [Base.VertexDescriptor]? {
-            guard let hit = adjacent[vertex] else { return nil }
-            refresh(vertex)
-            return hit
+            retained(adjacent, at: vertex)
         }
 
         // A hit in a one-entry cache is already the most recent vertex.
@@ -251,10 +264,7 @@ extension MemoizedGraph: IncidenceGraph {
     @inlinable
     public func outgoingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
         if cache.cancellation.hasRunOut { return [] }
-        if let hit = cache.outgoing[vertex] {
-            cache.touch(vertex)
-            return hit.edges
-        }
+        if let hit = cache.retained(cache.outgoing, at: vertex) { return hit.edges }
         return loadOutgoingEdges(of: vertex)
     }
 
@@ -303,10 +313,7 @@ extension MemoizedGraph: BidirectionalGraph where Base: BidirectionalGraph {
     @inlinable
     public func incomingEdges(of vertex: Base.VertexDescriptor) -> [Base.EdgeDescriptor] {
         if cache.cancellation.hasRunOut { return [] }
-        if let hit = cache.incoming[vertex] {
-            cache.touch(vertex)
-            return hit.edges
-        }
+        if let hit = cache.retained(cache.incoming, at: vertex) { return hit.edges }
         let revision = cache.revision
         let reader = pendingProjection(at: vertex, incoming: true)
         let edges: IncomingEdges =
@@ -532,10 +539,7 @@ extension MemoizedGraph: BinaryIncidenceGraph where Base: BinaryIncidenceGraph {
     /// traversal. Other graphs can list the positions in a different order.
     public func binaryEdges(of vertex: VertexDescriptor) -> (left: EdgeDescriptor?, right: EdgeDescriptor?) {
         if cache.cancellation.hasRunOut { return (nil, nil) }
-        if let hit = cache.binary[vertex] {
-            cache.touch(vertex)
-            return hit
-        }
+        if let hit = cache.retained(cache.binary, at: vertex) { return hit }
         let revision = cache.revision
         let pair = base.binaryEdges(of: vertex)
         if revision == cache.revision && cache.capacity != 0 && !cache.cancellation.hasRunOut {
