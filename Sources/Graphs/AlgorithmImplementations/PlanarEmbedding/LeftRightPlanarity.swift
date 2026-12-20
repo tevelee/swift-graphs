@@ -1,4 +1,4 @@
-/// Correct linear-time **Left-Right planarity test** (de Fraysseix-Rosenstiehl;
+/// **Left-Right planarity test** (de Fraysseix-Rosenstiehl;
 /// Brandes 2009) operating on an integer-indexed undirected simple graph.
 ///
 /// This is the single source of truth for planarity correctness in the library: the
