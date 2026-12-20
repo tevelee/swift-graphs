@@ -2,6 +2,39 @@ import Graphs
 import Testing
 
 struct SavedPathTests {
+    @Test(arguments: [true, false])
+    func interruptedSourceComparison(stoppingAtRoot: Bool) async throws {
+        final class Key: Hashable {
+            var stop = false
+            func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
+            static func == (lhs: Key, rhs: Key) -> Bool {
+                if lhs.stop { withUnsafeCurrentTask { $0?.cancel() } }
+                return lhs === rhs
+            }
+        }
+        final class Visit: ShortestPathResult {
+            let source = Key()
+            var reads = 0
+            func distance(to vertex: Key) -> Cost<Int> { .finite(1) }
+            func predecessorEdge(of vertex: Key) -> SimpleEdge<Key>? {
+                reads += 1
+                return SimpleEdge(source: source, destination: vertex)
+            }
+        }
+
+        try await Task {
+            let visit = Visit()
+            let end = Key()
+            let input = InlineGraph<Key, SimpleEdge<Key>>(edges: [(visit.source, end)])
+            let checked = try input.withTaskCancellation { $0 }
+            if stoppingAtRoot { visit.source.stop = true } else { end.stop = true }
+            #expect(visit.shortestPath(to: end, in: checked) == nil)
+            #expect(Task.isCancelled)
+            #expect(visit.reads == (stoppingAtRoot ? 1 : 0))
+            #expect(visit.shortestPath(to: end, in: input)?.edges.count == 1)
+        }.value
+    }
+
     typealias Line = InlineGraph<String, SimpleEdge<String>>
 
     private struct LegacyStrategy: SingleSourceShortestPathAlgorithm {

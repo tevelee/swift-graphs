@@ -213,8 +213,8 @@
                     includingEdge: { !removed.contains($0) }
                 ) {
                     guard !ranking.cancellation.hasRunOut else { return nil }
-                    let steps = graph.predecessorPath(to: destination, predecessor: match.predecessorEdge(of:)) { (vertex: $0, edge: $1) }
-                    guard !ranking.cancellation.hasRunOut else { return nil }
+                    let steps = graph.predecessorPath(from: spur, to: destination, same: ==, predecessor: match.predecessorEdge(of:)) { (vertex: $0, edge: $1) }
+                    guard !steps.isEmpty, !ranking.cancellation.hasRunOut else { return nil }
                     let path = Path(from: source, following: steps, after: (previous, index))
                     if ranking.seen.insert(path.edges).inserted {
                         let cost = match.distance(to: destination)
