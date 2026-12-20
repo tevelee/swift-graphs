@@ -4,24 +4,26 @@ Pick the right vertex and edge storage for the graph's shape and access pattern.
 
 ## Overview
 
-``AdjacencyList`` is the concrete, general-purpose configuration. Its expert
-counterpart is generic over storage:
+Start with ``AdjacencyList`` for a mutable graph with insertion-ordered vertices
+and edges. It indexes incoming and outgoing edges and stores properties in
+dictionaries.
 
 ```swift
-public struct StorageBackedAdjacencyList<
-    VertexStore: VertexStorage,
-    EdgeStore: EdgeStorage<VertexStore.Vertex>,
-    VertexPropertyStore: MutablePropertyMap<VertexStore.Vertex, VertexPropertyValues>,
-    EdgePropertyStore: MutablePropertyMap<EdgeStore.Edge, EdgePropertyValues>
->
+var graph = AdjacencyList()
 ```
 
-The ``AdjacencyList`` alias selects `OrderedVertexStorage`, cached
-`OrderedEdgeStorage`, and dictionary-backed property storage. It is a safe
-baseline for general use: insertion-ordered iteration and efficient incoming-
-edge queries.
+To select just the edge store, use ``AdjacencyListWithEdges``. The property maps
+use the corresponding vertex and edge descriptors as keys. For example, with
+the `SpecializedStorage` trait, you can name a graph that uses compressed rows.
 
-Use a different backend when the graph's shape or access pattern makes that default a poor fit.
+```swift
+typealias Routes = AdjacencyListWithEdges<CSREdgeStorage<AdjacencyList.VertexDescriptor>>
+var routes: Routes = .init(edgeStorage: .init())
+```
+
+The edge-only initializer creates an empty vertex store, so start with an
+empty edge store. Use ``StorageBackedAdjacencyList`` to supply matching
+prepopulated stores, custom vertex descriptors or custom property maps.
 
 ## Vertex storage
 
@@ -38,7 +40,13 @@ CSR and COO can reuse a removed edge's descriptor for a later insertion. Discard
 that descriptor and clear any entries keyed by it in caller-owned property maps.
 An unchanged copy of the graph keeps its own edges and properties.
 
-### OrderedEdgeStorage *(default)*
+### IndexedOrderedEdgeStorage *(default)*
+
+``IndexedOrderedEdgeStorage`` combines ``OrderedEdgeStorage`` with
+``CacheInOutEdges``. Each incidence row keeps insertion order. Parallel edges
+have distinct descriptors, and a loop appears once in each direction.
+
+### OrderedEdgeStorage
 
 An ordered dictionary maps each edge to its endpoints. Iteration follows insertion order.
 The uncached store scans all live edges for either incidence direction.
@@ -75,7 +83,7 @@ left slot first, then the right slot and replaces the right child if both
 slots are full. Use a positional write to choose the slot explicitly.
 
 ```swift
-var tree = StorageBackedAdjacencyList(edgeStorage: BinaryEdgeStore())
+var tree = AdjacencyListWithEdges(edgeStorage: BinaryEdgeStore())
 let root = tree.addVertex()
 let child = tree.addVertex()
 tree.setRightNeighbor(of: root, to: child)
@@ -100,18 +108,18 @@ on ordered and COO storage. CSR already maintains indexes in both directions.
 For a binary tree, retrieving children is constant time but finding incoming
 edges scans the store.
 
-The default adjacency list uses the following configuration.
+Use the indexed store directly when you only need edge storage.
 
 ```swift
-let graph = StorageBackedAdjacencyList(
-    edgeStorage: OrderedEdgeStorage().cacheInOutEdges()
-)
+var roads = IndexedOrderedEdgeStorage<String>()
+let road = roads.addEdge(from: "Depot", to: "Harbor")
+precondition(roads.incomingEdges(of: "Harbor").first == road)
 ```
 
 A client store can also keep its own full-edge sequence. For example, if `ArrayEdgeStore.edges()` returns `[Int]`, the cached graph still returns that array.
 
 ```swift
-var graph = StorageBackedAdjacencyList(edgeStorage: ArrayEdgeStore().cacheInOutEdges())
+var graph = AdjacencyListWithEdges(edgeStorage: ArrayEdgeStore().cacheInOutEdges())
 let a = graph.addVertex()
 let b = graph.addVertex()
 graph.addEdge(from: a, to: b)
@@ -154,7 +162,7 @@ By default, properties are stored in `DictionaryPropertyMap<Key, Values>`. The s
 
 | Workload                                  | Recommended edge store                            |
 |-------------------------------------------|---------------------------------------------------|
-| General-purpose, mixed read/write         | `OrderedEdgeStorage().cacheInOutEdges()` (default)|
+| General-purpose, mixed read/write         | `IndexedOrderedEdgeStorage` (default)            |
 | Static graph, heavy traversal workload    | `CSREdgeStorage`  |
 | Bulk loading from edge list / interchange | `COOEdgeStorage`                                  |
 | Binary trees                              | `BinaryEdgeStore`                                 |

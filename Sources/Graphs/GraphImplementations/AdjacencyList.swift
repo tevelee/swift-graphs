@@ -45,28 +45,26 @@ public struct StorageBackedAdjacencyList<
     }
 }
 
-/// The general-purpose adjacency-list graph.
-///
-/// This graph uses insertion-ordered vertex and edge descriptors, caches incoming
-/// edges, and stores vertex and edge properties in dictionaries.
-public typealias AdjacencyList = StorageBackedAdjacencyList<
+/// An adjacency list with caller-selected edge storage, ordered vertices and
+/// dictionary property maps keyed by the corresponding descriptors.
+public typealias AdjacencyListWithEdges<Store: EdgeStorage<OrderedVertexStorage.Vertex>> = StorageBackedAdjacencyList<
     OrderedVertexStorage,
-    CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>>,
-    DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>,
-    DictionaryPropertyMap<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>
+    Store,
+    DictionaryPropertyMap<Store.Vertex, VertexPropertyValues>,
+    DictionaryPropertyMap<Store.Edge, EdgePropertyValues>
 >
 
-extension StorageBackedAdjacencyList
-where
-    VertexStore == OrderedVertexStorage,
-    EdgeStore == CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>>,
-    VertexPropertyStore == DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>,
-    EdgePropertyStore == DictionaryPropertyMap<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>
-{
-    /// Creates a new adjacency list with default storage components.
+/// The general-purpose adjacency-list graph.
+///
+/// Vertices and edges iterate in insertion order. Both incidence directions
+/// are indexed, and vertex and edge properties are stored in dictionaries.
+public typealias AdjacencyList = AdjacencyListWithEdges<IndexedOrderedEdgeStorage<OrderedVertexStorage.Vertex>>
+
+extension AdjacencyList {
+    /// Creates an empty adjacency list with indexed, insertion-ordered edges.
     @inlinable
     public init() {
-        self.init(edgeStorage: OrderedEdgeStorage().cacheInOutEdges())
+        self.init(edgeStorage: .init())
     }
 }
 

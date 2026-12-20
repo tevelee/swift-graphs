@@ -44,12 +44,7 @@ struct SplitMix64 {
 
 // MARK: - Default graph type
 
-typealias BenchGraph = StorageBackedAdjacencyList<
-    OrderedVertexStorage,
-    CacheInOutEdges<OrderedEdgeStorage<OrderedVertexStorage.Vertex>>,
-    DictionaryPropertyMap<OrderedVertexStorage.Vertex, VertexPropertyValues>,
-    DictionaryPropertyMap<OrderedEdgeStorage<OrderedVertexStorage.Vertex>.Edge, EdgePropertyValues>
->
+typealias BenchGraph = AdjacencyList
 
 typealias BenchVertex = BenchGraph.VertexDescriptor
 
