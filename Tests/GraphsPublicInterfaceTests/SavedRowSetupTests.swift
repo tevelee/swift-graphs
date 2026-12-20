@@ -73,4 +73,65 @@ struct SavedRowSetupTests {
             #expect(graph.shortestPaths(from: 0, using: .bfs()).distance(to: 1) == .finite(1))
         }.value
     }
+
+    enum Projection: CaseIterable {
+        case bfs
+        #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+            case uniformRow, uniformMap
+        #endif
+    }
+
+    @Test(arguments: Projection.allCases, [false, true])
+    func savedVisitRead(_ projection: Projection, interrupt: Bool) async throws {
+        try await Task {
+            let root = Vertex()
+            let middle = Vertex()
+            let end = Vertex()
+            let graph = InlineGraph<Vertex, SimpleEdge<Vertex>>(edges: [(root, middle), (middle, end)])
+            let view = try graph.withTaskCancellation { $0 }
+            var laterReads = 0
+            func finished(_ vertex: Vertex) {
+                guard vertex === end, interrupt else { return }
+                // Cancel on the first label read after expansion, before storing the visit.
+                end.onHash = {
+                    if Task.isCancelled { laterReads += 1 }
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+            }
+            func check<W>(_ row: SingleSourceShortestPaths<Vertex, SimpleEdge<Vertex>, W>) where W: FixedWidthInteger {
+                end.onHash = nil
+                #expect(row.isComplete == !interrupt)
+                #expect(row.distance(to: middle) == .finite(1))
+                #expect(row.predecessors[middle]??.source === root)
+                #expect(row.distance(to: end) == (interrupt ? .infinite : .finite(2)))
+                #expect(row.predecessors[end]??.source === (interrupt ? nil : middle))
+            }
+            switch projection {
+                case .bfs:
+                    check(view.shortestPaths(from: root, using: .bfs().observing { if case .vertexFinished(let vertex) = $0 { finished(vertex) } }))
+                #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+                    case .uniformRow:
+                        check(
+                            view.shortestPaths(
+                                from: root,
+                                using: .uniformCostSearch(weight: .unit).observing { if case .vertexFinished(let vertex) = $0 { finished(vertex) } }
+                            )
+                        )
+                    case .uniformMap:
+                        var map = DictionaryPropertyMap<Vertex, UInt?>(defaultValue: nil)
+                        let complete = view.shortestDistances(
+                            from: root,
+                            storingIn: &map,
+                            using: .uniformCostSearch(weight: .unit).observing { if case .vertexFinished(let vertex) = $0 { finished(vertex) } }
+                        )
+                        end.onHash = nil
+                        #expect(complete == !interrupt)
+                        #expect(map[middle] == 1)
+                        #expect(map[end] == (interrupt ? nil : 2))
+                #endif
+            }
+            #expect(Task.isCancelled == interrupt)
+            #expect(laterReads == 0)
+        }.value
+    }
 }
