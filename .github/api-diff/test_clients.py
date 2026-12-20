@@ -9,21 +9,54 @@ RUNNER = Path(__file__).resolve().parents[2] / "Verification/Compatibility/check
 
 
 class ClientRunnerTests(unittest.TestCase):
-    def run_clients(self, trait, release, candidate, exit_code=0):
-        with tempfile.TemporaryDirectory() as work:
-            swift = Path(work) / "swift"
-            swift.write_text("""#!/bin/sh
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.release = self.root / "published"
+        self.candidate = self.root / "proposed"
+        self.release.mkdir()
+        self.candidate.mkdir()
+        swift = self.root / "swift"
+        swift.write_text("""#!/bin/sh
 case "$*" in
-    */release/Client*) printf '%s\\n' "$RELEASE_OUTPUT" ;;
-    */candidate/Client*) printf '%s\\n' "$CANDIDATE_OUTPUT" ;;
+    */release/Client*) printf '%s\\n' "$RELEASE_OUTPUT"; exit "$RELEASE_EXIT" ;;
+    */candidate/Client*) printf '%s\\n' "$CANDIDATE_OUTPUT"; exit "$CANDIDATE_EXIT" ;;
     *) exit 2 ;;
 esac
-exit "$SWIFT_EXIT"
 """)
-            swift.chmod(0o755)
-            env = dict(os.environ, PATH=work + os.pathsep + os.environ["PATH"], CLIENT_RESULTS=work,
-                       RELEASE_OUTPUT=release, CANDIDATE_OUTPUT=candidate, SWIFT_EXIT=str(exit_code))
-            return subprocess.run([RUNNER, work, work, trait], env=env, text=True, capture_output=True)
+        swift.chmod(0o755)
+
+    def run_clients(self, trait, release, candidate, release_exit=0, candidate_exit=0):
+        env = dict(os.environ, PATH=str(self.root) + os.pathsep + os.environ["PATH"], CLIENT_RESULTS=str(self.root),
+                   RELEASE_OUTPUT=release, CANDIDATE_OUTPUT=candidate,
+                   RELEASE_EXIT=str(release_exit), CANDIDATE_EXIT=str(candidate_exit))
+        return subprocess.run([RUNNER, self.release, self.candidate, trait], env=env, text=True, capture_output=True)
+
+    def test_requires_separate_checkouts_even_through_symlinks(self):
+        self.candidate.rmdir()
+        self.candidate.symlink_to(self.release, target_is_directory=True)
+        passed = "Core client passed"
+        result = self.run_clients("core", passed, passed)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("separate", result.stderr)
+        self.assertNotIn(passed, result.stdout)
+
+    def test_failed_rerun_cannot_leave_a_reusable_comparison(self):
+        passed = "Verified searchFactories()\nCore client passed"
+        other = self.root / "full-release.log"
+        other.write_text("Full client passed\n")
+        logs = [self.root / f"core-{side}.log" for side in ("release", "candidate")]
+        for failure in (dict(release_exit=1), dict(candidate_exit=1)):
+            with self.subTest(failure=failure):
+                self.assertEqual(self.run_clients("core", passed, passed).returncode, 0)
+                for log in logs:
+                    self.assertEqual(log.read_text(), passed + "\n")
+                result = self.run_clients("core", passed, passed, **failure)
+                self.assertNotEqual(result.returncode, 0)
+                for log in logs:
+                    self.assertFalse(log.exists(), log)
+                self.assertEqual(other.read_text(), "Full client passed\n")
 
     def test_requires_requested_configuration_on_both_sides(self):
         for trait in ("core", "default", "full"):
@@ -38,10 +71,9 @@ exit "$SWIFT_EXIT"
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn(f"{trait}-{side}.log", result.stderr)
 
-    def test_missing_completion_or_failed_process_rejects_the_comparison(self):
+    def test_missing_completion_rejects_the_comparison(self):
         passed = "Core client passed"
         self.assertNotEqual(self.run_clients("core", passed, "Verified searchFactories()").returncode, 0)
-        self.assertNotEqual(self.run_clients("core", passed, passed, exit_code=1).returncode, 0)
 
 
 if __name__ == "__main__":
