@@ -66,7 +66,7 @@ extension StrongProductGraph: VertexListGraph where G: VertexListGraph, H: Verte
                 cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
             }
 
-            @inlinable public mutating func next() -> VertexDescriptor? { cancellation.hasRunOut ? nil : cursor.next() }
+            @inlinable public mutating func next() -> VertexDescriptor? { cursor.next(unlessCancelled: cancellation) }
         }
     }
 

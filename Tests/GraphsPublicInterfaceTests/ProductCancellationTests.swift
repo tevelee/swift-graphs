@@ -155,3 +155,53 @@ extension ProductCancellationTests {
         }.value
     }
 }
+
+extension ProductCancellationTests {
+    @MainActor
+    @Test(arguments: Kind.allCases, [false, true])
+    func interruptedProductStaysFinished(_ kind: Kind, left: Bool) async throws {
+        let factor = InlineGraph(edges: [(0, 1), (0, 2), (1, 2)]).indexingIncomingEdges()
+        let view = try factor.withTaskCancellation { $0 }
+
+        func check<S: Sequence>(_ values: S) async {
+            // Stop at every boundary, including the switch to simultaneous moves.
+            let count = Array(values).count
+            #expect(count > 1)
+            for prefix in 0 ..< count {
+                var iterator = values.makeIterator()
+                for _ in 0 ..< prefix { #expect(iterator.next() != nil) }
+                await Task { @MainActor in
+                    withUnsafeCurrentTask { $0?.cancel() }
+                    #expect(iterator.next() == nil)
+                }.value
+                #expect(iterator.next() == nil, "Resumed after \(prefix) of \(count) elements")
+            }
+            #expect(Array(values).count == count)
+        }
+
+        func verify<G: BidirectionalGraph & VertexListGraph & EdgeListGraph>(_ product: G) async where G.VertexDescriptor == Vertex {
+            await check(product.vertices())
+            await check(product.edges())
+            await check(product.outgoingEdges(of: Self.start))
+            await check(product.incomingEdges(of: .init(2, 2)))
+        }
+
+        func verifyFactors<L: BidirectionalGraph & VertexListGraph & EdgeListGraph, R: BidirectionalGraph & VertexListGraph & EdgeListGraph>(
+            _ a: L,
+            _ b: R
+        ) async where L.VertexDescriptor == Int, R.VertexDescriptor == Int {
+            switch kind {
+                case .cartesian: await verify(a.cartesianProduct(with: b))
+                case .tensor: await verify(a.tensorProduct(with: b))
+                case .strong: await verify(a.strongProduct(with: b))
+                case .lexicographic: await verify(a.lexicographicProduct(with: b))
+            }
+        }
+
+        if left {
+            await verifyFactors(view, factor)
+        } else {
+            await verifyFactors(factor, view)
+        }
+    }
+}

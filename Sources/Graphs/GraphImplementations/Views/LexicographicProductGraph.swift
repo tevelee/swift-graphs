@@ -69,7 +69,7 @@ extension LexicographicProductGraph: VertexListGraph where G: VertexListGraph {
                 cursor = ProductVertexPairs<G.VertexDescriptor, H.VertexDescriptor>.factors(leftVertices, rightVertices).makeIterator()
             }
 
-            @inlinable public mutating func next() -> VertexDescriptor? { cancellation.hasRunOut ? nil : cursor.next() }
+            @inlinable public mutating func next() -> VertexDescriptor? { cursor.next(unlessCancelled: cancellation) }
         }
     }
 
@@ -187,7 +187,11 @@ extension LexicographicProductGraph: IncidenceGraph {
 
             @inline(__always) @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                guard !cancellation.hasRunOut else { return nil }
+                guard !cancellation.hasRunOut else {
+                    inHPhase = true
+                    rightIter = nil
+                    return nil
+                }
                 // Phase 1: for each G-edge, fan out to all H-vertices
                 if !inHPhase {
                     while true {
@@ -205,12 +209,12 @@ extension LexicographicProductGraph: IncidenceGraph {
                         }
                         currentLeftDest = nil
                     }
-                    guard !cancellation.hasRunOut else { return nil }
+                    inHPhase = true
                     if rightIter == nil {
+                        guard !cancellation.hasRunOut else { return nil }
                         let row = right.outgoingEdges(of: vertex.second)
                         rightIter = cancellation.hasRunOut ? nil : row.makeIterator()
                     }
-                    inHPhase = true
                 }
                 // Phase 2: same G-vertex, move in H
                 guard let next = ProductDirection.outgoing.nextNeighbor(from: &rightIter, in: right, cancellation: cancellation) else {
@@ -338,7 +342,11 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
 
             @inline(__always) @inlinable
             public mutating func next() -> SimpleEdge<Pair<G.VertexDescriptor, H.VertexDescriptor>>? {
-                guard !cancellation.hasRunOut else { return nil }
+                guard !cancellation.hasRunOut else {
+                    inHPhase = true
+                    rightIter = nil
+                    return nil
+                }
                 if !inHPhase {
                     while true {
                         if currentLeftSrc == nil {
@@ -355,12 +363,12 @@ extension LexicographicProductGraph: BidirectionalGraph where G: BidirectionalGr
                         }
                         currentLeftSrc = nil
                     }
-                    guard !cancellation.hasRunOut else { return nil }
+                    inHPhase = true
                     if rightIter == nil {
+                        guard !cancellation.hasRunOut else { return nil }
                         let row = right.incomingEdges(of: vertex.second)
                         rightIter = cancellation.hasRunOut ? nil : row.makeIterator()
                     }
-                    inHPhase = true
                 }
                 guard let next = ProductDirection.incoming.nextNeighbor(from: &rightIter, in: right, cancellation: cancellation) else {
                     return nil
