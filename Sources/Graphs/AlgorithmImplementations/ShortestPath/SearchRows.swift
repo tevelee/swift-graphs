@@ -206,10 +206,12 @@ extension VertexListGraph where VertexDescriptor: Hashable {
         guard let listing else {
             return Dictionary(vertices().lazy.map { ($0, Cost<Weight>.infinite) }, uniquingKeysWith: { first, _ in first })
         }
+        guard !listing.isEmpty else { return [:] }
         // Keep the shared array concrete. Passing it through a generic sequence
         // can allocate for every vertex in every saved row.
         var distances = [VertexDescriptor: Cost<Weight>](minimumCapacity: listing.count)
-        for vertex in listing { distances[vertex] = .infinite }
+        // A buffered listing no longer goes through the graph's cancellable iterator.
+        GraphCancellation(Self.self).forEach(listing) { distances[$0] = .infinite }
         return distances
     }
 }

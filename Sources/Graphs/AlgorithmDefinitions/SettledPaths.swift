@@ -190,6 +190,10 @@ extension SettledSearch where SearchedGraph: VertexListGraph {
         exhausted: (Iterator) -> Bool = { _ in true }
     ) -> SingleSourceShortestPaths<Element.Vertex, Element.Edge, Weight> {
         var distances = searchedGraph.infiniteDistances(listing: listing, as: Weight.self)
+        // Creating the iterator can enqueue the root and announce its discovery.
+        guard !searchedGraph.hasRunOut else {
+            return .init(source: source, distances: [:], predecessors: [:], hasNegativeCycle: false, isComplete: false)
+        }
         var predecessors: [Element.Vertex: Element.Edge?] = [:]
         var iterator = makeIterator()
         while let visit = iterator.next() {
