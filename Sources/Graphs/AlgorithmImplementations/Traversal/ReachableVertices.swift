@@ -77,6 +77,7 @@ extension IncidenceGraph where VertexDescriptor: Hashable {
         #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
             if let rows = contiguousOutgoingRows() { return expand(rows, project: destination) }
         #endif
+        if !cancellation.enabled { return expand(outgoingEdges, project: destination) }
         expand({ successors(of: $0) }, project: { $0 })
     }
 }
