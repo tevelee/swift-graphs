@@ -32,6 +32,38 @@
     "tests": ["GraphsTests.ProductOperationCountTests/aTensorRowWithNoRemainingEndpointsStopsAfterOneLeftMove(size:)"]
   },
   {
+    "id": "first-group",
+    "family": "Connectivity",
+    "file": "AlgorithmDefinitions/VertexPartition.swift",
+    "before": "indices[vertex] = index",
+    "after": "if !FAULT || indices[vertex] == nil { indices[vertex] = index }",
+    "tests": ["GraphsPublicInterfaceTests.partitionUsesTheLastAssignmentAcrossEmptyGroups"]
+  },
+  {
+    "id": "repeat-first-crossing",
+    "family": "Connectivity",
+    "file": "AlgorithmDefinitions/VertexPartition.swift",
+    "before": "quotient(by: partition, initialEdgeValue: []) { $0.append($1) }",
+    "after": "quotient(by: partition, initialEdgeValue: []) { $0.append(FAULT ? ($0.first ?? $1) : $1) }",
+    "tests": ["GraphsPublicInterfaceTests.quotientKeepsParallelDescriptorsAcrossGroupBoundaries"]
+  },
+  {
+    "id": "stop-at-unassigned-source",
+    "family": "Connectivity",
+    "file": "AlgorithmDefinitions/VertexPartition.swift",
+    "before": "let source = component[vertex] else { continue }",
+    "after": "let source = component[vertex] else { if FAULT { break }; continue }",
+    "tests": ["GraphsPublicInterfaceTests.quotientSkipsUnassignedEndpointsAndContinuesScanning"]
+  },
+  {
+    "id": "stop-at-unassigned-target",
+    "family": "Connectivity",
+    "file": "AlgorithmDefinitions/VertexPartition.swift",
+    "before": "let destination = destination(of: edge).flatMap({ component[$0] }),\n                    source != destination, !cancellation.hasRunOut\n                else { continue }",
+    "after": "let destination = destination(of: edge).flatMap({ component[$0] }) else { if FAULT { break }; continue }\n                guard source != destination, !cancellation.hasRunOut else { continue }",
+    "tests": ["GraphsPublicInterfaceTests.quotientSkipsUnassignedEndpointsAndContinuesScanning"]
+  },
+  {
     "id": "parallel-incidence",
     "family": "Graph views",
     "file": "GraphImplementations/Views/IncomingEdgeIndex.swift",

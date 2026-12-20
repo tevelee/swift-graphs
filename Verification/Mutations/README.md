@@ -17,6 +17,10 @@ The working tree and the distributed library never contain the switches.
 | Keep the first half of a cancelled undirected degree | Neither direction reports a partial count when reading the other end cancels. |
 | Open the right tensor row before finding a left move | An empty product row leaves the single-pass right input available to a later pair. |
 | Read another left neighbor after finding no right endpoints | A complete empty scan needs only the first usable left move. |
+| Keep the first assignment of a repeated vertex | Membership resolves to the last containing group, including across empty groups. |
+| Repeat the first crossing edge in a quotient | Each ordered pair of groups retains the original edge descriptors in incidence order, including parallel edges. |
+| Stop scanning at an unassigned source | A later group can still contribute crossing edges. |
+| Stop a row at an unassigned target | A later edge in the same row can still reach another group. |
 | Drop a parallel incidence while indexing incoming edges | Reverse traversal retains each distinct edge. |
 | Drop the prefix consumed by a successful lookup | A later traversal still sees the first parallel occurrence without reopening the row. |
 | Recheck all vertex rules after each edge filter | Endpoint queries and listings check each vertex rule at most once per endpoint. |
