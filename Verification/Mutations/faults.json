@@ -379,6 +379,22 @@
     "tests": ["GraphsPublicInterfaceTests.DerivedAdjacencyCacheTests/aRetainedRowOutlivesTheInnerCache(neighborsFirst:invalidate:)"]
   },
   {
+    "id": "skip-surviving-lookup",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedGraph.swift",
+    "before": "if version != rowVersion, version.revision == revision {\n                let current = rowVersion",
+    "after": "if !FAULT, version != rowVersion, version.revision == revision {\n                let current = rowVersion",
+    "tests": ["GraphsPublicInterfaceTests.FilteredInputTests/aSurvivingRowBecomesMostRecentAfterItsKeyLoadsAnotherRow(hash:full:)"]
+  },
+  {
+    "id": "skip-surviving-row",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/MemoizedGraph.swift",
+    "before": "if version != rowVersion, version.revision == revision {\n                refreshLookup(of: vertex, version: rowVersion)\n            }",
+    "after": "if !FAULT, version != rowVersion, version.revision == revision {\n                refreshLookup(of: vertex, version: rowVersion)\n            }",
+    "tests": ["GraphsPublicInterfaceTests.CacheRecencyTests/aSurvivingRowHitRefreshesRecencyAfterANestedMiss(hash:)"]
+  },
+  {
     "id": "invalidated-read",
     "family": "Property maps",
     "file": "GraphImplementations/Utils/MemoizedPropertyMap.swift",

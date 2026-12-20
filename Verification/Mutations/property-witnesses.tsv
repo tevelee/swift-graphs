@@ -46,6 +46,8 @@ skip-reversed-filter	interruptedFiltersRetryTheWholeRow	-
 discard-incoming-sort	interruptedFiltersRetryTheWholeRow	-
 forget-inner-cursor	interruptedRowsSurviveInnerEviction	-
 forget-neighbor-row	outgoingRowsAndNeighborsSurviveIndependentEviction	-
+skip-surviving-lookup	retainedRowsMatchLastUseAfterNestedReads	-
+skip-surviving-row	retainedRowsMatchLastUseAfterNestedReads	-
 invalidated-read	nestedReadsMatchKeyVersions	-
 regenerate-binary-pair	mirroredQueriesReuseExactlyOnePair	-
 forward-only-flow	twoJobFlowsMatchTheCheapestAssignments	-
