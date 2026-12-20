@@ -40,26 +40,6 @@
         }
     }
 
-    // Every examined cost is a multiple of the smallest bit seen. If the
-    // spacing at the largest candidate is no greater than that bit, all
-    // partial sums up to that candidate are representable in either order.
-    // Include losing edges too: any cheaper path must enter the settled
-    // region through one of these candidates. Nonnegative prefixes cannot
-    // reduce the cost of the suffix at that boundary.
-    private struct ReverseSumPrecision {
-        private var smallestBit = Int.max
-        private var largestSpacing = Int.min
-
-        mutating func accepts<T: BinaryFloatingPoint>(_ edge: T, total: Any) -> Bool {
-            guard let sum = total as? T, sum.isFinite else { return false }
-            if edge > 0 {
-                smallestBit = min(smallestBit, Int(edge.exponent) - edge.significandWidth)
-            }
-            largestSpacing = max(largestSpacing, Int(sum.ulp.exponent))
-            return largestSpacing <= smallestBit
-        }
-    }
-
     /// A single mutable planning session. Keep topology and base costs stable, use one
     /// execution context and do not call the planner from its observation callbacks.
     /// Hop counts break ties so
@@ -101,7 +81,6 @@
         private var lookahead: [Vertex: Offer] = [:]
         private var precision = ReverseSumPrecision()
         private let checksPrecision: Bool
-        private var needsForwardSearch = false
         private typealias ForwardRoute = (path: Path<Vertex, Edge>, cost: W.Distance)
         // A completed search can have no route. Cancellation leaves no entry.
         private var forwardResult: (source: Vertex, route: ForwardRoute?)?
@@ -168,15 +147,15 @@
 
         private func distance<Input: BidirectionalGraph>(in rows: Input) -> W.Distance?
         where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
-            if !needsForwardSearch { repair(in: rows) }
-            if needsForwardSearch { return forwardRoute(in: rows)?.cost }
+            if !precision.requiresForward { repair(in: rows) }
+            if precision.requiresForward { return forwardRoute(in: rows)?.cost }
             return distances[start]?.cost
         }
 
         /// Repairs affected costs and follows the best successor at each step.
         public func path() -> Path<Vertex, Edge>? {
             guard distance() != nil else { return nil }
-            if needsForwardSearch { return forwardResult?.route?.path }
+            if precision.requiresForward { return forwardResult?.route?.path }
             guard let hops = distances[start]?.hops else { return nil }
             var vertices = [start]
             var edges: [Edge] = []
@@ -246,10 +225,8 @@
                     guard !cancellation.hasRunOut else { return }
                     guard case .finite(let total) = cost.addingNonnegative(suffix.cost) else { continue }
                     if checksPrecision, case .finite(let value) = cost {
-                        guard let edgeCost = value as? any BinaryFloatingPoint, precision.accepts(edgeCost, total: total) else {
-                            needsForwardSearch = true
-                            return
-                        }
+                        precision.record(value, total: .finite(total))
+                        if precision.requiresForward { return }
                     }
                     let candidate = Rank(cost: total, hops: suffix.hops + 1)
                     if let best, best.rank <= candidate { continue }
@@ -269,7 +246,7 @@
         where Input.VertexDescriptor == Vertex, Input.EdgeDescriptor == Edge {
             for vertex in changed {
                 update(vertex, in: rows)
-                if needsForwardSearch { return }
+                if precision.requiresForward { return }
             }
             changed.removeAll()
             while !cancellation.hasRunOut, let (vertex, priority) = queue.pop() {
@@ -308,7 +285,7 @@
                     // sums still need the precision check on losing alternatives.
                     if priority.rank.hops > 0, !checksPrecision, let current = lookahead[previous], current.rank <= priority.rank { continue }
                     update(previous, in: rows)
-                    if needsForwardSearch { return }
+                    if precision.requiresForward { return }
                 }
             }
             if cancellation.hasRunOut {

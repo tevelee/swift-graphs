@@ -383,7 +383,7 @@ let path = graph.shortestPath(
 
 ### Bidirectional Dijkstra
 
-For a single pair on a graph with incoming and outgoing edges, try `.bidirectionalDijkstra(weight: cost)`. The two searches start at opposite endpoints and combine their partial routes. Supply nonnegative costs. For the fewest edges, use `.bidirectionalBFS()`. For several destinations from the same source, reuse a forward search instead.
+For a single pair on a graph with incoming and outgoing edges, try `.bidirectionalDijkstra(weight: cost)`. The two searches start at opposite endpoints and combine their partial routes. Supply nonnegative costs. If combining floating-point costs could change the result through rounding, the forward search continues to the destination so costs add up in travel order. For the fewest edges, use `.bidirectionalBFS()`. For several destinations from the same source, reuse a forward search instead.
 
 ### A\* Search
 
