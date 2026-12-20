@@ -14,7 +14,7 @@ struct PropertyCache<Key: Hashable, Value> {
     @usableFromInline let capacity: Int?
     @usableFromInline private(set) var version: UInt
     @usableFromInline private(set) var entries: [Entry] = []
-    @usableFromInline private(set) var heads: [Int: Int] = [:]
+    @usableFromInline private(set) var heads: [Int?] = []
     private var order = RecencyOrder()
 
     init(capacity: Int?, version: UInt = 0) {
@@ -25,6 +25,16 @@ struct PropertyCache<Key: Hashable, Value> {
 
     @inlinable var tracksOrder: Bool { (capacity ?? 0) > 1 }
 
+    @inlinable
+    func bucket(for hash: Int) -> Int {
+        hash & (heads.count - 1)
+    }
+
+    @inlinable
+    func head(for hash: Int) -> Int? {
+        heads.isEmpty ? nil : heads[bucket(for: hash)]
+    }
+
     @inlinable @inline(__always)
     func probe(_ key: Key) -> (hash: Int, entry: (index: Int, id: UInt, value: Value)?) {
         if capacity == 1 {
@@ -32,11 +42,13 @@ struct PropertyCache<Key: Hashable, Value> {
             return (0, (0, first.id, first.value))
         }
         if capacity == 0 { return (0, nil) }
-        let hash = key.hashValue
-        var position = heads[hash]
+        var hasher = Hasher()
+        hasher.combine(key)
+        let hash = hasher.finalize()
+        var position = head(for: hash)
         while let index = position {
             let entry = entries[index]
-            if entry.key == key { return (hash, (index, entry.id, entry.value)) }
+            if entry.hash == hash && entry.key == key { return (hash, (index, entry.id, entry.value)) }
             position = entry.next
         }
         return (hash, nil)
@@ -47,7 +59,7 @@ struct PropertyCache<Key: Hashable, Value> {
     @usableFromInline
     func index(of id: UInt, hash: Int) -> Int? {
         if capacity == 1 { return entries.first?.id == id ? 0 : nil }
-        var position = heads[hash]
+        var position = head(for: hash)
         while let index = position {
             if entries[index].id == id { return index }
             position = entries[index].next
@@ -70,14 +82,24 @@ struct PropertyCache<Key: Hashable, Value> {
             index = order.oldest ?? 0
             expired = entries[index]
             redirect(index, to: entries[index].next)
-            entries[index] = Entry(key: key, value: value, id: version, hash: hash, next: heads[hash])
         } else {
+            if capacity != 1, entries.count == heads.count { grow() }
             index = entries.count
-            entries.append(Entry(key: key, value: value, id: version, hash: hash, next: heads[hash]))
         }
-        if capacity != 1 { heads[hash] = index }
+        let entry = Entry(key: key, value: value, id: version, hash: hash, next: head(for: hash))
+        if index == entries.count {
+            entries.append(entry)
+        } else {
+            entries[index] = entry
+        }
+        if capacity != 1 { heads[bucket(for: hash)] = index }
         if tracksOrder { order.touch(index) }
         return expired
+    }
+
+    @usableFromInline
+    mutating func invalidateProbe() {
+        version &+= 1
     }
 
     @usableFromInline
@@ -95,15 +117,25 @@ struct PropertyCache<Key: Hashable, Value> {
         return removed
     }
 
-    // Only keys with exactly the same hash share a chain.
+    // Doubling keeps the bucket count a power of two. Reuse the saved
+    // hashes so resizing never calls into a key during a write.
+    private mutating func grow() {
+        heads = Array(repeating: nil, count: max(8, heads.count * 2))
+        for index in entries.indices {
+            let bucket = bucket(for: entries[index].hash)
+            entries[index].next = heads[bucket]
+            heads[bucket] = index
+        }
+    }
+
     private mutating func redirect(_ index: Int, to replacement: Int?) {
         guard capacity != 1 else { return }
-        let hash = entries[index].hash
-        if heads[hash] == index {
-            heads[hash] = replacement
+        let bucket = bucket(for: entries[index].hash)
+        if heads[bucket] == index {
+            heads[bucket] = replacement
             return
         }
-        var position = heads[hash]
+        var position = heads[bucket]
         while let previous = position {
             if entries[previous].next == index {
                 entries[previous].next = replacement
