@@ -26,6 +26,33 @@ struct FilteredLookupTests {
     }
 
     @Test(arguments: [false, true])
+    func edgeOnlyFiltersRequireBothEndpoints(chained: Bool) {
+        struct Partial: IncidenceGraph {
+            typealias VertexDescriptor = Int
+            typealias EdgeDescriptor = Int
+
+            func outgoingEdges(of vertex: Int) -> [Int] { vertex == 0 ? [1, 2, 3] : [] }
+            func source(of edge: Int) -> Int? { edge == 0 ? nil : 0 }
+            func destination(of edge: Int) -> Int? { edge == 1 ? nil : edge }
+        }
+
+        var checked: [Int] = []
+        let first = Partial().filterEdges { $0 != 2 }
+        let view =
+            chained
+            ? first.filterEdges {
+                checked.append($0)
+                return true
+            } : first
+        #expect(view.destination(of: 0) == nil)
+        #expect(view.source(of: 1) == nil)
+        #expect(view.destination(of: 2) == nil)
+        #expect(view.destination(of: 3) == 3)
+        #expect(checked == (chained ? [3] : []))
+        #expect(view.filterVertices { $0 != 3 }.source(of: 3) == nil)
+    }
+
+    @Test(arguments: [false, true])
     func visitsEachCandidateOnce(chained: Bool) {
         let input = Rows()
         var checked: [Int] = []

@@ -345,7 +345,14 @@ extension FilteredGraphView: IncidenceGraph {
         // Each retained pair has passed every vertex rule up to the
         // previous edge filter. Checking the whole chain again here
         // would turn a single endpoint query into quadratic work.
-        checkedEndpoints(of: edge) { remainingVertexRule?($0) ?? true }
+        // An edge-only filter has no vertex rule. Still validate both
+        // endpoints, including those supplied by a nested selection.
+        if filtersOnlyEdges, !cancellation.enabled {
+            if let retainedEndpoints { return retainedEndpoints(edge) }
+            guard includeEdge(edge) else { return nil }
+            return selection.resolve(edge, in: base) { _ in true }
+        }
+        return checkedEndpoints(of: edge) { remainingVertexRule?($0) ?? true }
     }
 
     @inlinable
