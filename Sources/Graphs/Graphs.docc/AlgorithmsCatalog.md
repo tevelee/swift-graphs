@@ -536,6 +536,11 @@ reduced cost that fits in the weight type produces `edgeReweighted`.
 Wider integer costs remain available to the search. Each source row then
 has a `dijkstraStarted` and a `dijkstraCompleted` event.
 
+Johnson uses the potentials to order the queue and adds original weights
+in travel order. If floating-point rounding lets a cheaper path reach an
+already settled vertex, Johnson recomputes that source with Bellman-Ford
+over the captured edges. This adds O(VE) time per affected source.
+
 ### Yen's K-Shortest Paths
 
 **Best for:** Finding multiple paths between vertices

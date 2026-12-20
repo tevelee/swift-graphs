@@ -8,9 +8,12 @@
     /// then running Dijkstra's algorithm from each vertex.
     ///
     /// Each outgoing row and each incidence weight is read once. The stored edge descriptors
-    /// retain their order when the same reduced costs are used for every source.
+    /// retain their order. Potentials order the queue, while original weights accumulate
+    /// in travel order so rounding cannot erase the cost of a path.
     ///
     /// - Complexity: O(V² + VE log(E + 1)) time and O(V² + E) space with a binary heap.
+    ///   Each source for which rounded priorities settle a vertex too early adds
+    ///   O(VE) time for a Bellman-Ford pass over the captured graph.
     public struct Johnson<
         Graph: IncidenceGraph & VertexListGraph,
         Weight: AdditiveArithmetic & Comparable
@@ -94,12 +97,12 @@
         }
 
         @usableFromInline
-        typealias Arc = (source: Int, edge: (original: Edge, cost: RelaxationDistance<Weight>), destination: Int)
+        typealias Arc = (source: Int, edge: (original: Edge, cost: Weight), destination: Int)
 
-        /// Replace each original cost in place and keep the offsets for restoring distances.
+        /// Compute queue offsets and report the corresponding reduced edge costs.
         @inlinable
         func reweight(
-            _ arcs: inout [Arc],
+            _ arcs: [Arc],
             vertexCount: Int,
             cancellation: GraphCancellation,
             observation: AlgorithmObservation<Event>?
@@ -107,24 +110,54 @@
             // A zero-cost edge from an implicit super-source makes every vertex reachable.
             var potentials = RelaxationLabels<Int, Weight>()
             for i in 0 ..< vertexCount { potentials.costs[i] = .finite(.zero) }
-            let cycle = potentials.relax(cancellation: cancellation, vertexCount: vertexCount, along: arcs, weight: { $0.cost.value })
+            let cycle = potentials.relax(cancellation: cancellation, vertexCount: vertexCount, along: arcs, weight: { $0.cost })
             guard !cancellation.hasRunOut else { return nil }
             guard cycle == nil else {
                 observation?.receive(.negativeCycleDetected)
                 return nil
             }
             let offsets = (0 ..< vertexCount).map { potentials.distance(to: $0) ?? .zero }
-            for index in arcs.indices {
+            guard let observation else { return offsets }
+            for arc in arcs {
                 if cancellation.hasRunOut { return nil }
-                let arc = arcs[index]
                 // Match the relaxation order to avoid negative rounding errors.
-                let reduced = offsets[arc.source] + arc.edge.cost - offsets[arc.destination]
-                arcs[index].edge.cost = Nonnegative(reduced).distance
-                if let observation, case .finite(let value) = reduced.cost {
+                let reduced = offsets[arc.source] + RelaxationDistance(arc.edge.cost) - offsets[arc.destination]
+                if case .finite(let value) = reduced.cost {
                     observation.receive(.edgeReweighted(.init(edge: arc.edge.original, weight: value)))
                 }
             }
             return offsets
+        }
+
+        @inlinable
+        func capture(
+            _ graph: Graph,
+            indices: DescriptorIndex<Vertex>,
+            cancellation: GraphCancellation,
+            observation: AlgorithmObservation<Event>?
+        ) -> (rows: [Int], arcs: [Arc])? {
+            // Capture each incidence once. The same row order breaks ties in every source search.
+            var rows = [0]
+            var arcs: [Arc] = []
+            for (i, vertex) in indices.descriptors.enumerated() {
+                if cancellation.hasRunOut { return nil }
+                if let observation {
+                    observation.receive(.vertexExamined(vertex))
+                    guard !cancellation.hasRunOut else { return nil }
+                }
+                for edge in graph.outgoingEdges(of: vertex) {
+                    guard !cancellation.hasRunOut else { return nil }
+                    guard let end = graph.destination(of: edge), let j = indices[end] else { continue }
+                    guard !cancellation.hasRunOut else { return nil }
+                    if let observation {
+                        observation.receive(.edgeExamined(edge))
+                        guard !cancellation.hasRunOut else { return nil }
+                    }
+                    arcs.append((i, (edge, weight.costToExplore(edge, graph)), j))
+                }
+                rows.append(arcs.count)
+            }
+            return (rows, arcs)
         }
 
         /// Computes shortest paths between all pairs of vertices.
@@ -139,29 +172,8 @@
             let indices = graph.vertexIndex()
             let vertices = indices.descriptors.elements
             let cancellation = GraphCancellation(Graph.self)
-            // Capture each incidence once. The same row order breaks ties in every source search.
-            var rows = [0]
-            var arcs: [Arc] = []
-            for (i, vertex) in vertices.enumerated() {
-                if cancellation.hasRunOut { return .init(distances: [:], predecessors: [:]) }
-                if let observation {
-                    observation.receive(.vertexExamined(vertex))
-                    guard !cancellation.hasRunOut else { return .init(distances: [:], predecessors: [:]) }
-                }
-                for edge in graph.outgoingEdges(of: vertex) {
-                    guard !cancellation.hasRunOut else { return .empty }
-                    guard let end = graph.destination(of: edge), let j = indices[end] else { continue }
-                    guard !cancellation.hasRunOut else { return .init(distances: [:], predecessors: [:]) }
-                    if let observation {
-                        observation.receive(.edgeExamined(edge))
-                        guard !cancellation.hasRunOut else { return .init(distances: [:], predecessors: [:]) }
-                    }
-                    arcs.append((i, (edge, Distance(weight.costToExplore(edge, graph))), j))
-                }
-                rows.append(arcs.count)
-            }
-
-            guard let offsets = reweight(&arcs, vertexCount: vertices.count, cancellation: cancellation, observation: observation) else {
+            guard let (rows, arcs) = capture(graph, indices: indices, cancellation: cancellation, observation: observation) else { return .empty }
+            guard let offsets = reweight(arcs, vertexCount: vertices.count, cancellation: cancellation, observation: observation) else {
                 return .init(distances: [:], predecessors: [:])
             }
             let unreachable = Dictionary(uniqueKeysWithValues: vertices.lazy.map { ($0, Cost<Weight>.infinite) })
@@ -175,19 +187,47 @@
                 var frontier = HeapFrontier<Int, Distance>()
                 best[i] = .zero
                 frontier.insert(i, at: .zero)
-                // Keep reduced distances wide until the original cost is restored.
-                // Strict improvements make stale heap entries safe to discard.
-                while !cancellation.hasRunOut, let (u, distance) = frontier.next(in: best) {
-                    if u != i {
-                        distances[vertices[u]] = (distance - offsets[i] + offsets[u]).cost
-                    }
+                // The reduced path cost is d(u) + h(source) - h(u). Omit the
+                // common source offset and never recover d(u) by subtraction.
+                // Two distinct labels can round to the same priority, so always
+                // expand the best original label when its vertex comes off the heap.
+                var settled = Array(repeating: false, count: vertices.count)
+                var needsRepair = false
+                search: while !cancellation.hasRunOut, let (u, _) = frontier.pop() {
+                    guard !settled[u], let distance = best[u] else { continue }
+                    settled[u] = true
+                    distances[vertices[u]] = distance.cost
                     for (_, (edge, cost), v) in arcs[rows[u] ..< rows[u + 1]] {
-                        let offer = distance + cost
+                        let offer = distance + Distance(cost)
                         if let previous = best[v], previous <= offer { continue }
+                        if settled[v] {
+                            needsRepair = true
+                            break search
+                        }
                         best[v] = offer
                         predecessors[vertices[v]] = edge
-                        frontier.insert(v, at: offer)
+                        frontier.insert(v, at: offer - offsets[v])
                     }
+                }
+                if needsRepair {
+                    // Rounding can violate Dijkstra's settlement order. Recompute
+                    // only this source, with bounded passes over the stored arcs.
+                    var labels = RelaxationLabels<Int, Weight>()
+                    for j in vertices.indices { labels.costs[j] = j == i ? .finite(.zero) : .infinite }
+                    predecessors.removeAll(keepingCapacity: true)
+                    let cycle = labels.relax(
+                        cancellation: cancellation,
+                        vertexCount: vertices.count,
+                        along: arcs,
+                        weight: { $0.cost },
+                        relaxed: { arc, target, _ in predecessors[vertices[target]] = arc.original }
+                    )
+                    guard !cancellation.hasRunOut else { return nil }
+                    if cycle != nil {
+                        observation?.receive(.negativeCycleDetected)
+                        return nil
+                    }
+                    for (j, cost) in labels.costs { distances[vertices[j]] = cost }
                 }
                 guard !cancellation.hasRunOut else { return nil }
                 observation?.receive(.dijkstraCompleted(source))
