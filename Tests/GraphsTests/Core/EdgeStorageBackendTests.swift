@@ -19,6 +19,32 @@
             #expect(Array(g.incomingEdges(of: w)) == [uw])
         }
 
+        @Test func compressedTraversalRowsKeepOrderAcrossEdits() throws {
+            var graph = StorageBackedAdjacencyList(edgeStorage: CSREdgeStorage())
+            let vertices = (0 ..< 130).map { _ in graph.addVertex() }
+            for (source, destination) in zip(vertices, vertices.dropFirst()) {
+                graph.addEdge(from: source, to: destination)
+            }
+            let middle = vertices[64]
+            graph.addEdge(from: middle, to: middle)
+            graph.addEdge(from: middle, to: vertices[65])
+            let original = graph.outgoingEdges(of: middle)
+            let rows = try #require(graph.contiguousOutgoingRows())
+            #expect(rows(middle).elementsEqual(original))
+            #expect(rows(vertices[129]).isEmpty)
+            #expect(graph.unweightedDistances(from: vertices[0])[vertices[129]] == 129)
+            #expect(graph.reachableVertices(from: vertices[0]) == Set(vertices))
+
+            for edge in original { graph.remove(edge: edge) }
+            graph.addEdge(from: vertices[129], to: vertices[0])
+            let edited = try #require(graph.contiguousOutgoingRows())
+            #expect(edited(middle).isEmpty)
+            #expect(edited(vertices[129]).elementsEqual(graph.outgoingEdges(of: vertices[129])))
+            #expect(rows(middle).elementsEqual(original))
+            #expect(graph.reachableVertices(from: vertices[0]) == Set(vertices.prefix(65)))
+            #expect(graph.unweightedDistance(from: vertices[0], to: vertices[129]) == nil)
+        }
+
         @Test func csrEditsPreserveOrderAndSnapshotsAcrossRowBoundaries() {
             var store = CSREdgeStorage<Int>()
             let rows = 0 ..< 193

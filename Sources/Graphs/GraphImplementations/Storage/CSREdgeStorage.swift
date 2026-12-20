@@ -30,22 +30,22 @@
         struct RowBlock: Sendable {
             @inlinable static var capacity: Int { 64 }
             @usableFromInline var offsets = Array(repeating: 0, count: capacity + 1)
-            @usableFromInline var ids: [Int] = []
+            @usableFromInline var descriptors: [Edge] = []
 
             @inlinable init() {}
 
-            @inlinable func edges(in row: Int) -> ArraySlice<Int> {
-                ids[offsets[row] ..< offsets[row + 1]]
+            @inlinable func edges(in row: Int) -> ArraySlice<Edge> {
+                descriptors[offsets[row] ..< offsets[row + 1]]
             }
 
             @inlinable mutating func append(_ id: Int, to row: Int) {
-                ids.insert(id, at: offsets[row + 1])
+                descriptors.insert(Edge(id: id), at: offsets[row + 1])
                 for i in (row + 1) ..< offsets.count { offsets[i] += 1 }
             }
 
             @inlinable mutating func remove(_ id: Int, from row: Int) {
-                guard let position = edges(in: row).firstIndex(of: id) else { return }
-                ids.remove(at: position)
+                guard let position = edges(in: row).firstIndex(of: Edge(id: id)) else { return }
+                descriptors.remove(at: position)
                 for i in (row + 1) ..< offsets.count { offsets[i] -= 1 }
             }
         }
@@ -72,19 +72,19 @@
         }
 
         @inlinable
-        public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
+        func outgoingRow(of vertex: Vertex) -> ArraySlice<Edge> {
             guard let index = vertexIndex[vertex] else { return [] }
-            let row = blocks[index / RowBlock.capacity].edges(in: index % RowBlock.capacity)
-            var result: OrderedSet<Edge> = []
-            result.reserveCapacity(row.count)
-            for id in row { result.updateOrAppend(Edge(id: id)) }
-            return result
+            return blocks[index / RowBlock.capacity].edges(in: index % RowBlock.capacity)
+        }
+
+        @inlinable
+        public func outgoingEdges(of vertex: Vertex) -> OrderedSet<Edge> {
+            OrderedSet(outgoingRow(of: vertex))
         }
 
         @inlinable
         public func outDegree(of vertex: Vertex) -> Int {
-            guard let index = vertexIndex[vertex] else { return 0 }
-            return blocks[index / RowBlock.capacity].edges(in: index % RowBlock.capacity).count
+            outgoingRow(of: vertex).count
         }
 
         @inlinable
@@ -166,4 +166,29 @@
     extension CSREdgeStorage: Sendable where Vertex: Sendable {}
     extension CSREdgeStorage.Edge: Sendable {}
 
+    // A traversal can read the stored descriptors in insertion order without
+    // building the ordered set promised by the public storage API.
+    @usableFromInline
+    protocol ContiguousOutgoingRows: IncidenceGraph {
+        func outgoingRow(of vertex: VertexDescriptor) -> ArraySlice<EdgeDescriptor>
+    }
+
+    extension StorageBackedAdjacencyList: ContiguousOutgoingRows where EdgeStore == CSREdgeStorage<VertexStore.Vertex> {
+        @inlinable
+        func outgoingRow(of vertex: VertexDescriptor) -> ArraySlice<EdgeDescriptor> {
+            edgeStorage.outgoingRow(of: vertex)
+        }
+    }
+
+    extension IncidenceGraph {
+        // Open the storage capability once per search, outside the vertex loop.
+        @inlinable
+        func contiguousOutgoingRows() -> ((VertexDescriptor) -> ArraySlice<EdgeDescriptor>)? {
+            guard Self.self is any ContiguousOutgoingRows.Type, let rows = self as? any ContiguousOutgoingRows else { return nil }
+            func open<G: ContiguousOutgoingRows>(_ graph: G) -> ((VertexDescriptor) -> ArraySlice<EdgeDescriptor>)? {
+                graph.outgoingRow(of:) as? (VertexDescriptor) -> ArraySlice<EdgeDescriptor>
+            }
+            return open(rows)
+        }
+    }
 #endif

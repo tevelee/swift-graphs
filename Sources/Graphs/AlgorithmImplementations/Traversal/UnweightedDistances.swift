@@ -116,15 +116,21 @@ extension IncidenceGraph {
         allowingStep: ((VertexDescriptor, VertexDescriptor) -> Bool)? = nil,
         until reachedDestination: (VertexDescriptor) -> Bool = { _ in false }
     ) -> Int? {
-        breadthFirstDistances(
-            fromAnyOf: sources,
-            storingIn: &distances,
-            entries: { outgoingEdges(of: $0) },
-            project: { destination(of: $0) },
-            cancellation: GraphCancellation(Self.self),
-            allowingStep: allowingStep,
-            until: reachedDestination
-        )
+        func record<Edges: Sequence<EdgeDescriptor>>(_ entries: (VertexDescriptor) -> Edges) -> Int? {
+            breadthFirstDistances(
+                fromAnyOf: sources,
+                storingIn: &distances,
+                entries: entries,
+                project: { destination(of: $0) },
+                cancellation: GraphCancellation(Self.self),
+                allowingStep: allowingStep,
+                until: reachedDestination
+            )
+        }
+        #if !GRAPHS_USES_TRAITS || GRAPHS_SPECIALIZED_STORAGE
+            if let rows = contiguousOutgoingRows() { return record(rows) }
+        #endif
+        return record { outgoingEdges(of: $0) }
     }
 }
 
