@@ -414,6 +414,25 @@ extension GraphCacheInvalidationTests {
         #expect(graph.incomingEdges(of: 1)[0] === replacement)
     }
 
+    @Test(arguments: [false, true], [false, true])
+    func releasingAnEdgeCanReadASurvivingRow(incoming: Bool, paired: Bool) {
+        let graph = Loop().memoized(capacity: 2)
+        func edge(_ vertex: Int) -> Edge {
+            incoming ? graph.incomingEdges(of: vertex)[0] : graph.outgoingEdges(of: vertex)[0]
+        }
+
+        var observed: Edge?
+        edge(1).onRelease = { observed = edge(2) }
+        if paired {
+            if incoming { _ = graph.outgoingEdges(of: 1) } else { _ = graph.incomingEdges(of: 1) }
+        }
+        let survivor = edge(2)
+        _ = edge(3)
+
+        #expect(observed === survivor)
+        #expect(edge(2) === survivor)
+    }
+
     @Test(arguments: [1, 2, 3])
     func evictingAVertexReleasesItsRowsTogether(capacity: Int) {
         let graph = Loop().memoized(capacity: capacity)

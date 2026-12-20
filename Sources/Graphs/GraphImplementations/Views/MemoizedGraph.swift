@@ -196,22 +196,13 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
         ) {
             guard self.revision == revision, !writing else { return }
             writing = true
-            setRow(value, at: vertex, in: path, revision: revision)
-            if self.revision == revision { writing = false }
-        }
-
-        // Called only while a write or an eviction owns this revision.
-        @inlinable @inline(__always)
-        func setRow<Value>(
-            _ value: Value?,
-            at vertex: Base.VertexDescriptor,
-            in path: ReferenceWritableKeyPath<Cache, [Base.VertexDescriptor: Value]>,
-            revision: UInt
-        ) {
             var rows: [Base.VertexDescriptor: Value] = [:]
             swap(&rows, &self[keyPath: path])
             rows[vertex] = value
-            if self.revision == revision { swap(&rows, &self[keyPath: path]) }
+            if self.revision == revision {
+                swap(&rows, &self[keyPath: path])
+                writing = false
+            }
         }
 
         @inlinable
@@ -251,29 +242,38 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             return expired
         }
 
+        @inline(__always)
+        private func remove<Value>(
+            _ vertex: Base.VertexDescriptor,
+            revision: UInt,
+            from path: ReferenceWritableKeyPath<Cache, [Base.VertexDescriptor: Value]>
+        ) -> (key: Base.VertexDescriptor, value: Value)? {
+            guard self.revision == revision else { return nil }
+            var rows: [Base.VertexDescriptor: Value] = [:]
+            swap(&rows, &self[keyPath: path])
+            let removed = rows.index(forKey: vertex).map { rows.remove(at: $0) }
+            if self.revision == revision { swap(&rows, &self[keyPath: path]) }
+            return removed
+        }
+
         // A removed key or edge can read another row from its deinitializer.
         // Keep both alive until every representation of the vertex is gone.
-        private func evict(_ vertex: Base.VertexDescriptor, revision: UInt) {
-            @inline(__always)
-            func remove<Value>(
-                from path: ReferenceWritableKeyPath<Cache, [Base.VertexDescriptor: Value]>
-            ) -> (key: Base.VertexDescriptor, value: Value)? {
-                guard self.revision == revision else { return nil }
-                var rows: [Base.VertexDescriptor: Value] = [:]
-                swap(&rows, &self[keyPath: path])
-                let removed = rows.index(forKey: vertex).map { rows.remove(at: $0) }
-                if self.revision == revision { swap(&rows, &self[keyPath: path]) }
-                return removed
+        private func evictMultipleRows(_ vertex: Base.VertexDescriptor, revision: UInt) {
+            let outgoingEntry = outgoing.isEmpty ? nil : remove(vertex, revision: revision, from: \.outgoing)
+            let incomingEntry = incoming.isEmpty ? nil : remove(vertex, revision: revision, from: \.incoming)
+            if !adjacent.isEmpty || !binary.isEmpty || !pending.isEmpty || !interrupted.isEmpty {
+                evictProjections(vertex, revision: revision)
             }
-
-            let outgoingEntry = outgoing.isEmpty ? nil : remove(from: \.outgoing)
-            let incomingEntry = incoming.isEmpty ? nil : remove(from: \.incoming)
-            let adjacentEntry = adjacent.isEmpty ? nil : remove(from: \.adjacent)
-            let binaryEntry = binary.isEmpty ? nil : remove(from: \.binary)
-            let pendingEntry = pending.isEmpty ? nil : remove(from: \.pending)
-            let interruptedEntry = interrupted.isEmpty ? nil : remove(from: \.interrupted)
             withExtendedLifetime(outgoingEntry) {}
             withExtendedLifetime(incomingEntry) {}
+        }
+
+        @inline(never)
+        private func evictProjections(_ vertex: Base.VertexDescriptor, revision: UInt) {
+            let adjacentEntry = adjacent.isEmpty ? nil : remove(vertex, revision: revision, from: \.adjacent)
+            let binaryEntry = binary.isEmpty ? nil : remove(vertex, revision: revision, from: \.binary)
+            let pendingEntry = pending.isEmpty ? nil : remove(vertex, revision: revision, from: \.pending)
+            let interruptedEntry = interrupted.isEmpty ? nil : remove(vertex, revision: revision, from: \.interrupted)
             withExtendedLifetime(adjacentEntry) {}
             withExtendedLifetime(binaryEntry) {}
             withExtendedLifetime(pendingEntry) {}
@@ -296,11 +296,27 @@ public struct MemoizedGraph<Base: IncidenceGraph> where Base.VertexDescriptor: H
             guard let expired = recordUse(of: vertex, capacity: capacity, revision: revision),
                 self.revision == revision
             else { return }
+            evictRows(expired, revision: revision)
+        }
+
+        // Keep removal temporaries off the path that only refreshes recency.
+        @inline(never)
+        private func evictRows(_ expired: Base.VertexDescriptor, revision: UInt) {
             if incoming.isEmpty, adjacent.isEmpty, binary.isEmpty, pending.isEmpty, interrupted.isEmpty {
-                // A plain outgoing row has no other representation to detach.
-                setRow(nil, at: expired, in: \.outgoing, revision: revision)
+                // A deinitializer may read a surviving row. Restore the dictionary
+                // before releasing either part of the entry. Avoid forming an
+                // optional key-value pair on this common path.
+                var rows: [Base.VertexDescriptor: Row] = [:]
+                swap(&rows, &outgoing)
+                if let index = rows.index(forKey: expired) {
+                    let removed = rows.remove(at: index)
+                    if self.revision == revision { swap(&rows, &outgoing) }
+                    withExtendedLifetime(removed) {}
+                } else if self.revision == revision {
+                    swap(&rows, &outgoing)
+                }
             } else {
-                evict(expired, revision: revision)
+                evictMultipleRows(expired, revision: revision)
             }
         }
     }
