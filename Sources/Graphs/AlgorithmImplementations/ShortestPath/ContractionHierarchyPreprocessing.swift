@@ -80,6 +80,7 @@
 
             let cancellation = GraphCancellation(G.self)
             let vertices: [Vertex]
+            private(set) var requiresForward = false
             private(set) var arcs: [Arc] = []
             private(set) var outgoing: [Vertex: [Int]] = [:]
             private(set) var incoming: [Vertex: [Int]] = [:]
@@ -89,18 +90,28 @@
                 // Reuse the snapshot's size hint without reading any graph row twice.
                 outgoing.reserveCapacity(estimatedRows)
                 incoming.reserveCapacity(estimatedRows)
+                // The sum of all nonnegative arcs bounds every simple route.
+                // If each partial sum up to that bound is representable, neither
+                // shortcut construction nor a backward search can change its cost.
+                var precision = Weight.self is any FloatingPoint.Type ? ReverseSumPrecision() : nil
+                var bound = Cost<Weight>.finite(.zero)
                 for source in vertices {
                     guard !cancellation.hasRunOut else { break }
                     graph.forEachDestination(from: source, cancellation: cancellation) { edge, target in
                         guard source != target, !cancellation.hasRunOut else { return }
                         let cost = weight.costToExplore(edge, graph).distance
                         guard !cancellation.hasRunOut else { return }
+                        if precision?.requiresForward == false {
+                            bound = bound.addingNonnegative(cost)
+                            precision?.record(cost, total: bound)
+                        }
                         let index = arcs.count
                         arcs.append(Arc(source: source, target: target, edge: edge, cost: cost))
                         outgoing[source, default: []].append(index)
                         incoming[target, default: []].append(index)
                     }
                 }
+                requiresForward = precision?.requiresForward == true
             }
 
             func cheapestArc(from source: Vertex, to target: Vertex) -> Int? {

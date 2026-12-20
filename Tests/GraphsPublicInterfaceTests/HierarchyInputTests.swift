@@ -52,6 +52,26 @@
             return UInt(graph.arcs[edge.id].2)
         }
 
+        @Test func roundedQueriesReuseCapturedParallelEdges() {
+            let input = Input()
+            let prefix = Float(1 << 24)
+            let costs: [Float] = [prefix + 4, prefix, 1, 1, prefix + 2]
+            let weight = CostDefinition<Input, Nonnegative<Float>> { edge, graph in
+                graph.costs.append(edge.id)
+                return Nonnegative(costs[edge.id])
+            }
+            let hierarchy = input.contractionHierarchy(weight: weight, vertexRank: { -$0 })
+            let endpoints = input.endpoints
+            for _ in 0 ..< 2 {
+                #expect(hierarchy.shortestDistance(from: 0, to: 3) == prefix)
+                #expect(hierarchy.shortestPath(from: 0, to: 3)?.edges.map(\.id) == [1, 2, 3])
+            }
+            #expect(input.endpoints == endpoints)
+            #expect(input.outgoing.sorted() == Array(0 ... 4))
+            #expect(input.incoming.isEmpty)
+            #expect(input.costs.sorted() == Array(input.arcs.indices))
+        }
+
         @Test func restoresShortcutsMissingFromSinglePassVersionTwoSnapshot() throws {
             // 0.11.0 prepared this graph in automatic order. Scoring consumed
             // the rows, so the snapshot saved no shortcuts through 2 and 1.
