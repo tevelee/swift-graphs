@@ -67,3 +67,72 @@ struct IndexedReadCancellationTests {
         await verify(graph.indexingIncomingEdges(), checked: false)
     }
 }
+
+extension IndexedReadCancellationTests {
+    @MainActor
+    private func verify<G: BidirectionalGraph & EdgeLookupGraph & VertexListGraph & EdgeListGraph>(
+        _ index: G,
+        from a: Vertex,
+        to b: Vertex,
+        stop: Stop,
+        checked: Bool
+    ) async where G.VertexDescriptor == Vertex {
+        var reads: [(String, () -> Int)] = [
+            ("outgoing", { Array(index.outgoingEdges(of: a)).count }),
+            ("incoming", { Array(index.incomingEdges(of: b)).count }),
+            ("out-degree", { index.outDegree(of: a) }),
+            ("in-degree", { index.inDegree(of: b) }),
+            ("lookup", { index.edge(from: a, to: b) == nil ? 0 : 1 }),
+        ]
+        if stop == .before {
+            reads.append(("vertices", { Array(index.vertices()).count }))
+            reads.append(("edges", { Array(index.edges()).count }))
+            reads.append(("vertex count", { index.vertexCount }))
+            reads.append(("edge count", { index.edgeCount }))
+        }
+        await check(reads, vertices: [a, b], stop: stop, checked: checked)
+    }
+
+    @MainActor
+    @Test(arguments: Stop.allCases)
+    func treeAndForestIndexes(stop: Stop) async throws {
+        let a = Vertex()
+        let b = Vertex()
+        let graph = WeightedGraph<Vertex, Int> { (a, b, 1) }.undirected()
+        let checked = try graph.withTaskCancellation { $0 }
+
+        await verify(try #require(checked.rooted(at: a)), from: a, to: b, stop: stop, checked: true)
+        await verify(try #require(checked.rootedForest()), from: a, to: b, stop: stop, checked: true)
+        await verify(try #require(checked.tree()), from: b, to: a, stop: stop, checked: true)
+        await verify(try #require(checked.forest()), from: b, to: a, stop: stop, checked: true)
+        await verify(try #require(graph.rooted(at: a)), from: a, to: b, stop: stop, checked: false)
+        await verify(try #require(graph.rootedForest()), from: a, to: b, stop: stop, checked: false)
+        await verify(try #require(graph.tree()), from: b, to: a, stop: stop, checked: false)
+        await verify(try #require(graph.forest()), from: b, to: a, stop: stop, checked: false)
+    }
+}
+
+extension IndexedReadCancellationTests {
+    @MainActor
+    @Test func aForestListingStopsWithinTheCurrentComponent() async throws {
+        let graph = WeightedGraph<Int, Int> {
+            (0, 1, 1)
+            (1, 2, 1)
+        }.undirected()
+        let forest = try #require(try graph.withTaskCancellation { $0.forest() })
+        let plain = try #require(graph.forest())
+        let rooted = try #require(try graph.withTaskCancellation { $0.rootedForest() })
+        await Task { @MainActor in
+            var roots = rooted.roots().makeIterator()
+            var checked = forest.edges().makeIterator()
+            var ordinary = plain.edges().makeIterator()
+            #expect(checked.next() != nil)
+            #expect(ordinary.next() != nil)
+            withUnsafeCurrentTask { $0?.cancel() }
+            #expect(checked.next() == nil)
+            #expect(roots.next() == nil)
+            #expect(ordinary.next() != nil)
+        }.value
+        #expect(Array(forest.edges()).count == 2)
+    }
+}

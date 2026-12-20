@@ -62,15 +62,16 @@ where Base.VertexDescriptor: Hashable {
     /// Returns the incidence from source to destination in expected O(1) time.
     public func edge(from source: VertexDescriptor, to destination: VertexDescriptor) -> EdgeDescriptor? {
         if let edge = index.edge(from: source, to: destination) { return edge }
-        return index.edge(from: destination, to: source) == nil ? nil : upward[source]
+        guard index.edge(from: destination, to: source) != nil else { return nil }
+        return indexedValue(upward[source], or: nil)
     }
 
     /// Lists the incidences pointing away from this vertex in O(degree) time.
     public func outgoingEdges(of vertex: VertexDescriptor) -> [EdgeDescriptor] {
         var result: [EdgeDescriptor] = []
-        if let edge = upward[vertex] { result.append(edge) }
+        if let edge = indexedValue(upward[vertex], or: nil) { result.append(edge) }
         result.append(contentsOf: index.outgoingEdges(of: vertex))
-        return result
+        return hasRunOut ? [] : result
     }
 
     /// Lists the incidences pointing toward this vertex in O(degree) time.
@@ -78,12 +79,15 @@ where Base.VertexDescriptor: Hashable {
         var result = Array(index.incomingEdges(of: vertex))
         for child in index.children(of: vertex) {
             if let edge = upward[child] { result.append(edge) }
+            if hasRunOut { return [] }
         }
-        return result
+        return hasRunOut ? [] : result
     }
 
     /// The number of neighbors of this vertex.
-    public func outDegree(of vertex: VertexDescriptor) -> Int { index.outDegree(of: vertex) + index.inDegree(of: vertex) }
+    public func outDegree(of vertex: VertexDescriptor) -> Int {
+        GraphCancellation(Self.self).combinedCount(index.outDegree(of: vertex), index.inDegree(of: vertex), +)
+    }
 
     /// The number of neighbors of this vertex.
     public func inDegree(of vertex: VertexDescriptor) -> Int { outDegree(of: vertex) }
