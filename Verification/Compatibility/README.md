@@ -41,10 +41,12 @@ enabled, the client also checks Johnson’s distances, paths and per-source even
 
 [Observed distances](Client/Sources/Client/ObservedDistances.swift) checks a
 client-defined conditional conformance for point queries and a generic helper
-that returns the base strategy’s distance type. Core checks hop counts from
-an observed BFS. The default build also names
-the observed BFS and Dijkstra distance types directly. Full compares the
-last anytime A* solution with the Dijkstra row.
+that returns the base strategy’s distance type. The same observed strategy
+produces sparse distance rows and saved path rows. At a sink, only the saved
+row contains explicit infinite distances to the other vertices. Core checks
+BFS hop counts. The default and Full clients check Dijkstra costs. The default
+client also names the observed BFS and Dijkstra distance types directly.
+Full compares the last anytime A* solution with the Dijkstra row.
 
 [Observed flows](Client/Sources/Client/ObservedFlows.swift) uses the Full client
 to pass all three maximum flow strategies through a generic helper. It checks
