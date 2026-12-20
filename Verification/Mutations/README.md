@@ -38,6 +38,7 @@ The working tree and the distributed library never contain the switches.
 | Keep a stale predecessor after a cheaper relaxation | The saved route and its cost agree. |
 | Keep only the first predecessor on tied longest paths | The critical subgraph includes every optimal edge and counts all tied routes. |
 | Omit an isolated vertex when writing JSON | The decoded vertex list includes the isolate. |
+| Attribute every improved label to the first root | A cheaper route from another root retains its own origin, cost and predecessor chain. |
 | Restart an incremental search | Observers see each expansion once across requests. |
 | Reopen the original rows when listing a memoized induced subgraph | Listing keeps selection order while traversal and endpoint lookup use sorted rows. |
 | Drain a selected row on its first listing request | One visible edge takes one pull when the first incidence is internal. Traversal and a paused iterator share the remaining input. |
