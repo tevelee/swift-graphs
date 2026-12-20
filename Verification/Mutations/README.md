@@ -58,6 +58,12 @@ The working tree and the distributed library never contain the switches.
 | Keep a planner override after restoration | Both planners can use the original edge again. |
 | Accumulate rounded costs backward in D* Lite | The distance matches the sum in travel order. |
 | Discard the rows captured by transitive reduction | The view exposes the cover edges without reopening a single-pass source. |
+| Publish a search row after cancellation | Distance and saved path iterators expose only the rows completed before cancellation. |
+
+The [row check](../../Tests/GraphsPropertyTests/RowCancellationProperties.swift)
+counts reachable vertices from each source using the input arcs. Their cumulative
+counts tell us when each breadth-first search finishes. Cancelling on the last
+vertex of a search must still suppress its row, while leaving earlier rows intact.
 
 The [reduction check](../../Tests/GraphsPropertyTests/ExhaustiveProperties.swift)
 computes reachability directly from the input arcs. A direct edge from *u* to *v*
