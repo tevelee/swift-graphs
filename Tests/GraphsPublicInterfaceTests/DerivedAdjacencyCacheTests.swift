@@ -62,6 +62,76 @@ struct DerivedAdjacencyCacheTests {
         #expect(input.destinations == [0, 1, 2, 3])
     }
 
+    @Test(arguments: [1, 2], [false, true])
+    func checkingTheRetainedRowCanInvalidateItsProjection(capacity: Int, reload: Bool) {
+        final class Input: IncidenceGraph {
+            struct Key: Hashable {
+                let id: Int
+                let input: Input
+
+                static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+                func hash(into hasher: inout Hasher) {
+                    input.onHash?()
+                    hasher.combine(id)
+                }
+            }
+
+            typealias VertexDescriptor = Key
+            typealias EdgeDescriptor = Key
+            var onHash: (() -> Void)?
+            var afterDestination: (() -> Void)?
+            var reads: [Int] = []
+            var reverse = false
+            var reloadOrder = false
+
+            func outgoingEdges(of vertex: Key) -> [Key] {
+                reads.append(vertex.id)
+                if reloadOrder, vertex.id == 1 {
+                    return (reverse ? [3, 2] : [2, 3]).map { Key(id: $0, input: self) }
+                }
+                return [vertex]
+            }
+            func source(of edge: Key) -> Key? { edge }
+            func destination(of edge: Key) -> Key? {
+                if !reloadOrder || edge.id == 3 {
+                    onHash = afterDestination
+                    afterDestination = nil
+                }
+                return edge
+            }
+        }
+
+        let input = Input()
+        let graph = input.memoized(capacity: capacity)
+        let first = Input.Key(id: 1, input: input)
+        let replacement = Input.Key(id: 2, input: input)
+        if reload {
+            input.reloadOrder = true
+            input.afterDestination = {
+                input.onHash = nil
+                for id in 2 ... (capacity + 1) {
+                    _ = graph.outDegree(of: Input.Key(id: id, input: input))
+                }
+                input.reverse = true
+                _ = graph.outDegree(of: first)
+            }
+            #expect(graph.adjacentVertices(of: first).map(\.id) == [2, 3])
+            #expect(graph.outgoingEdges(of: first).map(\.id) == [3, 2])
+            #expect(graph.adjacentVertices(of: first).map(\.id) == [3, 2])
+            return
+        }
+        input.afterDestination = {
+            input.onHash = nil
+            graph.invalidate()
+            #expect(graph.outgoingEdges(of: replacement) == [replacement])
+        }
+        #expect(graph.adjacentVertices(of: first) == [first])
+        #expect(input.reads == [1, 2])
+        #expect(graph.outgoingEdges(of: replacement) == [replacement])
+        #expect(graph.adjacentVertices(of: first) == [first])
+        #expect(input.reads == [1, 2, 1])
+    }
+
     private enum Label: VertexProperty { static let defaultValue = 0 }
 
     @Test(arguments: [false, true], [false, true])
