@@ -45,6 +45,32 @@ func registerStorageBenchmarks() {
         registerStorage("CSR+CacheInOut", n: n) { CSREdgeStorage().cacheInOutEdges() }
     }
 
+    // Build fresh storage outside the measurement so each removal owns its rows.
+    let size = 32_768
+    for present in [true, false] {
+        Benchmark("Storage/InlineGraph/removeVertex/present=\(present)") { benchmark in
+            var graph = InlineGraph(vertices: 0 ..< size) { [($0 + 1) % size] }
+            benchmark.startMeasurement()
+            graph.remove(vertex: present ? size - 1 : size)
+            benchmark.stopMeasurement()
+            precondition(graph.vertexCount == (present ? size - 1 : size))
+            precondition(graph.edgeCount == (present ? size - 2 : size))
+            blackHole(graph)
+        }
+    }
+
+    for distinct in [1, 32_768] {
+        Benchmark("Storage/InlineGraph/removeEdge/destinations=\(distinct)") { benchmark in
+            var graph = InlineGraph(vertices: [0]) { _ in (0 ..< size).map { $0 % distinct } }
+            let edge = SimpleEdge(source: 0, destination: distinct / 2)
+            benchmark.startMeasurement()
+            graph.remove(edge: edge)
+            benchmark.stopMeasurement()
+            precondition(graph.outDegree(of: 0) == size - size / distinct)
+            blackHole(graph)
+        }
+    }
+
     // Group predecessor vertices by destination.
     for destinations in [1, 256] {
         Benchmark("PropertyMap/Predecessors/rows-\(destinations)") { benchmark in
