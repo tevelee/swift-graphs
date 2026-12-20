@@ -18,6 +18,11 @@ The comparison runs the Core, default and Full clients before comparing declarat
 
 The [client package](Client/Sources/Client) runs twice in isolated directories. Both runs use the same source, including a generic incidence graph, a search strategy, a mutable property map, contextual factory calls and checks on the returned values. It imports the public Graphs product. Swift 5.9, 5.10, 6.0 and 6.1 use the original unpartitioned API. Swift 6.2 and 6.3 each run Core, default and Full configurations.
 
+The [log checker](verified-clients.awk) requires each baseline check once per
+package. Additional checks may land independently but must finish on both
+sides. Order does not matter. Add permanent checks to the required list for
+their configuration. Both the runner and the declaration report use these rules.
+
 Every compiler job checks that both executables finish with the requested
 configuration. For example, a Core comparison must end with `Core client passed`
 on both sides. A successful default build cannot stand in for Core. Set

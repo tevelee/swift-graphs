@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from client_fixture import client_log
 from release import COMPATIBILITY, check, completed_clients, main, reviews_for
 
 
@@ -33,7 +34,7 @@ class ReleaseTests(unittest.TestCase):
             report = root / "report.json"
             for trait in ("default", "full", "core"):
                 for side in ("release", "candidate"):
-                    (root / f"{trait}-{side}.log").write_text(f"{trait.title()} client passed\n")
+                    (root / f"{trait}-{side}.log").write_text(client_log(trait) + "\n")
             args = ["release.py", "0.0.0", directory, "--client-results", directory, "--report", str(report)]
             with patch.object(sys, "argv", args), patch("sys.stdout", io.StringIO()), patch("sys.stderr", io.StringIO()):
                 self.assertEqual(main(), 1)
@@ -93,27 +94,39 @@ class ReleaseTests(unittest.TestCase):
             root = Path(directory)
             for trait in ("core", "default", "full"):
                 for side in ("release", "candidate"):
-                    (root / f"{trait}-{side}.log").write_text(
-                        f"Verified searchFactories()\nVerified {side}Only()\n"
-                        + ("Verified tourFactories()\n" if trait == "full" else "")
-                        + f"{trait.title()} client passed\n"
-                    )
-            self.assertEqual(completed_clients(root, "core"), {"searchFactories"})
-            self.assertEqual(completed_clients(root, "full"), {"searchFactories", "tourFactories"})
+                    (root / f"{trait}-{side}.log").write_text(client_log(trait) + "\n")
+            self.assertIn("searchFactories", completed_clients(root, "core"))
+            self.assertIn("tourFactories", completed_clients(root, "full"))
             default = completed_clients(root, "default")
-            self.assertEqual(default, {"searchFactories"})
+            self.assertNotIn("tourFactories", default)
             review = dict(self.group, client="tourFactories", traits=["default"])
             with self.assertRaisesRegex(ValueError, "tourFactories"):
                 check("default", [self.edit, self.replacement], [self.warning], [review], default)
 
-    def test_client_results_must_be_complete_and_match_the_build(self):
+    def test_new_checks_can_finish_in_different_orders(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "default-release.log").write_text("Verified paths()\nDefault client passed\n")
-            for marker in ("", "Full client passed\n"):
-                (root / "default-candidate.log").write_text("Verified paths()\n" + marker)
-                with self.subTest(marker=marker), self.assertRaisesRegex(ValueError, "default-candidate"):
-                    completed_clients(root, "default")
+            good = client_log("core")
+            extra = "Verified extraCheck()\n"
+            (root / "core-release.log").write_text(extra + good + "\n")
+            candidate = good.replace("Core client passed", extra + "Core client passed")
+            (root / "core-candidate.log").write_text(candidate + "\n")
+            self.assertIn("extraCheck", completed_clients(root, "core"))
+
+    def test_reused_logs_require_complete_matching_checks(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            good = client_log("full") + "\n"
+            for bad in ("Full client passed\n", client_log("default") + "\n",
+                        good.replace("Verified tourFactories()\n", ""),
+                        good.replace("Verified observedFlows()", r"Verified \(#function)"),
+                        "Verified extraCheck()\n" + good, "Verified customGraph()\n" + good,
+                        good.replace("Full client passed", "")):
+                with self.subTest(bad=bad):
+                    (root / "full-release.log").write_text(good)
+                    (root / "full-candidate.log").write_text(bad)
+                    with self.assertRaisesRegex(ValueError, "full-(release|candidate)"):
+                        completed_clients(root, "full")
 
     def test_new_release_gets_no_old_exceptions(self):
         with TemporaryDirectory() as directory:
