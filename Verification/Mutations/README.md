@@ -60,6 +60,7 @@ The working tree and the distributed library never contain the switches.
 | Forget a sort before reversal | An incoming retry preserves the earlier sort and never runs the outer comparator. |
 | Leave an interrupted row only in the inner cache | Evicting a vertex from the inner cache leaves the original input available to the outer retry. |
 | Delegate derived adjacency entirely to an inner cache | The outer cache can still supply both the edges and their destinations after inner eviction or invalidation. |
+| Keep the incoming row when evicting both directions | Reading the evicted vertex again must load a fresh incoming row, even during the outgoing edge’s release. |
 | Skip the second search for an endpoint row after a nested miss | If the original row survived, its completed lookup makes it more recent than the row just loaded. |
 | Leave a surviving traversal row at its old position | The next eviction preserves the row whose traversal finished last. |
 | Let an invalidated read refill a property map | A miss invalidated during its own lookup cannot evict a completed entry. |
@@ -105,6 +106,10 @@ hashing that key. A control hit counts the hash calls so each can trigger
 the nested read in turn. Traversals also exercise each successful key
 comparison. The model checks which rows the source must supply after
 traversals and endpoint lookups, with and without invalidation.
+
+The same model checks all 7,776 sequences of five incoming or outgoing
+reads on three vertices at capacities one and two. Each direction loads
+separately, but a hit refreshes the whole vertex and eviction drops both rows.
 
 The [view checks](../../Tests/GraphsPropertyTests/CompositionCancellationProperties.swift)
 enumerate every acceptance mask on four inputs. They cancel before iteration,

@@ -77,6 +77,38 @@ struct RowRecencyProperties {
         }
     }
 
+    @Test func incidenceRowsShareOneEvictionOrder() {
+        let keys = (0 ..< 3).map(Key.init)
+        // Each digit selects one of two directions on one of three vertices.
+        // Five reads can fill both rows, touch another vertex, evict and probe.
+        for capacity in 1 ... 2 {
+            for trace in 0 ..< 6 * 6 * 6 * 6 * 6 {
+                let rows = Rows()
+                let graph = rows.memoized(capacity: capacity)
+                var order: [Int] = []
+                var loaded: [Set<Int>] = [[], [], []]
+                var expected: [Int] = []
+                var digits = trace
+                for _ in 0 ..< 5 {
+                    let vertex = digits % 6 / 2
+                    let direction = digits % 2
+                    digits /= 6
+                    order.removeAll { $0 == vertex }
+                    order.append(vertex)
+                    if order.count > capacity { loaded[order.removeFirst()].removeAll() }
+                    if loaded[vertex].insert(direction).inserted { expected.append(vertex) }
+
+                    let key = keys[vertex]
+                    let edges = direction == 0 ? graph.outgoingEdges(of: key) : graph.incomingEdges(of: key)
+                    guard edges == [key], rows.reads == expected else {
+                        Issue.record("Capacity \(capacity), trace \(trace), read \(rows.reads), expected \(expected)")
+                        return
+                    }
+                }
+            }
+        }
+    }
+
     @Test func retainedRowsMatchLastUseAfterNestedReads() {
         for capacity in 1 ... 4 {
             for occupied in 1 ... capacity {

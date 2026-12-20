@@ -46,6 +46,7 @@ skip-reversed-filter	interruptedFiltersRetryTheWholeRow	-
 discard-incoming-sort	interruptedFiltersRetryTheWholeRow	-
 forget-inner-cursor	interruptedRowsSurviveInnerEviction	-
 forget-neighbor-row	outgoingRowsAndNeighborsSurviveIndependentEviction	-
+retain-evicted-incoming	incidenceRowsShareOneEvictionOrder	-
 skip-surviving-lookup	retainedRowsMatchLastUseAfterNestedReads	-
 skip-surviving-row	retainedRowsMatchLastUseAfterNestedReads	-
 invalidated-read	nestedReadsMatchKeyVersions	-
