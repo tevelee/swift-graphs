@@ -104,29 +104,52 @@
         func impliedEdges(using order: TopologicalSortResult<VertexDescriptor>) -> Set<EdgeDescriptor>? {
             let cancellation = GraphCancellation(Self.self)
             guard order.isValid, !cancellation.hasRunOut else { return nil }
-            let ordering = VertexOrdering(orderedVertices: order.sortedVertices)
-
+            var positions: [VertexDescriptor: Int] = [:]
+            var candidates: [(edge: EdgeDescriptor, destination: VertexDescriptor, rank: Int)] = []
             var implied: Set<EdgeDescriptor> = []
             for vertex in order.sortedVertices {
                 guard !cancellation.hasRunOut else { return nil }
-                // Nearer successors first, so a route to a successor is known before its direct edge is considered.
-                let candidates = outgoingEdges(of: vertex).enumerated().compactMap { offset, edge in
-                    destination(of: edge).map { (edge: edge, destination: $0, rank: (ordering.position(of: $0) ?? 0, offset)) }
+                // A sole outgoing edge has no alternative. Paths never need a rank index.
+                var row = outgoingEdges(of: vertex).makeIterator()
+                guard !cancellation.hasRunOut, let first = row.next(),
+                    !cancellation.hasRunOut, let second = row.next()
+                else { continue }
+                guard !cancellation.hasRunOut else { return nil }
+                if positions.isEmpty {
+                    positions = VertexOrdering(orderedVertices: order.sortedVertices).vertexPositions
                 }
-                let edges = cancellation.sorted(candidates) { $0.rank < $1.rank }
-                guard edges.count > 1, let furthest = edges.last?.rank.0 else { continue }
 
+                candidates.removeAll(keepingCapacity: true)
+                func collect(_ edge: EdgeDescriptor) {
+                    guard !cancellation.hasRunOut, let target = destination(of: edge),
+                        !cancellation.hasRunOut, let rank = positions[target]
+                    else { return }
+                    candidates.append((edge, target, rank))
+                }
+                collect(first)
+                collect(second)
+                while !cancellation.hasRunOut, let edge = row.next() { collect(edge) }
+                guard candidates.count > 1 else { continue }
+
+                // Stable sorting visits nearer successors first and keeps parallel
+                // edges together in outgoing order, so only one survivor is needed.
+                cancellation.sort(&candidates) { $0.rank < $1.rank }
+                guard let furthest = candidates.last?.rank else { return nil }
                 var reached: Set<VertexDescriptor> = []
-                var kept = SparsePropertyMap<VertexDescriptor, EdgeDescriptor>()
-                for (edge, destination, rank) in edges {
+                var kept: (rank: Int, edge: EdgeDescriptor)?
+                for (edge, destination, rank) in candidates {
                     guard !cancellation.hasRunOut else { return nil }
-                    guard reached.insert(destination).inserted else {
-                        if kept[destination] != edge { implied.insert(edge) }
+                    if let kept, kept.rank == rank {
+                        if kept.edge != edge { implied.insert(edge) }
                         continue
                     }
-                    kept[destination] = edge
-                    guard rank.0 < furthest else { continue }
-                    expandReachability(from: [destination], into: &reached) { (ordering.position(of: $0) ?? 0) <= furthest }
+                    guard reached.insert(destination).inserted else {
+                        implied.insert(edge)
+                        continue
+                    }
+                    kept = (rank, edge)
+                    guard rank < furthest else { continue }
+                    expandReachability(from: [destination], into: &reached) { (positions[$0] ?? 0) <= furthest }
                 }
             }
             return cancellation.hasRunOut ? nil : implied
