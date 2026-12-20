@@ -61,3 +61,8 @@ stale-planner-override	informedRepairsMatchLooplessRoutes	3SH1FejHkHAbqtB4MU3BT+
 rounded-reverse-route	floatingRepairsMatchTravelOrder	E5aMGYdYtJrmEL8Z9A+ZhBuz/Z2JikI1MrrfWn9UID8=
 discard-reduction-rows	reductionRetainsOnlyCoverEdgesAfterOneRead	-
 publish-cancelled-search-row	onlyFinishedRowsPrecedeEachCancellation	-
+resume-cancelled-bfs	cancellationEndsOnlyTheInterruptedIterator	-
+resume-cancelled-dfs	cancellationEndsOnlyTheInterruptedIterator	-
+resume-cancelled-dijkstra	cancellationEndsOnlyTheInterruptedIterator	-
+resume-cancelled-rows	cancellationEndsOnlyTheInterruptedIterator	-
+resume-cancelled-filter	cancellationEndsOnlyTheInterruptedIterator	-

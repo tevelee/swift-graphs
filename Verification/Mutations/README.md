@@ -75,6 +75,18 @@ The working tree and the distributed library never contain the switches.
 | Accumulate rounded costs backward in D* Lite | The distance matches the sum in travel order. |
 | Discard the rows captured by transitive reduction | The view exposes the cover edges without reopening a single-pass source. |
 | Publish a search row after cancellation | Distance and saved path iterators expose only the rows completed before cancellation. |
+| Resume a cancelled BFS, DFS or Dijkstra search (three faults) | A new task cannot take another visit from the same iterator. |
+| Resume a cancelled distance or path row iterator | Later calls cannot open another source or emit search events. |
+| Retain the vertex cursor after a filter stops | The interrupted iterator stays empty and makes no further predicate calls. |
+
+The [iterator check](../../Tests/GraphsPropertyTests/IteratorExhaustionProperties.swift)
+interrupts each possible prefix, including the empty and complete prefixes.
+It shares a cursor with a cancelled task, then asks for another element in the
+original task. Both reads must return nil. A fresh iterator must still produce
+the full count. The input vertices determine the row and filter counts, and
+hop counts from the input arcs determine how many vertices each search reaches.
+The check covers every directed graph with optional loops through two vertices,
+or three with `EXHAUSTIVE=full`.
 
 The [bidirectional checks](../../Tests/GraphsPropertyTests/ExhaustiveProperties.swift)
 compare BFS and unit-cost Dijkstra with hop counts computed from the input arcs

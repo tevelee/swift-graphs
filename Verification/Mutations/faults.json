@@ -499,5 +499,45 @@
     "before": "return cancellation.hasRunOut ? nil : result",
     "after": "return !FAULT && cancellation.hasRunOut ? nil : result",
     "tests": ["GraphsPublicInterfaceTests.RowCancellationTests/bufferedVerticesStopAtTheInterruptedSearch(paths:during:)"]
+  },
+  {
+    "id": "resume-cancelled-bfs",
+    "family": "Traversal",
+    "file": "AlgorithmImplementations/Traversal/BreadthFirstSearch.swift",
+    "before": "guard !finished else { return nil }",
+    "after": "guard FAULT || !finished else { return nil }",
+    "tests": ["GraphsPublicInterfaceTests.SearchExhaustionTests/interruptedSearchStaysFinished(_:started:)"]
+  },
+  {
+    "id": "resume-cancelled-dfs",
+    "family": "Traversal",
+    "file": "AlgorithmImplementations/Traversal/DepthFirstSearch.swift",
+    "before": "guard !finished else { return nil }",
+    "after": "guard FAULT || !finished else { return nil }",
+    "tests": ["GraphsPublicInterfaceTests.SearchExhaustionTests/interruptedSearchStaysFinished(_:started:)"]
+  },
+  {
+    "id": "resume-cancelled-dijkstra",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/Dijkstra.swift",
+    "before": "guard !finished else { return nil }",
+    "after": "guard FAULT || !finished else { return nil }",
+    "tests": ["GraphsPublicInterfaceTests.SearchExhaustionTests/interruptedSearchStaysFinished(_:started:)"]
+  },
+  {
+    "id": "resume-cancelled-rows",
+    "family": "Shortest paths",
+    "file": "AlgorithmImplementations/ShortestPath/RowSources.swift",
+    "before": "guard !finished else { return nil }",
+    "after": "guard FAULT || !finished else { return nil }",
+    "tests": ["GraphsPublicInterfaceTests.RowExhaustionTests/interruptedRowsStayFinished(_:savingPaths:)"]
+  },
+  {
+    "id": "resume-cancelled-filter",
+    "family": "Graph views",
+    "file": "GraphImplementations/Views/FilteredGraphView.swift",
+    "before": "guard let vertex = advance() else {",
+    "after": "guard let vertex = advance() else { if FAULT { return nil }",
+    "tests": ["GraphsPublicInterfaceTests.FilterExhaustionTests/interruptedFilterStaysFinished(_:duringPredicate:)"]
   }
 ]
