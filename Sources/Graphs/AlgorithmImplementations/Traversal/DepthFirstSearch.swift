@@ -646,10 +646,10 @@ extension DepthFirstSearch.Result {
     /// - Parameters:
     ///   - destination: The destination vertex.
     ///   - graph: The graph.
-    /// - Returns: The vertices to the destination.
+    /// - Returns: The vertices to the destination, or an empty array if no valid route is available.
     @inlinable
     public func vertices(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-        graph.predecessorPath(to: destination, including: source, predecessor: predecessorEdge(of:)) { vertex, _ in vertex }
+        graph.predecessorPath(from: source, to: destination, including: source, same: ==, predecessor: predecessorEdge(of:)) { vertex, _ in vertex }
     }
 
     /// Gets the edges to a destination.
@@ -657,10 +657,10 @@ extension DepthFirstSearch.Result {
     /// - Parameters:
     ///   - destination: The destination vertex.
     ///   - graph: The graph.
-    /// - Returns: The edges to the destination.
+    /// - Returns: The edges to the destination, or an empty array if no valid route is available.
     @inlinable
     public func edges(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-        graph.predecessorPath(to: destination, predecessor: predecessorEdge(of:)) { _, edge in edge }
+        graph.predecessorPath(from: source, to: destination, same: ==, predecessor: predecessorEdge(of:)) { _, edge in edge }
     }
 
     /// Gets the path to a destination.
@@ -668,10 +668,10 @@ extension DepthFirstSearch.Result {
     /// - Parameters:
     ///   - destination: The destination vertex.
     ///   - graph: The graph.
-    /// - Returns: The path to the destination.
+    /// - Returns: The path to the destination, or an empty array if no valid route is available.
     @inlinable
     public func path(to destination: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-        graph.predecessorPath(to: destination, predecessor: predecessorEdge(of:)) { ($0, $1) }
+        graph.predecessorPath(from: source, to: destination, same: ==, predecessor: predecessorEdge(of:)) { ($0, $1) }
     }
 
     /// Gets the current depth.

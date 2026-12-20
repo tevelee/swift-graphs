@@ -45,26 +45,37 @@ extension ShortestPathResult {
 }
 
 extension IncidenceGraph {
-    /// Projects a predecessor chain directly into the requested representation.
-    /// Vertex queries include the source even when the chain is empty.
-    /// On cancellation, discard the suffix collected so far in every representation.
+    /// Project a predecessor chain without building an intermediate path.
+    /// Discard the whole projection if a parent is missing or a read is interrupted.
     @inlinable
     func predecessorPath<Element>(
+        from root: VertexDescriptor,
         to destination: VertexDescriptor,
         including source: Element? = nil,
+        same: ((VertexDescriptor, VertexDescriptor) -> Bool)?,
         predecessor: (VertexDescriptor) -> EdgeDescriptor?,
         transform: (VertexDescriptor, EdgeDescriptor) -> Element
     ) -> [Element] {
         let cancellation = GraphCancellation(Self.self)
         var result: [Element] = []
         var current = destination
+        var checkpoint = current
         while !cancellation.hasRunOut, let edge = predecessor(current) {
             guard !cancellation.hasRunOut else { return [] }
+            if let same {
+                guard let end = self.destination(of: edge), !cancellation.hasRunOut,
+                    same(end, current), !cancellation.hasRunOut
+                else { return [] }
+            }
+            guard let previous = self.source(of: edge), !cancellation.hasRunOut else { return [] }
+            // Brent's cycle check doubles the interval between checkpoints.
+            // It needs one saved vertex and never replays a predecessor lookup.
+            guard same?(previous, checkpoint) != true, !cancellation.hasRunOut else { return [] }
             result.append(transform(current, edge))
-            guard let previous = self.source(of: edge) else { break }
+            if result.count.nonzeroBitCount == 1 { checkpoint = previous }
             current = previous
         }
-        guard !cancellation.hasRunOut else { return [] }
+        guard !cancellation.hasRunOut, same?(current, root) != false, !cancellation.hasRunOut else { return [] }
         if let source { result.append(source) }
         result.reverse()
         return result

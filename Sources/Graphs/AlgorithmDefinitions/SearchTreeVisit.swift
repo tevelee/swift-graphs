@@ -1,5 +1,9 @@
 /// A snapshot with a route to the current vertex. That route can change on a later
 /// visit. Only a SettledVisit promises a final distance.
+///
+/// Predecessors must form a finite chain ending at the source. When vertices
+/// support equality, route queries return an empty array for cycles, broken
+/// links or a chain ending at a different root.
 public protocol SearchTreeVisit<Vertex, Edge> {
     /// Vertex descriptor of the searched graph.
     associatedtype Vertex
@@ -19,6 +23,18 @@ public protocol SearchTreeVisit<Vertex, Edge> {
 }
 
 extension SearchTreeVisit {
+    // Custom visits can use descriptors without equality. Resolve the
+    // comparison once per projection without constraining the protocol.
+    @inlinable
+    var vertexEquality: ((Vertex, Vertex) -> Bool)? {
+        func comparison<V: Equatable>(_: V.Type) -> ((Vertex, Vertex) -> Bool)? {
+            let equal: (V, V) -> Bool = (==)
+            return equal as? ((Vertex, Vertex) -> Bool)
+        }
+        guard let type = Vertex.self as? any Equatable.Type else { return nil }
+        return comparison(type)
+    }
+
     /// Parent of the current vertex. Use predecessor(of:in:) if the vertex may be a root.
     /// - Precondition: The current vertex has a predecessor.
     @inlinable public func predecessor(in graph: some IncidenceGraph<Vertex, Edge>) -> Vertex {
@@ -33,17 +49,18 @@ extension SearchTreeVisit {
 
     /// Vertices from the source through the current vertex.
     @inlinable public func vertices(in graph: some IncidenceGraph<Vertex, Edge>) -> [Vertex] {
-        graph.predecessorPath(to: currentVertex, including: source, predecessor: predecessorEdge(of:)) { vertex, _ in vertex }
+        graph.predecessorPath(from: source, to: currentVertex, including: source, same: vertexEquality, predecessor: predecessorEdge(of:)) { vertex, _ in vertex
+        }
     }
 
     /// Edges on the route to the current vertex.
     @inlinable public func edges(in graph: some IncidenceGraph<Vertex, Edge>) -> [Edge] {
-        graph.predecessorPath(to: currentVertex, predecessor: predecessorEdge(of:)) { _, edge in edge }
+        graph.predecessorPath(from: source, to: currentVertex, same: vertexEquality, predecessor: predecessorEdge(of:)) { _, edge in edge }
     }
 
     /// Arrivals on the route to the current vertex.
     @inlinable public func path(in graph: some IncidenceGraph<Vertex, Edge>) -> [(vertex: Vertex, edge: Edge)] {
-        graph.predecessorPath(to: currentVertex, predecessor: predecessorEdge(of:)) { ($0, $1) }
+        graph.predecessorPath(from: source, to: currentVertex, same: vertexEquality, predecessor: predecessorEdge(of:)) { ($0, $1) }
     }
 }
 

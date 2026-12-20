@@ -2,6 +2,86 @@ import Graphs
 import Testing
 
 struct VisitProjectionTests {
+    @Test(arguments: Projection.allCases)
+    func validChainsReadEachPredecessorOnce(projection: Projection) {
+        let input = Chain()
+        let snapshot = Snapshot()
+        snapshot.incoming = [3: 3, 2: 2, 1: 1]
+        #expect(projection.read(snapshot, in: input) == (projection == .vertices ? [0, 1, 2, 3] : [1, 2, 3]))
+        #expect(snapshot.reads <= 4)
+        #expect(input.sources == [3, 2, 1])
+    }
+
+    @Test func customVisitsDoNotRequireVertexEquality() {
+        struct Visit: SearchTreeVisit, IncidenceGraph {
+            struct Vertex { let id: Int }
+            typealias Edge = Int
+            typealias VertexDescriptor = Vertex
+            typealias EdgeDescriptor = Edge
+            let source = Vertex(id: 0)
+            let currentVertex = Vertex(id: 1)
+            func hasPath(to vertex: Vertex) -> Bool { vertex.id == 0 || vertex.id == 1 }
+            func predecessorEdge(of vertex: Vertex) -> Edge? { vertex.id == 1 ? 1 : nil }
+            func predecessor(of vertex: Vertex, in graph: some IncidenceGraph<Vertex, Edge>) -> Vertex? {
+                predecessorEdge(of: vertex).flatMap(graph.source)
+            }
+            func outgoingEdges(of vertex: Vertex) -> [Int] { vertex.id == 0 ? [1] : [] }
+            func source(of edge: Int) -> Vertex? { source }
+            func destination(of edge: Int) -> Vertex? { currentVertex }
+        }
+        let visit = Visit()
+        #expect(visit.vertices(in: visit).map(\.id) == [0, 1])
+        #expect(visit.edges(in: visit) == [1])
+        #expect(visit.path(in: visit).map(\.vertex.id) == [1])
+    }
+
+    // Bound a bad walk independently so a regression reports a failure
+    // instead of hanging the test process.
+    private final class Snapshot: SearchTreeVisit {
+        typealias Vertex = Int
+        typealias Edge = Int
+        let source = 0
+        let currentVertex = 3
+        var reads = 0
+        let limit = 32
+        var incoming: [Int: Int] = [:]
+        func hasPath(to vertex: Int) -> Bool { vertex == source || incoming[vertex] != nil }
+        func predecessorEdge(of vertex: Int) -> Int? {
+            reads += 1
+            return reads <= limit ? incoming[vertex] : nil
+        }
+        func predecessor(of vertex: Int, in graph: some IncidenceGraph<Int, Int>) -> Int? {
+            predecessorEdge(of: vertex).flatMap(graph.source)
+        }
+    }
+
+    @Test(arguments: Projection.allCases)
+    func malformedChainsNeverProducePartialRoutes(projection: Projection) {
+        let input = Chain()
+        let snapshot = Snapshot()
+        for parents in [[3: 2], [3: 3, 2: 2], [3: 3, 2: 2, 1: 1]] {
+            snapshot.incoming = parents
+            snapshot.reads = 0
+            input.parents = parents[3] == 2 ? [2: 0] : [3: 2, 2: 1, 1: 2]
+            #expect(projection.read(snapshot, in: input).isEmpty)
+            #expect(snapshot.reads < snapshot.limit)
+        }
+        snapshot.incoming = [3: 3, 2: 2, 1: 1]
+        snapshot.reads = 0
+        input.parents = [3: 2]
+        #expect(projection.read(snapshot, in: input).isEmpty)
+    }
+
+    @Test func undiscoveredVerticesHaveNoProjectedRoute() throws {
+        let input = Chain()
+        let bfs = try #require(input.search(from: 0, using: .bfs()).first { $0.currentVertex == 1 })
+        let dfs = try #require(input.search(from: 0, using: .dfs()).first { $0.currentVertex == 1 })
+        #expect(bfs.vertices(to: 0, in: input) == [0])
+        #expect(dfs.vertices(to: 0, in: input) == [0])
+        #expect(bfs.vertices(to: 99, in: input).isEmpty)
+        #expect(dfs.vertices(to: 99, in: input).isEmpty)
+    }
+
     final class Chain: IncidenceGraph {
         typealias VertexDescriptor = Int
         typealias EdgeDescriptor = Int
@@ -9,6 +89,7 @@ struct VisitProjectionTests {
         var stop: Int?
 
         var shortcut = false
+        var parents: [Int: Int]?
         func outgoingEdges(of vertex: Int) -> [Int] {
             if shortcut && vertex == 0 { return [1, 4] }
             return vertex < 3 ? [vertex + 1] : []
@@ -16,6 +97,7 @@ struct VisitProjectionTests {
         func outDegree(of vertex: Int) -> Int { outgoingEdges(of: vertex).count }
         func source(of edge: Int) -> Int? {
             sources.append(edge)
+            if let parents { return parents[edge] }
             if edge == stop { withUnsafeCurrentTask { $0?.cancel() } }
             return edge == 4 ? 0 : edge - 1
         }
