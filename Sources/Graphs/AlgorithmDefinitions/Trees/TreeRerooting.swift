@@ -24,40 +24,49 @@ extension RootedForest where Self: TopologicallyOrderedGraph, VertexDescriptor: 
         var values: [VertexDescriptor: Value] = [:]
         var branches: [VertexDescriptor: Value] = [:]
 
-        // First send each child's completed subtree toward its parent.
+        // Capture each outgoing sequence once. A second traversal may be empty
+        // or visit siblings in a different order.
+        var rows: [(vertex: VertexDescriptor, range: Range<Int>)] = []
+        var children: [(child: VertexDescriptor, edge: EdgeDescriptor, contribution: Value)] = []
         for vertex in topologicalOrder.reversed() {
             guard !cancellation.hasRunOut else { return [:] }
             var total = try initial(vertex)
             values.updateValue(total, forKey: vertex)
+            let start = children.count
             for edge in outgoingEdges(of: vertex) {
-                guard !cancellation.hasRunOut, let child = destination(of: edge), let subtree = branches[child] else { return [:] }
+                guard !cancellation.hasRunOut, let child = destination(of: edge),
+                    let subtree = branches.removeValue(forKey: child)
+                else { return [:] }
                 let contribution = try transfer(subtree, edge)
-                branches.updateValue(contribution, forKey: child)
+                children.append((child, edge, contribution))
                 total = try combine(total, contribution)
+            }
+            if start < children.count {
+                rows.append((vertex, start ..< children.count))
             }
             branches.updateValue(total, forKey: vertex)
         }
 
-        // Send the contribution from outside each branch directly into the
-        // child's initial value. Component roots keep their own initial values.
-        // Saving prefixes lets us exclude a child without an inverse.
-        var row: [(child: VertexDescriptor, edge: EdgeDescriptor, before: Value)] = []
-        for vertex in topologicalOrder {
+        // Parents precede children on the return pass. Leaves already have
+        // their final value once their parent's contribution arrives.
+        var prefixes: [Value] = []
+        for (vertex, range) in rows.reversed() {
             guard !cancellation.hasRunOut, var total = values[vertex] else { return [:] }
-            row.removeAll(keepingCapacity: true)
-            for edge in outgoingEdges(of: vertex) {
-                guard !cancellation.hasRunOut, let child = destination(of: edge) else { return [:] }
-                row.append((child, edge, total))
-                total = try combine(total, branches[child]!)
+            prefixes.removeAll(keepingCapacity: true)
+            for branch in children[range] {
+                guard !cancellation.hasRunOut else { return [:] }
+                prefixes.append(total)
+                total = try combine(total, branch.contribution)
             }
             values.updateValue(total, forKey: vertex)
 
             var suffix: Value?
-            for (child, edge, before) in row.reversed() {
+            for (child, edge, contribution) in children[range].reversed() {
                 guard !cancellation.hasRunOut else { return [:] }
+                let before = prefixes.removeLast()
                 let outside = try suffix.map { try combine(before, $0) } ?? before
-                let contribution = branches[child]!
-                values.updateValue(try combine(values[child]!, transfer(outside, edge)), forKey: child)
+                guard let seed = values[child] else { return [:] }
+                values.updateValue(try combine(seed, transfer(outside, edge)), forKey: child)
                 suffix = try suffix.map { try combine(contribution, $0) } ?? contribution
             }
         }

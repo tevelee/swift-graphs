@@ -2,6 +2,39 @@ import Graphs
 import Testing
 
 struct TreeRerootingTests {
+    private final class StreamingForest: RootedForest, TopologicallyOrderedGraph {
+        typealias VertexDescriptor = Int
+        typealias EdgeDescriptor = Int
+        let topologicalOrder = 0 ..< 5
+        private let rows = [[2, 1], [3], [], [], []].map { AnyIterator($0.makeIterator()) }
+        var reads = Array(repeating: 0, count: 5)
+        var endpoints = 0
+
+        func vertices() -> Range<Int> { topologicalOrder }
+        func outDegree(of vertex: Int) -> Int { [2, 1, 0, 0, 0][vertex] }
+
+        func outgoingEdges(of vertex: Int) -> AnyIterator<Int> {
+            reads[vertex] += 1
+            return rows[vertex]
+        }
+
+        func source(of edge: Int) -> Int? { edge == 3 ? 1 : 0 }
+
+        func destination(of edge: Int) -> Int? {
+            endpoints += 1
+            return edge
+        }
+    }
+
+    @Test func rerootingConsumesEachChildSequenceOnce() {
+        let forest = StreamingForest()
+        let orders = forest.rerootedValues(initial: { [$0] }, combining: +, across: { values, _ in values })
+        #expect(orders == [0: [0, 2, 1, 3], 1: [1, 0, 2, 3], 2: [2, 0, 1, 3], 3: [3, 1, 0, 2], 4: [4]])
+        #expect(forest.reads == [1, 1, 1, 1, 1])
+        #expect(forest.endpoints == 3)
+        #expect(StreamingForest().distanceSums() == [0: 4, 1: 4, 2: 6, 3: 6, 4: 0])
+    }
+
     private struct Totals {
         let count: Int
         let cost: Int
