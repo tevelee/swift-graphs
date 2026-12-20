@@ -23,11 +23,13 @@
             let edges = pairs.enumerated().compactMap { i, p in mask & (1 << i) == 0 ? nil : (p.0, p.1, (i * 7) % 11 - 5) }
             let graph = WeightedGraph<Int, Int>(vertices: [0, 1, 2, 3]) { for edge in edges { edge } }
             var lengths: [Int] = []
+            var sums: [Int] = []
             var widths: [Int] = []
             var peaks: [Int] = []
             func visit(_ vertex: Int, _ seen: Set<Int>, _ weights: [Int]) {
                 if vertex == 3 {
                     lengths.append(weights.count)
+                    sums.append(weights.map(abs).reduce(0, +))
                     widths.append(weights.min()!)
                     peaks.append(weights.max()!)
                     return
@@ -38,9 +40,19 @@
             }
             visit(0, [0], [])
             let path = graph.shortestPath(from: 0, to: 3, using: .bidirectionalBFS())
+            let cheapest = graph.shortestPath(
+                from: 0,
+                to: 3,
+                using: .bidirectionalDijkstra(weight: .init { edge, input in UInt(abs(input[edge])) })
+            )
             let wide = graph.shortestPath(from: 0, to: 3, using: .widest(weight: .value))
             let low = graph.shortestPath(from: 0, to: 3, using: .minimax(weight: .value))
             #expect(path?.edges.count == lengths.min(), "mask \(mask)")
+            #expect(cheapest?.edges.map { abs(graph[$0]) }.reduce(0, +) == sums.min(), "mask \(mask)")
+            for route in [path, cheapest].compactMap({ $0 }) {
+                #expect(route.vertices == [0] + route.edges.compactMap(graph.destination), "mask \(mask)")
+                #expect(route.vertices == route.edges.compactMap(graph.source) + [3], "mask \(mask)")
+            }
             #expect(wide?.edges.map { graph[$0] }.min() == widths.max(), "mask \(mask)")
             #expect(low?.edges.map { graph[$0] }.max() == peaks.min(), "mask \(mask)")
         }
