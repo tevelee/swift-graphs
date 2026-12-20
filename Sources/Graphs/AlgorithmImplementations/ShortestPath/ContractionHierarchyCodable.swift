@@ -51,6 +51,8 @@
         /// Encode the snapshot with any `Encoder`, store it, and later restore via
         /// `ContractionHierarchy.restore(from:graph:weight:)`. The graph and weight
         /// function are not part of the snapshot — re-supply them at restore time.
+        /// An interrupted hierarchy produces an empty, unversioned snapshot.
+        /// Restoring it recomputes the hierarchy from the supplied graph.
         public func snapshot() -> ContractionHierarchySnapshot<Vertex, Weight> {
             let levels = vertexLevel.map {
                 ContractionHierarchySnapshot<Vertex, Weight>.VertexLevel(vertex: $0.key, level: $0.value)
@@ -65,7 +67,7 @@
                     )
                 }
             }
-            return ContractionHierarchySnapshot(version: hierarchySnapshotVersion, vertexLevels: levels, shortcuts: scs)
+            return ContractionHierarchySnapshot(version: isComplete ? hierarchySnapshotVersion : nil, vertexLevels: levels, shortcuts: scs)
         }
 
         /// Restores a `ContractionHierarchy` from a previously created snapshot.
@@ -79,32 +81,39 @@
         ///   - snapshot: The snapshot produced by `snapshot()` and decoded from storage.
         ///   - graph: The original graph (must be the same graph used during preprocessing).
         ///   - weight: The edge weight function used during preprocessing.
-        /// - Returns: A fully functional `ContractionHierarchy` ready for `shortestPath` queries.
+        /// - Returns: A hierarchy for repeated queries. If restoration was cancelled,
+        ///   queries return `nil` even when issued later from another task.
         public static func restore(
             from snapshot: ContractionHierarchySnapshot<Vertex, Weight>,
             graph: G,
             weight: CostDefinition<G, EdgeWeight>
         ) -> ContractionHierarchy<G, EdgeWeight> {
+            let cancellation = GraphCancellation(G.self)
             var vertexLevel = [Vertex: Int](minimumCapacity: snapshot.vertexLevels.count)
-            for entry in snapshot.vertexLevels {
+            cancellation.forEach(snapshot.vertexLevels) { entry in
                 vertexLevel[entry.vertex] = entry.level
             }
 
-            guard snapshot.version == hierarchySnapshotVersion else {
-                return prepare(graph: graph, weight: weight, vertexRank: { vertexLevel[$0, default: 0] })
+            // Older builds could save an interrupted contraction order as
+            // version 3. Check coverage before trusting the shortcut indexes.
+            let rowCount = min(vertexLevel.count, snapshot.shortcuts.count)
+            let input = Input(graph: graph, weight: weight, estimatedRows: rowCount)
+            guard snapshot.version == hierarchySnapshotVersion,
+                vertexLevel.count == input.vertices.count,
+                input.vertices.allSatisfy({ !cancellation.hasRunOut && vertexLevel[$0] != nil })
+            else {
+                return prepare(input: input, vertexRank: { vertexLevel[$0, default: 0] })
             }
 
             var shortcuts: [Vertex: [Shortcut]] = [:]
             var shortcutsByTarget: [Vertex: [IncomingShortcut]] = [:]
             var shortcutLookup: [Pair<Vertex, Vertex>: Shortcut] = [:]
 
-            // The number of distinct shortcut rows is bounded by both counts.
-            let rowCount = min(vertexLevel.count, snapshot.shortcuts.count)
             shortcuts.reserveCapacity(rowCount)
             shortcutsByTarget.reserveCapacity(rowCount)
             shortcutLookup.reserveCapacity(snapshot.shortcuts.count)
 
-            for entry in snapshot.shortcuts {
+            cancellation.forEach(snapshot.shortcuts) { entry in
                 let sc = Shortcut(target: entry.target, weight: entry.weight, via: entry.via)
                 shortcuts[entry.source, default: []].append(sc)
                 let key = Pair(entry.source, entry.target)
@@ -117,7 +126,7 @@
             }
 
             return ContractionHierarchy(
-                input: Input(graph: graph, weight: weight, estimatedRows: rowCount),
+                input: input,
                 vertexLevel: vertexLevel,
                 shortcuts: shortcuts,
                 shortcutsByTarget: shortcutsByTarget,

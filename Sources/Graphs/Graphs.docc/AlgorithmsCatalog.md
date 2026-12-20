@@ -587,7 +587,9 @@ The graph method calls `ContractionHierarchy.prepare(graph:weight:vertexRank:)`.
 
 With floating-point weights, preparation checks whether sums along simple paths are exact in any order. If the graph-wide check is inconclusive, preparation checks each weakly connected component separately. Only queries starting in a component where costs may round run forward Dijkstra over the captured original edges. This preserves travel-order rounding and can visit more vertices than an upward search.
 
-When the vertex and distance types are codable, save `ch.snapshot()` to preserve the contraction order and shortcuts. To recover the original edges, `ContractionHierarchy.restore(from:graph:weight:)` needs a fresh pass over the same graph with matching descriptors and costs. If the snapshot predates version 3, restoration recomputes the shortcuts. Save the result of `snapshot()` again to reuse them on later loads.
+When the vertex and distance types are codable, save `ch.snapshot()` to preserve the contraction order and shortcuts. To recover the original edges, `ContractionHierarchy.restore(from:graph:weight:)` needs a fresh pass over the same graph with matching descriptors and costs. If the snapshot predates version 3 or lacks contraction levels for any vertices, restoration recomputes the shortcuts from that same pass. Save the result of `snapshot()` again to reuse them on later loads.
+
+If cancellation interrupts preparation or restoration, the resulting hierarchy returns `nil` for all queries, even in a later task. Its snapshot contains no levels or shortcuts. Restoring that snapshot with a fresh graph rebuilds the hierarchy.
 
 **Characteristics:**
 - **Preprocessing:** Depends on contraction order and the work of finding alternative routes before adding shortcuts.

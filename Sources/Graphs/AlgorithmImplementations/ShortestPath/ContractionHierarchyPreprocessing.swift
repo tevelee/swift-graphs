@@ -105,6 +105,10 @@
             private(set) var outgoing: [Vertex: [Int]] = [:]
             private(set) var incoming: [Vertex: [Int]] = [:]
 
+            fileprivate init() {
+                vertices = []
+            }
+
             init(graph: G, weight: CostDefinition<G, EdgeWeight>, estimatedRows: Int = 0) {
                 vertices = cancellation.collected(graph.vertices())
                 // Reuse the snapshot's size hint without reading any graph row twice.
@@ -189,6 +193,25 @@
         /// Shortcut lookup by (source, target) pair for O(1) path unpacking.
         /// Stores the minimum-weight shortcut for each (source, target) pair.
         @usableFromInline let shortcutLookup: [Pair<Vertex, Vertex>: Shortcut]
+
+        // The current task can change between preparation and a later query.
+        // Never retain a partial set of rows or shortcut indexes after cancellation.
+        let isComplete: Bool
+
+        init(
+            input: Input,
+            vertexLevel: [Vertex: Int],
+            shortcuts: [Vertex: [Shortcut]],
+            shortcutsByTarget: [Vertex: [IncomingShortcut]],
+            shortcutLookup: [Pair<Vertex, Vertex>: Shortcut]
+        ) {
+            isComplete = !input.cancellation.hasRunOut
+            self.input = isComplete ? input : Input()
+            self.vertexLevel = isComplete ? vertexLevel : [:]
+            self.shortcuts = isComplete ? shortcuts : [:]
+            self.shortcutsByTarget = isComplete ? shortcutsByTarget : [:]
+            self.shortcutLookup = isComplete ? shortcutLookup : [:]
+        }
 
         // MARK: - Witness Search
 
@@ -399,13 +422,17 @@
         ///   - vertexRank: Optional rank evaluated once per vertex. When `nil`, the
         ///     edge-difference heuristic determines order automatically. When provided, vertices
         ///     are contracted in ascending rank order (lowest rank first).
-        /// - Returns: A `ContractionHierarchy` ready for repeated `shortestPath` queries.
+        /// - Returns: A hierarchy for repeated queries. If preparation was cancelled,
+        ///   queries return `nil` even when issued later from another task.
         public static func prepare(
             graph: G,
             weight: CostDefinition<G, EdgeWeight>,
             vertexRank: ((Vertex) -> Int)? = nil
         ) -> ContractionHierarchy<G, EdgeWeight> {
-            let input = Input(graph: graph, weight: weight)
+            prepare(input: Input(graph: graph, weight: weight), vertexRank: vertexRank)
+        }
+
+        static func prepare(input: Input, vertexRank: ((Vertex) -> Int)?) -> Self {
             var preparation = Preparation(input: input)
 
             if let vertexRank {
