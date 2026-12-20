@@ -62,16 +62,7 @@ struct PlanarityProperties {
     private func checkPlanarity(_ spec: GraphSpec) {
         let built = Built(spec)
         let result = built.graph.planarEmbedding(using: .leftRight())
-        let certified: Bool
-        let problem: String?
-        switch result {
-            case .planar(let embedding):
-                certified = true
-                problem = built.embeddingProblem(embedding)
-            case .nonPlanar(let subgraph):
-                certified = false
-                problem = built.kuratowskiProblem(subgraph)
-        }
+        let (certified, problem) = built.checkCertificate(result)
         verify(
             problem == nil,
             else: Counterexample(
@@ -137,6 +128,13 @@ extension GraphSpec {
 }
 
 extension Built {
+    func checkCertificate(_ result: PlanarEmbeddingResult<Vertex>) -> (planar: Bool, problem: String?) {
+        switch result {
+            case .planar(let embedding): return (true, embeddingProblem(embedding))
+            case .nonPlanar(let subgraph): return (false, kuratowskiProblem(subgraph))
+        }
+    }
+
     func describe(_ result: PlanarEmbeddingResult<Vertex>) -> String {
         switch result {
             case .planar(let embedding):
@@ -155,6 +153,7 @@ extension Built {
     /// "next neighbor around the far end" must then give V - E + F = 2 for every component with an edge.
     func embeddingProblem(_ embedding: PlanarEmbedding<Vertex>) -> String? {
         let neighbors = spec.simpleNeighbors
+        guard Set(embedding.rotationSystem.keys) == Set(vertices) else { return "rotation keys differ from the vertex set" }
         var rotation: [[Int]] = []
         for v in spec.vertices {
             let listed = embedding.neighbors(of: vertices[v]).map { vertexIDs[$0] ?? -1 }
@@ -176,6 +175,8 @@ extension Built {
                 }
             }
         }
+        let reported = embedding.faceCount
+        guard reported == faces else { return "faceCount reports \(reported), but tracing the rotations gives \(faces)" }
         let withEdges = spec.vertices.filter { !neighbors[$0].isEmpty }
         let components = spec.weakComponents.filter { !$0.isDisjoint(with: withEdges) }.count
         let euler = withEdges.count - spec.simpleEdges.count + faces
