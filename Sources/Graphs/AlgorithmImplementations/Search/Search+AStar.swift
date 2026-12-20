@@ -17,6 +17,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         @inlinable
         public static func aStar<Graph: EdgeValuedGraph, HScore, FScore>(
             heuristic: Heuristic<Graph, HScore>,
@@ -40,6 +41,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         @inlinable
         public static func aStar<Graph: EdgeValuedGraph>(heuristic: Heuristic<Graph, Graph.Payload>) -> Self
         where Self == AStarSearch<Graph, Nonnegative<Graph.Payload>, Graph.Payload, Graph.Payload>, Graph.Payload: AdditiveArithmetic & Comparable {

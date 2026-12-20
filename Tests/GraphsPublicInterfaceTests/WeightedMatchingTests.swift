@@ -153,7 +153,8 @@
             for vertex in 0 ..< 2 * count { graph[vertex] = () }
             for person in 0 ..< count {
                 for job in 0 ..< count {
-                    graph.addEdge(from: person, to: count + job, value: Double((person * 7 + job * 13) % 10) / 10 + 0.1)
+                    let tenths = (person * 7 + job * 13) % 10
+                    graph.addEdge(from: person, to: count + job, value: Double(tenths) / 10 + 0.1)
                 }
             }
             let view = try #require(BipartiteGraphView(graph))

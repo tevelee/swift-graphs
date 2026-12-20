@@ -90,6 +90,7 @@
                 graph: transpose,
                 observation: passObservation(for: ReversedGraphView<Graph>.self)
             )
+            secondPass.reserveVisitCapacity(finishOrder.count)
             var components: [[Vertex]] = []
             for root in finishOrder.reversed() {
                 guard !secondPass.cancellation.hasRunOut else { break }

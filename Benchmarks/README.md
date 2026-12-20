@@ -62,8 +62,12 @@ python3 Benchmarks/Compilation/measure.py -c release /path/to/baseline .
 
 Each checkout gets a temporary client package. The script resolves dependencies
 before timing, then alternates checkout order across three runs. It times a clean
-SwiftPM build and three edits to the client alone. The first edit can include
-extra build planning or recompilation. Compare the later edits separately.
+SwiftPM build and three edits to the client alone. The script sets
+`SWIFT_DETERMINISTIC_HASHING=1` for the timed `swift build` commands to keep
+SwiftPM from reordering trait flags such as `-DConnectivity` and `-DPathfinding`
+when it replans a build. A change in flag order can trigger a rebuild of Graphs
+even when only the client changed. The first edit can still include extra build
+planning or recompilation. Compare the later edits separately.
 Keep the machine idle and check the resolved dependency versions before comparing
 revisions. Shared compiler caches can stay warm between builds.
 
@@ -77,8 +81,9 @@ python3 Benchmarks/Compilation/measure.py -c release --generic --output default.
 python3 Benchmarks/Compilation/measure.py -c release --generic --full --output full.json /path/to/baseline .
 ```
 
-The optional JSON records the compiler, resolved dependency pins, build times
-in seconds and any edits where SwiftPM reported recompiling Graphs. After the
+The optional JSON records the compiler, build environment overrides, resolved
+dependency pins, build times in seconds and any edits where SwiftPM reported
+recompiling Graphs. After the
 last edit, a separate optimized compiler invocation emits Swift intermediate
 language (SIL) using the existing modules. This probe records the following
 measurements alongside the build times.
@@ -120,7 +125,7 @@ Benchmarks are grouped by algorithm family. Names follow
 | `LazyResults.swift` | Result consumption | Eager, prefix and full collection |
 | `StateExpansion.swift` | State transitions | Ordinary, cancellable, memoized, filtered and nested rows |
 | `Traversal.swift`       | BFS, DFS, visitor overhead          | BFS, DFS                                |
-| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, Tarjan AP, Eulerian cycle eligibility |
+| `Connectivity.swift`    | (S)CC, articulation points          | DFS CC, Kosaraju, Tarjan, partition indexing, Tarjan AP, Eulerian cycle eligibility |
 | `MST.swift`             | Spanning trees and forests          | Kruskal, Prim, Borůvka                  |
 | `TopologicalSort.swift` | DAG ordering                        | Kahn, DFS, generations, reduction, path counts, longest paths, label propagation |
 | `Coloring.swift`        | Vertex coloring                     | Greedy, DSatur, Welsh–Powell, sequential, smallest-last ordering |
@@ -132,6 +137,15 @@ Benchmarks are grouped by algorithm family. Names follow
 Sizes are deliberately conservative on the O(V·E) and O(V³) algorithms
 (BellmanFord, Betweenness, FloydWarshall) so the full suite runs in
 single-digit minutes.
+
+### Partition indexing
+
+`Connectivity/Partition/10k` measures construction of a `VertexPartition`
+from 10,000 integers in listing order. The three cases split the same
+vertices into 1, 100 or 10,000 equal groups. Setup builds the nested arrays
+and checks every membership separately from the timed construction. Compare
+allocation counts across the cases to spot costs that grow with the number
+of groups even when the number of vertices stays fixed.
 
 ### State expansion
 
@@ -275,6 +289,12 @@ sorts them before filtering. Compare these cases at the same width:
 | `traversal` | Fresh cache | Count all visible outgoing edges |
 | `after-traversal` | Traverse the row | Find the last edge for the first time |
 | `repeated` | Find the last edge | Repeat the same lookup |
+| `advancing` | Traverse the row | Look up each visible destination in order |
+
+The `advancing` case extends the cached prefix one endpoint at a time.
+Compare its allocations with `after-traversal`, which reaches the same
+last edge in a single lookup. Both start with a materialized row.
+The longer sequence also scans earlier positions on each query.
 
 After timing, each sample checks every answer, the first visible edge
 for its destination, the complete outgoing order and exactly one source read.
@@ -539,9 +559,17 @@ CPU nanoseconds, peak resident bytes and allocation counts. Missing metrics
 appear as `null`. The report retains the initial and repeated slowdowns
 (`flagged` and `reproduced`), the subset passing the quartile check
 (`separated`), first-pass speedups beyond 10% (`faster`) and changed median
-allocation counts as base/head pairs (`allocation_changes`). Each entry in
-`pairs_ns` lists the eight pairs of base and head medians in execution
-round order. The `consistent` list includes cases meeting the seven-pair
+allocation counts as base/head pairs (`allocation_changes`).
+
+The reverse-order repeat uses the same fields as the initial measurement
+with a `repeat_` prefix, such as `repeat_head_cpu_ns`. For each case measured
+in fresh pairs, `pairs_ns`, `pairs_cpu_ns`, `pairs_peak_bytes` and
+`pairs_allocations` list eight pairs in round order. Each pair is
+`[base, head]` even when the head ran first. For example, `[0, null]`
+means zero allocations on the base and an unavailable count on the head.
+Only wall time determines which cases cross the threshold.
+
+The `consistent` list includes cases meeting the seven-pair
 rule, including controls. Only comparisons with different inputs can
 populate `regressions`.
 Compare like-for-like runs before attributing a

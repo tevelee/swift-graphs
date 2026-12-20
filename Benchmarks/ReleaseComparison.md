@@ -15,6 +15,39 @@ script takes the base-only swift-algorithms 1.2.1 pin from the first checked-in
 lockfile (f6070195). The resulting environment may differ from the dependencies
 resolved by historical builds.
 
+## 0.11.0 and 0.12.0
+
+The [complete report](Baselines/0.11.0-0.12.0.json) compares 0.11.0
+(c2f72520) with 0.12.0 (cbe4880d). Both used the same benchmark manifest
+and pins on an Apple M4 Pro with Swift 6.3.3, release optimization,
+deterministic hashing and jemalloc 5.3.0. The reporter at df2bdece9 recorded
+150 shared cases, 154 additions and no removals. Among the shared cases,
+median allocation counts rose in 26, fell in 64 and stayed the same in 60.
+
+### Three cases to investigate
+
+Of 28 workloads more than 10% slower on the first pass, 19 crossed that
+threshold again in reverse order. We checked all 19 in eight fresh pairs
+each, alternating which revision ran first. Three crossed the threshold
+in at least seven pairs. The table gives the median of the eight wall-time
+changes alongside the first-pass median allocation counts.
+
+| Case | Paired change | Pairs over 10% | Allocations in 0.11.0 | Allocations in 0.12.0 |
+| --- | ---: | ---: | ---: | ---: |
+| `Coloring/SmallestLast/undirected-2k-d12` | +193.0% | 8/8 | 41 | 30,005 |
+| `TopologicalSort/DFS/DAG-10k-d8` | +22.5% | 8/8 | 25 | 16,498 |
+| `Results/Rows/128-ring/firstTwo` | +12.5% | 7/8 | 20 | 27 |
+
+These three fixtures and measured calls stayed the same. The ring case
+creates a fresh BFS distance-row sequence and collects just two rows per
+iteration. It says little about the cost of computing every row.
+
+Other Swift builds and tests shared the machine. For example, sparse BFS
+on 50,000 vertices took 81.4% longer on the first pass and 31.4% longer
+on the repeat, yet none of its eight fresh pairs crossed 10%. Recheck
+individual cases on an idle machine before drawing conclusions. The report
+covers the two published revisions only.
+
 ## 0.10.0 and 0.11.0
 
 The [complete report](Baselines/0.10.0-0.11.0.json) compares 0.10.0
@@ -63,16 +96,19 @@ use disposable checkouts because preparation rewrites the older benchmark
 manifest and pins. The reporter repeats only cases that cross the threshold.
 
 ```sh
+older=0.11.0
+newer=0.12.0
 root=$(mktemp -d)
 mkdir "$root/base" "$root/head"
-git archive 0.10.0 | tar -x -C "$root/base"
-git archive 0.11.0 | tar -x -C "$root/head"
-python3 -B .github/benchmarks/prepare_base.py "$root/base/Benchmarks" "$root/head/Benchmarks" 0.10.0
+git archive "$older" | tar -x -C "$root/base"
+git archive "$newer" | tar -x -C "$root/head"
+python3 -B .github/benchmarks/prepare_base.py "$root/base/Benchmarks" "$root/head/Benchmarks" "$older"
 python3 -B .github/benchmarks/report.py --base "$root/base" --head "$root/head" \
   --output "$root/results"
 echo "$root/results"
 ```
 
+For the earlier comparison set `older=0.10.0` and `newer=0.11.0`.
 Append one or more exact `--case` arguments to the reporter for a focused run,
 such as `--case Centrality/Betweenness/sparse-500-d8`. A focused comparison
 requires every named workload on both revisions.

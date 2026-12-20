@@ -298,7 +298,7 @@
 
             // Set and dictionary order follow storage addresses, so the earliest vertex in the list decides ties.
             func precedes(_ lhs: Vertex, _ rhs: Vertex) -> Bool {
-                (contracted.rank[lhs] ?? .max) < (contracted.rank[rhs] ?? .max)
+                contracted.rank[lhs, default: .max] < contracted.rank[rhs, default: .max]
             }
 
             // Start with the earliest active vertex

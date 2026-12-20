@@ -37,13 +37,31 @@ func observedDistances() {
         graph.shortestDistances(from: 0, using: strategy)
     }
 
+    // The same observed strategy supplies both row forms. A sink has only
+    // its own sparse distance, but its saved row also records unreachable vertices.
+    func checkRows<A: ShortestDistancesAlgorithm & SingleSourceShortestPathAlgorithm>(
+        using strategy: ObservedAlgorithm<A>,
+        expected: [Int: A.Distance]
+    ) where A.Graph == Network, A.Distance == A.Weight {
+        let sparse = Array(graph.distanceRows(using: strategy))
+        let saved = Array(graph.shortestPathRows(using: strategy))
+        precondition(sparse.map(\.source) == [0, 1, 2])
+        precondition(saved.compactMap(\.source) == [0, 1, 2])
+        precondition(sparse[0].distances == expected)
+        precondition(saved[0].distances == expected.mapValues { .finite($0) })
+        precondition(sparse[2].distances == [2: .zero])
+        precondition(saved[2].distances == [0: .infinite, 1: .infinite, 2: .finite(.zero)])
+    }
+
     #if CORE
         let row: [Int: BFSSearch<Network>.Distance] = costs(using: bfs.observing { _ in })
         precondition(row == [0: 0, 1: 1, 2: 1])
+        checkRows(using: bfs.observing { _ in }, expected: row)
     #else
         let dijkstra = DijkstraSearch<Network, UInt>(weight: .value)
         let row = costs(using: dijkstra.observing { _ in })
         precondition(row == [0: 0, 1: 2, 2: 5])
+        checkRows(using: dijkstra.observing { _ in }, expected: row)
 
         #if FULL
             func best<A: AnytimePathAlgorithm>(using strategy: ObservedAlgorithm<A>) -> A.Distance?

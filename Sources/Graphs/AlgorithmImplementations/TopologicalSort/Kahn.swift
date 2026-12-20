@@ -218,8 +218,12 @@
                     if start < rows.targets.count { rows.ranges[vertex] = start ..< rows.targets.count }
                 }
                 self.rows = rows
-                order = cancellation.hasRunOut ? [] : vertices.filter { degrees[$0] == 0 }
-                order.reserveCapacity(vertices.count)
+                // The initial roots and every later generation share one queue.
+                order = []
+                if !cancellation.hasRunOut {
+                    order.reserveCapacity(vertices.count)
+                    for vertex in vertices where degrees[vertex] == 0 { order.append(vertex) }
+                }
                 inDegree = degrees
                 scannedIncidences = scanned
             }

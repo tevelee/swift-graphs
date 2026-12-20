@@ -12,6 +12,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         @inlinable
         public static func yen<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
         where

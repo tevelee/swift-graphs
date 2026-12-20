@@ -68,6 +68,34 @@ struct OrderedEndpointTests {
         if reverse { exercise(sorted.reversed()) } else { exercise(sorted) }
     }
 
+    @Test(arguments: [false, true], [false, true])
+    func aNestedLookupSharesCompletedEndpoints(reverse: Bool, nestedMiss: Bool) {
+        let input = Roads()
+        let sorted = input.orderingOutgoingEdges(by: >)
+        func exercise<G: BidirectionalGraph & EdgeLookupGraph>(_ graph: G)
+        where G.VertexDescriptor == Int, G.EdgeDescriptor == Int {
+            let cache = graph.memoized(capacity: 1)
+            func lookup(_ target: Int) -> Int? {
+                cache.edge(from: reverse ? target : 0, to: reverse ? 0 : target)
+            }
+            input.onRead = { edge in
+                guard edge == 2 else { return }
+                input.onRead = nil
+                if nestedMiss { #expect(lookup(9) == nil) } else { #expect(lookup(3) == 3) }
+            }
+            #expect(lookup(9) == nil)
+            // Only edge 2 is still being resolved when the nested lookup starts.
+            let expected = nestedMiss ? [3, 2, 2, 1, 0] : [3, 2, 1, 0]
+            #expect(input.checked == expected)
+            #expect(lookup(1) == 2)
+            #expect(lookup(2) == 1)
+            #expect(lookup(9) == nil)
+            #expect(input.checked == expected)
+            #expect(input.opened == [0])
+        }
+        if reverse { exercise(sorted.reversed()) } else { exercise(sorted) }
+    }
+
     @MainActor
     @Test func aCancelledEndpointReadKeepsOnlyTheCompletedPrefix() async throws {
         let input = Roads()

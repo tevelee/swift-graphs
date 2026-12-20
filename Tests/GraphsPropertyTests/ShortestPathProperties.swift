@@ -527,7 +527,8 @@
                 let built = Built(spec, insertion: permutation(vertexKeys, count: spec.vertexCount), edgeOrder: edgeOrder)
                 let result = built.graph.shortestDistances(from: built.vertices[s], using: .dijkstra(weight: .nonnegative(built.weight)))
                 let actual = built.vertices.map { result[$0] }
-                #expect(actual == spec.distances(from: s).map { $0.map(Double.init) })
+                let expected = spec.distances(from: s).map { $0.map(Double.init) }
+                #expect(actual == expected)
             }
         }
 

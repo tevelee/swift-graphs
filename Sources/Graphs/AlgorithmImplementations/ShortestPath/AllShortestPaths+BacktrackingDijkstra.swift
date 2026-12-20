@@ -19,6 +19,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         @inlinable
         public static func backtrackingDijkstra<Graph: IncidenceGraph & EdgeValuedGraph>() -> Self
         where
@@ -129,6 +130,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .nonnegative(.value)`.
+        @_disfavoredOverload
         public static func dijkstra<G: IncidenceGraph & EdgeValuedGraph>() -> DijkstraSearch<G, Nonnegative<G.Payload>>
         where
             Self == BacktrackingDijkstraAllShortestPathsAlgorithm<G, Nonnegative<G.Payload>>,

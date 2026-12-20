@@ -13,10 +13,17 @@ The working tree and the distributed library never contain the switches.
 
 | Fault | Evidence to require |
 | --- | --- |
+| Replace a longer chain when rebuilding a supplied order | A join waits for the longest incoming chain even if the last predecessor belongs to an earlier generation. |
+| Overwrite a level when prioritized Kahn releases a join | Priority changes readiness order while preserving the earliest generation of every vertex. |
+| Overwrite a level on a DFS cross edge | A later cross edge from a shorter branch cannot advance the join. |
 | Return a count that cancelled while reading a filter | The product discards the entire degree, including earlier contributions. |
 | Keep the first half of a cancelled undirected degree | Neither direction reports a partial count when reading the other end cancels. |
 | Open the right tensor row before finding a left move | An empty product row leaves the single-pass right input available to a later pair. |
 | Read another left neighbor after finding no right endpoints | A complete empty scan needs only the first usable left move. |
+| Keep the first assignment of a repeated vertex | Membership resolves to the last containing group, including across empty groups. |
+| Repeat the first crossing edge in a quotient | Each ordered pair of groups retains the original edge descriptors in incidence order, including parallel edges. |
+| Stop scanning at an unassigned source | A later group can still contribute crossing edges. |
+| Stop a row at an unassigned target | A later edge in the same row can still reach another group. |
 | Drop a parallel incidence while indexing incoming edges | Reverse traversal retains each distinct edge. |
 | Drop the prefix consumed by a successful lookup | A later traversal still sees the first parallel occurrence without reopening the row. |
 | Recheck all vertex rules after each edge filter | Endpoint queries and listings check each vertex rule at most once per endpoint. |
@@ -58,6 +65,12 @@ The working tree and the distributed library never contain the switches.
 | Keep a planner override after restoration | Both planners can use the original edge again. |
 | Accumulate rounded costs backward in D* Lite | The distance matches the sum in travel order. |
 | Discard the rows captured by transitive reduction | The view exposes the cover edges without reopening a single-pass source. |
+| Publish a search row after cancellation | Distance and saved path iterators expose only the rows completed before cancellation. |
+
+The [row check](../../Tests/GraphsPropertyTests/RowCancellationProperties.swift)
+counts reachable vertices from each source using the input arcs. Their cumulative
+counts tell us when each breadth-first search finishes. Cancelling on the last
+vertex of a search must still suppress its row, while leaving earlier rows intact.
 
 The [reduction check](../../Tests/GraphsPropertyTests/ExhaustiveProperties.swift)
 computes reachability directly from the input arcs. A direct edge from *u* to *v*

@@ -56,19 +56,42 @@ struct RowReplayOperationCountTests {
         #expect(input.incomingRows.count == size)
     }
 
+    private final class Counter { var hashes = 0 }
+    private struct Key: Hashable {
+        let id: Int
+        let counter: Counter
+        static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+        func hash(into hasher: inout Hasher) {
+            counter.hashes += 1
+            hasher.combine(id)
+        }
+    }
+
+    @Test(arguments: [1, 8, 128], [false, true])
+    func installingEndpointsReusesTheRowLookup(size: Int, reverse: Bool) {
+        let counter = Counter()
+        let keys = (0 ..< size).map { Key(id: $0, counter: counter) }
+        let graph = InlineGraph(edges: keys.map { ($0, $0) }).indexingIncomingEdges()
+        let ordered = graph.orderingOutgoingEdges { $0.destination.id < $1.destination.id }
+
+        func check<G: BidirectionalGraph & EdgeLookupGraph>(_ view: G) where G.VertexDescriptor == Key {
+            let cache = view.memoized()
+            for key in keys {
+                let row = reverse ? cache.inDegree(of: key) : cache.outDegree(of: key)
+                #expect(row == 1)
+            }
+            // Each first lookup installs the endpoint prefix in the slot it just found.
+            counter.hashes = 0
+            let found = keys.allSatisfy { cache.edge(from: $0, to: $0) != nil }
+            let hashes = counter.hashes
+            #expect(found)
+            #expect(hashes <= size)
+        }
+        if reverse { check(ordered.reversed()) } else { check(ordered) }
+    }
+
     @Test(arguments: [8, 64, 512])
     func savingFullyReachedLabelsHashesEachListedVertexOnce(size: Int) {
-        final class Counter { var hashes = 0 }
-        struct Key: Hashable {
-            let id: Int
-            let counter: Counter
-            static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
-            func hash(into hasher: inout Hasher) {
-                counter.hashes += 1
-                hasher.combine(id)
-            }
-        }
-
         let counter = Counter()
         let keys = (0 ..< size).map { Key(id: $0, counter: counter) }
         let graph = InlineGraph(vertices: keys) { _ -> [Key] in [] }

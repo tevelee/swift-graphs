@@ -1,8 +1,15 @@
 fault	property	seed
+later-predecessor	generationsMatchLongestIncomingChains	-
+priority-predecessor	generationsMatchLongestIncomingChains	-
+dfs-cross-later	generationsMatchLongestIncomingChains	-
 cancelled-count	strongDegreeDiscardsAnInterruptedFilterCount	-
 partial-undirected-degree	undirectedDegreesKeepOnlyCompleteCounts	-
 eager-tensor-row	tensorRowsMatchEverySurvivingPair	-
 repeat-empty-tensor	tensorRowsMatchEverySurvivingPair	-
+first-group	partitionLabelsMatchTheLastContainingGroup	-
+repeat-first-crossing	quotientRetainsEachCrossingIncidenceInOrder	-
+stop-at-unassigned-source	quotientRetainsEachCrossingIncidenceInOrder	-
+stop-at-unassigned-target	quotientRetainsEachCrossingIncidenceInOrder	-
 parallel-incidence	incomingRowsKeepEveryOriginalEdge	-
 discard-lookup-prefix	pairedLookupsKeepBothSinglePassRows	-
 repeat-vertex-rules	chainedFiltersPreserveEachVisibleOccurrence	-
@@ -44,3 +51,4 @@ excess-flow	twoJobFlowsMatchTheCheapestAssignments	-
 stale-planner-override	informedRepairsMatchLooplessRoutes	3SH1FejHkHAbqtB4MU3BT+9zXsJ0XISHsCJ1UGv5gAY=
 rounded-reverse-route	floatingRepairsMatchTravelOrder	E5aMGYdYtJrmEL8Z9A+ZhBuz/Z2JikI1MrrfWn9UID8=
 discard-reduction-rows	reductionRetainsOnlyCoverEdgesAfterOneRead	-
+publish-cancelled-search-row	onlyFinishedRowsPrecedeEachCancellation	-

@@ -29,6 +29,9 @@ package struct Topology: Codable, Hashable, Sendable {
     package var cyclic: Bool
     package var order: [Int]
     package var witness: [Int]
+    package var storedBatches: [[Int]]?
+    package var rebuiltBatches: [[Int]]?
+    package var storedReady: [[Int]]?
     package var schedule = Schedule()
     package var reads = Reads()
     package var stream: Stream?

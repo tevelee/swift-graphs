@@ -9,8 +9,12 @@ import report
 from report import Sample, compare, read_samples, summary, validate_baseline
 
 
+def sample(value):
+    return Sample(value, value, value, 10, 0)
+
+
 def samples(values):
-    return {name: Sample(value, value, value, 10, 0) for name, value in values.items()}
+    return {name: sample(value) for name, value in values.items()}
 
 
 class BenchmarkReportTests(unittest.TestCase):
@@ -48,10 +52,35 @@ class BenchmarkReportTests(unittest.TestCase):
     def test_control_keeps_timing_evidence(self):
         base, head = samples({"A": 100}), samples({"A": 130})
         result = compare(base, head, lambda side, _: base if side == "base" else head, control=True)
-        report.check_pairs(result, lambda side, _: 100)
+        report.check_pairs(result, lambda side, _: sample(100))
         self.assertIn("Control", summary(result))
         self.assertEqual(result["separated"], ["A"])
         self.assertIn("+30.0%", summary(result))
+
+    def test_repeat_and_pairs_keep_resource_costs_in_base_head_order(self):
+        base, head = samples({"A": 100}), samples({"A": 120})
+        repeat = {"base": Sample(99, 100, 101, 10, 5, 96, 512),
+                  "head": Sample(119, 120, 121, 10, 2, 95, 256)}
+        result = compare(base, head, lambda side, _: {"A": repeat[side]})
+        self.assertEqual(result["repeat_base_cpu_ns"], {"A": 96})
+        self.assertEqual(result["repeat_head_peak_bytes"], {"A": 256})
+        self.assertEqual(result["repeat_head_allocations"], {"A": 2})
+
+        calls = []
+
+        def measure(side, name):
+            i = len(calls)
+            calls.append(side)
+            if side == "base":
+                return Sample(99, 100, 101, 10, 0, 90 + i, 1024)
+            return Sample(119, 120, 121, 10, None, 70 + i, None)
+
+        report.check_pairs(result, measure)
+        self.assertEqual(result["pairs_cpu_ns"]["A"][:2], [[90, 71], [93, 72]])
+        self.assertEqual(result["pairs_peak_bytes"]["A"], [[1024, None]] * 8)
+        self.assertEqual(result["pairs_allocations"]["A"], [[0, None]] * 8)
+        self.assertEqual(result["pairs_ns"]["A"], [[100, 120]] * 8)
+        self.assertEqual(result["regressions"], ["A"])
 
     def test_paired_runs_distinguish_order_bias_and_persistent_cost(self):
         names = ["order", "stable", "occasional", "threshold", "oneOutlier"]
@@ -63,11 +92,11 @@ class BenchmarkReportTests(unittest.TestCase):
             i = len(calls[name])
             calls[name].append(side)
             if name == "order":
-                return 100 if i % 2 == 0 else 150
+                return sample(100 if i % 2 == 0 else 150)
             if side == "base":
-                return 100
-            return {"stable": 120, "occasional": 140 if i < 12 else 100,
-                    "threshold": 110, "oneOutlier": 100 if i < 2 else 120}[name]
+                return sample(100)
+            return sample({"stable": 120, "occasional": 140 if i < 12 else 100,
+                           "threshold": 110, "oneOutlier": 100 if i < 2 else 120}[name])
 
         report.check_pairs(result, measure)
         for name in names:
@@ -82,7 +111,7 @@ class BenchmarkReportTests(unittest.TestCase):
     def test_control_classifies_even_a_consistent_gap_as_variability(self):
         base, head = samples({"A": 100}), samples({"A": 150})
         result = compare(base, head, lambda side, _: base if side == "base" else head, control=True)
-        report.check_pairs(result, lambda side, _: 100 if side == "base" else 150)
+        report.check_pairs(result, lambda side, _: sample(100 if side == "base" else 150))
         self.assertEqual(result["consistent"], ["A"])
         self.assertEqual(result["regressions"], [])
         self.assertIn("8/8", summary(result))
@@ -94,6 +123,7 @@ class BenchmarkReportTests(unittest.TestCase):
         result = compare(base, head, lambda side, _: base if side == "base" else head)
         report.check_pairs(result, lambda *_: self.fail("unexpected call"), budget=0)
         self.assertEqual(result["pairs_ns"], {})
+        self.assertEqual(result["pairs_allocations"], {})
         self.assertEqual(result["regressions"], [])
         self.assertIn("1 unverified", summary(result))
 
@@ -114,6 +144,13 @@ test,metric,unit,percentile,value,iterations
         self.assertEqual(result["head_peak_bytes"][name], 24772608)
         self.assertEqual(result["base_cpu_ns"][name], 1111)
         self.assertEqual(result["base_allocations"][name], 9900)
+
+        def export(command, **kwargs):
+            directory = Path(command[command.index("--path") + 1])
+            (directory / "Current_run.influx.csv").write_text(csv)
+
+        with patch.object(report.subprocess, "run", export):
+            self.assertEqual(report.measure_one(Path("."), name), rows[name])
 
     def test_missing_malloc_metrics_are_reported_as_unavailable(self):
         csv = "test,metric,unit,percentile,value,iterations\n" + "".join(
@@ -147,7 +184,7 @@ test,metric,unit,percentile,value,iterations
         result = compare(base, head, lambda side, _: {name: again[side]})
         self.assertEqual(result["reproduced"], [name])
         self.assertEqual(result["separated"], [])
-        report.check_pairs(result, lambda side, _: 100)
+        report.check_pairs(result, lambda side, _: sample(100))
         self.assertIn(name, summary(result))
         self.assertIn("0 of 1", summary(result))
 
@@ -181,7 +218,7 @@ test,metric,unit,percentile,value,iterations
         self.assertEqual(result["reproduced"], ["A+"])
         self.assertEqual(result["added"], ["new"])
         self.assertEqual(result["removed"], ["removed"])
-        report.check_pairs(result, lambda side, _: 100)
+        report.check_pairs(result, lambda side, _: sample(100))
         self.assertIn("1 of 2", summary(result))
 
     def test_empty_thresholds_are_not_a_clean_report(self):
@@ -210,6 +247,6 @@ test,metric,unit,percentile,value,iterations
         base, head = samples(base), samples(head)
         result = compare(base, head, lambda side, _: base if side == "base" else head)
         self.assertEqual(len(result["reproduced"]), 120)
-        report.check_pairs(result, lambda side, _: 100)
+        report.check_pairs(result, lambda side, _: sample(100))
         self.assertIn("`119`", summary(result))
         self.assertNotIn("`0`", summary(result))

@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -24,6 +25,32 @@ class CompilationTests(unittest.TestCase):
             source = measure.fixture(generic)
             self.assertEqual(source.count("Paris"), 1)
             self.assertEqual("func route<" in source, generic)
+
+    def test_only_builds_get_stable_hashing_and_recompilations_stay_visible(self):
+        stations = iter(["Paris", "Vienna", "Prague", "Budapest"])
+        builds = []
+
+        def run(command, **kwargs):
+            if command[:2] == ["swift", "build"]:
+                env = kwargs["env"]
+                self.assertEqual(env["SWIFT_DETERMINISTIC_HASHING"], "1")
+                self.assertEqual(env["DEVELOPER_DIR"], "toolchain")
+                builds.append(command)
+                stdout = "Compiling Graphs Search.swift" if len(builds) == 2 else ""
+            else:
+                self.assertNotIn("env", kwargs)
+                stdout = "" if command[0] == "swift" else next(stations)
+            return subprocess.CompletedProcess(command, 0, stdout)
+
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root)
+            (directory / "Sources/Client").mkdir(parents=True)
+            with patch.dict(os.environ, {"DEVELOPER_DIR": "toolchain"}, clear=True):
+                with patch.object(measure.subprocess, "run", run), patch.object(measure, "probe", return_value={}):
+                    result = measure.measure(directory, "release", measure.fixture(True))
+                self.assertNotIn("SWIFT_DETERMINISTIC_HASHING", os.environ)
+        self.assertEqual(len(builds), 4)
+        self.assertEqual(result["graphs_rebuilt_on_edits"], [1])
 
     def test_a_successful_build_cannot_reuse_the_previous_executable(self):
         def run(command, **kwargs):

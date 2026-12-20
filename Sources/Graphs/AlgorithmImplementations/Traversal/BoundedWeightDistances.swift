@@ -8,6 +8,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
         @inlinable
         public static func dial<Graph: EdgeValuedGraph>(maximumEdgeWeight: Int) -> Self where Self == DialShortestDistances<Graph>, Graph.Payload == Int {
             .init(maximumEdgeWeight: maximumEdgeWeight, weight: .value)
@@ -21,6 +22,7 @@
         }
 
         /// Uses each edge's stored value as the weight, the same as passing `weight: .value`.
+        @_disfavoredOverload
         public static func zeroOneBFS<G: IncidenceGraph & EdgeValuedGraph>() -> Self where Self == DialShortestDistances<G>, G.Payload == Int {
             .init(binaryWeight: .value)
         }
