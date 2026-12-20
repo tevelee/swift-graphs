@@ -200,12 +200,14 @@ extension UndirectedGraphView: IncidenceGraph {
             var inIt: Base.IncomingEdges.Iterator?
             @usableFromInline
             var pending: OutgoingEdges?
+            @usableFromInline let cancellation = GraphCancellation(Base.self)
 
             @inlinable
             init(_ edges: OutgoingEdges) {
                 incoming = edges.incoming
-                outIt = edges.base.outgoingEdges(of: edges.vertex).makeIterator()
                 paired = !UndirectedGraphView.directedStorage && edges.paired
+                guard !cancellation.hasRunOut else { return }
+                outIt = edges.base.outgoingEdges(of: edges.vertex).makeIterator()
                 pending = paired ? nil : edges
             }
 
@@ -219,19 +221,32 @@ extension UndirectedGraphView: IncidenceGraph {
 
             @inlinable
             public mutating func next() -> EdgeDescriptor? {
+                // Either half can be a buffered row that outlives the task.
+                guard !cancellation.hasRunOut, let edge = advance(), !cancellation.hasRunOut else {
+                    outIt = nil
+                    pending = nil
+                    inIt = nil
+                    return nil
+                }
+                return edge
+            }
+
+            @inlinable
+            mutating func advance() -> EdgeDescriptor? {
                 if outIt != nil {
                     if let edge = outIt?.next() {
                         return UndirectedGraphView.incidence(edge, flipped: incoming, paired: paired)
                     }
                     outIt = nil
+                    guard !cancellation.hasRunOut else { return nil }
                     if let pending {
+                        guard let row = cancellation.checkedRead(pending.base.incomingEdges(of: pending.vertex).makeIterator()) else { return nil }
                         self.pending = nil
-                        inIt = pending.base.incomingEdges(of: pending.vertex).makeIterator()
+                        inIt = row
                     }
                 }
-                if let edge = inIt?.next() { return EdgeDescriptor(base: edge, flipped: !incoming) }
-                inIt = nil
-                return nil
+                guard let edge = inIt?.next() else { return nil }
+                return EdgeDescriptor(base: edge, flipped: !incoming)
             }
         }
     }
