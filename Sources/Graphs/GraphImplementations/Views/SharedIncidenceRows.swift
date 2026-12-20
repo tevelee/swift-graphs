@@ -360,6 +360,16 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
         cancellation: GraphCancellation,
         endpoint: (Edge) -> Vertex?
     ) -> Edge? {
+        // A constant flag lets the optimizer remove cancellation checks
+        // from the ordinary scan, including those around each callback.
+        if cancellation.enabled {
+            return search(target, cancellation: GraphCancellation(enabled: true), endpoint: endpoint)
+        }
+        return search(target, cancellation: GraphCancellation(enabled: false), endpoint: endpoint)
+    }
+
+    @inlinable @inline(__always)
+    func search(_ target: Vertex, cancellation: GraphCancellation, endpoint: (Edge) -> Vertex?) -> Edge? {
         // Keep one shared prefix. Never hold a modifying access across an
         // endpoint read or comparison, either of which can query this row.
         return storage.withUnsafeMutablePointerToHeader { cache in

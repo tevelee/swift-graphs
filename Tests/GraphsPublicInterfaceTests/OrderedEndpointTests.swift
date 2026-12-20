@@ -96,34 +96,34 @@ struct OrderedEndpointTests {
         if reverse { exercise(sorted.reversed()) } else { exercise(sorted) }
     }
 
+    private final class Stop: Hashable {
+        let id: Int
+        var onCompare: (() -> Void)?
+
+        init(_ id: Int) { self.id = id }
+        func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        static func == (lhs: Stop, rhs: Stop) -> Bool {
+            lhs.onCompare?()
+            rhs.onCompare?()
+            return lhs.id == rhs.id
+        }
+    }
+
+    private final class Route: IncidenceGraph {
+        typealias VertexDescriptor = Stop
+        typealias EdgeDescriptor = Int
+        let stops = (0 ... 128).map(Stop.init)
+        var reads: [Int] = []
+
+        func outgoingEdges(of vertex: Stop) -> [Int] { vertex.id == 0 ? Array(1 ... 128) : [] }
+        func source(of edge: Int) -> Stop? { stops[0] }
+        func destination(of edge: Int) -> Stop? {
+            reads.append(edge)
+            return stops[edge]
+        }
+    }
+
     @Test func comparingAKnownEndpointCanExtendTheSameRow() {
-        final class Stop: Hashable {
-            let id: Int
-            var onCompare: (() -> Void)?
-
-            init(_ id: Int) { self.id = id }
-            func hash(into hasher: inout Hasher) { hasher.combine(id) }
-            static func == (lhs: Stop, rhs: Stop) -> Bool {
-                lhs.onCompare?()
-                rhs.onCompare?()
-                return lhs.id == rhs.id
-            }
-        }
-
-        final class Route: IncidenceGraph {
-            typealias VertexDescriptor = Stop
-            typealias EdgeDescriptor = Int
-            let stops = (0 ... 128).map(Stop.init)
-            var reads: [Int] = []
-
-            func outgoingEdges(of vertex: Stop) -> [Int] { vertex.id == 0 ? Array(1 ... 128) : [] }
-            func source(of edge: Int) -> Stop? { stops[0] }
-            func destination(of edge: Int) -> Stop? {
-                reads.append(edge)
-                return stops[edge]
-            }
-        }
-
         let route = Route()
         let stops = route.stops
         let graph = route.orderingOutgoingEdges(by: <).memoized()
@@ -167,6 +167,40 @@ struct OrderedEndpointTests {
         input.onRead = nil
         #expect(graph.edge(from: 0, to: 1) == 2)
         #expect(input.checked == [3, 2, 2])
+        #expect(input.opened == [0])
+    }
+
+    @MainActor
+    @Test(arguments: [false, true])
+    func cancellingAnEndpointComparisonKeepsOnlyPreviouslyCompletedReads(warm: Bool) async throws {
+        let route = Route()
+        let stops = route.stops
+        let graph = try route.withTaskCancellation { $0.orderingOutgoingEdges(by: <).memoized() }
+        if warm { #expect(graph.edge(from: stops[0], to: stops[1]) == 1) }
+        stops[1].onCompare = {
+            stops[1].onCompare = nil
+            withUnsafeCurrentTask { $0?.cancel() }
+        }
+        await Task { @MainActor in
+            #expect(graph.edge(from: stops[0], to: stops[1]) == nil)
+            #expect(Task.isCancelled)
+        }.value
+        #expect(route.reads == [1])
+        #expect(graph.edge(from: stops[0], to: stops[2]) == 2)
+        #expect(route.reads == (warm ? [1, 2] : [1, 1, 2]))
+    }
+
+    @MainActor
+    @Test func anOrdinaryLookupCanExtendItsPrefixInACancelledTask() async {
+        let input = Roads()
+        let graph = input.orderingOutgoingEdges(by: >).memoized()
+        #expect(graph.edge(from: 0, to: 3) == 3)
+        await Task { @MainActor in
+            withUnsafeCurrentTask { $0?.cancel() }
+            #expect(graph.edge(from: 0, to: 1) == 2)
+            #expect(graph.edge(from: 0, to: 3) == 3)
+        }.value
+        #expect(input.checked == [3, 2])
         #expect(input.opened == [0])
     }
 

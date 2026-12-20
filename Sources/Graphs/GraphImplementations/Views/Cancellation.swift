@@ -70,6 +70,8 @@ extension Graph {
 struct GraphCancellation: Sendable {
     @usableFromInline let enabled: Bool
 
+    @inlinable init(enabled: Bool) { self.enabled = enabled }
+
     @inlinable init<G: Graph>(_ type: G.Type) {
         enabled = (type as? any TaskCancellableGraph.Type)?.checksTaskCancellation ?? false
     }
