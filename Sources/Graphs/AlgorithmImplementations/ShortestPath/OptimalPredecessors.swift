@@ -123,7 +123,7 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
             let index = stack.count - 1
             let vertex = stack[index].vertex
             let atRoot = vertex == source
-            guard !cancellation.hasRunOut else { return nil }
+            guard !cancellation.hasRunOut else { break }
             if !atRoot, let edge = stack[index].incoming.next() {
                 guard let parent = graph.predecessorSource(of: edge, endingAt: vertex, cancellation: cancellation) else { continue }
                 let atSource = parent == source
@@ -139,6 +139,8 @@ struct PredecessorPaths<G: IncidenceGraph>: IteratorProtocol, Sequence where G.V
             _ = arrivals.popLast()
             if let path { return path }
         }
+        // Discard any remaining alternatives if cancellation interrupted backtracking.
+        stack.removeAll()
         return nil
     }
 }
