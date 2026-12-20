@@ -1,4 +1,6 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import HeapModule
+
     /// Bidirectional Dijkstra's algorithm for finding shortest paths between two vertices.
     ///
     /// Searches from both endpoints until no unseen route can improve the best meeting.
@@ -183,15 +185,15 @@
 
             var forward: [Vertex: Label] = [source: (.zero, nil)]
             var backward: [Vertex: Label] = [destination: (.zero, nil)]
-            var queue = PriorityQueue<PriorityItem>()
-            queue.enqueue(PriorityItem(vertex: source, cost: .finite(.zero), direction: .forward))
-            queue.enqueue(PriorityItem(vertex: destination, cost: .finite(.zero), direction: .backward))
+            var queue = Heap<PriorityItem>()
+            queue.insert(PriorityItem(vertex: source, cost: .finite(.zero), direction: .forward))
+            queue.insert(PriorityItem(vertex: destination, cost: .finite(.zero), direction: .backward))
 
             var bestDistance: Cost<Weight> = .infinite
             var meetingVertex: Vertex?
             var precision = Weight.self is any FloatingPoint.Type ? ReverseSumPrecision() : nil
 
-            while !cancellation.hasRunOut, let item = queue.dequeue() {
+            while !cancellation.hasRunOut, let item = queue.popMin() {
                 guard case .finite(let cost) = item.cost else { break }
                 // A route not seen yet runs beyond the vertices each search has settled, so each of its halves costs at
                 // least `cost`. Subtracting cannot overflow the way doubling a large cost can.
@@ -287,7 +289,7 @@
             from item: PriorityItem,
             neighbor: (Edge) -> Vertex?,
             labels: inout [Vertex: Label],
-            queue: inout PriorityQueue<PriorityItem>,
+            queue: inout Heap<PriorityItem>,
             precision: inout ReverseSumPrecision?,
             cancellation: GraphCancellation,
             observation: AlgorithmObservation<Event>?
@@ -311,7 +313,7 @@
                     guard !cancellation.hasRunOut else { return }
                     labels[next] = (cost, (item.vertex, edge))
                     guard !cancellation.hasRunOut else { return }
-                    queue.enqueue(PriorityItem(vertex: next, cost: candidate, direction: item.direction))
+                    queue.insert(PriorityItem(vertex: next, cost: candidate, direction: item.direction))
                     guard !cancellation.hasRunOut else { return }
                     observation?.receive(.edgeRelaxed(.init(edge: edge, direction: item.direction, newCost: cost)))
                 } else {

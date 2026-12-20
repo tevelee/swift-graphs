@@ -1,4 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import HeapModule
 
     extension ContractionHierarchy {
 
@@ -88,14 +89,14 @@
             guard !input.cancellation.hasRunOut else { return nil }
             var forwardCosts = [source: Weight.zero]
             var backwardCosts = [destination: Weight.zero]
-            var queue = PriorityQueue<CHQueryItem>()
-            queue.enqueue(.init(cost: .zero, vertex: source, isForward: true))
+            var queue = Heap<CHQueryItem>()
+            queue.insert(.init(cost: .zero, vertex: source, isForward: true))
             if !forwardOnly {
-                queue.enqueue(.init(cost: .zero, vertex: destination, isForward: false))
+                queue.insert(.init(cost: .zero, vertex: destination, isForward: false))
             }
             var best: (vertex: Vertex, cost: Weight)?
 
-            while !input.cancellation.hasRunOut, let item = queue.dequeue() {
+            while !input.cancellation.hasRunOut, let item = queue.popMin() {
                 guard !input.cancellation.hasRunOut else { return nil }
                 if let best, item.cost >= best.cost { break }
                 let vertex = item.vertex
@@ -127,7 +128,7 @@
             forwardOnly: Bool,
             costs: inout [Vertex: Weight],
             predecessors: inout [Vertex: CHEdge]?,
-            queue: inout PriorityQueue<CHQueryItem>
+            queue: inout Heap<CHQueryItem>
         ) {
             let vertex = item.vertex
             let level = forwardOnly ? nil : vertexLevel[vertex, default: -1]
@@ -142,7 +143,7 @@
                 guard !input.cancellation.hasRunOut else { return }
                 predecessors?[next] = edge()
                 guard !input.cancellation.hasRunOut else { return }
-                queue.enqueue(.init(cost: cost, vertex: next, isForward: item.isForward))
+                queue.insert(.init(cost: cost, vertex: next, isForward: item.isForward))
             }
 
             guard !input.cancellation.hasRunOut else { return }

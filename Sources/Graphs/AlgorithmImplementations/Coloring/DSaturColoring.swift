@@ -1,4 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_ANALYSIS
+    import HeapModule
     import OrderedCollections
 
     /// A DSatur (Degree of Saturation) graph coloring algorithm.
@@ -96,20 +97,20 @@
             let vertices = OrderedSet(tieBreak.map { cancellation.sorted(listing, by: $0) } ?? listing)
             let (adjacency, edges) = graph.coloringIndex(over: listing, observed: observation != nil)
             var unavailable = IndexedPropertyMap<Int, Set<Color>>(count: vertices.count, repeating: [])
-            var queue = PriorityQueue<VertexPriority>()
+            var queue = Heap<VertexPriority>()
             for (index, vertex) in vertices.enumerated() {
                 guard !cancellation.hasRunOut else { break }
                 colors[vertex] = nil
                 guard !cancellation.hasRunOut else { break }
                 observation?.receive(.vertexExamined(vertex))
                 // The queue takes the minimum, so prefer larger degrees on equal saturation.
-                queue.enqueue(.init(index: index, degree: -adjacency[vertex, default: []].count))
+                queue.insert(.init(index: index, degree: -adjacency[vertex, default: []].count))
             }
 
             var assigned = 0
             var count = 0
             var proper = true
-            while assigned < vertices.count, !cancellation.hasRunOut, let entry = queue.dequeue() {
+            while assigned < vertices.count, !cancellation.hasRunOut, let entry = queue.popMin() {
                 let vertex = vertices[entry.index]
                 guard !cancellation.hasRunOut else { break }
                 guard colors[vertex] == nil, !cancellation.hasRunOut else { continue }
@@ -132,7 +133,7 @@
                     guard colors[neighbor] == nil, let index = vertices.firstIndex(of: neighbor),
                         unavailable[index].insert(color).inserted
                     else { continue }
-                    queue.enqueue(.init(index: index, degree: -adjacency[neighbor, default: []].count, saturation: unavailable[index].count))
+                    queue.insert(.init(index: index, degree: -adjacency[neighbor, default: []].count, saturation: unavailable[index].count))
                 }
             }
             return ColoringSummary(colorCount: count, isProper: proper && !cancellation.hasRunOut)

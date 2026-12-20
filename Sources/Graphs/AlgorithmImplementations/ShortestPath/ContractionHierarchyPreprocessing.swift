@@ -1,4 +1,5 @@
 #if !GRAPHS_USES_TRAITS || GRAPHS_PATHFINDING
+    import HeapModule
 
     /// A preprocessing structure for fast repeated shortest-path queries using Contraction Hierarchies.
     ///
@@ -246,11 +247,11 @@
             guard !cancellation.hasRunOut, !targets.isEmpty else { return [:] }
 
             var fewestHops: [Vertex: Int] = [:]
-            var queue = PriorityQueue<WitnessItem>()
-            queue.enqueue(WitnessItem(cost: Weight.zero, vertex: source, hops: 0))
+            var queue = Heap<WitnessItem>()
+            queue.insert(WitnessItem(cost: Weight.zero, vertex: source, hops: 0))
             var found: [Vertex: Weight] = [:]
 
-            while !cancellation.hasRunOut, let item = queue.dequeue() {
+            while !cancellation.hasRunOut, let item = queue.popMin() {
                 let v = item.vertex
                 let d = item.cost
 
@@ -273,7 +274,7 @@
                     guard next != excluded, vertexLevel[next] == nil, hops < fewestHops[next, default: .max], !cancellation.hasRunOut,
                         case .finite(let total) = Cost.finite(d).addingNonnegative(cost()), !cancellation.hasRunOut, total <= maxCost, !cancellation.hasRunOut
                     else { return }
-                    queue.enqueue(.init(cost: total, vertex: next, hops: hops))
+                    queue.insert(.init(cost: total, vertex: next, hops: hops))
                 }
                 cancellation.forEach(input.outgoing[v, default: []]) { index in
                     let arc = input.arcs[index]
@@ -448,18 +449,18 @@
                 }
             } else {
                 // Automatic: priority queue with lazy importance re-evaluation
-                var queue = PriorityQueue<ImportanceEntry>()
+                var queue = Heap<ImportanceEntry>()
                 for v in input.vertices {
                     guard !input.cancellation.hasRunOut else { break }
                     let imp = preparation.evaluateContraction(of: v)
                     guard !input.cancellation.hasRunOut else { break }
-                    queue.enqueue(ImportanceEntry(importance: imp, vertex: v))
+                    queue.insert(ImportanceEntry(importance: imp, vertex: v))
                 }
 
-                while !input.cancellation.hasRunOut, let entry = queue.dequeue() {
+                while !input.cancellation.hasRunOut, let entry = queue.popMin() {
                     guard preparation.vertexLevel[entry.vertex] == nil else { continue }
                     if let deferred = preparation.contract(entry.vertex, ifImportanceAtMost: entry.importance) {
-                        queue.enqueue(deferred)
+                        queue.insert(deferred)
                     }
                 }
             }

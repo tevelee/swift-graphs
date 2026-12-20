@@ -309,7 +309,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
             guard !graph.hasRunOut else { return }
             discoveries.vertices[root] = Discovery(depth: 0, predecessor: nil)
             guard !graph.hasRunOut else { return }
-            queue.enqueue(root)
+            queue.append(root)
             observation?.receive(.vertexDiscovered(root))
         }
 
@@ -423,7 +423,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
 
         @inlinable
         mutating func advance(recordingTies: Bool, onNextLevelEdge: (Vertex, Vertex, Edge) -> Void) -> Result? {
-            while !graph.hasRunOut, discoveryLimit != 0, expansions.take(), let current = queue.dequeue() {
+            while !graph.hasRunOut, discoveryLimit != 0, expansions.take(), let current = queue.popFirst() {
                 let origin = pendingOrigins?.popFirst() ?? origins?[current] ?? source
                 if let forest = discoveries.forest {
                     discoveries.vertices = forest.rows[origin]!
@@ -482,7 +482,7 @@ public struct BreadthFirstSearch<Graph: IncidenceGraph> where Graph.VertexDescri
                             guard !cancellation.hasRunOut else { return }
                             observation?.receive(.vertexDiscovered(destination))
                             guard !cancellation.hasRunOut else { return }
-                            queue.enqueue(destination)
+                            queue.append(destination)
                             observation?.receive(.treeEdgeTraversed(edge))
                             if let discoveryLimit, discoveryCount == discoveryLimit { return }
                         case .gray:
