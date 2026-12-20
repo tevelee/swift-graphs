@@ -9,11 +9,6 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export CLIENT_TRAITS=$3
-case "$CLIENT_TRAITS" in
-    core) expected="Core client passed" ;;
-    default) expected="Default client passed" ;;
-    full) expected="Full client passed" ;;
-esac
 results=${CLIENT_RESULTS:-"$work/results"}
 mkdir -p "$results"
 # A failed retry must not pair new output with evidence from an earlier run.
@@ -31,13 +26,11 @@ run_client() {
     cp "$here"/Client/Package*.swift "$root/Client/"
     cp -R "$here/Client/Sources" "$root/Client/"
     swift run --disable-index-store --package-path "$root/Client" Client | tee "$log"
-    # Only Swift 6.3 logs reach the declaration job. Check every compiler here.
-    if [[ $(tail -n 1 "$log") != "$expected" ]]; then
-        echo "Expected '$expected' at the end of $log" >&2
-        exit 1
-    fi
 }
 run_client release "$1"
 run_client candidate "$2"
+# Only Swift 6.3 logs reach the declaration job. Check every compiler here.
+awk -v trait="$CLIENT_TRAITS" -f "$here/verified-clients.awk" \
+    "$work/$CLIENT_TRAITS-release.log" "$work/$CLIENT_TRAITS-candidate.log" >/dev/null
 # The executable can print its completion marker and still exit unsuccessfully.
 mv "$work/$CLIENT_TRAITS-release.log" "$work/$CLIENT_TRAITS-candidate.log" "$results/"

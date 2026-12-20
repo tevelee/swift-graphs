@@ -4,6 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from client_fixture import client_log
+
 
 RUNNER = Path(__file__).resolve().parents[2] / "Verification/Compatibility/check-clients"
 
@@ -36,14 +38,14 @@ esac
     def test_requires_separate_checkouts_even_through_symlinks(self):
         self.candidate.rmdir()
         self.candidate.symlink_to(self.release, target_is_directory=True)
-        passed = "Core client passed"
+        passed = client_log("core")
         result = self.run_clients("core", passed, passed)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("separate", result.stderr)
         self.assertNotIn(passed, result.stdout)
 
     def test_failed_rerun_cannot_leave_a_reusable_comparison(self):
-        passed = "Verified searchFactories()\nCore client passed"
+        passed = client_log("core")
         other = self.root / "full-release.log"
         other.write_text("Full client passed\n")
         logs = [self.root / f"core-{side}.log" for side in ("release", "candidate")]
@@ -61,7 +63,7 @@ esac
     def test_requires_requested_configuration_on_both_sides(self):
         for trait in ("core", "default", "full"):
             with self.subTest(trait=trait):
-                passed = f"Verified searchFactories()\n{trait.title()} client passed"
+                passed = client_log(trait)
                 result = self.run_clients(trait, passed, passed)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout.count(passed), 2)
@@ -71,8 +73,19 @@ esac
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn(f"{trait}-{side}.log", result.stderr)
 
+    def test_skipped_or_malformed_checks_are_not_published(self):
+        passed = client_log("core")
+        marker = "Verified observedRoutes()\n"
+        for replacement in ("", marker * 2, r"Verified \(#function)" + "\n"):
+            broken = passed.replace(marker, replacement)
+            for left, right in ((passed, broken), (broken, passed), (broken, broken)):
+                with self.subTest(replacement=replacement, left=left, right=right):
+                    result = self.run_clients("core", left, right)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(list(self.root.glob("core-*.log")))
+
     def test_missing_completion_rejects_the_comparison(self):
-        passed = "Core client passed"
+        passed = client_log("core")
         self.assertNotEqual(self.run_clients("core", passed, "Verified searchFactories()").returncode, 0)
 
 

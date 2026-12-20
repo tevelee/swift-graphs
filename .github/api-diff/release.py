@@ -25,15 +25,13 @@ def reviews_for(directory, tag):
 
 
 def completed_clients(directory, trait):
-    """Count only checks that finished against both packages in this configuration."""
-    def completed(side):
-        path = directory / f"{trait}-{side}.log"
-        lines = path.read_text().splitlines()
-        if not lines or lines[-1] != f"{trait.title()} client passed":
-            raise ValueError(f"Missing successful {trait} client completion in {path.name}")
-        return {match[1] for line in lines if (match := re.fullmatch(r"Verified (\w+)\(\)", line))}
-
-    return completed("release") & completed("candidate")
+    """Apply the same checks to downloaded logs as to fresh compiler runs."""
+    logs = [directory / f"{trait}-{side}.log" for side in ("release", "candidate")]
+    result = subprocess.run(["awk", "-v", f"trait={trait}", "-f", COMPATIBILITY / "verified-clients.awk", *logs],
+                            capture_output=True, text=True)
+    if result.returncode:
+        raise ValueError(result.stderr.strip())
+    return set(result.stdout.splitlines())
 
 
 def run_clients(published, directory):
