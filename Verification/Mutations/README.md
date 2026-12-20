@@ -20,6 +20,9 @@ The working tree and the distributed library never contain the switches.
 | Keep the first half of a cancelled undirected degree | Neither direction reports a partial count when reading the other end cancels. |
 | Open the right tensor row before finding a left move | An empty product row leaves the single-pass right input available to a later pair. |
 | Read another left neighbor after finding no right endpoints | A complete empty scan needs only the first usable left move. |
+| Keep old discovery labels in a bidirectional traversal | Every vertex receives a fresh label even when the map starts full. |
+| Start union-find labels at one | Component numbers start at zero and increase in vertex listing order. |
+| Ignore edges to finished vertices still on the Tarjan stack | A cross edge to a finished sibling can close a cycle through their common ancestor. |
 | Keep the first assignment of a repeated vertex | Membership resolves to the last containing group, including across empty groups. |
 | Repeat the first crossing edge in a quotient | Each ordered pair of groups retains the original edge descriptors in incidence order, including parallel edges. |
 | Stop scanning at an unassigned source | A later group can still contribute crossing edges. |

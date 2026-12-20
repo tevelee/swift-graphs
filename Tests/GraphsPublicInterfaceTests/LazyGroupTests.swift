@@ -2,6 +2,15 @@ import Graphs
 import Testing
 
 #if !GRAPHS_USES_TRAITS || GRAPHS_CONNECTIVITY
+    @Test func finishedSiblingStillConnectsTheStrongComponent() {
+        // DFS finishes 1 before exploring 2. The edge 2 → 1 still closes
+        // a cycle through 0 because 1 has not been assigned a component.
+        let rows = [[1, 2], [0], [1, 3], []]
+        let graph = InlineGraph(vertices: rows.indices) { rows[$0] }
+        let groups = graph.strongComponentSequence().map { $0.sorted() }
+        #expect(groups == [[3], [0, 1, 2]])
+    }
+
     @Test func separateComponentsAndReadyWork() {
         let g = InlineGraph(edges: [(0, 1), (1, 0), (1, 2), (3, 4)])
         #expect(Array(g.weakComponentSequence()) == g.connectedComponents(using: .dfs()).components)

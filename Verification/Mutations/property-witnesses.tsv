@@ -6,6 +6,9 @@ cancelled-count	strongDegreeDiscardsAnInterruptedFilterCount	-
 partial-undirected-degree	undirectedDegreesKeepOnlyCompleteCounts	-
 eager-tensor-row	tensorRowsMatchEverySurvivingPair	-
 repeat-empty-tensor	tensorRowsMatchEverySurvivingPair	-
+stale-weak-label	weakLabelsFollowFirstListedMembers	-
+one-based-weak-label	weakLabelsFollowFirstListedMembers	-
+ignore-finished-target	strongComponentsFinishAfterTheirSuccessors	-
 first-group	partitionLabelsMatchTheLastContainingGroup	-
 repeat-first-crossing	quotientRetainsEachCrossingIncidenceInOrder	-
 stop-at-unassigned-source	quotientRetainsEachCrossingIncidenceInOrder	-
