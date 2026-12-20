@@ -435,6 +435,66 @@ extension FilteredInputTests {
         #expect(reads == [source, second, replacement, source])
     }
 
+    @Test(arguments: [1, 2], [false, true])
+    func aSurvivingRowBecomesMostRecentAfterItsKeyLoadsAnotherRow(hash: Int, full: Bool) {
+        let first = LookupVertex()
+        let source = LookupVertex()
+        let other = LookupVertex()
+        var reads: [LookupVertex] = []
+        let graph = LazyIncidenceGraph { (vertex: LookupVertex) in
+            reads.append(vertex)
+            return [vertex]
+        }.filterEdges { _ in true }.memoized(capacity: 2)
+        if full { #expect(graph.outDegree(of: first) == 1) }
+        #expect(graph.outDegree(of: source) == 1)
+        source.hashes = 0
+        source.onHash = {
+            guard source.hashes == hash else { return }
+            source.onHash = nil
+            _ = graph.outDegree(of: other)
+        }
+
+        #expect(graph.edge(from: source, to: source)?.destination === source)
+        #expect(graph.outDegree(of: first) == 1)
+        #expect(graph.outDegree(of: source) == 1)
+        #expect(reads == (full ? [first, source, other, first] : [source, other, first]))
+    }
+
+    @Test(arguments: [1, 2], [false, true])
+    func aSurvivingRowSharesEndpointsAcrossNestedReads(hash: Int, sameRow: Bool) {
+        final class Input: IncidenceGraph {
+            typealias VertexDescriptor = LookupVertex
+            typealias EdgeDescriptor = LookupVertex
+            var destinations = 0
+            func outgoingEdges(of vertex: LookupVertex) -> [LookupVertex] { [vertex] }
+            func source(of edge: LookupVertex) -> LookupVertex? { edge }
+            func destination(of edge: LookupVertex) -> LookupVertex? {
+                destinations += 1
+                return edge
+            }
+        }
+
+        let input = Input()
+        let source = LookupVertex()
+        let other = LookupVertex()
+        let graph = input.orderingOutgoingEdges { _, _ in false }.memoized(capacity: 2)
+        #expect(graph.outDegree(of: source) == 1)
+        source.hashes = 0
+        source.onHash = {
+            guard source.hashes == hash else { return }
+            source.onHash = nil
+            if sameRow {
+                _ = graph.edge(from: source, to: source)
+            } else {
+                _ = graph.outDegree(of: other)
+            }
+        }
+
+        #expect(graph.edge(from: source, to: source) === source)
+        #expect(graph.edge(from: source, to: source) === source)
+        #expect(input.destinations == 1)
+    }
+
     // Once the producer has opened a single row, getting to its first
     // predicate needs no second lookup by source in a per-row dictionary.
     @Test(arguments: [false, true])
