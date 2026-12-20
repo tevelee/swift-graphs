@@ -356,7 +356,18 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
     // Only the first initialized slots in the tail own values. A negative
     // match means no first occurrence has been established yet.
     @usableFromInline
-    final class Storage: ManagedBuffer<(row: [Edge], values: [Vertex?], match: Int, initialized: Int), Vertex?> {
+    struct Header {
+        @usableFromInline let row: [Edge]
+        @usableFromInline var values: [Vertex?] = []
+        @usableFromInline var match = -1
+        @usableFromInline var initialized = 0
+        @usableFromInline var upperBound = Int.min
+
+        @inlinable init(_ row: [Edge]) { self.row = row }
+    }
+
+    @usableFromInline
+    final class Storage: ManagedBuffer<Header, Vertex?> {
         deinit {
             withUnsafeMutablePointers { cache, elements in
                 _ = elements.deinitialize(count: cache.pointee.initialized)
@@ -369,7 +380,7 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
     @inlinable init(_ row: [Edge]) {
         let capacity = row.count <= Self.inlineLimit ? row.count : 0
         // ManagedBuffer.create allocates an instance of the receiving subclass.
-        let buffer = Storage.create(minimumCapacity: capacity) { _ in (row, [], -1, 0) }
+        let buffer = Storage.create(minimumCapacity: capacity) { _ in Header(row) }
         storage = unsafeDowncast(buffer, to: Storage.self)
     }
 
@@ -408,7 +419,12 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
             let start = inline ? cache.pointee.initialized : cache.pointee.values.count
             // When the previous match ended the known prefix, it just
             // failed the comparison above. Search only earlier positions.
-            let end = match >= 0 && match == start - 1 ? match : start
+            var end = match >= 0 && match == start - 1 ? match : start
+            // An integer above every cached endpoint cannot match in the
+            // prefix. The row can still contain duplicates or run out of order.
+            if Vertex.self == Int.self, let key = target as? Int, key > cache.pointee.upperBound {
+                end = 0
+            }
             if !cancellation.enabled {
                 let found =
                     inline
@@ -428,6 +444,11 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
             let row = cache.pointee.row
             if start == row.count { return nil }
             if !inline, start == 0 { cache.pointee.values.reserveCapacity(min(32, row.count)) }
+            // Invalidate before any callback can extend the prefix. Restore a
+            // tighter bound only for a single new match, so longer scans never
+            // need to compute a maximum per edge.
+            let previousBound = cache.pointee.upperBound
+            cache.pointee.upperBound = Int.max
             var uninterrupted = true
             for position in start ..< row.count {
                 guard !cancellation.hasRunOut else { return nil }
@@ -448,7 +469,12 @@ struct RowEndpoints<Vertex: Equatable, Edge> {
                     } else {
                         cache.pointee.values.append(vertex)
                     }
-                    if found, !cancellation.enabled, uninterrupted { cache.pointee.match = position }
+                    if found, !cancellation.enabled, uninterrupted {
+                        cache.pointee.match = position
+                        if position == start, Vertex.self == Int.self, let key = target as? Int {
+                            cache.pointee.upperBound = max(previousBound, key)
+                        }
+                    }
                 } else {
                     uninterrupted = false
                 }
