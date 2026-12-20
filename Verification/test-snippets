@@ -1,0 +1,67 @@
+#!/bin/sh
+# Exercise snippet dispatch and failures without building a Swift package.
+set -eu
+fixture=$(mktemp -d)
+trap 'rm -rf "$fixture"' EXIT
+cp "$(dirname "$0")/check-snippets" "$fixture/"
+cd "$fixture"
+export PATH="$fixture:$PATH"
+unset SWIFT_DETERMINISTIC_HASHING
+mkdir Snippets
+touch Snippets/Alpha.swift Snippets/Beta.swift
+
+cat > swift <<'STUB'
+#!/bin/sh
+set -eu
+test "$SWIFT_DETERMINISTIC_HASHING" = 1
+echo "$*" >> commands
+case "$*" in
+    *--show-bin-path) pwd ;;
+    build*) echo "$*" > configuration ;;
+    run*"--traits Routing"*) if [ "$scenario" = narrow ]; then echo "Run swift run --traits Routing RouteStrategies"; fi ;;
+    run*) : ;;
+    *) exit 2 ;;
+esac
+STUB
+
+cat > Alpha <<'STUB'
+#!/bin/sh
+set -eu
+test -z "${SWIFT_DETERMINISTIC_HASHING:-}"
+if ! grep -q Full configuration || [ "$scenario" = full ]; then
+    echo "Run swift run --traits Full Alpha"
+else
+    echo "Alpha output"
+fi
+STUB
+
+cat > Beta <<'STUB'
+#!/bin/sh
+echo "Beta output"
+if [ "$scenario" = failure ]; then exit 7; fi
+STUB
+
+chmod +x swift Alpha Beta
+scenario=success ./check-snippets > log
+test "$(head -8 log)" = "Running Alpha
+Run swift run --traits Full Alpha
+Running Beta
+Beta output
+Running Alpha
+Alpha output
+Running Beta
+Beta output"
+grep -qx 'build --traits Full --disable-index-store -Xswiftc -warnings-as-errors' commands
+grep -qx 'run --traits Routing --disable-index-store -Xswiftc -warnings-as-errors AdvancedRouting' commands
+
+for scenario in failure full narrow; do
+    if scenario="$scenario" ./check-snippets > log 2>&1; then
+        echo "Unexpected success for $scenario" >&2
+        exit 1
+    fi
+    case "$scenario" in
+        failure) grep -q 'Beta exited with status 7' log ;;
+        full) grep -q 'Alpha printed its missing-trait instructions' log ;;
+        narrow) grep -q 'RouteStrategies printed its missing-trait instructions' log ;;
+    esac
+done
