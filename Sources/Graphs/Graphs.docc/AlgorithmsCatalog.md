@@ -168,6 +168,8 @@ Both planners read incoming and outgoing edges on demand. When the graph can
 supply each row only once, the planner retains the rows it visits for later
 repairs and endpoint moves. This can take O(V + E) additional space. Cost
 overrides use the original edge descriptors and leave the stored rows intact.
+If cancellation interrupts an endpoint lookup during an edit, the planner
+keeps the edit. The next query may need to rebuild the search to apply it.
 
 For floating-point distances, both planners use a zero heuristic. LPA* still
 repairs forward. D* Lite repairs routes incrementally while all examined costs
