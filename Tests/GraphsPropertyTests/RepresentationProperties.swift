@@ -249,7 +249,9 @@ struct RepresentationProperties {
                 check(HypercubeGraph(dimension: d), "HypercubeGraph(\(d))", vertices: 0 ..< 1 << d, arcs: arcs)
             }
             for n in 1 ... 6 {
-                let paths = (0 ..< n - 1).flatMap { [($0, $0 + 1), (n + $0, n + $0 + 1)] }
+                let paths = (0 ..< n - 1).flatMap { i -> [(Int, Int)] in
+                    [(i, i + 1), (n + i, n + i + 1)]
+                }
                 check(LadderGraph(n: n), "LadderGraph(\(n))", vertices: 0 ..< 2 * n, arcs: paths + (0 ..< n).map { ($0, n + $0) })
             }
             for m in 0 ... 3 {
