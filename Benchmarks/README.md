@@ -126,6 +126,24 @@ contains the commit IDs and four reports for ordinary and generic clients with
 default and full traits. Start with the two later edits and check for library
 rebuilds before investigating differences.
 
+## Planarity and embedding
+
+The [embedding fixtures](PlanarEmbedding/main.swift) measure a planarity decision
+and a complete embedding on 4,096 vertices. Each sample starts with a fresh
+engine and an existing adjacency list. The probe reports the median of seven
+samples in milliseconds and checks the rotation after timing.
+
+```sh
+algorithms=Sources/Graphs/AlgorithmImplementations
+scratch=$(mktemp -d)
+swiftc -O -whole-module-optimization "$algorithms/PlanarEmbedding/LeftRightPlanarity.swift" \
+    "$algorithms/PlanarDrawing/PlanarDrawingCore.swift" Benchmarks/PlanarEmbedding/main.swift -o "$scratch/embed"
+SWIFT_DETERMINISTIC_HASHING=1 "$scratch/embed"
+```
+
+Compile the same fixture against both checkouts. Pass `--rotations` to each
+executable and compare the output with `cmp` to check clockwise order.
+
 ## Planar drawing
 
 To isolate coordinate placement from planarity testing and embedding, compile

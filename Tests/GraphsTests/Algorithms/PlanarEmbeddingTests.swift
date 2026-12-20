@@ -66,6 +66,27 @@ struct PlanarEmbeddingTests {
 
     // MARK: - Euler's formula (V - E + F = 2 for connected planar graphs)
 
+    @Test func orientationSkipsTheReverseOfEachTreeAndBackEdge() throws {
+        // A triangle with a tail, a second component and an isolated root.
+        let rows = [[2, 1], [0, 2], [1, 0, 3], [2], [5], [4], []]
+        let engine = LeftRightPlanarity(n: rows.count, adj: rows)
+        let rotation = try #require(engine.planarEmbedding())
+        #expect(rotation.map { $0.sorted() } == rows.map { $0.sorted() })
+        let isolates: [[Int]] = [[], [], []]
+        #expect(LeftRightPlanarity(n: isolates.count, adj: isolates).planarEmbedding() == isolates)
+    }
+
+    @Test func repeatedEmbeddingKeepsTheSameSignedRotation() throws {
+        // Applying the side signs twice reverses two neighbors of vertex 4.
+        let rows = [[3, 4], [2, 3, 4], [1, 3, 4], [0, 1, 2], [0, 1, 2]]
+        let engine = LeftRightPlanarity(n: rows.count, adj: rows)
+        let first = try #require(engine.planarEmbedding())
+        #expect(engine.isPlanar())
+        #expect(engine.planarEmbedding() == first)
+        let embedding = PlanarEmbedding(rotationSystem: Dictionary(uniqueKeysWithValues: first.enumerated().map { ($0.offset, $0.element) }))
+        #expect(embedding.eulerCharacteristic == 2)
+    }
+
     @Test func triangleEmbeddingSatisfiesEuler() throws {
         let result = triangle().planarEmbedding(using: .leftRight())
         #expect(result.isPlanar)
